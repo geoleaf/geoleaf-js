@@ -1,5 +1,5 @@
 /**
- * Unit tests — one assumed average tile size, not three (CAPACITÉS B.16).
+ * Unit tests — one assumed average tile size, not three.
  *
  * `estimateProfileSize` guesses a per-tile size whenever it has no measurement. It did
  * so with TWO different magic numbers, both introduced by the same commit (f14249056):

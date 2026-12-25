@@ -132,12 +132,14 @@ export interface OgcApiConfig {
     bbox?: [number, number, number, number];
     /**
      * Maximum total number of features to accumulate across all pages.
-     * Acts as a memory anti-DoS safeguard.
+     * Acts as a memory anti-DoS safeguard: a value above 10 000 is read as 10 000 — the
+     * declaration lowers the ceiling, it does not raise it.
      * @default 10000
      */
     maxFeatures?: number;
     /**
-     * Number of features requested per page (`limit` query parameter).
+     * Number of features requested per page (`limit` query parameter), never above the
+     * entity ceiling.
      * @default 1000
      */
     limit?: number;

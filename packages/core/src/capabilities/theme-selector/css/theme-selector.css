@@ -41,12 +41,12 @@
         /* Centred in the map, or in what a left column (`--gl-map-left-column`) leaves of it. */
         left: calc(var(--gl-map-left-column, 0px) + (100% - var(--gl-map-left-column, 0px)) / 2);
         transform: translateX(-50%);
-        /* Never wider than that room, less a 52 px margin on each side that keeps the map's corner
-           controls (compass, 10 px + 34 px) clear: at 800 px beside the open entity list, the bar
+        /* Never wider than that room, less a margin on each side that keeps the map's controls
+           clear — the toolbar, 0.5rem + 50 px, which moves with the text size, is the widest: at 800 px beside the open entity list, the bar
            ran over the list, then over the compass. Narrower, it scrolls sideways (the focused
            theme is scrolled into view), as on a phone. */
         box-sizing: border-box;
-        max-width: calc(100% - var(--gl-map-left-column, 0px) - 104px);
+        max-width: calc(100% - var(--gl-map-left-column, 0px) - 2 * (56px + 0.5rem));
         overflow-x: auto;
         scrollbar-width: none;
         z-index: var(--gl-z-control-raised);
@@ -70,12 +70,13 @@
         pointer-events: auto;
     }
 
-    /* A control placed in MapLibre's top-right corner (`position: "topright"`) ran under the
-       secondary bar. While the bar is built, the corner starts below it: the bar's top (10 px)
-       + its height (38 px) + a gap. `!important` because maplibre-gl.css, unlayered, declares
-       `top: 0` on the corner. */
-    body:has(#gl-theme-secondary-container.gl-theme-selector-secondary) .maplibregl-ctrl-top-right {
-        top: calc(56px + var(--gl-map-top-inset, 0px)) !important;
+    /* A control in MapLibre's top-right corner (the compass, `position: "topright"`) ran under
+       the theme bars: the secondary one, and the primary one too when it is long or when the
+       side panel narrows the map. While either is built, the corner starts below the row: its
+       top (10 px), the height of a bar and a gap. `!important` because maplibre-gl.css,
+       unlayered, declares `top: 0` on the corner. */
+    body:has(.gl-theme-selector-primary, .gl-theme-selector-secondary) .maplibregl-ctrl-top-right {
+        top: calc(19px + 2.3125rem + var(--gl-map-top-inset, 0px)) !important;
     }
 
     /* ========================================
@@ -173,6 +174,7 @@
         font-size: 0.8rem;
         cursor: pointer;
         transition: all 0.2s ease;
+        min-height: 24px;
         min-width: 120px;
         /* A select is as wide as its longest option: a long theme name grew the bar to the left,
            under the primary bar, and read from the middle of a word. Capped, the name is cut on
@@ -361,11 +363,13 @@
     /* Up to 1079 px: secondary under primary, centred (as on mobile). The primary bar (about
        484 px, centred) and the secondary one (about 216 px, 70 px from the right edge) do not fit
        side by side below about 1072 px: measured, they overlapped from 1025 to 1055 px, while
-       this rule stopped at 1024 px. */
+       this rule stopped at 1024 px.
+       `2.3125rem` is the height of a bar: 37 px, and as much taller as the reader's text. A top
+       in pixels alone left the primary bar over this one as soon as the text was enlarged. */
     @media (min-width: 769px) and (max-width: 1079px) {
         #gl-theme-secondary-container {
             top: calc(
-                60px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px) +
+                23px + 2.3125rem + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px) +
                     var(--gl-theme-proximity-offset-below-band)
             );
             right: auto;
@@ -381,6 +385,22 @@
     @media (min-width: 1080px) {
         .gl-theme-dropdown {
             max-width: 9rem;
+        }
+
+        /* That row is laid out for text at its usual size: enlarged, the two bars meet in it, and
+           the secondary one goes under the primary one. A media query cannot read the text of the
+           page; this shift can: it is worth 0 up to `--gl-theme-row-until`, then a row. */
+        #gl-theme-secondary-container {
+            --gl-theme-row-until: calc(1rem - 20px);
+            --gl-theme-text-shift: clamp(
+                0px,
+                calc(var(--gl-theme-row-until) * 1000),
+                calc(13px + 2.3125rem + var(--gl-map-search-band, 0px))
+            );
+            top: calc(
+                10px + var(--gl-map-top-inset, 0px) + var(--gl-theme-proximity-offset) +
+                    var(--gl-theme-text-shift)
+            );
         }
     }
 
@@ -405,7 +425,9 @@
         }
 
         #gl-theme-secondary-container {
-            top: calc(10px + var(--gl-map-top-inset, 0px));
+            /* What the row needs: 220 px of margins, and a bar of five themes beside this one. */
+            --gl-theme-row-until: calc(220px + 72rem - 100vw);
+            top: calc(10px + var(--gl-map-top-inset, 0px) + var(--gl-theme-text-shift));
             right: 76px; /* toggle right:10px + width:3.6rem (~58px) = edge at 68px, 8px gap */
             left: auto;
             transform: none;
@@ -429,7 +451,7 @@
         /* Tab open: the secondary bar no longer fits on the same row — it drops
    under the primary one, centred (as in tablet mode). */
         body.gl-right-panel-open:has(#gl-right-panel.gl-has-active) #gl-theme-secondary-container {
-            top: calc(58px + var(--gl-map-top-inset, 0px));
+            top: calc(21px + 2.3125rem + var(--gl-map-top-inset, 0px));
             right: auto;
             left: 50%;
             transform: translateX(-50%);
@@ -495,28 +517,57 @@
             padding: 0.25rem !important;
         }
 
+        /* Too many themes for the row at 36 px each: the pills narrow before the row scrolls,
+           down to 24 px, the smallest target WCAG 2.5.8 accepts. At 320 px — a screen zoomed to
+           400 % — eight themes fit that way, and nothing scrolls sideways (WCAG 1.4.10). */
+        #gl-theme-primary-container .gl-theme-selector-primary__scroll {
+            flex: 1 1 auto;
+            gap: 0.2rem;
+            padding-inline: 0;
+        }
+
+        #gl-theme-primary-container .gl-theme-selector-primary__scroll .gl-theme-btn {
+            flex: 0 1 36px;
+            min-width: 24px !important;
+            justify-content: center;
+            padding-inline: 0 !important;
+        }
+
         /* Secondary bar hidden by default, toggled from the "themes" icon. */
         #gl-theme-secondary-container {
             display: none !important;
         }
 
         #gl-theme-secondary-container.gl-mobile-secondary-visible {
-            display: block !important;
+            display: flex !important;
+            width: max-content !important;
             position: absolute !important;
+            /* Under the primary bar: its 36 px buttons, and padding that grows with the text. */
             top: calc(
                 0.65rem + var(--gl-map-top-inset, 0px) + var(--gl-proximity-bar-height, 0px) +
-                    var(--gl-proximity-bar-gap, 0px) + 44px + 0.4rem
+                    var(--gl-proximity-bar-gap, 0px) + 37px + 0.85rem
             ) !important;
-            left: 50% !important;
-            transform: translateX(-50%) !important;
+            /* In the primary bar's room, beside the toolbar. Bounded by a width its content did not
+               follow, the bar ran past the right edge at 320 px, and at 390 px with the text at
+               200 %: its next arrow was out of the screen. */
+            left: 66px !important;
+            right: 10px !important;
+            margin-inline: auto !important;
+            transform: none !important;
             z-index: var(--gl-z-floating) !important;
             pointer-events: none !important;
-            max-width: calc(100% - 70px) !important;
+            max-width: calc(100% - 76px) !important;
             transition: top 0.2s ease !important;
         }
 
         #gl-theme-secondary-container.gl-mobile-secondary-visible > * {
             pointer-events: auto !important;
+            /* Down to the container: the list is cut with an ellipsis, the arrows keep their size. */
+            min-width: 0;
+        }
+
+        #gl-theme-secondary-container .gl-theme-nav {
+            flex-shrink: 0;
         }
     }
 

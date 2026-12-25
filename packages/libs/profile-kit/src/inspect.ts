@@ -40,16 +40,32 @@ export interface FieldSummary {
     readonly distinctCapped: boolean;
 }
 
-/** What a collection holds. */
-interface DataSummary {
-    readonly count: number;
+/** Where a data file lies and what it draws. */
+interface DataPlace {
     /** `[west, south, east, north]`, or `null` when no feature has coordinates. */
     readonly bbox: [number, number, number, number] | null;
+    /** The coordinate system the file names (`crs`), when it is not longitude and latitude. */
+    readonly crs?: string;
     /** Features by geometry type; `null` counts features without geometry. */
     readonly geometryTypes: Record<string, number>;
+}
+
+/** What a collection holds. */
+interface DataSummary extends DataPlace {
+    readonly count: number;
     readonly fields: FieldSummary[];
     /** Attributes left out past {@link MAX_FIELDS}. */
     readonly fieldsOmitted: number;
+}
+
+/** A stored summary, as read back: each member is there or not, of any shape, until checked. */
+interface StoredSummary {
+    readonly count?: JsonValue;
+    readonly bbox?: JsonValue;
+    readonly crs?: JsonValue;
+    readonly geometryTypes?: JsonValue;
+    readonly fields?: JsonValue;
+    readonly fieldsOmitted?: JsonValue;
 }
 
 interface FieldTally {
@@ -86,9 +102,11 @@ export function summarize(collection: JsonObject): JsonObject {
         if (isObject(feature.properties)) omitted = tally(tallies, feature.properties, omitted);
     }
     // `satisfies` checks the shape and keeps the literal's type, which is plain JSON as it is.
+    const crs = declaredCrs(collection);
     const summary = {
         count: features.length,
         bbox: bbox.w <= bbox.e ? [bbox.w, bbox.s, bbox.e, bbox.n] : null,
+        ...(crs === null ? {} : { crs }),
         geometryTypes: Object.fromEntries(geometryTypes),
         fields: [...tallies].map(([name, t]) => ({
             name,
@@ -101,6 +119,43 @@ export function summarize(collection: JsonObject): JsonObject {
         fieldsOmitted: omitted.size,
     } satisfies DataSummary;
     return summary;
+}
+
+/** The names of longitude and latitude in degrees, which is what the map reads. */
+const LON_LAT = /(?:CRS84|EPSG:.*:?4326)$/i;
+
+/** Longest system name kept: the file is a third party's. */
+const MAX_CRS = 64;
+
+/**
+ * The coordinate system a collection names in a `crs` member — GeoJSON 2008; the current format
+ * dropped it, and GIS software still writes it.
+ *
+ * @param collection - The collection.
+ * @returns The name (`urn:ogc:def:crs:EPSG::2154`), or `null` when it names none, or names
+ *   longitude and latitude in degrees.
+ */
+function declaredCrs(collection: JsonObject): string | null {
+    const crs = collection.crs;
+    const properties = isObject(crs) ? crs.properties : undefined;
+    const name = isObject(properties) ? properties.name : undefined;
+    if (typeof name !== "string" || !name.trim() || LON_LAT.test(name.trim())) return null;
+    return name.trim().slice(0, MAX_CRS);
+}
+
+/**
+ * Tells whether an extent cannot be longitudes and latitudes in degrees: the data is then in
+ * another coordinate system — Lambert-93, a UTM zone, Web Mercator — and the map, which converts
+ * nothing, cannot draw it. A longitude may pass ±180: data across the antimeridian does.
+ *
+ * @param extent - `[west, south, east, north]`.
+ * @returns `true` when a latitude passes ±90 or a longitude ±360.
+ * @example
+ * isOffGlobe([651999, 6861999, 652100, 6862100]); // true
+ */
+export function isOffGlobe(extent: readonly [number, number, number, number]): boolean {
+    const [west, south, east, north] = extent;
+    return south < -90 || north > 90 || west < -360 || east > 360;
 }
 
 function tally(
@@ -167,6 +222,31 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
 }
 
 /**
+ * Reads where a data file lies and what it draws from its stored summary, which may say nothing
+ * else — that of a FlatGeobuf file, whose features are not read (`summarizeFlatGeobuf`).
+ *
+ * @param value - The stored summary, untrusted.
+ * @returns Its extent, its geometry types and the coordinate system it names; no extent and no
+ *   type without a summary.
+ */
+export function readPlace(value: JsonObject | undefined): DataPlace {
+    const stored: StoredSummary = value ?? {};
+    const { bbox, crs, geometryTypes } = stored;
+    const box =
+        Array.isArray(bbox) && bbox.length === 4 && bbox.every((v) => typeof v === "number")
+            ? (bbox as [number, number, number, number])
+            : null;
+    const types = isObject(geometryTypes) ? geometryTypes : {};
+    return {
+        bbox: box,
+        ...(typeof crs === "string" ? { crs } : {}),
+        geometryTypes: Object.fromEntries(
+            Object.entries(types).filter(([, n]) => typeof n === "number")
+        ) as Record<string, number>,
+    };
+}
+
+/**
  * Reads a summary stored with a data file — untrusted, as everything read back is. A field of
  * an unexpected shape is dropped; a summary without a count or a field list is none.
  *
@@ -174,21 +254,14 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
  * @returns The summary, or `null` when its shape is not one.
  */
 export function readSummary(value: JsonObject | undefined): DataSummary | null {
-    if (!value || typeof value.count !== "number" || !Array.isArray(value.fields)) return null;
-    const bbox = value.bbox;
-    const box =
-        Array.isArray(bbox) && bbox.length === 4 && bbox.every((v) => typeof v === "number")
-            ? (bbox as [number, number, number, number])
-            : null;
-    const types = isObject(value.geometryTypes) ? value.geometryTypes : {};
+    const stored: StoredSummary = value ?? {};
+    const { count, fields, fieldsOmitted } = stored;
+    if (typeof count !== "number" || !Array.isArray(fields)) return null;
     return {
-        count: value.count,
-        bbox: box,
-        geometryTypes: Object.fromEntries(
-            Object.entries(types).filter(([, n]) => typeof n === "number")
-        ) as Record<string, number>,
-        fields: value.fields.filter(isFieldSummary),
-        fieldsOmitted: typeof value.fieldsOmitted === "number" ? value.fieldsOmitted : 0,
+        ...readPlace(value),
+        count,
+        fields: fields.filter(isFieldSummary),
+        fieldsOmitted: typeof fieldsOmitted === "number" ? fieldsOmitted : 0,
     };
 }
 

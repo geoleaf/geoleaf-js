@@ -21,13 +21,14 @@
  * - Auto-refresh on map `moveend` events with debouncing
  */
 
-import { validateUrl } from "../../../utils/general/utils-base.js";
-import { debounce } from "../../../utils/general/utils-base.js";
+import { validateUrl, debounce } from "../../../utils/general/utils-base.js";
 import { wktToGeoJSON } from "../../../utils/geo/wkt-parser.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
 import { ResponseTooLargeError, readJsonWithin } from "../response-ceiling.js";
+import { RedirectRefusedError, fetchWithDeclaredHeaders } from "./declared-headers-fetch.js";
 import { createPageWalk, type CursorRefusal, type PageWalk } from "./ogc-page-walk.js";
 import type { OgcApiConfig } from "./loader-types.js";
+import { errorMessage, errorName } from "../../../utils/errors/error-message.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +75,11 @@ interface GeoJSONFeatureCollection {
      * that cannot be measured is not guessed.
      */
     truncated?: { limit: number; fetched: number; matched?: number };
+    /**
+     * Present, and `true`, when the walk stopped on a refused next-page address: the pages
+     * read are here, the rest of the source is not, and nobody knows how much that is.
+     */
+    partial?: true;
 }
 
 // Minimal map interface for autoRefresh (avoids direct MapLibre import)
@@ -92,6 +98,31 @@ interface MapLike {
 
 const DEFAULT_MAX_FEATURES = 10_000;
 const DEFAULT_LIMIT = 1_000;
+
+/**
+ * The entity ceiling of one read: the declared `maxFeatures`, never above the loader's own.
+ *
+ * 🛑 The ceiling is a memory bound, and a profile is data from elsewhere: a declared value
+ * LOWERS it, it does not raise it. A layer that holds more is read through vector tiles or a
+ * filtered collection, not by lifting the bound.
+ */
+function _entityCeiling(config: OgcApiConfig): number {
+    const declared = config.maxFeatures;
+    if (typeof declared !== "number" || !Number.isFinite(declared) || declared < 0) {
+        return DEFAULT_MAX_FEATURES;
+    }
+    return Math.min(declared, DEFAULT_MAX_FEATURES);
+}
+
+/** The page size asked for: the declared `limit`, never above the entity ceiling. */
+function _pageSize(config: OgcApiConfig): number {
+    const declared = config.limit;
+    const size =
+        typeof declared === "number" && Number.isFinite(declared) && declared > 0
+            ? declared
+            : DEFAULT_LIMIT;
+    return Math.max(1, Math.min(size, _entityCeiling(config)));
+}
 const DEFAULT_DEBOUNCE_MS = 300;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -114,7 +145,7 @@ function _buildRequestUrl(
     // Use URL constructor to correctly merge any existing query params in base
     const url = new URL(base);
     url.searchParams.set("f", "json");
-    const limit = config.limit ?? DEFAULT_LIMIT;
+    const limit = _pageSize(config);
     url.searchParams.set("limit", String(limit));
     const effectiveBbox = bbox ?? config.bbox;
     if (effectiveBbox) {
@@ -277,16 +308,26 @@ function _extractNextUrl(response: OgcFeatureCollection): string | null {
 /**
  * Resolves WKT string geometries in a GeoJSON feature to proper GeoJSON geometry objects.
  * Some OGC API Features implementations return WKT strings instead of GeoJSON geometry.
+ *
+ * An entry of the page that is not an object (`features: [null]`) is not a feature: it is
+ * dropped, and the page goes on with the others. Read as one, it threw on its first
+ * property — outside any `try`, so the whole load failed for one hole in one page.
  */
 function _resolveWktGeometry(features: unknown[]): GeoJSONFeature[] {
-    return features.map((rawFeature) => {
+    const resolved: GeoJSONFeature[] = [];
+    for (const rawFeature of features) {
+        if (typeof rawFeature !== "object" || rawFeature === null) continue;
         const f = rawFeature as GeoJSONFeature;
-        if (typeof f.geometry === "string") {
-            const converted = wktToGeoJSON(f.geometry);
-            return { ...f, geometry: converted };
-        }
-        return f;
-    });
+        resolved.push(
+            typeof f.geometry === "string" ? { ...f, geometry: wktToGeoJSON(f.geometry) } : f
+        );
+    }
+    if (resolved.length < features.length) {
+        getLog().warn(
+            `[OgcApiLoader] ${features.length - resolved.length} entry(ies) of the page are not features — ignored`
+        );
+    }
+    return resolved;
 }
 
 /**
@@ -325,18 +366,19 @@ async function _fetchPage(
 
     let response: Response;
     try {
-        response = await fetch(safeUrl, {
+        response = await fetchWithDeclaredHeaders(safeUrl, headers, {
             signal: signal ?? null,
-            headers,
             ...(cache !== undefined && { cache }),
         });
     } catch (err) {
-        if ((err as Error).name === "AbortError") {
+        // Not a network failure: the source redirected a read that carries declared headers.
+        if (err instanceof RedirectRefusedError) throw err;
+        if (errorName(err) === "AbortError") {
             Log.info("[OgcApiLoader] Fetch aborted by signal");
             return null;
         }
         throw new Error(
-            `[OgcApiLoader] Network error fetching "${safeUrl}": ${(err as Error).message}`,
+            `[OgcApiLoader] Network error fetching "${safeUrl}": ${errorMessage(err)}`,
             { cause: err }
         );
     }
@@ -351,7 +393,7 @@ async function _fetchPage(
     } catch (err) {
         // Not a parse failure: the page was cut at its byte ceiling, and the error names it.
         if (err instanceof ResponseTooLargeError) throw err;
-        throw new Error(`[OgcApiLoader] Failed to parse JSON response: ${(err as Error).message}`, {
+        throw new Error(`[OgcApiLoader] Failed to parse JSON response: ${errorMessage(err)}`, {
             cause: err,
         });
     }
@@ -471,7 +513,7 @@ export async function streamOgcApiFeatures(
     cache?: RequestCache
 ): Promise<OgcApiStreamOutcome> {
     const Log = getLog();
-    const maxFeatures = config.maxFeatures ?? DEFAULT_MAX_FEATURES;
+    const maxFeatures = _entityCeiling(config);
 
     const validatedUrl = validateUrl(config.url);
     if (!validatedUrl) {
@@ -651,7 +693,8 @@ function _outcome(seen: {
  * @param config - OGC API source configuration.
  * @param signal - AbortSignal for cooperative cancellation.
  * @param bbox - Override bounding box (used by autoRefresh to inject viewport bbox).
- * @returns A GeoJSON FeatureCollection, carrying `truncated` when the cap cut it short.
+ * @returns A GeoJSON FeatureCollection, carrying `truncated` when the cap cut it short and
+ *   `partial` when a next-page address was refused.
  */
 export async function fetchOgcApiFeatures(
     config: OgcApiConfig,
@@ -668,9 +711,12 @@ export async function fetchOgcApiFeatures(
         bbox
     );
 
-    return outcome.truncated
-        ? { type: "FeatureCollection", features, truncated: outcome.truncated }
-        : { type: "FeatureCollection", features };
+    return {
+        type: "FeatureCollection",
+        features,
+        ...(outcome.truncated ? { truncated: outcome.truncated } : {}),
+        ...(outcome.cursorRefused ? { partial: true as const } : {}),
+    };
 }
 
 // ─── Auto-refresh ─────────────────────────────────────────────────────────────

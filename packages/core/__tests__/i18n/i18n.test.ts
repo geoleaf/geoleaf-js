@@ -232,6 +232,68 @@ describe("getLabel() — language switching via initI18n()", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+describe("getCountLabel() — zero, one, several", () => {
+    let mod: I18nModule;
+    const use = (lang: string, labels: Record<string, string> = {}) => {
+        mockConfigGet.mockImplementation((key, def) => {
+            if (key === "ui.language") return lang;
+            return key === "labels" ? labels : def;
+        });
+        mod.initI18n();
+    };
+    const theme = (count: number) =>
+        mod.getCountLabel("toast.theme.applied", count, "T", String(count));
+
+    beforeAll(async () => {
+        mod = await import("../../src/utils/i18n/i18n.ts");
+    });
+
+    it.each([
+        ["fr", "aucune couche visible", "1 couche visible", "2 couches visibles"],
+        ["en", "no visible layers", "1 visible layer", "2 visible layers"],
+        ["de", "keine sichtbare Ebene", "1 sichtbare Ebene", "2 sichtbare Ebenen"],
+        ["es", "ninguna capa visible", "1 capa visible", "2 capas visibles"],
+        ["it", "nessun livello visibile", "1 livello visibile", "2 livelli visibili"],
+        ["pt", "nenhuma camada visível", "1 camada visível", "2 camadas visíveis"],
+    ])("%s: the applied theme counts its layers in words that agree", (lang, zero, one, many) => {
+        use(lang);
+        expect(theme(0)).toContain(`(${zero})`);
+        expect(theme(1)).toContain(`(${one})`);
+        expect(theme(2)).toContain(`(${many})`);
+    });
+
+    it.each(["fr", "en", "de", "es", "it", "pt"])(
+        "%s: every form of a counted label is in the dictionary",
+        async (lang) => {
+            const dict = (await import(/* @vite-ignore */ `../../src/lang/lang-${lang}.js`))
+                .default;
+            for (const key of [
+                "toast.theme.applied_zero",
+                "toast.theme.applied_one",
+                "toast.layer.truncated.known_one",
+                "toast.layer.truncated.unknown_one",
+                "ui.sync.other_session_one",
+            ])
+                expect(dict[key], key).toBeTruthy();
+        }
+    );
+
+    it("a label without a form for zero keeps the form for several", () => {
+        use("fr");
+        expect(mod.getCountLabel("ui.sync.other_session", 0, "0")).toBe(
+            "0 attendent une autre session"
+        );
+    });
+
+    it("a profile that rewords the label rewords every count, and may reword one alone", () => {
+        use("fr", { "toast.theme.applied": "{0} : {1}" });
+        expect([theme(0), theme(1), theme(2)]).toEqual(["T : 0", "T : 1", "T : 2"]);
+        use("fr", { "toast.theme.applied": "{0} : {1}", "toast.theme.applied_one": "{0} seul" });
+        expect([theme(1), theme(2)]).toEqual(["T seul", "T : 2"]);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 describe("getLabel() — config label overrides", () => {
     let getLabel: I18nModule["getLabel"], initI18n: I18nModule["initI18n"];
 

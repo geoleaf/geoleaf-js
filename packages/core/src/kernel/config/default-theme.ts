@@ -14,7 +14,7 @@
  * theme loader (`kernel/themes/theme-loader.ts`) read `defaultTheme` alone and fell back to the
  * first theme — and `theme-engine` applies what the theme loader says. On a profile declaring
  * themes without a default, the GeoJSON loader therefore loaded EVERY layer in the background
- * while `theme-engine` applied `themes[0]`: measured on the tourism profile, 19 to 21 layers
+ * while `theme-engine` applied `themes[0]`: measured on the former test-bench profile, 19 to 21 layers
  * visible for a 7-layer theme, a different count from one load to the next, and a reveal ten
  * times slower than with that same theme declared.
  *

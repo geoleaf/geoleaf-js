@@ -1,9 +1,9 @@
 /**
  * Is `offline.maxFeatures` OPPOSABLE as soon as offline reading is on?
  *
- * 🛑 **THIS FILE EXISTS BECAUSE THE RULE HAS NO LIVE SUBJECT.** The repository's only two
- * offline layers — `tourism/sites_rosario` and `tourism/villes_principales` — already
- * declare `maxFeatures: 5000`. `npm run validate:profiles` therefore comes out green with
+ * 🛑 **THIS FILE EXISTS BECAUSE THE RULE HAS NO LIVE SUBJECT.** The repository's
+ * offline layers — `monde/carnet` among them — already
+ * declare `maxFeatures`. `npm run validate:profiles` therefore comes out green with
  * the rule exactly as it did without it, and removing the `if`/`then` branch would redden
  * strictly nothing. That is the motive the A14 `$comment` names for
  * `attributes-opposability.test.ts`, whose pattern this file follows: two positive

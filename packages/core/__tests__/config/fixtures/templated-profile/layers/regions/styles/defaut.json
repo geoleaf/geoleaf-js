@@ -1,0 +1,12 @@
+{
+    "id": "defaut",
+    "label": "defaut",
+    "style": {
+        "color": "#555555",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Regions"
+    }
+}

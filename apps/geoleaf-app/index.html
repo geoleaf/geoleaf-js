@@ -106,6 +106,10 @@
 
         <!-- Loading veil: hidden by the reveal, turned into the failure screen when the boot cannot complete — never rename this id -->
         <div id="gl-loader"></div>
+        <!-- Says that the application could not start when neither the library nor init.js came.
+             Before every module script, and dependent on none. Not `async`: run after the
+             failure it watches for, it would not hear it. -->
+        <script src="boot-guard.js"></script>
 
         <div class="gl-page">
             <main class="gl-main" aria-labelledby="gl-app-title">

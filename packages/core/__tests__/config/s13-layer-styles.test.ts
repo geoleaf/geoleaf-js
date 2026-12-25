@@ -1,12 +1,10 @@
 /**
- * Config-contract Phase C / C4 — B5 {id}_config.json styles.* / legends.* / search.
+ * Config-contract Phase C / C4 — B5 {id}_config.json styles.* / legends.*.
  *
  * Read path: geojson/layer-config-manager.ts (LayerConfigManager) exposes the exported
  * seams that read styles.{directory,default} (loadDefaultStyle) and legends.{directory,default}
- * (loadLayerLegend → Legend module). styles.available (layer-manager/style-selector.ts) and
- * search.indexingFields (ui/filter-panel/applier.ts) are DOM/state-coupled readers exercised
- * end-to-end by e2e/cfg-c4 — locked here as it.todo with their consumer site so coverage is
- * traceable. (The per-layer `table.*` binding is now consumed by the `@geoleaf-plugins/table`
+ * (loadLayerLegend → Legend module). styles.available (layer-manager/style-selector.ts) is a
+ * DOM/state-coupled reader, exercised end-to-end by e2e/cfg-c5-styles. (The per-layer `table.*` binding is now consumed by the `@geoleaf-plugins/table`
  * plugin and covered by its own suites — no longer a core reader.)
  *
  * Consumer: packages/core/src/kernel/geojson/layer-config-manager.ts. Inventory B5.
@@ -128,13 +126,4 @@ describe("config B5 — legends.* (LayerConfigManager.loadLayerLegend)", () => {
         LayerConfigManager.loadLayerLegend({ id: "_reference" }, { id: "rp" });
         expect(legendSpy).not.toHaveBeenCalled();
     });
-});
-
-describe("config B5 — DOM/state-coupled readers (covered by e2e/cfg-c4 + plugin suites)", () => {
-    it.todo(
-        "styles.available → alternate-style selector (layer-manager/style-selector.ts:56) — e2e style switch"
-    );
-    it.todo(
-        "search.indexingFields → GeoJSON layer search index (ui/filter-panel/applier.ts:28) — e2e filter"
-    );
 });

@@ -232,6 +232,20 @@ export interface FeatureRecord {
      * which every profile reads, as before.
      */
     readonly sourceKey?: string;
+    /**
+     * Present while the device alone wrote this record: no pull, and no host filling the store,
+     * ever served it. Such a record does not stand for its layer — on a layer no pull concluded,
+     * the layer's own source is read, and this record is put back over it. A pull that serves the
+     * entity rewrites the record without it. Absent on a record written before 3.33.0.
+     */
+    readonly device?: {
+        /** The server accepted at least one write of it: the source may not show it, it exists. */
+        readonly accepted: boolean;
+        /** The server accepted its deletion: kept so that the layer's source does not redraw it. */
+        readonly deleted?: true;
+        /** The profile the last edit was made under; absent when none was active. */
+        readonly profileId?: string;
+    };
 }
 
 /**
@@ -271,8 +285,9 @@ export interface OutboxEntry {
     readonly createdAt: number;
     readonly quarantine?: QuarantineReason;
     /**
-     * HTTP status of the refusal that caused the quarantine — absent when it does not come
-     * from a server response (`layerNoLongerWritable`, `networkError` at the cap).
+     * HTTP status of the server's refusal — of the one that caused the quarantine, or of the
+     * last one while the entry still waits to be tried again (`state: "failed"`). Absent or
+     * `null` when nothing refused: `layerNoLongerWritable`, a mute network, a server away.
      *
      * 🛑 **WHY A FIELD BESIDE, AND NOT AN ENRICHED `QuarantineReason`.** The instruction
      * asked to "make `QuarantineReason` carry the status". Taken literally, that turns a
@@ -847,7 +862,7 @@ export interface LayerSyncReport {
 }
 
 /**
- * The write queue as a whole — the four facts every surface showing it must agree on.
+ * The write queue as a whole — the facts every surface showing it must agree on.
  *
  * 🛑 **DELIBERATELY NOT PER-LAYER, and that is the difference with {@link LayerSyncReport}.**
  * The question this answers is the one a field user asks before closing the application —
@@ -863,10 +878,28 @@ export interface SyncStatus {
     readonly online: boolean;
     /** Entries still owed to the server — `pending`, `failed` and `inFlight` together. */
     readonly owed: number;
-    /** Entries set aside with a named motive; blocked rather than owed. */
+    /**
+     * Entries set aside with a named motive; blocked rather than owed. Those counted in
+     * {@link SyncStatus.kept} are not among them.
+     */
     readonly quarantined: number;
     /** Epoch ms of the last accepted push, or `null` when the server never accepted one. */
     readonly lastSyncAt: number | null;
+    /**
+     * `true` when the queue could not be read: the zeros and the `null` above are then unknown
+     * values, not facts. Absent on every read that succeeded.
+     */
+    readonly unread?: true;
+    /**
+     * Captures of a layer that has no server: the profile declares no write address for it. They
+     * stay on this device, as intended — nothing is blocked. Absent when there are none.
+     */
+    readonly kept?: number;
+    /**
+     * Among `owed`, the writes the server refused at their last try. They are tried again until
+     * the budget runs out, then set aside. Absent when there are none.
+     */
+    readonly refused?: number;
 }
 
 /** One zoom level an offline preparation left out, and why it was left. */

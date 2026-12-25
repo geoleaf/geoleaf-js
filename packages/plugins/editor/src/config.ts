@@ -9,8 +9,7 @@ import {
     DEFAULT_CONFLICT_STRATEGY,
 } from "./persistence/conflict-strategies.js";
 import type { LayerEditionPermissions } from "@geoleaf/core/contracts/sync.contract.js";
-import { coreConfigGet } from "@geoleaf/host-runtime";
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import { coreConfigGet, getGeoLeaf } from "@geoleaf/host-runtime";
 // The core's published subpath: the `geometry`/`geometryType` alias has ONE resolution.
 import { layerGeometry } from "@geoleaf/core/kernel/config/layer-geometry.js";
 
@@ -32,7 +31,7 @@ const VALID_PERSIST_MODES = ["online", "offline", "auto"] as const;
 // with a warning bearing no visible link to the cause. It is now the source
 // itself, imported.
 
-/** Default values for `editorConfig` (mirrors CDC §1.7). */
+/** Default values for `modules.editor` (mirrors CDC §1.7). */
 export const EDITOR_CONFIG_DEFAULTS: EditorConfig = {
     enabled: true,
     showButton: true,
@@ -186,7 +185,7 @@ function _resolveShowButton(raw: EditorConfig): boolean | undefined {
 }
 
 /**
- * Returns the resolved `editorConfig`: defaults merged with the integrator's profile values.
+ * Returns the resolved `modules.editor`: defaults merged with the integrator's profile values.
  * Handles the `showButton ↔ ui.showEditor` alias and clamps all numeric bounds.
  * @public
  */

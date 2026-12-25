@@ -156,6 +156,22 @@ describe("opening", () => {
         expect(root.style.getPropertyValue("--gl-isochrone-left")).toMatch(/px$/);
     });
 
+    // What holds the top of the map says its height from the map's edge, the window is placed from
+    // the page's: a map lower in its page needs the distance between the two.
+    it("🛑 says where the map starts in the page, for the window to stay under its strip", () => {
+        const tops = vi.spyOn(Element.prototype, "getBoundingClientRect");
+        tops.mockReturnValue(new DOMRect(0, 120, 1000, 680));
+        const anchor = document.createElement("button");
+        document.body.append(anchor);
+        openIsochrone(anchor);
+        const root = el("gl-isochrone");
+        expect(root.style.getPropertyValue("--gl-isochrone-map-top")).toBe("120px");
+        tops.mockReturnValue(new DOMRect(0, -50, 1000, 680));
+        openIsochrone(anchor);
+        expect(root.style.getPropertyValue("--gl-isochrone-map-top")).toBe("0px");
+        tops.mockRestore();
+    });
+
     it("stays on a narrow screen, with its gutter, wherever the button is", () => {
         const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
         Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
@@ -173,6 +189,51 @@ describe("opening", () => {
             window.innerWidth = innerWidth;
             if (width) Object.defineProperty(HTMLElement.prototype, "offsetWidth", width);
         }
+    });
+});
+
+describe("the focus", () => {
+    const button = (): HTMLButtonElement => {
+        const made = document.createElement("button");
+        document.body.append(made);
+        made.focus();
+        return made;
+    };
+    const escape = () =>
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+        );
+
+    it("🛑 enters the window, and Escape gives it back to the button", () => {
+        const anchor = button();
+        openIsochrone(anchor);
+        expect(document.activeElement).toBe(el("gl-isochrone__panel"));
+        escape();
+        expect(document.querySelector(".gl-isochrone__panel")).toBeNull();
+        expect(document.activeElement).toBe(anchor);
+    });
+
+    it("comes back from a control of the window too, through its close button", () => {
+        const anchor = button();
+        openIsochrone(anchor);
+        el("gl-isochrone__close").focus();
+        el("gl-isochrone__close").click();
+        expect(document.activeElement).toBe(anchor);
+    });
+
+    it("🛑 stays where another tool put it, when that tool closes the window", () => {
+        openIsochrone(button());
+        const other = button();
+        document.dispatchEvent(
+            new CustomEvent("geoleaf:submenu:open", { detail: { id: "measure" } })
+        );
+        expect(document.querySelector(".gl-isochrone__panel")).toBeNull();
+        expect(document.activeElement).toBe(other);
+    });
+
+    it("is left alone by a call made while nothing has it", () => {
+        openIsochrone();
+        expect(document.activeElement).toBe(document.body);
     });
 });
 
@@ -608,6 +669,22 @@ describe("following the stack", () => {
         expect(el("gl-isochrone__status").textContent).toBe("isochrone.status.cleared");
         expect(document.activeElement).toBe(el("gl-isochrone__pick"));
     });
+
+    it.each(["gl-isochrone__clear", "gl-isochrone__remove"])(
+        "drops the refusal once zones are taken off (%s)",
+        async (button) => {
+            openIsochrone();
+            await fromMyPosition();
+            await settle();
+            answer = async () => ({ ok: false, reason: "http", status: 400, code: 151 });
+            await fromMyPosition();
+            await settle();
+            expect(el("gl-isochrone__error").hidden).toBe(false);
+            el<HTMLButtonElement>(button).click();
+            expect(el("gl-isochrone__error").hidden).toBe(true);
+            expect(el("gl-isochrone__error").textContent).toBe("");
+        }
+    );
 
     it("stops following once closed: a zone drawn afterwards builds no row", async () => {
         openIsochrone();

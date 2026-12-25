@@ -21,6 +21,12 @@ import { getLabel } from "../../utils/i18n/i18n.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
 import type { LMSection, LMItem } from "./layer-manager-helpers.js";
 
+/** The id of a layer's visible label, which its style selector is named by. */
+function _labelId(layerId: string): string {
+    // An id holds no whitespace, and `aria-labelledby` splits on it.
+    return `gl-layer-label-${layerId}`.replace(/\s+/g, "_");
+}
+
 /**
  * Renders a section's items into the DOM.
  */
@@ -47,6 +53,7 @@ function renderItems(section: LMSection, sectionEl: HTMLElement) {
         // Label
         const labelEl = domCreate("span", "gl-layer-manager__label", mainRow);
         labelEl.textContent = item.label || "";
+        if (item.id) labelEl.id = _labelId(item.id);
 
         // Visibility toggle, for toggleable layers
         if (item.toggleable && item.id) {
@@ -94,19 +101,13 @@ function renderToggleControls(item: LMItem, mainRow: HTMLElement, itemEl: HTMLEl
     );
 
     // Attach the toggle handler (checkLayerVisibility injected as a callback)
-    attachToggleHandler(
-        toggleBtn as HTMLButtonElement & {
-            _toggleHandlerAttached?: boolean;
-            _isToggling?: boolean;
-        },
-        item.id,
-        checkLayerVisibility
-    );
+    attachToggleHandler(toggleBtn, item.id, checkLayerVisibility);
 
     // Style selector, when available
     if (item.styles && StyleSelector && item.id) {
         const styleElement = StyleSelector.renderDOM(
-            item as import("./style-selector.js").LayerItemForStyle
+            item as import("./style-selector.js").LayerItemForStyle,
+            item.label ? _labelId(item.id) : undefined
         );
         if (styleElement) {
             itemEl.appendChild(styleElement);

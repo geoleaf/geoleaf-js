@@ -149,19 +149,48 @@ function boundedSeparators(text: string, separator: string): void {
 }
 
 /**
+ * What a reader drops as it reads, before a row counts against {@link MAX_ROWS}: the first rows
+ * under the header, then the rows a test rejects. `dropped` is filled by the reader, one count
+ * per test — a row a test drops is not shown to the next.
+ */
+export interface RowGate {
+    readonly skip: number;
+    readonly tests: ReadonlyArray<{
+        readonly column: string;
+        readonly keeps: (cell: Cell | undefined) => boolean;
+    }>;
+    readonly dropped: number[];
+}
+
+/** Whether a row passes every test of a gate, counting the test that drops it. */
+function passes(gate: RowGate, cells: ReadonlyMap<string, Cell>): boolean {
+    for (const [i, test] of gate.tests.entries()) {
+        if (!test.keeps(cells.get(test.column))) {
+            gate.dropped[i] = (gate.dropped[i] ?? 0) + 1;
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * Reads a CSV. The separators are counted first and the rows as they are parsed, so that a refusal
  * comes before the table is built; a row keeps only the cells it has, a missing one reads as empty
  * when written back.
  *
  * @param text - The file's text.
  * @param delimiter - The separator; detected when absent.
+ * @param gate - Rows dropped as they are read, so that a table past the row ceiling can be read
+ *   when its first filters bring it under; each test's column must be in the header
+ *   (`unknown-column`).
  * @returns The table, every cell a string.
  * @throws {PrepareError} `too-many-rows` past {@link MAX_ROWS}, `too-many-columns` past
  *   {@link MAX_COLUMNS}, `too-many-cells` past {@link MAX_CELLS} or past twice as many separators,
  *   or `empty` without a header or when the header names no usable column (all empty or
  *   reserved).
  */
-export function readCsv(text: string, delimiter?: string): Table {
+export function readCsv(text: string, delimiter?: string, gate?: RowGate): Table {
+    let toSkip = gate?.skip ?? 0;
     let header: string[] | undefined;
     let columns: string[] = [];
     let kept: [name: string, at: number][] = [];
@@ -190,15 +219,21 @@ export function readCsv(text: string, delimiter?: string): Table {
                     boundedShape(0, columns.length);
                     const index = new Map(header.map((h, i) => [h.trim(), i]));
                     kept = columns.map((c): [string, number] => [c, index.get(c) ?? -1]);
+                    for (const test of gate?.tests ?? []) column({ columns, rows }, test.column);
                     return;
                 }
-                bounded(rows.length + 1);
-                boundedShape(rows.length + 1, columns.length);
+                if (toSkip > 0) {
+                    toSkip--;
+                    return;
+                }
                 const cells = new Map<string, Cell>();
                 for (const [name, at] of kept) {
                     const value = values[at];
                     if (value !== undefined) cells.set(name, value);
                 }
+                if (gate !== undefined && !passes(gate, cells)) return;
+                bounded(rows.length + 1);
+                boundedShape(rows.length + 1, columns.length);
                 rows.push({ cells });
             } catch (err) {
                 refusal = err as PrepareError;
@@ -222,6 +257,24 @@ function stringEnd(text: string, at: number): number {
         if (slashes % 2 === 0) return end;
     }
     return text.length;
+}
+
+/**
+ * Whether a JSON text nests arrays and objects deeper than {@link MAX_DEPTH}: one pass that
+ * allocates nothing, strings skipped. The bound of a table, held for a map's embedded data too.
+ *
+ * @param text - The document's text.
+ * @returns `true` past the bound.
+ */
+export function nestedTooDeep(text: string): boolean {
+    let depth = 0;
+    for (let at = 0; at < text.length; at++) {
+        const c = text.charCodeAt(at);
+        if (c === 0x22) at = stringEnd(text, at);
+        else if ((c === 0x5b || c === 0x7b) && ++depth > MAX_DEPTH) return true;
+        else if (c === 0x5d || c === 0x7d) depth--;
+    }
+    return false;
 }
 
 /**
@@ -358,9 +411,33 @@ export function shapeOf(doc: unknown): ToolJson {
     return { type: typeof doc };
 }
 
+/** Whether a signed cell is a number written as text: `-5`, `+3.2`, `-0,75`, `-1.5e-3`. */
+function isSignedNumber(cell: string): boolean {
+    const [mantissa = "", exponent, ...rest] = cell.slice(1).replace(",", ".").split(/e/i);
+    if (rest.length > 0 || !/^[\d.]+$/.test(mantissa)) return false;
+    if (exponent !== undefined && !/^[+-]?\d+$/.test(exponent)) return false;
+    return Number.isFinite(Number(mantissa));
+}
+
+/**
+ * Keeps a spreadsheet from running a cell as a formula: a text that starts with `=`, `+`, `-`,
+ * `@`, a tab or a carriage return is evaluated by the spreadsheet that opens the file, so it is
+ * written behind an apostrophe, which a spreadsheet reads as "this is text". A number keeps its
+ * sign untouched.
+ */
+function inert(cell: Cell | string): Cell | string {
+    if (typeof cell !== "string" || cell === "") return cell;
+    const first = cell.charAt(0);
+    if (first === "+" || first === "-") return isSignedNumber(cell) ? cell : `'${cell}`;
+    return first === "=" || first === "@" || first === "\t" || first === "\r" ? `'${cell}` : cell;
+}
+
 /**
  * Writes a table as CSV, comma-separated, header first, every line ended by CRLF; a cell a row
- * lacks is written empty.
+ * lacks is written empty. A cell or a column name that a spreadsheet would run as a formula is
+ * written behind an apostrophe: the file is made to be opened, and its cells are a third party's.
+ * ⚠️ Such a cell read back by a join no longer equals the source's: a key is not expected to start
+ * with `=`, `@`, a tab or a carriage return, nor with a `+` or a `-` that is not a number's.
  *
  * @param table - The table.
  * @returns The text.
@@ -370,10 +447,13 @@ export function shapeOf(doc: unknown): ToolJson {
  */
 export function writeCsv(table: Table): string {
     boundedShape(table.rows.length, table.columns.length);
-    const data = table.rows.map((row) => table.columns.map((c) => row.cells.get(c) ?? ""));
+    const data = table.rows.map((row) => table.columns.map((c) => inert(row.cells.get(c) ?? "")));
     // One line break throughout, CRLF as RFC 4180 has it, and one at the end: the parser's own
     // `\r\n` beside an added `\n` read back as one more row, of a single line-break cell.
-    const text = Papa.unparse({ fields: [...table.columns], data }, { newline: "\r\n" });
+    const text = Papa.unparse(
+        { fields: table.columns.map((c) => String(inert(c))), data },
+        { newline: "\r\n" }
+    );
     return `${text.replace(/\r\n$/, "")}\r\n`;
 }
 

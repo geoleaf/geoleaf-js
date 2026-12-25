@@ -11,6 +11,8 @@
  */
 
 import { GeoJSONShared } from "../shared.js";
+import { forgetLateLoads, settleWithin, type PendingLoad } from "./pending-loads.js";
+import { announceLayerFailures, noteLayerReader, recordLayerFailure } from "./load-failures.js";
 import { MAP_UNAVAILABLE_ERROR } from "./single-layer.js";
 import { resolveClusteringNormalization } from "./clustering-normalize.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
@@ -26,6 +28,8 @@ import type {
     LoaderDependencies,
 } from "./loader-types.js";
 import type { GeoJSONNativeMap } from "../core-types.js";
+import { errorName } from "../../../utils/errors/error-message.js";
+import { asObject } from "../../../utils/general/type-guards.js";
 
 const getState = () => GeoJSONShared.state;
 
@@ -96,18 +100,19 @@ function _getLayersDef(
     return [];
 }
 
+/** A field of a layer definition read as text: a non-empty string, or `null` for anything else. */
+function _text(value: unknown): string | null {
+    return typeof value === "string" && value !== "" ? value : null;
+}
+
 function _resolveLayerUrl(
     d: Record<string, unknown>,
     profile: ProfileLike,
     self: typeof Loader
 ): string | null {
-    if (d.url) return d.url as string;
-    if (d.dataFile && self._resolveDataFilePath) {
-        return self._resolveDataFilePath(
-            d.dataFile as string,
-            profile,
-            (d._layerDirectory as string) || null
-        );
+    if (typeof d.url === "string" && d.url) return d.url;
+    if (typeof d.dataFile === "string" && d.dataFile && self._resolveDataFilePath) {
+        return self._resolveDataFilePath(d.dataFile, profile, _text(d._layerDirectory));
     }
     // Remote GeoJSON URL declared via data.dataUrl (WFS, opendata APIs, etc.)
     const layerData = d.data as Record<string, unknown> | undefined;
@@ -116,7 +121,7 @@ function _resolveLayerUrl(
     // skipped. shouldUseVectorTiles() re-resolves it from def.data.vectorTiles inside _loadSingleLayer.
     if (layerData?.vectorTiles && typeof layerData.vectorTiles === "object") {
         const vt = layerData.vectorTiles as Record<string, unknown>;
-        const vtUrl = vt.tilesUrl as string | undefined;
+        const vtUrl = _text(vt.tilesUrl);
         if (vtUrl) return vtUrl;
     }
     // A raster source — same reason: `_loadSingleLayer` dispatches on `data.raster` itself.
@@ -159,7 +164,7 @@ function _buildNormalizedDef(
         delete nd.inlineData;
     }
     nd._profileId = profile.id;
-    nd._layerDirectory = (d._layerDirectory as string) || null;
+    nd._layerDirectory = _text(d._layerDirectory);
     const clusteringPatch = resolveClusteringNormalization(d.clustering);
     if (clusteringPatch) Object.assign(nd, clusteringPatch);
     if (d.search && typeof d.search === "object") nd.search = d.search;
@@ -215,9 +220,16 @@ function _buildLayerDefParams(
     layerUrl: string | null
 ): { normalizedDef: Record<string, unknown>; layerId: string; layerLabel: string } {
     const normalizedDef = _buildNormalizedDef(d, profile, layerUrl);
-    const layerId = (d.id as string) || "geojson-layer-" + state.layerIdCounter++;
-    const layerLabel = (d.label as string) || layerId;
+    const layerId = _text(d.id) ?? "geojson-layer-" + state.layerIdCounter++;
+    const layerLabel = _text(d.label) ?? layerId;
     return { normalizedDef, layerId, layerLabel };
+}
+
+/** Records that a declared layer did not load; whoever asked for the set says it. */
+function _recordFailure(declared: { id?: unknown; label?: unknown; plugin?: unknown }): void {
+    const id = _text(declared.id);
+    if (!id) return;
+    recordLayerFailure({ id, label: _text(declared.label) ?? id, plugin: declared.plugin });
 }
 
 /**
@@ -248,6 +260,10 @@ async function _dispatchPluginLayer(
             `[GeoLeaf.GeoJSON] Layer declares plugin "${pluginId}" but no loader is registered; skipped :`,
             { index, id: d.id }
         );
+        // Said to the user with the other missing layers: skipped in silence, the map was short
+        // of a layer its own list still offers.
+        noteLayerReader(_text(d.id) ?? "", false);
+        _recordFailure(d);
         return null;
     }
     try {
@@ -265,6 +281,7 @@ async function _dispatchPluginLayer(
             id: d.id,
             error: err,
         });
+        _recordFailure(d);
         return null;
     }
 }
@@ -322,7 +339,7 @@ async function _processLayerDef(
         // The map was destroyed while this layer loaded (a `Core.destroy()` during the boot):
         // the load is interrupted, not failed — 5 to 19 « Failed to load layer » errors per
         // destroy until 3.20.6, one per layer still in flight.
-        if ((err as Error | undefined)?.name === MAP_UNAVAILABLE_ERROR) {
+        if (errorName(err) === MAP_UNAVAILABLE_ERROR) {
             Log.debug("[GeoLeaf.GeoJSON] Layer load interrupted, the map is gone :", layerId);
             return null;
         }
@@ -331,6 +348,7 @@ async function _processLayerDef(
             url: layerUrl,
             error: err,
         });
+        _recordFailure(d);
         return null;
     }
 }
@@ -380,17 +398,26 @@ export async function loadLayerDefinition(def: unknown): Promise<LoadedLayerResu
     return loaded ?? null;
 }
 
+/** Loads one layer of a set; it carries the layer's id, by which a late one is known. */
+type LayerTask = (() => Promise<unknown>) & { layerId?: string };
+
+/** Starts these tasks, each with the id its layer is known by. */
+function _started(tasks: readonly LayerTask[]): PendingLoad[] {
+    return tasks.map((task) => ({ id: task.layerId, load: task() }));
+}
+
 interface LoaderShape {
     loadFromActiveProfile: (options?: Record<string, unknown>) => Promise<unknown[]>;
     _loadLayersByBatch: (
-        tasks: (() => Promise<unknown>)[],
+        tasks: LayerTask[],
         batchSize?: number,
         delayMs?: number
     ) => Promise<unknown[]>;
     _getDefaultThemeLayerIds: (profile: ProfileLike) => Set<string>;
     _loadLayersInIdle: (
-        tasks: (() => Promise<unknown>)[],
-        batchSize?: number
+        tasks: LayerTask[],
+        batchSize?: number,
+        onLate?: (layerId?: string) => void
     ) => Promise<unknown[]>;
     loadAllLayersConfigsForLayerManager: (profile: ProfileLike) => Promise<unknown[]>;
     _resolveDataFilePath?: (
@@ -409,11 +436,17 @@ function _splitTasksByTheme(
     self: typeof Loader,
     baseOptions: Record<string, unknown>,
     Log: GeoJSONLoaderLog
-): { immediateTasks: (() => Promise<unknown>)[]; deferredTasks: (() => Promise<unknown>)[] } {
-    const tasks = layersDef.map(
-        (def: unknown, index: number) => async () =>
-            _processLayerDef(def, index, profile, state, self, baseOptions, Log)
-    );
+): {
+    immediateTasks: LayerTask[];
+    deferredTasks: LayerTask[];
+    deferredIds: string[];
+} {
+    const tasks = layersDef.map((def: unknown, index: number): LayerTask => {
+        const layerId = _text(asObject(def)?.["id"]);
+        const load = async () =>
+            _processLayerDef(def, index, profile, state, self, baseOptions, Log);
+        return Object.assign(load, layerId !== null && { layerId });
+    });
     const defaultThemeLayerIds = self._getDefaultThemeLayerIds(profile);
     // F0 (S8): when a default theme governs the boot, load ONLY its layers (immediate) —
     // the theme decides what shows, byte-identical to the pre-decoupling boot. Non-theme
@@ -424,10 +457,11 @@ function _splitTasksByTheme(
     // 🛑 A `themes` list without a declared default HAS one — `themes[0]`, which `theme-engine`
     // applies (`kernel/config/default-theme.ts`). This line used to answer « no default » for it:
     // every layer loaded in the background, and those landing after the theme was applied stayed
-    // visible — 19 to 21 layers for a 7-layer theme on tourism, never the same count twice.
+    // visible — 19 to 21 layers for a 7-layer theme on the former test-bench profile, never the same count twice.
     const hasDefaultTheme = !!resolveDefaultThemeId(profile.themes);
-    const immediateTasks: (() => Promise<unknown>)[] = [];
-    const deferredTasks: (() => Promise<unknown>)[] = [];
+    const immediateTasks: LayerTask[] = [];
+    const deferredTasks: LayerTask[] = [];
+    const deferredIds: string[] = [];
     layersDef.forEach((def: unknown, index: number) => {
         const task = tasks[index];
         if (!task) return;
@@ -436,19 +470,27 @@ function _splitTasksByTheme(
             immediateTasks.push(task);
         } else if (!hasDefaultTheme) {
             deferredTasks.push(task);
+            if (d?.id) deferredIds.push(d.id);
         }
         // else (default theme present): non-theme layer skipped at boot — loads on switch.
     });
-    return { immediateTasks, deferredTasks };
+    return { immediateTasks, deferredTasks, deferredIds };
 }
 
 function _scheduleDeferredLayers(
-    deferredTasks: (() => Promise<unknown>)[],
+    deferredTasks: LayerTask[],
+    deferredIds: string[],
     self: typeof Loader,
     state: GeoJSONState,
     Log: GeoJSONLoaderLog
 ): void {
-    self._loadLayersInIdle(deferredTasks)
+    // A layer that lands after the others were announced has its own row, and its own message.
+    const onLate = (layerId?: string): void => {
+        if (layerId === undefined) return;
+        if (state.layers.has(layerId)) _registerLayerManager([layerId]);
+        announceLayerFailures([layerId]);
+    };
+    self._loadLayersInIdle(deferredTasks, undefined, onLate)
         .then((loadedDeferred: unknown[]) => {
             const loadedDeferredFiltered = (loadedDeferred as LoadedLayerResult[]).filter(Boolean);
             Log.info(
@@ -457,6 +499,8 @@ function _scheduleDeferredLayers(
                     " deferred layer(s) loaded in background"
             );
             _registerLayerManager(loadedDeferredFiltered);
+            // No theme governs these layers: nobody else will say which are missing.
+            announceLayerFailures(deferredIds);
             try {
                 (state.map as GeoJSONNativeMap).fire("geoleaf:geojson:deferred-layers-loaded", {
                     count: loadedDeferredFiltered.length,
@@ -473,7 +517,8 @@ function _scheduleDeferredLayers(
 
 function _handlePhase1Loaded(
     loadedLayers: unknown[],
-    deferredTasks: (() => Promise<unknown>)[],
+    deferredTasks: LayerTask[],
+    deferredIds: string[],
     baseOptions: Record<string, unknown>,
     state: GeoJSONState,
     self: typeof Loader,
@@ -504,7 +549,8 @@ function _handlePhase1Loaded(
     } catch (_e) {
         /* ignore */
     }
-    if (deferredTasks.length > 0) _scheduleDeferredLayers(deferredTasks, self, state, Log);
+    if (deferredTasks.length > 0)
+        _scheduleDeferredLayers(deferredTasks, deferredIds, self, state, Log);
     return loadedLayers;
 }
 
@@ -551,8 +597,9 @@ Loader.loadFromActiveProfile = function (
     const baseOptions = options || {};
     const batchSize = PHASE1_BATCH_SIZE;
     const batchDelay = PHASE1_BATCH_DELAY_MS;
+    forgetLateLoads();
     const self = this;
-    const { immediateTasks, deferredTasks } = _splitTasksByTheme(
+    const { immediateTasks, deferredTasks, deferredIds } = _splitTasksByTheme(
         layersDef,
         profile,
         state,
@@ -564,12 +611,20 @@ Loader.loadFromActiveProfile = function (
         `[GeoLeaf.GeoJSON] Smart loading: ${immediateTasks.length} immediate(s) (default theme), ${deferredTasks.length} deferred`
     );
     const handleLoaded = (layers: unknown[]) =>
-        _handlePhase1Loaded(layers.filter(Boolean), deferredTasks, baseOptions, state, self, Log);
+        _handlePhase1Loaded(
+            layers.filter(Boolean),
+            deferredTasks,
+            deferredIds,
+            baseOptions,
+            state,
+            self,
+            Log
+        );
     return self._loadLayersByBatch(immediateTasks, batchSize, batchDelay).then(handleLoaded);
 };
 
 Loader._loadLayersByBatch = async function (
-    tasks: (() => Promise<unknown>)[],
+    tasks: LayerTask[],
     batchSize = PHASE1_BATCH_SIZE,
     delayMs = PHASE1_BATCH_DELAY_MS
 ): Promise<unknown[]> {
@@ -578,7 +633,8 @@ Loader._loadLayersByBatch = async function (
     for (let i = 0; i < tasks.length; i += batchSize) {
         const batch = tasks.slice(i, i + batchSize);
         const batchStart = Date.now();
-        const batchResults = await Promise.all(batch.map((fn) => fn()));
+        // A layer left behind is the start theme's to bring in: it asks for it again, and joins it.
+        const batchResults = await settleWithin(_started(batch));
         results.push(...batchResults);
         Log.info(
             `[GeoLeaf.GeoJSON] Batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(tasks.length / batchSize)} loaded in ${Date.now() - batchStart} ms`
@@ -608,8 +664,9 @@ Loader._getDefaultThemeLayerIds = function (profile: ProfileLike): Set<string> {
 };
 
 Loader._loadLayersInIdle = function (
-    tasks: (() => Promise<unknown>)[],
-    batchSize = 2
+    tasks: LayerTask[],
+    batchSize = 2,
+    onLate?: (layerId?: string) => void
 ): Promise<unknown[]> {
     const Log = getLog();
     return new Promise((resolve, reject) => {
@@ -626,7 +683,7 @@ Loader._loadLayersInIdle = function (
             }
             const runBatch = async () => {
                 const batch = tasks.slice(index, index + batchSize);
-                const batchResults = await Promise.all(batch.map((fn) => fn()));
+                const batchResults = await settleWithin(_started(batch), onLate);
                 results.push(...batchResults);
                 Log.debug(
                     `[GeoLeaf.GeoJSON] Idle: batch ${Math.floor(index / batchSize) + 1}/${Math.ceil(tasks.length / batchSize)} (${results.length}/${tasks.length} processed)`

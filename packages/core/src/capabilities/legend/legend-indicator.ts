@@ -64,6 +64,14 @@ function fieldOf(block: unknown): string | undefined {
     return typeof field === "string" ? bareField(field) : undefined;
 }
 
+/** The members of a style document that hold an indicator, or name it. */
+interface IndicatedStyle {
+    legend?: unknown;
+    classes?: unknown;
+    proportional?: unknown;
+    styleRules?: unknown;
+}
+
 /**
  * Names the indicators of a style document.
  *
@@ -75,7 +83,7 @@ function fieldOf(block: unknown): string | undefined {
  * // → { classes: "Rate (%)" }
  */
 export function legendIndicators(
-    styleData: Record<string, unknown>,
+    styleData: IndicatedStyle,
     fieldLabels: Record<string, string>
 ): LegendIndicators {
     const declared = (styleData.legend as { label?: unknown } | undefined)?.label;
@@ -89,11 +97,17 @@ export function legendIndicators(
             : undefined;
     };
     const hasClasses = styleData.classes !== undefined;
+    // The style's label titles its rules: the circles beside them take their field's name first.
+    const hasRules = Array.isArray(styleData.styleRules) && styleData.styleRules.length > 0;
     const classes = hasClasses ? (styleLabel ?? labelOf(styleData.classes)) : undefined;
     const proportional =
         styleData.proportional === undefined
             ? undefined
-            : ((hasClasses ? undefined : styleLabel) ?? labelOf(styleData.proportional));
+            : hasClasses
+              ? labelOf(styleData.proportional)
+              : hasRules
+                ? (labelOf(styleData.proportional) ?? styleLabel)
+                : (styleLabel ?? labelOf(styleData.proportional));
     return {
         ...(classes !== undefined && { classes }),
         ...(proportional !== undefined && { proportional }),

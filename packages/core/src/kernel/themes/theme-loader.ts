@@ -34,6 +34,7 @@ import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-pat
 import { asObject } from "../../utils/general/type-guards.js";
 import { resolveDefaultThemeId } from "../config/default-theme.js";
 import { readThemeView, type ThemeViewDeclaration } from "../config/view-extent.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** A normalised theme entry produced by `_normalizeTheme`. */
 export interface NormalizedTheme {
@@ -115,7 +116,7 @@ function _readDeclaredView(theme: RawTheme): ThemeViewDeclaration | null {
     if (theme.view === undefined) return null;
     const view = readThemeView(theme.view);
     if (!view) {
-        Log?.warn(
+        Log.warn(
             `[ThemeLoader] Theme "${theme.id}": view ignored — expected "bounds" as ` +
                 `[[south, west], [north, east]], or "center" as [lat, lng] with "zoom"`
         );
@@ -125,7 +126,7 @@ function _readDeclaredView(theme: RawTheme): ThemeViewDeclaration | null {
 
 function _normalizeTheme(theme: RawTheme): NormalizedTheme | null {
     if (!theme.id) {
-        Log?.warn("[ThemeLoader] Theme without ID ignored");
+        Log.warn("[ThemeLoader] Theme without ID ignored");
         return null;
     }
     const view = _readDeclaredView(theme);
@@ -157,7 +158,7 @@ function _resolveDefaultTheme(
         themes: validatedConfig.themes,
     });
     if (declared && resolved !== declared) {
-        Log?.warn(`[ThemeLoader] defaultTheme "${declared}" not found, using "${resolved}"`);
+        Log.warn(`[ThemeLoader] defaultTheme "${declared}" not found, using "${resolved}"`);
     }
     validatedConfig.defaultTheme = resolved;
 }
@@ -177,8 +178,7 @@ function _doFetchThemesConfig(
     validateFn: (d: unknown) => ValidatedThemesConfig,
     Log: typeof import("../../utils/log/index.js").Log
 ): Promise<ValidatedThemesConfig> {
-    // ⚠️ Do NOT "homogenise" this onto `Loader.fetchJson`. Backlog B.14 asked for exactly
-    // that, on the premise that fetchJson adds URL validation — measured, the premise is
+    // ⚠️ Do NOT "homogenise" this onto `Loader.fetchJson`. That was asked for once, on the premise that fetchJson adds URL validation — measured, the premise is
     // inverted. `FetchHelper` already validates through `Security.validateUrl`
     // (`validateUrl: true` by default) and adds a timeout, a retry and rate limiting;
     // `Loader._validateUrl` short-circuits RELATIVE urls (`if (isRelative) return url`),
@@ -189,11 +189,11 @@ function _doFetchThemesConfig(
     // to parse and rejects).
     return FetchHelper.get(themesPath, { timeout: 8000, retries: 1, parseResponse: true })
         .then((data: unknown) => {
-            if (Log) Log.debug("[ThemeLoader] File loaded:", themesPath);
+            Log.debug("[ThemeLoader] File loaded:", themesPath);
             return validateFn(data);
         })
-        .catch((err) => {
-            if (Log) Log.warn("[ThemeLoader] Error loading themes.json:", (err as Error).message);
+        .catch((err: unknown) => {
+            Log.warn("[ThemeLoader] Error loading themes.json:", errorMessage(err));
             throw err;
         });
 }
@@ -280,15 +280,15 @@ const _ThemeLoader = {
      * @see `GeoLeaf.Config.clearThemesCache` to drop what branch 1 returns.
      */
     loadThemesConfig(profileId: string): Promise<ValidatedThemesConfig> {
-        if (Log) Log.debug("[ThemeLoader] loadThemesConfig called for:", profileId);
+        Log.debug("[ThemeLoader] loadThemesConfig called for:", profileId);
 
         if (_cache.has(profileId)) {
-            if (Log) Log.debug("[ThemeLoader] Config cached for:", profileId);
+            Log.debug("[ThemeLoader] Config cached for:", profileId);
             return Promise.resolve(_cache.get(profileId)!);
         }
 
         if (_loadingPromises.has(profileId)) {
-            if (Log) Log.debug("[ThemeLoader] Loading already in progress for:", profileId);
+            Log.debug("[ThemeLoader] Loading already in progress for:", profileId);
             return _loadingPromises.get(profileId)!;
         }
 
@@ -312,12 +312,12 @@ const _ThemeLoader = {
             try {
                 const validated = this._validateConfig(activeProfile.themes);
                 _cache.set(profileId, validated);
-                if (Log) Log.debug("[ThemeLoader] Themes read from active profile");
+                Log.debug("[ThemeLoader] Themes read from active profile");
                 return Promise.resolve(validated);
             } catch (err) {
                 // Declared but invalid: still no request (contract ①). The legacy file is not the
                 // fallback of a declaration — fetching it would 404, or apply other themes.
-                Log?.warn("[ThemeLoader] Active profile themes invalid:", (err as Error)?.message);
+                Log.warn("[ThemeLoader] Active profile themes invalid:", errorMessage(err));
                 return Promise.reject(err);
             }
         }
@@ -368,7 +368,7 @@ const _ThemeLoader = {
 
         // Valider the themes
         if (!Array.isArray(rawConfig.themes)) {
-            Log?.warn("[ThemeLoader] No theme defined in configuration");
+            Log.warn("[ThemeLoader] No theme defined in configuration");
             return validatedConfig;
         }
 
@@ -385,7 +385,7 @@ const _ThemeLoader = {
         // Check that the defaultTheme exists
         _resolveDefaultTheme(validatedConfig, rawConfig);
 
-        Log?.debug(
+        Log.debug(
             "[ThemeLoader] Configuration validated:",
             validatedConfig.themes.length,
             "themes"
@@ -402,11 +402,11 @@ const _ThemeLoader = {
         if (profileId) {
             _cache.delete(profileId);
             _loadingPromises.delete(profileId);
-            if (Log) Log.debug("[ThemeLoader] Cache cleared for:", profileId);
+            Log.debug("[ThemeLoader] Cache cleared for:", profileId);
         } else {
             _cache.clear();
             _loadingPromises.clear();
-            if (Log) Log.debug("[ThemeLoader] Full cache cleared");
+            Log.debug("[ThemeLoader] Full cache cleared");
         }
     },
 };

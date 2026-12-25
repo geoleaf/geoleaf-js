@@ -363,9 +363,9 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Instancie une carte MapLibre masquée dimensionnée en pixels d'impression, attend l'état idle puis copie son canvas",
+            "description": "Capture une emprise hors écran et tient la session de la fenêtre d'aperçu : attente de l'état idle, perte de contexte, nettoyage",
             "confidence": "haute",
-            "rationale": "480 LOC — plus gros fichier du plugin, sous le plafond 700 (INV-700) ; 2 importeurs, et la classe OffscreenSession y est exportée, ce qui donne son sens au nom"
+            "rationale": "2 importeurs ; la carte elle-même est créée par offscreen-map.ts"
         },
         "packages/plugins/print/src/overlays/annotations-overlay.ts": {
             "kind": "file",
@@ -391,9 +391,9 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Redessine la légende GeoLeaf sous la zone carte, en déléguant les symboles complexes au moteur de rendu du core",
+            "description": "Met la légende en page sous la carte : hauteur demandée, paliers de place et de corps, entrées absentes comptées",
             "confidence": "haute",
-            "rationale": "320 LOC, 1 importeur ; passe par getGeoLeaf() de host-runtime plutôt que par un import du core, conforme à INV-NS (verify-plugin-core-boundary)"
+            "rationale": "1 importeur dynamique (layout-composer.ts) : un chunk à part, demandé d'avance ; passe par getGeoLeaf() de host-runtime"
         },
         "packages/plugins/print/src/overlays/north-arrow.ts": {
             "kind": "file",
@@ -506,6 +506,104 @@
             "description": "Hub de types publics du plugin : orientation, emprise, zones de page, options de capture et d'export, contrats d'encodeur et de slot",
             "confidence": "haute",
             "rationale": "169 LOC, 15 importeurs — le fichier le plus consommé du plugin. Forme types.ts (non préfixée) dans un dossier déjà nommé : norme arbitrée par T5 §5, à l'inverse de plugins/table/src/table-types.ts qui doit y être ramené"
+        },
+        "packages/plugins/print/src/export-filename.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Nomme le fichier exporté d'après le titre, en ne changeant que les caractères qu'un système de bureau refuse",
+            "confidence": "haute",
+            "rationale": "2 importeurs (modal-export.ts, print-api.ts) : la même règle pour la fenêtre et pour l'API"
+        },
+        "packages/plugins/print/src/offscreen-map.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Crée la carte MapLibre hors écran : conteneur en pixels CSS, résolution par la densité, limite de toile lue sur la carte graphique",
+            "confidence": "haute",
+            "rationale": "1 importeur (offscreen-render.ts, qui garde l'attente et la session) ; séparé pour tenir la carte elle-même en un lieu"
+        },
+        "packages/plugins/print/src/overlays/legend-columns.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Range les blocs de la légende en colonnes, dans la plus petite hauteur qui les tient",
+            "confidence": "haute",
+            "rationale": "1 importeur (legend-inline.ts) ; arithmétique pure en mm, éprouvée sans canevas ni hôte"
+        },
+        "packages/plugins/print/src/overlays/legend-content.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lit la légende de l'écran : couches dessinées, dans leur ordre, sous leur nom",
+            "confidence": "haute",
+            "rationale": "2 importeurs (legend-inline.ts, legend-swatches.ts pour le type) ; seule lecture de GeoLeaf.Legend du paquet"
+        },
+        "packages/plugins/print/src/overlays/legend-swatches.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Dessine chaque symbole de la légende à la taille que lui donne la carte imprimée",
+            "confidence": "haute",
+            "rationale": "1 importeur (legend-inline.ts) ; une fonction par type de symbole"
+        },
+        "packages/plugins/print/src/overlays/map-overlays.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Réunit en un seul chunk ce qui se dessine sur la page imprimée, légende à part : échelle, flèche du nord, annotations, titre, pied",
+            "confidence": "haute",
+            "rationale": "1 importeur dynamique (layout-composer.ts) ; ré-exports seuls, pour une seule requête au lieu de quatre"
+        },
+        "packages/plugins/print/src/overlays/page-texts.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Écrit les textes de la page imprimée : titre et sous-titre, crédits et description, passés à la ligne dans leur bande",
+            "confidence": "haute",
+            "rationale": "1 importeur (map-overlays.ts) ; sorti de layout-composer.ts pour que son poids quitte le démarrage"
         }
     }
 }

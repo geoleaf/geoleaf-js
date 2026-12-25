@@ -167,7 +167,7 @@ describe("field renderers", () => {
         const r = renderRating(F({ field: "n", label: "Note" }), 4);
         expect(r?.querySelectorAll(".gl-rating__star").length).toBe(5);
         expect(r?.querySelectorAll(".gl-rating__star--filled").length).toBe(4);
-        expect(r?.querySelector(".gl-rating__value")?.textContent).toBe("4.0/5");
+        expect(r?.querySelector(".gl-rating__value")?.textContent).toBe("4,0/5");
         expect(renderRating(F({ field: "n" }), "nope")).toBeNull();
     });
     it("renderReviews caps and renders entries", () => {
@@ -288,7 +288,7 @@ describe("LightboxManager", () => {
         expect(lb.isOpen()).toBe(false);
     });
 });
-describe("buildSidePanelBody — horaires de forme inattendue (B.32)", () => {
+describe("buildSidePanelBody — horaires de forme inattendue", () => {
     it("ne lève pas quand hours[jour] est une chaîne au lieu d'un tableau", () => {
         // `renderHoursTable` did `const slots = hours[day] ?? []` then
         // `slots.filter(...)`. A non-empty STRING does have `.length`, and
@@ -322,7 +322,7 @@ describe("buildSidePanelBody — horaires de forme inattendue (B.32)", () => {
         expect(body.textContent).toContain("18");
     });
 });
-describe("attachGalleryEvents — données distantes hostiles (B.32)", () => {
+describe("attachGalleryEvents — données distantes hostiles", () => {
     it("ne lève pas quand une vignette n'a pas d'<img> (URL refusée par safeUrl)", () => {
         // `media.ts` DELIBERATELY produces an <img>-less thumbnail
         // when `safeUrl` refuses the URL: "an unsafe URL yields an empty

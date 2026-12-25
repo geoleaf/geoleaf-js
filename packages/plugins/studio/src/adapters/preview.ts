@@ -32,7 +32,7 @@ interface PreviewHost {
         getMap?(): {
             fitBounds?(
                 bounds: { north: number; south: number; east: number; west: number },
-                options?: { padding?: { x: number; y: number }; maxZoom?: number }
+                options?: { padding?: Padding; maxZoom?: number }
             ): void;
             getBounds?(): { north: number; south: number; east: number; west: number };
             getNativeMap?(): NativeBounds | null | undefined;
@@ -48,8 +48,17 @@ interface PreviewHost {
 /** South-west then north-east corner, each `[lng, lat]`, as MapLibre's `LngLatBounds.toArray`. */
 type Corners = [[number, number], [number, number]];
 
-/** The navigation bound of the engine's map — MapLibre's own two calls. */
+/** The room left on each side of a framed extent, in pixels. */
+interface Padding {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+}
+
+/** The engine's map: its element, and its navigation bound — MapLibre's own three calls. */
 interface NativeBounds {
+    getContainer?(): HTMLElement;
     getMaxBounds?(): { toArray(): Corners } | null;
     setMaxBounds?(bounds: Corners | null): void;
 }
@@ -68,6 +77,18 @@ let removals = 0;
  * The host's own value comes back whole once no preview is shown.
  */
 let lifted: Corners | undefined;
+
+/**
+ * Tells the studio window whether a preview is on the map: it then leaves the map in sight —
+ * no veil, and on a phone a sheet at the bottom instead of the whole screen.
+ */
+function markWindow(): void {
+    studioWindow()?.toggleAttribute("data-previewing", ours.size > 0);
+}
+
+function studioWindow(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".gl-studio-dialog");
+}
 
 function host(): PreviewHost | undefined {
     return getGeoLeaf() as PreviewHost | undefined;
@@ -124,6 +145,7 @@ export async function showPreview(
             return "failed";
         }
         ours.set(id, clusters);
+        markWindow();
     }
     return setStyle(id, style) ? "shown" : "failed";
 }
@@ -148,11 +170,36 @@ export function hidePreview(layerId: string): void {
     removals++;
     if (!ours.delete(id)) return;
     host()?.GeoJSON?.removeLayer?.(id);
+    markWindow();
     if (ours.size === 0) restoreBounds();
 }
 
+/** The room kept between the framed data and the edge of what is visible. */
+const MARGIN = 40;
+
 /**
- * Frames an extent on the host map — the previewed data may lie outside the current view, and
+ * The padding that keeps an extent out from under the studio window. The window covers a side of
+ * the map, or, on a phone, its bottom: the larger strip it leaves free is where the data goes.
+ */
+function clearOfWindow(map: HTMLElement | undefined): Padding {
+    const even = { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN };
+    const area = map?.getBoundingClientRect();
+    const cover = studioWindow()?.getBoundingClientRect();
+    if (!area || !cover || cover.width === 0) return even;
+    const beside = area.right - Math.max(cover.right, area.left);
+    const above = Math.min(cover.top, area.bottom) - area.top;
+    // The margin gives way on a strip too thin for it: an extent framed in less than nothing is
+    // not framed at all.
+    if (beside * area.height >= above * area.width) {
+        const margin = Math.min(MARGIN, Math.max(beside, 0) / 4);
+        return { ...even, right: margin, left: area.width - beside + margin };
+    }
+    const margin = Math.min(MARGIN, Math.max(above, 0) / 4);
+    return { ...even, top: margin, bottom: area.height - above + margin };
+}
+
+/**
+ * Frames an extent on the part of the host map the studio window leaves in sight — the previewed data may lie outside the current view, and
  * outside the extent the host lets the map move in. That bound is then lifted while a preview is
  * shown, and given back when none is.
  *
@@ -162,8 +209,10 @@ export function hidePreview(layerId: string): void {
 export function framePreview(bbox: readonly [number, number, number, number]): boolean {
     const [west, south, east, north] = bbox;
     const map = host()?.Core?.getMap?.();
-    const raised = liftBounds(map?.getNativeMap?.(), bbox);
-    map?.fitBounds?.({ north, south, east, west }, { padding: { x: 40, y: 40 }, maxZoom: 16 });
+    const native = map?.getNativeMap?.();
+    const raised = liftBounds(native, bbox);
+    const padding = clearOfWindow(native?.getContainer?.());
+    map?.fitBounds?.({ north, south, east, west }, { padding, maxZoom: 16 });
     return raised;
 }
 
@@ -234,5 +283,6 @@ export function clearPreviews(): void {
     removals++;
     for (const id of ours.keys()) remove?.(id);
     ours.clear();
+    markWindow();
     restoreBounds();
 }

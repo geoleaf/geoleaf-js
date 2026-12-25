@@ -20,6 +20,7 @@
  * https://geoleaf.dev
  */
 
+import { joinSafeHtml, safeHtml, type SafeHtml } from "../../../kernel/security/index.js";
 import { el, escapeHtml, i18n, type RenderContext, type RenderField } from "./dom.js";
 import { safeUrl } from "./dom.js";
 import {
@@ -215,9 +216,9 @@ export function buildPopupContent(
 export function buildTooltipText(
     fields: readonly RenderField[],
     rawProperties: Record<string, unknown>
-): string {
+): SafeHtml {
     const model: NormalizedFeature = buildNormalizedModel(rawProperties);
-    const parts: string[] = [];
+    const parts: SafeHtml[] = [];
 
     for (const field of fields) {
         if (field.hidden || !field.field) continue;
@@ -233,5 +234,5 @@ export function buildTooltipText(
         if (text) parts.push(labelledHtml(field, text));
     }
 
-    return parts.join(" | ");
+    return joinSafeHtml(parts, safeHtml` | `);
 }

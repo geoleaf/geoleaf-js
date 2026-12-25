@@ -19,7 +19,7 @@
  * re-implemented a component `field-renderer` already carries.
  * `setImageUploadStrategy` replaces all of it.
  */
-import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
+import { Log, fetchWithTimeout, getGeoLeaf, isUnknownRecord } from "@geoleaf/host-runtime";
 import { setImageUploadStrategy, setImagePreviewResolver } from "@geoleaf/field-renderer";
 import { reconcileDeliveredImage } from "./image-reconcile.js";
 
@@ -151,6 +151,10 @@ function _uploadBudgetMs(file: Blob): number {
  * bar**, which `field-renderer`'s component does not display. Porting XHR would
  * have carried 60 lines for an indicator nothing reads.
  *
+ * 🛑 **An endpoint outside the origins the host lists is refused, and nothing is sent**
+ * (`GeoLeaf.Sync.setWriteOrigins`, core ≥ 3.33.0): the address comes from the profile, as the
+ * one a capture is written to does. The caller keeps the photo on the device.
+ *
  * @param file     - File to send.
  * @param endpoint - POST endpoint.
  * @returns the URL the server returned.
@@ -158,6 +162,9 @@ function _uploadBudgetMs(file: Blob): number {
  *   response carrying no URL.
  */
 async function _postToServer(file: File, endpoint: string): Promise<string> {
+    if (getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(endpoint) === false) {
+        throw new Error("Upload refused: the endpoint is outside the listed write origins");
+    }
     const form = new FormData();
     form.append("file", file);
     const res = await fetchWithTimeout(
@@ -167,9 +174,11 @@ async function _postToServer(file: File, endpoint: string): Promise<string> {
         _uploadBudgetMs(file)
     );
     if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-    const data = (await res.json()) as { url?: string; path?: string };
-    const url = data.url ?? data.path;
-    if (!url) throw new Error("Upload response carried no url");
+    // The answer names the stored image under `url` or `path`. Anything else — a body that
+    // is not an object, a number where the address goes — is an upload that failed.
+    const data: unknown = await res.json();
+    const url = isUnknownRecord(data) ? (data.url ?? data.path) : undefined;
+    if (typeof url !== "string" || !url) throw new Error("Upload response carried no url");
     return url;
 }
 
@@ -236,7 +245,7 @@ export async function storeImageLocally(
             });
             return `${_TOKEN_PREFIX}${id}`;
         } catch (e) {
-            Log?.warn?.("[editor/image] Local image store failed, falling back to a data-URL:", e);
+            Log.warn("[editor/image] Local image store failed, falling back to a data-URL:", e);
         }
     }
     // 🛑 THE DATA-URL IS NOW THE FALLBACK, NOT THE RETURN VALUE. It used to be handed back
@@ -281,7 +290,7 @@ export async function claimImages(
             try {
                 await db.bindLocalImage(imageId, { layerId, localId });
             } catch (e) {
-                Log?.debug?.("[editor/image] Could not bind image to its feature:", imageId, e);
+                Log.debug("[editor/image] Could not bind image to its feature:", imageId, e);
             }
         }
     }
@@ -366,13 +375,13 @@ export async function uploadImage(
     // a state that must stay distinguishable from "the endpoint was lost".
     if (!endpoint) return storeImageLocally(file, null, fieldPath);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-        Log?.debug?.("[editor/image] Offline — storing locally");
+        Log.debug("[editor/image] Offline — storing locally");
         return storeImageLocally(file, endpoint, fieldPath);
     }
     try {
         return await _postToServer(file, endpoint);
     } catch (e) {
-        Log?.warn?.("[editor/image] Upload failed, storing locally for retry:", e);
+        Log.warn("[editor/image] Upload failed, storing locally for retry:", e);
         return storeImageLocally(file, endpoint, fieldPath);
     }
 }
@@ -441,10 +450,7 @@ function _isRetryable(img: PendingImage, report: RetryReport): boolean {
     }
     if (!img.endpoint) {
         report.skipped += 1;
-        Log?.warn?.(
-            "[editor/image] Stored image carries no endpoint and cannot be uploaded:",
-            img.id
-        );
+        Log.warn("[editor/image] Stored image carries no endpoint and cannot be uploaded:", img.id);
         return false;
     }
     return true;
@@ -474,7 +480,7 @@ async function _purgeAcknowledged(db: ImagesDb, report: RetryReport): Promise<vo
     try {
         await db.cleanUploadedImages();
     } catch (e) {
-        Log?.debug?.("[editor/image] Purge of uploaded images failed:", e);
+        Log.debug("[editor/image] Purge of uploaded images failed:", e);
     }
 }
 
@@ -542,10 +548,10 @@ export async function retryPendingImages(): Promise<RetryReport | null> {
             } catch (e) {
                 // The entry STAYS pending — a failure destroys nothing.
                 report.failed += 1;
-                Log?.debug?.("[editor/image] Retry failed, image stays pending:", img.id, e);
+                Log.debug("[editor/image] Retry failed, image stays pending:", img.id, e);
             }
         }
-        if (report.attempted > 0) Log?.info?.("[editor/image] Retry:", report);
+        if (report.attempted > 0) Log.info("[editor/image] Retry:", report);
         await _purgeAcknowledged(db, report);
         return report;
     } finally {
@@ -586,7 +592,7 @@ async function _resolveImagePreview(value: string): Promise<string | null> {
         _previewUrls.set(id, url);
         return url;
     } catch (e) {
-        Log?.debug?.("[editor/image] Preview unavailable for:", id, e);
+        Log.debug("[editor/image] Preview unavailable for:", id, e);
         return null;
     }
 }

@@ -87,8 +87,8 @@ ne sert que si le flux ne répond pas.
 | **Attribution** | NASA FIRMS — NOAA-21 VIIRS                                                                              |
 
 Instantané du 21/12/2026 : le CSV ne sert pas d'en-tête CORS. Détections de confiance haute seulement
-(3 116 sur 46 513) ; heure et passage (jour, nuit) remis en forme, puissance radiative retypée, **à la
-main**.
+(3 116 sur 46 513) ; heure et passage (« Détection de jour », « Détection de nuit ») remis en forme,
+puissance radiative retypée, **à la main**.
 
 ## 8. NOAA NCEI — cyclones (IBTrACS)
 
@@ -115,7 +115,8 @@ qui garde les colonnes du premier point : une table des catégories 1 à 5 attei
 
 3 234 centrales. Filières traduites et nombres retypés **à la main** (`points` laisse les cellules en
 texte). Préparées en FlatGeobuf, livrées en GeoJSON : une couche FlatGeobuf visible dans un thème
-perdait sa légende et son restyle. Base figée en 2021, ce que dit la description du thème.
+perdait sa légende et son restyle. Base figée en 2021, ce que dit la description du thème. Le nom
+français du pays (`pays_fr`) est ajouté à côté de celui de la source : voir la section 20.
 
 ## 10. UNESCO — World Heritage List
 
@@ -129,6 +130,7 @@ perdait sa légende et son restyle. Base figée en 2021, ce que dit la descripti
 Lien `https://whc.unesco.org/fr/list/<id>` ajouté à chaque bien le 22/12/2026 (non vérifié par requête : le site refuse les robots).
 `select` réduit l'export à 624 Ko (24,6 Mo entier). 1 271 biens sur 1 273 (deux sans géométrie),
 en MultiPoint : un point par composante. Catégories, péril et liste des États recodés **à la main**.
+Les noms français des États (`etats_fr`) sont ajoutés à côté de ceux de la source : voir la section 20.
 Les images de l'UNESCO, sous leur propre droit, ne sont pas reprises. ⚠️ CC BY-SA : un dérivé de ce
 fichier se partage sous la même licence.
 
@@ -181,7 +183,7 @@ simplifiés à 8 m, longueur recalculée ; nom français, pays et description aj
 
 243 villes, remises en table plate (une ligne par ville, latitude et longitude en colonnes) : la couche
 les lit par la correspondance de champs `config/core/mapping.json`. Noms en anglais, tels que la source
-les donne ; population de l'agglomération (`pop_max`).
+les donne, avec le nom français du pays (`pays_fr`, section 20) ; population de l'agglomération (`pop_max`).
 
 ## 15. Peter Bird, Hugo Ahlenius — limites des plaques tectoniques
 
@@ -242,6 +244,16 @@ relief du fond de carte. Une image Sentinel-2 en UTM a été écartée : le gref
 Huit lieux d'un carnet de voyage et trois rectangles : ils servent à montrer l'édition, et ne sont pas
 une source. Les statuts et les notes du carnet sont fictifs. Les liens mènent à Wikipédia ; les images
 sont des tuiles NASA Blue Marble (section 16).
+
+## 20. Natural Earth — noms français des pays
+
+Les noms français des couches `unesco`, `villes` et `centrales` viennent du champ `NAME_FR` du fichier
+de la section 1 (domaine public), rapproché des noms anglais de la source (`NAME_EN`, `NAME`,
+`NAME_LONG`, `ADMIN`…). Les noms anglais restent dans la donnée : la recherche trouve les deux. Douze
+graphies que Natural Earth n'a pas (« Bolivia (Plurinational State of) », « Viet Nam », « Congo
+(Kinshasa) »…) sont rapprochées du même pays **à la main**. Deux entrées de la liste de l'UNESCO sans
+équivalent dans Natural Earth sont traduites **à la main** : « Holy See » et « Jerusalem (Site proposed
+by Jordan) ».
 
 ## Fond de carte
 

@@ -15,7 +15,7 @@
             "severity": null,
             "description": "Sources du plugin Connector : authentification JWT, interception de fetch, pont MapLibre et modale de connexion, 9 modules à plat plus lang/ et utils/",
             "confidence": "haute",
-            "rationale": "PC-01 (src/entry.ts) et PC-09 (tests sous src/__tests__/) gatent ce placement ; 9 .ts à plat, max login-ui.ts 507 L, sous INV-700 ; profondeur 2 sous src/. Le disposition à plat est la norme des 13 plugins, E8 ne vise que core/src/. ⚠️ mesure hors périmètre src/ : le manifeste déclare @geoleaf-plugins/connector quand 12/13 plugins sont @geoleaf-plugins/* (T5 §7, majeur)"
+            "rationale": "PC-01 (src/entry.ts) et PC-09 (tests sous src/__tests__/) gatent ce placement ; 9 .ts à plat, max login-ui.ts 507 L, sous le plafond de 700 lignes ; profondeur 2 sous src/. Le disposition à plat est la norme des 13 plugins, E8 ne vise que core/src/. ⚠️ mesure hors périmètre src/ : le manifeste déclare @geoleaf-plugins/connector quand 12/13 plugins sont @geoleaf-plugins/* (T5 §7, majeur)"
         },
         "packages/plugins/connector/src/lang": {
             "kind": "dir",
@@ -253,7 +253,7 @@
             "severity": null,
             "description": "Sources du plugin Geocoding : entrée, façade, lecteur de config, types, contrôle DOM, fournisseurs d'adresses et registre de cycle de vie, plus css/, lang/, ui/ et utils/",
             "confidence": "haute",
-            "rationale": "PC-01 et PC-09 gatent entry.ts et src/__tests__/ ; 6 .ts à la racine, max control.ts 290 L, sous INV-700 ; profondeur 2. Gabarit plugin le plus complet du lot : entry.ts + public-api.ts + config.ts + types.ts, les 4 formes majoritaires (T5 §2)"
+            "rationale": "PC-01 et PC-09 gatent entry.ts et src/__tests__/ ; 6 .ts à la racine, max control.ts 290 L, sous le plafond de 700 lignes ; profondeur 2. Gabarit plugin le plus complet du lot : entry.ts + public-api.ts + config.ts + types.ts, les 4 formes majoritaires (T5 §2)"
         },
         "packages/plugins/geocoding/src/css": {
             "kind": "dir",

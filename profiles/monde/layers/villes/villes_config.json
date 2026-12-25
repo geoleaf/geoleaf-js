@@ -131,7 +131,7 @@
                 "type": "number"
             }
         ],
-        "searchFields": ["properties.nom", "properties.pays"],
+        "searchFields": ["properties.nom", "properties.pays", "properties.pays_en"],
         "defaultSort": {
             "field": "properties.population",
             "order": "desc"

@@ -28,6 +28,7 @@ import {
     type SetAside,
     sortEntries,
     summarize,
+    summarizeFlatGeobuf,
 } from "@geoleaf/profile-kit";
 
 /** What reading an archive of a profile may cost — the byte limits of a draft, plus its JSON. */
@@ -97,12 +98,13 @@ async function storeBytes(entry: ByteEntry, deps: OpenDeps): Promise<DataAsset |
     // A GeoJSON data file gets the summary an import gives it: the inspector, the style
     // assistants and the preview's framing read it.
     const collection = entry.kind === "data" ? readCollection(owned) : null;
+    const summary = collection ? summarize(collection) : summarizeFlatGeobuf(owned);
     return {
         path: entry.path,
         key,
         size: owned.byteLength,
         mediaType,
-        ...(collection ? { summary: summarize(collection) } : {}),
+        ...(summary ? { summary } : {}),
     };
 }
 

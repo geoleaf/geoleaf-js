@@ -5,7 +5,7 @@
  * The measure plugin's lifecycle: module state, lazy menu/engine/overlay bootstrap,
  * tool arming and the exported operations behind `GeoLeaf.Measure.*`.
  *
- * Split out of `public-api.ts` (backlog B.12), which carried all of it — 12 functions and
+ * Split out of `public-api.ts`, which carried all of it — 12 functions and
  * 20 branches, including the whole `_ensureMenu()` bootstrap. `public-api.ts` now only
  * shapes the API object (INV-FACADE).
  *
@@ -200,7 +200,9 @@ function _ensureMenu(): void {
         },
         onClearAll: () => _confirmClearAll(),
         onExport: () => {
-            exportGeoJSON().catch((err) => console.error("[GeoLeaf.Measure] export error:", err));
+            exportGeoJSON().catch((err: unknown) =>
+                console.error("[GeoLeaf.Measure] export error:", err)
+            );
         },
     });
     _menuInitialized = true;

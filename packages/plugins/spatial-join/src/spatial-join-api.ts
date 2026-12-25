@@ -23,9 +23,10 @@
  * `public-api.ts` only delegates here (INV-FACADE).
  */
 
-import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
+import { getGeoLeaf, Log, errorMessage } from "@geoleaf/host-runtime";
 
 import { getPluginConfig, type JoinDeclaration, type PluginConfig } from "./config.js";
+import { DeclaredPoints } from "./declared-points.js";
 import { runJoin, type LayersSeam } from "./join-run.js";
 import {
     clearReports,
@@ -47,6 +48,10 @@ let _epoch = 0;
 /** Per layer, how many writes the plugin did not make itself. */
 const _generation = new Map<string, number>();
 const _writing = new Set<string>();
+/** What was read of the point layers the map has not loaded, for the runs that follow. */
+const _declaredPoints = new DeclaredPoints();
+/** Aborted by a stop, so that a read of a layer not shown ends with the application. */
+let _abort = new AbortController();
 
 const layers = (): LayersSeam => (getGeoLeaf()?.["Layers"] ?? {}) as LayersSeam;
 const generationOf = (layerId: string): number => _generation.get(layerId) ?? 0;
@@ -66,10 +71,12 @@ function enqueue(join: JoinDeclaration): Promise<SpatialJoinReport | null> {
                     generationOf(join.points) !== start[0] ||
                     generationOf(join.contours) !== start[1],
                 writing: (layerId, on) => (on ? _writing.add(layerId) : _writing.delete(layerId)),
+                declaredPoints: _declaredPoints,
+                signal: _abort.signal,
             });
         } catch (err) {
             Log.warn(`[SpatialJoin] the join "${join.id}" failed:`, err);
-            report = emptyReport(join.id, "error", String((err as Error)?.message ?? err));
+            report = emptyReport(join.id, "error", String(errorMessage(err) ?? err));
         }
         if (report && _config) publishReport(report);
         return report;
@@ -100,6 +107,7 @@ function onLayerEvent(e: Event): void {
     const layerId = (e as CustomEvent<{ layerId?: string }>).detail?.layerId;
     if (!layerId || _writing.has(layerId)) return;
     _generation.set(layerId, generationOf(layerId) + 1);
+    _declaredPoints.forget(layerId);
     for (const join of _joins) {
         if (join.points === layerId || join.contours === layerId) schedule(join);
     }
@@ -139,6 +147,9 @@ function startSpatialJoin(): boolean {
  */
 export function stopSpatialJoin(): void {
     _epoch++;
+    _abort.abort();
+    _abort = new AbortController();
+    _declaredPoints.clear();
     document.removeEventListener("geoleaf:layer:added", onLayerEvent);
     document.removeEventListener("geoleaf:layer:updated", onLayerEvent);
     for (const timer of _timers.values()) clearTimeout(timer);
@@ -153,7 +164,8 @@ export function stopSpatialJoin(): void {
 
 /**
  * Runs a join now, without waiting for a write — after the host changed something the plugin
- * cannot see, a field of the points edited in place, say.
+ * cannot see, a field of the points edited in place, say. The points of a layer the map has not
+ * loaded are read again from their source.
  *
  * @param id - The join's id.
  * @returns Its report once the run ends. For a refused join, its refusal; `null` for an unknown id,
@@ -165,6 +177,7 @@ export function stopSpatialJoin(): void {
 export function refreshJoin(id: string): Promise<SpatialJoinReport | null> {
     const join = _joins.find((j) => j.id === id);
     if (!join) return Promise.resolve(getReport(id));
+    _declaredPoints.forget(join.points);
     return enqueue(join);
 }
 

@@ -192,9 +192,9 @@ describe("2.8 — A14 : un champ en écriture exige une couche éditable ET une 
         // modifying an EXISTING value. Anchoring on `create` would let a
         // layer that only knows how to create declare fields it will never
         // be able to edit.
-        // ⚠️ A14 has TWO live subjects (`tourism/sites_rosario` and
-        // `_reference/reference-points`) — this comment said "NONE" and
-        // stopped being true the day of the migration. But two live subjects
+        // ⚠️ A14 has live subjects (`monde/carnet` and
+        // `_reference/reference-points` among them) — this comment said "NONE" and
+        // stopped being true the day of the migration. But live subjects
         // only exercise the POSITIVE case: no profile can carry an invalid
         // layer, by construction. The five negative cases above thus still
         // have a single instrument, this one.
@@ -264,7 +264,7 @@ describe("2.8 — A14 : un champ en écriture exige une couche éditable ET une 
  * thus admits only ONE typed options bag — and two projections wanting two
  * widgets want two pairs. That is what ruled out the hardcoded mapping
  * table: `badge→dropdown` would have had no typed place to put
- * `sites_rosario.statut`'s three choices.
+ * the three choices of the proof layer's `statut`.
  *
  * 🛑 What this block guards, and nothing else does: that the capture pair be
  * confronted as the reading pair is. Without it, `edit.widget` would be a
@@ -403,7 +403,7 @@ describe("7.2 — la paire de CAPTURE (primitive, edit.widget)", () => {
  * A17 — an OBJECT-valued reading widget set on a `string` value must name
  * its capture widget.
  *
- * 🛑 The exact shape of `sites_rosario.statut` before the fix:
+ * 🛑 The exact shape of the proof layer's `statut` before the fix:
  * `primitive: "string"`, `widget: "badge"`, data `"Ouvert"`. Reading
  * tolerates it deliberately (`textOfBadge` branches on the type); capture
  * would have emitted `{label, color}` into a column `write.properties` ships

@@ -4,14 +4,24 @@ title: spatial-join — les points d'une couche comptés et agrégés par polygo
 plugin_id: spatial-join
 package: "@geoleaf-plugins/spatial-join"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 31071be50
-date: 22 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # spatial-join — les points d'une couche comptés et agrégés par polygone d'une autre
 
 **Type :** plugin, publié à sa première version · **Paquet :** `@geoleaf-plugins/spatial-join` ·
 **Code :** `packages/plugins/spatial-join/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Corrigé ici aussi : quand `refresh()` rend `null`. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `ef6cc99ab` : une lecture des points d'une couche non chargée sert les passages des cinq minutes qui suivent et les jointures sur les mêmes points ; elle finit quand la couche est construite ou écrite, à `refresh()`, à un échec et à l'arrêt. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e95a2ca12, 0012886a4).** La jointure lit les points d'une couche non chargée par `GeoLeaf.Layers.readDeclared` quand le core l'expose, s'abandonne à l'arrêt du greffon, et dit le motif d'un refus de lecture. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — spatial-join 1.0.2. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
 
@@ -107,11 +117,11 @@ couches déjà là.
 
 La façade (`src/public-api.ts`) ne fait que déléguer.
 
-| Méthode         | Rôle                                                                                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getReport(id)` | Le dernier rapport d'une jointure, ou `null` avant son premier passage. Une copie                                                                                             |
-| `getReports()`  | Le dernier rapport de chaque jointure, refusées comprises                                                                                                                     |
-| `refresh(id)`   | Lance une jointure tout de suite, sans attendre une écriture de ses couches. Rend son rapport ; celui du refus pour une jointure refusée ; `null` pour un identifiant inconnu |
+| Méthode         | Rôle                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getReport(id)` | Le dernier rapport d'une jointure, ou `null` avant son premier passage. Une copie                                                                                                                                              |
+| `getReports()`  | Le dernier rapport de chaque jointure, refusées comprises                                                                                                                                                                      |
+| `refresh(id)`   | Lance une jointure tout de suite, sans attendre une écriture de ses couches. Rend son rapport ; celui du refus pour une jointure refusée ; `null` pour un identifiant inconnu, ou quand une couche a changé pendant le passage |
 
 Chaque passage émet aussi `geoleaf:spatial-join:report` sur `document`, typé dans la carte des
 événements du cœur (`packages/core/src/contracts/event-bus.contract.ts`). Le rapport porte `status`
@@ -125,8 +135,19 @@ La surface publiée fait foi dans `docs/reference/API_SURFACE.txt`, générée.
 
 Le module `spatial-join-api.ts` tient l'ordonnancement.
 
-- **Au démarrage**, chaque jointure exécutable est demandée. Une jointure dont une couche n'est pas
-  encore là rend un rapport `waiting`, qui nomme la couche, et attend sa venue.
+- **Au démarrage**, chaque jointure exécutable est demandée. Une jointure dont la couche de
+  contours n'est pas encore là rend un rapport `waiting`, qui nomme la couche, et attend sa venue :
+  la jointure écrit sur les contours, ils doivent être sur la carte.
+- **Les points d'une couche non chargée** se lisent par `GeoLeaf.Layers.readDeclared` quand le core
+  l'offre (3.33.0 et suivantes) : collection GeoJSON d'un fichier, d'une adresse distante ou portée
+  par le profil. Une source que le core refuse de lire ainsi (chargeur d'un greffon, API OGC,
+  tuiles, magasin de l'appareil) laisse la jointure en `waiting` avec le motif, jusqu'à ce qu'un
+  thème affiche la couche. L'arrêt du greffon abandonne la lecture en cours (`AbortSignal`).
+  **Une lecture sert les passages qui suivent** (`declared-points.ts`), et les jointures qui portent
+  sur les mêmes points : modifier un polygone ne retélécharge pas la collection. Elle finit dès que
+  la couche de points est construite ou écrite sur la carte, à un `refresh(id)`, à un échec, et au
+  bout de cinq minutes — une modification faite à la source par un tiers ne donne aucun événement,
+  seul l'âge peut y mettre fin.
 - **Ensuite**, sur `document` : `geoleaf:layer:added` (une couche construite, ou reconstruite par un
   thème) et `geoleaf:layer:updated` (le magasin d'une couche écrit). Toute écriture de l'une des
   deux couches redemande la jointure.
@@ -228,9 +249,9 @@ avertissement de console et en rapport `refused`, avec son motif.
 
 ## Démonstration
 
-Le profil `tourism` déclare une jointure (`profiles/tourism/config/plugins/spatial-join.json`) : les hébergements
-comptés par département, dans `nb_hebergements`. Le style `hebergements` de la couche
-`departements` les classe par quantiles, et le thème « Hébergements par département » l'affiche
+Le profil `monde` déclare deux jointures (`profiles/monde/config/plugins/spatial-join.json`) : les grands
+aéroports comptés par pays, dans `nb_aeroports`, et les centrales comptées et sommées par pays. Le style
+`aeroports` de la couche `pays` lit le compte, et le thème `population-aeroports-pays` l'affiche
 avec les points.
 
 ## Tests

@@ -24,8 +24,8 @@
  *
  * ⚠️ **Not the Export tab's sync section either.** That one (`sync/sync-manager.ts`,
  * `storage.sync.btn`) breaks the queue down by verb and goes through the handler registered
- * by `@geoleaf-plugins/editor` — without that plugin it shows `storage.sync.unavailable`.
- * This block depends on no plugin at all, which is the whole point of reading the core.
+ * by `@geoleaf-plugins/editor` when that plugin is there. This block depends on no plugin at
+ * all, which is the whole point of reading the core.
  *
  * ## Labels
  *
@@ -41,8 +41,33 @@ import { StorageContract } from "../shared/storage-contract.js";
 import type { CacheControlState } from "./cache-control-types.js";
 import type { SyncStatus } from "@geoleaf/core/contracts/sync.contract.js";
 
+/** The event a pass over the queue ends with. */
+const DRAINED = "geoleaf:offline:outbox-drained";
+
 /** The queue events the core emits, plus the native network pair. */
-const QUEUE_EVENTS = ["geoleaf:offline:outbox-queued", "geoleaf:offline:outbox-drained"];
+const QUEUE_EVENTS = ["geoleaf:offline:outbox-queued", DRAINED];
+
+/**
+ * What the LAST pass held for another session. Only a pass knows it: the queue is read without
+ * asking who is signed in.
+ *
+ * 🛑 Kept by the MODULE, which listens from its load: the pass that says it runs when the network
+ * comes back, long before anyone opens the window. Kept by the block, the count started at zero
+ * on every opening and on every round trip through the Export tab.
+ */
+let _heldForOwner = 0;
+
+/** Keeps what a pass says it held for another session. */
+function _rememberHeld(event: Event): void {
+    const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+    const held =
+        typeof detail === "object" && detail !== null && "heldForOwner" in detail
+            ? detail.heldForOwner
+            : 0;
+    _heldForOwner = typeof held === "number" ? held : 0;
+}
+
+if (typeof document !== "undefined") document.addEventListener(DRAINED, _rememberHeld);
 
 /**
  * Resolves a core label, interpolating `{0}`, `{1}`… from `args`.
@@ -89,9 +114,37 @@ function _ago(at: number, now: number): string {
     return t("ui.sync.last_at", _days(Math.round(hours / 24)));
 }
 
+/** One of the core's counts in words, or `""` at zero and when the core has no label for it. */
+function _countLabel(key: string, count: number): string {
+    if (count === 0) return "";
+    const one = `${key}_one`;
+    if (count === 1 && t(one) !== one) return t(one);
+    const label = t(key, String(count));
+    return label === key ? "" : label;
+}
+
+/**
+ * Says how many owed captures wait for ANOTHER session, or nothing.
+ *
+ * A capture leaves under the session that made it: after a change of user, the previous one's
+ * stay queued. Counted with the rest, they read as a queue that waits for the network and
+ * never empties.
+ *
+ * ⚠️ A core older than the label answers the key itself: the mention then stays hidden rather
+ * than showing a key name. One older than the singular form alone keeps the plural.
+ */
+function _paintHeld(root: HTMLElement, owed: number, heldForOwner: number): void {
+    const held = root.querySelector<HTMLElement>(".gl-cache-sync-status__held");
+    if (!held) return;
+    held.textContent = owed > 0 ? _countLabel("ui.sync.other_session", heldForOwner) : "";
+    held.hidden = held.textContent === "";
+}
+
 /** Writes the four facts into an already-built block. */
 function _paint(root: HTMLElement, status: SyncStatus): void {
     const { online, owed, quarantined, lastSyncAt } = status;
+    const isUnread = status.unread === true;
+    _paintHeld(root, owed, _heldForOwner);
     const find = (cls: string) => root.querySelector<HTMLElement>(`.gl-cache-sync-status__${cls}`);
     // Spelled out literally, never `dataset.network`: purgecss extracts its tokens from the
     // SOURCE, so an attribute never written in full is a selector it reports as dead. Same
@@ -104,27 +157,39 @@ function _paint(root: HTMLElement, status: SyncStatus): void {
         // « Tout est envoyé » only after a synchronisation, and with nothing set aside — beside
         // « jamais synchronisé » it said the opposite of the line next to it. Same rule as the
         // core's strip.
-        const sent = quarantined === 0 && lastSyncAt !== null;
-        pending.textContent =
-            owed === 0
-                ? t(sent ? "ui.sync.all_sent" : "ui.sync.none_pending")
-                : owed === 1
-                  ? t("ui.sync.pending_one")
-                  : t("ui.sync.pending_many", String(owed));
+        const sent = quarantined === 0 && !status.kept && lastSyncAt !== null;
+        // A queue that could not be read is not an empty one: its zeros are not shown.
+        pending.textContent = isUnread
+            ? t("ui.sync.unread")
+            : owed === 0
+              ? t(sent ? "ui.sync.all_sent" : "ui.sync.none_pending")
+              : owed === 1
+                ? t("ui.sync.pending_one")
+                : t("ui.sync.pending_many", String(owed));
     }
-    const quar = find("quarantine");
-    if (quar) {
-        quar.textContent = quarantined > 0 ? t("ui.sync.quarantined", String(quarantined)) : "";
-        quar.hidden = quarantined === 0;
+    const counts: [string, string, number][] = [
+        ["quarantine", "ui.sync.quarantined", quarantined],
+        ["refused", "ui.sync.refused", status.refused ?? 0],
+        // A layer without a server keeps its captures here, as its profile intends: no alert.
+        ["kept", "ui.sync.kept", status.kept ?? 0],
+    ];
+    for (const [cls, key, count] of counts) {
+        const part = find(cls);
+        if (!part) continue;
+        part.textContent = _countLabel(key, count);
+        part.hidden = part.textContent === "";
     }
     const last = find("last");
     if (last) {
-        last.textContent =
-            lastSyncAt === null ? t("ui.sync.last_never") : _ago(lastSyncAt, Date.now());
+        last.textContent = isUnread
+            ? ""
+            : lastSyncAt === null
+              ? t("ui.sync.last_never")
+              : _ago(lastSyncAt, Date.now());
     }
     const action = find("action") as HTMLButtonElement | null;
     // A button that does nothing when pressed teaches the user to stop pressing it.
-    if (action) action.disabled = owed === 0 || !online;
+    if (action) action.disabled = (owed === 0 && !isUnread) || !online;
 }
 
 /** Re-reads the queue and repaints. Never throws: a stale panel beats a lost one. */
@@ -132,7 +197,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
     try {
         _paint(root, await StorageContract.getSyncStatus());
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] the sync status could not be read:", error);
+        Log.warn("[CacheControl] the sync status could not be read:", error);
     }
 }
 
@@ -162,8 +227,11 @@ export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElemen
     sep.textContent = "·";
     sep.setAttribute("aria-hidden", "true");
     createElement("span", "gl-cache-sync-status__pending", text);
-    const quar = createElement("span", "gl-cache-sync-status__quarantine", text);
-    quar.hidden = true;
+    createElement("span", "gl-cache-sync-status__quarantine", text).hidden = true;
+    createElement("span", "gl-cache-sync-status__refused", text).hidden = true;
+    createElement("span", "gl-cache-sync-status__kept", text).hidden = true;
+    const held = createElement("span", "gl-cache-sync-status__held", text);
+    held.hidden = true;
     createElement("span", "gl-cache-sync-status__last", text);
     // A space between the parts: the block lays them out by `gap`, which a screen reader does
     // not hear — it read « Rien en attentejamais synchronisé ». A flex container does not
@@ -179,12 +247,12 @@ export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElemen
         // the handler `@geoleaf-plugins/editor` registers, and this block exists precisely to
         // say the truth on an application that does not ship it.
         const storage = (
-            globalThis as { GeoLeaf?: { Storage?: { _requestOutboxDrain?(c: string): void } } }
+            globalThis as { GeoLeaf?: { Storage?: { _requestOutboxDrain?(c: string): unknown } } }
         ).GeoLeaf?.Storage;
         storage?._requestOutboxDrain?.("cache-modal");
     });
 
-    const onQueueChange = () => void _refresh(root);
+    const onQueueChange = (): void => void _refresh(root);
     for (const name of QUEUE_EVENTS) {
         document.addEventListener(name, onQueueChange);
         self._eventCleanups.push(() => document.removeEventListener(name, onQueueChange));
@@ -194,6 +262,13 @@ export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElemen
         // panel that goes blind because a profile turned a badge off would be worse than none.
         window.addEventListener(name, onQueueChange);
         self._eventCleanups.push(() => window.removeEventListener(name, onQueueChange));
+    }
+
+    // Another tab moved the queue they share: the core says it on this channel.
+    if (typeof BroadcastChannel === "function") {
+        const others = new BroadcastChannel("geoleaf-outbox");
+        others.onmessage = onQueueChange;
+        self._eventCleanups.push(() => others.close());
     }
 
     void _refresh(root);

@@ -95,8 +95,14 @@ export interface IMapAdapter {
      *
      * @param center - New geographic center.
      * @param zoom - New zoom level.
+     * @param angle - The rotation and the tilt to take with them, in degrees. Each one left out
+     *   keeps the map's own.
      */
-    setView(center: GeoLeafLatLng, zoom: number): void;
+    setView(
+        center: GeoLeafLatLng,
+        zoom: number,
+        angle?: { bearing?: number; pitch?: number }
+    ): void;
 
     /**
      * Returns the current geographic center of the map viewport.
@@ -696,7 +702,7 @@ export interface IMapAdapter {
      * circle / fill-extrusion / casing), registering them in the adapter's layer
      * registry. Returns the created sub-layer ids (for interaction binding and layer
      * bookkeeping). Engine-specific (vector tiles are a MapLibre-native concept) — a
-     * non-MapLibre adapter may omit it. Socle B.1: the `vector-tiles` capability
+     * non-MapLibre adapter may omit it. The `vector-tiles` capability
      * resolves config/style and delegates all rendering here.
      */
     addVectorTileLayer?(layerId: string, spec: VectorTileLayerSpec): string[];

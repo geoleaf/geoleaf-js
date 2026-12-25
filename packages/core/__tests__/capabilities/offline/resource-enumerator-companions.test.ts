@@ -65,6 +65,22 @@ describe("offline enumeration — files read beside the data file", () => {
         ]);
     });
 
+    it("🛑 a table written relative to the profile is listed under the profile folder", () => {
+        const placed = companions({
+            data: { file: "pays.geojson" },
+            join: {
+                table: { url: "layers/pays/data/pays.csv", format: "csv" },
+                recode: { table: { url: "layers/pays/data/codes.csv" }, from: "a", to: "b" },
+            },
+        });
+        // The address the join engine reads: without it the table is fetched at one URL and
+        // cached under another, and the layer comes back offline without its joined fields.
+        expect(placed.map((r) => r.url)).toEqual([
+            "../profiles/demo/layers/pays/data/pays.csv",
+            "../profiles/demo/layers/pays/data/codes.csv",
+        ]);
+    });
+
     it("🛑 a plugin layer's FlatGeobuf file is listed under the profile folder, as binary", () => {
         expect(companions(PLUGIN_FILE)).toEqual([
             {

@@ -31,7 +31,8 @@
                         "position": {
                             "type": "string",
                             "enum": ["top-map", "top-layermanager"],
-                            "description": "Position of primary themes control."
+                            "deprecated": true,
+                            "description": "No effect: nothing reads it, the primary themes control has one place. Still accepted so that existing profiles stay valid."
                         }
                     }
                 },
@@ -55,7 +56,8 @@
                         "position": {
                             "type": "string",
                             "enum": ["top-map", "top-layermanager"],
-                            "description": "Position of secondary themes control."
+                            "deprecated": true,
+                            "description": "No effect: nothing reads it, the secondary themes control has one place. Still accepted so that existing profiles stay valid."
                         }
                     }
                 }

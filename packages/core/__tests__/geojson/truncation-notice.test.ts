@@ -18,10 +18,12 @@ vi.mock("../../src/utils/notify/notify.primitive.js", () => ({
 type Facts = { limit: number; fetched: number; matched?: number };
 let announceTruncation: (id: string, label: string, t: Facts | undefined) => boolean;
 let resetTruncationNotices: () => void;
+let announcePartial: (id: string, label: string, partial: boolean | undefined) => boolean;
 
 beforeAll(async () => {
     const mod = await import("../../src/kernel/geojson/loader/truncation-notice.ts");
     announceTruncation = mod.announceTruncation;
+    announcePartial = mod.announcePartial;
     resetTruncationNotices = mod.resetTruncationNotices;
 });
 
@@ -54,6 +56,14 @@ describe("announceTruncation — le témoin qui n'atteignait personne", () => {
         // stopped it — one page past the bound — so "10000 sur 10999" would be a
         // precise-looking lie about a layer holding 31 337.
         expect(message).not.toContain("10999");
+    });
+
+    it("une seule entité affichée se dit au singulier, total connu ou non", () => {
+        announceTruncation("a", "Sites", { limit: 1, fetched: 2, matched: 30 });
+        announceTruncation("b", "Sites", { limit: 1, fetched: 2 });
+        const said = notify.mock.calls.map((call) => String(call[0]));
+        expect(said[0]).toContain("1 entité affichée sur 30");
+        expect(said[1]).toContain("1 entité affichée,");
     });
 
     it("ne FABRIQUE pas de total quand le serveur n'en sert pas", () => {
@@ -94,5 +104,27 @@ describe("announceTruncation — le témoin qui n'atteignait personne", () => {
     it("retombe sur l'identifiant quand la couche n'a pas de libellé", () => {
         announceTruncation("sites_rosario", "", { limit: 10, fetched: 20 });
         expect(notify.mock.calls[0]?.[0]).toContain("sites_rosario");
+    });
+});
+
+describe("announcePartial — a walk stopped on a refused page is said on screen", () => {
+    it("says nothing for a read that reached its end", () => {
+        expect(announcePartial("sites", "Sites", undefined)).toBe(false);
+        expect(notify).not.toHaveBeenCalled();
+    });
+
+    it("🛑 warns once per layer, naming it", () => {
+        expect(announcePartial("sites", "Sites Rosario", true)).toBe(true);
+        expect(announcePartial("sites", "Sites Rosario", true)).toBe(false);
+        expect(notify).toHaveBeenCalledTimes(1);
+        const [message, level] = notify.mock.calls[0] as [string, string];
+        expect(message).toContain("Sites Rosario");
+        expect(level).toBe("warning");
+    });
+
+    it("is told apart from a truncation: both may be said of one layer", () => {
+        announceTruncation("sites", "Sites", { limit: 10, fetched: 20 });
+        expect(announcePartial("sites", "Sites", true)).toBe(true);
+        expect(notify).toHaveBeenCalledTimes(2);
     });
 });

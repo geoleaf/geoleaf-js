@@ -173,3 +173,14 @@ describe("sanitizeSvgContent — an allowlist", () => {
         expect(out.textContent).toContain("name");
     });
 });
+
+describe("a drawing that never closes its tags", () => {
+    it("is refused in a time that follows its size, not its square", () => {
+        // Quadratic, 400 KB took about twenty seconds; linear, a few milliseconds. The bound is
+        // wide on purpose: it tells the two apart on any machine, and judges no duration.
+        const source = "<svg>" + "<a".repeat(200_000);
+        const start = performance.now();
+        expect(sanitizeSvgContent(source)).toBeNull();
+        expect(performance.now() - start).toBeLessThan(6000);
+    }, 60_000);
+});

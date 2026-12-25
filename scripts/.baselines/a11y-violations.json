@@ -1,6 +1,6 @@
 {
-    "_comment": "Violations axe (WCAG 2.0 à 2.2, A et AA) des surfaces ouvertes par e2e/112-a11y-surfaces.spec.js, par état scanné surface|viewport|thème. Gel DÉCROISSANT : une violation absente du gel fait rougir le test, une violation gelée qui ne se produit plus aussi, jusqu'à ce qu'elle en sorte. A11Y_FREEZE_UPDATE=1 --workers=1 retire les violations corrigées et refuse les neuves ; un état vu pour la première fois est gelé tel quel. Ce que le gel ne prouve PAS : axe ne voit qu'une partie des critères (clavier, focus, annonces, noms qui disent vrai lui échappent).",
-    "_generated": "A11Y_FREEZE_UPDATE=1 npx playwright test e2e/112-a11y-surfaces.spec.js --workers=1",
+    "_comment": "Violations axe (WCAG 2.0 à 2.2, A et AA) des surfaces ouvertes par e2e/112-a11y-surfaces.spec.ts, par état scanné surface|viewport|thème. Gel DÉCROISSANT : une violation absente du gel fait rougir le test, une violation gelée qui ne se produit plus aussi, jusqu'à ce qu'elle en sorte. A11Y_FREEZE_UPDATE=1 --workers=1 retire les violations corrigées et refuse les neuves ; un état vu pour la première fois est gelé tel quel. Ce que le gel ne prouve PAS : axe ne voit qu'une partie des critères (clavier, focus, annonces, noms qui disent vrai lui échappent).",
+    "_generated": "A11Y_FREEZE_UPDATE=1 npx playwright test e2e/112-a11y-surfaces.spec.ts --workers=1",
     "entries": {
         "connector-login|desktop|dark": [],
         "connector-login|desktop|light": [],

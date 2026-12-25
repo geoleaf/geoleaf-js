@@ -224,6 +224,18 @@ function otherSource(a: string | undefined, b: string | undefined): boolean {
 }
 
 /**
+ * True when a source serves the row the store already holds: same source, same version, content
+ * in hand — nothing to rewrite.
+ */
+function servedAgain(current: FeatureRecord, record: FeatureRecord): boolean {
+    return (
+        current.feature !== undefined &&
+        current.sourceKey === record.sourceKey &&
+        sameVersion(current.version, record.version)
+    );
+}
+
+/**
  * Writes a batch while preserving local captures — the contract's rule, in ONE
  * transaction. A record served under the marker already stored is not rewritten, and a
  * tombstone removes its synchronised copy.
@@ -308,11 +320,8 @@ function putPreserving(
                 // here: every `synced` record was rewritten on every pull. A record the source
                 // serves under the marker already stored is left as it is.
                 // Another source's copy is rewritten under an equal marker too: it must say whose.
-                if (
-                    current?.feature !== undefined &&
-                    current.sourceKey === record.sourceKey &&
-                    sameVersion(current.version, record.version)
-                ) {
+                // So is a record the device alone wrote: served now, it stops being the device's.
+                if (current && !current.device && servedAgain(current, record)) {
                     unchanged += 1;
                     step();
                     return;

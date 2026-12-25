@@ -4,14 +4,16 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 0ded85168
-date: 22 décembre 2026
+verifie_contre: 6cb15dcee
+date: 24 décembre 2026
 ---
 
 # position-share — la position du terrain qui remonte, et celle des autres qui s'affiche
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
 
@@ -197,8 +199,8 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 - **Langue.** Chaque libellé vient du dictionnaire du paquet (six langues, gardé par
   `src/__tests__/dictionaries.test.ts`).
 - **Ce que le socle porte.** `announce` (`@geoleaf/host-runtime`).
-- **Gardes.** `e2e/112-a11y-surfaces.spec.js` (indicateur affiché, scanné par axe),
-  `e2e/118-reflow-and-spacing.spec.js` ; `src/__tests__/indicator.test.ts`.
+- **Gardes.** `e2e/112-a11y-surfaces.spec.ts` (indicateur affiché, scanné par axe),
+  `e2e/118-reflow-and-spacing.spec.ts` ; `src/__tests__/indicator.test.ts`.
 
 ---
 
@@ -366,7 +368,7 @@ Le module inscrit au registre porte désormais `destroyLifecycle()`, sur les deu
 L'écouteur de `geoleaf:app:ready` n'est plus `{ once: true }` : il reste pour la vie de la page,
 et le boot de l'application suivante relance `auto` et la réception. 🛑 **Une émission lancée à
 la main n'est PAS reprise** : c'est l'utilisateur qui l'allume, sur l'application qu'il a devant
-lui. Gardé par `src/__tests__/lifecycle.test.ts` et `e2e/75-remount-plugins.spec.js`.
+lui. Gardé par `src/__tests__/lifecycle.test.ts` et `e2e/75-remount-plugins.spec.ts`.
 
 ---
 

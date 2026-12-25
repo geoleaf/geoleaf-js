@@ -4,7 +4,7 @@ title: profile-bundle — l'assemblage du bundle d'un profil, partagé par le d�
 lib_id: profile-bundle
 package: "@geoleaf/profile-bundle"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e804d4d6c
+verifie_contre: 2c0129097
 date: 09 décembre 2026
 ---
 

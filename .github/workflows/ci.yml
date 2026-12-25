@@ -110,7 +110,7 @@ jobs:
                   fetch-depth: 0
 
             # ⚠️ `cache: "npm"` est EXPLICITE et doit le rester. Depuis setup-node v5, la
-            # présence d'un champ `packageManager` dans `package.json` (ici `npm@11.6.2`)
+            # présence d'un champ `packageManager` dans `package.json` (ici npm 11)
             # active un cache AUTOMATIQUE ; v6 l'a restreint à npm. La valeur explicite
             # gouverne, donc le comportement ne change pas — mais retirer cette ligne ne
             # désactiverait plus le cache, elle en changerait seulement le pilote.
@@ -930,6 +930,11 @@ jobs:
             - name: Renvois d'atelier gelés décroissants (WREF)
               run: node scripts/check-workshop-refs.cjs
 
+            # Un hôte tiers écrit dans une source livrée est annoncé dans la page « données et
+            # tiers », et la page ne garde aucun hôte disparu. Keep in sync with ci-local.cjs.
+            - name: Hôtes tiers des sources annoncés (TPH)
+              run: node scripts/check-third-party-hosts.cjs
+
             # La prose publique ne pointe pas dans l'atelier. `SPECS-PATHS` et `GUIDES-PATHS`
             # résolvent contre le dépôt courant, donc ce défaut leur est invisible ICI et ne
             # se voit que sur le clone public. Keep in sync with ci-local.cjs.
@@ -994,16 +999,11 @@ jobs:
             - name: Plugin scaffold contract (SCAFFOLD)
               run: node scripts/verify-plugin-scaffold.cjs
 
-            # Gate de FORME sur les sources E2E, pas une exécution de la suite : elle ne
-            # dépend donc pas du déclencheur manuel des trois étapes Playwright. Un
-            # `waitForFunction` dont le timeout part en 2ᵉ position le PERD — il devient un
-            # argument de la fonction de page, et l'attente retombe silencieusement sur le
-            # timeout d'action par défaut. Le piège était documenté sur une seule spec ; une
-            # gate est ce qui généralise une leçon. Keep in sync with scripts/ci-local.cjs.
-            - name: E2E wait signature (E2E-WAIT-SIG)
-              run: node scripts/check-e2e-wait-signature.cjs
+            # (La signature de `waitForFunction` est tenue par le lint : règle
+            # `no-restricted-syntax` sur `e2e/`, dans `eslint.config.mjs`.)
 
-            # Gate de FORME également, même famille et même motif de placement. Playwright
+            # Gate de FORME sur les sources E2E, pas une exécution de la suite : elle ne
+            # dépend donc pas du déclencheur manuel des trois étapes Playwright. Playwright
             # ANCRE un glob de chaîne : le jour où l'URL gagne un « ?t=… », l'interception
             # cesse de mordre SANS rien dire, et le test continue en mesurant autre chose.
             # Mesuré : la spec SSE de `08-realtime` est tombée sur trois crons nocturnes
@@ -1093,7 +1093,7 @@ jobs:
             # RECOPIÉE MOT POUR MOT de l'étape E2E, et PARITY-11 la juge sur un vocabulaire
             # fermé. Ne pas la réécrire.
             #
-            # 🛑 `--workers=1` n'est pas un réglage : `e2e/helpers/worker-budget.js` REFUSE de
+            # 🛑 `--workers=1` n'est pas un réglage : `e2e/helpers/worker-budget.ts` REFUSE de
             # démarrer au-delà quand `GEOLEAF_BACKEND_BASE_URL` est posé, parce que les trois
             # specs qui écrivent dans le banc écriraient les mêmes lignes en concurrence — un
             # rouge intermittent qu'on imputerait au commit sous test.

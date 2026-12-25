@@ -1,5 +1,5 @@
 /**
- * @fileoverview Which log level consults which message predicate (B.38).
+ * @fileoverview Which log level consults which message predicate.
  *
  * `logger.ts` carries two pattern lists that are BEHAVIOUR, not documentation:
  * `isRepetitiveMessage` (grouped/hidden in quiet mode) and `isCriticalMessage`
@@ -52,7 +52,7 @@ function enableQuiet() {
     return false;
 }
 
-describe("logger — `warn` and `error` consult NO message predicate (B.38)", () => {
+describe("logger — `warn` and `error` consult NO message predicate", () => {
     it("warn prints regardless of wording, in quiet mode too", () => {
         Log.setLevel?.("debug");
         enableQuiet();

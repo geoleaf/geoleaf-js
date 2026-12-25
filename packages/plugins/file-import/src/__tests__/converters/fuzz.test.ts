@@ -1,5 +1,5 @@
 /**
- * Fuzzing of the four file-import converters (security roadmap B.3).
+ * Fuzzing of the four file-import converters.
  *
  * The converters parse UNTRUSTED input (a user's file -> GeoJSON). Their contract: whatever
  * the input, `convert()` NEVER throws (try/catch -> emptyFC() + warnings), returns a
@@ -133,7 +133,7 @@ const RUNS = 200;
  */
 const REDOS_CEILING_MS = 1000;
 
-describe("converters — fuzzing (B.3)", () => {
+describe("converters — fuzzing", () => {
     for (const { conv, gen, name } of CASES) {
         it(`${name}: never throws, returns a well-formed FeatureCollection, terminates, does not pollute`, async () => {
             const rng = makeRng(0x9e3779b1 ^ name.length);

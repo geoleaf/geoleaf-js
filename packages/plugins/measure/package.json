@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/measure",
-    "version": "1.0.19",
+    "version": "1.0.20",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Measure Plugin — Distance, surface, GPS & annotation tools with GeoJSON export",
@@ -35,6 +35,7 @@
     "files": [
         "dist/",
         "src/",
+        "!src/__tests__/",
         "LICENSE",
         "README.md",
         "THIRD_PARTY_LICENSES.txt"

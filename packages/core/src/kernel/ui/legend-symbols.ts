@@ -142,8 +142,6 @@ function _buildLineSvgEl(
     if (dashArray) line.setAttribute("stroke-dasharray", dashArray);
     else if (config.style === "dashed") line.setAttribute("stroke-dasharray", "8,4");
     else if (config.style === "dotted") line.setAttribute("stroke-dasharray", "2,3");
-    if (config.opacity !== undefined)
-        line.setAttribute("stroke-opacity", config.opacity as unknown as string);
     svg.appendChild(line);
     return svg;
 }
@@ -223,7 +221,7 @@ function _applyCircleIcon(circleEl: HTMLElement, config: SymbolConfig, size: num
     const icon = config.icon as string;
     const iconId = icon.startsWith("#") ? icon.substring(1) : icon;
     if (!/^[a-zA-Z0-9_-]+$/.test(iconId)) {
-        if (Log) Log.error("[UIComponents] Invalid icon ID (forbidden characters):", config.icon);
+        Log.error("[UIComponents] Invalid icon ID (forbidden characters):", config.icon);
         return;
     }
     _appendCircleIconSvg(circleEl, iconId, size, config.iconColor);
@@ -316,18 +314,36 @@ function _renderIconSymbol(
 }
 
 /**
- * Applies an alpha to a hex fill colour so a swatch fill can be translucent without
- * dimming its (opaque) border. Non-hex inputs (named colours, rgba…) are returned
- * unchanged — the caller then keeps the original colour at full opacity.
+ * A translucent colour as it reads on a light map: blended over white, and opaque. Left
+ * translucent, a light class took the colour of the panel behind it — in the dark theme, it
+ * turned to a grey the map never shows, one class passing for « no data ». Non-hex inputs (named
+ * colours, rgba…) are returned unchanged.
  */
-function _hexToRgba(color: string, alpha: number): string {
+function _overPaper(color: string, alpha: number): string {
+    if (alpha <= 0) return "transparent";
     const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())?.[1];
-    if (!hex) return color;
+    if (!hex || alpha >= 1) return color;
     // Doubling every character expands #abc to #aabbcc without a single indexed read —
     // the six reads here were the densest cluster of the file (qualite Q5).
     const full = hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
     const n = parseInt(full, 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    const [r, g, b] = [n >> 16, n >> 8, n].map((channel) =>
+        Math.round((channel & 255) * alpha + 255 * (1 - alpha))
+    );
+    return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** Luminance under which a line falls short of 3:1 against the legend's dark panel. */
+const _DARK_LINE_LUMINANCE = 0.12;
+
+/** Marks a line too dark to be seen on the dark panel: the stylesheet gives it a light edge. */
+function _markDarkLine(el: Element, color: string): void {
+    // `_overPaper(…, 0.999)` turns a hex colour into the `rgb()` form a translucent one already has.
+    const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(_overPaper(color, 0.999))?.slice(1);
+    if (!channels) return;
+    const [r = 0, g = 0, b = 0] = channels.map((c) => (Number(c) / 255) ** 2.2);
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (luminance < _DARK_LINE_LUMINANCE) el.classList.add("gl-legend__dark-line");
 }
 
 const _SVG_NS = "http://www.w3.org/2000/svg";
@@ -407,16 +423,26 @@ function _renderProportionalSymbol(container: HTMLElement, config: SymbolConfig)
     return svg;
 }
 
+/** Removes an element, then each of its containers it leaves without any other content. */
+function _removeWithEmptyContainers(item: HTMLElement): void {
+    const section = item.closest(".gl-legend__section");
+    const accordion = item.closest(".gl-legend__accordion");
+    item.remove();
+    if (section && !section.querySelector(".gl-legend__item")) section.remove();
+    if (accordion && !accordion.querySelector(".gl-legend__item")) accordion.remove();
+}
+
 /**
- * A raster layer's legend image. An image that fails to load removes the whole item, so a
- * broken legend server leaves no empty row and costs no other layer its legend.
+ * A raster layer's legend image. An image that fails to load removes the whole item — and the
+ * layer's entry when it held nothing else —, so a broken legend server leaves no empty row, no
+ * title opening on nothing, and costs no other layer its legend.
  */
 function _renderImageSymbol(container: HTMLElement, config: SymbolConfig): HTMLElement {
-    const img = domCreate("img", "gl-legend__image", container) as HTMLImageElement;
+    const img = domCreate("img", "gl-legend__image", container);
     img.alt = "";
     img.decoding = "async";
     img.addEventListener("error", () => {
-        (container.closest(".gl-legend__item") ?? container).remove();
+        _removeWithEmptyContainers(container.closest<HTMLElement>(".gl-legend__item") ?? container);
     });
     container.parentElement?.classList.add("gl-legend__item--image");
     if (config.url) img.src = config.url;
@@ -444,16 +470,17 @@ const _LegendSymbols = {
         const size = radius * 2;
         const fillColor = config.fillColor || config.color || "#3388ff";
         const strokeColor = config.color || config.borderColor || "rgba(0,0,0,0.2)";
-        const strokeWidth = config.weight || 1;
+        // `0` is a bare icon: no disc, and no border around it.
+        const strokeWidth = config.weight ?? 1;
         const circleEl = domCreate("div", "gl-legend__circle", container);
         circleEl.style.width = size + "px";
         circleEl.style.height = size + "px";
-        // fillOpacity applies to the FILL only (via rgba) so the border stays opaque —
+        // fillOpacity applies to the FILL only, so the border stays opaque —
         // a hollow marker (fillOpacity: 0) keeps its visible outline instead of vanishing
         // (the former `style.opacity` dimmed the whole swatch, border included).
         circleEl.style.backgroundColor =
             config.fillOpacity !== undefined
-                ? _hexToRgba(fillColor, config.fillOpacity)
+                ? _overPaper(fillColor, config.fillOpacity)
                 : fillColor;
         circleEl.style.borderRadius = "50%";
         circleEl.style.border = strokeWidth + "px solid " + strokeColor;
@@ -473,7 +500,7 @@ const _LegendSymbols = {
      */
     renderLineSymbol(container: HTMLElement, config: SymbolConfig) {
         const width = config.width || 3;
-        const color = config.color || "#3388ff";
+        const color = _overPaper(config.color || "#3388ff", config.opacity ?? 1);
         const style = config.style || "solid";
         const dashArray = config.dashArray || null;
         const outlineColor = config.outlineColor || null;
@@ -487,6 +514,7 @@ const _LegendSymbols = {
                 outlineColor,
                 outlineWidth
             );
+            if (!outlineColor) _markDarkLine(svg, color);
             container.appendChild(svg);
             return svg;
         }
@@ -494,9 +522,8 @@ const _LegendSymbols = {
         lineEl.style.width = "30px";
         lineEl.style.height = width + "px";
         lineEl.style.backgroundColor = color;
+        _markDarkLine(lineEl, color);
         _applyLineDivStyle(lineEl, color, style);
-        if (config.opacity !== undefined)
-            lineEl.style.opacity = config.opacity as unknown as string;
         return lineEl;
     },
 
@@ -520,9 +547,8 @@ const _LegendSymbols = {
         const polygonEl = domCreate("div", "gl-legend__polygon", container);
         polygonEl.style.width = "24px";
         polygonEl.style.height = "16px";
-        polygonEl.style.backgroundColor = color;
+        polygonEl.style.backgroundColor = _overPaper(color, fillOpacity);
         polygonEl.style.border = borderWidth + "px solid " + borderColor;
-        if (fillOpacity !== 1) polygonEl.style.opacity = String(fillOpacity);
         if (config.rounded) polygonEl.style.borderRadius = ROUNDED_SWATCH_RADIUS_PX + "px";
         return polygonEl;
     },

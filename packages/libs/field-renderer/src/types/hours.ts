@@ -47,7 +47,7 @@ function _emptyDay(): DaySlot {
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function formRender(
-    value: HoursValue,
+    value: HoursValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: HoursValue) => void,
     ctx: RenderCtx
@@ -212,7 +212,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: HoursValue, fieldConfig: FieldConfig): string | null {
+function validator(value: HoursValue | null | undefined, fieldConfig: FieldConfig): string | null {
     if (!fieldConfig.required) return null;
     if (!value || Object.keys(value).length === 0) return "form.error.required";
     return null;

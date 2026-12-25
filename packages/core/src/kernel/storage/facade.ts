@@ -47,6 +47,7 @@ import type {
     PreflightReport,
     SyncStatus,
 } from "../../contracts/sync.contract.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 interface GeoLeafStorageGlobal {
     GeoLeaf?: {
@@ -97,9 +98,13 @@ interface EditLike {
      */
     armOutboxDrain?: (options?: { pollIntervalMs?: number }) => void;
     disarmOutboxDrain?: () => void;
-    requestDrain?: (cause: string) => Promise<void>;
+    requestDrain?: (cause: string) => Promise<StoragePushReport | null>;
     /** Can this device hold a write to that layer? See `write/local-edit-api.ts`. */
     canHoldWrites?: (layerId: string) => boolean;
+    /** Why a layer's write address is refused, or `null`. See `write/local-edit-api.ts`. */
+    writeAddressRefusal?: (
+        layerId: string
+    ) => "unreadable" | "query" | "fragment" | "origin" | null;
     /**
      * The v6 conflict archive — `write/conflict-store.ts`.
      *
@@ -360,7 +365,7 @@ const _g: GeoLeafStorageGlobal =
     typeof globalThis !== "undefined"
         ? (globalThis as unknown as GeoLeafStorageGlobal)
         : typeof window !== "undefined"
-          ? (window as unknown as GeoLeafStorageGlobal)
+          ? window
           : {};
 _g.GeoLeaf = _g.GeoLeaf || {};
 
@@ -510,17 +515,19 @@ const Storage = {
 
             return true;
         } catch (error) {
-            const errorMsg = `[Storage] Initialization failed: ${(error as Error).message}`;
+            const errorMsg = `[Storage] Initialization failed: ${errorMessage(error)}`;
             Log.error(errorMsg);
             throw new Error(errorMsg, { cause: error });
         }
     },
 
     /**
-     * @returns `true` when the IndexedDB connection is open (plugin ready).
+     * @returns `true` when the IndexedDB connection is open. `false` when the browser refuses
+     *   storage: the engine then runs on a stand-in that keeps nothing.
      */
     isAvailable(): boolean {
-        return !!(this.DB && this.DB._db !== null && this.DB._db !== undefined);
+        const db = this.DB?._db;
+        return Boolean(db) && !("_isStub" in (db ?? {}));
     },
 
     /**
@@ -574,7 +581,7 @@ const Storage = {
      * @param options - `bbox` extent and abort signal.
      * @returns The pull report; `refused` is non-null when nothing was written.
      * @example
-     * const report = await GeoLeaf?.Storage?.pullLayer?.("sites_rosario");
+     * const report = await GeoLeaf?.Storage?.pullLayer?.("carnet");
      * console.info(report?.written, report?.preserved, report?.capped);
      */
     async pullLayer(
@@ -634,7 +641,7 @@ const Storage = {
      *   landed on; `refused` carries the motive.
      * @example
      * const report = await GeoLeaf?.Storage?.applyEdit?.({
-     *     layerId: "sites_rosario", kind: "update", localId: "loc:abc", feature
+     *     layerId: "carnet", kind: "update", localId: "loc:abc", feature
      * });
      * console.info(report?.queued, report?.coalescedInto);
      */
@@ -769,11 +776,34 @@ const Storage = {
      * @param layerId - The layer about to be written to.
      * @returns `true` when a local write will be accepted and kept.
      * @example
-     * const held = GeoLeaf?.Storage?.canQueueWrites?.("sites_rosario") ?? false;
+     * const held = GeoLeaf?.Storage?.canQueueWrites?.("carnet") ?? false;
      * if (!held) console.warn("no local queue for this layer");
      */
     canQueueWrites(layerId: string): boolean {
         return this._modules.edit?.canHoldWrites?.(layerId) === true;
+    },
+
+    /**
+     * Why the address `layerId` declares for its writes is refused, or `null`.
+     *
+     * A capture on such a layer is held, then set aside at the next pass: nothing is sent to
+     * an address that carries a query or a fragment, that cannot be read as `http(s)`, or
+     * whose origin the host does not let the page write to (`GeoLeaf.Sync.setWriteOrigins`).
+     * A form asks this when the layer is chosen, so the user learns it before entering
+     * anything.
+     *
+     * `null` when the address is sound — and also for a layer that declares no write address or
+     * whose `write.enabled` is not `true`, for one the profile does not know, and when the engine is not wired: there is then
+     * nothing to judge.
+     *
+     * @param layerId - The layer about to be written to.
+     * @returns `"unreadable"`, `"query"`, `"fragment"` or `"origin"`; else `null`.
+     * @example
+     * const refusal = GeoLeaf?.Storage?.getWriteAddressRefusal?.("carnet") ?? null;
+     * if (refusal) console.warn(`captures on this layer will not be sent (${refusal})`);
+     */
+    getWriteAddressRefusal(layerId: string): "unreadable" | "query" | "fragment" | "origin" | null {
+        return this._modules.edit?.writeAddressRefusal?.(layerId) ?? null;
     },
 
     /** Releases the drain triggers — the capability's teardown owes this. */
@@ -799,12 +829,15 @@ const Storage = {
      * Asks for a drain now — used by a write that has just landed in the queue.
      *
      * ⚠️ Fire-and-forget by design: a caller that awaited it would tie its own latency to
-     * the network, which is the very coupling the outbox exists to break.
+     * the network, which is the very coupling the outbox exists to break. The exception is a
+     * button that says what the send did: it reads the tally this resolves to.
      *
-     * @param cause - What asked, for the log.
+     * @param cause - What asked. `"banner"`, `"cache-modal"` and `"button"` are a person's
+     *   press: they try what is still in its retry delay, once.
+     * @returns The tally of the pass, or `null` when none ran for this call.
      */
-    _requestOutboxDrain(cause = "write"): void {
-        void this._modules.edit?.requestDrain?.(cause);
+    async _requestOutboxDrain(cause = "write"): Promise<StoragePushReport | null> {
+        return (await this._modules.edit?.requestDrain?.(cause)) ?? null;
     },
 
     /**
@@ -1067,8 +1100,9 @@ const Storage = {
      * "Forget this device" — erases what GeoLeaf keeps on it, for a device handed to someone
      * else.
      *
-     * Erased: what each plugin registered a step for ({@link Storage.registerForgetStep}), every
-     * store of the offline database (entities, write queue, conflicts, local images, metadata,
+     * Erased: what each plugin registered a step for ({@link Storage.registerForgetStep}) — a
+     * plugin loaded on demand that registered one in an earlier page is loaded for it, and named
+     * in `failed` when it cannot be (off-network, say) —, every store of the offline database (entities, write queue, conflicts, local images, metadata,
      * preferences), the service worker's caches (tiles, profile resources, responses kept at run
      * time), the core's own `localStorage` and `sessionStorage` keys (theme, profile, palette,
      * language, dismissed install prompts), and the log's record.
@@ -1219,7 +1253,7 @@ const Storage = {
         try {
             return await options.resolveOptionList(url);
         } catch (err) {
-            Log.warn("[GeoLeaf.Storage] resolveOptions:", (err as Error)?.message);
+            Log.warn("[GeoLeaf.Storage] resolveOptions:", errorMessage(err));
             return null;
         }
     },
@@ -1307,7 +1341,7 @@ const Storage = {
                 stats.online = this.OfflineDetector.isOnline();
             }
         } catch (error) {
-            Log.error(`[Storage] Failed to get stats: ${(error as Error).message}`);
+            Log.error(`[Storage] Failed to get stats: ${errorMessage(error)}`);
         }
 
         return stats;
@@ -1351,7 +1385,7 @@ const Storage = {
 
             document.dispatchEvent(new CustomEvent("geoleaf:storage:cleared"));
         } catch (error) {
-            Log.error(`[Storage] Failed to clear all: ${(error as Error).message}`);
+            Log.error(`[Storage] Failed to clear all: ${errorMessage(error)}`);
             throw error;
         }
     },
@@ -1404,6 +1438,6 @@ if (Log?.debug) {
 // Storage.wireModules(). INV-FACADE: the facade is separate from the implementation modules.
 _g.GeoLeaf.Storage = Storage;
 
-StorageContract.init(Storage as unknown as Parameters<typeof StorageContract.init>[0]);
+StorageContract.init(Storage);
 
 export { Storage };

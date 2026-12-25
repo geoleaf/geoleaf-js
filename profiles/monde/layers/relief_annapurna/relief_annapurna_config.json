@@ -4,6 +4,12 @@
     "label": "Relief de l'Annapurna (GeoTIFF en ligne)",
     "zIndex": 55,
     "plugin": "cog",
+    "geometry": "polygon",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [{ "id": "default", "label": "Altitude", "file": "default.json" }]
+    },
     "colorMap": [
         [74, 124, 89, 255],
         [76, 125, 90, 255],

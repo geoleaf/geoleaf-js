@@ -10,7 +10,7 @@
  *
  * Lives in `ui/` root because both `ui/desktop/` (tab strip) and `ui/mobile/`
  * (toolbar pill) implement roving tabindex and the ESLint `no-restricted-imports`
- * boundary forbids them from importing each other (archi B.4).
+ * boundary forbids them from importing each other.
  */
 
 /**

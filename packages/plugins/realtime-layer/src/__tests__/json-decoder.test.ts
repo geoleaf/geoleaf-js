@@ -24,6 +24,32 @@ describe("JsonDecoder", () => {
         expect(updates[1].id).toBe("f2");
     });
 
+    it("skips a hole in the list and keeps the features around it", () => {
+        const fc = {
+            type: "FeatureCollection",
+            features: [
+                null,
+                { type: "Feature", id: "f1", properties: { name: "A" }, geometry: null },
+                "text",
+            ],
+        };
+        const updates = decoder.decode(fc);
+        expect(updates.map((u) => u.id)).toEqual(["f1"]);
+    });
+
+    it("leaves out members of another type rather than hand them to the layer", () => {
+        const updates = decoder.decode([
+            { type: "Feature", id: "f1", properties: "none", geometry: "POINT(1 2)" },
+        ]);
+        expect(updates).toEqual([{ id: "f1", properties: {}, action: "upsert" }]);
+    });
+
+    it("reads a frame that is not a list nor an object as no update", () => {
+        expect(decoder.decode("null")).toEqual([]);
+        expect(decoder.decode("42")).toEqual([]);
+        expect(decoder.decode({ type: "FeatureCollection", features: "none" })).toEqual([]);
+    });
+
     it("decodes a FeatureCollection with numeric id", () => {
         const fc = {
             type: "FeatureCollection",

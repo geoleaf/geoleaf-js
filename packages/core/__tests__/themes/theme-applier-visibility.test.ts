@@ -164,6 +164,20 @@ describe("theme-applier/visibility", () => {
             setLayerSpy.mockRestore();
         });
 
+        it("hides a layer that lands after a theme that does not show it was applied", async () => {
+            mockLoadLayerFromProfile.mockResolvedValueOnce({ id: "late" });
+            const setLayerSpy = vi
+                .spyOn(TA, "_setLayerVisibilityAndStyle")
+                .mockResolvedValue(undefined);
+            TA._wantedLayerIds = new Set(["late"]);
+            const landing = TA._applyLayerConfig({ id: "late", visible: true, style: "default" });
+            TA._wantedLayerIds = new Set(["other"]);
+            await landing;
+            expect(setLayerSpy).toHaveBeenCalledWith("late", false, "default");
+            delete TA._wantedLayerIds;
+            setLayerSpy.mockRestore();
+        });
+
         it("calls _loadLayerFromProfile then _scheduleLayerConfig when layer not in state", async () => {
             mockLoadLayerFromProfile.mockResolvedValue(null);
             await TA._applyLayerConfig({ id: "missing-layer", visible: false });

@@ -21,7 +21,7 @@ import type { IDecoder } from "./decoders/i-decoder.js";
 import type { IRealtimeSource } from "./sources/i-realtime-source.js";
 import type { RealtimeConfig } from "./config.js";
 import { validateRealtimeConfig, resolveTargetLayerId } from "./config.js";
-import { createSource } from "./source-factory.js";
+import { createSource, loadSource } from "./source-factory.js";
 import { JsonDecoder } from "./decoders/json-decoder.js";
 // NB: GtfsRtDecoder is NOT imported statically — it pulls in
 // `gtfs-realtime-bindings` → `protobufjs` → `long`, whose module-init probes
@@ -29,7 +29,7 @@ import { JsonDecoder } from "./decoders/json-decoder.js";
 // `script-src`). A static import would run that probe at boot for every page,
 // even those with no GTFS-RT layer. It is loaded on demand in `_startEntry`.
 import { applyUpdates } from "./layer-updater.js";
-import { startTracking, stopTracking, getStaleCount } from "./stale-tracking.js";
+import { startTracking, stopTracking, getStaleCount, withAnnouncer } from "./stale-tracking.js";
 import { resolveProfileUrl } from "./url-resolver.js";
 import { log } from "./log.js";
 
@@ -91,7 +91,10 @@ export interface RealtimeStatus {
     active: boolean;
     /** Transport in use — `"polling"`, `"sse"` or `"websocket"`. */
     source: string;
-    /** Epoch ms of the last decoded update, or `null` if none has arrived yet. */
+    /**
+     * Epoch ms of the last answer of the live source — an empty one included — or `null` if none
+     * has arrived yet. A `fallbackUrl` snapshot is not an answer, and does not count.
+     */
     lastUpdateAt: number | null;
     /** Features currently past their stale timeout. */
     staleCount: number;
@@ -114,7 +117,13 @@ _decoderRegistry.set("json", new JsonDecoder());
 
 const _active = new Map<string, ActiveEntry>();
 
-/** Layers whose decoder is still being loaded: started, not yet in `_active`. */
+/**
+ * Loaded layers whose live source answered at least once. Kept across a stop: a feed resumed on a
+ * source that refuses must not put a snapshot over what the layer received before.
+ */
+const _answered = new Set<string>();
+
+/** Layers whose decoder, or source, is still being loaded: started, not yet in `_active`. */
 const _starting = new Set<string>();
 
 /**
@@ -192,6 +201,7 @@ export function stop(layerId: string): void {
 /** Stop all active realtime layers, and forget the suspended ones. */
 export function stopAll(): void {
     _suspended.clear();
+    _starting.clear();
     for (const layerId of Array.from(_active.keys())) {
         stop(layerId);
     }
@@ -277,10 +287,11 @@ function _autoStart(id: string, GeoJSON: GeoJSONApi): void {
 
 /** Stop the feeds of layers that left the store, and forget those layers. */
 function _stopUnloaded(GeoJSON: GeoJSONApi): void {
-    for (const id of new Set([..._autoStarted, ..._active.keys()])) {
+    for (const id of new Set([..._autoStarted, ..._active.keys(), ..._answered])) {
         if (GeoJSON.getLayerData(id)) continue;
         stop(id);
         _autoStarted.delete(id);
+        _answered.delete(id);
     }
 }
 
@@ -325,6 +336,11 @@ export function syncLayer(layerId: string): void {
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
 function _startEntry(layerId: string, config: RealtimeConfig): void {
+    const source = loadSource(config.source);
+    if (source) {
+        _startOnceLoaded(layerId, source, config);
+        return;
+    }
     // A layer that declares its key gets a JSON decoder of its own: the shared one cannot know
     // which property each layer names.
     if (config.decoder === "json" && config.idField) {
@@ -341,19 +357,38 @@ function _startEntry(layerId: string, config: RealtimeConfig): void {
     // resulting CSP `wasm-eval` violation, off the boot path. The decoder is
     // cached under "gtfs-rt" so subsequent layers reuse it (existing behaviour).
     if (config.decoder === "gtfs-rt") {
-        _starting.add(layerId);
-        void _loadGtfsRtDecoder(config)
-            .then((decoder) => {
+        _startOnceLoaded(
+            layerId,
+            _loadGtfsRtDecoder(config).then((decoder) => {
                 _decoderRegistry.set("gtfs-rt", decoder);
-                // Stopped while the decoder was loading: the feed is not opened after all.
-                if (_starting.has(layerId)) _wire(layerId, config, decoder);
-            })
-            .finally(() => _starting.delete(layerId));
+            }),
+            config
+        );
         return;
     }
     log.error(
         `[realtime-layer] "${layerId}": unknown decoder "${config.decoder}". ` +
             `Register it with GeoLeaf.RealtimeLayer.registerDecoder() before boot.`
+    );
+}
+
+/**
+ * Starts a feed again once the code it lacks is there. Stopped meanwhile, it is not opened after
+ * all. When the code does not come — the network was down —, the feed is suspended: it resumes
+ * with the network, or at the next look at the layers.
+ */
+function _startOnceLoaded(layerId: string, code: Promise<void>, config: RealtimeConfig): void {
+    _starting.add(layerId);
+    code.then(
+        () => {
+            if (_starting.delete(layerId)) _startEntry(layerId, config);
+        },
+        (err: unknown) => {
+            log.error(`[realtime-layer] "${layerId}": its code did not load: ${String(err)}`);
+            if (!_starting.delete(layerId)) return;
+            _suspended.add(layerId);
+            globalThis.addEventListener("online", syncLoadedLayers, { once: true });
+        }
     );
 }
 
@@ -365,6 +400,40 @@ function _startEntry(layerId: string, config: RealtimeConfig): void {
 async function _loadGtfsRtDecoder(config: RealtimeConfig): Promise<IDecoder> {
     const { GtfsRtDecoder } = await import("./decoders/gtfs-rt-decoder.js");
     return new GtfsRtDecoder(config.mapping);
+}
+
+/** Whether a payload is a whole set of features with nothing in it, parsed or still text. */
+function _isEmptySet(raw: unknown): boolean {
+    if (typeof raw === "string") return /"features"\s*:\s*\[\s*\]/.test(raw);
+    const isSet = typeof raw === "object" && raw !== null && "features" in raw;
+    const list = isSet ? raw.features : raw;
+    return Array.isArray(list) && list.length === 0;
+}
+
+/**
+ * What a frame says, or `null` when it says nothing.
+ *
+ * One frame the decoder cannot read is one frame lost, and it is said as such. Thrown from here,
+ * it surfaced in the source's own handler: a polling source reported it as a fetch error, for an
+ * answer that had arrived whole.
+ *
+ * An answer without a feature is an answer: the last one left the feed's window, and `replace`
+ * takes it off the map. A frame the decoder made nothing of is not.
+ */
+function _decodeFrame(
+    layerId: string,
+    decoder: IDecoder,
+    raw: unknown
+): ReturnType<IDecoder["decode"]> | null {
+    let updates: ReturnType<IDecoder["decode"]>;
+    try {
+        updates = decoder.decode(raw);
+    } catch (err) {
+        log.warn(`[realtime-layer] A frame of "${layerId}" could not be decoded: ${String(err)}`);
+        return null;
+    }
+    if (!Array.isArray(updates) || (updates.length === 0 && !_isEmptySet(raw))) return null;
+    return updates;
 }
 
 /** Wire a resolved source + decoder into the active registry and start streaming. */
@@ -391,16 +460,23 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
     // a silent no-op whenever a mapping redirects to another layer.
     const targetLayerId = resolveTargetLayerId(config, layerId);
 
-    source.onData((rawData) => {
+    source.onOutage?.(() => withAnnouncer((say) => say.sayOutage(layerId)));
+
+    source.onData((rawData, isFallback) => {
+        if (isFallback && _answered.has(layerId)) return;
         // The layer left the store (removed, or its application unmounted): nothing listens to
         // this feed any more, and no event says so — the feed stops itself here.
         if (_g.GeoLeaf?.GeoJSON && !_g.GeoLeaf.GeoJSON.getLayerData(layerId)) {
             stop(layerId);
+            _answered.delete(layerId);
             return;
         }
-        const updates = decoder.decode(rawData);
-        if (!updates.length) return;
-        entry.lastUpdateAt = Date.now();
+        const updates = _decodeFrame(layerId, decoder, rawData);
+        if (!updates) return;
+        if (!isFallback) {
+            _answered.add(layerId);
+            entry.lastUpdateAt = Date.now();
+        }
         applyUpdates(layerId, updates, config, targetLayerId);
     });
 

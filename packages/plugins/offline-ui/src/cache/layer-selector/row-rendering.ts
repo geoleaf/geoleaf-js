@@ -11,7 +11,13 @@
  */
 
 import { formatSize } from "../../utils/size-format.js";
-import { Log } from "@geoleaf/host-runtime";
+import {
+    Log,
+    coreConfigGet as configGet,
+    errorMessage,
+    getActiveLang,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
 import { LS } from "./core.js";
 import { getLayerConfig } from "./config-cache.js";
 import type {
@@ -22,7 +28,6 @@ import type {
 } from "./layer-selector-types.js";
 
 import { createElement } from "../../utils/dom-helpers.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
 import { renderCacheCell, renderLayerCacheCell } from "./cache-cell.js";
 import { layerStoredData } from "./layer-stored-data.js";
 import { StorageContract } from "../../shared/storage-contract.js";
@@ -90,7 +95,7 @@ Object.assign(LS, {
         // removeEventListener, so the reference has to stay stable).
         const selectAllHandler = () => {
             this.handleSelectAllChange().catch((e: unknown) =>
-                Log?.error("[LayerSelector] Error handling select-all change:", e)
+                Log.error("[LayerSelector] Error handling select-all change:", e)
             );
         };
         this._selectAllCheckbox.addEventListener("change", selectAllHandler);
@@ -136,18 +141,15 @@ Object.assign(LS, {
         // The preparation downloads whole files only; this row used to be offered, ticked,
         // and its layer came back with nothing. The switched-off profile cache comes first:
         // with it nothing is prepared at all, and that is what the row says.
-        const windowed =
-            profileCacheEnabled && layerStoredData(await getLayerConfig(layer)).kind === "windowed";
-        const blocked = !profileCacheEnabled || windowed;
-
-        if (!profileCacheEnabled) {
-            row.style.opacity = "0.5";
-            row.title = t("storage.layers.profileCacheOff");
-        } else if (windowed) {
-            row.style.opacity = "0.5";
-            row.title = t("storage.layers.notAvailableOffline");
-            row.dataset.offlineUnavailable = "windowed";
-        }
+        //
+        // A layer read ONLINE ONLY (a service, a remote address, a live feed) is refused the
+        // same way: nothing of it is prepared either, and its box stayed offered, ticked and
+        // counted in the selection — a promise the "Online only" cell beside it contradicted.
+        const blocked = _markUnavailable(
+            row,
+            profileCacheEnabled,
+            profileCacheEnabled ? layerStoredData(await getLayerConfig(layer)).kind : "none"
+        );
 
         const td1 = createElement("td", "gl-cache-layers__td-checkbox", row);
         const checkbox = createElement("input", "", td1);
@@ -172,7 +174,7 @@ Object.assign(LS, {
             }
 
             const applyChange = async () => {
-                Log?.debug(
+                Log.debug(
                     `[LayerSelector] Checkbox change event for ${layerId}: now ${checkbox.checked}`
                 );
                 await this.saveSelection();
@@ -181,7 +183,7 @@ Object.assign(LS, {
             };
             const changeHandler = () => {
                 applyChange().catch((e: unknown) =>
-                    Log?.error(`[LayerSelector] Error applying change for ${layerId}:`, e)
+                    Log.error(`[LayerSelector] Error applying change for ${layerId}:`, e)
                 );
             };
 
@@ -269,14 +271,14 @@ Object.assign(LS, {
             // Estimation is best-effort: on failure the "~" placeholder set above
             // stays, which is the intended degraded display. Same idiom as the
             // getLayerLabel() chain earlier in this file.
-            .catch((e: unknown) => Log?.debug("[LayerSelector] Layer size estimation failed:", e));
+            .catch((e: unknown) => Log.debug("[LayerSelector] Layer size estimation failed:", e));
 
         const td6 = createElement("td", "gl-cache-layers__td-cache", row);
         td6.style.textAlign = "center";
         const cacheState = await this.layerCacheState(layer);
         renderLayerCacheCell(td6, cacheState);
 
-        if (Log) Log.debug(`[LayerSelector] Layer ${layerId}: cache state ${cacheState}`);
+        Log.debug(`[LayerSelector] Layer ${layerId}: cache state ${cacheState}`);
     },
 
     async createBasemapRow(
@@ -293,122 +295,39 @@ Object.assign(LS, {
         // used to be offered, ticked, counted in the size estimate, then left out with a
         // console warning — and the user left believing it prepared. The switched-off tile
         // cache comes first: with it nothing is prepared at all, and that is what the row says.
-        const refusal = tileCacheEnabled ? _originRefusal(basemap) : null;
-        const blocked = !tileCacheEnabled || refusal !== null;
+        const state = _basemapRowState(basemap, tileCacheEnabled);
+        _markBasemapRow(row, state);
 
-        if (!tileCacheEnabled) {
-            row.style.opacity = "0.5";
-            row.title = t("storage.layers.tileCacheOff");
-        } else if (refusal) {
-            row.style.opacity = "0.5";
-            row.title = refusal.label;
-            row.dataset.originRefused = refusal.reason;
-        }
-
-        const td1 = createElement("td", "gl-cache-layers__td-checkbox", row);
-        const checkbox = createElement("input", "", td1);
-        checkbox.type = "checkbox";
-        checkbox.id = `geoleaf-cache-basemap-${basemapId}`;
-        checkbox.name = `geoleaf-cache-basemap-${basemapId}`;
-        checkbox.dataset.basemapId = basemapId;
-        checkbox.dataset.type = "basemap";
-        // Points at the name in the next cell (RGAA 11.1.3), as the layer rows do.
-        checkbox.setAttribute("aria-labelledby", `geoleaf-cache-basemap-name-${basemapId}`);
-
-        if (blocked) {
+        const checkbox = _basemapCheckbox(row, basemapId);
+        if (_isBasemapBlocked(state)) {
             // Unticked whatever a selection saved earlier says: it may predate the rule.
             checkbox.disabled = true;
             checkbox.checked = false;
         } else {
-            if (savedSelection?.basemaps) {
-                checkbox.checked = savedSelection.basemaps.includes(basemapId);
-            } else {
-                checkbox.checked = true;
-            }
-
-            const applyChange = async () => {
-                await this.saveSelection();
-                this.updateSelectAllCheckbox();
-                await this.updateWarning();
-            };
-            const changeHandler = () => {
-                applyChange().catch((e: unknown) =>
-                    Log?.error(`[LayerSelector] Error applying change for ${basemapId}:`, e)
-                );
-            };
-
-            checkbox.addEventListener("change", changeHandler);
-            this._eventListeners.push({
-                element: checkbox,
-                event: "change",
-                handler: changeHandler,
-            });
+            checkbox.checked = savedSelection?.basemaps?.includes(basemapId) ?? true;
+            _wireBasemapCheckbox(this, checkbox, basemapId);
         }
 
-        const td2 = createElement("td", "gl-cache-layers__td-name", row);
-        const nameSpan = createElement("span", "gl-cache-layers__name", td2);
-        nameSpan.id = `geoleaf-cache-basemap-name-${basemapId}`;
-        nameSpan.textContent = basemap.label || basemapId;
-
-        const td3 = createElement("td", "gl-cache-layers__td-geometry", row);
-        td3.style.textAlign = "center";
-        td3.textContent = t("storage.layers.raster");
-
-        const td4 = createElement("td", "gl-cache-layers__td-style", row);
-        td4.textContent = "-";
+        _basemapDescriptionCells(row, basemap);
 
         const td5 = createElement("td", "gl-cache-layers__td-size", row);
         td5.style.textAlign = "right";
-        td5.textContent = "~";
         td5.title = "";
-
-        // No estimate with the tile cache off: the row already says nothing will be prepared.
-        if (!tileCacheEnabled) {
-            td5.textContent = "-";
-        } else if (
-            basemap.offlineBounds &&
-            basemap.cacheMinZoom != null &&
-            basemap.cacheMaxZoom != null
-        ) {
-            Log?.debug(`[LayerSelector] Estimating size for basemap ${basemapId}:`, basemap);
-            const estimate = this.estimateBasemapSize(basemap);
-            Log?.debug(
-                `[LayerSelector] Estimate result: ${estimate.tileCount} tiles, ${estimate.estimatedSize} bytes`
-            );
-            if (estimate.estimatedSize > 0) {
-                const sizeFormatted = formatSize(estimate.estimatedSize, 1);
-                td5.textContent = `~${sizeFormatted}`;
-                const tileCountFormatted = estimate.tileCount.toLocaleString();
-                // `tLabel` takes no positional arguments: the range is filled in place.
-                const zoomRange = t("storage.zone.zoomRange")
-                    .replace("{0}", String(basemap.cacheMinZoom))
-                    .replace("{1}", String(basemap.cacheMaxZoom));
-                td5.title = `${tileCountFormatted} ${t("storage.zone.tiles")}\n${sizeFormatted}\n${zoomRange}`;
-            } else {
-                td5.textContent = "-";
-            }
-        } else {
-            td5.textContent = "-";
-        }
+        _renderBasemapSize(this, td5, tileCacheEnabled ? basemap : null);
 
         const td6 = createElement("td", "gl-cache-layers__td-cache", row);
         td6.style.textAlign = "center";
+        await _renderBasemapCacheCell(this, td6, { basemap, ...state });
+    },
 
-        const hasOfflineConfig = basemap.offline || basemap.offlineBounds;
-        if (hasOfflineConfig && refusal) {
-            renderCacheCell(td6, "missing", t("storage.layers.originRefusedCell"));
-        } else if (hasOfflineConfig && tileCacheEnabled) {
-            const isCached = await this.isBasemapCached(basemap);
-            renderCacheCell(
-                td6,
-                isCached ? "cached" : "missing",
-                isCached ? t("storage.layers.tilesCached") : t("storage.layers.tilesNotCached")
-            );
-        } else if (hasOfflineConfig && !tileCacheEnabled) {
-            renderCacheCell(td6, "missing", t("storage.layers.tileCacheDisabled"));
-        } else {
-            renderCacheCell(td6, "none", t("storage.layers.noCacheConfig"));
-        }
+    async refreshBasemapCell(
+        this: LayerSelectorAPI,
+        cell: HTMLTableCellElement,
+        basemap: BasemapLike
+    ) {
+        const isTileCacheOn = configGet<boolean>("modules.offline.cache.enableTileCache", true);
+        const state = _basemapRowState(basemap, isTileCacheOn);
+        await _renderBasemapCacheCell(this, cell, { basemap, ...state });
     },
 
     async createStyleSelector(
@@ -426,14 +345,14 @@ Object.assign(LS, {
 
             const styles = layerFullConfig.styles?.available || [];
 
-            Log?.debug(`[LayerSelector] Styles for ${layer.id}:`, styles);
+            Log.debug(`[LayerSelector] Styles for ${layer.id}:`, styles);
 
             if (styles.length === 0) {
                 parentEl.textContent = "-";
                 return;
             }
 
-            if (Log) Log.debug(`[LayerSelector] Available styles for ${layer.id}:`, styles);
+            Log.debug(`[LayerSelector] Available styles for ${layer.id}:`, styles);
 
             const select = createElement("select", "gl-cache-layers__style-select", parentEl);
             // Named after the layer's LABEL, not its id (« Style — temperature_aout »), and
@@ -471,14 +390,11 @@ Object.assign(LS, {
             };
             select.addEventListener("change", () => {
                 applyStyleChange().catch((e: unknown) =>
-                    Log?.error("[LayerSelector] Error applying style change:", e)
+                    Log.error("[LayerSelector] Error applying style change:", e)
                 );
             });
         } catch (error) {
-            if (Log)
-                Log.error(
-                    `[LayerSelector] Failed to create style selector: ${(error as Error).message}`
-                );
+            Log.error(`[LayerSelector] Failed to create style selector: ${errorMessage(error)}`);
             parentEl.textContent = "-";
         }
     },
@@ -486,4 +402,165 @@ Object.assign(LS, {
 
 if (Log) {
     Log.info("[LayerSelector] Row-rendering module loaded");
+}
+
+/** What decides how a basemap row reads: the tile cache switch, and the origin rule's refusal. */
+interface BasemapRowState {
+    tileCacheEnabled: boolean;
+    refusal: ReturnType<typeof _originRefusal>;
+}
+
+/** Whether nothing will be prepared for a basemap: tile cache off, or origin refused. */
+const _isBasemapBlocked = (state: BasemapRowState): boolean =>
+    !state.tileCacheEnabled || state.refusal !== null;
+
+/** The name, geometry and style cells of a basemap row. */
+function _basemapDescriptionCells(row: HTMLTableRowElement, basemap: BasemapLike): void {
+    const basemapId = basemap.id ?? "";
+    const td2 = createElement("td", "gl-cache-layers__td-name", row);
+    const nameSpan = createElement("span", "gl-cache-layers__name", td2);
+    nameSpan.id = `geoleaf-cache-basemap-name-${basemapId}`;
+    nameSpan.textContent = basemap.label || basemapId;
+
+    const td3 = createElement("td", "gl-cache-layers__td-geometry", row);
+    td3.style.textAlign = "center";
+    td3.textContent = t("storage.layers.raster");
+
+    const td4 = createElement("td", "gl-cache-layers__td-style", row);
+    td4.textContent = "-";
+}
+
+/** Greys a basemap row nothing will be prepared for, and says why in its title. */
+function _markBasemapRow(row: HTMLTableRowElement, state: BasemapRowState): void {
+    if (!state.tileCacheEnabled) {
+        row.style.opacity = "0.5";
+        row.title = t("storage.layers.tileCacheOff");
+    } else if (state.refusal) {
+        row.style.opacity = "0.5";
+        row.title = state.refusal.label;
+        row.dataset.originRefused = state.refusal.reason;
+    }
+}
+
+/** The checkbox cell of a basemap row. */
+function _basemapCheckbox(row: HTMLTableRowElement, basemapId: string): HTMLInputElement {
+    const td1 = createElement("td", "gl-cache-layers__td-checkbox", row);
+    const checkbox = createElement("input", "", td1);
+    checkbox.type = "checkbox";
+    checkbox.id = `geoleaf-cache-basemap-${basemapId}`;
+    checkbox.name = `geoleaf-cache-basemap-${basemapId}`;
+    checkbox.dataset.basemapId = basemapId;
+    checkbox.dataset.type = "basemap";
+    // Points at the name in the next cell (RGAA 11.1.3), as the layer rows do.
+    checkbox.setAttribute("aria-labelledby", `geoleaf-cache-basemap-name-${basemapId}`);
+    return checkbox;
+}
+
+/** Saves the selection and refreshes what depends on it when a basemap box changes. */
+function _wireBasemapCheckbox(
+    api: LayerSelectorAPI,
+    checkbox: HTMLInputElement,
+    basemapId: string
+): void {
+    const applyChange = async (): Promise<void> => {
+        await api.saveSelection();
+        api.updateSelectAllCheckbox();
+        await api.updateWarning();
+    };
+    const changeHandler = (): void => {
+        applyChange().catch((e: unknown) =>
+            Log.error(`[LayerSelector] Error applying change for ${basemapId}:`, e)
+        );
+    };
+    checkbox.addEventListener("change", changeHandler);
+    api._eventListeners.push({ element: checkbox, event: "change", handler: changeHandler });
+}
+
+/**
+ * Writes a basemap's estimated size, or a dash: no estimate without bounds and a zoom range,
+ * and none with the tile cache off (`basemap` is then `null`) — the row already says nothing
+ * will be prepared.
+ */
+function _renderBasemapSize(
+    api: LayerSelectorAPI,
+    cell: HTMLTableCellElement,
+    basemap: BasemapLike | null
+): void {
+    cell.textContent = "-";
+    if (!basemap?.offlineBounds || basemap.cacheMinZoom == null || basemap.cacheMaxZoom == null) {
+        return;
+    }
+    Log.debug(`[LayerSelector] Estimating size for basemap ${basemap.id ?? ""}:`, basemap);
+    const estimate = api.estimateBasemapSize(basemap);
+    Log.debug(
+        `[LayerSelector] Estimate result: ${estimate.tileCount} tiles, ${estimate.estimatedSize} bytes`
+    );
+    if (estimate.estimatedSize <= 0) return;
+    const sizeFormatted = formatSize(estimate.estimatedSize, 1);
+    cell.textContent = `~${sizeFormatted}`;
+    const tileCountFormatted = estimate.tileCount.toLocaleString(getActiveLang());
+    // `tLabel` takes no positional arguments: the range is filled in place.
+    const zoomRange = t("storage.zone.zoomRange")
+        .replace("{0}", String(basemap.cacheMinZoom))
+        .replace("{1}", String(basemap.cacheMaxZoom));
+    cell.title = `${tileCountFormatted} ${t("storage.zone.tiles")}\n${sizeFormatted}\n${zoomRange}`;
+}
+
+/** What the row of a basemap says before any manifest is read: tile cache off, origin refused. */
+function _basemapRowState(basemap: BasemapLike, isTileCacheOn: boolean): BasemapRowState {
+    // The switched-off tile cache comes first: with it nothing is prepared at all.
+    return {
+        tileCacheEnabled: isTileCacheOn,
+        refusal: isTileCacheOn ? _originRefusal(basemap) : null,
+    };
+}
+
+/** Says in a basemap row's last cell whether its tiles are cached, refused, off or not set up. */
+async function _renderBasemapCacheCell(
+    api: LayerSelectorAPI,
+    cell: HTMLTableCellElement,
+    row: BasemapRowState & { basemap: BasemapLike }
+): Promise<void> {
+    if (!row.basemap.offline && !row.basemap.offlineBounds) {
+        renderCacheCell(cell, "none", t("storage.layers.noCacheConfig"));
+    } else if (row.refusal) {
+        renderCacheCell(cell, "missing", t("storage.layers.originRefusedCell"));
+    } else if (!row.tileCacheEnabled) {
+        renderCacheCell(cell, "missing", t("storage.layers.tileCacheDisabled"));
+    } else {
+        const isCached = await api.isBasemapCached(row.basemap);
+        renderCacheCell(
+            cell,
+            isCached ? "cached" : "missing",
+            isCached ? t("storage.layers.tilesCached") : t("storage.layers.tilesNotCached")
+        );
+    }
+}
+
+/**
+ * Dims a row whose layer the preparation stores nothing of, and says why on the row.
+ *
+ * @param row - The layer's row.
+ * @param isProfileCacheEnabled - `false` when the profile cache is switched off: nothing is
+ *   prepared at all, and that is what the row says first.
+ * @param kind - What `layerStoredData` read of the layer's configuration.
+ * @returns `true` when the row's box must not be offered.
+ */
+function _markUnavailable(
+    row: HTMLTableRowElement,
+    isProfileCacheEnabled: boolean,
+    kind: string
+): boolean {
+    if (!isProfileCacheEnabled) {
+        row.style.opacity = "0.5";
+        row.title = t("storage.layers.profileCacheOff");
+        return true;
+    }
+    if (kind !== "windowed" && kind !== "online") return false;
+    row.style.opacity = "0.5";
+    row.title = t(
+        kind === "online" ? "storage.layers.onlineOnly" : "storage.layers.notAvailableOffline"
+    );
+    row.dataset.offlineUnavailable = kind;
+    return true;
 }

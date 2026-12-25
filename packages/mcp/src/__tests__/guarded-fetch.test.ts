@@ -409,6 +409,30 @@ describe("guardedFetcher", () => {
         expect((err as FetchRefused).code).toBe("network");
     });
 
+    it("gives a fetch that reads a whole dataset four times the limit, and no more", async () => {
+        const after =
+            (ms: number): Exchange =>
+            (url, _req, _lookup, signal) =>
+                new Promise((resolve, reject) => {
+                    const t = setTimeout(() => resolve(reply(200)), ms);
+                    signal.addEventListener("abort", () => {
+                        clearTimeout(t);
+                        reject(refusalOf(signal.reason, url));
+                    });
+                });
+        const slow = guardedFetcher(resolver({}), after(90), { timeoutMs: 40 });
+        await expect(slow({ url: "https://a.test/a", maxBytes: 10 })).rejects.toMatchObject({
+            code: "network",
+        });
+        await expect(
+            slow({ url: "https://a.test/a", maxBytes: 10, whole: true })
+        ).resolves.toMatchObject({ status: 200 });
+        const stuck = guardedFetcher(resolver({}), after(400), { timeoutMs: 40 });
+        await expect(
+            stuck({ url: "https://b.test/a", maxBytes: 10, whole: true })
+        ).rejects.toMatchObject({ code: "network" });
+    });
+
     it("refuses a host past its budget, and lets it through once the window has passed", async () => {
         let t = 0;
         const fetch = guardedFetcher(resolver({}), async () => reply(200), { now: () => t });

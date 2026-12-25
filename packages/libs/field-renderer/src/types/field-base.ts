@@ -122,7 +122,7 @@ interface SimpleFieldSpec<TValue> {
     /** Value of `input.type`. */
     inputType: string;
     /** Writes the incoming value onto the input. */
-    setValue(input: HTMLInputElement, value: TValue): void;
+    setValue(input: HTMLInputElement, value: TValue | null | undefined): void;
     /** Reads the edited value back off the input, in the component's own type. */
     read(input: HTMLInputElement): TValue;
     /**
@@ -153,13 +153,13 @@ interface SimpleFieldSpec<TValue> {
 export function _renderSimpleField<TValue>(
     spec: SimpleFieldSpec<TValue>
 ): (
-    value: TValue,
+    value: TValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: TValue) => void,
     ctx: RenderCtx
 ) => HTMLElement {
     return function formRender(
-        value: TValue,
+        value: TValue | null | undefined,
         fieldConfig: FieldConfig,
         onChange: (v: TValue) => void,
         ctx: RenderCtx

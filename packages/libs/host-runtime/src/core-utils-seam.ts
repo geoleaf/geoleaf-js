@@ -24,6 +24,14 @@
  * the global namespace would buy nothing.
  */
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The drawing primitives an icon may be made of. */
+const SVG_SHAPE_TAG = /^(path|line|circle|ellipse|rect|polygon|polyline)$/;
+
+/** One shape of an icon: an SVG drawing primitive and its attributes. */
+export type SvgShape = readonly [tag: string, attributes: Readonly<Record<string, string>>];
+
 /** Declarative overrides for {@link createSVGIcon}. */
 export interface IconOptions {
     viewBox?: string;
@@ -63,37 +71,79 @@ export function getNestedValue<T = unknown>(
     return result !== undefined ? (result as T) : null;
 }
 
+/** The `<svg>` root every icon of this factory shares: stroked, decorative, optionally sized. */
+function _iconRoot(width: number | null, height: number | null, options: IconOptions): SVGElement {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    const attributes: Record<string, string> = {
+        viewBox: options.viewBox ?? "0 0 24 24",
+        fill: options.fill ?? "none",
+        stroke: options.stroke ?? "currentColor",
+        "stroke-width": String(options.strokeWidth ?? "2"),
+        "stroke-linecap": options.strokeLinecap ?? "round",
+        "stroke-linejoin": options.strokeLinejoin ?? "round",
+        // Decorative: every icon built here sits in a control that carries its own name, and
+        // an icon left in the accessibility tree is an image with no alternative (RGAA 1.2.4).
+        "aria-hidden": "true",
+        focusable: "false",
+    };
+    // A `null` size leaves the icon to its stylesheet.
+    if (width !== null) attributes.width = String(width);
+    if (height !== null) attributes.height = String(height);
+    for (const [name, value] of Object.entries(attributes)) svg.setAttribute(name, value);
+    return svg;
+}
+
 /**
- * Builds a stroked SVG icon, hidden from assistive technologies (`aria-hidden="true"`): it
- * decorates a control that carries its own name.
+ * Builds a stroked SVG icon from path data, hidden from assistive technologies
+ * (`aria-hidden="true"`): it decorates a control that carries its own name.
  *
  * @security Assembled node-by-node through `createElementNS` — never `innerHTML`, so a
  * path string can never introduce markup.
+ * @param width - Width attribute, or `null` to leave the size to the stylesheet.
+ * @param height - Height attribute, or `null`.
+ * @param pathData - The `d` of the icon's single path.
+ * @param options - Overrides of the default stroke style and view box.
+ * @returns The `<svg>` element.
  */
 export function createSVGIcon(
-    width: number,
-    height: number,
+    width: number | null,
+    height: number | null,
     pathData: string,
     options: IconOptions = {}
 ): SVGElement {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", String(width));
-    svg.setAttribute("height", String(height));
-    svg.setAttribute("viewBox", options.viewBox ?? "0 0 24 24");
-    svg.setAttribute("fill", options.fill ?? "none");
-    svg.setAttribute("stroke", options.stroke ?? "currentColor");
-    svg.setAttribute("stroke-width", String(options.strokeWidth ?? "2"));
-    svg.setAttribute("stroke-linecap", options.strokeLinecap ?? "round");
-    svg.setAttribute("stroke-linejoin", options.strokeLinejoin ?? "round");
-    // Decorative: every icon built here sits in a control that carries its own name, and an
-    // icon left in the accessibility tree is an image with no alternative (RGAA 1.2.4).
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const svg = _iconRoot(width, height, options);
+    const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", pathData);
     svg.appendChild(path);
+    return svg;
+}
 
+/**
+ * Builds the same icon from a list of shapes, for a drawing whose shapes carry attributes
+ * of their own (a filled dot beside stroked lines).
+ *
+ * @security Drawing primitives only: a shape list can never introduce a `script`, a
+ * `foreignObject` or a `use` pointing elsewhere — any other tag is skipped. Attribute names are
+ * not checked here: pass shapes written in the source, never data.
+ * @param width - Width attribute, or `null` to leave the size to the stylesheet.
+ * @param height - Height attribute, or `null`.
+ * @param shapes - The shapes, in paint order.
+ * @param options - Overrides of the default stroke style and view box.
+ * @returns The `<svg>` element.
+ */
+export function createShapesIcon(
+    width: number | null,
+    height: number | null,
+    shapes: readonly SvgShape[],
+    options: IconOptions = {}
+): SVGElement {
+    const svg = _iconRoot(width, height, options);
+    for (const [tag, attributes] of shapes) {
+        if (!SVG_SHAPE_TAG.test(tag)) continue;
+        const shape = document.createElementNS(SVG_NS, tag);
+        for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+        svg.appendChild(shape);
+    }
     return svg;
 }
 

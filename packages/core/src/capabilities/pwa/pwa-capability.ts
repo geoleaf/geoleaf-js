@@ -23,7 +23,7 @@
  * gating is nonetheless enforced pull-based, post-merge, by `PwaLifecycle` from
  * `shared.module` #7 (reads the merged `Config.get('modules.pwa…')`).
  *
- * ⚠ **This block spans two consumers, and the schema now says which is which (B.30).**
+ * ⚠ **This block spans two consumers, and the schema now says which is which.**
  * A `modules.pwa` key is read by the RUNTIME (this bundle, at boot), by the BUILD
  * (`scripts/build-deploy.cjs`, which merges the block into the deployed
  * `manifest.json`), or by both:

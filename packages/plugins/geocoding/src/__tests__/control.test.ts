@@ -270,6 +270,17 @@ describe("mountGeocodingControl", () => {
             getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
             expect(getInput().value).toBe("");
         });
+
+        // It blurred the field: the focus fell back on the page, and the next Tab started over.
+        it("Escape on an empty input keeps the focus", () => {
+            const input = getInput();
+            input.value = "";
+            input.focus();
+            expect(document.activeElement).toBe(input);
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            expect(document.activeElement).toBe(input);
+        });
     });
 
     // ── Outside click ─────────────────────────────────────────────────────────

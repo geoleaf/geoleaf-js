@@ -15,6 +15,7 @@
  * `permalink-api.ts`.
  */
 
+import { asObject } from "../../utils/general/type-guards.js";
 import { validateCoordinates, validateNumber } from "../../kernel/security/index.js";
 import type { PermalinkConfig } from "../../kernel/config/geoleaf-config/config-types.js";
 import type { PermalinkState } from "./types.js";
@@ -28,6 +29,11 @@ export type { PermalinkState };
 const P_LAT = "gl_lat";
 const P_LNG = "gl_lng";
 const P_ZOOM = "gl_zoom";
+/** Rotation and tilt of the view, written only when there is one. */
+const P_BEARING = "gl_bearing";
+const P_PITCH = "gl_pitch";
+/** Key of the basemap shown. */
+const P_BASEMAP = "gl_basemap";
 const P_LAYERS = "gl_layers";
 const P_FILTER = "gl_filter";
 /** Compact mode key: `#gl=<base64>` */
@@ -42,6 +48,9 @@ const P_CATS = "gl_cats";
 const P_TAGS = "gl_tags";
 /** Minimum rating filter param key. */
 const P_RATING = "gl_rating";
+
+/** The steepest tilt the engine accepts, in degrees. */
+const MAX_PITCH = 85;
 
 /** Auto-compact threshold in characters (param string length). */
 const AUTO_COMPACT_THRESHOLD = 200;
@@ -61,8 +70,8 @@ const MAX_RATING = Number.MAX_SAFE_INTEGER;
 /**
  * Keep only the optional facets listed in `fields`.
  *
- * The view triple is mandatory (see {@link PermalinkState}) and is never filtered — the
- * whitelist gates the optional facets only, which is exactly what
+ * The view — the mandatory triple, and the angle when there is one (see
+ * {@link PermalinkState}) — is never filtered: the whitelist gates the optional facets only, which is exactly what
  * {@link DEFAULT_PERMALINK_FIELDS} enumerates.
  *
  * @security Enforces the `config.fields` whitelist on the compact (`gl=<base64>`) path,
@@ -71,6 +80,8 @@ const MAX_RATING = Number.MAX_SAFE_INTEGER;
  */
 function _pruneToFields(state: PermalinkState, fields: readonly string[]): PermalinkState {
     const pruned: PermalinkState = { lat: state.lat, lng: state.lng, zoom: state.zoom };
+    if (state.bearing !== undefined) pruned.bearing = state.bearing;
+    if (state.pitch !== undefined) pruned.pitch = state.pitch;
     const source = state as unknown as Record<string, unknown>;
     const target = pruned as unknown as Record<string, unknown>;
 
@@ -105,7 +116,7 @@ const _B64_CHUNK = 0x8000;
 /**
  * Serialises the compact payload as **UTF-8** base64.
  *
- * ⚠️ This is a WIRE FORMAT, and it changed at B.43 — see {@link _decodeCompact} for the
+ * ⚠️ This is a WIRE FORMAT, and it changed once — see {@link _decodeCompact} for the
  * compatibility half. It used to be `btoa(JSON.stringify(state))`, and `btoa` throws on
  * any code point above 255: a filter in CJK or Cyrillic, or a lone typographic ellipsis,
  * made the whole encoding fail. Where it hurt was `startSync._doWrite`, which catches the
@@ -123,7 +134,7 @@ function _encodeCompact(state: PermalinkState): string {
 /**
  * Parses a compact payload, accepting **both** encodings.
  *
- * Links emitted before B.43 carry Latin-1 code units, so this cannot be a substitution —
+ * Links emitted before that change carry Latin-1 code units, so this cannot be a substitution —
  * replacing the decoder outright would have broken every permalink already shared. The
  * discrimination is decisive rather than heuristic: UTF-8 is decoded in `fatal` mode, so a
  * legacy high byte (`é` = `0xE9`, which is not valid UTF-8 on its own) throws and falls
@@ -137,7 +148,7 @@ function _encodeCompact(state: PermalinkState): string {
  * @returns The parsed payload, or `null` if it is neither encoding — malformed input is
  *          rejected rather than guessed at.
  */
-function _decodeCompact(compact: string): Partial<PermalinkState> | null {
+function _decodeCompact(compact: string): Record<string, unknown> | null {
     let binary: string;
     try {
         binary = atob(compact);
@@ -148,11 +159,11 @@ function _decodeCompact(compact: string): Partial<PermalinkState> | null {
     const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
     try {
         const utf8 = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-        return JSON.parse(utf8) as Partial<PermalinkState>;
+        return asObject(JSON.parse(utf8));
     } catch {
         // Not valid UTF-8, or valid UTF-8 that is not JSON → read it as a legacy payload.
         try {
-            return JSON.parse(binary) as Partial<PermalinkState>;
+            return asObject(JSON.parse(binary));
         } catch {
             return null;
         }
@@ -169,6 +180,19 @@ function _parseRequiredNumber(raw: string | null, min: number, max: number): num
     return validateNumber(Number(raw), min, max);
 }
 
+/**
+ * Writes the angle of the view on a state, from raw values.
+ *
+ * @security An angle out of range, or not a number, is dropped and the rest of the link read: a
+ * link is not refused for it, unlike the triple it cannot do without.
+ */
+function _readAngle(state: PermalinkState, bearing: unknown, pitch: unknown): void {
+    const turn = typeof bearing === "number" ? validateNumber(bearing, -180, 180) : null;
+    const tilt = typeof pitch === "number" ? validateNumber(pitch, 0, MAX_PITCH) : null;
+    if (turn !== null) state.bearing = turn;
+    if (tilt !== null) state.pitch = tilt;
+}
+
 /** Filters a raw array down to non-empty strings, capped in count AND in element length. */
 function _sanitizeIdList(raw: unknown): string[] {
     return (raw as unknown[])
@@ -177,6 +201,9 @@ function _sanitizeIdList(raw: unknown): string[] {
         .map((v) => v.slice(0, MAX_TEXT_LEN));
 }
 
+/** A state as a link carries it: its members, of any type. */
+type RawState = { readonly [K in keyof PermalinkState]?: unknown };
+
 /**
  * Validate and coerce a raw parsed permalink state object.
  * Returns null if required numeric fields are missing or out of range.
@@ -184,9 +211,7 @@ function _sanitizeIdList(raw: unknown): string[] {
  * @security Validates decoded permalink state; rejects invalid coordinates and non-finite
  * numbers, caps array length, array ELEMENT length and text lengths.
  */
-function _validateRaw(raw: Partial<PermalinkState>): PermalinkState | null {
-    if (!raw || typeof raw !== "object") return null;
-
+function _validateRaw(raw: RawState): PermalinkState | null {
     const lat = validateNumber(raw.lat, -90, 90);
     const lng = validateNumber(raw.lng, -180, 180);
     const zoom = validateNumber(raw.zoom, 0, 28);
@@ -199,6 +224,7 @@ function _validateRaw(raw: Partial<PermalinkState>): PermalinkState | null {
     }
 
     const state: PermalinkState = { lat, lng, zoom };
+    _readAngle(state, raw.bearing, raw.pitch);
 
     if (Array.isArray(raw.layers)) state.layers = _sanitizeIdList(raw.layers);
     if (Array.isArray(raw.shownLayers)) state.shownLayers = _sanitizeIdList(raw.shownLayers);
@@ -217,6 +243,9 @@ function _validateRaw(raw: Partial<PermalinkState>): PermalinkState | null {
     }
     if (typeof raw.theme === "string" && raw.theme.length > 0) {
         state.theme = raw.theme.slice(0, MAX_TEXT_LEN);
+    }
+    if (typeof raw.basemap === "string" && raw.basemap.length > 0) {
+        state.basemap = raw.basemap.slice(0, MAX_TEXT_LEN);
     }
     const fieldFilters = sanitizeFieldFilters(raw.fieldFilters);
     if (fieldFilters) state.fieldFilters = fieldFilters;
@@ -275,6 +304,8 @@ function _parseParams(params: URLSearchParams, config: PermalinkConfig): Permali
     }
 
     const state: PermalinkState = { lat, lng, zoom };
+    const angle = (name: string) => _parseRequiredNumber(params.get(name), -360, 360);
+    _readAngle(state, angle(P_BEARING), angle(P_PITCH));
 
     _parseListStateFields(params, fields, state);
     _parseScalarStateFields(params, fields, state);
@@ -319,7 +350,16 @@ function _parseListStateFields(
     }
 }
 
-/** Parses the scalar fields (filter / rating / theme), capping text values. */
+/** Reads an id of the address, capped, when the profile lets the link carry its field. */
+function _parseId(
+    params: URLSearchParams,
+    fields: readonly string[],
+    [field, param]: readonly [string, string]
+): string | undefined {
+    return fields.includes(field) ? params.get(param)?.slice(0, MAX_TEXT_LEN) : undefined;
+}
+
+/** Parses the scalar fields (filter / rating / theme / basemap), capping text values. */
 function _parseScalarStateFields(
     params: URLSearchParams,
     fields: readonly string[],
@@ -336,10 +376,10 @@ function _parseScalarStateFields(
         const n = r ? validateNumber(Number(r), 0, MAX_RATING) : null;
         if (n !== null && n > 0) state.rating = n;
     }
-    if (fields.includes("theme")) {
-        const rawTheme = params.get(P_THEME);
-        if (rawTheme) state.theme = rawTheme.slice(0, MAX_TEXT_LEN);
-    }
+    const theme = _parseId(params, fields, ["theme", P_THEME]);
+    if (theme) state.theme = theme;
+    const basemap = _parseId(params, fields, ["basemap", P_BASEMAP]);
+    if (basemap) state.basemap = basemap;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -375,7 +415,8 @@ export function readUrl(config: PermalinkConfig): PermalinkState | null {
  *
  * When `mode` is `"compact"` *or* the verbose param string exceeds
  * {@link AUTO_COMPACT_THRESHOLD} chars, the state is base64-encoded instead. Both branches
- * honour `config.fields`; only the mandatory view triple is always serialized.
+ * honour `config.fields`; only the view — centre, zoom, and the angle when there is one — is
+ * always serialized.
  *
  * @param state - State to serialize. Uses current-map defaults if undefined.
  * @param config - Active permalink configuration.
@@ -393,7 +434,9 @@ export function buildUrl(
     const params = new URLSearchParams();
     params.set(P_LAT, state.lat.toFixed(6));
     params.set(P_LNG, state.lng.toFixed(6));
-    params.set(P_ZOOM, String(Math.round(state.zoom)));
+    params.set(P_ZOOM, String(Math.round(state.zoom * 100) / 100));
+    if (state.bearing) params.set(P_BEARING, String(state.bearing));
+    if (state.pitch) params.set(P_PITCH, String(state.pitch));
 
     _setStateListParams(params, state, fields);
     _setStateScalarParams(params, state, fields);
@@ -442,7 +485,7 @@ function _setStateListParams(
     }
 }
 
-/** Serializes the scalar fields (filter / rating / theme). */
+/** Serializes the scalar fields (filter / rating / theme / basemap). */
 function _setStateScalarParams(
     params: URLSearchParams,
     state: PermalinkState,
@@ -456,5 +499,8 @@ function _setStateScalarParams(
     }
     if (fields.includes("theme") && state.theme) {
         params.set(P_THEME, state.theme);
+    }
+    if (fields.includes("basemap") && state.basemap) {
+        params.set(P_BASEMAP, state.basemap);
     }
 }

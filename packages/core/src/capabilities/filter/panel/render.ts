@@ -137,6 +137,11 @@ function _scopedId(...parts: string[]): string {
     return ["gl-filter", ...parts].join("-").replace(/\s+/g, "_");
 }
 
+/** The id of a field group's visible title. */
+function _titleId(field: FilterFieldDescriptor): string {
+    return _scopedId(field.id, "title");
+}
+
 /**
  * One field group `<div data-gl-filter-id data-gl-filter-kind>` + control. A titled group is
  * a `role="group"` named by its title, so a screen reader says which field a control belongs to.
@@ -149,7 +154,7 @@ function _renderField(field: FilterFieldDescriptor, opts: FieldOptions): HTMLEle
         dataset: { glFilterId: field.id, glFilterKind: field.kind },
     });
     if (field.label) {
-        const titleId = _scopedId(field.id, "title");
+        const titleId = _titleId(field);
         group.setAttribute("role", "group");
         group.setAttribute("aria-labelledby", titleId);
         group.appendChild(
@@ -425,7 +430,8 @@ function _rangeSlider(
  * One row of a two-bound range: the bound's name, its slider, its value.
  *
  * Each slider says which bound it sets — `data-gl-range-bound` for the panel's own readers
- * (`state.ts`, `write.ts`), an `aria-label` for whoever does not see the row.
+ * (`state.ts`, `write.ts`), and a name made of the two texts seen beside it: the group's title,
+ * then the bound (RGAA 11.1.3). A field without a label has no title: an `aria-label` names it.
  */
 function _rangeRow(
     field: FilterFieldDescriptor,
@@ -433,13 +439,20 @@ function _rangeRow(
 ): { row: HTMLElement; input: HTMLInputElement; value: HTMLElement } {
     const caption = getLabel(`ui.filter_panel.range_${bound}`);
     const start = bound === "min" ? (field.min ?? 0) : (field.max ?? 100);
+    const captionId = _scopedId(field.id, bound);
     const { input, value } = _rangeSlider(field, start, {
         "data-gl-range-bound": bound,
-        "aria-label": `${field.label ?? field.field ?? field.id} — ${caption}`,
+        ...(field.label
+            ? { "aria-labelledby": `${_titleId(field)} ${captionId}` }
+            : { "aria-label": `${field.field ?? field.id} — ${caption}` }),
     });
     const row = domCreate("div", "gl-filter-panel__range-row");
     row.appendChild(
-        createElement("span", { className: "gl-filter-panel__range-bound", textContent: caption })
+        createElement("span", {
+            className: "gl-filter-panel__range-bound",
+            textContent: caption,
+            attributes: { id: captionId },
+        })
     );
     row.appendChild(input);
     row.appendChild(value);

@@ -4,8 +4,8 @@
  *
  * ## The fact
  *
- * `profiles/tourism/layers/sites_rosario/` is the proof layer of the offline cycle: it is
- * the repo's first layer to declare an offline read, a pull source and a write block. Its
+ * `profiles/monde/layers/carnet/` is the proof layer of the offline cycle: it declares an
+ * offline read, a pull source and a write block. Its
  * three bindings target the backend mounted by `docker-compose.dev.yml` (pygeoapi +
  * PostgREST behind Traefik), which **only resolves on the development machine**.
  *
@@ -27,7 +27,7 @@
  * legitimate profile without a word.
  *
  * ⚠️ The removal is scoped to the BINDING KEYS — `offline.source`, `write.endpoint`,
- * `options.uploadEndpoint`. It never touches `data.*` nor the basemaps: a tile provider is
+ * `options.uploadEndpoint` — and to the entry of `dataOrigins` that declares the same host. It never touches `data.*` nor the basemaps: a tile provider is
  * not a backend, and conflating the two would empty the profiles.
  */
 
@@ -39,6 +39,32 @@
  * here is stripped from what ships to a client.
  */
 const DEV_BACKEND_HOSTS = ["qgis.geoleaf.dev"];
+
+/**
+ * The addresses of a text whose host resolves ONLY on a workstation — the second half of the
+ * same delivery question, for the hosts nobody listed.
+ *
+ * `DEV_BACKEND_HOSTS` names one host, and a name is all it can catch: a profile bound to the
+ * development vhosts (`*.local.test`), to a bench on `localhost` or to a loopback address
+ * ships as dead as one bound to the proof backend, and no list will ever have been told. These
+ * are not names but a CLASS, closed by the standards that reserve them (`.test`, `.localhost`,
+ * the loopback addresses) — which is why it can be recognised without an allowlist of
+ * legitimate providers, the direction this module refuses.
+ *
+ * ⚠️ Read by the delivery gate only. `stripDevBackendBindings()` does NOT use it: removing a
+ * binding nobody named would be a silent edit of a profile; the gate reddens and names it.
+ *
+ * @param {string} text
+ * @returns {string[]} The distinct hosts found, in order of appearance.
+ */
+function workstationHostsIn(text) {
+    const address =
+        /\b(?:https?|wss?):\/\/(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|\[::1\]|[a-z0-9.-]+\.(?:test|localhost))(?=[:/?#"'\s\\]|$)/gi;
+    /** @type {Set<string>} */
+    const hosts = new Set();
+    for (const match of text.matchAll(address)) hosts.add(match[1].toLowerCase());
+    return [...hosts];
+}
 
 /**
  * @param {unknown} value
@@ -79,6 +105,9 @@ function isDevBackendUrl(value) {
  *                               `/api/upload`, root-absolute, hence wrong twice: it targets
  *                               the serving origin and not the backend, and it breaks under
  *                               a sub-directory.
+ *
+ *   • `dataOrigins[]`         → the entry whose `origin` is a proof host is REMOVED, or
+ *                               takes the origin of the backend supplied at build time.
  *
  * @param {any} node Root of the profile JSON (mutated in place).
  * @param {string | null} backendBaseUrl Replacement origin, or `null` to strip.
@@ -132,6 +161,25 @@ function stripDevBackendBindings(node, backendBaseUrl = null) {
             // nothing would have said so: the upload only fails the moment someone
             // attaches a photo.
             touched += stripUploadEndpoints(obj, backendBaseUrl);
+        }
+
+        // The declared data origins follow the bindings: a profile that closes its list of
+        // origins names the proof backend there, or the pull it binds is refused. Left in a
+        // deliverable, the entry would ship the host the bindings above just lost; left as
+        // it is under a repoint, it would declare the old origin and refuse the new one.
+        if (Array.isArray(obj.dataOrigins)) {
+            const kept = [];
+            for (const entry of obj.dataOrigins) {
+                if (!isDevBackendUrl(entry?.origin)) {
+                    kept.push(entry);
+                    continue;
+                }
+                touched += 1;
+                if (backendBaseUrl) {
+                    kept.push({ ...entry, origin: new URL(backendBaseUrl).origin });
+                }
+            }
+            obj.dataOrigins = kept;
         }
 
         for (const value of Object.values(obj)) walk(value);
@@ -189,6 +237,7 @@ function joinUrl(baseUrl, pathname) {
 
 module.exports = {
     DEV_BACKEND_HOSTS,
+    workstationHostsIn,
     isDevBackendUrl,
     stripDevBackendBindings,
 };

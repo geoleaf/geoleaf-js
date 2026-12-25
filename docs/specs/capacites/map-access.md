@@ -4,14 +4,22 @@ title: map-access — l'accès clavier à la carte
 capability_id: map-access
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fc9fa171e
-date: 23 décembre 2026
+verifie_contre: 104b3d39d
+date: 24 décembre 2026
 ---
 
 # map-access — l'accès clavier à la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/map-access/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (104b3d39d).** Des entités superposées sans identifiant n'ont plus la même clé de ligne : une clé déjà prise reçoit son rang dans la liste triée, et chaque ligne ouvre la sienne. Les titres se trient dans la langue de l'interface. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a17909381).** Une entité sans fiche se lit en texte, et `openFeature` rend `false` pour elle. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (37c800de3).** `13bdd7a6a` : l'entité d'une couche non interactive est lue en texte dans la liste, pas en bouton (§La liste des entités, Entité sans clic). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : un calque sans définition ni libellé d'adaptateur n'est pas listé (`isListedLayer`). Relu et inchangé : le reste.
 
@@ -86,7 +94,8 @@ L'action de barre « Entités de la carte » (pilule mobile et bande d'onglets d
    accents ;
 3. une ligne d'état qui dit combien d'entités la vue contient (un groupement pèse ses membres) ;
    sous une recherche, elle compte les correspondances à part des groupements gardés ;
-4. un groupe par couche, nommé par son titre, dont chaque entrée est un bouton.
+4. un groupe par couche, nommé par son titre, dont chaque entrée est un bouton — sauf les
+   entités d'une couche qui ne répond à aucun clic (`interactiveShape: false`), lues en texte.
 
 | Geste                    | Effet                                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
@@ -94,6 +103,15 @@ L'action de barre « Entités de la carte » (pilule mobile et bande d'onglets d
 | Entrée sur un groupement | Zoome jusqu'à ce que le groupement éclate ; le focus va à la première entrée de la couche |
 | Échap dans la liste      | Ferme la liste ; le focus revient au bouton de barre                                      |
 | Focus sur une entité     | Survole l'entité sur la carte : son infobulle s'affiche, comme au pointeur                |
+
+**Entité sans clic.** Une couche déclarée non interactive ne pose aucun écouteur sur la carte, et
+une couche dont ni le popup ni le panneau n'ont rien à montrer pour une entité n'ouvre rien non
+plus (`FeatureInfo.canOpen`, 3.33.0) : au pointeur, ces entités n'ouvrent rien. La liste suit la carte (`opensOnActivation`,
+`profile-seam.ts`) : l'entité reste lue dans son groupe et comptée dans la ligne d'état, mais
+c'est un texte, pas un bouton — elle ne prend pas le focus et n'émet pas de survol. Un groupement
+de la même couche reste un bouton : l'éclater déplace la carte, il n'ouvre pas de fiche. Tenu par
+`__tests__/capabilities/map-access/feature-list.test.ts`, `entity-groups.test.ts` et
+`profile-seam.test.ts`.
 
 **Survol au focus.** Une entrée d'entité qui prend le focus émet `geoleaf:feature:hover`
 (`move`), et `leave` quand le focus la quitte (`panel/entry-hover.ts`). L'infobulle de
@@ -117,7 +135,7 @@ juste sous les popups de la carte : la fiche qu'elle a ouverte n'est jamais cach
 gauche (64 px + 320 px). De 769 à 1439 px, une barre centrée en tête de carte la croisait, et la
 liste couvrait un thème focalisé (WCAG 2.4.11). Elle déclare sa largeur, `--gl-map-left-column`
 (392 px, écart compris) : une barre centrée se centre dans ce qui reste. Gardé par
-`e2e/119-focus-not-obscured.spec.js` (liste ouverte à 1440, 1024, 900 et 800 px).
+`e2e/119-focus-not-obscured.spec.ts` (liste ouverte à 1440, 1024, 900 et 800 px).
 
 **Hauteur (3.29.1).** La liste s'arrête au-dessus de l'échelle, et l'échelle monte avec le crédit de
 la carte : sa hauteur maximale retire donc aussi `--gl-attrib-clearance`. Sans cela, un crédit sur
@@ -185,7 +203,8 @@ est fournie. Tenu par `__tests__/capabilities/map-access/open-feature.test.ts`.
 
 Une couche **que la carte ne tient pas** (non chargée, chargée à la demande et jamais affichée)
 ne s'ouvre pas sur l'entité fournie : `openFeature` rend `false`, rien ne s'ouvre. Il rendait
-`true` en ouvrant une fiche que la carte ne pouvait pas montrer.
+`true` en ouvrant une fiche que la carte ne pouvait pas montrer. Même réponse, sans déplacer la
+carte, quand l'entité n'a rien à montrer (3.33.0).
 
 Une entité **hors de la vue**, ou trop près de son bord pour que le popup y tienne, y est d'abord
 ramenée : la carte se centre sur son ancre, au zoom courant et sans animation, avant que la fiche

@@ -211,9 +211,9 @@ La suite E2E utilise Chromium — et WebKit sur les specs de l'éditeur et du fo
 
 | Spec file                    | Variant                 | Port |
 | ---------------------------- | ----------------------- | ---- |
-| `e2e/01-core-only.spec.js`   | Core only               | 8766 |
-| `e2e/02-storage.spec.js`     | Core + Storage          | 8767 |
-| `e2e/03-storage-poi.spec.js` | Core + Storage + AddPOI | 8768 |
+| `e2e/01-core-only.spec.ts`   | Core only               | 8766 |
+| `e2e/02-storage.spec.ts`     | Core + Storage          | 8767 |
+| `e2e/03-storage-poi.spec.ts` | Core + Storage + AddPOI | 8768 |
 
 ### Smoke test
 

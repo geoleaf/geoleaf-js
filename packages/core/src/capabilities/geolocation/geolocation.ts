@@ -134,7 +134,7 @@ function _stopGeolocation(
             bubbles: true,
         })
     );
-    Log?.info("[Geolocation] Geolocation disabled");
+    Log.info("[Geolocation] Geolocation disabled");
 }
 
 function _createRecenterButton(map: IMapAdapter, geoState: IGeoLocationState): void {
@@ -258,7 +258,7 @@ function _onGeoPositionSuccess(
     } else {
         _checkRecenterVisibility(map, geoState);
     }
-    Log?.debug("[Geolocation] GPS position updated:", latitude, longitude);
+    Log.debug("[Geolocation] GPS position updated:", latitude, longitude);
 }
 
 function _onGeoPositionError(
@@ -290,7 +290,7 @@ function _onGeoPositionError(
             errorMessage = getLabel("toast.geoloc.error.timeout");
             break;
     }
-    if (Log) Log.error("[Geolocation] Geolocation error:", error);
+    Log.error("[Geolocation] Geolocation error:", error);
     const _notif = _uiNotif();
     if (_notif && typeof _notif.error === "function") {
         _notif.error(errorMessage);
@@ -407,11 +407,11 @@ function _buildGeolocationControl(
  */
 function initGeolocationControl(map: IMapAdapter, position = "topleft"): (() => void) | undefined {
     if (!map) {
-        Log?.warn("[Geolocation] initGeolocationControl: map missing");
+        Log.warn("[Geolocation] initGeolocationControl: map missing");
         return;
     }
     if (!navigator.geolocation) {
-        Log?.warn("[Geolocation] Geolocation is not supported by this browser");
+        Log.warn("[Geolocation] Geolocation is not supported by this browser");
         return;
     }
     const geoState: IGeoLocationState = {
@@ -436,7 +436,7 @@ function initGeolocationControl(map: IMapAdapter, position = "topleft"): (() => 
         controlHandle.remove();
     };
 
-    if (Log) Log.info("[Geolocation] Geolocation control added to map");
+    Log.info("[Geolocation] Geolocation control added to map");
     return fullDestroy;
 }
 

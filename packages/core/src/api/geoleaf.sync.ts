@@ -96,6 +96,10 @@ export const Sync = {
      * empty one — a layer whose write address is on an origin outside it is not writable: its
      * captures are kept and set aside, never sent. The page's own origin is always accepted.
      *
+     * The plugins that send something of the user's elsewhere ask the same list through
+     * {@link Sync.isWriteOriginAllowed}: the editor for a photo (`uploadEndpoint`), the print
+     * for its server-side render (`serverEndpoint`).
+     *
      * The list is replaced as a whole. Each entry is reduced to its origin; one that is not an
      * absolute `http(s)` address is dropped with a warning.
      *
@@ -106,6 +110,22 @@ export const Sync = {
     setWriteOrigins(origins: readonly string[] | null): void {
         WriteOriginsContract.set(origins);
     },
+    /**
+     * Tells whether the page may send something to an address, by the list of
+     * {@link Sync.setWriteOrigins}. For a plugin about to send a user's data to an address a
+     * profile gave it.
+     *
+     * Only the origin is judged. Without a list, every `http(s)` address is allowed.
+     *
+     * @param address - The address, absolute or relative to the document.
+     * @returns `true` when its origin is the page's own or is listed; `false` for an origin
+     *   outside the list, and for what is not an `http(s)` address.
+     * @example
+     * GeoLeaf?.Sync?.isWriteOriginAllowed?.("https://api.example.org/photos");
+     */
+    isWriteOriginAllowed(address: string): boolean {
+        return WriteOriginsContract.allows(address);
+    },
     // BREAKING (3.1.0, 25/08/2026, pre-adoption window of VERSIONING_POLICY.md): the
     // plural accessor `getHandlers()` was removed from this façade and from the seam. It was
     // introspection-only — the replay path resolves handlers one at a time via `getHandler` —
@@ -115,7 +135,7 @@ export const Sync = {
 };
 
 // Self-mount at import (present at boot, before any plugin evaluates). No cast: `Sync` is
-// declared on `GeoLeafGlobal` since B.25 — it used to land in the `unknown` tail, which is
+// declared on `GeoLeafGlobal` — it used to land in the `unknown` tail, which is
 // why this line carried an `as unknown as typeof _gl.Sync` that asserted nothing.
 const _gl = ensureGeoLeaf();
 _gl.Sync = Sync;

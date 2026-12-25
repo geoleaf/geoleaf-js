@@ -13,9 +13,12 @@
  * The plugins served are the ones this server's tools can make a profile need: the modules the
  * parameter descriptor knows, and the plugins a layer's format calls for. A profile that needs
  * another one is refused before the page reloads, naming it.
+ *
+ * An exported site copies the same files: {@link servedListing} names them from the same lists,
+ * so that a site holds what the preview showed and nothing the preview would not serve.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -171,4 +174,54 @@ export function servedFile(served: ServedPackages, path: string): string | null 
         if (dir !== undefined && PLUGIN_FILE.test(file)) return join(dir, file);
     }
     return null;
+}
+
+/** The names of a folder that a list admits, sorted; none when the folder does not read. */
+function admitted(dir: string, list: RegExp, prefix = ""): string[] {
+    let names: string[];
+    try {
+        names = readdirSync(dir);
+    } catch {
+        return [];
+    }
+    return names
+        .map((name) => `${prefix}${name}`)
+        .filter((name) => list.test(name))
+        .sort();
+}
+
+/**
+ * Every file the preview would serve for the engine, the core and some plugins, as it stands on
+ * disk: the closed lists of {@link servedFile}, enumerated. No name comes from a profile — the
+ * plugin ids are the keys of the resolved packages.
+ *
+ * @param served - The resolved packages.
+ * @param plugins - The module ids of the plugins wanted; each is one of `served.plugins`.
+ * @returns The absolute file of each path, by the path the preview serves it under, without its
+ *   leading slash: the engine's files under `engine/`, the core's under `core/` (its chunks under
+ *   `core/chunks/`), those of a plugin under `plugins/<id>/`. These are addresses of the preview
+ *   server, not files of the repository.
+ * @throws {Error} When a plugin is not one the preview serves.
+ */
+export function servedListing(
+    served: ServedPackages,
+    plugins: readonly string[]
+): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const name of admitted(served.engine, ENGINE_FILE)) {
+        out.set(`engine/${name}`, join(served.engine, name));
+    }
+    const core = [
+        ...admitted(served.core, CORE_FILE),
+        ...admitted(join(served.core, "chunks"), CORE_FILE, "chunks/"),
+    ];
+    for (const name of core) out.set(`core/${name}`, join(served.core, name));
+    for (const id of plugins) {
+        const dir = served.plugins.get(id);
+        if (dir === undefined) throw new Error(`the plugin "${id}" is not served`);
+        for (const name of admitted(dir, PLUGIN_FILE)) {
+            out.set(`plugins/${id}/${name}`, join(dir, name));
+        }
+    }
+    return out;
 }

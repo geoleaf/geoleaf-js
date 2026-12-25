@@ -83,7 +83,7 @@ stays, and is declared unsupported instead.
 
 ::: warning
 
-**Three removals skipped the announcement**, and each is recorded with its justification in the
+**Four removals skipped the announcement**, and each is recorded with its justification in the
 notes of its version. None is a precedent.
 
 - `GeoLeaf.Security.CSRFToken` and the `csrf` write authentication, in 3.4.0. The module minted
@@ -93,6 +93,9 @@ notes of its version. None is a precedent.
   removal: nothing changes at run time. It let any name pass as a member, so a misspelled call
   was never reported as one. An index signature is not a symbol a `@deprecated` tag can strike
   through in an editor, which is what an announcement is for.
+- The same index signature on the nineteen other ambient facades that still carried one
+  (`GeoLeaf.Config`, `Utils`, `GeoJSON`, `plugins`…), in 3.33.0 — TYPE-only again, for the same
+  reason, with every member of each facade named in the same version.
 - Six keys of a label configuration, in 3.15.0 — `font.family`, `font.weight`, `font.bold`,
   `font.italic`, `buffer.opacity` and `buffer.noFill`, removed from the profile schemas. No
   renderer ever read them: a style that declared one drew exactly what it draws without it. What

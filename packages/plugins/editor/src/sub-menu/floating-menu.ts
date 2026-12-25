@@ -13,8 +13,14 @@ import {
     wireTouchDrag,
     positionMenuNear,
     refreshTooltip,
+    followTooltip,
 } from "@geoleaf/host-runtime";
-import type { FloatingPanel } from "@geoleaf/host-runtime";
+import {
+    createShapesIcon,
+    createSVGIcon,
+    type FloatingPanel,
+    type SvgShape,
+} from "@geoleaf/host-runtime";
 
 // ---------------------------------------------------------------------------
 // Module state
@@ -60,36 +66,44 @@ interface EditorMenuCallbacks {
 // SVG icon paths (static — never user input)
 // ---------------------------------------------------------------------------
 
-const _SVG_GRIP =
-    '<line x1="5" y1="8" x2="19" y2="8"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="16" x2="19" y2="16"/>';
-const _SVG_CLOSE = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
-const _SVG_POINT = '<circle cx="12" cy="10" r="4"/><line x1="12" y1="14" x2="12" y2="21"/>';
-const _SVG_LINE =
-    '<line x1="4" y1="20" x2="20" y2="4"/><circle cx="4" cy="20" r="1.5" fill="currentColor"/><circle cx="20" cy="4" r="1.5" fill="currentColor"/>';
-const _SVG_POLYLINE = '<polyline points="4,20 8,10 14,16 20,4"/>';
-const _SVG_POLYGON = '<polygon points="12,3 21,9 17,21 7,21 3,9"/>';
-const _SVG_SELECT = '<path d="M5 3l14 9-8 1.5-3 7.5z" fill="currentColor" stroke="none"/>';
-const _SVG_UNDO = '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>';
-const _SVG_REDO = '<path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>';
-const _SVG_DELETE =
-    '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4h6v2"/>';
+const _SVG_GRIP = "M5 8H19M5 12H19M5 16H19";
+const _SVG_CLOSE = "M18 6L6 18M6 6L18 18";
+const _SVG_POINT = "M8 10a4 4 0 108 0a4 4 0 10-8 0M12 14V21";
+const _SVG_LINE: readonly SvgShape[] = [
+    ["path", { d: "M4 20L20 4" }],
+    ["circle", { cx: "4", cy: "20", r: "1.5", fill: "currentColor" }],
+    ["circle", { cx: "20", cy: "4", r: "1.5", fill: "currentColor" }],
+];
+const _SVG_POLYLINE = "M4 20L8 10L14 16L20 4";
+const _SVG_POLYGON = "M12 3L21 9L17 21L7 21L3 9z";
+const _SVG_SELECT: readonly SvgShape[] = [
+    ["path", { d: "M5 3l14 9-8 1.5-3 7.5z", fill: "currentColor", stroke: "none" }],
+];
+const _SVG_UNDO = "M3 7v6h6M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13";
+const _SVG_REDO = "M21 7v6h-6M3 17a9 9 0 019-9 9 9 0 0 1 6 2.3L21 13";
+const _SVG_DELETE = "M3 6L5 6L21 6M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4h6v2";
 
-function _makeIcon(paths: string): DocumentFragment {
-    const tpl = document.createElement("template");
-    // SAFE: static SVG wrapper; `paths` is always one of the internal _SVG_* string literals (no external input).
-    const svg =
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"` +
-        ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-    tpl.innerHTML = svg; // SAFE: see above — static SVG markup only.
-    return tpl.content.cloneNode(true) as DocumentFragment;
+/** An icon's drawing: path data, or a list of shapes when one carries attributes of its own. */
+type IconDrawing = string | readonly SvgShape[];
+
+function _makeIcon(shapes: IconDrawing): SVGElement {
+    // Sized by the menu's stylesheet, hence no `width`/`height` attribute.
+    return typeof shapes === "string"
+        ? createSVGIcon(null, null, shapes)
+        : createShapesIcon(null, null, shapes);
 }
 
 // ---------------------------------------------------------------------------
 // Group / tool definitions
 // ---------------------------------------------------------------------------
 
-type ToolDef = { id: EditorTool; lk: string; ak: string; svg: string };
-type ActionDef = { id: "undo" | "redo" | "delete"; lk: string; ak: string; svg: string };
+type ToolDef = { id: EditorTool; lk: string; ak: string; svg: IconDrawing };
+type ActionDef = {
+    id: "undo" | "redo" | "delete";
+    lk: string;
+    ak: string;
+    svg: IconDrawing;
+};
 
 const _CREATION_TOOLS: ToolDef[] = [
     { id: "point", lk: "editor.tool.point.label", ak: "editor.tool.point.hint", svg: _SVG_POINT },
@@ -235,7 +249,9 @@ export function updatePendingQueueCount(count: number): void {
     if (!_queueBadge) return;
     if (count > 0) {
         _queueBadge.textContent = `⏳ ${count}`;
-        const label = _getLabel("editor.sync.pending").replace("{n}", String(count));
+        const label = _getLabel(
+            count === 1 ? "editor.sync.pending_one" : "editor.sync.pending"
+        ).replace("{n}", String(count));
         // Native title: the badge is appended after wireTooltips(), so the custom
         // JS tooltip would not be bound to it.
         _queueBadge.title = label;
@@ -243,6 +259,15 @@ export function updatePendingQueueCount(count: number): void {
         _queueBadge.setAttribute("aria-hidden", "false");
         _queueBadge.style.display = "";
     } else {
+        // Hidden with the focus on it — the queue emptied after « retry now » —, it sent the
+        // keyboard back to the top of the page: the first tool takes the focus.
+        if (document.activeElement === _queueBadge) {
+            _menuEl
+                ?.querySelector<HTMLButtonElement>(
+                    "button:not(.gl-editor-queue-badge):not(:disabled)"
+                )
+                ?.focus();
+        }
         _queueBadge.textContent = "";
         _queueBadge.removeAttribute("data-tooltip");
         _queueBadge.setAttribute("aria-hidden", "true");
@@ -272,6 +297,8 @@ function setEditorMenuPosition(top: number, left: number): void {
     _root.style.setProperty("--gl-editor-right", "auto");
     _root.style.setProperty("--gl-editor-bottom", "auto");
     _root.removeAttribute("data-gl-anchor-x");
+    // Opening focuses a tool, which shows its tooltip; the menu is placed after.
+    followTooltip();
 }
 
 /** Returns the rendered height of the menu element (0 if hidden or not built). */
@@ -298,6 +325,9 @@ function getEditorMenuHeight(): number {
  * @param mapEl - The map container the result is clamped to.
  */
 export function positionEditorMenuNear(pillEl: Element, mapEl: HTMLElement): void {
+    // The menu is placed in the window: what is measured from the map's edge needs that edge.
+    const mapTop = Math.max(0, mapEl.getBoundingClientRect().top);
+    _root?.style.setProperty("--gl-editor-map-top", `${mapTop}px`);
     positionMenuNear(pillEl, mapEl, {
         menuHeight: getEditorMenuHeight(),
         setPosition: setEditorMenuPosition,

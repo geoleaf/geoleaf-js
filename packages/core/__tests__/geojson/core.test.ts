@@ -225,6 +225,7 @@ describe("geojson/core", () => {
 
         const makeMockNativeMap = () => ({
             createPane: vi.fn(() => ({ style: {} })),
+            off: vi.fn(),
             on: vi.fn(),
             addSource: vi.fn(),
         });
@@ -484,6 +485,8 @@ describe("geojson/core", () => {
                     features: { properties: Record<string, unknown> }[];
                 };
                 expect(written.features[0]?.properties.symbolId).toBe("icon-a");
+                // The engine's alone: a table or an export reads the store.
+                expect(data.features[0]?.properties).toEqual({ cat: "a" });
                 expect(
                     (gl().Taxonomy as { resolvePoiIcon: Mock }).resolvePoiIcon
                 ).toHaveBeenCalledWith({

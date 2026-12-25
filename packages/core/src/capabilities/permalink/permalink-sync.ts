@@ -42,6 +42,7 @@ import { readUrl, buildUrl } from "./permalink-url.js";
 import type { PermalinkState } from "./permalink-url.js";
 import { getPermalinkGeoLeaf } from "./types.js";
 import { getLog } from "../../utils/general/di-accessors.js";
+import { asObject } from "../../utils/general/type-guards.js";
 import type { PermalinkFilterField } from "./types.js";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import { applyPermalinkLayerVisibility } from "./permalink-restore.js";
@@ -79,8 +80,14 @@ function _debounce<T extends (...args: unknown[]) => void>(fn: T, delay: number)
     } as T;
 }
 
+/** An angle to the tenth of a degree, `0` for one the map does not give. */
+function _tenth(angle: number | undefined): number {
+    return Math.round((angle ?? 0) * 10) / 10;
+}
+
 /**
- * Capture the current map state (centre, zoom, hidden layers, active filter).
+ * Capture the current map state (centre, zoom, angle, hidden layers, active filter, theme,
+ * basemap).
  *
  * @param map - Map adapter instance.
  * @param config - Active permalink configuration.
@@ -93,15 +100,28 @@ function _captureState(map: IMapAdapter, config: PermalinkConfig): PermalinkStat
     const state: PermalinkState = {
         lat: Math.round(center.lat * 1e6) / 1e6,
         lng: Math.round(center.lng * 1e6) / 1e6,
-        zoom: Math.round(map.getZoom()),
+        // Two decimals: past them, two views are the same on any screen.
+        zoom: Math.round(map.getZoom() * 100) / 100,
     };
+    const bearing = _tenth(map.getBearing?.());
+    const pitch = _tenth(map.getPitch?.());
+    if (bearing !== 0) state.bearing = bearing;
+    if (pitch !== 0) state.pitch = pitch;
 
     _captureVisibilityFields(state, fields);
     _captureFilterState(state, fields);
     _captureThemeField(state, fields);
+    _captureBasemapField(state, fields);
     _keepUnread(state);
 
     return state;
+}
+
+/** Writes the active basemap, when the profile lets the link carry it. */
+function _captureBasemapField(state: PermalinkState, fields: readonly string[]): void {
+    if (!fields.includes("basemap")) return;
+    const basemap = getPermalinkGeoLeaf()?.Baselayers?.getActiveKey?.();
+    if (basemap) state.basemap = basemap;
 }
 
 /**
@@ -125,6 +145,12 @@ let _unread: Partial<PermalinkState> = {};
  * unread parameters waited for a gesture: a link copied before any lost them all the same.
  */
 let _requestWrite: (() => void) | null = null;
+
+/**
+ * Stops waiting for the first basemap, whose tilt a restored angle replaces ({@link _restoreView}).
+ * The event may never come — the basemap was there first — and the wait then outlived the map.
+ */
+let _stopAngleFollow: (() => void) | null = null;
 
 /** Records what the page cannot read, and has the address rewritten with it at once. */
 function _markUnread(patch: Partial<PermalinkState>): void {
@@ -326,6 +352,45 @@ function _mapDescriptorToField(
 }
 
 /**
+ * Puts the view of a link on the map: centre, zoom, and the angle when the link says one.
+ *
+ * A link that names its basemap was written with the angle: none in it means a flat view facing
+ * north ({@link PermalinkState.basemap}). An older link says nothing of it, and the map keeps
+ * the angle it has.
+ */
+function _restoreView(state: PermalinkState, map: IMapAdapter): void {
+    _stopAngleFollow?.();
+    _stopAngleFollow = null;
+    const center = { lat: state.lat, lng: state.lng };
+    const isAngleSaid =
+        state.basemap !== undefined || state.bearing !== undefined || state.pitch !== undefined;
+    if (!isAngleSaid) {
+        map.setView(center, state.zoom);
+        return;
+    }
+    const restore = (): void =>
+        map.setView(center, state.zoom, { bearing: state.bearing ?? 0, pitch: state.pitch ?? 0 });
+    restore();
+    if (typeof document === "undefined") return;
+
+    // 🛑 A basemap in relief puts its own tilt on the map when it is activated, and at boot that
+    // comes AFTER this restore whenever its style is slow: the first activation is followed, and
+    // the angle put back. That one alone — a basemap chosen later keeps the camera it declares.
+    const onBasemap = (event: Event): void => {
+        if (event instanceof CustomEvent && asObject(event.detail)?.["previousKey"]) return;
+        const now = map.getCenter();
+        const isStillThere =
+            Math.abs(map.getZoom() - state.zoom) < 0.01 &&
+            Math.abs(now.lat - state.lat) < 1e-5 &&
+            Math.abs(now.lng - state.lng) < 1e-5;
+        // A reader who has moved since is not taken back.
+        if (isStillThere) restore();
+    };
+    document.addEventListener("geoleaf:basemap:change", onBasemap, { once: true });
+    _stopAngleFollow = () => document.removeEventListener("geoleaf:basemap:change", onBasemap);
+}
+
+/**
  * Apply a permalink state to the map and UI.
  *
  * Map view is applied immediately (synchronous).
@@ -346,8 +411,9 @@ export function applyState(
     config: PermalinkConfig = {}
 ): void {
     _unread = {};
-    // Immediate: restore map view
-    map.setView({ lat: state.lat, lng: state.lng }, state.zoom);
+    // Immediate: restore map view. The basemap is asked for earlier, by the boot itself
+    // (`app/init-features.ts`): applied here, the default one would be loaded first.
+    _restoreView(state, map);
 
     if (typeof document === "undefined") return;
 
@@ -476,7 +542,7 @@ export function applyState(
  * @param map - Map adapter instance.
  * @param config - Active permalink configuration.
  * @returns A teardown that removes every listener attached by this call (map `moveend`
- *          plus the three `document` listeners), so a re-init or reset never leaks them.
+ *          plus the four `document` listeners), so a re-init or reset never leaks them.
  */
 export function startSync(map: IMapAdapter, config: PermalinkConfig): () => void {
     function _doWrite() {
@@ -516,6 +582,10 @@ export function startSync(map: IMapAdapter, config: PermalinkConfig): () => void
     // Document listeners registered below — kept so the teardown removes the exact refs.
     const docListeners: Array<[string, () => void]> = [];
     if (typeof document !== "undefined") {
+        const writeOnBasemap = _debounce(_doWrite, 50);
+        document.addEventListener("geoleaf:basemap:change", writeOnBasemap);
+        docListeners.push(["geoleaf:basemap:change", writeOnBasemap]);
+
         // Layer visibility toggled by the user — use a very short debounce (50 ms) so the
         // URL reflects the new state almost immediately and is never cancelled by a concurrent
         // moveend event firing within the 400 ms window.
@@ -533,11 +603,15 @@ export function startSync(map: IMapAdapter, config: PermalinkConfig): () => void
         docListeners.push(["geoleaf:theme:applied", writeOnTheme]);
     }
 
+    // The restore made for THIS map: a session replaced by another must not stop the other's.
+    const stopAngleFollow = _stopAngleFollow;
+
     // Teardown — symmetric with the registration above. Returned so the facade can stop
     // syncing on re-init / reset and never leak the map + document listeners.
     return function stopSync(): void {
         if (_requestWrite === writeOnUnread) _requestWrite = null;
         map.off("moveend", writeOnMove);
+        stopAngleFollow?.();
         for (const [event, handler] of docListeners) {
             document.removeEventListener(event, handler);
         }

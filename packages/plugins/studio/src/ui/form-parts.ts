@@ -18,6 +18,14 @@ import type { Notice } from "../services/import.js";
 import type { ImportReport } from "./data-tab.js";
 import { labelWith, textEl as text } from "./dom.js";
 
+/** Marks a field whose value outlives a redraw, with the report that emptied it, if any. */
+const KEEP = "data-keep";
+
+/** The report mark of a kept field; `""` when no report emptied it. */
+function keepMark(el: HTMLElement): string {
+    return el.getAttribute(KEEP) ?? "";
+}
+
 /** A labelled input and the row that holds both. */
 export interface Field {
     readonly row: HTMLElement;
@@ -43,7 +51,7 @@ export function field(id: string, labelKey: string, type: string): Field {
         type: type === "url" ? "text" : type,
         autocomplete: "off",
     });
-    input.setAttribute("data-keep", "");
+    input.setAttribute(KEEP, "");
     if (type === "url") {
         input.setAttribute("inputmode", "url");
         input.setAttribute("spellcheck", "false");
@@ -82,7 +90,7 @@ export function select(
     const row = createEl("div", "gl-studio-field");
     const label = text("label", undefined, labelWith(labelKey));
     label.setAttribute("for", id);
-    const input = createEl("select", "gl-studio-input", { id, "data-keep": "" });
+    const input = createEl("select", "gl-studio-input", { id, [KEEP]: "" });
     for (const [value, shown] of options) {
         const option = text("option", undefined, shown);
         option.setAttribute("value", value);
@@ -146,30 +154,57 @@ export function tieTo(
     input.setAttribute("aria-invalid", String(report?.failed === true));
 }
 
+/** A mark of its own for each report that empties a form. */
+const emptied = new WeakMap<ImportReport, string>();
+let marks = 0;
+
+/**
+ * Draws fields empty after a report: what was typed before it is not put back, what is typed
+ * from now on is kept as in any other form.
+ *
+ * @param fields - The fields, as just drawn.
+ * @param report - The report that empties them.
+ */
+export function startEmpty(fields: Iterable<HTMLElement>, report: ImportReport): void {
+    const mark = emptied.get(report) ?? `after-${(marks += 1)}`;
+    emptied.set(report, mark);
+    for (const el of fields) el.setAttribute(KEEP, mark);
+}
+
+/** Whether a list offers a value: one it does not hold would leave it on nothing. */
+function offers(list: HTMLSelectElement, value: string): boolean {
+    return Array.from(list.options).some((option) => option.value === value);
+}
+
 /**
  * Keeps what the user typed in the data forms across a redraw of the panel: a refusal redraws
  * it, and an address to correct must still be there. A list is restored first, and its change
- * announced, so that the fields it shows are the ones restored next.
+ * announced, so that the fields it shows are the ones restored next; a value its new options no
+ * longer hold — another service offers other formats — is let go. A field emptied by a report
+ * ({@link startEmpty}) takes back only what was typed after it.
  *
  * @param panel - The panel, before it is emptied.
  * @returns Restores the values into the fields of the same id, once the panel is drawn again.
  */
 export function keepTyped(panel: HTMLElement): () => void {
     const kept = Array.from(
-        panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-keep]")
+        panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>(`[${KEEP}]`)
     )
         .filter((el) => el.id && el.value)
-        .map((el) => [el.id, el.value] as const);
+        .map((el) => [el.id, el.value, keepMark(el)] as const);
     return () => {
         const fields = Array.from(
-            panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-keep]")
+            panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>(`[${KEEP}]`)
         );
         const byId = new Map(fields.map((el) => [el.id, el]));
         const lists = kept.filter(([id]) => byId.get(id) instanceof HTMLSelectElement);
         const inputs = kept.filter(([id]) => byId.get(id) instanceof HTMLInputElement);
-        for (const [id, value] of [...lists, ...inputs]) {
+        for (const [id, value, mark] of [...lists, ...inputs]) {
             const el = byId.get(id);
             if (!el || (el instanceof HTMLInputElement && el.value)) continue;
+            const emptiedBy = keepMark(el);
+            if (emptiedBy && emptiedBy !== mark) continue;
+            if (el instanceof HTMLSelectElement && !offers(el, value)) continue;
             el.value = value;
             if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event("change"));
         }

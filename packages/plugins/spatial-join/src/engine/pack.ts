@@ -14,6 +14,8 @@
  * feature without a usable position is left out of the job and counted as such.
  */
 
+import { isUnknownArray } from "@geoleaf/host-runtime";
+
 import type { PackedContours, PackedPoints } from "./assign-points.js";
 
 /** A GeoJSON feature, reduced to what is read here. */
@@ -64,11 +66,11 @@ export function packContours(features: readonly FeatureLike[]): PackedContours {
             for (const ring of rings) {
                 if (ring.length < 3) continue;
                 for (const [x, y] of ring) {
-                    coords.push(x as number, y as number);
-                    box[0] = Math.min(box[0] as number, x as number);
-                    box[1] = Math.min(box[1] as number, y as number);
-                    box[2] = Math.max(box[2] as number, x as number);
-                    box[3] = Math.max(box[3] as number, y as number);
+                    coords.push(x, y);
+                    box[0] = Math.min(box[0] as number, x);
+                    box[1] = Math.min(box[1] as number, y);
+                    box[2] = Math.max(box[2] as number, x);
+                    box[3] = Math.max(box[3] as number, y);
                 }
                 ringStart.push(coords.length / 2);
             }
@@ -112,7 +114,7 @@ export function packPoints(features: readonly FeatureLike[]): PackedPointFeature
         const position =
             g?.type === "Point"
                 ? raw
-                : g?.type === "MultiPoint" && Array.isArray(raw)
+                : g?.type === "MultiPoint" && isUnknownArray(raw)
                   ? raw[0]
                   : null;
         if (!isPosition(position)) return;

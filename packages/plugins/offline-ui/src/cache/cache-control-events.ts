@@ -23,13 +23,13 @@ export function attachEventListeners(self: CacheControlState): void {
     if (self._downloadBtn)
         self._downloadBtn.addEventListener("click", () => {
             self._handleDownload().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error handling download:", e)
+                Log.error("[CacheControl] Error handling download:", e)
             );
         });
     if (self._clearBtn)
         self._clearBtn.addEventListener("click", () => {
             self._handleClear().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error handling clear:", e)
+                Log.error("[CacheControl] Error handling clear:", e)
             );
         });
     if (self._stopBtn) self._stopBtn.addEventListener("click", () => self._handleStop());
@@ -48,7 +48,7 @@ export function attachEventListeners(self: CacheControlState): void {
                 CACHE_EVENTS.COMPLETED,
                 () => {
                     self._updateStatus().catch((e: unknown) =>
-                        Log?.error("[CacheControl] Error updating status:", e)
+                        Log.error("[CacheControl] Error updating status:", e)
                     );
                 },
                 false,
@@ -61,7 +61,7 @@ export function attachEventListeners(self: CacheControlState): void {
                 CACHE_EVENTS.CLEARED,
                 () => {
                     self._updateStatus().catch((e: unknown) =>
-                        Log?.error("[CacheControl] Error updating status:", e)
+                        Log.error("[CacheControl] Error updating status:", e)
                     );
                 },
                 false,
@@ -83,10 +83,10 @@ export function attachEventListeners(self: CacheControlState): void {
                 CACHE_EVENTS.PROFILE_LOADED,
                 () => {
                     self._updateStatus().catch((e: unknown) =>
-                        Log?.error("[CacheControl] Error updating status:", e)
+                        Log.error("[CacheControl] Error updating status:", e)
                     );
                     self._populateLayerSelection().catch((e: unknown) =>
-                        Log?.error("[CacheControl] Error populating selection:", e)
+                        Log.error("[CacheControl] Error populating selection:", e)
                     );
                 },
                 false,
@@ -124,26 +124,26 @@ export function attachEventListeners(self: CacheControlState): void {
         );
     } else {
         // Fallback without cleanup (log warning)
-        Log?.warn(
+        Log.warn(
             "[CacheControl] EventListenerManager not available - listeners will not be cleaned up"
         );
         document.addEventListener(CACHE_EVENTS.COMPLETED, () => {
             self._updateStatus().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error updating status:", e)
+                Log.error("[CacheControl] Error updating status:", e)
             );
         });
         document.addEventListener(CACHE_EVENTS.CLEARED, () => {
             self._updateStatus().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error updating status:", e)
+                Log.error("[CacheControl] Error updating status:", e)
             );
         });
         document.addEventListener(CACHE_EVENTS.CANCELLED, () => self._handleCancelled());
         document.addEventListener(CACHE_EVENTS.PROFILE_LOADED, () => {
             self._updateStatus().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error updating status:", e)
+                Log.error("[CacheControl] Error updating status:", e)
             );
             self._populateLayerSelection().catch((e: unknown) =>
-                Log?.error("[CacheControl] Error populating selection:", e)
+                Log.error("[CacheControl] Error populating selection:", e)
             );
         });
         document.addEventListener(CACHE_EVENTS.PROGRESS, (e: Event) =>
@@ -208,7 +208,7 @@ export function cleanup(self: CacheControlState): void {
                 (events as { off(id: number): void }).off(c);
         });
         self._eventCleanups = [];
-        if (Log) Log.debug("[CacheControl] Event listeners cleaned up");
+        Log.debug("[CacheControl] Event listeners cleaned up");
     }
 
     // Clean up event listeners from LayerSelector

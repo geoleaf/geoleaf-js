@@ -9,8 +9,11 @@
  * @description URL, coordinate and number validation. Pure functions (no DOM, no logging).
  */
 
+import { errorMessage } from "../../utils/errors/error-message.js";
+
 // ── URL Validation ──
 
+/** What `validateUrl` may be asked beyond its default allowlist. */
 export interface ValidateUrlOptions {
     /** When true, only https: and data: (images) allowed; http: rejected. Default false. */
     httpsOnly?: boolean;
@@ -33,10 +36,8 @@ export function resolveBaseUrl(baseUrl?: string): string {
     const _g = typeof globalThis !== "undefined" ? (globalThis as Record<string, unknown>) : {};
     const doc = _g.document as { baseURI?: string } | undefined;
     if (typeof doc?.baseURI === "string" && /^https?:/.test(doc.baseURI)) return doc.baseURI;
-    const loc = (_g.location ?? (typeof location !== "undefined" ? location : null)) as {
-        href?: string;
-        origin?: string;
-    } | null;
+    const loc: { href?: string; origin?: string } | null =
+        _g.location ?? (typeof location !== "undefined" ? location : null);
     if (typeof loc?.href === "string" && /^https?:/.test(loc.href)) return loc.href;
     return loc?.origin ?? "https://localhost";
 }
@@ -154,13 +155,13 @@ export function validateUrl(url: string, baseUrl?: string, options?: ValidateUrl
 
         return parsed.href;
     } catch (e) {
-        const err = e as Error;
+        const message = errorMessage(e);
 
-        if (err.message?.includes("not allowed")) {
+        if (message.includes("not allowed")) {
             throw e;
         }
 
-        throw new Error(`Invalid URL "${url}": ${err.message}`, { cause: e });
+        throw new Error(`Invalid URL "${url}": ${message}`, { cause: e });
     }
 }
 
@@ -171,8 +172,8 @@ export function validateUrl(url: string, baseUrl?: string, options?: ValidateUrl
  * @param lat - Latitude value, must be in range [-90, 90].
  * @param lng - Longitude value, must be in range [-180, 180].
  * @returns A tuple `[lat, lng]` if valid.
- * @throws {TypeError} If values are not finite numbers.
- * @throws {RangeError} If values are out of the allowed range.
+ * @throws {TypeError} If a value is not a number.
+ * @throws {RangeError} If a value is `NaN`, infinite or out of the allowed range.
  */
 export function validateCoordinates(lat: number, lng: number): [number, number] {
     if (typeof lat !== "number" || typeof lng !== "number") {

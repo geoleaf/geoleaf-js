@@ -7,7 +7,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { tLabel } from "@geoleaf/host-runtime";
+import { getActiveLang, tLabel } from "@geoleaf/host-runtime";
 import { cssToken } from "./maneuver-banner.js";
 
 /**
@@ -77,7 +77,7 @@ export function formatApproachDistance(
     // would read "1 km", then "1000 m", then "950 m".
     const band = Math.round(metres / 50) * 50;
     if (band >= 1000)
-        return `${(Math.round(metres / 100) / 10).toLocaleString()} ${unitKilometres}`;
+        return `${(Math.round(metres / 100) / 10).toLocaleString(getActiveLang())} ${unitKilometres}`;
     if (metres >= 100) return `${band} ${unitMetres}`;
     return `${Math.round(metres / 10) * 10} ${unitMetres}`;
 }

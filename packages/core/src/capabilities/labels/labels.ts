@@ -274,11 +274,11 @@ async function _doEnableLabels(
     const layerData = self._getLayerData(layerId);
     const labelStyleConfig = _resolveLabelStyleConfig(layerData, labelConfig, layerId);
     if (labelStyleConfig === "disabled") {
-        if (Log) Log.debug("[Labels] Embedded labels disabled for", layerId);
+        Log.debug("[Labels] Embedded labels disabled for", layerId);
         return;
     }
     if (!labelStyleConfig) {
-        if (Log) Log.debug("[Labels] No label configured for", layerId);
+        Log.debug("[Labels] No label configured for", layerId);
         return;
     }
     const effectiveShowImmediately = _resolveLabelEffectiveShow(labelStyleConfig, showImmediately);
@@ -292,7 +292,7 @@ async function _doEnableLabels(
     if (shouldShowLabels) await self._createLabelsForLayer(layerId);
     self._ensureZoomListener();
     _ensureStyleListener(self);
-    if (Log) Log.debug("[Labels] Label config prepared for", layerId);
+    Log.debug("[Labels] Label config prepared for", layerId);
 }
 
 function _getMap(): LabelsMapHandle | null {
@@ -341,7 +341,7 @@ function _renderTooltipsForLayer(
     tooltips: Map<string, RemovableTooltip>
 ): boolean {
     if (!LabelRenderer) {
-        if (Log) Log.error("[Labels] GeoLeaf._LabelRenderer not available!");
+        Log.error("[Labels] GeoLeaf._LabelRenderer not available!");
         return true;
     }
     const resolvedLabelId = labelStyle.field || config.labelId;
@@ -412,7 +412,7 @@ function _processZoomLayerItem(
     const isShowing = layerState.tooltips && layerState.tooltips.size > 0;
     if (shouldShow && !isShowing)
         self._createLabelsForLayer(layerId).catch((e: unknown) =>
-            Log?.error(`[Labels] Failed to create labels for "${layerId}":`, e)
+            Log.error(`[Labels] Failed to create labels for "${layerId}":`, e)
         );
     else if (!shouldShow && isShowing) _clearTooltips(layerState.tooltips);
 }
@@ -443,7 +443,7 @@ const Labels: LabelsApi = {
      *
      * It subscribes to nothing: the only subscription this module ever had at init time
      * was `geoleaf:layer-loaded`, a seam **no emitter has ever published** in the whole
-     * history of the repo (B.39). The layer-load path drives labels by direct call
+     * history of the repo. The layer-load path drives labels by direct call
      * instead — `geojson/loader/single-layer.ts` → `Labels.initializeLayerLabels()` —
      * and visibility / style changes go through `refreshLabels()` / `enableLabels()`.
      * The `zoomend` subscription is armed lazily by `_ensureZoomListener()`, once a
@@ -451,7 +451,7 @@ const Labels: LabelsApi = {
      * label layers a basemap switch erases.
      */
     init(_options: Record<string, unknown> = {}): void {
-        if (Log) Log.debug("[Labels] Labels module initialized");
+        Log.debug("[Labels] Labels module initialized");
     },
 
     initializeLayerLabels(layerId: string): void {
@@ -466,25 +466,23 @@ const Labels: LabelsApi = {
         _state.layers.delete(layerId);
         const declared = _getIntegratedLabel(layerData);
         if (declared?.enabled !== true) {
-            if (Log)
-                Log.debug(
-                    "[Labels.initialize] No label configuration, or labels disabled, for",
-                    layerId
-                );
+            Log.debug(
+                "[Labels.initialize] No label configuration, or labels disabled, for",
+                layerId
+            );
             return;
         }
         const visibleByDefault = declared.visibleByDefault === true;
         if (!visibleByDefault) {
-            if (Log) Log.debug("[Labels.initialize] Labels disabled by default for", layerId);
+            Log.debug("[Labels.initialize] Labels disabled by default for", layerId);
             return void this.enableLabels(layerId, {}, false);
         }
         const isLayerVisible = layerData._visibility?.current === true;
         if (!isLayerVisible) {
-            if (Log)
-                Log.debug("[Labels.initialize] Labels configured but layer hidden for", layerId);
+            Log.debug("[Labels.initialize] Labels configured but layer hidden for", layerId);
             return void this.enableLabels(layerId, {}, false);
         }
-        if (Log) Log.debug("[Labels.initialize] Initializing visible labels for", layerId);
+        Log.debug("[Labels.initialize] Initializing visible labels for", layerId);
         return void this.enableLabels(layerId, {}, true);
     },
 
@@ -494,7 +492,7 @@ const Labels: LabelsApi = {
         showImmediately = true
     ): Promise<void> {
         if (!layerId) {
-            if (Log) Log.warn("[Labels] enableLabels: layerId missing");
+            Log.warn("[Labels] enableLabels: layerId missing");
             return;
         }
         if (labelConfig.styleFile) {
@@ -502,17 +500,11 @@ const Labels: LabelsApi = {
                 `Obsolete configuration: labels.styleFile detected in layer ${layerId}`
             );
         }
-        if (Log)
-            Log.debug(
-                "[Labels] Preparing labels for",
-                layerId,
-                "showImmediately:",
-                showImmediately
-            );
+        Log.debug("[Labels] Preparing labels for", layerId, "showImmediately:", showImmediately);
         try {
             await _doEnableLabels(this, layerId, labelConfig, showImmediately);
         } catch (err) {
-            if (Log) Log.error("[Labels] Error preparing labels:", err);
+            Log.error("[Labels] Error preparing labels:", err);
             Log.error("[Labels] Stack trace:", (err as Error).stack);
         }
     },
@@ -521,7 +513,7 @@ const Labels: LabelsApi = {
         if (!layerId) return;
         const layerState = _state.layers.get(layerId);
         if (!layerState) return;
-        if (Log) Log.debug("[Labels] Disabling labels for", layerId);
+        Log.debug("[Labels] Disabling labels for", layerId);
         _clearTooltips(layerState.tooltips);
         layerState.enabled = false;
     },
@@ -566,7 +558,7 @@ const Labels: LabelsApi = {
         if (!layerData?._visibility?.current) return;
         _clearTooltips(layerState.tooltips);
         this._createLabelsForLayer(layerId).catch((e: unknown) =>
-            Log?.error(`[Labels] Failed to refresh labels for "${layerId}":`, e)
+            Log.error(`[Labels] Failed to refresh labels for "${layerId}":`, e)
         );
     },
 
@@ -578,7 +570,7 @@ const Labels: LabelsApi = {
         if (!_isLayerVisible(layerData)) return;
         const hasFeatures = Array.isArray(layerData?.features);
         if (!hasFeatures) {
-            if (Log) Log.warn("[Labels] GeoJSON layer not found:", layerId);
+            Log.warn("[Labels] GeoJSON layer not found:", layerId);
             return;
         }
         const map = _getMap();
@@ -638,7 +630,7 @@ const Labels: LabelsApi = {
     _calculateMapScale(map: LabelsMapHandle | null): number {
         if (ScaleUtils && typeof ScaleUtils.calculateMapScale === "function")
             return ScaleUtils.calculateMapScale(map, { logger: Log });
-        if (Log) Log.warn("[Labels] ScaleUtils.calculateMapScale unavailable");
+        Log.warn("[Labels] ScaleUtils.calculateMapScale unavailable");
         return 0;
     },
 
@@ -649,12 +641,12 @@ const Labels: LabelsApi = {
     ): boolean {
         if (ScaleUtils && typeof ScaleUtils.isScaleInRange === "function")
             return ScaleUtils.isScaleInRange(currentScale, minScale, maxScale, Log);
-        if (Log) Log.warn("[Labels] ScaleUtils.isScaleInRange unavailable");
+        Log.warn("[Labels] ScaleUtils.isScaleInRange unavailable");
         return true;
     },
 
     destroy(): void {
-        if (Log) Log.debug("[Labels] Destroying Labels module");
+        Log.debug("[Labels] Destroying Labels module");
         _state.layers.forEach((_, layerId) => this.disableLabels(layerId));
         _state.layers.clear();
         _detachZoomListener();

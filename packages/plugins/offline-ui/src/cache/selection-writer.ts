@@ -53,7 +53,7 @@ let pending: Promise<unknown> = Promise.resolve();
  * @param mutate - Builds the record to store from the one just read.
  * @returns When the write has landed, or immediately when there is nothing to write to.
  * @example
- * await updateSelection("tourism", (current) => ({ ...current, vectorZone: zone }));
+ * await updateSelection("reunion", (current) => ({ ...current, vectorZone: zone }));
  */
 export function updateSelection(
     profileId: string,

@@ -66,7 +66,7 @@ function _queueable(layerId: string, warned: Set<string>): boolean {
         // produced a quarantined entry per capture — the loss was visible only to whoever
         // opened IndexedDB. Naming the layer at the first write is the cheapest thing that
         // turns a silent misconfiguration into a question someone can answer.
-        Log?.warn?.(
+        Log.warn(
             `[editor/persistence] "${layerId}" cannot be held locally: ` +
                 "the `offline` capability is absent, or the profile does not carry this layer. " +
                 "Writes go out directly, so a network cut loses them."

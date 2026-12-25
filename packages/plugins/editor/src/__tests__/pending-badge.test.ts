@@ -43,6 +43,20 @@ describe("floating-menu — pending badge", () => {
         expect(badge.getAttribute("aria-hidden")).toBe("false");
     });
 
+    it("a badge that leaves with the focus hands it to a tool, never to the page", () => {
+        document.body.append(container);
+        initEditorMenu(getEditorConfig(), {});
+        updatePendingQueueCount(1);
+        const badge = container.querySelector<HTMLElement>(".gl-editor-queue-badge")!;
+        badge.focus();
+        expect(document.activeElement).toBe(badge);
+        updatePendingQueueCount(0);
+        expect(document.activeElement).not.toBe(badge);
+        expect(document.activeElement?.tagName).toBe("BUTTON");
+        expect(container.contains(document.activeElement)).toBe(true);
+        container.remove();
+    });
+
     it("updatePendingQueueCount(0) hides the badge again", () => {
         initEditorMenu(getEditorConfig(), {});
         updatePendingQueueCount(2);
@@ -137,6 +151,46 @@ describe("pending-queue-modal", () => {
         expect(labels).not.toContain("update");
         expect(labels).not.toContain("delete");
         expect(new Set(labels).size).toBe(3);
+    });
+
+    it("🛑 says a refusal of the server while the entry still waits", () => {
+        const base = { kind: "create", layerId: "L", state: "failed" };
+        openPendingQueueModal(
+            [
+                { ...base, id: "1", localId: "a", quarantineStatus: 422 },
+                { ...base, id: "2", localId: "b", quarantineStatus: null },
+            ],
+            { onRetry: vi.fn() }
+        );
+        const [refused, away] = [
+            ...document.querySelectorAll(".gl-editor-queue-detail__state"),
+        ].map((n) => n.textContent);
+        expect(refused).toBe(`${away} — editor.sync.detail.reason.rejectedByServer`);
+    });
+
+    it("🛑 dresses its buttons like the other dialogs: the bare ones were 20 px high", () => {
+        openPendingQueueModal(
+            [
+                { id: "1", kind: "create", layerId: "L", localId: "a" },
+                {
+                    id: "2",
+                    kind: "create",
+                    layerId: "L",
+                    localId: "b",
+                    state: "quarantined",
+                    quarantine: "rejectedByServer",
+                },
+            ],
+            { onRetry: vi.fn(), onDiscard: vi.fn(), requeueable: [] }
+        );
+        document
+            .querySelector<HTMLButtonElement>(".gl-editor-queue-detail__discard")
+            ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const buttons = [...document.querySelectorAll(".gl-editor-queue-detail button")];
+        expect(buttons).toHaveLength(4);
+        for (const button of buttons) {
+            expect(button.className).toMatch(/gl-form-modal__btn-(cancel|save|delete)/);
+        }
     });
 
     it("retry button invokes onRetry and closes the modal", () => {

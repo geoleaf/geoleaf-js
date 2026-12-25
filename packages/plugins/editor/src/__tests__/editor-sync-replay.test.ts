@@ -71,6 +71,19 @@ describe("editor-sync-replay — lecture de l'outbox", () => {
         expect((await listPendingEditorEntries()).map((e) => e.id)).toEqual(["a"]);
     });
 
+    it("🛑 ne compte pas ce qu'une couche sans serveur garde sur l'appareil", async () => {
+        const kept = { kind: "create", layerId: "carnet", state: "quarantined" };
+        mountStorage([
+            { ...kept, id: "a", localId: "x" },
+            { id: "b", kind: "create", layerId: "l1", localId: "y", state: "pending" },
+        ]);
+        const { Storage } = (globalThis as unknown as { GeoLeaf: { Storage: object } }).GeoLeaf;
+        Object.assign(Storage, { getSyncStatus: () => Promise.resolve({ kept: 1 }) });
+        expect(await getPendingCount()).toBe(1);
+        // The window still lists it.
+        expect(await listPendingEditorEntries()).toHaveLength(2);
+    });
+
     it("rend [] quand le moteur de stockage est absent — sans jeter", async () => {
         (globalThis as Record<string, unknown>).GeoLeaf = { Storage: {} };
         expect(await listPendingEditorEntries()).toEqual([]);
@@ -99,6 +112,25 @@ describe("editor-sync-replay — le drain est délégué au core", () => {
         // have stayed frozen.
         expect(flushed).toHaveBeenCalled();
         document.removeEventListener("geoleaf:editor:feature-sync-flushed", flushed);
+    });
+
+    it("🛑 demande l'essai immédiat du core, et rend son décompte", async () => {
+        const pushOutbox = mountStorage([]);
+        const report = { attempted: 1, pushed: 1, failed: 0, conflicts: 0 };
+        const ask = vi.fn(async () => report);
+        const { Storage } = (globalThis as unknown as { GeoLeaf: { Storage: object } }).GeoLeaf;
+        Object.assign(Storage, { _requestOutboxDrain: ask });
+        await expect(drainOutbox()).resolves.toBe(report);
+        expect(ask).toHaveBeenCalledWith("button");
+        expect(pushOutbox).not.toHaveBeenCalled();
+    });
+
+    it("un core plus ancien, muet à cette demande, reçoit la passe ordinaire", async () => {
+        const pushOutbox = mountStorage([]);
+        const { Storage } = (globalThis as unknown as { GeoLeaf: { Storage: object } }).GeoLeaf;
+        Object.assign(Storage, { _requestOutboxDrain: () => undefined });
+        await drainOutbox();
+        expect(pushOutbox).toHaveBeenCalledTimes(1);
     });
 
     it("ne draine PAS hors réseau — chaque entrée échouerait pour rien", async () => {

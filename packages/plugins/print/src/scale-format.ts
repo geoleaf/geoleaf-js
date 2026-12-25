@@ -9,8 +9,8 @@
  *
  * ## Why not `toLocaleString()`
  *
- * This is the SETTLED CHOICE of CAPACITÉS B.26, applied here to the two print sites that
- * the arbitration explicitly left out of its scope. Two reasons, in order:
+ * This is the settled choice of the core's scale control, applied to the two places of this
+ * plugin that print a scale. Two reasons, in order:
  *
  *  1. The space is the ISO 31-0 / SI thousands separator, unambiguous everywhere. Four of
  *     the six supported languages (`de`, `es`, `it`, `pt`) group with `"."`, and

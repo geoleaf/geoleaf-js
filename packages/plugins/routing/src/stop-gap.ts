@@ -139,7 +139,7 @@ export function closeGaps(route: RouteResult, stops: readonly Waypoint[]): Route
     const legs = route.legs.map((leg, i) => {
         const before = gaps[i] as number;
         const after = gaps[i + 1] as number;
-        const part = line.slice(attached[i] as number, (attached[i + 1] as number) + 1);
+        const part = line.slice(attached[i], (attached[i + 1] as number) + 1);
         if (before > 0) {
             // The previous leg already ended on this stop, unless this is the first one.
             if (i === 0) out.push((stops[i] as Waypoint).coordinates);

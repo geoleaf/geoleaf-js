@@ -21,6 +21,8 @@ import { z } from "zod";
 import {
     PROFILE_FILE,
     dataExtents,
+    isOffGlobe,
+    readPlace,
     setValue,
     startOn,
     switchOff,
@@ -30,7 +32,7 @@ import {
 
 import { RootError, rootRefusal } from "../profile-root.js";
 import { openProfile } from "../profile/open-profile.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { followReload } from "../preview/follow-reload.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
 import { profileIdSchema } from "./validate-profile.js";
@@ -125,6 +127,16 @@ export async function setView(
             commands = startExactlyOn([b.west, b.south, b.east, b.north]);
         } else {
             const extents = dataExtents(opened.draft.assets.values());
+            const isProjected = [...opened.draft.assets.values()].some((asset) => {
+                const { bbox } = readPlace(asset.summary);
+                return bbox !== null && isOffGlobe(bbox);
+            });
+            if (extents.length === 0 && isProjected) {
+                return refuse(
+                    "projected",
+                    "the embedded data is not in longitudes and latitudes: the map cannot draw it, and no view can be made of its extent — replace it with EPSG:4326 data (validate_profile names the layer)"
+                );
+            }
             if (extents.length === 0) {
                 return refuse(
                     "no-extent",
@@ -152,6 +164,7 @@ export async function setView(
         return ok({
             profile: args.profile,
             map,
+            ...removedNote(saved),
             warnings: saved.warnings,
             ...(preview !== undefined ? { preview } : {}),
         });
@@ -167,6 +180,7 @@ export const setViewTool = defineTool({
     title: "Set the starting view",
     description:
         "Sets the area the profile's map opens on: the bounds given (west, south, east, north, in degrees), or, without them, the extent of the embedded data. A new profile opens on the whole world: call it once the layers are added, with the area you geocoded or queried. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

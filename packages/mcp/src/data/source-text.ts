@@ -22,18 +22,18 @@ export type SourceEncoding = "utf-8" | "windows-1252";
  * Reads a source's bytes as text, falling back to Windows-1252 when they are not UTF-8.
  *
  * @param bytes - The bytes, as downloaded.
- * @param partial - True when the bytes are only the start of the file: a character cut at the
+ * @param isPartial - True when the bytes are only the start of the file: a character cut at the
  *   end then does not count against UTF-8.
  * @returns The text; its UTF-8 bytes — the source's own when they were UTF-8, otherwise the text
  *   encoded in UTF-8; and the encoding read.
  */
 export function readSourceText(
     bytes: Uint8Array,
-    partial = false
+    isPartial = false
 ): { readonly text: string; readonly bytes: Uint8Array; readonly encoding: SourceEncoding } {
     try {
         // A fresh decoder each time: a streaming one keeps the cut character for the next call.
-        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: partial });
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: isPartial });
         return { text, bytes, encoding: "utf-8" };
     } catch {
         const text = new TextDecoder("windows-1252").decode(bytes);

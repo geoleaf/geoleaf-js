@@ -24,7 +24,7 @@ vi.mock("../../../src/capabilities/theme-selector/theme-selector-events.js", () 
 
 // `$create` IS `createElement` (an export alias) — one implementation, both names.
 // `domCreate` was missing from this mock entirely although the module under test
-// imports it: harmless only because these cases never reach a call site (B.18).
+// imports it: harmless only because these cases never reach a call site.
 const createElementDouble = vi.hoisted(() =>
     vi.fn((tag: string, props?: Record<string, unknown>) => {
         const el = document.createElement(tag);

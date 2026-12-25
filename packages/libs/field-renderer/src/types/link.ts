@@ -21,7 +21,7 @@ interface LinkValue {
 const DEFAULTS: LinkValue = { href: "", label: "" };
 
 function formRender(
-    value: LinkValue,
+    value: LinkValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: LinkValue) => void,
     ctx: RenderCtx
@@ -77,7 +77,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: LinkValue, fieldConfig: FieldConfig): string | null {
+function validator(value: LinkValue | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value?.href);
         if (err) return err;

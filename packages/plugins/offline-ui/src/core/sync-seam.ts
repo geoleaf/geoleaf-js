@@ -32,10 +32,39 @@
  * on the core, and the bundle does not move.
  */
 import type { SyncHandler } from "@geoleaf/core/contracts/sync.contract.js";
+import { tLabel as t } from "@geoleaf/host-runtime";
+import { StorageContract } from "../shared/storage-contract.js";
 
 interface GeoLeafSyncGlobal {
     GeoLeaf?: { Sync?: { getHandler?(id: string): SyncHandler | undefined } };
 }
+
+/**
+ * The core's own queue, read and sent through its facade.
+ *
+ * 🛑 **THE TAB REFUSED TO SEND WHAT IT COUNTED.** The only handler ever registered comes from
+ * the editor plugin, which loads on demand: after a reload, the Export tab counted the captures
+ * and said « synchronisation module unavailable », its button grey, until someone opened the
+ * editor. Nothing here needs that plugin — the queue and the send are the core's.
+ */
+const CORE_HANDLER: SyncHandler = {
+    async getSyncSummary() {
+        const entries = (await StorageContract.DB?.listPendingEdits()) ?? [];
+        const of = (kind: string): number => entries.filter((e) => e.kind === kind).length;
+        return {
+            total: entries.length,
+            add: of("create"),
+            update: of("update"),
+            delete: of("delete"),
+        };
+    },
+    async processSyncQueue() {
+        const report = await StorageContract.sendNow();
+        // No pass ran: said as such — a tally of zeros would read as « everything is sent ».
+        if (!report) throw new Error(t("storage.sync.unavailable"));
+        return { synced: report.pushed, failed: report.failed, skipped: report.deferred ?? 0 };
+    },
+};
 
 /**
  * Runtime accessor for the POI offline sync handler, whichever plugin registered it.
@@ -44,9 +73,11 @@ interface GeoLeafSyncGlobal {
  * still has a registrant. The seam is keyed by handler id precisely so it never needs to
  * know: documenting it by its current filler is what made it look dead.
  *
- * @returns the handler, or `undefined` when no plugin has registered one.
+ * @returns the handler a plugin registered; without one, the core's own queue; `undefined` when
+ *   the storage engine is not there to hold a queue.
  */
 export function getPoiSyncHandler(): SyncHandler | undefined {
     const g = globalThis as unknown as GeoLeafSyncGlobal;
-    return g.GeoLeaf?.Sync?.getHandler?.("poi");
+    const registered = g.GeoLeaf?.Sync?.getHandler?.("poi");
+    return registered ?? (StorageContract.isAvailable() ? CORE_HANDLER : undefined);
 }

@@ -37,18 +37,15 @@
     flex-shrink: 0 !important;
 }
 
-.gl-table-panel__label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--gl-color-text-main);
-    white-space: nowrap;
-}
-
 .gl-table-panel__select {
     padding: 0.375rem 0.5rem !important;
     border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
     border-radius: 4px;
     font-size: 0.875rem;
+    /* No native look: under WebKit a native select ignored its ground in the dark theme and
+       stayed white, its text unreadable. The arrow is drawn, the open list follows the theme. */
+    appearance: none;
+    color-scheme: var(--gl-color-scheme, light);
     /* As wide as its widest option, so the prompt reads whole in every dictionary: at a fixed
        150px the French one was cut to « Sélectionner une » on a desktop too. The floor keeps
        the old width for short names; the ceiling is the room the phone rule below gives the
@@ -61,11 +58,6 @@
     cursor: pointer;
 }
 
-.gl-table-panel__select:focus-visible {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent));
-    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
-}
-
 /* Champ de recherche */
 .gl-table-panel__search {
     flex: 0 0 auto !important;
@@ -75,6 +67,7 @@
 }
 
 .gl-table-panel__search-input {
+    box-sizing: border-box;
     width: 100% !important;
     padding: 0.375rem 0.5rem !important;
     border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
@@ -96,10 +89,18 @@
     color: var(--gl-color-text-main);
 }
 
+.gl-table-panel .gl-table-panel__select {
+    padding-right: 1.4rem !important;
+    background: var(--gl-color-bg-surface)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 0.5rem center;
+}
+
 .gl-table-panel__search-input::placeholder {
     color: var(--gl-color-text-muted);
 }
 
+.gl-table-panel__select:focus-visible,
 .gl-table-panel__search-input:focus-visible {
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent));
     box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
@@ -144,10 +145,6 @@
 .gl-table-export-group {
     position: relative !important;
     flex-shrink: 0 !important;
-}
-
-.gl-table-panel__btn--export-trigger {
-    padding: 0.375rem 0.625rem !important;
 }
 
 /* Spinner state (Excel lazy-load) */
@@ -257,15 +254,6 @@
     overflow-wrap: anywhere;
 }
 
-.gl-table-panel__th--checkbox {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
-    text-align: center;
-    padding: 0.5rem 0.25rem;
-    overflow: hidden;
-}
-
 .gl-table-panel__th--sortable {
     cursor: pointer;
     user-select: none;
@@ -321,6 +309,7 @@
     color: var(--gl-color-text-main);
 }
 
+.gl-table-panel__th--checkbox,
 .gl-table-panel__td--checkbox {
     width: 30px !important;
     min-width: 30px !important;
@@ -330,14 +319,11 @@
     overflow: hidden;
 }
 
+/* A number column and its header, aligned alike. */
+.gl-table-panel__th--number,
 .gl-table-panel__td--number {
     text-align: right;
     font-variant-numeric: tabular-nums;
-}
-
-/* The header of a number column, aligned like its cells. */
-.gl-table-panel__th--number {
-    text-align: right;
 }
 
 /* Lignes */
@@ -382,14 +368,6 @@
     }
 }
 
-/* Force minimale pour la colonne checkbox - règle la plus spécifique */
-.gl-table-panel__table .gl-table-panel__th--checkbox,
-.gl-table-panel__table .gl-table-panel__td--checkbox {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
-}
-
 /* ========================================================================== */
 /* 5. Boutons toggle                                                          */
 /* ========================================================================== */
@@ -397,23 +375,7 @@
 /* Bouton toggle dans le toolbar (masquer le tableau) */
 .gl-table-panel__toggle-btn {
     padding: 0.375rem 0.5rem !important;
-    border: 1px solid var(--gl-color-border-soft);
-    border-radius: 4px;
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
-    cursor: pointer;
-    transition:
-        background 0.2s ease,
-        box-shadow 0.2s ease;
-    flex-shrink: 0 !important;
     display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.gl-table-panel__toggle-btn:hover {
-    background: var(--gl-color-bg-surface-muted);
-    box-shadow: var(--gl-shadow-soft);
 }
 
 .gl-table-panel__toggle-btn:focus-visible {
@@ -421,48 +383,44 @@
     outline-offset: 2px;
 }
 
-.gl-table-panel__toggle-btn__icon {
-    color: var(--gl-color-text-main);
-    transition: transform 0.2s ease;
-}
-
 /* ========================================================================== */
 /* 6. Responsive                                                              */
 /* ========================================================================== */
 
 @media (max-width: 768px) {
-    /* `!important` against the base rule's `nowrap !important` / `overflow-x: auto !important`,
-       which won here: the bar scrolled with no hint, and the close button ended off screen. */
+    /* `!important` against the base rules, which carry it: the bar scrolled with no hint, and the
+       close button ended off screen. Kept tight: on a 320 px screen it took the whole panel, and
+       not one row of the table was left on screen. */
     .gl-table-panel__toolbar {
         flex-wrap: wrap !important;
         overflow-x: visible !important;
-        gap: 0.5rem;
-        padding: 0.5rem;
+        padding: 0.875rem 0.5rem 0.125rem !important;
     }
 
+    /* Takes what is left of its row: with a button beside it, else the whole row. */
     .gl-table-panel__search {
-        max-width: 100%;
-        flex: 1 1 100%;
+        flex: 1 1 7rem !important;
+        margin-right: 0 !important;
     }
 
-    /* The toolbar wraps here, so the layer selector may take the room its prompt needs: at the
-       fixed 150px the base rule once carried, the prompt was cut to « Sélectionner une » on a
-       412px phone.
-       It grows from a 15rem basis (room for the longest prompt of the six dictionaries, arrow
-       included) and shrinks back to 150px when the row is short, never past the panel's width. */
+    /* The bar wraps here, so the selector takes the room its prompt needs, in the longest of the
+       six dictionaries: at 150px it was cut to « Sélectionner une » on a 412px phone. */
     .gl-table-panel__layer-selector {
         flex: 1 1 15rem !important;
         min-width: 0;
-        max-width: 100%;
+        order: -2;
+    }
+
+    /* Beside the selector: at the end of the bar it took a row of its own on a 320 px screen. */
+    .gl-table-panel__toggle-btn {
+        order: -1;
     }
 
     .gl-table-panel__select {
         width: 100% !important;
-        min-width: 150px;
         /* The wrapper is bounded by the panel here; the desktop ceiling would leave a gap. */
         max-width: none;
         margin-right: 0 !important;
-        text-overflow: ellipsis;
     }
 
     .gl-table-panel__th,

@@ -115,7 +115,7 @@ describe("GeoLeaf.LayerManager Extended", () => {
             expect(LegendModule._options.position).toBe("bottomright");
         });
 
-        // B.13 — titre passé par i18n (`ui.layer_manager.title`), franglais corrigé.
+        // Titre passé par i18n (`ui.layer_manager.title`), franglais corrigé.
         // Resolved at `init()`, never at import: `legend.test.ts` checks it when
         // the control is built.
         it("should not resolve its default title at import", () => {

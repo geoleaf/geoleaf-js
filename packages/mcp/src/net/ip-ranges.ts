@@ -132,14 +132,40 @@ export function isInternalAddress(address: string): boolean {
     return INTERNAL_V6.some((range) => inRange(bytes, range));
 }
 
-/** Host names that never reach the same machine from a visitor's browser. */
-const LOCAL_HOST = /(^|\.)(localhost|local|internal|home\.arpa)$/i;
+/**
+ * Host names that never reach the same machine from a visitor's browser: the names reserved for
+ * the machine and the local network, the one reserved for tests (`.test`), and the suffixes home
+ * and office routers hand out.
+ */
+const LOCAL_HOST =
+    /(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|private|test|home\.arpa|fritz\.box)$/i;
+
+/**
+ * Domains whose every name leads where the name says — an address in dots, dashes or hexadecimal,
+ * IPv6 included — or to the machine itself: a developer's shortcut, never a source's host.
+ */
+const SELF_NAMING_HOST = /(^|\.)(nip\.io|sslip\.io|localtest\.me)$/i;
+
+/**
+ * Whether a name spells an internal IPv4 address in its labels, with dots or dashes: a wildcard
+ * DNS service other than those of {@link SELF_NAMING_HOST} resolves such a name to that address.
+ */
+function spellsInternalV4(host: string): boolean {
+    for (const match of host.matchAll(
+        /(?<![0-9])(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})(?![0-9])/g
+    )) {
+        const address = match.slice(1, 5).map(Number);
+        if (address.every((n) => n <= 255) && isInternalV4(address.join("."))) return true;
+    }
+    return false;
+}
 
 /**
  * Whether a published map may name this address: `https:` or `wss:`, and a host every visitor
- * reaches — not `localhost` (with or without a final dot), a local name, a name without a domain,
- * nor an internal IP, which would each read the visitor's own machine or network. A tile template
- * may start its host with `{s}.`; any other placeholder in the host is refused, since the map fills
+ * reaches — not `localhost` (whatever dots end it), a local name, a name without a domain, an
+ * internal IP, a name that spells one in its labels, nor any name of the services that turn a name
+ * into the address it spells (`nip.io`, `sslip.io`), which would each read the visitor's own
+ * machine or network. A tile template may start its host with `{s}.`; any other placeholder in the host is refused, since the map fills
  * it with a number (`127.0.0.{z}`).
  *
  * @param address - An address a profile names.
@@ -154,15 +180,15 @@ export function publishable(address: string): boolean {
     } catch {
         return false;
     }
-    // `localhost.` is `localhost` to a resolver. `{s}` as the first label is the one placeholder
-    // filled from a list the profile declares; any other one in the host becomes what the map
-    // puts there — `127.0.0.{z}` is `127.0.0.1` at zoom 1.
+    // `localhost.` is `localhost` to a resolver, whatever dots end it. `{s}` as the first label is
+    // the one placeholder filled from a list the profile declares; any other one in the host
+    // becomes what the map puts there — `127.0.0.{z}` is `127.0.0.1` at zoom 1.
     const host = parsed
         .replace(/^\[|\]$/g, "")
-        .replace(/\.$/, "")
+        .replace(/\.+$/, "")
         .replace(/^\{s\}\./, "");
-    if (/[{}]/.test(host) || LOCAL_HOST.test(host)) return false;
+    if (/[{}]/.test(host) || LOCAL_HOST.test(host) || SELF_NAMING_HOST.test(host)) return false;
     if (isIP(host) !== 0) return !isInternalAddress(host);
     // A name without a domain is resolved on the visitor's own network.
-    return host.includes(".");
+    return host.includes(".") && !spellsInternalV4(host);
 }

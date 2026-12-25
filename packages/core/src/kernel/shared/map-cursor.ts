@@ -96,7 +96,7 @@ function cursorTarget(map: CursorCapableMap): HTMLElement {
 
 /** Unwraps an adapter to the engine map that carries the exclusive-mode flag. */
 function _flagHost(map: CursorCapableMap): ExclusiveModeHost {
-    return (map.getNativeMap?.() ?? map) as ExclusiveModeHost;
+    return map.getNativeMap?.() ?? map;
 }
 
 /**

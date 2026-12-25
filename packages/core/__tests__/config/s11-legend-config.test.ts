@@ -86,7 +86,7 @@ describe("config B7 — modules.legend (public-api.ts)", () => {
         it("title → control title (réveillé)", () => {
             expect(present(resolveLegendOptions({ title: "Légende" })).title).toBe("Légende");
         });
-        it("absent → défaut localisé (ex-'Legend', B.24/B.38)", () => {
+        it("absent → défaut localisé (ex-'Legend')", () => {
             // Pinned the ENGLISH string "Legend", served to all six
             // languages in a French interface. The default now comes from
             // `ui.legend.title`; i18n not being initialised here, the

@@ -9,6 +9,11 @@
  *   1c. SCRIPTS_ALLOWLIST entries naming a file that no longer exists — the register
  *      must describe the disk in BOTH directions, or it silently becomes a list of
  *      names designating nothing.
+ *   1d. `eslint-suppressions.json` entries naming a file that is no longer tracked. ESLint
+ *      itself refuses a suppression that outlived its site in a file it lints (exit 2,
+ *      "suppressions left that do not occur anymore") — but it never looks at an entry whose
+ *      FILE is gone or was renamed: the frozen violations would come back with the next file
+ *      of that name, already excused. Same class as 1c: a register that names nothing.
  *   1b. `.cjs`/`.mjs` files OUTSIDE root `scripts/` with no declared owner.
  *      Corpus is the index AND the untracked worktree — see getGitVisibleFiles().
  *   2. Build/test artifacts tracked in git (coverage*.txt, *_cov_run.txt, coverage-e2e/)
@@ -29,7 +34,7 @@
 
 "use strict";
 
-const { execSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { INTERNAL_ROOT: INTERNAL_DOCS_ROOT, rel: relDocsPath } = require("./lib/docs-paths.cjs");
@@ -126,12 +131,16 @@ const SCRIPTS_ALLOWLIST = new Set([
     "check-native-map-access.cjs",
     // LI — registry entries of package-lock.json carry an integrity hash (decreasing ratchet).
     "check-lock-integrity.cjs",
+    // SG — the Semgrep rules of the repository, counted per rule and per file (decreasing ratchet).
+    "semgrep.cjs",
     // CCO — cross-package CSS couplings are declared (ownership convention).
     "check-css-class-ownership.cjs",
     // HGR — plugin/lib field colours outrank the core's unlayered host guard.
     "check-host-guard-reach.cjs",
     // WREF — no new workshop reference in the public corpus (code-autonomy roadmap, S0).
     "check-workshop-refs.cjs",
+    // TPH — hosts written in shipped sources are announced in the data-and-third-parties page.
+    "check-third-party-hosts.cjs",
     // WPATH — public PROSE must not point the reader into the workshop. Complements WREF:
     // `CLAUDE.md` / `.claude/` on hand-written `.md` only. No baseline — zero at posing.
     "check-workshop-paths.cjs",
@@ -185,7 +194,6 @@ const SCRIPTS_ALLOWLIST = new Set([
     "check-build-determinism.cjs", // build determinism — costly (2 builds), outside pre-commit
     "check-dead-code.cjs",
     "check-dead-links.cjs",
-    "check-e2e-wait-signature.cjs", // E2E-WAIT-SIG — timeout lost in 2nd position
     "check-e2e-route-glob.cjs", // E2E-ROUTE-GLOB — route glob anchored on a filename
     "check-hardcoded-ui-labels.cjs", // HUL — interface word written outside i18n — ci-local
     "check-i18n-dict-shape.cjs", // i18n dictionary shape net — CI + ci-local
@@ -264,14 +272,6 @@ const SCRIPTS_ALLOWLIST = new Set([
     "generate-pwa-icons.cjs",
     "generate-vector-tiles.cjs",
     "golden-master.cjs",
-    // Measures the surface TypeDoc would render if widened
-    // (`expand` + `packages`). DELIBERATELY outside ci:local: it guards
-    // nothing, it measures. It is versioned because the plan carries ITS
-    // figures, and a figure without a command that reprints it fossilises —
-    // one pass removed three figures from the plan for that very motive; it
-    // cannot write four new ones under the same regime. Writes nothing into
-    // the repo.
-    "probe-typedoc-surface.mjs",
     // Measures how strictly the shipped code is typed, level by level and package by
     // package: explicit and de-facto `any`, unchecked assertions classified by family,
     // guards the checker calls useless, stricter options left off, shipped JavaScript.
@@ -387,6 +387,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     // `verify-ci-parity.cjs` shredded the inline version into eight unnameable leaves,
     // and a step whose body cannot be named cannot be declared in parity.
     "run-backend-contract.cjs",
+    "unreachable-rules.cjs", // scripts/lib/ — style rules an earlier rule hides, read by validate-profiles.cjs
     "ci-parity.cjs", // scripts/lib/ — ci.yml parser + leaf resolver, also read by ci-local.cjs
     // scripts/lib/ — the ledger of what each gate COSTS and how often it BITES,
     // appended by `ci-local.cjs` and rendered by `ci:local --report`.
@@ -496,6 +497,8 @@ const SCRIPTS_ALLOWLIST = new Set([
     // "declaring the type" means. One corpus, two readers (build-deploy +
     // the gate) — `boot-assets.cjs`'s pattern.
     "server-contract.cjs",
+    // lib/ — opens zips, PDFs and vector tiles, within bounds, for the secret gate of a deliverable.
+    "readable-parts.cjs",
     // lib/ — the cache token of a deployed profiles tree, written into each
     // variant's root config by build-deploy.cjs (step 6c). Lives here rather
     // than inline because a guard proves it on a temp tree, without a
@@ -588,6 +591,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // Bounded test tooling.
     "run-tests.cjs", // unit-test launcher: bounds the turbo fan-out × vitest workers
     "test-scope.cjs", // lib/ — the 2 test perimeters + the `ci:local ⊇ ci.yml` invariant
+    // lib/ — profile names, layer and theme ids, data coordinates derived from `profiles/`,
+    // and the scan of E2E TypeScript files for them (JTD-05, read by `check-js-test-debt.cjs`).
+    "e2e-profile-literals.cjs",
     // lib/ — single definition of "what is a require() site in a test",
     // shared by the `verify-test-load-mode.cjs` gate and the
     // `audit-test-load-conversion.cjs` instrument. Both carried a copy and
@@ -615,6 +621,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // containers, and reads the headers on the wire. Sole oracle of what the gate's model of
     // each server does not model: it needs Docker, so it is neither in `ci:local` nor on a runner.
     "probe-server-recipes.cjs",
+    // The same two recipes under a real Chromium: only a browser says that the page, its workers and
+    // its service worker live under the headers they set. It needs Docker, so it is manual too.
+    "probe-server-recipes-browser.mjs",
     // Manual Chromium probe — `position-share`'s two transports, in a real
     // browser against the shipped bundle. The package's 78 tests run under
     // happy-dom against mocked seams; this one is the sole oracle of the
@@ -699,7 +708,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     // VERSIONED because it is the ONLY instrument covering this lot:
     // `verify-app-template.cjs` reads neither the CSP nor the third-party
     // tags (0 occurrences of `unpkg|CSP|script-src|font|integrity`), and
-    // `e2e/18-security.spec.js` asserts ONLY `securitypolicyviolation`
+    // `e2e/18-security.spec.ts` asserts ONLY `securitypolicyviolation`
     // events, so it is indifferent to the allowed-origin list — the plan
     // had believed it a guardian and got the file wrong. Record it carries,
     // replayable: on the 2 variants, map rendered with canvas, `maplibregl`
@@ -766,13 +775,13 @@ const SCRIPTS_ALLOWLIST = new Set([
     // measurement candidates at N = 0 / 10,000 / 30,000 entities, on the
     // deploy, in a real Chromium. Without it, the two lines fossilise — a
     // verdict that cannot be re-measured does not expire. It is NOT
-    // throwaway: `e2e/helpers/perf-gate.js` and `e2e/helpers/README.md`
+    // throwaway: `e2e/helpers/perf-gate.ts` and `e2e/helpers/README.md`
     // cite it as the source of the bands they assert, and the re-measure
     // instruction makes it its recipe.
     "probe-heap-metrics.mjs",
     // The DETERMINISTIC clustering oracle that replaced the FPS invariant,
     // which decided at 5 fps a quantity whose measured noise runs from 31
-    // to 52. Cited by `e2e/06-performance-baseline.spec.js`, which depends
+    // to 52. Cited by `e2e/06-performance-baseline.spec.ts`, which depends
     // on it for its criterion: removing it would leave the spec without the
     // measure justifying its threshold.
     "probe-cluster-oracle.mjs",
@@ -782,6 +791,8 @@ const SCRIPTS_ALLOWLIST = new Set([
     // address bar and opens nothing twice, a hostile label renders as text, `set_style` repaints
     // in place, and the capture handed to the model is not blank.
     "probe-mcp-preview.mjs",
+    // The same for a site `export_profile` wrote: the folder alone, read from the disk by the browser.
+    "probe-mcp-site.mjs",
     "knip-hints-reporter.mjs", // lib/ — knip reporter for configurationHints, which the `json` reporter does not emit
     // lib/ — THE description of the `globalThis.GeoLeaf` surface, and the
     // walk that measures it. Four readers: the two surface tests, the
@@ -797,6 +808,12 @@ const SCRIPTS_ALLOWLIST = new Set([
     // `GeoLeafGlobal` (HOST-04), the untyped list can only shrink
     // (HOST-05), and an EMPTY declaration does not count as typing (HOST-06).
     "check-namespace-typing-coverage.cjs",
+    // What a TYPED member still lets through: the `[key: string]: unknown` tails of the
+    // ambient namespace, frozen member by member (NST-01/02), counted on the AST.
+    "check-namespace-tail-debt.cjs",
+    // Per-package ratchets on what strict mode accepts without proof: the plain `as T`
+    // and the reads through an index signature. Fed by the typing probe; workshop gate.
+    "check-typing-ratchets.cjs",
     // lib/ — the two AST readers extracted from
     // `verify-host-contract-sync.cjs` the day the gate above needed BOTH.
     // Two copies of a reader drift, and the drift stays invisible while
@@ -817,8 +834,8 @@ const SCRIPTS_ALLOWLIST = new Set([
     // extraction.
     "event-names.cjs",
     // lib/ — top-level argument splitting for a JS call site, extracted from
-    // `check-e2e-wait-signature.cjs` the day E2E-ROUTE-GLOB became its second
-    // reader. Same rule, same motive: a second reader triggers the extraction,
+    // the `waitForFunction` signature gate (since taken over by a lint rule on
+    // `e2e/`) the day E2E-ROUTE-GLOB became its second reader. Same rule, same motive: a second reader triggers the extraction,
     // because two copies of a reader drift and the drift stays invisible as
     // long as both gates come out green.
     "js-call-args.cjs",
@@ -851,6 +868,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     // `checkJs` would have been a decorative perimeter — the ratchet is the
     // third way, and this repo's idiom: the debt is quantified and can only shrink.
     "check-tooling-typecheck.cjs",
+    "check-shipped-js-typecheck.cjs",
     // Decreasing ratchet on artefacts without an existence verdict. The
     // sweep had reached 100% and the debt re-formed twice: a countermeasure
     // applied by hand to each member is not a countermeasure, it is a list
@@ -906,14 +924,15 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // (`setup-esm.js` dropped from this list — the file was deleted, it
     // had no referent in any config, only this comment.)
     "packages/core/__tests__/__mocks__/maplibre-gl.cjs",
-    // Binary e2e fixture builders (GeoTIFF / KMZ), cited by 17-cog.spec.js and
-    // 15-file-import.spec.js. They are the only way to regenerate two binary
+    // Binary e2e fixture builders (GeoTIFF / KMZ), cited by 17-cog.spec.ts and
+    // 15-file-import.spec.ts. They are the only way to regenerate two binary
     // fixtures — deleting them would leave files nobody can rebuild.
     "e2e/fixtures/_gen-cog.cjs",
     "e2e/fixtures/_gen-kmz.cjs",
     // The start file of the plugin for Claude: shipped code. Claude installs the plugin's folder
     // alone, so it cannot live under `scripts/`.
     "integrations/claude-plugin/server.mjs",
+    "integrations/claude-plugin/maps-folder.mjs",
     // Root tool configs — filenames imposed by ESLint and PostCSS.
     "eslint.config.mjs",
     "postcss.config.mjs",
@@ -986,6 +1005,123 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/accessibilite-sprint-06/scripts/g5-navigation.mjs",
     "docs/recette/accessibilite-sprint-06/scripts/g6-partage-temps-reel.mjs",
     "docs/recette/accessibilite-sprint-06/scripts/recette.mjs",
+    "docs/recette/finale-livraison/scripts/C1-01-impression.mjs",
+    "docs/recette/finale-livraison/scripts/C1-02-boussole.mjs",
+    "docs/recette/finale-livraison/scripts/C1-03-complements.mjs",
+    "docs/recette/finale-livraison/scripts/C1-04-filtre-categories.mjs",
+    "docs/recette/finale-livraison/scripts/C1-05-liste-entites.mjs",
+    "docs/recette/finale-livraison/scripts/C1-06-gestes.mjs",
+    "docs/recette/finale-livraison/scripts/C1-07-jointure-console.mjs",
+    "docs/recette/finale-livraison/scripts/C3-01-direct.mjs",
+    "docs/recette/finale-livraison/scripts/C3-02-legendes-fiches.mjs",
+    "docs/recette/finale-livraison/scripts/C3-03-outils.mjs",
+    "docs/recette/finale-livraison/scripts/C3-04-geotiff.mjs",
+    "docs/recette/finale-livraison/scripts/C4-01-file.mjs",
+    "docs/recette/finale-livraison/scripts/C4-02-dessin-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/C5-01-imports.mjs",
+    "docs/recette/finale-livraison/scripts/C5-02-studio.mjs",
+    "docs/recette/finale-livraison/scripts/C5-03-mcp.mjs",
+    "docs/recette/finale-livraison/scripts/C5-04-sites.mjs",
+    "docs/recette/finale-livraison/scripts/C5-05-reunion.mjs",
+    "docs/recette/finale-livraison/scripts/C6-01-profil.mjs",
+    "docs/recette/finale-livraison/scripts/C6-02-hors-ligne.mjs",
+    "docs/recette/finale-livraison/scripts/C6-03-demarrage.mjs",
+    "docs/recette/finale-livraison/scripts/C6-04-ecarts.mjs",
+    "docs/recette/finale-livraison/scripts/C6-05-message.mjs",
+    "docs/recette/finale-livraison/scripts/C6-06-garde-webkit.mjs",
+    "docs/recette/finale-livraison/scripts/C6-07-langues.mjs",
+    "docs/recette/finale-livraison/scripts/C6-08-complements.mjs",
+    "docs/recette/finale-livraison/scripts/C6-09-stockage.mjs",
+    "docs/recette/finale-livraison/scripts/C6-10-cibles.mjs",
+    "docs/recette/finale-livraison/scripts/F-01-derniers-points.mjs",
+    "docs/recette/finale-livraison/scripts/F-02-legende-geotiff.mjs",
+    "docs/recette/finale-livraison/scripts/L1-01-themes.mjs",
+    "docs/recette/finale-livraison/scripts/L1-02-peinture.mjs",
+    "docs/recette/finale-livraison/scripts/L1-03-ecarts-carte.mjs",
+    "docs/recette/finale-livraison/scripts/L1-04-tableau.mjs",
+    "docs/recette/finale-livraison/scripts/L1-05-fiches.mjs",
+    "docs/recette/finale-livraison/scripts/L1-06-filtre-entites.mjs",
+    "docs/recette/finale-livraison/scripts/L1-07-filtre-sous-tableau.mjs",
+    "docs/recette/finale-livraison/scripts/L1-08-entites-superposees.mjs",
+    "docs/recette/finale-livraison/scripts/L1-09-relief.mjs",
+    "docs/recette/finale-livraison/scripts/L1-10-impression.mjs",
+    "docs/recette/finale-livraison/scripts/L1-11-toile-a3.mjs",
+    "docs/recette/finale-livraison/scripts/L1-12-hors-ligne.mjs",
+    "docs/recette/finale-livraison/scripts/L1-13-outils.mjs",
+    "docs/recette/finale-livraison/scripts/L1-14-echecs.mjs",
+    "docs/recette/finale-livraison/scripts/L1-15-guidage.mjs",
+    "docs/recette/finale-livraison/scripts/L1-16-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/L1-17-lien-rouvert.mjs",
+    "docs/recette/finale-livraison/scripts/L1-18-isochrone-clic.mjs",
+    "docs/recette/finale-livraison/scripts/L1-19-relief-reprise.mjs",
+    "docs/recette/finale-livraison/scripts/L1-20-bascule-fonds.mjs",
+    "docs/recette/finale-livraison/scripts/L1-21-tableau-suite.mjs",
+    "docs/recette/finale-livraison/scripts/L1-22-point-fiche-dessous.mjs",
+    "docs/recette/finale-livraison/scripts/L1-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L2-01-themes.mjs",
+    "docs/recette/finale-livraison/scripts/L2-02-jointures.mjs",
+    "docs/recette/finale-livraison/scripts/L2-03-tableau.mjs",
+    "docs/recette/finale-livraison/scripts/L2-04-echecs.mjs",
+    "docs/recette/finale-livraison/scripts/L2-05-impression.mjs",
+    "docs/recette/finale-livraison/scripts/L2-06-outils.mjs",
+    "docs/recette/finale-livraison/scripts/L2-07-reprises.mjs",
+    "docs/recette/finale-livraison/scripts/L2-08-hors-ligne.mjs",
+    "docs/recette/finale-livraison/scripts/L2-09-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/L2-10-fiches.mjs",
+    "docs/recette/finale-livraison/scripts/L2-11-verifications.mjs",
+    "docs/recette/finale-livraison/scripts/L2-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L3-01-themes.mjs",
+    "docs/recette/finale-livraison/scripts/L3-02-direct.mjs",
+    "docs/recette/finale-livraison/scripts/L3-03-itineraire.mjs",
+    "docs/recette/finale-livraison/scripts/L3-04-prealable.mjs",
+    "docs/recette/finale-livraison/scripts/L3-05-guidage.mjs",
+    "docs/recette/finale-livraison/scripts/L3-06-relief.mjs",
+    "docs/recette/finale-livraison/scripts/L3-07-outils.mjs",
+    "docs/recette/finale-livraison/scripts/L3-08-tableau.mjs",
+    "docs/recette/finale-livraison/scripts/L3-09-fiches.mjs",
+    "docs/recette/finale-livraison/scripts/L3-10-hors-ligne.mjs",
+    "docs/recette/finale-livraison/scripts/L3-11-filtres.mjs",
+    "docs/recette/finale-livraison/scripts/L3-12-impression.mjs",
+    "docs/recette/finale-livraison/scripts/L3-13-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/L3-14-tuile.mjs",
+    "docs/recette/finale-livraison/scripts/L3-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L4-01-edition.mjs",
+    "docs/recette/finale-livraison/scripts/L4-02-brouillon.mjs",
+    "docs/recette/finale-livraison/scripts/L4-03-file.mjs",
+    "docs/recette/finale-livraison/scripts/L4-04-conflit.mjs",
+    "docs/recette/finale-livraison/scripts/L4-05-onglets-moteur.mjs",
+    "docs/recette/finale-livraison/scripts/L4-06-session.mjs",
+    "docs/recette/finale-livraison/scripts/L4-07-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/L4-08-complements.mjs",
+    "docs/recette/finale-livraison/scripts/L4-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L4-serveur.mjs",
+    "docs/recette/finale-livraison/scripts/L5-01-creer.mjs",
+    "docs/recette/finale-livraison/scripts/L5-02-parametrer.mjs",
+    "docs/recette/finale-livraison/scripts/L5-03-importer.mjs",
+    "docs/recette/finale-livraison/scripts/L5-04-ouvrir.mjs",
+    "docs/recette/finale-livraison/scripts/L5-05-sources.mjs",
+    "docs/recette/finale-livraison/scripts/L5-06-mcp.mjs",
+    "docs/recette/finale-livraison/scripts/L5-07-apercu.mjs",
+    "docs/recette/finale-livraison/scripts/L5-08-site.mjs",
+    "docs/recette/finale-livraison/scripts/L5-09-ecrans.mjs",
+    "docs/recette/finale-livraison/scripts/L5-10-complements.mjs",
+    "docs/recette/finale-livraison/scripts/L5-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L5-mcp.mjs",
+    "docs/recette/finale-livraison/scripts/L6-00-inventaire.mjs",
+    "docs/recette/finale-livraison/scripts/L6-01-webkit-relief.mjs",
+    "docs/recette/finale-livraison/scripts/L6-02-clavier.mjs",
+    "docs/recette/finale-livraison/scripts/L6-03-echecs.mjs",
+    "docs/recette/finale-livraison/scripts/L6-04-contexte.mjs",
+    "docs/recette/finale-livraison/scripts/L6-05-installation.mjs",
+    "docs/recette/finale-livraison/scripts/L6-06-focus.mjs",
+    "docs/recette/finale-livraison/scripts/L6-07-rejeux.mjs",
+    "docs/recette/finale-livraison/scripts/L6-08-moteurs.mjs",
+    "docs/recette/finale-livraison/scripts/L6-09-ecarts.mjs",
+    "docs/recette/finale-livraison/scripts/L6-10-complements.mjs",
+    "docs/recette/finale-livraison/scripts/L6-audit.mjs",
+    "docs/recette/finale-livraison/scripts/L6-lib.mjs",
+    "docs/recette/finale-livraison/scripts/L6-surfaces.mjs",
+    "docs/recette/finale-livraison/scripts/assemble.mjs",
     "docs/recette/jointure-sprint-05/scripts/_commun.mjs",
     "docs/recette/jointure-sprint-05/scripts/g1-nominal.mjs",
     "docs/recette/jointure-sprint-05/scripts/g2-pieges.mjs",
@@ -1296,11 +1432,13 @@ const SOURCE_EXTENSIONS = [".ts", ".js", ".css"];
 // included. Segment matching survives it, the DISPLAY does not: the report
 // named a path that could not be copy-pasted. No effect on ASCII paths,
 // hence none on checks 1/1b/2/3.
-const LS_FILES = "git -c core.quotePath=false ls-files";
+const LS_FILES = ["-c", "core.quotePath=false", "ls-files"];
 
 function getTrackedFiles() {
     try {
-        return execSync(LS_FILES, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+        return execFileSync("git", LS_FILES, { cwd: ROOT, encoding: "utf8" })
+            .split("\n")
+            .filter(Boolean);
     } catch {
         console.error("ERROR: git ls-files failed — not a git repository?");
         process.exit(1);
@@ -1325,7 +1463,8 @@ function getTrackedFiles() {
  */
 function getGitVisibleFiles() {
     try {
-        const out = execSync(`${LS_FILES} --cached --others --exclude-standard`, {
+        const args = [...LS_FILES, "--cached", "--others", "--exclude-standard"];
+        const out = execFileSync("git", args, {
             cwd: ROOT,
             encoding: "utf8",
             maxBuffer: 32 * 1024 * 1024,
@@ -1636,6 +1775,22 @@ for (const d of declared) {
     }
 }
 
+// ── 1d — lint suppressions whose file is gone ───────────────────────────────────────────────
+const SUPPRESSIONS_FILE = "eslint-suppressions.json";
+const suppressedFiles = Object.keys(
+    JSON.parse(fs.readFileSync(path.join(ROOT, SUPPRESSIONS_FILE), "utf8"))
+);
+const staleSuppressionHits = suppressedFiles
+    .filter((file) => !trackedFileSet.has(file))
+    .map((file) => ({ file, label: "fichier non suivi — npx eslint . --prune-suppressions" }));
+// A register read as empty would pass this check having compared nothing.
+if (suppressedFiles.length === 0) {
+    staleSuppressionHits.push({
+        file: SUPPRESSIONS_FILE,
+        label: "aucune entrée lue — fichier vidé ou déplacé, retirer ce contrôle avec lui",
+    });
+}
+
 // ─── Report ───────────────────────────────────────────────────────────────────
 
 const WIDTH = 72;
@@ -1664,6 +1819,11 @@ reportCategory(
 reportCategory(
     "Stale SCRIPTS_ALLOWLIST entries",
     staleAllowlistHits,
+    (h) => `${h.file}  [${h.label}]`
+);
+reportCategory(
+    `Lint suppressions without a tracked file (${suppressedFiles.length} read)`,
+    staleSuppressionHits,
     (h) => `${h.file}  [${h.label}]`
 );
 reportCategory(
@@ -1704,6 +1864,7 @@ const errors =
     strayCjsHits.length +
     strayDeclarationHits.length +
     staleAllowlistHits.length +
+    staleSuppressionHits.length +
     artifactHits.length +
     bytecodeHits.length +
     bomHits.length +
@@ -1733,6 +1894,12 @@ console.log(
         (staleAllowlistHits.length === 0
             ? "OK"
             : staleAllowlistHits.length + " ERROR(S) — entrée(s) sans fichier")
+);
+console.log(
+    "  Lint suppressions     " +
+        (staleSuppressionHits.length === 0
+            ? "OK"
+            : staleSuppressionHits.length + " ERROR(S) — entrée(s) sans fichier suivi")
 );
 console.log("  Build artifacts       " + artifactStatus);
 console.log("  Python bytecode       " + bytecodeStatus);

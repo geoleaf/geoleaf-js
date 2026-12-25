@@ -11,6 +11,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /**
  * Key/value preferences persisted in the offline database, plus the storage report.
@@ -145,9 +146,7 @@ function init(db: IDBDatabase): PreferencesAPI {
                         `${stats.conflictsCount} conflicts`
                 );
             } catch (error) {
-                Log.error(
-                    `[DB.Preferences] Failed to get storage stats: ${(error as Error).message}`
-                );
+                Log.error(`[DB.Preferences] Failed to get storage stats: ${errorMessage(error)}`);
             }
 
             return stats;

@@ -440,7 +440,7 @@
             "severity": null,
             "description": "Convertisseur GPX vers GeoJSON : waypoints, traces, routes, altitude, horodatage, métadonnées et extensions Garmin",
             "confidence": "haute",
-            "rationale": "395 LOC — le plus gros fichier du lot, sous la limite dure de 700 (INV-700) ; un seul export éponyme `gpxConverter`"
+            "rationale": "395 LOC — le plus gros fichier du lot, sous la limite dure de 700 ; un seul export éponyme `gpxConverter`"
         },
         "packages/plugins/file-import/src/converters/i-converter.ts": {
             "kind": "file",

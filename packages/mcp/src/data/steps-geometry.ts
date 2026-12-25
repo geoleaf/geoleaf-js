@@ -306,3 +306,201 @@ export function track(
         report: { lines: rows.length, singlePoint: single },
     };
 }
+
+/**
+ * Rings in degrees from the first vertex of the outer one. A building spans a few 1e-5 degree:
+ * products of whole longitudes and latitudes lose it in their last digits, and the centroid drawn
+ * from them falls hundreds of metres away.
+ */
+function fromFirstVertex(rings: readonly (readonly Position[])[]): Position[][] {
+    const [ox = 0, oy = 0] = rings[0]?.[0] ?? [];
+    return rings.map((ring) => ring.map(([x = 0, y = 0]) => [x - ox, y - oy]));
+}
+
+/**
+ * A ring's planar centroid and area, in degrees: enough to place a point, not to measure. The ring
+ * is given by {@link fromFirstVertex}.
+ */
+function ringCentre(ring: readonly Position[]): { x: number; y: number; area: number } {
+    let area = 0;
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i + 1 < ring.length; i++) {
+        const [ax = 0, ay = 0] = ring[i] ?? [];
+        const [bx = 0, by = 0] = ring[i + 1] ?? [];
+        const cross = ax * by - bx * ay;
+        area += cross;
+        x += (ax + bx) * cross;
+        y += (ay + by) * cross;
+    }
+    if (area === 0) return { x: 0, y: 0, area: 0 };
+    return { x: x / (3 * area), y: y / (3 * area), area: Math.abs(area / 2) };
+}
+
+/** The finest decimals a point is written with, where six would put it outside: about 0.1 mm. */
+const FINEST = 1e9;
+
+/** Where the rings of a polygon cross the horizontal line at `y`, sorted west to east. */
+function crossings(rings: readonly (readonly Position[])[], y: number): number[] {
+    const found: number[] = [];
+    for (const ring of rings) {
+        for (let i = 0; i + 1 < ring.length; i++) {
+            const [ax = 0, ay = 0] = ring[i] ?? [];
+            const [bx = 0, by = 0] = ring[i + 1] ?? [];
+            if (ay > y !== by > y) found.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+        }
+    }
+    return found.sort((a, b) => a - b);
+}
+
+/**
+ * The stretches of a polygon at the latitude `y`, west and east ends: between an odd and an even
+ * crossing the line is inside it. A stretch too narrow to name a point in is none: where a hole
+ * meets the outline, the two edges are apart by the last digit of a longitude.
+ */
+function stretches(rings: readonly (readonly Position[])[], y: number): [number, number][] {
+    const xs = crossings(rings, y);
+    const found: [number, number][] = [];
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+        const west = xs[i] ?? 0;
+        const east = xs[i + 1] ?? 0;
+        if (east - west > 1 / FINEST) found.push([west, east]);
+    }
+    return found;
+}
+
+/** How many latitudes are tried for a polygon that has no stretch at its centroid's. */
+const LATITUDES_TRIED = 16;
+
+/** The latitudes a point is looked for at: the centroid's, then some spread over the outline. */
+function* latitudes(outline: readonly Position[], centre: number): Generator<number> {
+    yield centre;
+    const [, south, , north] = boxOf(outline);
+    for (let i = 0; i < LATITUDES_TRIED; i++) {
+        yield south + ((north - south) * (i + 0.5)) / LATITUDES_TRIED;
+    }
+}
+
+/**
+ * The place of a point on a latitude: the centroid's own when it lies in one of the stretches,
+ * else the middle of the widest. `null` when there is none.
+ */
+function onLatitude(
+    open: readonly (readonly [number, number])[],
+    centre: number | null
+): number | null {
+    let widest: readonly [number, number] | undefined;
+    for (const [west, east] of open) {
+        if (centre !== null && centre > west && centre < east) return centre;
+        if (widest === undefined || east - west > widest[1] - widest[0]) widest = [west, east];
+    }
+    return widest === undefined ? null : (widest[0] + widest[1]) / 2;
+}
+
+/**
+ * A point inside a polygon: its outer ring's centroid when that lies inside, else the middle of
+ * the widest stretch of the polygon at the centroid's latitude — or, when it has none there (a
+ * hole across it, an outline that crosses itself), at another latitude. A polygon without an
+ * inside gives its first vertex.
+ */
+function insidePolygon(rings: readonly (readonly Position[])[]): Position {
+    const local = fromFirstVertex(rings);
+    const outline = local[0] ?? [];
+    const centre = ringCentre(outline);
+    const [ox = 0, oy = 0] = rings[0]?.[0] ?? [];
+    for (const y of latitudes(outline, centre.y)) {
+        const x = onLatitude(stretches(local, y), y === centre.y ? centre.x : null);
+        if (x !== null) return shortestInside(local, [ox, oy], [x, y]);
+    }
+    return [ox, oy];
+}
+
+/**
+ * A point found inside a polygon, written with as few decimals as keep it inside: six, or nine
+ * where the polygon is thinner than what six can name.
+ */
+function shortestInside(
+    local: readonly (readonly Position[])[],
+    [ox, oy]: readonly [number, number],
+    [x, y]: readonly [number, number]
+): Position {
+    for (const scale of [DECIMALS, FINEST]) {
+        const lon = Math.round((ox + x) * scale) / scale;
+        const lat = Math.round((oy + y) * scale) / scale;
+        const at = lon - ox;
+        if (stretches(local, lat - oy).some(([west, east]) => at > west && at < east)) {
+            return [lon, lat];
+        }
+    }
+    return [ox + x, oy + y];
+}
+
+/** The longest of several lines, by its vertices. */
+function longest(lines: readonly (readonly Position[])[]): readonly Position[] {
+    let found: readonly Position[] = [];
+    for (const line of lines) if (line.length > found.length) found = line;
+    return found;
+}
+
+/** The point that stands for a geometry, or `null` when it has none. */
+function pointOf(geometry: Geometry): Position | null {
+    switch (geometry.type) {
+        case "Point":
+            return geometry.coordinates;
+        case "MultiPoint":
+            return geometry.coordinates[0] ?? null;
+        case "LineString":
+        case "MultiLineString": {
+            const line =
+                geometry.type === "LineString"
+                    ? geometry.coordinates
+                    : longest(geometry.coordinates);
+            return line[Math.floor((line.length - 1) / 2)] ?? null;
+        }
+        case "Polygon":
+            return geometry.coordinates.length > 0 ? insidePolygon(geometry.coordinates) : null;
+        case "MultiPolygon": {
+            let largest: Position[][] | undefined;
+            let area = -1;
+            for (const polygon of geometry.coordinates) {
+                const a = ringCentre(fromFirstVertex(polygon)[0] ?? []).area;
+                if (a > area) {
+                    area = a;
+                    largest = polygon;
+                }
+            }
+            return largest === undefined ? null : insidePolygon(largest);
+        }
+        default:
+            return null;
+    }
+}
+
+/**
+ * Turns each feature into one point inside it: a surface gives its centroid — moved to the middle
+ * of the surface's widest stretch at that latitude when the centroid falls outside it, holes
+ * counted as outside — or that of its largest part; a line, the middle vertex of its longest part;
+ * a point stays. The step that draws campsites or buildings, published as surfaces, as markers.
+ *
+ * The centroid is computed on the degrees as on a plane: good to place a marker, not to measure.
+ *
+ * @param table - Features.
+ * @returns The table, every geometry a point, and how many rows were dropped for having no
+ *   geometry a point can stand for (none, a geometry collection, an empty one). Refused, by a
+ *   {@link PrepareError}: the geometry refusals of {@link simplify}.
+ */
+export function centroid(table: Table): { table: Table; report: StepReport } {
+    const spent = { vertices: 0 };
+    const rows: Row[] = [];
+    for (const row of table.rows) {
+        if (row.geometry === undefined || row.geometry === null) continue;
+        const point = pointOf(checkedGeometry(row, spent));
+        if (point === null) continue;
+        const [lon = 0, lat = 0] = point;
+        rows.push({ cells: row.cells, geometry: { type: "Point", coordinates: [lon, lat] } });
+    }
+    return {
+        table: { columns: table.columns, rows },
+        report: { dropped: table.rows.length - rows.length },
+    };
+}

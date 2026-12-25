@@ -23,11 +23,11 @@
         "attribution": "NASA FIRMS — NOAA-21 VIIRS, détections du 21/12/2026"
     },
     "attributes": {
-        "titleField": "properties.acq_date",
+        "titleField": "properties.periode",
         "fields": [
             {
-                "field": "properties.acq_date",
-                "label": "Date de détection",
+                "field": "properties.periode",
+                "label": "Détection",
                 "primitive": "string",
                 "widget": "text",
                 "display": {
@@ -38,10 +38,10 @@
                 }
             },
             {
-                "field": "properties.heure_utc",
-                "label": "Heure (UTC)",
+                "field": "properties.acq_date",
+                "label": "Date de détection",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {
@@ -50,8 +50,8 @@
                 }
             },
             {
-                "field": "properties.periode",
-                "label": "Passage",
+                "field": "properties.heure_utc",
+                "label": "Heure (UTC)",
                 "primitive": "string",
                 "widget": "text",
                 "display": {
@@ -83,7 +83,8 @@
                 "field": "properties.acq_date",
                 "label": "Date",
                 "sortable": true,
-                "width": "25%"
+                "width": "25%",
+                "type": "date"
             },
             {
                 "field": "properties.heure_utc",
@@ -93,7 +94,7 @@
             },
             {
                 "field": "properties.periode",
-                "label": "Passage",
+                "label": "Détection",
                 "sortable": true,
                 "width": "20%"
             },

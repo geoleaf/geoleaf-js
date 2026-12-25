@@ -10,7 +10,7 @@
 
 ## Contexte
 
-La roadmap de remédiation sécurité a retiré `'unsafe-inline'` de la directive CSP `style-src` (B.5, 2026-06-21). La validation navigateur a alors révélé un défaut (**B.7**) : la CSS des plugins violait `style-src 'self'` par **deux mécanismes** :
+La roadmap de remédiation sécurité a retiré `'unsafe-inline'` de la directive CSP `style-src` (2026-06-21). La validation navigateur a alors révélé un défaut (**B.7**) : la CSS des plugins violait `style-src 'self'` par **deux mécanismes** :
 
 1. **Bundler** — `rollup-plugin-postcss` en `inject: true` génère le helper `styleInject` qui crée un élément `<style>` (et écrit son `textContent`) au chargement du plugin (addpoi, storage, editor, measure, print, form-renderer).
 2. **Codé main** — `document.createElement("style")` + `textContent` directement dans le code du plugin (connector, editor).
@@ -55,7 +55,7 @@ plugins vers un helper de build, et le chemin cité ici ne résout plus :
 | `scripts/rollup/csp-style-inject.mjs` | **`packages/build-config/csp-style-inject.mjs`** — importé par `packages/build-config/rollup.mjs`, que les plugins consomment |
 
 Les autres artefacts sont vérifiés présents : `packages/_plugin-template/`,
-`e2e/18-security.spec.js`, et **`PC-13` est bien câblé** dans
+`e2e/18-security.spec.ts`, et **`PC-13` est bien câblé** dans
 `scripts/verify-plugin-contract.cjs`. `node scripts/verify-plugin-contract.cjs` rend
 **13/13 conformes**.
 

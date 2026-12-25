@@ -123,7 +123,7 @@ describe("openAction — the source", () => {
     });
 
     it("offers each served profile, and opens the one chosen", async () => {
-        stubs.served.mockReturnValue(["tourism", "demo"]);
+        stubs.served.mockReturnValue(["monde", "demo"]);
         stubs.readServed.mockImplementation(async (id: string) => ({
             kind: "opened",
             draft: createEmptyDraft(id),

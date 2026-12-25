@@ -25,15 +25,29 @@
  *    that `populate()` and `refreshCacheIcons()` each call before iterating.
  */
 
-import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
-import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
-import { readProfilesBasePath } from "@geoleaf/host-runtime";
+import {
+    Log,
+    fetchWithTimeout,
+    isUnknownRecord,
+    errorMessage,
+    coreConfigGet as configGet,
+    readProfilesBasePath,
+} from "@geoleaf/host-runtime";
 import { StorageContract } from "../../shared/storage-contract.js";
 import type { LayerLike } from "./layer-selector-types.js";
 
-/** The subset of a layer's config JSON that the selector reads. */
-interface LayerConfigJson {
+/**
+ * A layer's config JSON: the members the selector reads, each in its checked type, and
+ * every other member as served — `layerStoredData` reads `plugin` and `data` from it and
+ * narrows them itself.
+ */
+type LayerConfigJson = LayerConfigMembers & Record<string, unknown>;
+
+/** The members of a layer's config JSON that the selector reads. */
+interface LayerConfigMembers {
     label?: string;
+    /** The geometry is declared under either name; `layerGeometry` reads both. */
+    geometry?: string;
     geometryType?: string;
     dataFile?: string;
     styles?: {
@@ -74,19 +88,66 @@ function resolveLayerConfigPath(layer: LayerLike): string | null {
     return `${readProfilesBasePath()}/${profileId}/${layer.configFile}`;
 }
 
+/** A text member, or nothing. */
+function _text(value: unknown): string | undefined {
+    return typeof value === "string" ? value : undefined;
+}
+
+/** The style entries of a config that are readable: an object each, text members only. */
+function _readStyles(raw: unknown): LayerConfigMembers["styles"] {
+    if (!isUnknownRecord(raw)) return undefined;
+    const styles: NonNullable<LayerConfigMembers["styles"]> = {};
+    const fallback = _text(raw.default);
+    if (fallback !== undefined) styles.default = fallback;
+    if (Array.isArray(raw.available)) {
+        const entries: unknown[] = raw.available;
+        styles.available = entries.filter(isUnknownRecord).map((entry) => {
+            const style: { id?: string; label?: string } = {};
+            const id = _text(entry.id);
+            const name = _text(entry.label);
+            if (id !== undefined) style.id = id;
+            if (name !== undefined) style.label = name;
+            return style;
+        });
+    }
+    return styles;
+}
+
+/**
+ * Reads a layer config: the members the selector shows are checked, each in its own type,
+ * and the rest of the document is kept as served.
+ *
+ * The file is served, not compiled: a `label` that is a number or a style entry that is
+ * `null` is left out, so that a row is drawn with what is readable rather than not at all.
+ */
+function _readLayerConfig(body: Record<string, unknown>): LayerConfigJson {
+    const { label, geometry, geometryType, dataFile, styles: rawStyles, ...rest } = body;
+    const members: LayerConfigMembers = {};
+    if (typeof label === "string") members.label = label;
+    if (typeof geometry === "string") members.geometry = geometry;
+    if (typeof geometryType === "string") members.geometryType = geometryType;
+    if (typeof dataFile === "string") members.dataFile = dataFile;
+    const styles = _readStyles(rawStyles);
+    if (styles) members.styles = styles;
+    return { ...rest, ...members };
+}
+
 async function _fetchLayerConfig(configPath: string): Promise<LayerConfigJson | null> {
     try {
-        Log?.debug(`[LayerSelector] Loading layer config: ${configPath}`);
+        Log.debug(`[LayerSelector] Loading layer config: ${configPath}`);
         const response = await fetchWithTimeout(fetch, configPath, {}, 10000);
         if (!response.ok) {
-            Log?.error(`[LayerSelector] Failed to load config (${response.status}): ${configPath}`);
+            Log.error(`[LayerSelector] Failed to load config (${response.status}): ${configPath}`);
             return null;
         }
-        return (await response.json()) as LayerConfigJson;
+        const body: unknown = await response.json();
+        if (!isUnknownRecord(body)) {
+            Log.error(`[LayerSelector] Config is not an object: ${configPath}`);
+            return null;
+        }
+        return _readLayerConfig(body);
     } catch (error) {
-        Log?.error(
-            `[LayerSelector] Error loading config ${configPath}: ${(error as Error).message}`
-        );
+        Log.error(`[LayerSelector] Error loading config ${configPath}: ${errorMessage(error)}`);
         return null;
     }
 }
@@ -103,7 +164,7 @@ export function getLayerConfig(layer: LayerLike): Promise<LayerConfigJson | null
     // FETCH. `expandLayerTemplates` sets `inlineConfig` and never `configFile`:
     // this function therefore returned `null` for them, and since the selector's
     // FOUR readers pass through here (`getLayerLabel`, `getLayerGeometryType`,
-    // `createStyleSelector`, `core.populate`), `tourism`'s 24 templated layers
+    // `createStyleSelector`, `core.populate`), a profile's 24 templated layers
     // rendered with no label, no geometry and no style selector — measured in a
     // browser on 07/08/2026.
     //
@@ -148,7 +209,7 @@ async function _readCacheStatus(profileId: string): Promise<CacheStatusLike | nu
             profileId
         )) as CacheStatusLike | null;
     } catch (error) {
-        Log?.error(`[LayerSelector] Failed to read cache status: ${(error as Error).message}`);
+        Log.error(`[LayerSelector] Failed to read cache status: ${errorMessage(error)}`);
         return null;
     }
 }

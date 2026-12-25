@@ -17,6 +17,7 @@
  * nothing to run on, so it is left unfiltered.
  */
 
+import { engineCollection } from "./engine-collection.js";
 import { GeoJSONShared } from "./shared.ts";
 import { geometryKindToGeoJSONTypes } from "../config/layer-geometry.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
@@ -194,6 +195,20 @@ function _buildIdFilter(total: number, visible: GeoJSONFeature[]): FilterExpr {
 }
 
 /**
+ * Records on the layer what the pass kept, for a reader that shows the layer's rows beside the
+ * map (`Layers.getVisibleSubset`); nothing is recorded when the pass kept everything.
+ * @internal
+ */
+function _keepSubset(
+    layerData: GeoJSONLayerEntry,
+    features: GeoJSONFeature[],
+    visible: GeoJSONFeature[]
+): void {
+    if (visible.length === features.length) delete layerData._visibleSubset;
+    else layerData._visibleSubset = visible;
+}
+
+/**
  * Applies a filter predicate to all features in a single layer,
  * showing or hiding each feature via the visibility helpers.
  *
@@ -211,6 +226,7 @@ export function _applyFeatureVisibilityForLayer(
     if (!features.length) return;
 
     const visibleFeatures = features.filter((feature) => filterFn(feature, layerId));
+    _keepSubset(layerData, features, visibleFeatures);
 
     stats.total += features.length;
     stats.visible += visibleFeatures.length;
@@ -239,10 +255,8 @@ export function _applyFeatureVisibilityForLayer(
     }
 
     if (typeof adapter.updateLayerData === "function") {
-        adapter.updateLayerData(layerId, {
-            type: "FeatureCollection",
-            features: visibleFeatures,
-        });
+        const kept = { type: "FeatureCollection", features: visibleFeatures };
+        adapter.updateLayerData(layerId, engineCollection(GeoJSONShared.state, layerId, kept));
     }
 }
 

@@ -15,7 +15,7 @@
             "severity": null,
             "description": "Plugin de partage de position : émission de la position GPS vers un backend par transport interchangeable, et affichage des autres utilisateurs",
             "confidence": "haute",
-            "rationale": "18 fichiers, 15 sources TS, plus gros 162 LOC (INV-700 respecté). Placement tranché par la grille de `CDC_kernel.md` §Dépendances et frontières : la question 2 (« un tiers pourrait-il l'écrire sans aide ? ») rend oui, donc plugin. Les trois hôtes candidats portent une frontière que la feature casserait — la capacité `geolocation` « ne mémorise rien », `websocket` « ne connaît ni couche ni entité », `realtime-layer` est le sens entrant. Conforme PC-01…PC-14 et PC-04-WIDE (`verify-plugin-contract.cjs`, 13/13)."
+            "rationale": "18 fichiers, 15 sources TS, plus gros 162 LOC (plafond de 700 lignes respecté). Placement tranché par la grille de `CDC_kernel.md` §Dépendances et frontières : la question 2 (« un tiers pourrait-il l'écrire sans aide ? ») rend oui, donc plugin. Les trois hôtes candidats portent une frontière que la feature casserait — la capacité `geolocation` « ne mémorise rien », `websocket` « ne connaît ni couche ni entité », `realtime-layer` est le sens entrant. Conforme PC-01…PC-14 et PC-04-WIDE (`verify-plugin-contract.cjs`, 13/13)."
         },
         "packages/plugins/position-share/src": {
             "kind": "dir",
@@ -113,7 +113,7 @@
             "severity": null,
             "description": "Boucle d'émission : lecture du point, garde de distance, envoi, et abandon de l'échantillon en cas de rejet",
             "confidence": "haute",
-            "rationale": "162 LOC, le plus gros du paquet, sous la limite de 700 (INV-700). N7 vérifié fichier par fichier : `-er` n'est pas un suffixe de rôle creux de la liste (`-manager`, `-handler`, `-orchestrator`, `-helper`, `-service`), et le module porte bien l'action qu'il nomme."
+            "rationale": "162 LOC, le plus gros du paquet, sous la limite de 700. N7 vérifié fichier par fichier : `-er` n'est pas un suffixe de rôle creux de la liste (`-manager`, `-handler`, `-orchestrator`, `-helper`, `-service`), et le module porte bien l'action qu'il nomme."
         },
         "packages/plugins/position-share/src/gps-watch.ts": {
             "kind": "file",

@@ -106,6 +106,85 @@ const INTERNAL_PATTERNS = [
 ];
 
 /**
+ * The first-level names admitted to the public — a frozen list, and the second half of the
+ * boundary.
+ *
+ * {@link INTERNAL_PATTERNS} is a list of REFUSALS: whatever it does not name ships. A workshop
+ * file added at the root under a name no pattern knows — a notes folder, an export, a second
+ * status card — would leave with the next port, and nothing would turn red. This list closes
+ * that side: a public file whose first path segment is not here stops the port
+ * ({@link assertPartitionSane}) until someone DECIDES — admit the name below, or add a pattern
+ * above. It is written by hand for the same reason as the patterns: widening what the public
+ * receives is a decision, never an observation.
+ *
+ * First level only, on purpose: below it, a new file lands in a tree whose publication was
+ * already decided (`packages/`, `docs/`, `scripts/`), and freezing every path would turn each
+ * commit into a boundary change nobody reads.
+ */
+const PUBLIC_TOP_LEVEL = [
+    ".claude-plugin",
+    ".editorconfig",
+    ".git-blame-ignore-revs",
+    ".gitattributes",
+    ".github",
+    ".gitignore",
+    ".gitleaks.toml",
+    ".gitleaksignore",
+    ".husky",
+    ".jscpd.json",
+    ".npmrc",
+    ".nvmrc",
+    ".prettierignore",
+    ".prettierrc.json",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "apps",
+    "docker",
+    "docker-compose.ci.yml",
+    "docker-compose.dev.yml",
+    "docs",
+    "e2e",
+    "eslint-suppressions.json",
+    "eslint.config.mjs",
+    "integrations",
+    "knip.js",
+    "nyc.config.cjs",
+    "package-lock.json",
+    "package.json",
+    "packages",
+    "perf-baseline.json",
+    "playwright.config.js",
+    "postcss.config.mjs",
+    "profiles",
+    "scripts",
+    "tsconfig.app-init.json",
+    "tsconfig.app-guard.json",
+    "tsconfig.e2e.json",
+    "tsconfig.service-worker.json",
+    "tsconfig.tooling.json",
+    "turbo.json",
+    "vitest.config.ts",
+];
+
+/**
+ * The first-level names of a public batch that {@link PUBLIC_TOP_LEVEL} does not admit.
+ *
+ * @param {string[]} publicFiles Repo-relative POSIX paths that would ship.
+ * @returns {string[]} The unknown names, sorted, each once.
+ */
+function unknownTopLevel(publicFiles) {
+    const admitted = new Set(PUBLIC_TOP_LEVEL);
+    const unknown = new Set();
+    for (const file of publicFiles) {
+        const top = file.split("/")[0];
+        if (!admitted.has(top)) unknown.add(top);
+    }
+    return [...unknown].sort();
+}
+
+/**
  * Plausibility floor of the ported batch.
  *
  * ⚠️ This is not superstition: it is the only guard against a `git ls-files` returning
@@ -186,12 +265,14 @@ function split(trackedFiles) {
 /**
  * Throws if the partition did not bite the way it must.
  *
- * Two distinct failures, and the second is the dangerous one:
+ * Three distinct failures, and the last two are the dangerous ones:
  *   1. the public batch is below the floor — we were about to overwrite the clone with
  *      nothing;
  *   2. **a pattern removed nothing** — the directory was renamed, or `git ls-files` does
  *      not see what we think. A partition that removes nothing lets the workshop ship
- *      **while exiting green**, and that is precisely what no downstream gate will see.
+ *      **while exiting green**, and that is precisely what no downstream gate will see;
+ *   3. **a first-level name nobody admitted** — a file the refusals do not know, at the
+ *      root: it would ship because nothing said no ({@link PUBLIC_TOP_LEVEL}).
  *
  * @param {{publicFiles: string[], internalFiles: string[], byPattern: Map<string, string[]>}} parts
  * @throws {Error} On either.
@@ -213,6 +294,17 @@ function assertPartitionSane(parts) {
                 `Soit la cible a été renommée, soit elle n'est plus suivie. Une partition qui ` +
                 `ne retire rien laisse partir l'atelier en sortant vert : corriger le motif ` +
                 `dans scripts/lib/public-partition.cjs, ne pas contourner.`
+        );
+    }
+
+    const unknown = unknownTopLevel(parts.publicFiles);
+    if (unknown.length > 0) {
+        throw new Error(
+            `public-partition: ${unknown.length} nom(s) de premier niveau jamais admis au public — ` +
+                `${unknown.map((name) => `"${name}"`).join(", ")}. ` +
+                `Un fichier neuf à la racine part au public si aucun motif ne le retient : ` +
+                `décider, puis l'écrire dans scripts/lib/public-partition.cjs — PUBLIC_TOP_LEVEL ` +
+                `s'il doit partir, INTERNAL_PATTERNS s'il reste à l'atelier.`
         );
     }
 }
@@ -258,6 +350,8 @@ function gitignoreFragment() {
 
 module.exports = {
     INTERNAL_PATTERNS,
+    PUBLIC_TOP_LEVEL,
+    unknownTopLevel,
     MIN_PUBLIC_FILES,
     classify,
     isInternal,

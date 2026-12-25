@@ -28,8 +28,8 @@
 // an undeclared dependency that works is exactly what a regenerated lockfile breaks
 // one day.
 import { chromium } from "@playwright/test";
-import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.js";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
+import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.ts";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 
 /** Realistic detail: the IndexedDB shape, the one that fills `freedBytes`. */
 const DETAIL = { evicted: 3, freedBytes: 2048, totalBefore: 10, totalAfter: 7 };

@@ -370,6 +370,26 @@ describe("shortcuts", () => {
         expect(onUndo).toHaveBeenCalledOnce();
     });
 
+    // The core's mobile sheet, closed: in the document from boot on, desktop included.
+    it.each(["visibility: hidden", "display: none"])(
+        "is not silenced by a modal kept closed in the document (%s)",
+        (style) => {
+            const sheet = document.createElement("div");
+            sheet.setAttribute("aria-modal", "true");
+            sheet.setAttribute("style", style);
+            document.body.appendChild(sheet);
+            _key({ key: "z", ctrlKey: true });
+            _key({ key: "z", ctrlKey: true, shiftKey: true });
+            expect(onUndo).toHaveBeenCalledOnce();
+            expect(onRedo).toHaveBeenCalledOnce();
+            // Opened, it is a dialog like any other.
+            sheet.setAttribute("style", "");
+            _key({ key: "z", ctrlKey: true });
+            expect(onUndo).toHaveBeenCalledOnce();
+            sheet.remove();
+        }
+    );
+
     it("detachShortcuts removes the listener", () => {
         detachShortcuts();
         _key({ key: "z", ctrlKey: true });

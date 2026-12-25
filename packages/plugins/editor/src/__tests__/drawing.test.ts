@@ -428,6 +428,27 @@ describe("modes", () => {
         );
     });
 
+    it.each([
+        ["a mouse", false, 12],
+        ["a finger", true, 24],
+    ])(
+        "🛑 a line ends on a click by its last vertex, not 40 px away — %s",
+        async (_who, coarse, px) => {
+            const { TerraDrawLineStringMode } = await import("terra-draw");
+            vi.mocked(TerraDrawLineStringMode).mockClear();
+            vi.stubGlobal("matchMedia", (query: string) => ({
+                matches: coarse && query === "(pointer: coarse)",
+            }));
+            buildTerraDrawModes(_cfg());
+            vi.unstubAllGlobals();
+            // « line » and « polyline »: at Terra Draw's default the click was taken for the end
+            // gesture, and the vertex the user placed was lost.
+            expect(
+                vi.mocked(TerraDrawLineStringMode).mock.calls.map((c) => c[0]?.pointerDistance)
+            ).toEqual([px, px]);
+        }
+    );
+
     it("🛑 the select mode leaves the Delete key to the editor, and keeps its other keys", async () => {
         // Terra Draw's select mode deletes the selected shape itself on Delete's key-up: no
         // confirmation, no persistence, no undo entry, and a deselect the editor reconciles as a

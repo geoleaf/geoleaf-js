@@ -9,7 +9,7 @@
  */
 import { coveredInsets, getNativeMap, paddingClearOf, type Insets } from "@geoleaf/host-runtime";
 import type { RouteResult } from "./model.js";
-import { decodePolyline } from "./polyline.js";
+import { decodePolyline, unrollLongitudes } from "./polyline.js";
 import { lowerSheet } from "./ui-seam.js";
 
 /**
@@ -39,13 +39,13 @@ import { lowerSheet } from "./ui-seam.js";
  * sees none. Under {@link READABLE_SPAN_PX} across its box, the route is fitted as if it were
  * out of view. A route in view AND readable still moves nothing.
  *
- * ## ⚠️ What this deliberately does not handle
+ * ## A route across the antimeridian
  *
- * A route crossing the antimeridian. Its bounding box degenerates into one spanning the whole
- * planet, and the fit would zoom out to the world. Handling it properly means splitting the
- * geometry, which is a real piece of work with no consumer here — this repository's routes are
- * regional. **Named rather than silently wrong**: a future engine covering the Pacific will need
- * it, and will find this paragraph instead of a mystery.
+ * Read as the engine answered them, 179.99 and −179.97 made a box of the whole planet, and the fit
+ * went out to it. The positions are unrolled first ({@link unrollLongitudes}), so the box is the
+ * route's own, a little past ±180; and it is brought to the copy of the world the map looks at
+ * ({@link nearView}) before anything is projected — the engine projects a longitude literally, and
+ * the same place one turn away reads a whole world off screen.
  */
 
 /** A bounding box, `[west, south, east, north]`. */
@@ -119,14 +119,41 @@ export function routeBbox(route: RouteResult): Bbox | null {
 
 /**
  * Every position a route shows: its stops AND its decoded line — see {@link routeBbox} for why
- * neither suffices alone.
+ * neither suffices alone. Across the antimeridian the longitudes run on past ±180.
  *
  * @param route The computed route.
  * @returns The positions, as `[lon, lat]`; non-finite ones are left to the caller.
  */
 function routePositions(route: RouteResult): readonly (readonly [number, number])[] {
     const line = route.geometry ? decodePolyline(route.geometry, 5) : [];
-    return [...route.waypoints.map((wp) => wp.coordinates), ...line];
+    const stops = unrollLongitudes(route.waypoints.map((wp) => wp.coordinates));
+    return [...stops, ...unrollLongitudes(line, stops[0]?.[0])];
+}
+
+/** `lon` within half a turn of `center`. */
+function nearLongitude(lon: number, center: number): number {
+    return lon - Math.round((lon - center) / 360) * 360;
+}
+
+/**
+ * How to project a route's positions on the map as it stands: `map.project`, on the copy of the
+ * world the camera looks at.
+ *
+ * The whole route moves by the same number of turns, read on its box: judged position by position,
+ * a route wider than half the world would fold on itself.
+ *
+ * @returns `null` when the map cannot project.
+ */
+function nearView(
+    map: FittableMap,
+    box: Bbox
+): ((position: readonly [number, number]) => { x: number; y: number }) | null {
+    if (typeof map.project !== "function") return null;
+    const project = map.project.bind(map);
+    const middle = (box[0] + box[2]) / 2;
+    const center = map.getCenter?.().lng ?? middle;
+    const shift = nearLongitude(middle, center) - middle;
+    return ([lon, lat]) => project([lon + shift, lat]);
 }
 
 /**
@@ -173,14 +200,14 @@ export function fitRouteIfOutOfView(route: RouteResult): boolean {
     const container = map.getContainer?.();
     const insets = container ? coveredInsets(container) : null;
     const visible =
-        insets && container ? routeInVisibleArea(map, route, container, insets, box) : null;
+        insets && container ? routeInVisibleArea(map, route, box, container, insets, true) : null;
     // In view is not enough: a route that is a speck at this scale is fitted too.
     if (visible === true) return false;
     if (visible === null) {
         const view = currentBbox(map);
         // No readable view is not a reason to refuse: a map that cannot say where it is looking
         // is one that has just been created, and fitting is exactly right there.
-        if (view && bboxWithin(box, view)) return false;
+        if (view && bboxWithin(besideView(box, view), view)) return false;
     }
 
     const padding = fitPadding(insets, container);
@@ -190,6 +217,13 @@ export function fitRouteIfOutOfView(route: RouteResult): boolean {
     }
     fit(map, box, padding, FIT_DURATION_MS);
     return true;
+}
+
+/** `box` moved to the copy of the world `view` shows. */
+function besideView(box: Bbox, view: Bbox): Bbox {
+    const middle = (box[0] + box[2]) / 2;
+    const shift = nearLongitude(middle, (view[0] + view[2]) / 2) - middle;
+    return [box[0] + shift, box[1], box[2] + shift, box[3]];
 }
 
 /** `box` as the south-west and north-east corners a map's fit takes. */
@@ -225,7 +259,8 @@ function landedOn(map: FittableMap, target: Camera): boolean {
     const pixel = 360 / (512 * 2 ** zoom);
     return (
         Math.abs(zoom - target.zoom) < 0.01 &&
-        Math.abs(center.lng - target.center.lng) < pixel &&
+        // The engine answers a centre within ±180 whatever the target's copy of the world.
+        Math.abs(nearLongitude(center.lng, target.center.lng) - target.center.lng) < pixel &&
         Math.abs(center.lat - target.center.lat) < pixel
     );
 }
@@ -266,7 +301,7 @@ function settleInView(
             if (heldBack(map, target)) revealPastSheet(map, route, box, container, insets);
             return;
         }
-        const room = roomAround(map, route, container, insets);
+        const room = roomAround(map, route, box, container, insets);
         if (!room) return;
         // A deficit under half a pixel is the engine's rounding, not a stop under a surface: a
         // flat fit leaves one at 48 px minus 1.8e-10, and refitting for it moved nothing.
@@ -320,7 +355,7 @@ function revealPastSheet(
     insets: Insets
 ): void {
     // A camera held back that still shows every stop needs nothing.
-    if (routeInVisibleArea(map, route, container, insets) !== false) return;
+    if (routeInVisibleArea(map, route, box, container, insets) !== false) return;
     void lowerSheet().then((lowered) => {
         if (!lowered) return;
         fit(map, box, fitPadding(coveredInsets(container), container), FIT_DURATION_MS);
@@ -336,14 +371,15 @@ function revealPastSheet(
 function roomAround(
     map: FittableMap,
     route: RouteResult,
+    box: Bbox,
     container: Element,
     insets: Insets
 ): Insets | null {
-    if (typeof map.project !== "function") return null;
+    const project = nearView(map, box);
+    if (!project) return null;
     const { width, height } = container.getBoundingClientRect();
     if (!(width > 0 && height > 0) || route.waypoints.length === 0) return null;
-    const project = map.project.bind(map);
-    const points = route.waypoints.map((wp) => project(wp.coordinates));
+    const points = unrollLongitudes(route.waypoints.map((wp) => wp.coordinates)).map(project);
     return {
         top: Math.min(...points.map((p) => p.y)) - insets.top,
         right: width - insets.right - Math.max(...points.map((p) => p.x)),
@@ -358,8 +394,8 @@ function roomAround(
  * Read on screen positions rather than a geographic box: a pitched camera does not show a
  * rectangle of the ground, and only the projection says what the user sees.
  *
- * Given the route's box as `readable`, a route that is inside but too small to read answers
- * `false` too: the two corners of the box project less than {@link READABLE_SPAN_PX} apart.
+ * With `mustBeReadable`, a route that is inside but too small to read answers `false` too: the two
+ * corners of its box project less than {@link READABLE_SPAN_PX} apart.
  *
  * ⚠️ A route with no extent at all — one stop, or stops on the same spot — is never « too small »:
  * no zoom makes a point longer, and fitting it would only throw the camera to its closest zoom.
@@ -370,14 +406,15 @@ function roomAround(
 function routeInVisibleArea(
     map: FittableMap,
     route: RouteResult,
+    box: Bbox,
     container: Element,
     insets: Insets,
-    readable?: Bbox
+    mustBeReadable = false
 ): boolean | null {
-    if (typeof map.project !== "function") return null;
+    const project = nearView(map, box);
+    if (!project) return null;
     const { width, height } = container.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return null;
-    const project = map.project.bind(map);
     // 🛑 The LINE too, not the stops alone: a road along a coast bulges past its stops, and judged
     // on them the map stayed still with part of the route under a panel.
     const inside = routePositions(route).every((position) => {
@@ -389,9 +426,9 @@ function routeInVisibleArea(
             p.y <= height - insets.bottom
         );
     });
-    if (!inside || !readable) return inside;
-    const a = project([readable[0], readable[1]]);
-    const b = project([readable[2], readable[3]]);
+    if (!inside || !mustBeReadable) return inside;
+    const a = project([box[0], box[1]]);
+    const b = project([box[2], box[3]]);
     const span = Math.hypot(a.x - b.x, a.y - b.y);
     return !(span > 0 && span < READABLE_SPAN_PX);
 }

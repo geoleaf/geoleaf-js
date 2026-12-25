@@ -1,0 +1,59 @@
+{
+    "types": [
+        {
+            "extension": "mjs",
+            "type": "text/javascript"
+        },
+        {
+            "extension": "geojson",
+            "type": "application/json"
+        }
+    ],
+    "profileTypes": [
+        {
+            "type": "text/plain",
+            "extensions": ["qml", "md"]
+        },
+        {
+            "type": "application/octet-stream",
+            "extensions": ["fgb"]
+        }
+    ],
+    "securityHeaders": [
+        {
+            "name": "X-Content-Type-Options",
+            "value": "nosniff",
+            "token": "nosniff"
+        },
+        {
+            "name": "X-Frame-Options",
+            "value": "SAMEORIGIN",
+            "token": "SAMEORIGIN"
+        },
+        {
+            "name": "Content-Security-Policy",
+            "value": "frame-ancestors 'self'",
+            "token": "frame-ancestors"
+        },
+        {
+            "name": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin",
+            "token": "strict-origin-when-cross-origin"
+        },
+        {
+            "name": "Permissions-Policy",
+            "value": "geolocation=(self), fullscreen=(self), camera=(), microphone=(), payment=(), usb=()",
+            "token": "geolocation=(self)"
+        },
+        {
+            "name": "Cross-Origin-Opener-Policy",
+            "value": "same-origin",
+            "token": "same-origin"
+        },
+        {
+            "name": "Cross-Origin-Resource-Policy",
+            "value": "same-origin",
+            "token": "same-origin"
+        }
+    ]
+}

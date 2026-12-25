@@ -6,11 +6,19 @@
     "interactiveShape": false,
     "data": {
         "directory": "data",
-        "file": "reseau_cables.geojson"
+        "file": "reseau_cables.geojson",
+        "licence": "Jeu de démonstration rédigé pour le profil",
+        "attribution": "GeoLeaf (démonstration)"
     },
     "styles": {
         "directory": "styles",
         "default": "defaut.json",
-        "available": [{ "id": "defaut", "label": "Défaut", "file": "defaut.json" }]
+        "available": [
+            {
+                "id": "defaut",
+                "label": "Défaut",
+                "file": "defaut.json"
+            }
+        ]
     }
 }

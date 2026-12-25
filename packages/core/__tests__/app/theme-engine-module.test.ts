@@ -79,7 +79,7 @@ describe("ThemeEngineModule (S8/F2 — default-theme apply)", () => {
     // 🛑 A modular profile resolves its themes INTO the active profile; without a `themes` block
     // it declares none. Asking the loader anyway sent it to the legacy `profiles/<id>/themes.json`
     // — four 404s and a retry after 1 s — and the reveal of such a profile waits for this module:
-    // measured, 1.1 to 2.1 s of veil on tourism stripped of its themes.
+    // measured, 1.1 to 2.1 s of veil on a profile stripped of its themes.
     it("init() asks nothing of the loader for a MODULAR profile that declares no themes", async () => {
         mockGeoLeaf.Config = {
             getActiveProfileId: () => "p1",

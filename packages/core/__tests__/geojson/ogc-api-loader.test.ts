@@ -104,6 +104,15 @@ describe("ogc-api-loader — fetchOgcApiFeatures", () => {
         expect(result.features).toHaveLength(1);
     });
 
+    it("a page holding entries that are not features loads the others", async () => {
+        const feature = { type: "Feature", geometry: null, properties: {} };
+        mockFetch([{ body: makeFeatureCollection([null, feature, "a text", 3]) }]);
+
+        const result = await fetchOgcApiFeatures({ url: "https://api.example.com/items" });
+
+        expect(result.features).toEqual([feature]);
+    });
+
     it("follows next link to fetch multiple pages", async () => {
         const page1 = makeFeatureCollection(
             [{ type: "Feature", geometry: null, properties: { id: 1 } }],
@@ -268,6 +277,41 @@ describe("ogc-api-loader — fetchOgcApiFeatures", () => {
         await expect(fetchOgcApiFeatures({ url: "https://api.example.com/items" })).rejects.toThrow(
             /Network error/
         );
+    });
+
+    it("🛑 refuses a redirection on a source that declares headers, and says so", async () => {
+        global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 0, type: "opaqueredirect" });
+
+        await expect(
+            fetchOgcApiFeatures({
+                url: "https://api.example.com/items",
+                headers: { "X-Api-Key": "k" },
+            })
+        ).rejects.toThrow(/Redirection refused/);
+        expect(must(vi.mocked(global.fetch).mock.calls[0])[1]).toMatchObject({
+            redirect: "manual",
+        });
+    });
+
+    it("🛑 marks the collection partial when the next page names another origin", async () => {
+        mockFetch([
+            {
+                body: {
+                    ...makeFeatureCollection(),
+                    links: [{ rel: "next", href: "https://elsewhere.example/items?page=2" }],
+                },
+            },
+        ]);
+
+        const result = await fetchOgcApiFeatures({ url: "https://api.example.com/items" });
+        expect(result.partial).toBe(true);
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("carries no `partial` member on a walk that reached its end", async () => {
+        mockFetch([{ body: makeFeatureCollection() }]);
+        const result = await fetchOgcApiFeatures({ url: "https://api.example.com/items" });
+        expect("partial" in result).toBe(false);
     });
 
     it("appends collectionId to base URL when provided", async () => {
@@ -551,6 +595,28 @@ describe("streamOgcApiFeatures — la marche, séparée de l'accumulation", () =
         // is not a resume point, it is the end of a truncated run.
         expect(must(pages[0]).nextUrl).toBeNull();
         expect(outcome.lastCursor).toBeNull();
+    });
+
+    it("🛑 a profile cannot raise the entity ceiling: `maxFeatures` and `limit` are bounded by it", async () => {
+        // One answer larger than the ceiling, as a server that ignores `limit` would send.
+        const features = Array.from({ length: 12_000 }, (_, i) => ({
+            type: "Feature",
+            geometry: null,
+            properties: { i },
+        }));
+        mockFetch([{ body: makeFeatureCollection(features) }]);
+
+        const { pages, outcome } = await drain({
+            url: "https://api.example.com/items",
+            maxFeatures: 1_000_000,
+            limit: 500_000,
+        });
+        // The ceiling is the loader's, 10 000: a declared value above it does not move it.
+        expect(outcome.truncated?.limit).toBe(10_000);
+        expect(pages.reduce((n, page) => n + page.features.length, 0)).toBe(10_000);
+        // And a page is never asked larger than the ceiling.
+        const asked = String(vi.mocked(globalThis.fetch).mock.calls[0]?.[0]);
+        expect(new URL(asked).searchParams.get("limit")).toBe("10000");
     });
 
     it("porte le total de la SOURCE quand le serveur le sert — et rien quand il ne le sert pas", async () => {

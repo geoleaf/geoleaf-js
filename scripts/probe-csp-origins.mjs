@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 
 const targets = [
     ["deploy-core", "https://demo.geoleaf.local.test/"],

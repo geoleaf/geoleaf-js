@@ -4,6 +4,27 @@
  * Released under the MIT License
  * https://geoleaf.dev
  */
+// @ts-check
+
+/**
+ * A data origin declared by a profile, as stored for the worker.
+ *
+ * @typedef {object} DataOrigin
+ * @property {string} origin
+ * @property {boolean} [cacheable]
+ * @property {string[]} roles
+ */
+
+/**
+ * A record of the offline store, as far as the worker reads it to answer a request.
+ *
+ * @typedef {object} CachedRecord
+ * @property {unknown} [data]
+ * @property {boolean} [dataCompressed]
+ * @property {CompressionFormat} [dataEncoding]
+ * @property {string} [dataType]
+ * @property {string} [contentType]
+ */
 /* eslint-disable no-console */ // Service Worker context — Log module unavailable, console is required
 /* global __SW_DEBUG__ */ // build-time constant injected by Rollup replace plugin
 /**
@@ -169,13 +190,17 @@ const TILE_CACHE_PRESSURE_TRIM_TO = 400;
  */
 const TILE_CACHE_CHECK_EVERY = 50;
 
-/** Memoised cap. `null` = not read yet. */
+/**
+ * Memoised cap. `null` = not read yet.
+ * @type {number | null}
+ */
 let _tileMaxEntries = null;
 
 /** Tile puts since the last check — see {@link TILE_CACHE_CHECK_EVERY}. */
 let _tilePutsSinceCheck = TILE_CACHE_CHECK_EVERY;
 
 // Core assets to pre-cache — injected by build-deploy.cjs at build time
+/** @type {string[]} */
 const STATIC_ASSETS = [/* __GEOLEAF_STATIC_ASSETS__ */];
 
 /**
@@ -188,6 +213,7 @@ const STATIC_ASSETS = [/* __GEOLEAF_STATIC_ASSETS__ */];
  * for; left out entirely, a plugin the user had not opened online was unreachable offline
  * after a preparation that reported success. They are fetched on the user's gesture instead:
  * `PRECACHE_LAZY_PLUGINS`, sent by the preparation.
+ * @type {string[]}
  */
 const LAZY_PLUGIN_ASSETS = [/* __GEOLEAF_LAZY_PLUGIN_ASSETS__ */];
 
@@ -467,7 +493,9 @@ function legacyRoute(request, url) {
 // ═══════════════════════════════════════════════
 self.addEventListener("message", (event) => {
     // Validate message source: only accept messages from controlled clients
-    if (!event.source || (event.source.type !== "window" && event.source.type !== "worker")) {
+    // Read as a client: a worker or a port has no `type`, and is refused by the same test.
+    const source = /** @type {Client | null} */ (event.source);
+    if (!source || (source.type !== "window" && source.type !== "worker")) {
         return;
     }
 
@@ -715,6 +743,7 @@ const _opaqueWarned = new Set();
  * ⚠️ The message differs on whether the origin is DECLARED cacheable or not:
  * declared, it is a contradiction the integrator must fix (or accept knowingly); not
  * declared, it is simply the normal regime of a CORS-less third party.
+ * @param {string} url
  */
 function _warnOpaqueOnce(url) {
     let origin;
@@ -970,12 +999,12 @@ async function _maybeTrimTiles(cache) {
  */
 function _isQuotaError(error) {
     if (!error) return false;
-    const name = error.name;
+    const name = /** @type {DOMException} */ (error).name;
     return (
         name === "QuotaExceededError" ||
         name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-        error.code === 22 ||
-        error.code === 1014
+        /** @type {DOMException} */ (error).code === 22 ||
+        /** @type {DOMException} */ (error).code === 1014
     );
 }
 
@@ -1058,6 +1087,10 @@ async function cachePut(cache, request, response) {
     }
 }
 
+/**
+ * @param {Request} request
+ * @param {string} cacheName
+ */
 async function cacheFirstStrategy(request, cacheName) {
     const cache = await caches.open(cacheName);
     const cachedResponse = await cache.match(request);
@@ -1129,6 +1162,8 @@ async function matchProfileFileWithoutToken(cache, request) {
 /**
  * Network-First with cache fallback.
  * Tries the network first, serves from cache if offline.
+ * @param {Request} request
+ * @param {string} cacheName
  */
 async function networkFirstStrategy(request, cacheName) {
     const cache = await caches.open(cacheName);
@@ -1156,6 +1191,7 @@ async function networkFirstStrategy(request, cacheName) {
  * Root navigations (`/`) have no cached entry of their own, so on a network failure
  * we serve the precached `index.html` instead of rejecting the navigation (which
  * surfaced as "FetchEvent resulted in a network error").
+ * @param {Request} request
  */
 async function navigationStrategy(request) {
     try {
@@ -1182,7 +1218,10 @@ async function navigationStrategy(request) {
  */
 const DATA_ORIGINS_KEY = "offline.dataOrigins";
 
-/** Memoised declarations. `null` = not read yet; `[]` = read and empty (a REFUSAL). */
+/**
+ * Memoised declarations. `null` = not read yet; `[]` = read and empty (a REFUSAL).
+ * @type {DataOrigin[] | null}
+ */
 let _dataOrigins = null;
 
 /**
@@ -1221,7 +1260,10 @@ async function loadDataOrigins() {
  * Does the request target a DECLARED origin, in the requested role?
  *
  * Strict ORIGIN comparison — no `includes`, no `startsWith`, no path sniffing.
- * @returns {object|null} the declaration, or `null` when the origin is not declared.
+ * @param {string} url
+ * @param {DataOrigin[] | null | undefined} origins
+ * @param {string | null} [role]
+ * @returns {DataOrigin | null} the declaration, or `null` when the origin is not declared.
  */
 function matchDeclaredOrigin(url, origins, role) {
     if (!origins || origins.length === 0) return null;
@@ -1286,6 +1328,7 @@ async function fetchBounded(request, timeoutMs = 10000) {
  * ⚠️ The handle is taken through {@link withIndexedDB}, never `openIndexedDB()` directly: this
  * is a per-request path, and a connection left open here would block the engine's next schema
  * migration on every tile the user pans over.
+ * @param {Request} request
  */
 async function tileCacheStrategy(request) {
     if (_SW_DEBUG) console.log("[SW] Tile requested:", request.url);
@@ -1377,6 +1420,7 @@ async function tileCacheStrategy(request) {
  * does not accept `json`, so the index would fall back to
  * `networkFirstStrategy(CACHE_RUNTIME)` — another bucket, another miss, same
  * outage. See {@link isProfileShellConfig}, the other half.
+ * @param {URL} url
  */
 function isProfileResource(url) {
     return /\/profiles\/[^/]+\//.test(url.pathname);
@@ -1385,6 +1429,7 @@ function isProfileResource(url) {
 /**
  * Keys of {@link STATIC_ASSETS}, resolved as `install` wrote them. `null` until the
  * first request asks — the list is injected at build time, not at load time.
+ * @type {Set<string> | null}
  */
 let _precachedKeys = null;
 
@@ -1399,7 +1444,7 @@ let _precachedKeys = null;
  * list was therefore written into `CACHE_STATIC` then looked up elsewhere —
  * `networkFirstStrategy(CACHE_RUNTIME)` — and unfindable offline.
  *
- * Measured on 13/08/2026 by the class guard of `e2e/31-offline-second-load.spec.js`:
+ * Measured on 13/08/2026 by the class guard of `e2e/31-offline-second-load.spec.ts`:
  * **TWO** entries out of 17, `profiles/geoleaf.config.json` and `manifest.json`.
  * The first prevented the application from booting on second load, for lack of
  * `map.bounds`.
@@ -1414,6 +1459,7 @@ let _precachedKeys = null;
  * ⚠️ The resolution base is `self.location.href`, and that is not indifferent: it
  * is exactly the one `cache.addAll(STATIC_ASSETS)` uses at installation. Resolving
  * here from another base would produce keys matching nothing.
+ * @param {URL} url
  */
 function isPrecachedAsset(url) {
     if (url.origin !== self.location.origin) {
@@ -1441,6 +1487,8 @@ function isPrecachedAsset(url) {
  * ⚠️ This hardening only makes the CURRENT mechanism honest. It does not replace
  * it: declared data origins supersede these hard-coded lists. Until they are there,
  * at least the comparison no longer lies.
+ * @param {string} hostname
+ * @param {string} domain
  */
 function _isHostOf(hostname, domain) {
     return hostname === domain || hostname.endsWith(`.${domain}`);
@@ -1449,6 +1497,7 @@ function _isHostOf(hostname, domain) {
 /** Known VECTOR tile domains. Provisional — superseded by declared origins. */
 const _VECTOR_TILE_DOMAINS = ["openfreemap.org", "maptiler.com", "protomaps.com", "versatiles.org"];
 
+/** @param {string} hostname */
 function _isVectorTileProvider(hostname) {
     return _VECTOR_TILE_DOMAINS.some((d) => _isHostOf(hostname, d));
 }
@@ -1463,14 +1512,17 @@ function _isVectorTileProvider(hostname) {
  */
 const _RASTER_TILE_DOMAINS = ["openstreetmap.org", "arcgisonline.com", "opentopomap.org"];
 
+/** @param {string} hostname */
 function _isRasterProvider(hostname) {
     return _RASTER_TILE_DOMAINS.some((d) => _isHostOf(hostname, d));
 }
 
+/** @param {string} path */
 function _isTileFile(path) {
     return path.endsWith(".pbf") || path.endsWith(".mvt");
 }
 
+/** @param {URL} url */
 function isTileRequest(url) {
     const hostname = url.hostname;
     const path = url.pathname;
@@ -1539,6 +1591,7 @@ async function precacheLazyPlugins() {
     return { cached, failed };
 }
 
+/** @param {URL} url */
 function isStaticAsset(url) {
     // 🛑 ORIGIN CHECK — without it, the extension sufficed.
     //
@@ -1557,11 +1610,12 @@ function isStaticAsset(url) {
     // `networkFirstStrategy(CACHE_RUNTIME)` instead of the static cache — so a first
     // ONLINE load filled the runtime cache, and the offline reload worked anyway.
     // The pre-cache defect became invisible to tests, including
-    // `e2e/31-offline-second-load.spec.js`, which loads online before cutting the
+    // `e2e/31-offline-second-load.spec.ts`, which loads online before cutting the
     // network.
     return url.pathname.match(/\.(js|mjs|css|html|png|jpg|jpeg|svg|woff|woff2|ttf)$/);
 }
 
+/** @param {URL} url */
 function getCacheNameForProfile(url) {
     const match = url.pathname.match(/\/profiles\/([^/]+)/);
     if (match && match[1]) {
@@ -1698,6 +1752,8 @@ async function withIndexedDB(fn, fallback = null) {
 /**
  * Retrieves a tile record from IndexedDB (keyed by request URL). Resolves to `null`
  * on any error (missing store, transaction failure) so callers fall back gracefully.
+ * @param {IDBDatabase} db
+ * @param {string} tileUrl
  */
 async function getTileFromIndexedDB(db, tileUrl) {
     return new Promise((resolve) => {
@@ -1729,6 +1785,8 @@ async function getTileFromIndexedDB(db, tileUrl) {
  * Extracts a binary { buffer, mimeType } payload from already-decoded record data
  * (data: URI, ArrayBuffer, or the { kind:"binary" } wrapper), or `null` when the
  * data is not binary (text/JSON).
+ * @param {unknown} cachedData
+ * @param {CachedRecord} record
  */
 function extractBinary(cachedData, record) {
     if (!cachedData) {
@@ -1762,6 +1820,7 @@ function extractBinary(cachedData, record) {
         };
     }
 
+    /** @type {{ kind?: unknown, buffer?: ArrayBuffer, mimeType?: string }} */
     const obj = cachedData;
     if (typeof cachedData === "object" && obj.kind === "binary" && obj.buffer) {
         return {
@@ -1808,6 +1867,7 @@ function reconstructedResponse(body, contentType) {
  * (tiles/glyphs/sprite images), text, or JSON (style/sprite/TileJSON). A fresh
  * Response is built with only Content-Type — never Content-Encoding — so the browser
  * receives raw bytes (no double-gzip).
+ * @param {CachedRecord} record
  */
 async function buildResponseFromRecord(record) {
     const decoded = await decodeCachedRecordData(record);
@@ -1834,6 +1894,7 @@ async function buildResponseFromRecord(record) {
     return null;
 }
 
+/** @param {CachedRecord} record */
 async function decodeCachedRecordData(record) {
     if (!record || !record.dataCompressed) {
         return record?.data;

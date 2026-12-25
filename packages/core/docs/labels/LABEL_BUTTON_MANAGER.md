@@ -592,10 +592,7 @@ distinction it drew was between two intents, not two entry points — and it rea
 **Enable debug logging:**
 
 ```javascript
-GeoLeaf.Config.setDebug({
-    enabled: true,
-    modules: ["labels", "ui"],
-});
+GeoLeaf.Log.setLevel("debug");
 ```
 
 **Check button state in console:**

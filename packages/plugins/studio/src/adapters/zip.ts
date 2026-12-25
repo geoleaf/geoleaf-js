@@ -162,5 +162,5 @@ function isZip(bytes: Uint8Array): boolean {
  * @returns The archive.
  */
 export function writeZip(files: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
-    return zipSync(Object.fromEntries(files), { level: 6 }) as Uint8Array<ArrayBuffer>;
+    return zipSync(Object.fromEntries(files), { level: 6 });
 }

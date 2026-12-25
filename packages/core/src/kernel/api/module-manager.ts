@@ -50,11 +50,11 @@ class APIModuleManager {
     init(): boolean {
         try {
             if (this.isInitialized) {
-                if (Log) Log.debug("[APIModuleManager] Already initialized");
+                Log.debug("[APIModuleManager] Already initialized");
                 return true;
             }
 
-            if (Log) Log.info("[APIModuleManager] Initializing module manager");
+            Log.info("[APIModuleManager] Initializing module manager");
 
             // Scan every module available in the GeoLeaf namespace
             this._scanExistingModules();
@@ -64,12 +64,11 @@ class APIModuleManager {
 
             this.isInitialized = true;
 
-            if (Log)
-                Log.info(`[APIModuleManager] Initialized with ${this.stats.totalModules} modules`);
+            Log.info(`[APIModuleManager] Initialized with ${this.stats.totalModules} modules`);
             return true;
         } catch (error) {
             this.stats.errors++;
-            if (Log) Log.error("[APIModuleManager] Initialization failed:", error);
+            Log.error("[APIModuleManager] Initialization failed:", error);
             return false;
         }
     }
@@ -139,7 +138,7 @@ class APIModuleManager {
             this.stats.accessCount++;
 
             if (!name || typeof name !== "string") {
-                Log?.warn(`[APIModuleManager] Invalid module name:`, name);
+                Log.warn(`[APIModuleManager] Invalid module name:`, name);
                 this.stats.errors++;
                 return null;
             }
@@ -166,11 +165,11 @@ class APIModuleManager {
             }
 
             // Module not found
-            Log?.debug(`[APIModuleManager] Module '${name}' not found`);
+            Log.debug(`[APIModuleManager] Module '${name}' not found`);
             return null;
         } catch (error) {
             this.stats.errors++;
-            Log?.error(`[APIModuleManager] Error accessing module '${name}':`, error);
+            Log.error(`[APIModuleManager] Error accessing module '${name}':`, error);
             return null;
         }
     }
@@ -193,11 +192,11 @@ class APIModuleManager {
             this.modules.set(name, module);
             this.stats.totalModules++;
 
-            if (Log) Log.debug(`[APIModuleManager] Module '${name}' registered`);
+            Log.debug(`[APIModuleManager] Module '${name}' registered`);
             return true;
         } catch (error) {
             this.stats.errors++;
-            if (Log) Log.error(`[APIModuleManager] Failed to register module '${name}':`, error);
+            Log.error(`[APIModuleManager] Failed to register module '${name}':`, error);
             return false;
         }
     }
@@ -212,7 +211,7 @@ class APIModuleManager {
             const gl = getGeoLeaf() as unknown as Record<string, unknown> | null;
             return this.modules.has(name) || this.aliases.has(name) || !!gl?.[name];
         } catch (error) {
-            if (Log) Log.error(`[APIModuleManager] Error checking module '${name}':`, error);
+            Log.error(`[APIModuleManager] Error checking module '${name}':`, error);
             return false;
         }
     }
@@ -249,7 +248,7 @@ class APIModuleManager {
 
     /** Clears and repopulates the module cache from the GeoLeaf namespace. */
     refresh(): void {
-        if (Log) Log.info("[APIModuleManager] Refreshing module cache");
+        Log.info("[APIModuleManager] Refreshing module cache");
 
         this.modules.clear();
         this.aliases.clear();
@@ -270,7 +269,7 @@ class APIModuleManager {
             errors: 0,
         };
 
-        if (Log) Log.info("[APIModuleManager] Manager reset");
+        Log.info("[APIModuleManager] Manager reset");
     }
 }
 

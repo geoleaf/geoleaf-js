@@ -249,3 +249,28 @@ describe("flushPendingSave — the application is torn down", () => {
         expect(localStorage.getItem(KEY)).toBeNull();
     });
 });
+
+describe("initPersistence — a collection another version wrote", () => {
+    it("leaves out the entries that are not measures, and keeps the others", () => {
+        const cfg = getMeasureConfig();
+        const kept = {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [2, 48] },
+            properties: { measureType: "point", createdAt: "2026-01-01T00:00:00Z" },
+        };
+        localStorage.setItem(
+            KEY,
+            JSON.stringify({
+                type: "FeatureCollection",
+                features: [
+                    null,
+                    "a text",
+                    { type: "Feature", geometry: null, properties: {} },
+                    { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] } },
+                    kept,
+                ],
+            })
+        );
+        expect(initPersistence(cfg)).toEqual([kept]);
+    });
+});

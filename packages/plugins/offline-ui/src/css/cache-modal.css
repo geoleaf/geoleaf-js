@@ -485,11 +485,18 @@ body.gl-theme-dark .gl-cache-status__value.gl-cache-state--missing {
    (`geoleaf-host-guard.css`, unlayered too) writes `color` and `background: revert-layer` on
    every `gl-*` select at (0,1,1). At the single class of their base rules the guard won and
    dropped these declarations; no `gl.*` layer styles these selects, so the browser's white
-   field and black text came back — in the dark theme too. Only the colours move here. */
+   field and black text came back — in the dark theme too. Only the look moves here.
+   🛑 No native look: under WebKit a native select ignored its ground in the dark theme and
+   stayed white, its text unreadable. The arrow is drawn, the open list follows the theme. */
 .gl-cache-layers .gl-cache-layers__style-select,
 .gl-cache-zone .gl-cache-zone__zoom-select {
-    background: var(--gl-color-bg-surface, #fff);
+    padding-right: 1.4rem;
+    background: var(--gl-color-bg-surface, #fff)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 0.5rem center;
     color: var(--gl-color-text-main, #0f172a);
+    color-scheme: var(--gl-color-scheme, light);
+    appearance: none;
 }
 
 /* ========================================================================

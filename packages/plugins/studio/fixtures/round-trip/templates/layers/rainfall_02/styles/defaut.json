@@ -1,0 +1,13 @@
+{
+    "id": "defaut",
+    "label": "défaut",
+    "style": {
+        "fillColor": "#3366aa",
+        "fillOpacity": 0.6,
+        "color": "#224488",
+        "weight": 1
+    },
+    "legend": {
+        "label": "Rainfall - month 02"
+    }
+}

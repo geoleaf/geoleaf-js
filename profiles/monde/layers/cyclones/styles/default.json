@@ -85,9 +85,25 @@
                 "label": "Catégorie 1",
                 "order": 5
             }
+        },
+        {
+            "when": {
+                "field": "SID",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Tempête tropicale ou moins",
+            "style": {
+                "color": "#60a5fa",
+                "weight": 1.2
+            },
+            "legend": {
+                "label": "Tempête tropicale ou moins",
+                "order": 6
+            }
         }
     ],
     "legend": {
-        "label": "Plus haute catégorie atteinte (Saffir-Simpson) ; en bleu, tempête tropicale ou moins"
+        "label": "Plus haute catégorie atteinte (Saffir-Simpson)"
     }
 }

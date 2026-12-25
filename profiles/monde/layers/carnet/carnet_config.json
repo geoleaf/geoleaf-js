@@ -1,5 +1,5 @@
 {
-    "_comment": "Demo layer for edition: every right granted, no write server. `write.enabled` is false, so an edit is kept on the device and never sent. `write.properties` mirrors the fields that declare `edit`.",
+    "_comment": "Demo layer for edition: every right granted. The write and pull bindings name the proof backend of the development bench (docker/backend/README.md); the build removes them from every deliverable, where `write.enabled` is false again and an edit is kept on the device. `write.properties` mirrors the fields that declare `edit`.",
     "id": "carnet",
     "label": "Carnet de voyage (démo édition)",
     "zIndex": 96,
@@ -14,7 +14,11 @@
     },
     "editableGeometryTypes": ["Point"],
     "write": {
-        "enabled": false,
+        "enabled": true,
+        "endpoint": "https://qgis.geoleaf.dev/carnet",
+        "dialect": "collection",
+        "auth": "bearer",
+        "geometryProperty": "geom",
         "properties": [
             "titre",
             "categoryId",
@@ -25,7 +29,9 @@
             "services",
             "mots_cles",
             "horaires",
-            "site_web"
+            "site_web",
+            "photo",
+            "photos"
         ]
     },
     "styles": {
@@ -266,6 +272,38 @@
                 }
             },
             {
+                "field": "properties.photo",
+                "label": "Ma photo",
+                "primitive": "string",
+                "widget": "image",
+                "options": {
+                    "uploadEndpoint": "/api/upload",
+                    "maxSizeMb": 5
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                },
+                "edit": {}
+            },
+            {
+                "field": "properties.photos",
+                "label": "Mes photos",
+                "primitive": "string[]",
+                "widget": "gallery",
+                "options": {
+                    "uploadEndpoint": "/api/upload",
+                    "maxCount": 8,
+                    "maxSizeMb": 5
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "accordion": true
+                    }
+                },
+                "edit": {}
+            },
+            {
                 "field": "properties.mots_cles",
                 "label": "Mots-clés",
                 "primitive": "string[]",
@@ -379,6 +417,13 @@
         "defaultSort": {
             "field": "properties.titre",
             "order": "asc"
+        }
+    },
+    "offline": {
+        "enabled": true,
+        "maxFeatures": 5000,
+        "source": {
+            "url": "https://qgis.geoleaf.dev/ogc"
         }
     }
 }

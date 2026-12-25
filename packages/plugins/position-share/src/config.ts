@@ -272,7 +272,7 @@ function _hostProblems(cfg: PluginConfig): ConfigProblem[] {
  * @returns The merged configuration — built-in defaults under any profile override.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = coreConfigGet<Partial<PluginConfig>>("modules.position-share", {}) ?? {};
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.position-share", {});
     return {
         ...DEFAULTS,
         ...raw,

@@ -702,11 +702,13 @@ document.addEventListener("geoleaf:app:ready", async () => {
 
 **Filtered display** — without mutating the base dataset
 
-| Method               | Signature                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| -------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setVisibleSubset`   | `(layerId, predicate) => void`   | Displays only matching features. The subset is re-derived from the full base on each apply (GPU `setFilter` id-match, JS predicate fallback). Every geometry is filtered alike, lines included; a vector-tile layer keeps no feature in memory and is left as it is.                                                                                                                                                                                                                   |
-| `clearVisibleSubset` | `(layerId) => void`              | Shows again what the subset hid — and lifts the panel's filter with it, which writes the same place. Features hidden by `hideFeatures` stay hidden.                                                                                                                                                                                                                                                                                                                                    |
-| `hideFeatures`       | `(layerId, ids \| null) => void` | Hides the listed features — matched on `properties.id` as a string, and on a vector-tile layer on the tile's own feature id too — without touching the store or the layer's filter (the panel's, or a visible subset, which share it): the layer shows what passes that filter and is not hidden. On a clustered layer, a hidden point still counts in its cluster's bubble. `null` or `[]` shows them again. For a feature being edited, whose copy is drawn elsewhere. Since 3.12.0. |
+| Method               | Signature                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setVisibleSubset`   | `(layerId, predicate) => void`              | Displays only matching features. The subset is re-derived from the full base on each apply (GPU `setFilter` id-match, JS predicate fallback). Every geometry is filtered alike, lines included; a vector-tile layer keeps no feature in memory and is left as it is.                                                                                                                                                                                                                                                                   |
+| `clearVisibleSubset` | `(layerId) => void`                         | Shows again what the subset hid — and lifts the panel's filter with it, which writes the same place. Features hidden by `hideFeatures` stay hidden.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `getVisibleSubset`   | `(layerId) => Feature[] \| null`            | The features the last filter pass kept (panel filter or `setVisibleSubset`), so a table or a list shows what the map shows. `null`: the layer shows everything it holds, is unknown, or was written since the last pass. `[]`: the filter keeps nothing. Since 3.33.0.                                                                                                                                                                                                                                                                 |
+| `readDeclared`       | `(layerId, options?) => Promise<Feature[]>` | The features of a layer the profile declares, loaded or not, without showing it. Reads a GeoJSON collection (data file, `data.dataUrl`, inline) with its `data.mapping` applied; the attribute join is not. Rejects with a `LayerNotReadableError` whose `reason` is `undeclared`, `plugin`, `ogcApi`, `vectorTiles`, `raster`, `offline` or `unavailable` (no reader registered yet). Bounded: 50 MB, 30 s (`options.timeoutMs` shortens it), `options.signal` aborts. The answer is kept five minutes for the layer's first display. |
+| `hideFeatures`       | `(layerId, ids \| null) => void`            | Hides the listed features — matched on `properties.id` as a string, and on a vector-tile layer on the tile's own feature id too — without touching the store or the layer's filter (the panel's, or a visible subset, which share it): the layer shows what passes that filter and is not hidden. On a clustered layer, a hidden point still counts in its cluster's bubble. `null` or `[]` shows them again. For a feature being edited, whose copy is drawn elsewhere. Since 3.12.0.                                                 |
 
 **Reactive paint & merge**
 
@@ -1132,10 +1134,11 @@ Log.error("message", error);
 A line is redacted **when it is written**, for the console as for the record
 (`Log.getEntries()`): the user part of an address, a parameter or a path segment whose name says
 secret, a `Cookie` or `Set-Cookie` value, `Bearer` and `Basic` credentials, JSON Web Tokens, JSON
-members named like a secret, and e-mail addresses become `[redacted]`. It is a net, not a proof —
-and it has one stated limit: an **object** passed to the log reaches the console as it is, so a
-secret held in one of its members shows there. The record formats every value into text first,
-and redacts that text.
+members named like a secret, and e-mail addresses become `[redacted]`. A plain object or an array
+that carries one of these, at any depth, reaches the console as a redacted copy; one that carries
+none is handed over as it is. It is a net, not a proof — and it has one stated limit: a `Map`, a
+class instance, a DOM node or an object holding a cycle reaches the console as it is, so a secret
+held in it shows there. The record formats every value into text first, and redacts that text.
 
 ---
 
@@ -1180,17 +1183,23 @@ import { Utils } from "@geoleaf/core";
 
 9 utility sub-modules registered on `GeoLeaf.Utils`:
 
-| Sub-module                   | Description                  |
-| ---------------------------- | ---------------------------- |
-| `DOMSecurity`                | Safe DOM manipulation        |
-| `ErrorLogger`                | Error logging utilities      |
-| `EventListenerManager`       | Managed event listeners      |
-| `EventBus`                   | Pub/sub event bus            |
-| `FetchHelper`                | Fetch with cache/timeout     |
-| `MapHelpers`                 | MapLibre GL JS map utilities |
-| `PerformanceProfiler`        | Timing/perf profiling        |
-| `TimerManager`               | Managed timers/debounce      |
-| `ObjectUtils` / `ScaleUtils` | Object & scale helpers       |
+| Sub-module                   | Description                                             |
+| ---------------------------- | ------------------------------------------------------- |
+| `DOMSecurity`                | Safe DOM manipulation                                   |
+| `ErrorLogger`                | Error logging utilities                                 |
+| `EventListenerManager`       | Managed event listeners                                 |
+| `EventBus`                   | Pub/sub event bus                                       |
+| `FetchHelper`                | Fetch with timeout, retries and a per-domain rate limit |
+| `MapHelpers`                 | MapLibre GL JS map utilities                            |
+| `PerformanceProfiler`        | Timing/perf profiling                                   |
+| `TimerManager`               | Managed timers/debounce                                 |
+| `ObjectUtils` / `ScaleUtils` | Object & scale helpers                                  |
+
+`DOMSecurity` is also mounted as `GeoLeaf.DOMSecurity`. Its icon factories build a node, never parse
+a string: `getIcon(name, size?)` for a built-in one, `createSVGIcon(width, height, pathData, options?)`
+for a single path, and `createShapesIcon(width, height, shapes, options?)` (core 3.33.0) for a list of
+`[tag, attributes]` shapes, each with its own fill or stroke. Only drawing primitives and their
+geometry and paint attributes are written; anything else in the list is skipped.
 
 ::: warning
 **`PerformanceProfiler.analyzeMemoryLeaks()` will normally answer `unavailable`, and that is the
@@ -1233,12 +1242,12 @@ GeoLeaf.boot({
 
 ### Per-module configuration (`modules.*`)
 
-Plugin configuration is declared under a `modules.<id>` block in the profile (e.g. `modules.storage`, `modules.print`). Legacy root keys (`storage`, `poiAddConfig`, `printConfig`, `measureConfig`, `editorConfig`) are deprecated but keep working during the transition (a one-time console warning is emitted per module).
+Plugin configuration is declared under a `modules.<id>` block in the profile (e.g. `modules.storage`, `modules.print`). It is the only form read: the former root keys (`storage`, `poiAddConfig`, `printConfig`, `measureConfig`, `editorConfig`) are ignored, without a warning.
 
 ```ts
-// Reads modules.<id>.<key>, falling back on the module's legacy root key
+// Reads modules.<id>.<key>, or returns the default value given
 Config.getModuleConfig("storage", "cache.enableProfileCache", true);
-// Dot-notation equivalent (no legacy fallback)
+// Dot-notation equivalent
 Config.get("modules.storage.cache.enableProfileCache");
 ```
 
@@ -1643,9 +1652,10 @@ Most are opt-out (active unless set to `false`); check the individual section.
 
 `GeoLeaf.Sync` holds the seams of the offline write path. One of them is the host's alone:
 
-| Member                 | Signature                                      | Description                                                                   |
-| ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `Sync.setWriteOrigins` | `(origins: readonly string[] \| null) => void` | Lists the origins this page may send its captures to; `null` removes the list |
+| Member                      | Signature                                      | Description                                                                     |
+| --------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `Sync.setWriteOrigins`      | `(origins: readonly string[] \| null) => void` | Lists the origins this page may send its captures to; `null` removes the list   |
+| `Sync.isWriteOriginAllowed` | `(address: string) => boolean`                 | Whether the page may send something to this address, by that list (core 3.33.0) |
 
 A layer's write address (`write.endpoint`) comes from the profile, and a profile is data — it may
 be a third party's. The host knows which servers its page writes to, and says it in code; a profile
@@ -1656,6 +1666,9 @@ cannot set or widen the list.
 - **A list, even empty**: a layer whose write address is on an origin outside it is not writable —
   its captures are kept on the device and set aside, never sent. The page's own origin is always
   accepted.
+- **What a plugin sends follows the same list** (core 3.33.0): the photo the editor uploads to a
+  field's `uploadEndpoint` is kept on the device, and the print does not call its `serverEndpoint`,
+  when the origin is outside it. A plugin of your own asks `isWriteOriginAllowed(address)` first.
 - The list is replaced as a whole. Each entry is reduced to its origin; an entry that is not an
   absolute `http(s)` address is dropped with a warning.
 
@@ -1683,6 +1696,14 @@ of [SECURITY](SECURITY.md). Three of its methods **erase** one thing each:
 
 An edit otherwise leaves the device only when the server accepts it. Nothing is evicted to make
 room.
+
+### Before a capture — `Storage.getWriteAddressRefusal()`
+
+`(layerId: string) => "unreadable" | "query" | "fragment" | "origin" | null` (core 3.33.0) — why the
+address a layer declares for its writes is refused. A capture on such a layer is kept, then set
+aside: asked when the layer is chosen, the answer lets a form say it before anything is entered.
+`null` when the address is sound, and also when there is nothing to judge: no write address,
+`write.enabled` not `true`, a layer the profile does not know, or the engine not loaded.
 
 ### Forgetting the device — `Storage.forgetDevice()`
 
@@ -1719,8 +1740,9 @@ if (!report.forgotten) {
 ```
 
 Plugins that register a step: `connector` (ends the session it holds), `position-share` (stops
-the emitter, erases its identifier) and `measure` (erases the saved measures). A plugin of your own
-registers its step at its evaluation:
+the emitter, erases its identifier), `measure` (erases the saved measures), `editor` (erases the
+drafts of open forms) and `elevation-profile` (erases the elevations it keeps on the device). A
+plugin of your own registers its step at its evaluation:
 
 ```js
 GeoLeaf.Storage.registerForgetStep("my-plugin", () => {

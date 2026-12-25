@@ -22,6 +22,11 @@
  *   PSR-04  a file that has a `.gz` twin is answered with `Content-Encoding: gzip` when the
  *           client accepts it — a recipe that never serves the twin types nothing wrong and
  *           would pass PSR-03 for the wrong reason.
+ *   PSR-05  every answer carries every security header the contract declares — nginx drops a
+ *           parent's `add_header` in any block that sets its own, and sends an empty variable
+ *           as no header at all: only the wire says what left ;
+ *   PSR-06  Apache, asked in plain HTTP under a host that is not the workstation, redirects to
+ *           HTTPS — and does NOT when a proxy says it received the request over HTTPS.
  *
  * ## Why it is NOT a gate
  *
@@ -50,7 +55,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { carriesServerContract, declaredCacheControl } = require("./lib/server-contract.cjs");
+const {
+    carriesServerContract,
+    declaredCacheControl,
+    SECURITY_HEADER_TOKENS,
+} = require("./lib/server-contract.cjs");
 
 const CODE = "PROBE-SERVER-RECIPES";
 const ROOT = path.resolve(__dirname, "..");
@@ -59,6 +68,8 @@ const SERVED = path.join(ROOT, "deploy", VARIANT);
 
 /** What a recipe ships beside the application: served like any file, judged by no table. */
 const RECIPE_FILES = new Set([".htaccess", "nginx.conf.example", "SERVEUR.md"]);
+/** The name the two PSR-06 answers are filed under — no file of a deliverable can carry it. */
+const REDIRECT_PROBE = "<redirection>";
 /** A precompressed twin is asked for through its original, never by its own name. */
 const TWIN_RE = /\.(gz|br)$/;
 
@@ -146,6 +157,14 @@ function askScript(client, port, files) {
             lines.push(`echo "@@ ${gzip ? "gzip" : "plain"} ${file}"`, `req='${head}'`, send);
         }
     }
+    // PSR-06 — the same page under a host that is not the workstation, bare then behind a proxy.
+    for (const [mode, extra] of [
+        ["remote", ""],
+        ["proxied", "X-Forwarded-Proto: https\\r\\n"],
+    ]) {
+        const head = `HEAD / HTTP/1.1\\r\\nHost: carte.example\\r\\n${extra}Connection: close\\r\\n\\r\\n`;
+        lines.push(`echo "@@ ${mode} ${REDIRECT_PROBE}"`, `req='${head}'`, send);
+    }
     return lines.join("\n") + "\n";
 }
 
@@ -153,7 +172,7 @@ function askScript(client, port, files) {
  * Parses what `askScript` printed.
  *
  * @param {string} raw
- * @returns {Map<string, { plain?: Record<string, string>, gzip?: Record<string, string> }>}
+ * @returns {Map<string, Partial<Record<"plain" | "gzip" | "remote" | "proxied", Record<string, string>>>>}
  */
 function parseAnswers(raw) {
     const answers = new Map();
@@ -187,13 +206,29 @@ function mediaType(value) {
  * @param {string} server
  * @param {string[]} files
  * @param {ReturnType<typeof parseAnswers>} answers
- * @returns {{ defects: string[], judgedCache: number, twinsServed: number }}
+ * @returns {{ defects: string[], judgedCache: number, twinsServed: number, judgedHeaders: number }}
  */
 function judge(server, files, answers) {
     /** @type {string[]} */
     const defects = [];
     let judgedCache = 0;
     let twinsServed = 0;
+    let judgedHeaders = 0;
+    if (server === "apache") {
+        const { remote, proxied } = answers.get(REDIRECT_PROBE) ?? {};
+        if (remote?.[":status"] !== "301" || !/^https:\/\//.test(remote.location ?? "")) {
+            defects.push(
+                `[PSR-06] ${server}  plain HTTP under another host — ` +
+                    `${remote?.[":status"] ?? "no answer"}, Location \`${remote?.location ?? "(none)"}\``
+            );
+        }
+        if (proxied?.[":status"] !== "200") {
+            defects.push(
+                `[PSR-06] ${server}  behind a proxy that received HTTPS — ` +
+                    `${proxied?.[":status"] ?? "no answer"}, where a 200 is expected`
+            );
+        }
+    }
     for (const file of files) {
         const { plain, gzip } = answers.get(file) ?? {};
         if (!plain || !gzip) {
@@ -206,6 +241,15 @@ function judge(server, files, answers) {
         ]) {
             if (headers[":status"] !== "200") {
                 defects.push(`[PSR-01] ${server}  ${file} (${mode}) — ${headers[":status"]}`);
+            }
+            for (const { name, value } of SECURITY_HEADER_TOKENS) {
+                judgedHeaders++;
+                if (!(headers[name.toLowerCase()] ?? "").includes(value)) {
+                    defects.push(
+                        `[PSR-05] ${server}  ${file} (${mode}) — ${name} ` +
+                            `\`${headers[name.toLowerCase()] ?? "(none)"}\`, expected \`${value}\``
+                    );
+                }
             }
             const declared = declaredCacheControl(file);
             if (declared !== null) {
@@ -234,7 +278,7 @@ function judge(server, files, answers) {
             }
         }
     }
-    return { defects, judgedCache, twinsServed };
+    return { defects, judgedCache, twinsServed, judgedHeaders };
 }
 
 /**
@@ -357,7 +401,8 @@ function main() {
             defects.push(...result.defects);
             scope.push(
                 `${server.name} (${server.image}) : ${files.length} file(s) asked twice, ` +
-                    `${result.judgedCache} Cache-Control compared, ${result.twinsServed} twin(s) served`
+                    `${result.judgedCache} Cache-Control compared, ${result.twinsServed} twin(s) served, ` +
+                    `${result.judgedHeaders} security header(s) read`
             );
         }
     } finally {
@@ -371,7 +416,7 @@ function main() {
     } else {
         console.log(
             `✅ [${CODE}] deploy/${VARIANT}/ — both recipes send what the table declares, and ` +
-                "type a precompressed file as its original"
+                "type a precompressed file as its original, with every security header on every answer"
         );
     }
     for (const entry of scope) console.log(`    ${entry}`);

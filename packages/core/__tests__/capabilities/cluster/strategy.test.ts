@@ -30,6 +30,13 @@ function setCluster(cluster: unknown) {
 
 afterEach(() => configGet.mockReset());
 
+describe("getClusteringStrategy — a layer that writes `clustering: null`", () => {
+    it("declares nothing: the layer follows the global setting, and nothing throws", () => {
+        setCluster({ enabled: true, clustering: false });
+        expect(getClusteringStrategy({ clustering: null } as never, POINTS)).toEqual(NONE);
+    });
+});
+
 describe("getClusteringStrategy — capability gate", () => {
     it("returns NONE when the capability is disabled (modules.cluster.enabled:false)", () => {
         setCluster({ enabled: false, clustering: true });
@@ -104,7 +111,7 @@ describe("getClusteringStrategy — canonical clusterStrategy", () => {
 });
 
 /**
- * B.34 — `clusterStrategies` is now declared in CLUSTER_CAPABILITY.configSchema with
+ * `clusterStrategies` is now declared in CLUSTER_CAPABILITY.configSchema with
  * `default: {}`. These two pin that the declared default is the REAL one: both read
  * sites fall back to an empty object, so an absent map and an empty map behave
  * identically on the only two strategies that consult it.

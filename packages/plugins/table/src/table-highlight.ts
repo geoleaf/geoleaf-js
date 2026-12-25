@@ -27,28 +27,25 @@ export function clearHighlightLayers(): void {
     tableState._highlightLayers = [];
 }
 
+/** Calls `visit(lng, lat)` for each position of a geometry. */
+export function eachPosition(
+    geometry: TableGeometry,
+    visit: (lng: number, lat: number) => void
+): void {
+    // A GeoJSON position is [lng, lat, alt?]; a shorter one is malformed, and extending bounds
+    // with `undefined` would poison them for every later feature.
+    const walk = (node: unknown): void => {
+        if (!Array.isArray(node)) return;
+        const [lng, lat] = node as unknown[];
+        if (Array.isArray(lng)) node.forEach(walk);
+        else if (typeof lng === "number" && typeof lat === "number") visit(lng, lat);
+    };
+    walk(geometry.coordinates);
+}
+
 /** Extends map bounds from a GeoJSON geometry. */
 export function extendBoundsFromGeometry(bounds: TableBounds, geometry: TableGeometry): void {
-    // One guarded reader for all six branches. A GeoJSON position is [lng, lat, alt?]; a
-    // shorter one is malformed, and extending the bounds with `undefined` would poison them
-    // for every later feature (qualite Q5).
-    const extend = (c: number[]): void => {
-        const [lng, lat] = c;
-        if (lng === undefined || lat === undefined) return;
-        bounds.extend([lat, lng]);
-    };
-    const type = geometry.type;
-    if (type === "Point") {
-        extend(geometry.coordinates as number[]);
-    } else if (type === "LineString" || type === "MultiPoint") {
-        (geometry.coordinates as number[][]).forEach(extend);
-    } else if (type === "MultiLineString") {
-        (geometry.coordinates as number[][][]).forEach((line) => line.forEach(extend));
-    } else if (type === "Polygon") {
-        (geometry.coordinates as number[][][])[0]?.forEach(extend);
-    } else if (type === "MultiPolygon") {
-        (geometry.coordinates as number[][][][]).forEach((poly) => poly[0]?.forEach(extend));
-    }
+    eachPosition(geometry, (lng, lat) => bounds.extend([lat, lng]));
 }
 
 /** Counter for unique highlight layer IDs. */

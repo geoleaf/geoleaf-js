@@ -28,6 +28,8 @@
 
 GeoLeaf est configuré par des **profils JSON** (couches, styles, taxonomie POI, thèmes). Le modèle de menace de référence considère qu'un profil — et les données POI qu'il référence — peut être **partiellement non fiable** (édité par un tiers, importé, servi par une API externe). Le cœur valide donc les sorties sensibles au point d'injection (sink) : `href`/`src` validés par `validateUrl`, texte POI échappé, URL de sprite validée avant `fetch` et sprite nettoyé avant d'entrer dans la page, clés `__proto__`/`constructor`/`prototype` écartées du bag `modules`, et — depuis le core 3.32.0 — seules les clés racine d'un profil recopiées dans la configuration (§7).
 
+Ce que la page envoie à des services que vous n'avez pas choisis, et ce qu'elle garde sur l'appareil, est dans [Données et tiers](DONNEES_ET_TIERS.md).
+
 Cette défense protège le **rendu navigateur**. Elle ne remplace pas les contrôles que vous devez poser sur **votre serveur** : en-têtes HTTP, validation des uploads, échappement si vous pré-rendez du HTML côté serveur, intégrité des profils que vous stockez.
 
 ---
@@ -64,6 +66,10 @@ Points d'attention :
 - **`'wasm-unsafe-eval'` non requis** : le plugin `realtime-layer` charge son décodeur GTFS-RT — et sa dépendance `protobufjs`/`long`, dont l'initialisation sonde WebAssembly — par **import dynamique à la première utilisation**. La sonde ne s'exécute donc jamais au boot : sans couche GTFS-RT active, **0 violation**. Conservez `script-src` **sans** `'wasm-unsafe-eval'`. Même avec une couche GTFS-RT, la sonde est rattrapée et le décodage bascule sur un chemin JS pur (fonctionnel sans WebAssembly) ; ne l'ajoutez que si vous voulez supprimer la violation `wasm-eval` purement cosmétique à la première utilisation d'une telle couche — c'est un assouplissement **étroit** (n'autorise que la compilation WebAssembly, **pas** `eval()`/`new Function()`).
 - **`frame-ancestors`** : n'a d'effet qu'en **en-tête HTTP** (ignoré en `<meta>`). Voir §3.
 
+### Trusted Types
+
+Si votre page impose `require-trusted-types-for 'script'`, deux politiques sont à nommer dans `trusted-types`, et elles n'ont pas le même propriétaire. Celle du core s'appelle `geoleaf-core` : il la crée lui-même, il suffit de l'autoriser ([SECURITY §1](../../packages/core/docs/SECURITY.md)). **Celle du moteur de carte est la vôtre** : MapLibre démarre son propre worker, et sous Trusted Types l'adresse de ce worker est refusée tant que l'hôte ne lui a pas remis une politique par `setTrustedTypesPolicy(...)`, exporté par `maplibre-gl`, **avant de créer la carte**. GeoLeaf ne le fait pas à votre place : la règle qui dit quelles adresses de script sont admises dans votre page vous revient.
+
 ### Mode strict optionnel — resserrer `connect-src` / `img-src`
 
 La politique de référence garde `connect-src 'self' https: wss:` et `img-src 'self' data: blob: https:` **large en `https:` à dessein** (`wss:` sert les couches temps réel et le transport `websocket` ; retirez-le si vous n'en utilisez aucun) : GeoLeaf est piloté par profils, et les origines de tuiles, de données et de photos POI sont déclarées **à l'exécution** — ce sont les VÔTRES, inconnues au build de la bibliothèque. Comme `script-src` reste `'self'` (aucun `'unsafe-inline'`/`'unsafe-eval'`, gaté par `APP-09`), une injection de script est impossible : un `connect-src` large n'est donc **pas** un amplificateur d'XSS, et le resserrer est une **défense en profondeur** (contre l'exfiltration), pas une correction.
@@ -77,7 +83,7 @@ Si vous voulez néanmoins restreindre à vos seules origines :
     img-src 'self' data: blob: https://tuiles.example https://photos.example;
     ```
 
-    Gardez `data:` (sprites inline) et `blob:` (canvas du plugin `cog`).
+    Gardez `data:` (sprites inline) et `blob:` (photo tenue sur l'appareil, affichée avant son envoi). Le plugin `cog` n'en a pas besoin : il remet ses rasters au moteur par un protocole enregistré, sans requête.
 
 2. **Où trouver vos origines** : les champs `url`/`tiles`/`sprite`/`glyphs` de vos basemaps, `url`/`endpoint` de vos couches, `offline.source.url`, plus les hôtes des photos POI de vos données.
 
@@ -92,12 +98,14 @@ Si vous voulez néanmoins restreindre à vos seules origines :
 Posez ces trois en-têtes au niveau du serveur web (HTTP, **pas** en `<meta>`) :
 
 ```
-X-Frame-Options: DENY
+X-Frame-Options: SAMEORIGIN
 Content-Security-Policy: frame-ancestors 'self'
 X-Content-Type-Options: nosniff
 ```
 
-`frame-ancestors` est l'équivalent CSP moderne ; `X-Frame-Options` couvre les navigateurs anciens. Utilisez `SAMEORIGIN` / `frame-ancestors 'self'` si vous devez embarquer la carte dans vos propres pages.
+`frame-ancestors` est l'équivalent CSP moderne ; `X-Frame-Options` couvre les navigateurs anciens. **Les deux doivent dire la même règle** : ici « le même site seulement ». Ce guide a écrit jusqu'au 24/12/2026 `X-Frame-Options: DENY` à côté de `frame-ancestors 'self'` — deux règles contraires, dont le navigateur applique l'une ou l'autre selon son âge. Pour interdire tout cadre, écrivez `DENY` **et** `frame-ancestors 'none'`.
+
+Un livrable (`deploy-core`, `deploy-full`) emporte ces en-têtes dans ses recettes (`nginx.conf.example`, `.htaccess`), avec la politique de la page **en en-tête**, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` et `Cross-Origin-Resource-Policy` : sa notice serveur, livrée à côté des recettes, dit pourquoi chacun est là et lequel desserrer quand un autre site lit vos fichiers.
 
 `nosniff` empêche le navigateur de deviner un type MIME contre celui que vous déclarez — un fichier servi en `text/plain` mais interprété comme `text/html` ou `application/javascript` est un vecteur d'exécution. Il compte pour votre application **et** pour tout ce que vous servez à côté (uploads, exports, tuiles).
 
@@ -110,7 +118,7 @@ X-Content-Type-Options: nosniff
 **nginx** :
 
 ```nginx
-add_header X-Frame-Options "DENY" always;
+add_header X-Frame-Options "SAMEORIGIN" always;
 add_header Content-Security-Policy "frame-ancestors 'self'" always;
 add_header X-Content-Type-Options "nosniff" always;
 ```
@@ -124,7 +132,7 @@ http:
     middlewares:
         geoleaf-security:
             headers:
-                frameDeny: true
+                customFrameOptionsValue: "SAMEORIGIN"
                 contentTypeNosniff: true
                 contentSecurityPolicy: "frame-ancestors 'self'"
 ```
@@ -183,7 +191,7 @@ Depuis le core 3.32.0, la bibliothèque borne elle-même l'autorité d'un profil
     GeoLeaf.Sync.setWriteOrigins(["https://api.example.org"]);
     ```
 
-    Sans cette liste, toute origine qu'un profil nomme est acceptée — la console le dit à la première écriture hors de l'origine de la page. Avec elle, une couche dont l'adresse est ailleurs n'est pas inscriptible. L'origine de la page est toujours admise.
+    Sans cette liste, toute origine qu'un profil nomme est acceptée — la console le dit à la première écriture hors de l'origine de la page. Avec elle, une couche dont l'adresse est ailleurs n'est pas inscriptible. L'origine de la page est toujours admise. Depuis le core 3.33.0, la même liste vaut pour l'envoi des photos (`uploadEndpoint` d'un champ : la photo reste sur l'appareil) et pour le rendu serveur de l'impression (`modules.print.serverEndpoint`, qui reçoit tout le style de la carte, adresses de ses sources comprises).
 
 - **Clé de moteur.** Une clé de routage ou d'isochrone ne s'écrit jamais dans un profil. Donnez-la par `configure({ endpoint, query })`, **avec son adresse** : une `query` seule est refusée, elle partirait vers l'adresse que nomme le profil.
 - **Partage de position.** Avec `mode: "auto"`, le badge « partage en cours » s'affiche quoi que dise le profil ; seul votre code peut l'éteindre (`GeoLeaf.PositionShare.configure({ showBadge: false })`), et vous devez alors montrer l'état vous-même. L'adresse du transport `http` doit être en `https://`.
@@ -204,7 +212,7 @@ Une tablette de terrain passe de main en main. Ce que GeoLeaf garde sur l'appare
 
 **Ce que votre code doit faire : rendre l'appareil**
 
-`logout()` ferme la session et n'efface rien d'autre : les données préparées, les saisies et les photos restent. Pour rendre un appareil, appelez :
+`logout()` ferme la session et n'efface rien d'autre : les données préparées, les saisies et les photos restent. ⚠️ **La saisie interrompue de l'éditeur aussi** : après un `logout()` seul, l'utilisateur suivant se la voit proposer dans le même onglet, avec sa position et ses valeurs. `forgetDevice()` l'efface. Pour rendre un appareil, appelez :
 
 ```js
 const report = await GeoLeaf.Storage.forgetDevice();
@@ -216,8 +224,8 @@ if (!report.forgotten) {
 ```
 
 - 🛑 **Il refuse tant que des saisies attendent.** Une saisie qu'aucun serveur n'a reçue n'existe nulle part ailleurs. `discardUnsent: true` est une décision à faire confirmer à l'utilisateur, pas un défaut.
-- **Ce qu'il efface** : la base hors ligne (entités, file, conflits, photos locales, données préparées), les caches de tuiles, de profil et d'exécution, les choix d'affichage, l'enregistrement du journal, et la part de chaque greffon inscrit — le connector ferme sa session, `position-share` arrête le partage et efface son identifiant, `measure` efface les mesures sauvegardées.
-- **Ce qu'il n'efface pas** : la coquille de l'application et l'enregistrement du service worker (la page s'ouvre encore hors réseau) ; ce que votre page a stocké elle-même ; les données d'un greffon qui n'a pas inscrit d'étape — aujourd'hui les tuiles d'altitude gardées par `elevation-profile`. Un greffon à vous inscrit la sienne par `GeoLeaf.Storage.registerForgetStep(id, step)`.
+- **Ce qu'il efface** : la base hors ligne (entités, file, conflits, photos locales, données préparées), les caches de tuiles, de profil et d'exécution, les choix d'affichage, l'enregistrement du journal, et la part de chaque greffon inscrit — le connector ferme sa session, `position-share` arrête le partage et efface son identifiant, `measure` efface les mesures sauvegardées, `elevation-profile` efface les tuiles d'altitude gardées, `editor` efface la saisie interrompue qu'il garde pour la session.
+- **Ce qu'il n'efface pas** : la coquille de l'application et l'enregistrement du service worker (la page s'ouvre encore hors réseau) ; ce que votre page a stocké elle-même ; les données d'un greffon qui n'a pas inscrit d'étape. Un greffon à vous inscrit la sienne par `GeoLeaf.Storage.registerForgetStep(id, step)`.
 - **Le compte rendu** nomme ce qui a été fait (`erased`) et ce qui a échoué (`failed`) : une part en échec n'arrête pas les autres, et l'appel ne lève jamais. Lisez `failed` avant d'annoncer que l'appareil est propre.
 - **Rechargez la page ensuite** : les vues déjà dessinées montrent encore ce qu'elles avaient chargé.
 
@@ -228,7 +236,7 @@ if (!report.forgotten) {
 ## 9. Checklist de déploiement
 
 - [ ] CSP servie en **en-tête HTTP**, `style-src` sans `unsafe-inline`, `script-src 'self'` **sans hash** — le document ne porte aucun script inline, ses `<script>` sont tous externes.
-- [ ] `X-Frame-Options: DENY` + `frame-ancestors 'self'` + `X-Content-Type-Options: nosniff` en en-tête HTTP — **vérifiés sur la réponse** (`curl -sI`), pas dans la conf : c'est la conf qui ment quand un bloc redéclare `add_header`.
+- [ ] `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` (une seule règle de cadre, dite deux fois) + `X-Content-Type-Options: nosniff` en en-tête HTTP — **vérifiés sur la réponse** (`curl -sI`), pas dans la conf : c'est la conf qui ment quand un bloc redéclare `add_header`.
 - [ ] SRI (`integrity` + `crossorigin`) posé **si et seulement si** vous servez MapLibre depuis un CDN tiers ; hash régénéré à chaque montée de version. Sans objet sur le déployé standard, qui l'auto-héberge.
 - [ ] Uploads re-validés côté serveur (taille, type réel, parsing strict, anti zip-bomb).
 - [ ] Échappement explicite de tout rendu POI côté serveur.

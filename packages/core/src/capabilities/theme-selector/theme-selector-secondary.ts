@@ -25,17 +25,17 @@ export function attachDropdownHandler(
     const onChange = (ev: Event) => {
         ev.stopPropagation();
         const themeId = select.value;
-        if (Log) Log.info(`[ThemeSelector] Dropdown changed: ${themeId}`);
+        Log.info(`[ThemeSelector] Dropdown changed: ${themeId}`);
         if (themeId) {
             setThemeFn(themeId).catch((e: unknown) =>
-                Log?.error(`[ThemeSelector] Failed to set theme "${themeId}":`, e)
+                Log.error(`[ThemeSelector] Failed to set theme "${themeId}":`, e)
             );
         } else {
-            if (Log) Log.warn("[ThemeSelector] Dropdown: empty themeId");
+            Log.warn("[ThemeSelector] Dropdown: empty themeId");
         }
     };
     attachDOMEvent(select, "change", onChange, "ThemeSelector.dropdown");
-    if (Log) Log.debug("[ThemeSelector] Dropdown handler attached");
+    Log.debug("[ThemeSelector] Dropdown handler attached");
 }
 
 /**
@@ -168,20 +168,14 @@ export function createSecondaryUI(
     previousThemeFn: () => void
 ): void {
     if (!_state.secondaryContainer) {
-        if (Log) Log.warn("[ThemeSelector] Secondary container not found");
+        Log.warn("[ThemeSelector] Secondary container not found");
         return;
     }
-    if (Log)
-        Log.debug(
-            "[ThemeSelector] Creating secondary UI:",
-            _state.secondaryThemes.length,
-            "themes"
-        );
-    if (Log)
-        Log.debug(
-            "[ThemeSelector] IDs:",
-            _state.secondaryThemes.map((t) => t.id)
-        );
+    Log.debug("[ThemeSelector] Creating secondary UI:", _state.secondaryThemes.length, "themes");
+    Log.debug(
+        "[ThemeSelector] IDs:",
+        _state.secondaryThemes.map((t) => t.id)
+    );
 
     DOMSecurity.clearElementFast(_state.secondaryContainer);
     _state.secondaryContainer.classList.add("gl-theme-selector-secondary");
@@ -202,6 +196,5 @@ export function createSecondaryUI(
         _buildSecondaryNavButton(wrapper, "next", nextThemeFn, previousThemeFn);
     }
 
-    if (Log)
-        Log.debug("[ThemeSelector] Secondary UI created:", _state.secondaryThemes.length, "themes");
+    Log.debug("[ThemeSelector] Secondary UI created:", _state.secondaryThemes.length, "themes");
 }

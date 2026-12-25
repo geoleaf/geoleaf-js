@@ -97,7 +97,8 @@ bioénergies) en pourcentage de la production.
 | **Fichiers**    | `layers/gares/data/gares.geojson`, `layers/gares/data/gares-frequentation.csv` ; `layers/reseau_ferre/data/reseau-ferre.geojson`                                                         |
 | **Attribution** | SNCF — gares de voyageurs · SNCF — fréquentation en gare 2025 · SNCF Réseau — formes des lignes du RFN                                                                                   |
 
-Gares : `nom`, `codes_uic`, `codeinsee`, `segment_drg` ; fréquentation : `total_voyageurs_2025`
+Gares : `nom`, `codes_uic`, `codeinsee`, `segment_drg` (une gare à plusieurs codes porte chaque
+catégorie une fois : `B;A;A` devient « A et B ») ; fréquentation : `total_voyageurs_2025`
 renommée `voyageurs_2025`, jointe par `codes_uic` (2 780 gares sur 2 792). Réseau : 1 638 tronçons,
 `code_ligne` et `statut`, simplifiés à 250 m. Les données dérivées restent sous ODbL.
 
@@ -153,7 +154,7 @@ une hauteur (`bdtopo_bat_hauteur_mean`) ; géométrie `geom_groupe` reprojetée 
 coordonnées à 5 décimales. Propriétés : `hauteur`, `annee` (`ffo_bat_annee_construction`), `periode`
 (dérivée de l'année), `usage` (`usage_principal_bdnb_open`), `dpe`
 (`dpe_mix_arrete_classe_bilan_dpe`, étiquettes A à G seulement). 3 498 bâtiments, DPE connu pour 80 %.
-Choix de la ville par la mesure (décision Q2) : Grenoble donnait 10 288 bâtiments, DPE connu pour 50 %.
+Choix de la ville par la mesure : Grenoble donnait 10 288 bâtiments, DPE connu pour 50 %.
 
 ## 12. Insee et DGFiP — revenus, pauvreté et prix de l'immobilier
 

@@ -18,6 +18,7 @@ import { StorageContract } from "../../shared/index.js";
 import { isOfflineEngineExpected } from "../../api/offline-engine-expected.js";
 import { CapabilityRegistry } from "../../api/capability-registry.js";
 import { fetchOgcApiFeatures, setupAutoRefresh } from "./ogc-api-loader.js";
+import { isLoadPerfEnabled, loadPerfClock, logLoadPerfDetail } from "./load-perf-clock.js";
 import type {
     DefLike,
     GeoJSONLoaderLog,
@@ -32,14 +33,17 @@ import type {
 } from "./loader-types.js";
 import type { GeoJSONNativeMap } from "../core-types.js";
 import { applyDataMapping } from "./data-mapping.js";
-import { injectSymbolIds } from "./symbol-injector.js";
+import { withSymbolIds } from "./symbol-injector.js";
 import { buildSingleLayerAdapterOptions } from "./adapter-options.js";
 import { bindFeatureInteractionEvents, resolveLineHitTolerance } from "../feature-interaction.js";
 import { notifyPrimitive } from "../../../utils/notify/notify.primitive.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
-import { announceTruncation } from "./truncation-notice.js";
-import { reconcileLayerFields } from "../field-reconciliation.js";
+import { fetchWithDeclaredHeaders } from "./declared-headers-fetch.js";
+import { asObject } from "../../../utils/general/type-guards.js";
+import { announcePartial, announceTruncation } from "./truncation-notice.js";
+import { judgeLoadedLayer } from "../field-verdict-schedule.js";
 import { enrichLayerData, warnJoinNotApplied } from "./layer-enrichment.js";
+import { joinPendingLoad } from "./pending-loads.js";
 import { dispatchPluginLayer } from "./plugin-layer-dispatch.js";
 import { applyLoadedStyleClasses } from "./style-classes.js";
 import {
@@ -49,6 +53,7 @@ import {
 } from "../../../utils/general/style-ready.js";
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 import { readJsonWithin } from "../response-ceiling.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 const getState = () => GeoJSONShared.state;
 
@@ -66,11 +71,6 @@ export function setupSingleLayerDeps(deps: LoaderDependencies): void {
 
 const getVectorTiles = () => _deps?.getVectorTiles();
 const getCluster = () => _deps?.getCluster();
-
-/** Reads the `window.__GEOLEAF_PERF__` opt-in flag (perf instrumentation toggle). */
-function _isPerfEnabled(): boolean {
-    return !!(window as unknown as { __GEOLEAF_PERF__?: boolean }).__GEOLEAF_PERF__;
-}
 
 /**
  * Does the layer declare it wants to be served from the offline store?
@@ -230,7 +230,7 @@ function _fetchLayerData(
     // they are set we fall back to a direct main-thread fetch. The Connector plugin's
     // global fetch patch still adds Authorization on top for the configured baseUrl.
     const headers = dataCfg?.headers;
-    // B.6 / ANO-083 — a layer declaring `data.mapping` fetches a FOREIGN payload (e.g. the
+    // A layer declaring `data.mapping` fetches a FOREIGN payload (e.g. the
     // GBIF Occurrence API `{ results: [...] }`), not GeoJSON. The worker's job is to chunk a
     // FeatureCollection: `_normalizeFeatures` keeps only `.features` / a top-level array and
     // DISCARDS everything else, so the envelope `applyDataMapping` needs is destroyed before
@@ -242,7 +242,8 @@ function _fetchLayerData(
     const usesMapping = typeof dataCfg?.mapping === "string" && dataCfg.mapping.length > 0;
     if (useWorker && WorkerMgr && !headers && !usesMapping)
         return WorkerMgr.fetchGeoJSON(def.url!, layerId);
-    return fetch(def.url!, headers ? { headers } : undefined).then((response) => {
+    // Declared headers never follow a redirection (`declared-headers-fetch.ts`).
+    return fetchWithDeclaredHeaders(def.url!, headers).then((response) => {
         if (!response.ok) throw new Error("HTTP " + response.status + " for " + def.url);
         // Under the byte ceiling of a remote answer, like the worker path this one replaces.
         return readJsonWithin(response, def.url!);
@@ -276,13 +277,13 @@ function _mapRawData(
 }
 
 /**
- * Prepares raw layer data for the map: the per-source mapping, the conversion to GeoJSON, then
- * the symbol ids — the three steps of a first load, in its order.
+ * Prepares raw layer data: the per-source mapping, then the conversion to GeoJSON — the two
+ * steps of a first load, in its order. The icons are named later, on what the engine receives
+ * (`engine-collection.ts`).
  *
  * Shared with {@link rereadOfflineLayer} and with the OGC automatic refresh on purpose: a
  * collection re-read from the store, or fetched again when the map moves, must reach the source
- * in the shape the first load gave it. Fed raw, a layer drawing icons would lose them — no
- * feature would carry a `symbolId` any more.
+ * in the shape the first load gave it.
  */
 function _prepareLayerData(
     rawData: unknown,
@@ -290,17 +291,38 @@ function _prepareLayerData(
     layerId: string,
     Log: GeoJSONLoaderLog
 ): { type?: string; features?: unknown[] } {
-    // B.6 — normalize raw external-source data via mapping.json when the layer declares
+    // Normalize raw external-source data via mapping.json when the layer declares
     // `data.mapping` (per-source block id); otherwise passes the data through unchanged.
     const mappedData = _mapRawData(rawData, def, layerId, Log);
-    const geojsonData = _convertRawData(mappedData, _deps?.getDataConverter());
+    return _convertRawData(mappedData, _deps?.getDataConverter());
+}
 
-    // Inject symbolId into Point features for SVG icon rendering via the taxonomy
-    // capability (resolvePoiIcon, per-layer `modules.taxonomy` binding); the
-    // resolver getter is absent in the Lite bundle → no icons injected.
-    if (def.showIconsOnMap)
-        injectSymbolIds(geojsonData, layerId, _deps?.getTaxonomyResolvePoiIcon?.());
-    return geojsonData;
+/**
+ * Maps and converts the raw data of a declared layer, as its first display would — without the
+ * symbol ids, which belong to a layer drawn on the map.
+ *
+ * @param rawData - The answer of the layer's source, or its inline payload.
+ * @param data - The layer's `data` block, read for `data.mapping`.
+ * @param layerId - The layer's id, for the log.
+ * @returns The GeoJSON collection.
+ * @internal
+ */
+export function prepareDeclaredData(
+    rawData: unknown,
+    data: unknown,
+    layerId: string
+): { type?: string; features?: unknown[] } {
+    const Log = getLog();
+    const mappingConfig = _deps?.getConfig()?.getActiveProfileMapping?.() ?? null;
+    const mapping = asObject(data)?.["mapping"];
+    const mapped = applyDataMapping(
+        rawData,
+        typeof mapping === "string" ? { mapping } : undefined,
+        layerId,
+        Log,
+        mappingConfig
+    );
+    return _convertRawData(mapped, _deps?.getDataConverter());
 }
 
 function _notifyStyleFail(layerLabel: string): void {
@@ -334,7 +356,7 @@ async function _preloadStyle(
         }
         return psd as Record<string, unknown> | null;
     } catch (err) {
-        Log.warn("[GeoLeaf.GeoJSON] Failed to preload style for:", layerId, (err as Error).message);
+        Log.warn("[GeoLeaf.GeoJSON] Failed to preload style for:", layerId, errorMessage(err));
         _notifyStyleFail(layerLabel);
         return null;
     }
@@ -586,6 +608,42 @@ async function _addWhenStyleAllows(
     adapter.addGeoJSONLayer(layerId, data, options);
 }
 
+/** What the engine receives of a layer's data: on a layer that draws icons, each point names its own. */
+const _drawnCollection = <T>(def: DefLike | undefined, layerId: string, data: T): T =>
+    withSymbolIds(data, def?.showIconsOnMap ? layerId : "", _deps?.getTaxonomyResolvePoiIcon?.());
+
+/**
+ * The clustering strategy of a layer, from the cluster capability — resolved through the
+ * service locator. An absent capability behaves exactly like a present-but-disabled
+ * `modules.cluster.enabled: false` config: no clustering.
+ */
+function _clusteringOf(
+    def: DefLike,
+    geojsonData: ReturnType<typeof _prepareLayerData>
+): {
+    cluster: ClusterResolversLike | undefined;
+    clusterResult: ReturnType<ClusterResolversLike["getClusteringStrategy"]>;
+} {
+    const cluster: ClusterResolversLike | undefined = getCluster();
+    const clusterResult = cluster
+        ? cluster.getClusteringStrategy(def, geojsonData)
+        : { shouldCluster: false };
+    return { cluster, clusterResult };
+}
+
+/** The band under each line that a click still lands on — layer, else profile, else 6 px. */
+const _lineHitToleranceOf = (def: DefLike): number =>
+    resolveLineHitTolerance(def, _deps?.getConfig()?.get("ui.lineHitTolerance"));
+
+/**
+ * The ids of a layer's sub-layers. A COPY: the registry's own array grows in place when a write
+ * completes the layer's sub-layers, and the kernel tells that it did by comparing its list to
+ * the registry's.
+ */
+const _subLayerIdsOf = (adapter: MapAdapterLike, layerId: string): string[] => [
+    ...(adapter.getLayerRegistry?.()?.getSubLayerIds(layerId) ?? []),
+];
+
 async function _doLoadSingleLayerMapLibre(
     rawData: unknown,
     fromCache: boolean,
@@ -599,14 +657,13 @@ async function _doLoadSingleLayerMapLibre(
     if (fromCache) delete def._cachedData;
     // R-perf S1 (refinement) — break `post` into CPU (convert) vs network (style
     // fetch) vs addSource, to tell apart main-thread work from awaited I/O.
-    const _perf = _isPerfEnabled();
-    const _mark = () => (_perf ? performance.now() : 0);
-    const _tConvert = _mark();
+    const clock = loadPerfClock();
+    const _tConvert = clock.mark();
     const geojsonData = _prepareLayerData(rawData, def, layerId, Log);
     await enrichLayerData(geojsonData, def, layerId, "load");
 
     const features = Array.isArray(geojsonData.features) ? geojsonData.features : [];
-    const _convertMs = _perf ? performance.now() - _tConvert : 0;
+    const _convertMs = clock.since(_tConvert);
     Log.debug("[GeoLeaf.GeoJSON] MapLibre layer data converted", {
         layerId,
         features: features.length,
@@ -615,25 +672,20 @@ async function _doLoadSingleLayerMapLibre(
     // Style — normally already in flight since before the data was requested, so this
     // await is what is LEFT of a fetch that overlapped the data, not the fetch itself.
     // `stylePromise` is absent only for callers that resolve their data before reaching here.
-    const _tStyle = _mark();
+    const _tStyle = clock.mark();
     const preloadedStyleData = await applyLoadedStyleClasses(
         def,
         (await (stylePromise ?? _preloadStyle(def, layerId, layerLabel, Log))) ?? null,
         features,
         layerId
     );
-    const _styleMs = _perf ? performance.now() - _tStyle : 0;
+    const _styleMs = clock.since(_tStyle);
 
     // Resolve adapter and add source+layers via IMapAdapter
     const adapter = _resolveSingleLayerAdapter(state);
 
-    // Resolve clustering strategy from profile/layer config (cluster capability, S7 —
-    // resolved through the service locator; absent capability behaves exactly like a
-    // present-but-disabled `modules.cluster.enabled: false` config: no clustering).
-    const cluster: ClusterResolversLike | undefined = getCluster();
-    const clusterResult = cluster
-        ? cluster.getClusteringStrategy(def, geojsonData)
-        : { shouldCluster: false };
+    // Resolve clustering strategy from profile/layer config.
+    const { cluster, clusterResult } = _clusteringOf(def, geojsonData);
     _warnOnUnclusteredPointVolume(features, clusterResult, layerId, layerLabel, Log);
     const adapterOptions = buildSingleLayerAdapterOptions(
         def,
@@ -644,42 +696,26 @@ async function _doLoadSingleLayerMapLibre(
         cluster?.applyGeoJSONClusterOptions,
         _resolveReferenceLat(state)
     );
-    // The band under each line that a click still lands on — layer, else profile, else 6 px.
-    adapterOptions.lineHitTolerance = resolveLineHitTolerance(
-        def,
-        _deps?.getConfig()?.get("ui.lineHitTolerance")
-    );
+    adapterOptions.lineHitTolerance = _lineHitToleranceOf(def);
 
     // Resolved once: the creation below may need it, and the interactions bound after it do.
     const nativeMap = adapter.getNativeMap() as GeoJSONNativeMap;
 
-    const _tAdd = _mark();
-    await _addWhenStyleAllows(adapter, nativeMap, layerId, geojsonData, adapterOptions);
-    if (_perf) {
-        const _addMs = performance.now() - _tAdd;
-        // ⚠️ `styleWait`, not `styleFetch`. The style is requested alongside the
-        // data instead of after it, so this measures the RESIDUAL wait once the data has
-        // landed — near zero when the overlap worked. Reading it as the fetch duration would
-        // suggest the style became free, when what changed is that it stopped being serial.
-        Log.info(
-            "[Perf][detail] " +
-                layerId +
-                ": convert=" +
-                _convertMs.toFixed(1) +
-                "ms styleWait=" +
-                _styleMs.toFixed(1) +
-                "ms addSource=" +
-                _addMs.toFixed(1) +
-                "ms feats=" +
-                features.length
-        );
-    }
+    const _tAdd = clock.mark();
+    const drawn = _drawnCollection(def, layerId, geojsonData);
+    await _addWhenStyleAllows(adapter, nativeMap, layerId, drawn, adapterOptions);
+    logLoadPerfDetail(
+        Log,
+        `${layerId}: convert=${_convertMs.toFixed(1)}ms styleWait=${_styleMs.toFixed(1)}ms`,
+        {
+            clock,
+            addStart: _tAdd,
+            features: features.length,
+        }
+    );
 
     // Bind popups & tooltips via event-driven MapLibre pattern
-    const registry = adapter.getLayerRegistry?.();
-    // A COPY: the registry's own array grows in place when a write completes the layer's
-    // sub-layers, and the kernel tells that it did by comparing its list to the registry's.
-    const subLayerIds = [...(registry?.getSubLayerIds(layerId) ?? [])];
+    const subLayerIds = _subLayerIdsOf(adapter, layerId);
 
     _bindSingleLayerInteractions(layerId, def, nativeMap, subLayerIds);
 
@@ -700,16 +736,14 @@ async function _doLoadSingleLayerMapLibre(
     state.layers.set(layerId, layerData);
 
     // Trigger visibility recalculation
-    if (_deps?.getLayerManager()) {
-        _deps.getLayerManager()?.updateLayerVisibilityByZoom();
-    }
+    _deps?.getLayerManager()?.updateLayerVisibilityByZoom();
 
     // Labels
     _maybeInitSingleLayerLabels(layerId, def, preloadedStyleData);
 
-    // Declared fields ↔ data: a name the profile declares and no feature carries is said, once.
-    // Last, so it delays nothing the user sees; it never throws.
-    reconcileLayerFields(layerId, def, preloadedStyleData, features);
+    // Declared fields ↔ data: a name the profile declares and no feature carries is said, once,
+    // a moment after the load.
+    judgeLoadedLayer(layerId, preloadedStyleData);
 
     Log.debug(
         "[GeoLeaf.GeoJSON] MapLibre layer loaded:",
@@ -744,12 +778,21 @@ async function _doLoadSingleLayerMapLibre(
  * ⚠️ Not routed through `GeoJSONCore.updateLayerData` — that would import the core
  * into a loader it is imported BY. The shared state's writer is the seam both sides
  * can reach without a cycle.
+ *
+ * @param state - The loader's state.
+ * @param layer - The layer refreshed, and its definition: without it, its points reach the engine
+ *   without icons.
+ * @param fc - Its new collection, prepared.
  */
-export function applyOgcRefreshedData(state: GeoJSONState, layerId: string, fc: unknown): void {
+export function applyOgcRefreshedData(
+    state: GeoJSONState,
+    { id: layerId, def }: { id: string; def?: DefLike },
+    fc: unknown
+): void {
     const adapter = (state.adapter || _deps?.getCore()?.getMap?.()) as {
         updateLayerData?: (id: string, data: unknown) => void;
     } | null;
-    adapter?.updateLayerData?.(layerId, fc);
+    adapter?.updateLayerData?.(layerId, _drawnCollection(def, layerId, fc));
     GeoJSONShared.setLayerCollection(layerId, fc);
 }
 
@@ -819,16 +862,16 @@ function _carrySyncBadges(
  */
 export async function rereadOfflineLayer(layerId: string): Promise<boolean> {
     const entry = GeoJSONShared.getLayerById(layerId);
-    if (!entry || !_readsOffline(entry.config as DefLike)) return false;
+    if (!entry || !_readsOffline(entry.config)) return false;
     const local = await _readFromOfflineStore(layerId);
     if (!local) return false;
     // The read is asynchronous: the layer may have left the map, or been loaded again, since.
     if (GeoJSONShared.getLayerById(layerId) !== entry) return false;
-    const prepared = _prepareLayerData(local, entry.config as DefLike, layerId, getLog());
-    await enrichLayerData(prepared, entry.config as DefLike, layerId, "reread");
+    const prepared = _prepareLayerData(local, entry.config, layerId, getLog());
+    await enrichLayerData(prepared, entry.config, layerId, "reread");
     if (GeoJSONShared.getLayerById(layerId) !== entry) return false;
     _carrySyncBadges(entry.features, prepared);
-    applyOgcRefreshedData(getState() as GeoJSONState, layerId, prepared);
+    applyOgcRefreshedData(getState(), { id: layerId, def: entry.config }, prepared);
     return true;
 }
 
@@ -879,6 +922,10 @@ async function _loadFromOgcApi(
             ).truncated
         );
     }
+    // Same moment, same reason: a walk stopped on a refused page is an incomplete layer.
+    if (!local) {
+        announcePartial(layerId, layerLabel, asObject(featureCollection)?.["partial"] === true);
+    }
 
     const result = await _doLoadSingleLayerMapLibre(
         featureCollection,
@@ -915,12 +962,12 @@ async function _loadFromOgcApi(
                             // and a joined one its joined fields.
                             const prepared = _prepareLayerData(fc, def, layerId, Log);
                             await enrichLayerData(prepared, def, layerId, "refresh");
-                            applyOgcRefreshedData(state, layerId, prepared);
+                            applyOgcRefreshedData(state, { id: layerId, def }, prepared);
                         })
-                        .catch((err: Error) =>
+                        .catch((err: unknown) =>
                             Log.warn(
                                 `[OgcApiLoader] autoRefresh error for "${layerId}":`,
-                                err.message
+                                errorMessage(err)
                             )
                         );
                 }
@@ -960,7 +1007,22 @@ function _dispatchRasterLayer(
     return RL.loadRasterLayer(layerId, layerLabel, def);
 }
 
-Loader._loadSingleLayer = function (
+/**
+ * One layer at a time: a request for a layer being loaded joins that load — when both are served
+ * by the same reader.
+ *
+ * ⚠️ A plugin's loader may DRAW its layer by creating one of the core, under the id being loaded
+ * and without the `plugin` field. That creation is a step of the load under way: joined to it, the
+ * load would wait for itself, and the layer would never show, without an error.
+ */
+Loader._loadSingleLayer = (...request) => {
+    const [layerId, , def] = request;
+    const reader: unknown = Reflect.get(def, "plugin");
+    const key = typeof reader === "string" && reader ? `${reader}:${layerId}` : layerId;
+    return joinPendingLoad(key, getState().map, () => _loadLayer(...request));
+};
+
+function _loadLayer(
     layerId: string,
     layerLabel: string,
     def: DefLike,
@@ -975,10 +1037,10 @@ Loader._loadSingleLayer = function (
     // loads. The core stays plugin-agnostic (lookup by id, never by name).
     const pluginId = (def as Record<string, unknown>).plugin;
     if (typeof pluginId === "string" && pluginId) {
-        return dispatchPluginLayer(_deps, pluginId, def as Record<string, unknown>, {
+        return dispatchPluginLayer(_deps, pluginId, def, {
             layerId,
             layerLabel,
-            loadOwn: (own) => Loader._loadSingleLayer(layerId, layerLabel, own, baseOptions),
+            loadOwn: (own) => _loadLayer(layerId, layerLabel, own, baseOptions),
         });
     }
 
@@ -990,7 +1052,7 @@ Loader._loadSingleLayer = function (
     const VT = getVectorTiles();
     if (VT && VT.shouldUseVectorTiles(def)) {
         Log.info(`[GeoLeaf.GeoJSON] Layer "${layerId}" → vector tiles`);
-        warnJoinNotApplied(def as Record<string, unknown>, layerId, "vector tiles");
+        warnJoinNotApplied(def, layerId, "vector tiles");
         return VT.loadVectorTileLayer(layerId, layerLabel, def, baseOptions);
     }
 
@@ -1008,7 +1070,7 @@ Loader._loadSingleLayer = function (
     // R-perf S1 — split off-thread (worker fetch+parse) vs main-thread post-worker
     // work (normalisation, clustering, addSource, labels, visibility).
     // Active only when window.__GEOLEAF_PERF__ === true — zero footprint otherwise.
-    const _perf = _isPerfEnabled();
+    const _perf = isLoadPerfEnabled();
     const _t0 = _perf ? performance.now() : 0;
 
     // The style and the data are independent resources, and the style used to be
@@ -1073,6 +1135,6 @@ Loader._loadSingleLayer = function (
             );
             return result;
         });
-};
+}
 
 export { Loader as LoaderSingleLayer };

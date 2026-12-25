@@ -19,7 +19,7 @@ import {
     type EditorPersistenceAdapter,
     type SavedFeature,
 } from "./adapter-interface.js";
-import { resolveConflict, type ConflictStrategy } from "./conflict-resolution.js";
+import type { ConflictStrategy } from "./conflict-resolution.js";
 import { trackSessionFeature, renameSessionFeature } from "./session-export.js";
 
 /** Detail shape of the `geoleaf:editor:feature-saved` event. */
@@ -142,31 +142,38 @@ function _updateHost(
         if (!isUpdate) return ctx.addHost?.(layerId, saved) ?? false;
         if (feature.id) ctx.commitHost(layerId, feature.id, saved.geometry);
     } catch (err) {
-        Log?.warn?.("[GeoLeaf.Editor] Saved, but the host layer could not follow:", err);
+        Log.warn("[GeoLeaf.Editor] Saved, but the host layer could not follow:", err);
     }
     return false;
 }
 
-/** Hands a 409 to the configured strategy without blocking the caller. */
+/**
+ * Hands a 409 to the configured strategy without blocking the caller. The strategies are a chunk
+ * of their own: a conflict is rare, and the server that reported it was just reached.
+ */
 function _scheduleConflict(
     ctx: SubmitContext,
     feature: EditorFeature,
     layerId: string,
     serverData: unknown
 ): void {
-    void resolveConflict(
-        { featureId: feature.id ?? "", layerId, localFeature: feature, serverData },
-        ctx.strategy,
-        {
-            adapter: ctx.adapter,
-            reloadFeature: ctx.reloadFeature,
-            onResolvedLocal: (saved) => {
-                if (feature.id) ctx.commitHost(layerId, feature.id, saved.geometry);
-                ctx.dispatchSaved({ featureId: saved.id, layerId, saved, isUpdate: true });
-                _notify("success", _getLabel("editor.toast.saved"));
-            },
-        }
-    ).catch((e) => _notifyError(e));
+    void import("./conflict-resolution.js")
+        .then(({ resolveConflict }) =>
+            resolveConflict(
+                { featureId: feature.id ?? "", layerId, localFeature: feature, serverData },
+                ctx.strategy,
+                {
+                    adapter: ctx.adapter,
+                    reloadFeature: ctx.reloadFeature,
+                    onResolvedLocal: (saved) => {
+                        if (feature.id) ctx.commitHost(layerId, feature.id, saved.geometry);
+                        ctx.dispatchSaved({ featureId: saved.id, layerId, saved, isUpdate: true });
+                        _notify("success", _getLabel("editor.toast.saved"));
+                    },
+                }
+            )
+        )
+        .catch((e: unknown) => _notifyError(e));
 }
 
 /** Maps a failure to a user-facing toast. */
@@ -195,6 +202,9 @@ function _notifyError(err: unknown): void {
         // No write target declared: nothing was sent, and retrying will not help until the
         // profile names one.
         else if (err.kind === "no-target") key = "editor.error.noWriteTarget";
+        // The store this layer writes through is not there: the profile is right, and the form
+        // still holds what was entered.
+        else if (err.kind === "unavailable") key = "editor.error.storageUnavailable";
         else if (err.kind === "client" && (err.status === 401 || err.status === 403)) {
             key = "editor.error.permissionDenied";
         }

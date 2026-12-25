@@ -110,7 +110,10 @@ export const Notifications = {
     },
 
     /**
-     * Displays an error toast (highest priority, longest default duration: 5 s).
+     * Displays an error toast (highest priority).
+     *
+     * It stays until closed, unless the call gives a duration, asks for `persistent: false` or
+     * `dismissible: false`, or `init()` set `durations.error`.
      *
      * @param message - Text to display.
      * @param options - Optional duration (ms) or options object.

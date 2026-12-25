@@ -17,6 +17,7 @@
 
 import { type DataAsset, layerDataDir } from "../assets.js";
 import { createFile, type DraftFile, type ProfileDraft } from "../draft.js";
+import { type DrawnKind, defaultRank } from "../draw-rank.js";
 import { formatPointer, getAt, parsePointer } from "../json-pointer.js";
 import { type JsonObject, type JsonValue } from "../json.js";
 import { themesWithoutStyle } from "../layer-files.js";
@@ -50,14 +51,22 @@ export interface RealtimeDecl {
  * @param decl - The source.
  * @param asset - The data file the source reads, when it was imported — it replaces every other
  *   data file of the layer.
- * @returns The command; it changes nothing when the layer does not exist. A source that names a
+ * @param drawn - What the source draws, when the caller read it: it ranks a layer that has no
+ *   `zIndex`. Read from the asset's summary otherwise.
+ * @returns The command; it changes nothing when the layer does not exist. A layer without a
+ *   `zIndex` gets one, by {@link defaultRank}; a rank already given stays. A source that names a
  *   `mapping` block also creates the profile's mapping file and the block when they are missing.
  *   A raster source also removes what {@link rasterDrops} lists: the keys acting on features,
  *   the style files, and the style the layer's theme entries name.
  * @throws {Error} When `layerId` or the mapping block's name is not an identifier, or `asset` lies
  *   outside the layer.
  */
-export function declareSource(layerId: string, decl: SourceDecl, asset?: DataAsset): Command {
+export function declareSource(
+    layerId: string,
+    decl: SourceDecl,
+    asset?: DataAsset,
+    drawn?: DrawnKind
+): Command {
     if (!isIdentifier(layerId)) throw new Error(`Invalid identifier: ${JSON.stringify(layerId)}`);
     const mapping = "mapping" in decl ? decl.mapping?.name : undefined;
     if (mapping !== undefined && !isIdentifier(mapping)) {
@@ -85,6 +94,10 @@ export function declareSource(layerId: string, decl: SourceDecl, asset?: DataAss
             let next = file;
             for (const pointer of cleared) next = clearIfPresent(next, pointer);
             for (const [pointer, value] of entries) next = fileWithValue(next, pointer, value);
+            if (next !== file && materialize(next, () => undefined)["zIndex"] === undefined) {
+                const rank = defaultRank(draft, layerId, { decl, asset, drawn });
+                next = fileWithValue(next, "/zIndex", rank);
+            }
             const stale = [...draft.assets.keys()].filter(
                 (p) => p.startsWith(dataDir) && p !== asset?.path
             );

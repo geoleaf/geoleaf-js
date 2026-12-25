@@ -76,7 +76,7 @@ Le sort des 3 dépôts satellites — suppression ou passage public du monorepo 
 - **`packages/core/demo/`** : fichiers support démo uniquement — `demo-header.html` (barre header avec sélecteurs) et `demo.extensions.js` (log verbeux, sélecteur de thème CSS, sélecteur de profil). Les deux blocs à retirer pour tout projet réel sont balisés `DEMO ONLY` dans `index.html`.
 - **`deploy/`** : application prête à copier sur un serveur (chemins plats, bundles minifiés). **`npm run build:deploy`** produit les variantes livrables ; `scripts/build-deploy-coverage.cjs` produit en plus **`deploy-coverage/`**, une copie instrumentée qui n'est **pas** un livrable. La liste ne se recopie pas ici — elle se lit sur le disque (`ls deploy/`) ou dans `scripts/build-deploy.cjs`.
 
-    > 🛑 **Cette ligne a décrit TROIS variantes dont `deploy-addpoi` jusqu'au 08/08/2026, et les trois assertions qu'elle portait étaient fausses ensemble.** `addpoi` a fusionné dans `editor` le 05/08/2026 : le plugin, la variante et le port **8770** ont disparu le même jour. Le motif écrit ici — « AddPOI et Editor sont mutuellement exclusifs, d'où trois variantes et non deux » — est **éteint**, pas seulement périmé : c'est le mode d'échec où la cible est correctement décrite et où la contrainte qui la motivait est tombée. Les ports E2E réels sont dérivés par `e2e/helpers/base-url.js` et déclarés dans `playwright.config.js` — ne pas les recopier non plus.
+    > 🛑 **Cette ligne a décrit TROIS variantes dont `deploy-addpoi` jusqu'au 08/08/2026, et les trois assertions qu'elle portait étaient fausses ensemble.** `addpoi` a fusionné dans `editor` le 05/08/2026 : le plugin, la variante et le port **8770** ont disparu le même jour. Le motif écrit ici — « AddPOI et Editor sont mutuellement exclusifs, d'où trois variantes et non deux » — est **éteint**, pas seulement périmé : c'est le mode d'échec où la cible est correctement décrite et où la contrainte qui la motivait est tombée. Les ports E2E réels sont dérivés par `e2e/helpers/base-url.ts` et déclarés dans `playwright.config.js` — ne pas les recopier non plus.
 
 ---
 
@@ -86,7 +86,7 @@ Variantes de déploiement **prêtes à servir**, générées en une fois par **`
 
 | Dossier                | Contenu                                    |
 | ---------------------- | ------------------------------------------ |
-| **deploy/deploy-core** | Core seul (minifié + profil tourism)       |
+| **deploy/deploy-core** | Core seul (minifié + profils de démo)      |
 | **deploy/deploy-full** | + Storage + Cog + Editor (édition unifiée) |
 
 Chaque variante contient index.html, dist/, css/, icons/, profiles/. Utilisé pour tests manuels, E2E Playwright et validation avant release. Servir par n'importe quel serveur statique qui connaît le type MIME de `.mjs` — le contrat serveur voyage dans chaque variante livrable, écrit par `scripts/build-deploy.cjs`. La suite E2E sert elle-même `deploy-core` et `deploy-full` par `http-server` (`playwright.config.js`).
@@ -107,7 +107,7 @@ Ces scripts ne sont **pas publiés** sur npm ; ils font partie du dépôt GeoLea
 
 ## Profils
 
-- **`profiles/`** à la **racine** : **source unique** des profils métier (ex. `profiles/tourism/`). Structure : `profile.json`, `taxonomy.json`, `layers.json`, `mapping.json`, `themes.json`, `basemaps.json`, `layers/<layerId>/`, etc. C’est la source utilisée en développement, par `build-deploy.cjs`, et synchronisée vers le repo public MIT par le CI.
+- **`profiles/`** à la **racine** : **source unique** des profils métier (ex. `profiles/monde/`). Structure : `profile.json`, `taxonomy.json`, `layers.json`, `mapping.json`, `themes.json`, `basemaps.json`, `layers/<layerId>/`, etc. C’est la source utilisée en développement, par `build-deploy.cjs`, et synchronisée vers le repo public MIT par le CI.
 - **`deploy/*/profiles/`** : **copie** du ou des profils injectée par `build-deploy.cjs` pour chaque variante produite.
 
 En résumé : **source = `profiles/` à la racine uniquement** — ne pas dupliquer dans `packages/core/`.

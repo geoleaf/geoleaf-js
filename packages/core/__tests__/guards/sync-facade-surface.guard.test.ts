@@ -6,7 +6,7 @@
  *
  * Why this guard exists (03/08/2026)
  * ------------------------------------------------
- * On 03/08, the E2E `28-offline-queue.spec.js` rendered two `TypeError`s on
+ * On 03/08, the E2E `28-offline-queue.spec.ts` rendered two `TypeError`s on
  * the shipped bundle: `db.getSyncQueueEntry is not a function` and
  * `db.getSyncQueueSummary is not a function`. Both methods were
  * **implemented** by `db/sync.ts`, **declared** by

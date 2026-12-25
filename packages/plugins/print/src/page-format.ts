@@ -6,6 +6,7 @@
  *  - computeZones()        → PageZones in mm (title / map / legend / footer)
  *  - computeBbox()         → EmpriseBbox from centre + locked scale + format
  *  - computeTargetPixels() → pixel dimensions per zone at a given DPI
+ *  - mapViewport()         → size, density and camera of the off-screen map
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -37,13 +38,16 @@ export const R_EARTH = 6_378_137;
  */
 export const METERS_PER_PIXEL_AT_ZOOM_0 = (2 * Math.PI * R_EARTH) / 512;
 
+/**
+ * Dots per inch of a CSS pixel — what the screen's scale is computed with (`calculateMapScale`).
+ * At this resolution the printed map has the zoom of the screen at the same scale.
+ */
+export const SCREEN_DPI = 96;
+
 /** Title band height (mm) when a title is present. */
 const TITLE_HEIGHT_MM = 14;
 
-/**
- * Legend band height (mm) — a provisional default.
- * legend-inline.ts measures the actual canvas height and adjusts.
- */
+/** Legend band height (mm) when the caller does not say what the legend needs. */
 const LEGEND_HEIGHT_MM = 24;
 
 /** Footer band height (mm) when a footer (basemap credit, description) is present. */
@@ -95,7 +99,7 @@ function _computeZonesForFormat(
     const usableH = pageH - margins.top - margins.bottom;
 
     const titleH = opts.includeTitle ? TITLE_HEIGHT_MM : 0;
-    const legendH = opts.includeLegend ? LEGEND_HEIGHT_MM : 0;
+    const legendH = opts.includeLegend ? (opts.legendHeightMm ?? LEGEND_HEIGHT_MM) : 0;
     // Footer band (attribution + optional description), drawn below the legend.
     const footerH = opts.includeFooter ? FOOTER_HEIGHT_MM : 0;
 
@@ -186,6 +190,28 @@ export function computeZones(
 }
 
 /**
+ * How many Web Mercator metres one metre of ground takes at a latitude: 1 at the equator, 1.52 at
+ * 48.85°. A scale denominator speaks of the ground; the projection, and the map, do not.
+ */
+export function mercatorStretch(lat: number): number {
+    return 1 / Math.cos((lat * Math.PI) / 180);
+}
+
+/** How far north a latitude lies on the map: radians of longitude, the unit of its width. */
+export function mercatorY(lat: number): number {
+    return Math.asinh(Math.tan((lat * Math.PI) / 180));
+}
+
+/**
+ * The orientation of the page an extent calls for: its sides compared as the map draws them, a
+ * degree of latitude being longer than one of longitude away from the equator.
+ */
+export function orientationOf(bbox: EmpriseBbox): PageOrientation {
+    const width = ((bbox.maxLng - bbox.minLng) * Math.PI) / 180;
+    return width >= mercatorY(bbox.maxLat) - mercatorY(bbox.minLat) ? "landscape" : "portrait";
+}
+
+/**
  * Computes the geographic bounding box for the map zone, given a locked scale denominator,
  * a format, an orientation, and a centre point.
  *
@@ -210,9 +236,10 @@ export function computeBbox(
     const mapW = mapZone.width;
     const mapH = mapZone.height;
 
-    // Ground dimensions: groundM = (mm / 1000) × scaleDenominator
-    const groundWidthM = (mapW / 1000) * scaleDenominator;
-    const groundHeightM = (mapH / 1000) * scaleDenominator;
+    // Ground dimensions — (mm / 1000) × scaleDenominator — as the projection stretches them.
+    const stretch = mercatorStretch(center.lat);
+    const groundWidthM = (mapW / 1000) * scaleDenominator * stretch;
+    const groundHeightM = (mapH / 1000) * scaleDenominator * stretch;
 
     // Project centre to Web Mercator (metres)
     const lngRad = (center.lng * Math.PI) / 180;
@@ -236,21 +263,101 @@ export function computeBbox(
 }
 
 /**
- * Computes the MapLibre zoom level that renders the map at the target print scale.
- * Mirrors the inverse of calculateMapScale (scale-utils.ts).
+ * Computes the MapLibre zoom level that renders the map at the target print scale, for a map
+ * measured in CSS pixels. The inverse of calculateMapScale (scale-utils.ts): the zoom the screen
+ * has at that scale.
  *
- * metersPerPixelTarget = scaleDenominator × 0.0254 / printDpi
+ * metersPerPixelTarget = scaleDenominator × 0.0254 / SCREEN_DPI
  * zoom = log₂(METERS_PER_PIXEL_AT_ZOOM_0 × cos(lat) / metersPerPixelTarget)
- *
- * Lives here rather than next to the off-screen renderer: it is pure projection
- * maths, and both the one-shot capture and the preview modal need it — the modal
- * used to carry two verbatim copies.
  */
-export function calcZoom(scaleDenominator: number, lat: number, dpi: number): number {
-    const metersPerPixelTarget = (scaleDenominator * 0.0254) / dpi;
+function _zoomAtScale(scaleDenominator: number, lat: number): number {
+    const metersPerPixelTarget = (scaleDenominator * 0.0254) / SCREEN_DPI;
     return Math.log2(
         (METERS_PER_PIXEL_AT_ZOOM_0 * Math.cos((lat * Math.PI) / 180)) / metersPerPixelTarget
     );
+}
+
+/** Size, resolution and camera of the off-screen map a sheet is drawn with. */
+export interface MapViewport {
+    /** Printed size of the map, in mm. */
+    widthMm: number;
+    heightMm: number;
+    /** Resolution asked for, in dots per inch of paper. */
+    dpi: number;
+    center: [number, number];
+    /** MapLibre zoom for a map measured in CSS pixels: the screen's zoom at this scale. */
+    zoom: number;
+}
+
+/**
+ * Sizes and aims the off-screen map for the given format and scale.
+ *
+ * The viewport is deliberately computed against {@link ZONE_OPTS_MAP_ONLY} — the
+ * *largest* map zone the format can yield. Bands (title, legend, footer) only ever
+ * shrink that zone, so the captured canvas is always a superset of what gets
+ * composed, and toggling a band needs a re-composition but never a re-render.
+ * `createComposedCanvas` crops the surplus rather than squeezing it.
+ *
+ * @param format - Paper format.
+ * @param orientation - Page orientation.
+ * @param scaleDenominator - Scale the sheet is printed at.
+ * @param center - What the sheet is centred on.
+ * @param dpi - Resolution asked for.
+ * @param maxCanvasPx - Ceiling on the whole page's pixels: lowers the resolution to fit.
+ * @returns `null` for an unregistered format.
+ */
+export function mapViewport(
+    format: string,
+    orientation: PageOrientation,
+    scaleDenominator: number,
+    center: { lng: number; lat: number },
+    dpi: number,
+    maxCanvasPx?: number
+): MapViewport | null {
+    const page = resolvePageDimensions(format, orientation);
+    if (!page) return null;
+    const { width, height } = computeZones(format, orientation, ZONE_OPTS_MAP_ONLY).map;
+    return {
+        widthMm: width,
+        heightMm: height,
+        dpi: pageBoundedDpi(page.widthMm, page.heightMm, dpi, maxCanvasPx),
+        center: [center.lng, center.lat],
+        zoom: _zoomAtScale(scaleDenominator, center.lat),
+    };
+}
+
+/**
+ * The resolution a captured map was drawn at, read from its width: the capture covers the
+ * format's whole map zone ({@link ZONE_OPTS_MAP_ONLY}), whatever resolution was asked for.
+ */
+export function captureDpi(
+    capture: { width: number },
+    format: string,
+    orientation: PageOrientation
+): number {
+    const zone = computeZones(format, orientation, ZONE_OPTS_MAP_ONLY).map;
+    return (capture.width / zone.width) * 25.4;
+}
+
+/**
+ * The DPI at which the WHOLE page stays under `maxPx` — the composition, not only its map zone.
+ *
+ * @returns `dpi` unchanged when no ceiling is set or the page already fits.
+ */
+export function pageBoundedDpi(
+    widthMm: number,
+    heightMm: number,
+    dpi: number,
+    maxPx?: number
+): number {
+    if (!maxPx) return dpi;
+    const px = (widthMm / 25.4) * dpi * (heightMm / 25.4) * dpi;
+    return px <= maxPx ? dpi : Math.floor(dpi * Math.sqrt(maxPx / px));
+}
+
+/** Millimetres of paper as whole pixels at `dpi`. */
+export function mmToPx(mm: number, dpi: number): number {
+    return Math.round((mm / 25.4) * dpi);
 }
 
 /**
@@ -261,12 +368,14 @@ export function computeTargetPixels(
     zones: PageZones,
     dpi: number
 ): Record<keyof PageZones, { widthPx: number; heightPx: number }> {
-    const mmToPx = (mm: number): number => Math.round((mm / 25.4) * dpi);
-
+    const size = ({ width, height }: Rect): { widthPx: number; heightPx: number } => ({
+        widthPx: mmToPx(width, dpi),
+        heightPx: mmToPx(height, dpi),
+    });
     return {
-        map: { widthPx: mmToPx(zones.map.width), heightPx: mmToPx(zones.map.height) },
-        title: { widthPx: mmToPx(zones.title.width), heightPx: mmToPx(zones.title.height) },
-        legend: { widthPx: mmToPx(zones.legend.width), heightPx: mmToPx(zones.legend.height) },
-        footer: { widthPx: mmToPx(zones.footer.width), heightPx: mmToPx(zones.footer.height) },
+        map: size(zones.map),
+        title: size(zones.title),
+        legend: size(zones.legend),
+        footer: size(zones.footer),
     };
 }

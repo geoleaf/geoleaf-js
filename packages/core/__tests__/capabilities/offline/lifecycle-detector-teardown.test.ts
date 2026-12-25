@@ -1,5 +1,5 @@
 /**
- * Unit tests — the offline teardown must release the connectivity listeners (CAPACITÉS B.21).
+ * Unit tests — the offline teardown must release the connectivity listeners.
  *
  * `OfflineDetector.init` attaches two `window` listeners (`online` / `offline`,
  * `offline-detector.ts`). `OfflineLifecycle._reset()` — the capability's

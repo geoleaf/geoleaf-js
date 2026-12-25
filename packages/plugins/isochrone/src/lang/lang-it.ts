@@ -65,7 +65,9 @@ const langTemplateIt = {
     "isochrone.error.noMap": "Nessuna mappa è visualizzata",
     "isochrone.error.busy": "Un calcolo è già in corso",
     "isochrone.error.tooLong": "Durata limitata a {limit} minuti da questo motore",
+    "isochrone.error.tooLong_one": "Durata limitata a 1 minuto da questo motore",
     "isochrone.error.capReached": "Limite di {limit} livelli raggiunto",
+    "isochrone.error.capReached_one": "Limite di 1 livello raggiunto",
     "isochrone.error.invalid":
         "La richiesta è illeggibile: verifica il punto, la modalità e le durate",
     "isochrone.error.noDuration": "Seleziona almeno una durata",

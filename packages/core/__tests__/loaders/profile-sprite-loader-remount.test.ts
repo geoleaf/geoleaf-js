@@ -74,6 +74,23 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+describe("profile sprite — a profile served by another server", () => {
+    it("🛑 is asked of the server the profile comes from, not of the page", async () => {
+        const savedConfig = GeoLeaf["Config"];
+        const data = { activeProfile: "monde", profilesBasePath: "https://cdn.example.test/p/" };
+        GeoLeaf["Config"] = { get: (key: string) => (key === "data" ? data : undefined) };
+        try {
+            activateProfile("profiles/monde/icons/sprite.svg");
+            await ensureProfileSpriteInjectedSync();
+            expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+                "https://cdn.example.test/p/monde/icons/sprite.svg",
+            ]);
+        } finally {
+            GeoLeaf["Config"] = savedConfig;
+        }
+    });
+});
+
 describe("profile sprite — mount, unmount, mount of another profile", () => {
     it("a single boot injects the sprite once, however many layers ask", async () => {
         activateProfile("https://sprites.example.test/a.svg");

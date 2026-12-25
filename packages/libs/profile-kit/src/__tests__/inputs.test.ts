@@ -15,7 +15,8 @@ import {
     createEmptyDraft,
     type DataAsset,
     fieldSuggestions,
-    hasKeyParam,
+    carriesKey,
+    hasUserInfo,
     layerFieldNames,
     maskUrl,
     summarize,
@@ -47,12 +48,51 @@ describe("checkUrl", () => {
     });
 });
 
-describe("hasKeyParam and maskUrl", () => {
+describe("the names a credential travels under", () => {
+    it("knows the names services use, in the query and in a fragment written as one", () => {
+        for (const name of [
+            "subscription-key",
+            "Ocp-Apim-Subscription-Key",
+            "appid",
+            "app_id",
+            "app_code",
+            "access_key",
+            "x-api-key",
+            "jwt",
+            "client_id",
+            "pwd",
+        ]) {
+            expect(carriesKey(`https://a.org/x?${name}=abc`), name).toBe(true);
+            expect(maskUrl(`https://a.org/x?${name}=abc`), name).toBe(
+                `https://a.org/x?${name}=•••`
+            );
+        }
+        expect(carriesKey("https://a.org/style.json#access_token=abc")).toBe(true);
+        expect(maskUrl("https://a.org/style.json?v=2#access_token=abc&z=3")).toBe(
+            "https://a.org/style.json?v=2#access_token=•••&z=3"
+        );
+        // A plain anchor and an ordinary parameter are neither.
+        expect(carriesKey("https://a.org/x?keyword=parks#map")).toBe(false);
+        expect(maskUrl("https://a.org/x?keyword=parks#map")).toBe(
+            "https://a.org/x?keyword=parks#map"
+        );
+    });
+
+    it("sees a user name or a password before the host, and no other at sign", () => {
+        expect(hasUserInfo("https://user:secret@a.org/x")).toBe(true);
+        expect(hasUserInfo("https://user@a.org/x")).toBe(true);
+        expect(hasUserInfo("https://user:secret@a.org/{z}/{x}/{y}.png")).toBe(true);
+        expect(hasUserInfo("https://a.org/@2x/tile.png?mail=a@b.org")).toBe(false);
+        expect(hasUserInfo("not a url")).toBe(false);
+    });
+});
+
+describe("carriesKey and maskUrl", () => {
     it("finds a key by the names services use", () => {
-        expect(hasKeyParam("https://a.org/x?api_key=1")).toBe(true);
-        expect(hasKeyParam("https://a.org/x?Access-Token=1")).toBe(true);
-        expect(hasKeyParam("https://a.org/x?lang=fr")).toBe(false);
-        expect(hasKeyParam("not a url")).toBe(false);
+        expect(carriesKey("https://a.org/x?api_key=1")).toBe(true);
+        expect(carriesKey("https://a.org/x?Access-Token=1")).toBe(true);
+        expect(carriesKey("https://a.org/x?lang=fr")).toBe(false);
+        expect(carriesKey("not a url")).toBe(false);
     });
 
     it("masks the value of each key, and only that", () => {

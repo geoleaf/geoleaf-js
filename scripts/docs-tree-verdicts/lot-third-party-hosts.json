@@ -1,0 +1,22 @@
+{
+    "schemaVersion": 2,
+    "lot": "third-party-hosts",
+    "scope": ["scripts/check-third-party-hosts.cjs"],
+    "verdicts": {
+        "scripts/check-third-party-hosts.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "TPH — tout hôte écrit comme valeur dans une source livrée est annoncé dans la page « données et tiers », avec les paquets qui le nomment, et la page ne garde aucun hôte disparu",
+            "confidence": "haute",
+            "rationale": "Seule gate qui lit la page docs/reference/DONNEES_ET_TIERS.md : la sonde de boot ne voit que les requêtes d'un profil, jamais un service par défaut atteint par une recherche ou un itinéraire. Lit les littéraux de l'arbre syntaxique (un hôte en commentaire ne compte pas), les fichiers suivis par git seulement. Vue rouge sur cinq mutations : ligne retirée, hôte ajouté à une source, ligne sans source, paquet retiré d'une ligne, marqueurs retirés ; verte sur un hôte en commentaire. Câblée dans ci:local (produit) et ci.yml.",
+            "generatedBy": null
+        }
+    }
+}

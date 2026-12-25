@@ -30,10 +30,15 @@ interface MapZonePx {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+/** The height of a latitude on a Mercator map, in radians. */
+function _mercatorY(lat: number): number {
+    return Math.asinh(Math.tan((lat * Math.PI) / 180));
+}
+
 /**
  * Projects a geographic coordinate to a pixel position on the composed canvas.
- * Uses linear interpolation over the bbox — valid for the small extents typically
- * printed (distortion is negligible at city / field scale).
+ * The map is a Mercator one: a latitude is placed by its projection, not by its share of the
+ * extent, which put an annotation several millimetres off on the sheet of a continent.
  * Returns null when the point is outside the rendered bbox.
  */
 function _project(
@@ -47,7 +52,8 @@ function _project(
         return null;
     }
     const nx = (lng - bbox.minLng) / (bbox.maxLng - bbox.minLng);
-    const ny = (bbox.maxLat - lat) / (bbox.maxLat - bbox.minLat); // Y is top-down
+    const north = _mercatorY(bbox.maxLat);
+    const ny = (north - _mercatorY(lat)) / (north - _mercatorY(bbox.minLat)); // Y is top-down
     return {
         x: mapPx.x + nx * mapPx.widthPx,
         y: mapPx.y + ny * mapPx.heightPx,

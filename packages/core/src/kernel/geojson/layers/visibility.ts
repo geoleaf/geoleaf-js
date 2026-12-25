@@ -231,7 +231,7 @@ LayerManager.toggleLayer = function (layerId: string) {
     // the zoom can force it to `false`; `logicalState` is the ON/OFF the button shows and
     // the zoom never touches it. Reading `current` here meant that on a layer logically
     // ON but hidden by zoom, a click called `showLayer()` — so the button would not switch
-    // it off (backlog B.19). Same fallback as `store.getAllLayers()`, which feeds the
+    // it off. Same fallback as `store.getAllLayers()`, which feeds the
     // button, so the two cannot disagree.
     const visState = VisibilityManager.getVisibilityState(layerId);
     const currentlyVisible =
@@ -267,7 +267,7 @@ LayerManager.updateLayerVisibilityByZoom = function () {
 
     const currentScale =
         ScaleUtils && typeof ScaleUtils.calculateMapScale === "function"
-            ? ScaleUtils.calculateMapScale(state.map as Parameters<typeof calculateMapScale>[0], {
+            ? ScaleUtils.calculateMapScale(state.map, {
                   logger: Log,
               })
             : 0;

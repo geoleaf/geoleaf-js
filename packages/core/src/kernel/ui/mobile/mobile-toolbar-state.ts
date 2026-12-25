@@ -9,11 +9,12 @@
  * GeoLeaf UI – Mobile toolbar: shared mutable state, types and constants.
  */
 
+import { getLabel } from "../../../utils/i18n/i18n.js";
+
+/** The global object, viewed as the holder of the `GeoLeaf` namespace. */
 export const _g = (
     typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : {}
 ) as { GeoLeaf?: GeoLeafGlobal };
-
-import { getLabel } from "../../../utils/i18n/i18n.js";
 
 /**
  * What the mobile toolbar needs to build itself: its host element, the map handles it drives,

@@ -165,7 +165,7 @@ export interface PerfWindow extends Window {
 
 /** Reads the `window.__GEOLEAF_PERF__` perf opt-in flag in a typed way. */
 export function perfWindow(): PerfWindow {
-    return window as PerfWindow;
+    return window;
 }
 
 /** A callable extracted from an untyped namespace member. */

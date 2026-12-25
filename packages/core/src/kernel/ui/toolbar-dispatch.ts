@@ -10,8 +10,8 @@
  *
  * Lives in `ui/` root because both `ui/desktop/` (tab strip buttons) and
  * `ui/mobile/` (toolbar pill) dispatch the same event and the ESLint
- * `no-restricted-imports` boundary forbids them from importing each other
- * (archi B.4). Extracted in KERNEL S8 from two byte-identical blocks.
+ * `no-restricted-imports` boundary forbids them from importing each other.
+ * Extracted in KERNEL S8 from two byte-identical blocks.
  */
 
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";

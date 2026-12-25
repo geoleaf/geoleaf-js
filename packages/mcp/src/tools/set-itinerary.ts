@@ -34,11 +34,12 @@ import {
     themeIds,
 } from "@geoleaf/profile-kit";
 
-import { FetchRefused, addressOf, checkPublicAddress } from "../net/guarded-fetch.js";
+import { addressRefusal } from "../net/published-address.js";
 import { RootError, rootRefusal } from "../profile-root.js";
+import { shownTextSchema } from "../profile/attribute-fields.js";
 import { openOrCreate } from "../profile/open-profile.js";
 import { moduleConfig, routeLayerId } from "../profile/run-time-layer.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { defineTool, ok, refuse, type Outcome } from "../tool.js";
 import { profileIdSchema } from "./validate-profile.js";
@@ -77,10 +78,7 @@ const inputSchema = z.object({
         .describe(
             "The hardest path accepted in hike, on the SAC scale: 1 walking, 3 demanding mountain hiking (the default), 6 alpine."
         ),
-    label: z
-        .string()
-        .min(1)
-        .max(120)
+    label: shownTextSchema(120)
         .optional()
         .describe("The route layer's name in the legend, in the user's language."),
 });
@@ -113,9 +111,9 @@ function contradiction(routing: JsonObject): Outcome | null {
     if (modes.length > 0 && !modes.includes(mode)) {
         return refuse("mode-not-offered", "the mode selected at first must be one of modes");
     }
-    const ownEngine = typeof routing["endpoint"] === "string" && routing["endpoint"] !== "";
-    const onFootOrBike = [mode, ...modes].some((m) => m !== "car");
-    if (routing["provider"] === "osrm" && !ownEngine && onFootOrBike) {
+    const hasOwnEngine = typeof routing["endpoint"] === "string" && routing["endpoint"] !== "";
+    const isOnFootOrBike = [mode, ...modes].some((m) => m !== "car");
+    if (routing["provider"] === "osrm" && !hasOwnEngine && isOnFootOrBike) {
         return refuse(
             "car-only-engine",
             "the public OSRM server only computes car routes: give the endpoint of an engine that serves the other modes, or use valhalla"
@@ -178,8 +176,9 @@ function withRouteLayer(draft: ProfileDraft, layer: string, label: string): Prof
  *   and then nothing is written.
  */
 async function setItinerary(root: string, args: ItineraryArgs): Promise<Outcome> {
+    const refused = args.endpoint === undefined ? null : addressRefusal(args.endpoint);
+    if (refused !== null) return refused;
     try {
-        if (args.endpoint !== undefined) checkPublicAddress(args.endpoint);
         const opened = await openOrCreate(root, args.profile);
         const module = moduleFilePath("routing");
         const draft = [
@@ -198,9 +197,9 @@ async function setItinerary(root: string, args: ItineraryArgs): Promise<Outcome>
         if (!isIdentifier(layer)) {
             return refuse("invalid-layer", "the routing module names a layer that cannot exist");
         }
-        const created = !draft.files.has(layerConfigPath(layer));
+        const wasCreated = !draft.files.has(layerConfigPath(layer));
         let next = draft;
-        if (created) next = withRouteLayer(draft, layer, args.label ?? "Route");
+        if (wasCreated) next = withRouteLayer(draft, layer, args.label ?? "Route");
         else if (args.label !== undefined) next = renamed(draft, layer, args.label);
         const saved = await saveProfile(root, opened, next);
         if (saved.kind === "blocked") {
@@ -212,12 +211,12 @@ async function setItinerary(root: string, args: ItineraryArgs): Promise<Outcome>
         }
         return ok({
             profile: args.profile,
-            routeLayer: { id: layer, created },
+            routeLayer: { id: layer, created: wasCreated },
+            ...removedNote(saved),
             warnings: saved.warnings,
         });
     } catch (err) {
         if (err instanceof RootError) return rootRefusal(err);
-        if (err instanceof FetchRefused) return refuse(err.code, err.message, addressOf(err));
         throw err;
     }
 }
@@ -228,6 +227,7 @@ export const setItineraryTool = defineTool({
     title: "Set the itinerary",
     description:
         "Lets the user of the map compute a route from where they stand or between stops, by car, on foot, by bike or hiking on mountain paths. Writes the routing module and the empty layer the route is drawn in, and creates the profile if there is none. Where no path exists, the route is joined by a straight dashed line. Call it before set_circuits, whose buttons need it. Called again, it keeps the settings not given, except the endpoint when provider changes. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

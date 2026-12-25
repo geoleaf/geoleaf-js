@@ -1,0 +1,8 @@
+{
+    "_comment": "Sites à haut risque relevés par scripts/audit-innerhtml.cjs (clé : fichier::ligne). Ne peut que décroître : un site neuf est une erreur (IHS-01), un site disparu s'enregistre (IHS-02).",
+    "_generated": "node scripts/audit-innerhtml.cjs --update-baseline",
+    "sites": [
+        "e2e/110-svg-sanitizer.spec.ts::host.innerHTML = new XMLSerializer().serializeToString(out);",
+        "e2e/170-trusted-types-element-innerhtml.spec.ts::probe.innerHTML = \"<b>x</b>\";"
+    ]
+}

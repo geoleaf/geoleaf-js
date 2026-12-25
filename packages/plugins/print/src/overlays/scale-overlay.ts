@@ -116,9 +116,16 @@ export function drawScaleOverlay(
     ctx.fillStyle = "#222";
     ctx.fillRect(xLeft, yBar, barPx, barHeight);
 
-    // White mid-segment for graduation
+    // White mid-segment for graduation, edged by the bar itself: without the edge, it was lost on
+    // a light map.
+    const edge = Math.max(1, Math.round(0.3 * pxPerMm));
     ctx.fillStyle = "#fff";
-    ctx.fillRect(xLeft + Math.floor(barPx / 4), yBar, Math.floor(barPx / 2), barHeight);
+    ctx.fillRect(
+        xLeft + Math.floor(barPx / 4),
+        yBar + edge,
+        Math.floor(barPx / 2),
+        barHeight - 2 * edge
+    );
 
     // Distance label (below bar)
     ctx.fillStyle = "#222";

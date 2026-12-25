@@ -53,6 +53,5 @@
 @import url("./geoleaf-baselayers.css") layer(gl.kernel);
 @import url("../kernel/layer-manager/css/layer-manager-panel.css") layer(gl.kernel);
 @import url("../kernel/layer-manager/css/layer-manager-controls.css") layer(gl.kernel);
-@import url("./geoleaf-geojson.css") layer(gl.kernel);
 @import url("./geoleaf-desktop-panel.css") layer(gl.kernel);
 @import url("./geoleaf-loader.css") layer(gl.kernel);

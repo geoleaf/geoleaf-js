@@ -82,15 +82,26 @@ export interface ComponentDefinition<TValue = unknown> {
     // legacy, no migration — the application has no users, and
     // `field-renderer` had never been published on npm). It is settled BEFORE
     // publication; after, it would have cost a major.
-    /** Render the form input(s) for editing. */
+    /**
+     * Render the form input(s) for editing.
+     *
+     * ⚠️ `value` may be `null` or `undefined`: the feature holds nothing for this field (a
+     * new feature, a column added after it was drawn, a `null` the server stored). The
+     * form bridge hands `defaults` in its place when the component declares one; a
+     * component without `defaults`, or called by another host, receives the absence itself.
+     */
     formRender(
-        value: TValue,
+        value: TValue | null | undefined,
         fieldConfig: FieldConfig,
         onChange: (v: TValue) => void,
         ctx: RenderCtx
     ): HTMLElement;
     /** Optional map-layer hint (e.g. badge colour for point features). */
-    mapRender?(value: TValue, fieldConfig: FieldConfig, ctx: RenderCtx): MapLayerHint;
+    mapRender?(
+        value: TValue | null | undefined,
+        fieldConfig: FieldConfig,
+        ctx: RenderCtx
+    ): MapLayerHint;
     /** Optional sync validator — returns an i18n error key or null. */
-    validator?(value: TValue, fieldConfig: FieldConfig): string | null;
+    validator?(value: TValue | null | undefined, fieldConfig: FieldConfig): string | null;
 }

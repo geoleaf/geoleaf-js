@@ -33,7 +33,7 @@
  * the listener to arrive first.
  */
 
-// B.28 — the IMPLEMENTATION, not the facade. This import used to point at
+// The IMPLEMENTATION, not the facade. This import used to point at
 // `./public-api.js`, which made legend the only capability whose lifecycle depended
 // on its own public API instead of the reverse.
 import { Legend } from "./legend.js";
@@ -86,19 +86,19 @@ function _onAppReady(): void {
     // Late gate on the merged config. The capability gate already reads the merged
     // config at `init()`; this repeats the on/off decision (modules.legend.enabled).
     // Read inline off `getLegendConfig()`, like every sibling capability's late gate
-    // (B.29 — the `isLegendEnabled()` alias was legend's alone and is resorbed).
+    // (the `isLegendEnabled()` alias was legend's alone and is resorbed).
     if (getLegendConfig().enabled === false) return;
     // Legend must be initialised before its layer legends are loaded. Options are
     // read from `modules.legend` inside Legend.init (S10 F2 — no hardcoded bag).
     try {
         Legend.init(Core.getMap());
     } catch (e) {
-        Log?.warn?.("[Legend] Error during Legend module initialization:", e);
+        Log.warn("[Legend] Error during Legend module initialization:", e);
     }
     try {
         _loadActiveThemeLayerLegends();
     } catch (e) {
-        Log?.warn?.("[Legend] Error loading initial layer legends:", e);
+        Log.warn("[Legend] Error loading initial layer legends:", e);
     }
 }
 

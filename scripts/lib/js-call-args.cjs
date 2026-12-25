@@ -4,22 +4,23 @@
  *
  * ## Why this module exists
  *
- * `check-e2e-wait-signature.cjs` carried this splitter alone. `check-e2e-route-glob.cjs`
- * now needs the same one: both gates read a call site's arguments in E2E sources without
- * a parser.
+ * The `waitForFunction` signature gate carried this splitter alone, until
+ * `check-e2e-route-glob.cjs` needed the same one: reading a call site's arguments in E2E
+ * sources without a parser. The first has since been taken over by a lint rule on `e2e/`;
+ * the splitter stays for the second.
  *
  * **A second reader triggers the extraction**: that is this repo's rule, and it has a
  * measured rationale — `ts-decl-read.cjs` phrases it as *"two copies of a reader drift,
  * and the drift is invisible as long as both gates come out green"*. `event-names.cjs`,
  * `source-inventory.cjs` and `test-load-sites.cjs` were born of the same move.
  *
- * ⚠️ **Zero-behaviour refactor.** `callArgs` is transported byte-for-byte from
- * `check-e2e-wait-signature.cjs`, comments included. E2E-WAIT-SIG must stay green AND
- * return the same numbers — that is the move's success criterion, not a hope.
+ * ⚠️ **Zero-behaviour refactor.** `callArgs` was transported byte-for-byte from the gate that
+ * first held it — the `waitForFunction` signature check, since taken over by a lint rule on
+ * `e2e/` — comments included.
  *
  * ## Why splitting, and not a regex
  *
- * E2E-WAIT-SIG's own docstring holds the measurement: its first census, by regex over
+ * That first gate's docstring held the measurement: its first census, by regex over
  * the next 500 characters, counted **49** trapped sites where there were **42**. Seven
  * false positives on a class of forty — a figure unusable for deciding. Following
  * parentheses, braces and strings is what makes the count trustworthy: a `{` inside a

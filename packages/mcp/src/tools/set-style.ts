@@ -37,7 +37,8 @@ import {
 } from "@geoleaf/profile-kit";
 
 import { RootError, rootRefusal } from "../profile-root.js";
-import { unknownNames } from "../profile/attribute-fields.js";
+import { safeText } from "../net/sniff.js";
+import { dataNameSchema, shownTextSchema, unknownNames } from "../profile/attribute-fields.js";
 import {
     type LabelArg,
     labelCommands,
@@ -45,7 +46,7 @@ import {
     labelWarnings,
 } from "../profile/label-block.js";
 import { openProfile } from "../profile/open-profile.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { withVisibility } from "../profile/visibility.js";
 import { followStyle } from "../preview/follow-style.js";
 import { identifierSchema, profileIdSchema } from "./validate-profile.js";
@@ -67,7 +68,7 @@ import { serialized } from "../profile/write-queue.js";
 const MIN_RADIUS = 2;
 
 const hex = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
-const field = z.string().min(1).max(128);
+const field = dataNameSchema;
 
 const modeSchema = z.discriminatedUnion("mode", [
     z.object({
@@ -134,7 +135,7 @@ const inputSchema = z.object({
     layer: identifierSchema,
     style: modeSchema.optional().describe("The mode; the style is left as it is when absent."),
     label: labelSchema.optional(),
-    legend: z.string().min(1).max(120).optional().describe("The legend title, unit included."),
+    legend: shownTextSchema(120).optional().describe("The legend title, unit included."),
     visible: z
         .boolean()
         .optional()
@@ -155,14 +156,17 @@ function summaryOf(draft: ProfileDraft, layer: string, name: string) {
 
 /**
  * The values of the data the client gave no colour to: the map draws them in the layer's default
- * one, which nobody asked for, and the legend does not name.
+ * one, which nobody asked for, and the legend does not name. Listed cleaned and cut, 50 at most:
+ * a value so long or so written that the list alters it is named in the data itself.
  */
 function uncoloured(draft: ProfileDraft, layer: string, style?: StyleArg): JsonObject {
     if (style === undefined || style.mode !== "categorized" || style.values === undefined)
         return {};
     const given = new Set<unknown>(style.values);
     const left = (summaryOf(draft, layer, style.field)?.values ?? []).filter((v) => !given.has(v));
-    return left.length > 0 ? { uncoloured: left } : {};
+    // The data's own values: a third party's text, cleaned and cut like any other.
+    const quoted = left.map((v) => (typeof v === "string" ? safeText(v) : v));
+    return left.length > 0 ? { uncoloured: quoted } : {};
 }
 
 /** The categories of a field, from the client or from the embedded data's summary. */
@@ -205,7 +209,7 @@ function commandsFor(
         case "categorized": {
             const field = categoriesOf(draft, layer, style.field, style.values);
             if (field === null)
-                return `no values known for "${style.field}": give them, or embed the data`;
+                return `no values known for "${safeText(style.field)}": give them, or embed the data`;
             const rules = categorizedRules(field).rules;
             const colors = style.colors;
             if (colors !== undefined && colors.length < rules.length)
@@ -299,13 +303,14 @@ export async function setStyle(ctx: ToolContext, args: StyleArgs): Promise<Outco
                 saved.validation
             );
         }
-        const flat = inPlace(args.style, args.label);
-        const preview = await followStyle(ctx.preview, saved.compiled, args.layer, flat);
+        const isFlat = inPlace(args.style, args.label);
+        const preview = await followStyle(ctx.preview, saved.compiled, args.layer, isFlat);
         return ok({
             profile: args.profile,
             layer: args.layer,
             ...(args.style !== undefined ? { mode: args.style.mode } : {}),
             ...(args.label !== undefined ? { label: args.label !== false } : {}),
+            ...removedNote(saved),
             warnings: saved.warnings,
             ...readability(args.label),
             ...uncoloured(opened.draft, args.layer, args.style),
@@ -323,6 +328,7 @@ export const setStyleTool = defineTool({
     title: "Style a layer",
     description:
         "Writes the default style of a layer: simple (one fill and stroke), categorized (a colour per value of a field, yours or a palette; uncoloured in the answer lists the values you left out), graduated (classes of a numeric field, for a rate), or proportional (circles sized by a count, one per feature, a polygon's inside it). Read the cartographic rules resource to choose. label writes text on the map from one property (a bare name), with a halo by default; label-contrast or label-no-halo under readability says when it may not be read. visible sets whether the layer shows when the map opens. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

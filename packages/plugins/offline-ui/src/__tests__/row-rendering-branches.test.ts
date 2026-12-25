@@ -94,6 +94,9 @@ describe("createBasemapRow", () => {
         await LS.createBasemapRow(tbody, basemap, null, true);
         const sizeCell = $(".gl-cache-layers__td-size", tbody);
         expect(sizeCell.textContent).toContain("Go"); // French without a host: « Go », not « GB »
+        // Without a host, French — and the tile count follows it, not the browser's language.
+        const [tiles] = sizeCell.title.split("\n");
+        expect(tiles).toMatch(/^\d{1,3}(?:[\u202f\u00a0]\d{3})+ /);
     });
 
     test("estimation nulle (minZoom > maxZoom) → tiret", async () => {
@@ -107,6 +110,26 @@ describe("createBasemapRow", () => {
         await LS.createBasemapRow(tbody, basemap, null, true);
         const sizeCell = $(".gl-cache-layers__td-size", tbody);
         expect(sizeCell.textContent).toBe("-");
+    });
+
+    test("la case reprend la sélection enregistrée, et cochée sans sélection", async () => {
+        const plain = { id: "osm", offline: true };
+        await LS.createBasemapRow(tbody, plain, { basemaps: ["autre"] }, true);
+        await LS.createBasemapRow(tbody, { ...plain, id: "topo" }, { basemaps: ["topo"] }, true);
+        await LS.createBasemapRow(tbody, { ...plain, id: "sat" }, null, true);
+        const ticked = [...tbody.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map(
+            (cb) => cb.checked
+        );
+        expect(ticked).toEqual([false, true, true]);
+    });
+
+    test("la case inscrit son écouteur au registre que la fermeture purge", async () => {
+        const before = LS._eventListeners.length;
+        await LS.createBasemapRow(tbody, { id: "osm", offline: true }, null, true);
+        const cb = $<HTMLInputElement>('input[type="checkbox"]', tbody);
+        expect(LS._eventListeners.slice(before)).toEqual([
+            expect.objectContaining({ element: cb, event: "change" }),
+        ]);
     });
 
     test("cache de tuiles désactivé → ligne grisée, case désactivée, cellule dédiée", async () => {

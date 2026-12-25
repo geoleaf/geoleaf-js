@@ -9,6 +9,7 @@ import {
     titleOf,
     layerLabel,
     isListedLayer,
+    opensOnActivation,
 } from "../../../src/capabilities/map-access/profile-seam.js";
 
 function profile(configs: Record<string, unknown>): void {
@@ -122,5 +123,30 @@ describe("isListedLayer", () => {
         expect(isListedLayer("route-trails-endpoints")).toBe(true);
         delete (globalThis as Record<string, unknown>).GeoLeaf;
         expect(isListedLayer("anything")).toBe(true);
+    });
+});
+
+describe("opensOnActivation — whether an entity of a layer answers a click", () => {
+    it("is false for a layer declared not interactive, as for the pointer", () => {
+        profile({ provinces: { interactiveShape: false } });
+        expect(opensOnActivation("provinces", {})).toBe(false);
+    });
+
+    it("is true for every other layer, declared or not", () => {
+        profile({ quakes: { interactiveShape: true }, parks: {} });
+        expect(opensOnActivation("quakes", {})).toBe(true);
+        expect(opensOnActivation("parks", {})).toBe(true);
+        expect(opensOnActivation("drawn-by-code", {})).toBe(true);
+    });
+
+    it("is false when the feature-info surface has nothing to show for the entity", () => {
+        profile({ quakes: {}, parks: {} });
+        const canOpen = (id: string, p: Record<string, unknown>) => id === "quakes" && !!p["mag"];
+        Object.assign((globalThis as Record<string, unknown>).GeoLeaf as object, {
+            FeatureInfo: { canOpen },
+        });
+        expect(opensOnActivation("quakes", { mag: 5 })).toBe(true);
+        expect(opensOnActivation("quakes", {})).toBe(false);
+        expect(opensOnActivation("parks", { mag: 5 })).toBe(false);
     });
 });

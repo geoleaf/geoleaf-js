@@ -14,11 +14,14 @@
  * contradicted. A number that cannot be re-measured does not go stale, it
  * fossilises.
  *
- * ⚠️ Targets `full` by default, like `e2e/30-sync-cycle.spec.js`: since the
+ * ⚠️ Targets `full` by default, like `e2e/30-sync-cycle.spec.ts`: since the
  * `addpoi` merge it is the ONLY variant carrying editing and `offline-ui`, hence
- * the only one where the offline engine and the connector cohabit. `sites_rosario`
- * is loaded by NO theme — irrelevant here, the pull does not go through the layer
- * loader.
+ * the only one where the offline engine and the connector cohabit. The proof layer is the
+ * one `proofBinding()` finds in the reference profile; whether a theme shows it is
+ * irrelevant here, the pull does not go through the layer loader.
+ *
+ * ⚠️ A shippable variant carries no pull source (the build removes the binding): rebuild with
+ * `GEOLEAF_BACKEND_BASE_URL=<origin of the bench> npm run build:deploy`, or the pull refuses.
  *
  * Prerequisite: the backend must be running.
  *   docker compose -f docker-compose.dev.yml up -d geoleaf-postgrest geoleaf-featureserv
@@ -28,12 +31,20 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.ts";
+import { REFERENCE_PROFILE, anchorOf, proofBinding } from "../e2e/helpers/reference-profile.ts";
 
 const VARIANT = process.env.PROBE_VARIANT || "full";
 const TARGET_URL = `${baseURL(VARIANT)}/`;
-const LAYER = "sites_rosario";
+const PROOF = proofBinding();
+const LAYER = PROOF.layer.id;
+/**
+ * An extent around the first entity of the layer's data file, which the bench's seed copies
+ * and lines its pagination rows up from: it keeps some rows and leaves the rest out.
+ */
+const [SEED_LNG, SEED_LAT] = anchorOf(PROOF.first);
+const BBOX = [SEED_LNG - 0.0005, SEED_LAT - 0.0105, SEED_LNG + 0.0405, SEED_LAT + 0.0105];
 
 /** A hanging measurement measures nothing: every browser call is bounded. */
 const withTimeout = (promise, ms, label) =>
@@ -117,6 +128,14 @@ const run = async () => {
         ignoreHTTPSErrors: true,
         serviceWorkers: "block",
     });
+    // The deploy opens on the demo's default profile: the proof layer is the reference one's.
+    await context.addInitScript((id) => {
+        try {
+            localStorage.setItem("gl-profile", id);
+        } catch {
+            // No storage for this document: it boots no profile.
+        }
+    }, REFERENCE_PROFILE);
     const page = await context.newPage();
 
     console.log(
@@ -144,17 +163,14 @@ const run = async () => {
     say("M2 — store `features` APRÈS", JSON.stringify(after));
 
     // ── M3 — does the extent bound? ─────────────────────────────────────────────────────
-    // bbox measured at preflight: 11 of the 27 features. An extent returning all 27
-    // would prove nothing — the discriminating check is what makes the measurement.
+    // An extent returning every row would prove nothing — the discriminating check is what
+    // makes the measurement: compare `written` here to M2's.
     await withTimeout(page.evaluate(wipeFeatures), 20000, "M3-wipe");
     const bounded = await withTimeout(
-        page.evaluate(
-            (layer) =>
-                globalThis.GeoLeaf.Storage.pullLayer(layer, {
-                    bbox: [-60.66, -32.95, -60.62, -32.93],
-                }),
-            LAYER
-        ),
+        page.evaluate(({ layer, bbox }) => globalThis.GeoLeaf.Storage.pullLayer(layer, { bbox }), {
+            layer: LAYER,
+            bbox: BBOX,
+        }),
         90000,
         "M3-pull"
     );

@@ -25,7 +25,7 @@ const { mockLog, mockVisibilityManager, mockGeoJSONShared } = vi.hoisted(() => (
 
 vi.mock("../../src/utils/log/index.js", () => ({ Log: mockLog }));
 
-// B.12 — complet par construction (voir security/permalink-injection.test.ts).
+// Complet par construction (voir security/permalink-injection.test.ts).
 vi.mock("../../src/kernel/security/index.js", async (importActual) => ({
     ...(await importActual()),
     /**
@@ -750,7 +750,7 @@ describe("applyState() — theme branch", () => {
 // B.42: the view triple (lat/lng/zoom) left the list — it was inert (always written,
 // always required), so it is now declared mandatory instead of being whitelistable.
 describe("DEFAULT_PERMALINK_FIELDS — single source of truth", () => {
-    it("declares exactly the seven optional facets", () => {
+    it("declares exactly the eight optional facets", () => {
         expect([...DEFAULT_PERMALINK_FIELDS]).toEqual([
             "layers",
             "shownLayers",
@@ -759,10 +759,11 @@ describe("DEFAULT_PERMALINK_FIELDS — single source of truth", () => {
             "tags",
             "rating",
             "theme",
+            "basemap",
         ]);
     });
 
-    it("excludes the mandatory view triple (B.42 — no inert whitelist entries)", () => {
+    it("excludes the mandatory view triple (no inert whitelist entries)", () => {
         expect(DEFAULT_PERMALINK_FIELDS).not.toContain("lat");
         expect(DEFAULT_PERMALINK_FIELDS).not.toContain("lng");
         expect(DEFAULT_PERMALINK_FIELDS).not.toContain("zoom");

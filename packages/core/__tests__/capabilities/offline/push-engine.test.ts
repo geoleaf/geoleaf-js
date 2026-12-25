@@ -20,6 +20,7 @@ import type { IndexedDB as IndexedDBModule } from "../../../src/capabilities/off
 import type { StorageContract as StorageContractModule } from "../../../src/kernel/shared/storage-contract.js";
 import type { applyEdit as applyEditFn } from "../../../src/capabilities/offline/write/local-edit-api.js";
 import type { pushOutbox as pushOutboxFn } from "../../../src/capabilities/offline/write/push-engine.js";
+import type { readSyncStatusForStrip as readStripFn } from "../../../src/capabilities/offline/write/sync-status.js";
 import type { FeatureRecord, OutboxEntry } from "../../../src/contracts/sync.contract.js";
 
 /** What a test's server answers: a status and a JSON payload, both optional. */
@@ -57,6 +58,7 @@ describe("4.5 — push et réconciliation d'identité", () => {
     let StorageContract: typeof StorageContractModule;
     let applyEdit: typeof applyEditFn;
     let pushOutbox: typeof pushOutboxFn;
+    let readSyncStatusForStrip: typeof readStripFn;
     let layerConfigs: Record<string, unknown>[];
     let fetchSpy: FetchSpy;
     let open: IDBDatabase[];
@@ -121,6 +123,8 @@ describe("4.5 — push et réconciliation d'identité", () => {
         ({ StorageContract } = await import("../../../src/kernel/shared/storage-contract.js"));
         ({ applyEdit } = await import("../../../src/capabilities/offline/write/local-edit-api.js"));
         ({ pushOutbox } = await import("../../../src/capabilities/offline/write/push-engine.js"));
+        ({ readSyncStatusForStrip } =
+            await import("../../../src/capabilities/offline/write/sync-status.js"));
     });
 
     beforeEach(async () => {
@@ -788,6 +792,25 @@ describe("4.5 — push et réconciliation d'identité", () => {
         expect(at(await readAll("outbox"), 0).state).toBe("inFlight");
     });
 
+    test("🛑 une entrée `inFlight` récente se dit différée, puis due à la fin de son délai", async () => {
+        // Neither due nor deferred, it put the periodic trigger to sleep: a page reloaded
+        // mid-send never sent the capture again until someone pressed the button.
+        await applyEdit({ layerId: "sites", kind: "create", feature: feature("coupée") });
+        const outbox = present(IndexedDB._ensureModule("Outbox"));
+        const [queued] = await readAll("outbox");
+        const departed = Date.now();
+        await outbox.updateState(present(queued).id, "inFlight", { inFlightAt: departed });
+
+        serve(() => ({ status: 201, body: [{ id: 53 }] }));
+        const report = await pushOutbox();
+
+        expect(report.attempted).toBe(0);
+        expect(report.deferred).toBe(1);
+        expect(await outbox.countDue(departed + 59_000)).toBe(0);
+        expect(await outbox.countDue(departed + 60_000)).toBe(1);
+        expect((await readSyncStatusForStrip()).retryScheduled).toBe(true);
+    });
+
     test("🛑 un 409 sur une CRÉATION relit l'identité serveur, sinon la mise à jour suivante part sur `id=eq.null`", async () => {
         // A 409 is a success — the server says "I already have it". But it does not say
         // WHICH row, so `serverId` stayed `null` while the queue emptied: the entity was
@@ -1251,6 +1274,26 @@ describe("4.5 — push et réconciliation d'identité", () => {
         expect(canHoldWrites("inexistante")).toBe(false);
     });
 
+    test("🛑 a refused write address is known BEFORE anything is captured", async () => {
+        const { writeAddressRefusal } =
+            await import("../../../src/capabilities/offline/write/local-edit-api.js");
+        expect(writeAddressRefusal("sites")).toBeNull();
+        // No `write` block: held on purpose, and no address to judge.
+        expect(writeAddressRefusal("orphan")).toBeNull();
+        expect(writeAddressRefusal("inexistante")).toBeNull();
+
+        const write = at(layerConfigs, 0).write as { endpoint: string };
+        const sound = write.endpoint;
+        try {
+            write.endpoint = `${sound}#`;
+            expect(writeAddressRefusal("sites")).toBe("fragment");
+            write.endpoint = `${sound}?select=*`;
+            expect(writeAddressRefusal("sites")).toBe("query");
+        } finally {
+            write.endpoint = sound;
+        }
+    });
+
     test("une passe VIDE est annoncée elle aussi — sinon « rien à envoyer » et « personne n'a drainé » se confondent", async () => {
         serve(() => ({ status: 200, body: [] }));
         const heard: unknown[] = [];
@@ -1276,5 +1319,115 @@ describe("4.5 — push et réconciliation d'identité", () => {
                 heldForOwner: 0,
             },
         ]);
+    });
+
+    // ── ⑩ what a pass leaves behind: the clock, the log line, the last-sync time ────────
+    describe("ce qu'une passe laisse derrière elle", () => {
+        const passLines = async (): Promise<() => string[]> => {
+            const { Log } = await import("../../../src/utils/log/index.js");
+            const info = vi.spyOn(Log, "info").mockImplementation(() => undefined);
+            return () =>
+                info.mock.calls
+                    .map((c) => String(c[0]))
+                    .filter((l) => l.startsWith("[Offline.Push]"));
+        };
+
+        afterEach(() => vi.restoreAllMocks());
+
+        test("l'heure de dernière synchronisation n'est écrite que si quelque chose est parti", async () => {
+            const prefs = present(IndexedDB._ensureModule("Preferences"));
+            const written = vi.spyOn(prefs, "setPreference");
+            await applyEdit({ layerId: "sites", kind: "create", feature: feature("muet") });
+            globalThis.fetch = vi.fn(async () => {
+                throw new TypeError("Failed to fetch");
+            });
+            await pushOutbox();
+            expect(written).not.toHaveBeenCalled();
+
+            await rewind();
+            serve(() => ({ status: 201, body: [{ id: 5 }] }));
+            await pushOutbox();
+            expect(written).toHaveBeenCalledWith("offline.lastSyncAt", expect.any(Number));
+        });
+
+        test("une entrée en vol porte la date de son départ : l'horloge de la passe", async () => {
+            await applyEdit({ layerId: "sites", kind: "create", feature: feature("en vol") });
+            const before = Date.now();
+            let onTheWire: OutboxEntry | undefined;
+            globalThis.fetch = vi.fn(async () => {
+                onTheWire = at(await readAll("outbox"), 0);
+                return { ok: true, status: 201, json: async () => [{ id: 5 }] };
+            }) as never;
+
+            await pushOutbox();
+
+            expect(onTheWire?.state).toBe("inFlight");
+            expect(onTheWire?.inFlightAt).toBeGreaterThanOrEqual(before);
+        });
+
+        test("des modules de stockage sans `list` ni `put` : le drain refuse, il ne plante pas", async () => {
+            StorageContract.init({
+                get DB() {
+                    return { _ensureModule: () => ({}) } as never;
+                },
+                isAvailable: () => true,
+            });
+            const report = await pushOutbox();
+            expect(report.refused).toBe("engineUnavailable");
+        });
+
+        test("le journal dit ce qui attend son délai", async () => {
+            const lines = await passLines();
+            await applyEdit({ layerId: "sites", kind: "create", feature: feature("une") });
+            await applyEdit({ layerId: "sites", kind: "create", feature: feature("deux") });
+            globalThis.fetch = vi.fn(async () => {
+                throw new TypeError("Failed to fetch");
+            });
+            await pushOutbox();
+            expect(lines().at(-1)).not.toContain("deferred");
+
+            await pushOutbox();
+            expect(lines().at(-1)).toContain(", 2 deferred");
+        });
+
+        test("arrêtée, la passe compte ce qu'elle n'a pas tenté — sans ce qu'elle a retenu", async () => {
+            const { SessionReaderContract } =
+                await import("../../../src/kernel/shared/session-reader-seam.js");
+            SessionReaderContract.register(() => ({ state: "absent", expiresAt: null }));
+            layerConfigs.push({
+                id: "secured",
+                edition: { create: true, update: true, delete: true },
+                write: {
+                    enabled: true,
+                    endpoint: "https://backend.test/secured",
+                    dialect: "collection",
+                    geometryProperty: "geom",
+                    properties: ["title"],
+                    auth: "bearer",
+                },
+            });
+            const lines = await passLines();
+            try {
+                await applyEdit({
+                    layerId: "secured",
+                    kind: "create",
+                    feature: feature("retenue"),
+                });
+                await applyEdit({ layerId: "sites", kind: "create", feature: feature("refusée") });
+                await applyEdit({
+                    layerId: "sites",
+                    kind: "create",
+                    feature: feature("non tentée"),
+                });
+                serve(() => ({ status: 401 }));
+
+                const report = await pushOutbox();
+
+                expect(report).toMatchObject({ attempted: 1, heldForSession: 1 });
+                expect(lines().at(-1)).toContain("HALTED (authRequired) — 1 not attempted.");
+            } finally {
+                SessionReaderContract._reset();
+            }
+        });
     });
 });

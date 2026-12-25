@@ -4,14 +4,30 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fc9fa171e
-date: 23 décembre 2026
+verifie_contre: b1498f85c
+date: 24 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cf6ecd834, b1498f85c).** Une ligne de part et d'autre de 180° prend le court chemin (§Le cadrage après calcul). `b1498f85c` ne touche qu'un test. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a468e01be).** Commentaires seulement : la mesure des noms de champs ne nomme plus un profil retiré. Aucun comportement ne change. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `9b4b8f3c9` : un tronçon illisible, ou sans tracé à côté de tronçons tracés, rend la réponse mal formée au lieu d'un trajet amputé ; un moteur qui lève pendant un recalcul rend `malformed`. Relu : table des refus, §recalcul. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `e0a26b680` : en-tête de `engine-answer.ts` sans tag de module, aucun comportement touché. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** `99124d6a8` : les normaliseurs OSRM et Valhalla écartent tronçon, étape, manœuvre ou point `null` (`engine-answer.ts`), un trajet sans tronçon lisible est dit mal formé ; un adaptateur qui lève est rendu au panneau comme une réponse mal formée, sans rejet non géré. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : le choix sur la carte prend le mode exclusif du cœur. Relu et inchangé : le reste.
 
@@ -227,7 +243,7 @@ causes qui appellent des phrases différentes :
 | `timeout`      | le moteur a eu son temps et n'a pas répondu     | réessayer tel quel peut marcher                |
 | `network`      | la requête n'a pas atteint le moteur            | vérifier la connexion                          |
 | `http`         | le moteur a répondu et refusé (429 quota, 400…) | rien — mais le message ne doit pas le suggérer |
-| `malformed`    | réponse illisible par l'adaptateur              | rien — c'est un défaut d'un des deux côtés     |
+| `malformed`    | réponse illisible, ou dont un tronçon manque    | rien — c'est un défaut d'un des deux côtés     |
 | `no-route`     | **réponse ordinaire** : il n'y a pas de route   | changer de points                              |
 | `out-of-reach` | trajet trop long, ou hors de la zone du moteur  | raccourcir, ou ajouter une étape               |
 | `refused`      | configuration refusée avant tout envoi          | rien — c'est la configuration à corriger       |
@@ -300,12 +316,12 @@ substitution silencieuse sur une décision qui lui appartient.
 
 ⚠️ **`showButton` reste à `false` PAR DÉFAUT, mais son motif d'origine est périmé.** Il disait
 « le panneau n'existe pas encore » ; le panneau existe depuis le S2 du chantier des exigences
-manquantes, et le profil `tourism` met la clé à `true` depuis le 23/08/2026. Ce qui reste vrai
+manquantes, et les profils livrés mettent la clé à `true`. Ce qui reste vrai
 est le défaut prudent pour un intégrateur : le plugin n'a de sens qu'avec un moteur configuré.
 
 🛑 **`labelField` accepte une LISTE depuis le 26/08/2026, et ce n'est pas une commodité.** Le
 bouton se déclare **par couche** dans le profil, alors que ce réglage est **global au plugin** —
-et les couches ne s'accordent pas sur le nom de leur libellé. Mesuré sur `tourism` : `Name`
+et les couches ne s'accordent pas sur le nom de leur libellé. Mesuré sur le profil de banc d'alors : `Name`
 (aires protégées), `NAME` (sites WDPA), `species` (GBIF), `place` (épicentres). Une valeur unique
 ne pouvait donc en nommer qu'une seule, les trois autres arrivant **sans nom**, avec des
 coordonnées à la place. La liste est ordonnée, la première propriété présente et non vide gagne,
@@ -370,7 +386,7 @@ que le bouton du POI qui l'écrasait — prise par l'autre bout.
 bien son volet (`destroyPanel`), puis l'hôte qui l'avait adopté, démonté après lui, le rendait à
 `<body>` ; l'ouverture suivante en bâtissait un second. Corrigé dans le core 3.15.0 (`bf284c46e`),
 sans retouche ici : voir « Le registre de panes » de [`CDC_kernel.md`](../CDC_kernel.md). Gardé par
-`e2e/75-remount-plugins.spec.js`, sur ce volet.
+`e2e/75-remount-plugins.spec.ts`, sur ce volet.
 
 ---
 
@@ -472,8 +488,8 @@ tient. Les comportements de la liste d'étapes sont décrits dans la sous-sectio
   au champ (`aria-describedby`, `aria-invalid`).
 - **Langue.** Chaque libellé vient du dictionnaire du paquet, dans les six langues.
 - **Ce que le socle porte.** `createReorderableList` et `announce` (`@geoleaf/host-runtime`).
-- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.js` (deux étapes saisies, « Descendre » qui
-  garde le focus), `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
+- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.ts` (deux étapes saisies, « Descendre » qui
+  garde le focus), `e2e/112-a11y-surfaces.spec.ts`, `e2e/118-reflow-and-spacing.spec.ts` ;
   `src/__tests__/step-list.test.ts`.
 
 ### La liste garde le focus, et nomme chaque étape — 05/12/2026
@@ -687,9 +703,9 @@ OSRM n'ont pas été rejouées : aucune instance OSRM locale n'existe.
   calculé est un autre geste, avec sa propre question d'interface (où s'insère l'étape ?).
 
 📌 **Le chemin de saisie déclaratif est VIVANT, et un grep naïf le manque.**
-`profiles/tourism/layers/aires_protegees_nationales_sib/aires_protegees_nationales_sib_config.json`
-déclare `"widget": "action"` avec `"actionId": "routing.destination"` (mesuré le 26/08/2026). La couche
-`parcours` déclare les deux actions d'un circuit (19/12/2026).
+`profiles/monde/layers/unesco/unesco_config.json`
+déclare `"widget": "action"` avec `"actionId": "routing.destination"`. La couche
+`sentiers` déclare les deux actions d'un circuit.
 ⚠️ La recherche qui aurait dû le trouver cherchait `"type": "action"` : la clé du schéma est
 **`widget`**. Un inventaire de ce chemin qui grepperait `type` conclurait qu'il n'est pas utilisé.
 
@@ -772,7 +788,7 @@ réponse le dit.
 ## Ce que le bout-en-bout a établi, et qu'aucune autre gate ne pouvait
 
 La garde du point d'entrée est prouvée **dans les deux sens**
-(`e2e/35-routing-entry-point.spec.js`) : plugin chargé ⇒ le bouton est rendu sur la popup et le
+(`e2e/35-routing-entry-point.spec.ts`) : plugin chargé ⇒ le bouton est rendu sur la popup et le
 panneau ; **bundle abandonné ⇒ aucun bouton nulle part**, avec un témoin explicite qui atteste que
 la manipulation a bien eu lieu.
 
@@ -784,11 +800,11 @@ désactivant le module : `requiresPlugin` s'évalue sur `isLoaded()`, donc un pr
 ⚠️ **Trois défauts que seul ce test rendait**, tous de la même famille — une déclaration correcte
 d'un côté, jamais atteinte depuis l'autre, et rien ne rougit :
 
-| Le défaut                                                                  | Ce qui le rendait invisible                                   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `labelField` du plugin ≠ `payloadFields` du profil (`name` contre `Name`)  | Aucun schéma n'exprime la règle ; la destination perd son nom |
-| Widget déclaré sur une couche que le profil n'enregistre pas               | Déclaration valide, gatée verte, popup jamais ouverte         |
-| `profiles/tourism/config/plugins/routing.json` absent du `Files` du profil | Fichier sur le disque, valide, jamais lu                      |
+| Le défaut                                                                 | Ce qui le rendait invisible                                   |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `labelField` du plugin ≠ `payloadFields` du profil (`name` contre `Name`) | Aucun schéma n'exprime la règle ; la destination perd son nom |
+| Widget déclaré sur une couche que le profil n'enregistre pas              | Déclaration valide, gatée verte, popup jamais ouverte         |
+| Fichier de configuration du greffon absent du `Files` du profil           | Fichier sur le disque, valide, jamais lu                      |
 
 ⚠️ La troisième ligne nomme le fichier **depuis la racine du dépôt**, alors que la carte `Files`
 d'un profil le déclare relativement à ce profil — donc sans son préfixe. Les deux désignent le même
@@ -895,7 +911,7 @@ injoignable. La disponibilité et le chargement vivent dans `src/guidance.ts`, p
 ⚠️ **Limites.** Le sens est celui de la donnée. Une couche en tuiles vectorielles n'a pas d'entités en
 mémoire : « Y aller » retombe sur le point cliqué, dit une fois en console, et le circuit est refusé.
 
-Gardes : `src/__tests__/circuit.test.ts`, `entry-point.test.ts`, `e2e/143-circuit-guidance.spec.js`.
+Gardes : `src/__tests__/circuit.test.ts`, `entry-point.test.ts`, `e2e/143-circuit-guidance.spec.ts`.
 
 ---
 
@@ -983,7 +999,7 @@ GeoLeaf?.Labels?.enableLabels(layerId, { enabled: true, labelId: "step" }, true)
 🛑 **La règle de priorité, et ce qu'elle a coûté.** Le style de la couche a le dernier mot : un
 `label.visibleByDefault` posé dans le style **prime** sur le `true` que ce plugin passe
 (`_resolveLabelEffectiveShow`, `packages/core/src/capabilities/labels/labels.ts`) ; absent, c'est la
-demande du plugin qui s'applique. Le profil `tourism` posait `visibleByDefault: false` sur
+demande du plugin qui s'applique. Le profil de banc d'alors posait `visibleByDefault: false` sur
 `routing-route` : les étapes n'étaient jamais numérotées, témoin compris. Le profil est corrigé ; et
 le chargeur de styles du cœur, qui réécrivait la clé absente en `false` (avec un avertissement à
 chaque chargement), la laisse désormais absente — sans quoi le retrait du profil restait sans effet.
@@ -1041,6 +1057,12 @@ oubli. Trois autres règles étaient sur la table :
 **Lire la géométrie répond sans demander à personne** : si le tracé est déjà à l'écran, bouger est
 du bruit ; s'il n'y est pas, ne pas bouger laisse une carte vide. Il n'y a pas de préférence, il y a
 un fait.
+
+**De part et d'autre de 180°, la ligne prend le court chemin.** Le moteur rend des longitudes entre
+−180 et 180 : le tracé sautait de 179,99 à −179,97, et la carte dessinait un trait autour du monde.
+Les longitudes sont déroulées au tracé et au cadrage, les étapes sur la même copie du monde que la
+ligne, et la boîte est comparée à la vue sur la copie que la caméra regarde. Le guidage garde la
+ligne du moteur, qu'il compare à une position GPS.
 
 🛑 **« À l'écran » a un plancher : un tracé dans la vue mais illisible est recadré aussi.** Un
 itinéraire calculé entre deux villes sur une carte qui montre un continent est dans la vue et long
@@ -1113,10 +1135,11 @@ téléphone. Le déficit de marge qui déclenche la correction d'une caméra inc
 demi-pixel : un cadrage à plat laisse une étape à 48 px moins un arrondi, et un second cadrage
 identique partait pour lui.
 
-⚠️ **Ce qui n'est PAS traité, nommé plutôt que faux en silence** : un itinéraire franchissant
-l'antiméridien. Sa boîte englobante dégénère en une boîte planétaire et le cadrage dézoomerait sur
-le monde. Le traiter demande de découper la géométrie — un vrai travail, sans consommateur ici, les
-itinéraires de ce dépôt étant régionaux.
+**Un itinéraire de part et d'autre de 180°** est déroulé avant d'être tracé et cadré : la longitude
+continue au-delà de ±180 (`179,99` puis `180,03`), donc la ligne prend le court chemin et la boîte
+est celle du trajet. Tracé tel que le moteur l'a répondu, le trait faisait le tour du monde et le
+cadrage prenait la planète. Le guidage, lui, reçoit la ligne du moteur sans déroulé : il la compare
+à une position GPS, toujours comprise entre −180 et 180.
 
 ## Le quota — ce qui part vraiment sur le réseau
 

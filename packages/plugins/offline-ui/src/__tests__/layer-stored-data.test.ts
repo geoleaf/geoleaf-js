@@ -257,7 +257,8 @@ describe("a layer read by window — said unavailable off the network", () => {
 
     test("it is left out of the selection written, and of « select all »", async () => {
         await LS.populate();
-        expect(saved?.layers).toEqual(["by_file", "whole", "service"]);
+        // The service read online only is left out with it: nothing of it is prepared either.
+        expect(saved?.layers).toEqual(["by_file", "whole"]);
         expect(LS._selectAllCheckbox?.checked).toBe(true);
         LS.updateSelectAllCheckbox();
         expect(LS._selectAllCheckbox?.indeterminate).toBe(false);

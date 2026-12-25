@@ -11,6 +11,7 @@
  * https://geoleaf.dev
  */
 import { coveredInsets, paddingClearOf } from "@geoleaf/host-runtime";
+import type { IsochroneGeometry } from "./model.js";
 
 /**
  * A margin per edge, in pixels. Declared here, not imported: this type reaches the published
@@ -22,7 +23,6 @@ interface Insets {
     readonly bottom: number;
     readonly left: number;
 }
-import type { IsochroneGeometry } from "./model.js";
 
 /** A geographic box, as the adapter speaks it. */
 interface Bounds {

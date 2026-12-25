@@ -71,13 +71,17 @@ export {
     type MapAccessPointSessionOptions,
     type MapAccessSeam,
 } from "./map-access-seam.js";
+// Guards that narrow an `unknown` without turning its content into `any`.
+export { errorMessage, isUnknownArray, isUnknownRecord } from "./unknown-guards.js";
 export { Log } from "./log-seam.js";
 export { tLabel, getActiveLang } from "./i18n-seam.js";
 export {
     getNestedValue,
+    createShapesIcon,
     createSVGIcon,
     clearElementFast,
     type IconOptions,
+    type SvgShape,
 } from "./core-utils-seam.js";
 export { downloadBlob } from "./download.js";
 // Where a profile's resources live — the plugins' one copy of the core rule (parity-tested).
@@ -108,7 +112,13 @@ export { parseXmlDocument, stripMarkup, type XmlType } from "./security-seam.js"
 export { adoptStylesheet } from "./ui/css-adopt.js";
 export { wireDrag } from "./ui/drag.js";
 export { wireTouchDrag } from "./ui/touch-drag.js";
-export { wireTooltips, showTooltip, hideTooltip, refreshTooltip } from "./ui/tooltip.js";
+export {
+    wireTooltips,
+    showTooltip,
+    hideTooltip,
+    refreshTooltip,
+    followTooltip,
+} from "./ui/tooltip.js";
 export { positionMenuNear, type MenuPositionOptions } from "./ui/menu-position.js";
 // What covers the map — the visible part a framing must aim at, shared by routing and isochrone.
 export { coveredInsets, paddingClearOf, type Insets } from "./ui/map-occlusion.js";

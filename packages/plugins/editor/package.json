@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/editor",
-    "version": "1.7.6",
+    "version": "1.7.7",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Editor Plugin — Geometry creation & editing (Point/Line/Polyline/Polygon) with Terra Draw, responsive form catalog, and online/offline persistence",
@@ -35,6 +35,7 @@
     "files": [
         "dist/",
         "src/",
+        "!src/__tests__/",
         "LICENSE",
         "README.md",
         "THIRD_PARTY_LICENSES.txt"
@@ -49,7 +50,7 @@
         "prepublishOnly": "npm run build"
     },
     "dependencies": {
-        "@geoleaf/field-renderer": "^1.0.0",
+        "@geoleaf/field-renderer": "^1.6.0",
         "@types/geojson": "^7946.0.16",
         "terra-draw": "^1.41.0",
         "terra-draw-maplibre-gl-adapter": "^1.5.0"

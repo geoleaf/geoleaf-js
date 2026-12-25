@@ -15,7 +15,7 @@
             "severity": null,
             "description": "Plugin de calcul d'itinéraire : appelle un fournisseur externe interchangeable et normalise sa réponse vers un modèle unique",
             "confidence": "haute",
-            "rationale": "6 sources, plus gros fichier 123 LOC (INV-700 respecté). Placement tranché par la grille de `CDC_kernel.md` §Dépendances et frontières : un tiers pourrait l'écrire sans aide du cœur, donc plugin. Découpé en DEUX paquets avec `navigation` parce que la dépendance est asymétrique — le calcul a de la valeur seul, le guidage n'en a aucune sans lui. Conforme PC-01…PC-12 et PC-04-WIDE (`verify-plugin-contract.cjs`, 15/15). Chargement EAGER, contraint et non préféré : `requiresPlugin` du widget `action` s'évalue sur `isLoaded()` seul, donc un chargement paresseux masquerait son propre point d'entrée."
+            "rationale": "6 sources, plus gros fichier 123 LOC (plafond de 700 lignes respecté). Placement tranché par la grille de `CDC_kernel.md` §Dépendances et frontières : un tiers pourrait l'écrire sans aide du cœur, donc plugin. Découpé en DEUX paquets avec `navigation` parce que la dépendance est asymétrique — le calcul a de la valeur seul, le guidage n'en a aucune sans lui. Conforme PC-01…PC-12 et PC-04-WIDE (`verify-plugin-contract.cjs`, 15/15). Chargement EAGER, contraint et non préféré : `requiresPlugin` du widget `action` s'évalue sur `isLoaded()` seul, donc un chargement paresseux masquerait son propre point d'entrée."
         },
         "packages/plugins/routing/src": {
             "kind": "dir",

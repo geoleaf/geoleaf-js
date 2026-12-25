@@ -9,6 +9,20 @@
 import "./css/geoleaf-navigation.css";
 
 import { buildPublicApi } from "./public-api.js";
+// Same reasoning for reaching the namespace: `getGeoLeaf()` replaces the
+// `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
+// way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
+// invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
+// (placeholder tokens are not valid TS) and outside the `workspaces` globs that
+// `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
+// `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
+import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import langFr from "./lang/lang-fr.js";
+import langEn from "./lang/lang-en.js";
+import langEs from "./lang/lang-es.js";
+import langDe from "./lang/lang-de.js";
+import langIt from "./lang/lang-it.js";
+import langPt from "./lang/lang-pt.js";
 
 // The guidance contract IS the public type surface of this package: what a route is handed
 // to, what a progress sample looks like, what unsubscribing returns. Re-exported from the
@@ -21,22 +35,6 @@ export type {
     PositionFailure,
     PositionFailureListener,
 } from "./guidance-contract.js";
-
-// Same reasoning for reaching the namespace: `getGeoLeaf()` replaces the
-// `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
-// way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
-// invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
-// (placeholder tokens are not valid TS) and outside the `workspaces` globs that
-// `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
-// `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";

@@ -53,7 +53,19 @@
  */
 .gl-editor-root {
     position: fixed;
-    top: var(--gl-editor-top, 10px);
+    /* Under what holds the top of the map (`--gl-map-top-inset`, the synchronisation strip): it
+       may appear once the menu is open, and covered its handle and its queue badge. And under the
+       address search beside it (`--gl-map-search-row`): in a low window the menu starts at the top
+       of the map. A menu anchored to the bottom has `auto` for a top, which `max()` refuses:
+       `auto` stands. */
+    --gl-editor-top-shown: max(
+        var(--gl-editor-top, 10px),
+        calc(
+            var(--gl-editor-map-top, 0px) + var(--gl-map-top-inset, 0px) +
+                var(--gl-map-search-row, 0px) + 4px
+        )
+    );
+    top: var(--gl-editor-top-shown);
     left: var(--gl-editor-left, 10px);
     right: var(--gl-editor-right, auto);
     bottom: var(--gl-editor-bottom, auto);
@@ -67,7 +79,7 @@
     align-items: flex-start;
     /* Bounded to the window: in a short one (a phone held sideways, a screen zoomed to 400 %)
        the tools below its edge were out of reach. The menu scrolls within what is left. */
-    max-height: calc(100dvh - var(--gl-editor-top, 10px) - 8px);
+    max-height: calc(100dvh - var(--gl-editor-top-shown) - 8px);
 }
 
 /* Ancré à droite : le contenu s'aligne sur le bord droit, sinon le pill « pend »
@@ -334,6 +346,11 @@
 }
 
 /* Pending-queue detail modal rows */
+/* On a 320 px screen the two buttons do not fit on one line: the first was cut. */
+.gl-editor-queue-detail .gl-form-modal__footer {
+    flex-wrap: wrap;
+}
+
 .gl-editor-queue-detail__list {
     display: flex;
     flex-direction: column;
@@ -562,4 +579,46 @@
     margin-block: 12px;
     max-height: 50vh;
     overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------------------
+   Layer menu of the form — no native look
+---------------------------------------------------------------------------- */
+/* Under WebKit a native select ignored its ground in the dark theme and stayed white, its text
+   unreadable. The arrow is drawn, the open list follows the theme. */
+.gl-form-modal__layer select.gl-form-input {
+    padding-right: 1.4rem;
+    background: var(--gl-color-bg-surface, #fff)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 0.5rem center;
+    color: var(--gl-color-text-main, #0f172a);
+    color-scheme: var(--gl-color-scheme, light);
+    appearance: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Small screen — over the bars that hold the top of the map
+---------------------------------------------------------------------------- */
+/* A window too low for the menu to stand under the theme bar, which takes a second row below
+   1440 px: the bar, as wide as the map, covered the handle and the queue badge. The menu passes
+   over it, and stays under the search it starts below. */
+@media (max-height: 700px) {
+    .gl-editor-root {
+        z-index: calc(var(--gl-z-control-raised, 1001) + 1);
+    }
+}
+
+/* On a phone, the search and theme bars cover the full width: this surface opened under them,
+   its first controls out of reach. Held sideways, the screen has no room below them either, so
+   what the user has just opened passes over — the level of a menu, under the sheets. A panel
+   opened at the bottom of the screen (the table, the profile) takes its place back over it. */
+@media (max-width: 768px), (max-height: 500px) {
+    body:not([data-gl-bottom-panel-open]) .gl-editor-root {
+        z-index: var(--gl-z-panel-overlay, 1045);
+    }
+
+    /* Over the search, the menu does not start under it. */
+    .gl-editor-root {
+        --gl-map-search-row: 0px;
+    }
 }

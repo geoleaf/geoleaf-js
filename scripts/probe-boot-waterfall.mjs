@@ -68,7 +68,7 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 
 const URL_CIBLE = process.env.GEOLEAF_PROBE_URL || "https://demo.full.geoleaf.local.test/";
 

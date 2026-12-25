@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
     getNativeMap: vi.fn<() => unknown>(() => null),
     openModal: vi.fn(),
     closeOpenModal: vi.fn(),
+    preloadOverlays: vi.fn<() => void>(),
+    preloadPdfWriter: vi.fn<() => void>(),
 }));
 
 vi.mock("../internal.js", () => ({ _getNativeMap: mocks.getNativeMap }));
@@ -25,6 +27,12 @@ vi.mock("../modal-open.js", () => ({
     openModal: mocks.openModal,
     closeOpenModal: mocks.closeOpenModal,
 }));
+
+vi.mock("../layout-composer.js", () => ({
+    preloadOverlays: mocks.preloadOverlays,
+}));
+
+vi.mock("../exporters/pdf-exporter.js", () => ({ preloadPdfWriter: mocks.preloadPdfWriter }));
 
 import { closePrintFlows, openPrintFlow } from "../flow.js";
 
@@ -176,5 +184,46 @@ describe("closePrintFlows — the application is unmounted", () => {
         closePrintFlows();
         void openPrintFlow();
         expect(displayed()).toBe(1);
+    });
+});
+
+describe("the code of the legend, of the annotations and of the PDF", () => {
+    it("is asked for as the flow opens", () => {
+        void openPrintFlow();
+        expect(mocks.preloadOverlays).toHaveBeenCalledTimes(1);
+        expect(mocks.preloadPdfWriter).toHaveBeenCalledTimes(1);
+        closePrintFlows();
+    });
+});
+
+describe("the focus, when the flow ends", () => {
+    /** Opens the flow from a button that has the focus. */
+    function openFromButton(): HTMLButtonElement {
+        const button = document.createElement("button");
+        document.body.prepend(button);
+        button.focus();
+        void openPrintFlow();
+        // The selector takes the focus; what is focused in it leaves with it.
+        const inside = document.createElement("button");
+        overlays()[0]!.append(inside);
+        inside.focus();
+        return button;
+    }
+    const escape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+    it("goes back to the control that opened it, after Escape", () => {
+        const button = openFromButton();
+        escape();
+        expect(overlays()).toHaveLength(0);
+        expect(document.activeElement).toBe(button);
+    });
+
+    it("stays where the user has moved it", () => {
+        openFromButton();
+        const field = document.createElement("input");
+        document.body.append(field);
+        field.focus();
+        escape();
+        expect(document.activeElement).toBe(field);
     });
 });

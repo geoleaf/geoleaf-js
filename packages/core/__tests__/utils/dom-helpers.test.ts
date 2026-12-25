@@ -109,7 +109,7 @@ describe("utils/dom-helpers", () => {
             expect(el.textContent).toBe("Hello 42");
         });
 
-        // B.18 — this used to assert `$create` WAS an alias of createElement. The alias is
+        // This used to assert `$create` WAS an alias of createElement. The alias is
         // gone: its last core consumer left `capabilities/`, no plugin ever imported it
         // (each has its own local factory), and it was never on the public surface. The
         // contract it pinned is inverted rather than dropped — two names for one factory is

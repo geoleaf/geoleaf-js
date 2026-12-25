@@ -102,10 +102,7 @@ const StorageModule: {
             Log.warn("[GeoLeaf.Config.Storage] merge() requires a valid object.");
             return;
         }
-        this._config = this.deepMerge(
-            this._config as Record<string, unknown>,
-            config
-        ) as GeoLeafConfig;
+        this._config = this.deepMerge(this._config as Record<string, unknown>, config);
     },
 
     /**

@@ -16,7 +16,7 @@
 import type { DataAsset } from "./assets.js";
 import { type Command, withFiles } from "./commands/command.js";
 import { fileWithout, fileWithValue } from "./commands/override.js";
-import { readSummary } from "./inspect.js";
+import { isOffGlobe, readPlace } from "./inspect.js";
 import { type JsonObject, isJsonObject } from "./json.js";
 import { PROFILE_FILE } from "./paths.js";
 
@@ -55,16 +55,19 @@ function overlaps(a: Extent, b: Extent): boolean {
 }
 
 /**
- * The extents of the data files that carry at least one feature.
+ * The extents of the data files that carry at least one feature, those in longitudes and
+ * latitudes: no view can be made of any other (`checkExtents` refuses it).
  *
  * @param assets - Data files, with their summaries.
- * @returns One extent per summarized file.
+ * @returns One extent per file whose summary gives one.
  */
 export function dataExtents(assets: Iterable<DataAsset>): Extent[] {
     const out: Extent[] = [];
     for (const asset of assets) {
-        const summary = readSummary(asset.summary);
-        if (summary && summary.count > 0 && summary.bbox) out.push(summary.bbox);
+        // A collection emptied of its features keeps no place to look at.
+        if (asset.summary?.count === 0) continue;
+        const { bbox } = readPlace(asset.summary);
+        if (bbox && !isOffGlobe(bbox)) out.push(bbox);
     }
     return out;
 }
@@ -87,11 +90,14 @@ const MIN_MARGIN = 0.05;
 /** Five decimals: about a metre, plenty for where a map starts. */
 const round = (v: number): number => Math.round(v * 1e5) / 1e5;
 
+/** A value kept between two others. */
+const clamp = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
+
 /**
  * Makes the map start on an extent: `map.bounds` written, a `center` and `zoom` switched off,
  * in one step of the history. The extent is widened by a tenth on each side, and by at least
  * {@link MIN_MARGIN}: the core also bounds the navigation by `map.bounds`, and the data of a
- * single point would leave the map no room to move.
+ * single point would leave the map no room to move. It is kept within ±180 and ±85 degrees.
  *
  * @param extent - `[west, south, east, north]`, as the inspector measured the data.
  * @returns The command; it changes nothing without a `profile.json`.
@@ -99,10 +105,10 @@ const round = (v: number): number => Math.round(v * 1e5) / 1e5;
 export function startOn(extent: Extent): Command {
     const dx = Math.max((extent[2] - extent[0]) / 10, MIN_MARGIN);
     const dy = Math.max((extent[3] - extent[1]) / 10, MIN_MARGIN);
-    const west = round(Math.max(extent[0] - dx, -180));
-    const south = round(Math.max(extent[1] - dy, -85));
-    const east = round(Math.min(extent[2] + dx, 180));
-    const north = round(Math.min(extent[3] + dy, 85));
+    const west = round(clamp(extent[0] - dx, -180, 180));
+    const south = round(clamp(extent[1] - dy, -85, 85));
+    const east = round(clamp(extent[2] + dx, -180, 180));
+    const north = round(clamp(extent[3] + dy, -85, 85));
     const bounds = [
         [south, west],
         [north, east],

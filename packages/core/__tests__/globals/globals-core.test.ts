@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 const stub = vi.hoisted(() => ({}));
 const fn = vi.hoisted(() => () => {});
 vi.mock("../../src/utils/log/index.ts", () => ({ Log: stub }));
-// B.12 — complet par construction (voir globals/core.test.ts).
+// Complet par construction (voir globals/core.test.ts).
 vi.mock("../../src/utils/errors/errors.ts", async (importActual) => ({
     ...(await importActual()),
     Errors: stub,
@@ -18,7 +18,7 @@ vi.mock("../../src/utils/constants/constants.ts", () => ({
     CONSTANTS: stub,
     VERSION_FALLBACK: "3.0.0-dev",
 }));
-// B.12 — complet par construction.
+// Complet par construction.
 vi.mock("../../src/kernel/security/index.ts", async (importActual) => ({
     ...(await importActual()),
     Security: stub,

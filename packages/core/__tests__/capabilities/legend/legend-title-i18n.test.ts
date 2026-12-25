@@ -6,7 +6,7 @@
  * surfaced it by declaring the default in the schema — it had been invisible until then
  * because the schema advertised nothing at all.
  *
- * Same silent shape as the filter panel (B.38): nothing fails, the panel simply speaks the
+ * Same silent shape as the filter panel: nothing fails, the panel simply speaks the
  * wrong language, and only a reader comparing the dictionary to the literal would notice.
  * The fix is the same too — ask i18n — and the mechanical guard added in B.38
  * (`__tests__/i18n/requested-keys-exist.test.ts`) now enforces that the key exists in all
@@ -41,7 +41,7 @@ beforeEach(() => {
     getLabel.mockImplementation((key) => `«${key}»`);
 });
 
-describe("legend title — the default comes from the dictionary (B.24/B.38)", () => {
+describe("legend title — the default comes from the dictionary", () => {
     it("asks i18n for the title instead of hardcoding one", () => {
         getLegendConfig();
         expect(getLabel).toHaveBeenCalledWith("ui.legend.title");

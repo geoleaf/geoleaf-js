@@ -14,14 +14,17 @@
  * https://geoleaf.dev
  */
 
+import { themeSubtitle } from "./default-title.js";
 import type * as MaplibreGL from "maplibre-gl";
 import { createModalShell, getGeoLeaf } from "@geoleaf/host-runtime";
 import { OffscreenSession } from "./offscreen-render.js";
-import { createComposedCanvas } from "./layout-composer.js";
+import { createComposedCanvas, prepareLegend } from "./layout-composer.js";
+import type { PreparedLegend } from "./overlays/legend-inline.js";
 import { getPrintConfig } from "./config.js";
-import { _getNativeMap, _liveTransformRequest } from "./internal.js";
+import { _getNativeMap, canvasCeiling } from "./internal.js";
 import { MODAL_ID, buildModalDom, showPreview } from "./modal-dom.js";
-import { buildComposeArgs, mapViewport, type ComposeInputs } from "./modal-compose.js";
+import { buildComposeArgs, type ComposeArgs } from "./modal-compose.js";
+import { mapViewport, type MapViewport } from "./page-format.js";
 import { downloadExport, runExport, showFailure, type ExportState } from "./modal-export.js";
 import { formatScaleDenominator } from "./scale-format.js";
 import type { EmpriseResult } from "./emprise-selector.js";
@@ -51,34 +54,85 @@ interface ModalState extends ExportState {
      * while the selector reads A3.
      */
     composeTimer: ReturnType<typeof setTimeout> | null;
+    /**
+     * The map's legend, read once: the map cannot change under an open modal. `null` until a page
+     * asks for it, and again when it did not come, so that the next page tries once more.
+     */
+    legend: Promise<PreparedLegend> | null;
 }
 
 // ---------------------------------------------------------------------------
 // Composition
 // ---------------------------------------------------------------------------
 
-/** Snapshots the form state into the inputs the geometry layer expects. */
-/** A phone — the device whose canvas has a ceiling (same test as `offscreen-render.ts`). */
-function _isMobile(): boolean {
-    return typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent);
+/** The map's legend, when the page asks for it. */
+async function _legend(state: ModalState): Promise<PreparedLegend | null> {
+    if (!state.dom.legend.input.checked) return null;
+    state.legend ??= prepareLegend();
+    try {
+        return await state.legend;
+    } catch (err) {
+        state.legend = null;
+        throw err;
+    }
 }
 
-function _composeInputs(state: ModalState): ComposeInputs {
-    const { dom, config, emprise } = state;
-    return {
+/** Says that the page is being drawn, or that it no longer is. */
+function _sayDrawing(state: ModalState, isDrawing: boolean): void {
+    const key = "print.spinner.rendering";
+    state.dom.drawing.textContent = isDrawing ? (getGeoLeaf()?.I18n?.getLabel?.(key) ?? key) : "";
+}
+
+/**
+ * Holds the map drawn for the current format, or `null` while it is being drawn.
+ *
+ * The export buttons follow it: without a map there is no page to export, and a click then did
+ * nothing and said nothing. They wait for the map and not for the preview: a page this browser
+ * cannot read back has no preview, and is still exported by the render server.
+ */
+function _holdMap(state: ModalState, canvas: HTMLCanvasElement | null): void {
+    state.mapCanvas = canvas;
+    for (const { btn } of state.dom.exportButtons) btn.disabled = !canvas;
+    _sayDrawing(state, !canvas);
+}
+
+/** What to compose for the current form state; `null` while nothing is captured. */
+async function _composeArgs(state: ModalState): Promise<ComposeArgs | null> {
+    if (!state.mapCanvas) return null;
+    const legend = await _legend(state);
+    // Read after the wait: a format chosen meanwhile has taken the map away.
+    const { dom, config, emprise, mapCanvas } = state;
+    if (!mapCanvas) return null;
+    const maxCanvasPx = canvasCeiling(config);
+    return buildComposeArgs({
         format: state.format,
         orientation: state.orientation,
         lockedScale: emprise.scaleDenominator,
         center: emprise.center,
         dpi: config.dpi,
-        ...(_isMobile() && { maxCanvasPx: config.maxCanvasPxMobile }),
+        ...(maxCanvasPx && { maxCanvasPx }),
+        capture: mapCanvas,
         title: dom.titleInput.value,
+        subtitle: themeSubtitle(),
         description: dom.descArea.value,
-        includeLegend: dom.legend.input.checked,
+        legend,
         includeScale: dom.scale.input.checked,
         includeNorthArrow: dom.north.input.checked,
         includeAnnotations: dom.annot?.input.checked ?? false,
-    };
+    });
+}
+
+/** How the off-screen map is drawn for the current format; `null` when it is not registered. */
+function _viewport(state: ModalState): MapViewport | null {
+    const { config, emprise } = state;
+    return mapViewport(
+        state.format,
+        state.orientation,
+        emprise.scaleDenominator,
+        emprise.center,
+        config.dpi,
+        canvasCeiling(config)
+    );
 }
 
 /**
@@ -104,16 +158,21 @@ function _emitPreviewReady(): void {
 
 /** Recomposes the page from the cached capture and refreshes the preview image. */
 async function _recompose(state: ModalState): Promise<void> {
-    if (!state.mapCanvas) return;
-    const args = buildComposeArgs(_composeInputs(state));
-    if (!args) return;
+    const args = await _composeArgs(state);
+    if (!state.mapCanvas || !args) return;
     const composed = await createComposedCanvas(
         state.mapCanvas,
         args.zones,
         args.targetPx,
         args.composeOpts
     );
-    showPreview(state.dom, composed.toDataURL("image/jpeg", 0.7));
+    const picture = composed.toDataURL("image/jpeg", 0.7);
+    // Its pixels are in the picture now: a page of 17 Mpx is not kept until the next collection.
+    composed.width = 0;
+    // What a canvas past the device's limit gives: an empty address, and no error.
+    if (!picture.startsWith("data:image")) throw new Error("[GeoLeaf.Print] empty page.");
+    showPreview(state.dom, picture);
+    showFailure(state, null);
     // The page is the image's whole content: say which page, at which scale.
     state.dom.previewImg.alt = (getGeoLeaf()?.I18n?.getLabel?.("print.modal.previewAlt") ?? "")
         .replace("{format}", state.format)
@@ -122,25 +181,26 @@ async function _recompose(state: ModalState): Promise<void> {
 }
 
 /**
- * Runs `_recompose` and REPORTS a failure instead of dropping it.
+ * Runs a drawing step of the preview and SAYS its failure, in the window and in the console.
  *
- * ⚠️ Both call sites used to be `void _recompose(state)` / `void _bootSession(...)`, so a
- * rejection was swallowed whole. `toDataURL` throws a `SecurityError` on a canvas tainted
- * by a non-CORS tile source, and `drawNorthArrow` rejects on an image error: in both cases
- * the spinner still hid — `render:end` fires from a `finally` — and the user was left with
- * an EMPTY preview and not one word anywhere. A failure that says nothing is
+ * ⚠️ These steps used to be dropped promises, then failures only the console knew of. `toDataURL`
+ * throws a `SecurityError` on a canvas tainted by a non-CORS tile source, a device short of memory
+ * takes the drawing context back: the spinner still hid — `render:end` fires from a `finally` —
+ * and the user was left with an EMPTY preview and not one word. A failure that says nothing is
  * indistinguishable from one that never happened.
  */
-async function _safeRecompose(state: ModalState): Promise<void> {
+async function _saying(state: ModalState, step: () => Promise<void>): Promise<void> {
     try {
-        await _recompose(state);
+        await step();
     } catch (err) {
-        console.error(
-            "[GeoLeaf.Print] Preview composition failed — the preview stays empty. " +
-                "A SecurityError here means the off-screen canvas is tainted by a " +
-                "non-CORS tile source:",
-            err
-        );
+        // Closed meanwhile: no one is waiting for this page any more.
+        if (!state.session) return;
+        _sayDrawing(state, false);
+        console.error("[GeoLeaf.Print] The page could not be drawn:", err);
+        const isTainted = err instanceof DOMException && err.name === "SecurityError";
+        // With a render server, a page that cannot be read back here is still exported there.
+        if (isTainted && state.config.serverEndpoint) return;
+        showFailure(state, isTainted ? "print.error.tainted" : "print.error.render");
     }
 }
 
@@ -150,30 +210,14 @@ async function _safeRecompose(state: ModalState): Promise<void> {
  * the capture is sized as a superset of the composed map zone (see `mapViewport`).
  */
 async function _rerender(state: ModalState): Promise<void> {
-    if (!state.session) return;
-    const view = mapViewport(
-        state.format,
-        state.orientation,
-        state.emprise.scaleDenominator,
-        state.emprise.center,
-        state.config.dpi
-    );
-    if (!view) return;
-    await state.session.resize(view.widthPx, view.heightPx, view.center, view.zoom);
-    state.mapCanvas = state.session.getCanvas();
+    const { format, session } = state;
+    const view = _viewport(state);
+    if (!session || !view) return;
+    await session.resize(view);
+    // Another format was chosen while this one was drawn: its own render follows.
+    if (state.format !== format) return;
+    _holdMap(state, session.getCanvas());
     await _recompose(state);
-}
-
-/** `_rerender` with the same reporting as `_safeRecompose` — see there for the why. */
-async function _safeRerender(state: ModalState): Promise<void> {
-    try {
-        await _rerender(state);
-    } catch (err) {
-        console.error(
-            "[GeoLeaf.Print] Format re-render failed — the preview keeps the previous page:",
-            err
-        );
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +247,10 @@ function _wireInteractions(
     // in a row cost three. They now cost one each way.
     const _scheduleRecompose = () => {
         if (state.composeTimer) clearTimeout(state.composeTimer);
-        state.composeTimer = setTimeout(() => void _safeRecompose(state), DEBOUNCE_MS);
+        state.composeTimer = setTimeout(
+            () => void _saying(state, () => _recompose(state)),
+            DEBOUNCE_MS
+        );
     };
 
     dom.titleInput.addEventListener("input", _scheduleRecompose);
@@ -215,19 +262,29 @@ function _wireInteractions(
 
     dom.formatSelect.addEventListener("change", () => {
         state.format = dom.formatSelect.value;
+        // The map held is the previous format's: composed for this page, it would be drawn at
+        // another scale. Nothing is composed nor exported until the new one is there.
+        _holdMap(state, null);
         if (state.debounceTimer) clearTimeout(state.debounceTimer);
-        state.debounceTimer = setTimeout(() => void _safeRerender(state), DEBOUNCE_MS);
+        state.debounceTimer = setTimeout(
+            () => void _saying(state, () => _rerender(state)),
+            DEBOUNCE_MS
+        );
     });
 
     for (const { format, btn } of dom.exportButtons) {
         btn.onclick = async () => {
-            // Nothing captured yet — the click is a no-op, the modal stays open.
-            if (!state.mapCanvas) return;
-            const args = buildComposeArgs(_composeInputs(state));
-            if (!args) return;
-            state.failure = null;
-            showFailure(state, null);
-            const blob = await runExport(state, args, format, nativeMap);
+            let blob: Blob | null = null;
+            try {
+                // The format changed while the page was laid out: its map is gone.
+                const args = await _composeArgs(state);
+                if (!args) return;
+                state.failure = null;
+                showFailure(state, null);
+                blob = await runExport(state, args, format, nativeMap);
+            } catch (err) {
+                console.error("[GeoLeaf.Print] The page could not be composed:", err);
+            }
             // 🛑 An export that produced nothing used to CLOSE the window, the failure only in
             // the console: the user saw the modal vanish and no file arrive. It now says why,
             // and stays open — the user can change format or retry.
@@ -247,32 +304,15 @@ async function _bootSession(
     nativeMap: MaplibreGL.Map | null,
     onUnknownFormat: () => void
 ): Promise<void> {
-    const view = mapViewport(
-        state.format,
-        state.orientation,
-        state.emprise.scaleDenominator,
-        state.emprise.center,
-        state.config.dpi
-    );
+    const view = _viewport(state);
     if (!view) {
         onUnknownFormat();
         return;
     }
 
-    const style = nativeMap?.getStyle?.() ?? {};
-    const transformRequest = _liveTransformRequest(nativeMap);
-
-    state.session = new OffscreenSession(
-        style,
-        transformRequest,
-        view.widthPx,
-        view.heightPx,
-        view.center,
-        view.zoom,
-        state.config.dpi
-    );
+    state.session = new OffscreenSession(nativeMap, view);
     await state.session.waitReady();
-    state.mapCanvas = state.session.getCanvas();
+    _holdMap(state, state.session.getCanvas());
     await _recompose(state);
 }
 
@@ -342,6 +382,7 @@ export async function openModal(
         session: null,
         debounceTimer: null,
         composeTimer: null,
+        legend: null,
         failure: null,
     };
 
@@ -395,12 +436,8 @@ export async function openModal(
         _closeOpen = closeThis;
 
         _wireInteractions(state, nativeMap, close);
+        _holdMap(state, null);
 
-        void _bootSession(state, nativeMap, () => close(null)).catch((err) => {
-            console.error(
-                "[GeoLeaf.Print] Off-screen session failed — the preview stays empty:",
-                err
-            );
-        });
+        void _saying(state, () => _bootSession(state, nativeMap, () => close(null)));
     });
 }

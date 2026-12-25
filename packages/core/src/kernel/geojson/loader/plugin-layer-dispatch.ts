@@ -13,6 +13,7 @@
 
 import type { LoaderDependencies } from "./loader-types.js";
 import type { PluginLayerData } from "../../api/api-types.js";
+import { noteLayerReader } from "./load-failures.js";
 import { warnJoinNotApplied } from "./layer-enrichment.js";
 
 /** What loading a layer resolves to. */
@@ -36,13 +37,6 @@ function isPluginLayerData(out: unknown): out is PluginLayerData {
 }
 
 /**
- * Plugin-backed layers being loaded, by layer id. The boot and the start theme both ask for a
- * layer the theme shows, and until the first load lands nothing says it is on its way: the
- * second request joins the first instead of reading the file again.
- */
-const _loads = new Map<string, Promise<LoadedPluginLayer>>();
-
-/**
  * Loads a plugin-backed layer (e.g. flatgeobuf) through the loader its plugin registered.
  *
  * A loader that hands back FEATURES sends the layer on through the ordinary path, with those
@@ -54,28 +48,13 @@ const _loads = new Map<string, Promise<LoadedPluginLayer>>();
  * @param pluginId - The `plugin` field of the layer definition.
  * @param def - The layer definition, handed to the plugin as is (it carries `_profileId`).
  * @param request - The layer's id and label, and the ordinary load to continue with.
- * @returns The loaded layer; a request for a layer already being loaded joins that load. The
+ * @returns The loaded layer. The
  *   promise REJECTS when no loader is registered for `pluginId` or when the loader fails — as an
  *   ordinary layer whose data cannot be fetched does: every caller reports it the same way, and
  *   the layer manager leaves the toggle off. A 0-feature placeholder made the failure look like
  *   a success.
  */
-export function dispatchPluginLayer(
-    deps: LoaderDependencies | null,
-    pluginId: string,
-    def: Record<string, unknown>,
-    request: PluginLayerRequest
-): Promise<LoadedPluginLayer> {
-    const inFlight = _loads.get(request.layerId);
-    if (inFlight) return inFlight;
-    const load = loadThroughPlugin(deps, pluginId, def, request).finally(() => {
-        _loads.delete(request.layerId);
-    });
-    _loads.set(request.layerId, load);
-    return load;
-}
-
-async function loadThroughPlugin(
+export async function dispatchPluginLayer(
     deps: LoaderDependencies | null,
     pluginId: string,
     def: Record<string, unknown>,
@@ -87,6 +66,7 @@ async function loadThroughPlugin(
     // does nothing otherwise.
     await deps?.ensurePluginLoaded?.(pluginId);
     const loader = deps?.getPluginLayerLoader?.(pluginId);
+    noteLayerReader(layerId, Boolean(loader));
     if (!loader) {
         throw new Error(
             `[GeoLeaf.GeoJSON] Layer "${layerId}" declares plugin "${pluginId}" but no loader is registered.`

@@ -29,6 +29,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import { activeSourceKey, fromActiveSource } from "../pull/source-key.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** Single `preferences`-store key carrying the pull state of every layer. */
 export const PULL_STATE_KEY = "offline.pullState";
@@ -165,7 +166,7 @@ async function readAllEntries(db: PreferenceStore | null | undefined): Promise<P
  * @returns The per-layer state; `{}` when nothing was ever written or the read fails.
  * @example
  * const state = await readPullState(GeoLeaf?.Storage?.DB);
- * console.info(state["sites_rosario"]?.outcome);
+ * console.info(state["carnet"]?.outcome);
  */
 export async function readPullState(db: PreferenceStore | null | undefined): Promise<PullStateMap> {
     try {
@@ -177,7 +178,7 @@ export async function readPullState(db: PreferenceStore | null | undefined): Pro
             )
         );
     } catch (err) {
-        Log.warn("[Offline.PullState] Could not be read:", (err as Error).message);
+        Log.warn("[Offline.PullState] Could not be read:", errorMessage(err));
         return {};
     }
 }
@@ -202,7 +203,7 @@ export async function readPullState(db: PreferenceStore | null | undefined): Pro
  * @param state - The outcome to record.
  * @returns Resolves once the write was attempted.
  * @example
- * await writePullState(GeoLeaf?.Storage?.DB, "sites_rosario", {
+ * await writePullState(GeoLeaf?.Storage?.DB, "carnet", {
  *     at: Date.now(),
  *     outcome: "ok",
  *     written: 27,
@@ -220,10 +221,7 @@ export async function writePullState(
         await db?.setPreference?.(PULL_STATE_KEY, { ...current, [layerId]: tagged });
         Log.debug(`[Offline.PullState] "${layerId}" — ${state.outcome}, ${state.written} written`);
     } catch (err) {
-        Log.warn(
-            `[Offline.PullState] "${layerId}" — could not be written:`,
-            (err as Error).message
-        );
+        Log.warn(`[Offline.PullState] "${layerId}" — could not be written:`, errorMessage(err));
     }
 }
 
@@ -261,6 +259,6 @@ export async function clearPullMarks(db: PreferenceStore | null | undefined): Pr
         );
         await db?.setPreference?.(PULL_STATE_KEY, unmarked);
     } catch (err) {
-        Log.warn("[Offline.PullState] The marks could not be cleared:", (err as Error).message);
+        Log.warn("[Offline.PullState] The marks could not be cleared:", errorMessage(err));
     }
 }

@@ -141,6 +141,21 @@ export function refreshTooltip(btn: HTMLElement): void {
     const label = btn.dataset.tooltip;
     if (_shown && _shownFor === btn && label) _shown.textContent = label;
 }
+
+/**
+ * Places the shown tooltip beside its button again, after its menu moved. The tooltip is laid out
+ * in the viewport where the button stood when it was shown: opening a menu focuses a tool, then
+ * the menu is placed, and the tooltip left behind covered the buttons the menu slid under. No-op
+ * when no tooltip is shown.
+ *
+ * @example
+ * menuRoot.style.left = "70px";
+ * followTooltip();
+ */
+export function followTooltip(): void {
+    if (_shown && _shownFor) showTooltip(_shown, _shownFor);
+}
+
 /**
  * Wires mouse and keyboard tooltip triggers on every `[data-tooltip]` descendant of
  * `root`.

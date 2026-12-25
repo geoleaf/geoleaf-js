@@ -1,6 +1,6 @@
 /// <reference path="../../types/fake-indexeddb-auto.d.ts" />
 /**
- * Integration tests — ImagesDB against a REAL IndexedDB engine (CAPACITÉS S1 / B.6)
+ * Integration tests — ImagesDB against a REAL IndexedDB engine
  *
  * The rest of the offline DB suite runs on a hand-rolled mock whose index lookup is a
  * plain `arr.filter(v => v[field] === queryVal)`. That mock accepts anything as a key, so

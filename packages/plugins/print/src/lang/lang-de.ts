@@ -33,7 +33,12 @@ const langPrintDe = {
     "print.btn.ok": "OK",
     "print.error.tainted":
         "Export nicht möglich: Eine Kachelquelle unterstützt kein CORS. Konfigurieren Sie einen Server-Endpunkt oder verwenden Sie CORS-kompatible Quellen.",
+    // Printed on the sheet, not shown in the window.
+    "print.legend.incomplete":
+        "Unvollständige Legende, Einträge ohne Platz auf dieser Seite: {count}. Wählen Sie ein größeres Format oder blenden Sie Ebenen aus.",
     "print.error.render": "Fehler beim Rendern der Karte.",
+    "print.error.pdfWriter":
+        "Das PDF konnte nicht erstellt werden: Das Modul, das es schreibt, ist nicht auf diesem Gerät. Versuchen Sie es mit Netzverbindung erneut oder exportieren Sie als JPG.",
     "print.error.noMap": "Keine Karte verfügbar.",
     "print.error.serverEndpoint": "Die URL des Render-Servers ist ungültig.",
     "print.error.serverFailed": "Der Render-Server hat einen Fehler zurückgegeben.",

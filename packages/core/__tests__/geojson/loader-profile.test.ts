@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoaderProfile, setupProfileDeps } from "../../src/kernel/geojson/loader/profile.js";
+import {
+    announceLayerFailures,
+    countLayerFailures,
+    layerFailureMessage,
+} from "../../src/kernel/geojson/loader/load-failures.js";
 import { GeoJSONShared } from "../../src/kernel/geojson/shared.js";
 
 /** The namespace these cases plant: what the loader reads of it, and what it writes back. */
@@ -391,7 +396,7 @@ describe("geojson/loader/profile", () => {
     // 🛑 This test read « handles undefined defaultTheme (no matching theme) » and asserted an
     // EMPTY set. It pinned the defect: `theme-engine` applies `themes[0]` to such a profile (the
     // theme loader's fallback), while this loader answered « no default theme » and loaded every
-    // layer in the background — 19 to 21 layers visible for a 7-layer theme on tourism, a
+    // layer in the background — 19 to 21 layers visible for a 7-layer theme on the former test-bench profile, a
     // different count from one load to the next. The loader now resolves the default like the
     // theme loader does (`kernel/config/default-theme.ts`).
     it("_getDefaultThemeLayerIds falls back to the FIRST theme when no default is declared", () => {
@@ -818,6 +823,10 @@ describe("geojson/loader/profile — plugin dispatch (S10)", () => {
         getNormalizer: () => undefined,
     });
 
+    /** Wires the loader with this plugin registry. */
+    const wirePlugin = (getPluginLayerLoader: (id: string) => unknown) =>
+        setupProfileDeps({ ...baseDeps(), getPluginLayerLoader } as never);
+
     afterEach(() => {
         G.GeoLeaf = undefined;
     });
@@ -850,10 +859,7 @@ describe("geojson/loader/profile — plugin dispatch (S10)", () => {
             },
             _GeoJSONLoader: { _loadSingleLayer: singleLayer },
         };
-        setupProfileDeps({
-            ...baseDeps(),
-            getPluginLayerLoader: (id: string) => (id === "flatgeobuf" ? pluginLoader : undefined),
-        } as never);
+        wirePlugin((id) => (id === "flatgeobuf" ? pluginLoader : undefined));
 
         const result = await LoaderProfile.loadFromActiveProfile();
 
@@ -881,10 +887,38 @@ describe("geojson/loader/profile — plugin dispatch (S10)", () => {
             },
             _GeoJSONLoader: { _loadSingleLayer: vi.fn() },
         };
-        setupProfileDeps({ ...baseDeps(), getPluginLayerLoader: () => undefined } as never);
+        wirePlugin(() => undefined);
 
         const result = await LoaderProfile.loadFromActiveProfile();
         expect(result).toEqual([]);
+        // Skipped, not hidden: the boot counts it as missing, with its own reason.
+        expect(countLayerFailures(["ghostLayer"])).toBe(1);
+        expect(layerFailureMessage("ghostLayer", "Ghost")).toContain("ne peut pas s'afficher");
+    });
+
+    it("off the network, a `plugin:` layer that fails is counted and not named", async () => {
+        const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        const layer = { id: "offlineImage", plugin: "image", data: { url: "x.tif" } };
+        G.GeoLeaf = {
+            Config: {
+                getActiveProfile: () => ({
+                    id: "p1",
+                    geojsonLayers: [layer],
+                    themes: {
+                        defaultTheme: "t1",
+                        themes: [{ id: "t1", layers: [{ id: layer.id, visible: true }] }],
+                    },
+                }),
+            },
+            _GeoJSONLoader: { _loadSingleLayer: vi.fn(() => Promise.reject(new Error("off"))) },
+        };
+        wirePlugin(() => vi.fn());
+
+        await LoaderProfile.loadFromActiveProfile();
+
+        expect(countLayerFailures([layer.id])).toBe(1);
+        expect(announceLayerFailures([layer.id])).toBe(false);
+        network.mockRestore();
     });
 
     it("does not affect ordinary GeoJSON layers (no plugin field)", async () => {
@@ -903,7 +937,7 @@ describe("geojson/loader/profile — plugin dispatch (S10)", () => {
             },
             _GeoJSONLoader: { _loadSingleLayer: singleLayer },
         };
-        setupProfileDeps({ ...baseDeps(), getPluginLayerLoader: () => pluginLoader } as never);
+        wirePlugin(() => pluginLoader);
 
         const result = await LoaderProfile.loadFromActiveProfile();
         expect(singleLayer).toHaveBeenCalled();

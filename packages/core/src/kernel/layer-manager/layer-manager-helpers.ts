@@ -195,7 +195,7 @@ export function _applyLayerManagerConfig(lmConfig: LMConfig, options: LMOptions)
 
     options.sections.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-    Log?.info("[GeoLeaf.LayerManager] Sections merged with layerManagerConfig");
+    Log.info("[GeoLeaf.LayerManager] Sections merged with layerManagerConfig");
 }
 
 /**

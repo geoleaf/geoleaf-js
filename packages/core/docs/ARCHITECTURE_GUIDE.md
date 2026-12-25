@@ -480,7 +480,7 @@ exposes it. The facade is mounted on the global namespace at boot; that is the o
 
 ```ts
 // through the global namespace (CDN as well as bundler, once the core is initialised):
-GeoLeaf.Security.sanitizeHTML(htmlString); // XSS sanitisation — the member is `sanitizeHTML`
+GeoLeaf.Security.sanitizeHTML(element, htmlString); // writes sanitised HTML into `element` — the member is `sanitizeHTML`
 ```
 
 **Key utilities:**

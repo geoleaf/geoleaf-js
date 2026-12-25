@@ -114,7 +114,8 @@ function _show(): void {
         removeSwUpdateBanner();
     });
 
-    document.body.appendChild(root);
+    // In the shell, which publishes how much of its top the sync strip takes.
+    (document.querySelector(".gl-main") ?? document.body).appendChild(root);
 }
 
 /**

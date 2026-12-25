@@ -1,0 +1,106 @@
+{
+    "_comment": "Legend only: the plugin paints the image. One entry per altitude, in the colour the image has there.",
+    "id": "default",
+    "style": {
+        "fillColor": "#729866",
+        "fillOpacity": 1,
+        "color": "#9ca3af",
+        "opacity": 1,
+        "weight": 0.5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 6500
+            },
+            "label": "6 500 m et plus",
+            "style": {
+                "fillColor": "#ececec"
+            },
+            "legend": {
+                "label": "6 500 m et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 5500
+            },
+            "label": "5 500 m",
+            "style": {
+                "fillColor": "#aba6a1"
+            },
+            "legend": {
+                "label": "5 500 m",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 4500
+            },
+            "label": "4 500 m",
+            "style": {
+                "fillColor": "#b5966e"
+            },
+            "legend": {
+                "label": "4 500 m",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 3000
+            },
+            "label": "3 000 m",
+            "style": {
+                "fillColor": "#d5ce96"
+            },
+            "legend": {
+                "label": "3 000 m",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 2000
+            },
+            "label": "2 000 m",
+            "style": {
+                "fillColor": "#a5b67b"
+            },
+            "legend": {
+                "label": "2 000 m",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 1000
+            },
+            "label": "1 000 m",
+            "style": {
+                "fillColor": "#729866"
+            },
+            "legend": {
+                "label": "1 000 m",
+                "order": 6
+            }
+        }
+    ],
+    "legend": {
+        "label": "Altitude"
+    }
+}

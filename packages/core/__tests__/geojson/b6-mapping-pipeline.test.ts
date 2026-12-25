@@ -1,5 +1,5 @@
 /**
- * B.6 — runtime mapping pipeline (ANO-083 follow-up).
+ * Runtime mapping pipeline (ANO-083 follow-up).
  *
  * Proves the wiring END-TO-END through the REAL single-layer loader:
  *   fetch raw external data  →  _applyDataMapping (data.mapping + data.itemsPath)

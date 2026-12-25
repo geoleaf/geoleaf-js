@@ -67,7 +67,9 @@ const langTemplateDe = {
     "isochrone.error.noMap": "Keine Karte wird angezeigt",
     "isochrone.error.busy": "Eine Berechnung läuft bereits",
     "isochrone.error.tooLong": "Dauer auf {limit} Minuten durch diesen Dienst begrenzt",
+    "isochrone.error.tooLong_one": "Dauer auf 1 Minute durch diesen Dienst begrenzt",
     "isochrone.error.capReached": "Grenze von {limit} Ebenen erreicht",
+    "isochrone.error.capReached_one": "Grenze von 1 Ebene erreicht",
     "isochrone.error.invalid": "Die Anfrage ist nicht lesbar: Punkt, Modus und Dauern prüfen",
     "isochrone.error.noDuration": "Mindestens eine Dauer auswählen",
     "isochrone.error.noPosition":

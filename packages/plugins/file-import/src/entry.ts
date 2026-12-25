@@ -18,6 +18,7 @@ export type {
     ConvertResult,
     GeoJSONFeatureCollection,
 } from "./converters/i-converter.js";
+export type { ConvertIssue, ConvertIssueCode } from "./converters/issues.js";
 export type { ImportLayerOptions } from "./public-api.js";
 
 // ─── GeoLeaf global type augmentation ─────────────────────────────────────────

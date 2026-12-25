@@ -93,6 +93,6 @@
         }
     ],
     "legend": {
-        "label": "Période de construction (gris : inconnue)"
+        "label": "Période de construction"
     }
 }

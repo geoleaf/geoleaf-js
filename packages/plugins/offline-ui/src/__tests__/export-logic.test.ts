@@ -164,13 +164,59 @@ describe("initializeExportContent", () => {
 
     test("aucun POI → état vide", async () => {
         const body = modalBody();
-        installStorage({ available: false }); // moteur non prêt → getPendingPOIs = []
+        installStorage({ available: true, pending: [] });
 
         ExportLogic.initializeExportContent();
         await flush();
 
         expect(body.querySelector(".gl-cache-export__empty")).toBeTruthy();
         expect($(".gl-cache-export__stats-count", body).textContent).toBe("0");
+    });
+
+    test("sans moteur hors ligne, l'onglet le dit : ni « 0 », ni « à jour »", async () => {
+        const body = modalBody();
+        installStorage({ available: false });
+
+        ExportLogic.initializeExportContent();
+        await flush();
+
+        expect(body.querySelector(".gl-cache-export__stats-count")).toBeNull();
+        expect(body.querySelector(".gl-cache-export__empty")).toBeNull();
+        expect(body.querySelector(".gl-cache-sync")).toBeNull();
+        expect($(".gl-cache-export [role='status']", body).textContent).toContain(
+            "storage.notif.offline.unavailable"
+        );
+    });
+
+    test("🛑 une file illisible se dit : ni « 0 », ni « à jour »", async () => {
+        const body = modalBody();
+        const { listPendingEdits } = installStorage({ pending: [edit("a")] });
+        listPendingEdits.mockRejectedValue(new Error("the store is locked"));
+
+        ExportLogic.initializeExportContent();
+        await flush();
+
+        expect(body.querySelector(".gl-cache-export__stats-count")).toBeNull();
+        expect(body.querySelector(".gl-cache-export__empty")).toBeNull();
+        expect(
+            $(".gl-cache-export [role='status'].gl-cache-modal__placeholder--error", body)
+                .textContent
+        ).toContain("storage.export.unread");
+    });
+
+    test("🛑 la question de vider le cache ne compte pas « 0 » saisie quand le compte échoue", async () => {
+        const { getStats } = installStorage({ pending: [edit("a")] });
+        getStats.mockRejectedValue(new Error("the store is locked"));
+        gl().I18n = {
+            getLabel: (key: string) =>
+                key === "storage.confirm.clearPois.detail" ? "{cached} / {pending}" : key,
+        };
+        try {
+            await ExportLogic.clearLocalPOIs();
+        } finally {
+            gl().I18n = undefined;
+        }
+        expect(vi.mocked(confirmDialog).mock.calls[0]?.[0].message).toContain("? / ?");
     });
 
     test("le bouton « télécharger JSON » déclenche l'export", async () => {
@@ -215,7 +261,7 @@ describe("getPendingPOIs", () => {
         expect(pois[1]?._syncStatus).toBe("failed");
     });
 
-    test("listPendingEdits qui jette → liste vide", async () => {
+    test("🛑 listPendingEdits qui jette → l'échec remonte, jamais une liste vide", async () => {
         _installGeoLeafStorage({
             isAvailable: () => true,
             DB: {
@@ -224,7 +270,7 @@ describe("getPendingPOIs", () => {
                 }),
             },
         });
-        expect(await ExportLogic.getPendingPOIs()).toEqual([]);
+        await expect(ExportLogic.getPendingPOIs()).rejects.toThrow("DB");
     });
 });
 
@@ -335,6 +381,19 @@ describe("clearLocalPOIs", () => {
         expect(store.purgeCachedFeatures).not.toHaveBeenCalled();
     });
 
+    test("moteur présent mais sans base → dit ce qui manque, pas une erreur de lecture", async () => {
+        vi.mocked(confirmDialog).mockResolvedValueOnce(true);
+        _installGeoLeafStorage({
+            isAvailable: () => true,
+            getStats: vi.fn(async () => ({ features: { count: 1 }, outbox: { count: 0 } })),
+        });
+        await ExportLogic.clearLocalPOIs();
+        // The message is shown to the user as it is: it must name what is missing.
+        const said = String(notif.error.mock.calls.at(-1)?.[0]);
+        expect(said).toContain("The offline engine is not available");
+        expect(said).not.toContain("Cannot read properties");
+    });
+
     test("erreur pendant la purge → notifie", async () => {
         vi.mocked(confirmDialog).mockResolvedValueOnce(true);
         _installGeoLeafStorage({
@@ -364,5 +423,57 @@ describe("initializeCacheContent", () => {
         const body = modalBody();
         ExportLogic.initializeCacheContent();
         expect(body.querySelector(".gl-cache-modal__placeholder")).toBeTruthy();
+    });
+});
+
+describe("an engine that is expected and does not come", () => {
+    /** The file declares offline work; the engine's own chunk has not arrived. */
+    function expectEngine() {
+        let arrive = () => {};
+        const ready = new Promise<void>((resolve) => (arrive = resolve));
+        gl().Config = { get: (key: string, fb: unknown) => /\.enabled$/.test(key) || fb };
+        _installGeoLeafStorage({ isAvailable: () => false, whenReady: () => ready });
+        return () => {
+            installStorage({ pending: [edit("a"), edit("b")] });
+            arrive();
+        };
+    }
+    const said = (body: HTMLElement) =>
+        body.querySelector('.gl-cache-export__stats [role="status"]')?.textContent;
+    const count = (body: HTMLElement) =>
+        body.querySelector(".gl-cache-export__stats-count")?.textContent;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    test("the tab says so after a bounded wait, then reads the queue once it arrives", async () => {
+        const arrive = expectEngine();
+        const body = modalBody();
+        ExportLogic.initializeExportContent();
+        await vi.advanceTimersByTimeAsync(4_000);
+        expect(said(body)).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(said(body)).toBe("storage.notif.offline.unavailable");
+        expect(count(body)).toBeUndefined();
+
+        arrive();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(said(body)).toBeUndefined();
+        expect(count(body)).toBe("2");
+    });
+
+    test("an engine that arrives after the tab was left rebuilds nothing", async () => {
+        const arrive = expectEngine();
+        const body = modalBody();
+        ExportLogic.initializeExportContent();
+        await vi.advanceTimersByTimeAsync(5_000);
+        body.textContent = "another tab";
+        arrive();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(body.textContent).toBe("another tab");
     });
 });

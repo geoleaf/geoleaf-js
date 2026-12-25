@@ -10,7 +10,7 @@
  *
  * Resolves vector-tile config / URL / style for a layer, then delegates all MapLibre
  * rendering to the adapter via `IMapAdapter.addVectorTileLayer` /
- * `updateVectorTileLayerStyle`. Socle B.1: this capability no longer imports anything
+ * `updateVectorTileLayerStyle`. This capability no longer imports anything
  * from `adapters/maplibre/` — the engine-side builder lives in
  * `adapters/maplibre/maplibre-vector-tiles.ts`. Interaction binding mirrors the GeoJSON
  * loader (via `IMapAdapter.getNativeMap()` + the shared geojson binder), which are not
@@ -238,7 +238,7 @@ const VectorTiles = {
      * path specifically; and it becomes live again the moment the absolute-URL guard is
      * relaxed, which is what "arming" a profile's vector tiles would mean. Removing it
      * would delete tested behaviour to fix a promise that was really a data problem —
-     * the six `tourism` layers that declared `enabled:true` without a `tilesUrl` have
+     * six layers of the former test-bench profile that declared `enabled:true` without a `tilesUrl` have
      * been disarmed in the profiles instead.
      */
     _resolveTileUrl(def: VtLayerDef, vtConfig: VtConfig): string | null {

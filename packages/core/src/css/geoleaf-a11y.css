@@ -146,6 +146,13 @@
     border: 0;
 }
 
+/* The map under the keyboard: the engine's canvas had the browser's own outline, one pixel wide,
+   half of it outside the container and cut. Inside the frame, at the width of every control's. */
+.maplibregl-canvas:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, #2684ff);
+    outline-offset: -2px;
+}
+
 /* Skip link: off-screen until it holds the focus, then drawn above everything, where the eye
    starts. Moved with `transform` rather than hidden: a link hidden by `display` or by the
    visually-hidden recipe would take the focus while staying invisible to the sighted keyboard

@@ -30,6 +30,16 @@ describe("coreConfigGet", () => {
         expect(coreConfigGet("any.key", "fb")).toBe("fb");
     });
 
+    it("returns the fallback for a key the profile sets to null", () => {
+        carrier.GeoLeaf = { Config: { get: () => null } };
+        expect(coreConfigGet<{ enabled?: boolean }>("modules.editor", {})).toEqual({});
+    });
+
+    it("returns undefined, never null, for a null key read without a fallback", () => {
+        carrier.GeoLeaf = { Config: { get: () => null } };
+        expect(coreConfigGet("modules.editor")).toBeUndefined();
+    });
+
     it("returns the configured value when present", () => {
         carrier.GeoLeaf = { Config: { get: () => 42 } };
         expect(coreConfigGet<number>("zoom", 1)).toBe(42);
@@ -61,15 +71,15 @@ describe("coreConfigGet", () => {
         expect(coreConfigGet("missing.key", "fb")).toBe("fb");
     });
 
-    it("preserves falsy values that are not undefined", () => {
+    it("preserves falsy values that are neither undefined nor null", () => {
         carrier.GeoLeaf = { Config: { get: () => 0 } };
         expect(coreConfigGet<number>("count", 99)).toBe(0);
 
         carrier.GeoLeaf = { Config: { get: () => false } };
         expect(coreConfigGet<boolean>("flag", true)).toBe(false);
 
-        carrier.GeoLeaf = { Config: { get: () => null } };
-        expect(coreConfigGet<unknown>("nullable", "fb")).toBeNull();
+        carrier.GeoLeaf = { Config: { get: () => "" } };
+        expect(coreConfigGet<string>("label", "fb")).toBe("");
     });
 
     it("returns undefined when no fallback was supplied and nothing is configured", () => {

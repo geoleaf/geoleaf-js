@@ -29,6 +29,35 @@ export type ForgetStep = () => Promise<unknown> | unknown;
 /** Registered steps, keyed by a stable id (e.g. `"position-share"`). Insertion order kept. */
 const _steps = new Map<string, ForgetStep>();
 
+/**
+ * Names, for the pages to come, the plugins that registered a step on this device.
+ *
+ * A step lives as long as its page, and what the plugin wrote lives longer: after a reload, a
+ * plugin loaded on demand has registered nothing yet, and its data was left behind by a call that
+ * answered `forgotten: true`. Holds identifiers of plugins, nothing a user did.
+ */
+const STEP_IDS_KEY = "gl-forget-steps";
+
+/** The ids recorded on this device; none when the storage is withheld or unreadable. */
+function _recordedIds(): string[] {
+    try {
+        const ids: unknown = JSON.parse(globalThis.localStorage?.getItem(STEP_IDS_KEY) ?? "[]");
+        return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+function _record(id: string): void {
+    const ids = _recordedIds();
+    if (ids.includes(id)) return;
+    try {
+        globalThis.localStorage?.setItem(STEP_IDS_KEY, JSON.stringify([...ids, id]));
+    } catch {
+        // A storage that refuses the record refuses the plugin's data as well.
+    }
+}
+
 /** In-core registry of forget steps. Read by `forgetDevice`, one pass, in order. */
 export const ForgetDeviceContract = {
     /**
@@ -40,8 +69,15 @@ export const ForgetDeviceContract = {
      */
     register(id: string, step: ForgetStep | null): void {
         if (!id) return;
-        if (step) _steps.set(id, step);
-        else _steps.delete(id);
+        if (step) {
+            _steps.set(id, step);
+            _record(id);
+        } else _steps.delete(id);
+    },
+
+    /** @returns the plugins that registered a step on this device and none in this page. */
+    _absent(): string[] {
+        return _recordedIds().filter((id) => !_steps.has(id));
     },
 
     /** @returns the registered steps with their ids, in registration order. */

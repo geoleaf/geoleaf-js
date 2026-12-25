@@ -6,7 +6,6 @@
         "showCacheButton": true
     },
     "layerManagerConfig": {
-        "title": "Couches",
         "collapsedByDefault": false,
         "sections": [
             {

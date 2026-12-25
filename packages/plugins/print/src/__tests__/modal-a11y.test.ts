@@ -31,9 +31,9 @@ vi.mock("../offscreen-render.js", () => ({
         } as unknown as (...args: unknown[]) => unknown
     ),
 }));
-vi.mock("../layout-composer.js", () => ({
+vi.mock("../layout-composer.js", async (importActual) => ({
+    ...(await importActual<typeof import("../layout-composer.js")>()),
     createComposedCanvas: composeMock,
-    registerSlot: vi.fn(),
 }));
 
 import { openModal } from "../modal-open.js";

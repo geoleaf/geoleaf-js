@@ -22,7 +22,7 @@ const langStorageEs: StorageLangDict = {
     "storage.confirm.clearPois.message":
         "¿Vaciar la caché local de las entidades ya sincronizadas?",
     "storage.confirm.clearPois.detail":
-        "Se eliminarán {cached} entidad(es) en caché; se CONSERVARÁN {pending} captura(s) pendiente(s). Las entidades eliminadas se pueden volver a descargar.",
+        "Entidades que se eliminarán de la caché: {cached}. Capturas pendientes que se CONSERVAN: {pending}. Las entidades eliminadas se pueden volver a descargar.",
     "storage.confirm.deleteCache.message":
         "¿Eliminar el caché sin conexión de este perfil? Las teselas del mapa base en caché, comunes a todos los perfiles, también se eliminan.",
     "storage.confirm.noLayer.message":
@@ -64,7 +64,8 @@ const langStorageEs: StorageLangDict = {
     "storage.zone.summary": "Área: {0}",
     "storage.zone.skippedZooms": "zooms {0} omitidos (demasiadas teselas)",
     "storage.zone.capped": "total limitado",
-    "storage.notif.download.skippedZooms": "{0} nivel(es) de zoom omitido(s) (demasiadas teselas)",
+    "storage.notif.download.skippedZooms": "{0} niveles de zoom omitidos (demasiadas teselas)",
+    "storage.notif.download.skippedZooms_one": "{0} nivel de zoom omitido (demasiadas teselas)",
     "storage.zone.estimate": "Estimación: {0}",
     "storage.zone.noOfflineBasemap":
         "Ningún mapa base sin conexión en este perfil: no se prepararán teselas para esta zona",
@@ -88,6 +89,7 @@ const langStorageEs: StorageLangDict = {
     "storage.layers.originRefusedCell": "Origen no preparable",
     "storage.layers.cached": "En caché",
     "storage.layers.notCached": "No descargado",
+    "storage.quota.refused": "Rechazada por el navegador",
     "storage.quota.unknown": "Desconocido",
     "storage.layers.tilesCached": "Teselas en caché",
     "storage.layers.tilesNotCached": "Teselas no descargadas",
@@ -115,6 +117,7 @@ const langStorageEs: StorageLangDict = {
     // Download / clear (S7)
     "storage.download.inProgress": "Descargando...",
     "storage.download.pullProgress": "Descargando «{0}»: {1} / {2} entidades",
+    "storage.download.pullProgress_one": "Descargando «{0}»: {1} / 1 entidad",
     "storage.download.btn": "Descargar perfil",
     "storage.download.resources": "recursos",
     "storage.download.done": "recursos descargados",
@@ -131,7 +134,9 @@ const langStorageEs: StorageLangDict = {
     "storage.notif.download.success": "Perfil descargado",
     "storage.notif.download.upToDate": "Zona ya actualizada",
     "storage.notif.download.partial":
-        "Perfil descargado, salvo {0} origen(es) no declarado(s) para la preparación",
+        "Perfil descargado, salvo {0} orígenes no declarados para la preparación",
+    "storage.notif.download.partial_one":
+        "Perfil descargado, salvo {0} origen no declarado para la preparación",
     "storage.notif.download.error": "Error de descarga",
     "storage.notif.clear.success": "Caché vaciada",
     "storage.notif.clear.error": "Error al vaciar",
@@ -151,25 +156,31 @@ const langStorageEs: StorageLangDict = {
     "storage.sync.pending.add": "POI para añadir",
     "storage.sync.pending.update": "POI para modificar",
     "storage.sync.pending.delete": "POI para eliminar",
-    "storage.sync.warn.intro": "Está a punto de",
-    "storage.sync.warn.outro":
-        "en el servidor. Los datos locales tienen prioridad y sobrescribirán el servidor.",
+    "storage.sync.warn.intro": "Envío al servidor:",
+    "storage.sync.warn.outro": "Los datos locales tienen prioridad y sobrescribirán el servidor.",
     "storage.sync.loadError": "Error al cargar",
     "storage.quarantine.title": "Capturas apartadas",
     "storage.quarantine.requeue": "Reintentar",
     "storage.quarantine.discard": "Abandonar",
     "storage.quarantine.discard.confirm":
-        "{0} captura(s) no se enviarán nunca. Esta acción es definitiva.",
+        "{0} capturas no se enviarán nunca. Esta acción es definitiva.",
+    "storage.quarantine.discard.confirm_one":
+        "{0} captura no se enviará nunca. Esta acción es definitiva.",
     "storage.quarantine.discard.yes": "Abandonar definitivamente",
-    "storage.quarantine.requeued": "{0} captura(s) devuelta(s) a la cola",
-    "storage.quarantine.notRequeued": "{0} captura(s) siguen apartadas: la causa persiste",
-    "storage.quarantine.discarded": "{0} captura(s) abandonada(s)",
-    "storage.quarantine.notDiscarded": "{0} captura(s) no se han podido abandonar",
+    "storage.quarantine.requeued": "{0} capturas devueltas a la cola",
+    "storage.quarantine.requeued_one": "{0} captura devuelta a la cola",
+    "storage.quarantine.notRequeued": "{0} capturas siguen apartadas: la causa persiste",
+    "storage.quarantine.notRequeued_one": "{0} captura sigue apartada: la causa persiste",
+    "storage.quarantine.discarded": "{0} capturas abandonadas",
+    "storage.quarantine.discarded_one": "{0} captura abandonada",
+    "storage.quarantine.notDiscarded": "{0} capturas no se han podido abandonar",
+    "storage.quarantine.notDiscarded_one": "{0} captura no se ha podido abandonar",
     "storage.quarantine.failed": "El reintento ha fallado",
     "storage.quarantine.reason.retryBudgetExhausted": "el servidor nunca respondió",
     "storage.quarantine.reason.notImplementedByServer": "el servidor no conoce esta operación",
     "storage.quarantine.reason.authRequired": "sesión caducada",
-    "storage.quarantine.reason.layerNoLongerWritable": "la capa ya no es editable",
+    "storage.quarantine.reason.layerNoLongerWritable":
+        "sin servidor al que enviarla: guardada en este dispositivo",
     "storage.quarantine.reason.dialectNotSupported": "modo de escritura no admitido",
     "storage.quarantine.reason.rejectedByServer": "rechazada por el servidor",
     "storage.quarantine.reason.deletedOnServer": "eliminada en el servidor",
@@ -188,6 +199,8 @@ const langStorageEs: StorageLangDict = {
     "storage.export.title": "Exportar las capturas locales",
     "storage.export.hint": "Exporta a un archivo JSON los POI añadidos localmente.",
     "storage.export.pending": "POI pendientes de sincronización",
+    "storage.export.unread":
+        "No se han podido leer los registros pendientes: se desconoce cuántos hay.",
     "storage.export.json": "Descargar como JSON",
     "storage.export.copy": "Copiar al portapapeles",
     "storage.update.message": "Hay una nueva versión lista.",
@@ -201,6 +214,8 @@ const langStorageEs: StorageLangDict = {
         "Almacenamiento persistente concedido por el navegador",
     "storage.preflight.persistence.bestEffort":
         "Almacenamiento no garantizado: el navegador puede borrar los datos",
+    "storage.preflight.persistence.refused":
+        "El navegador rechaza el almacenamiento: no se puede guardar nada en este dispositivo",
     "storage.preflight.persistence.unsupported": "Persistencia del almacenamiento desconocida",
     "storage.simple.selection": "Capas por preparar: {0} de {1}",
     "storage.simple.prepareAll": "Prepararlas todas",
@@ -215,7 +230,8 @@ const langStorageEs: StorageLangDict = {
     "storage.preflight.layer.pulled": "en el dispositivo",
     "storage.preflight.tiles.skipped": "Niveles de zoom no preparados: {0}",
     "storage.preflight.tiles.capped": "Preparación detenida en el límite de teselas",
-    "storage.preflight.failed": "{0} recurso(s) no descargado(s)",
+    "storage.preflight.failed": "{0} recursos no descargados",
+    "storage.preflight.failed_one": "{0} recurso no descargado",
     "storage.preflight.notPrepared":
         "Perfil nunca preparado en este dispositivo: la aplicación no se iniciará sin conexión",
     "storage.preflight.session.valid": "Sesión de escritura válida hasta el {0}",

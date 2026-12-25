@@ -247,5 +247,5 @@ export function fromForeignPage(request: Request, port: number): boolean {
     if (site !== null && site !== "same-origin" && site !== "none") return true;
     const origin = request.headers.get("origin");
     if (origin === null) return false;
-    return origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`;
+    return origin !== `http://127.0.0.1:${port}`;
 }

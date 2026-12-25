@@ -16,11 +16,11 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import type { Geometry, FeatureCollection } from "geojson";
+import type { Feature, Geometry } from "geojson";
 import type { IFileConverter, ConvertResult } from "./i-converter.js";
-import { emptyFC } from "./i-converter.js";
+import { boundedIssues, refused } from "./issues.js";
 import { isReservedKey, plainTextDeep, toPlainText } from "./third-party-text.js";
-import { parseXmlDocument } from "@geoleaf/host-runtime";
+import { parseXmlDocument, errorMessage } from "@geoleaf/host-runtime";
 
 // @tmcw/togeojson — built-in TypeScript typings, zero runtime dependencies
 import { kml as kmlToGeoJSON } from "@tmcw/togeojson";
@@ -37,19 +37,53 @@ const COMPUTED_KEYS: ReadonlySet<string> = new Set([
     "timestamp",
 ]);
 
-/** Extract folder path for a Placemark by walking up parent <Folder> elements. */
-function _extractFolderPath(placemark: Element): string | undefined {
-    const parts: string[] = [];
-    let parent = placemark.parentElement;
-    while (parent) {
-        if (parent.tagName === "Folder") {
-            const nameEl = parent.getElementsByTagName("name")[0];
-            const name = toPlainText(nameEl?.textContent ?? "");
-            if (name) parts.unshift(name);
-        }
-        parent = parent.parentElement;
+/** Folder levels a path names; below, a placemark carries the path of the last one named. */
+const MAX_FOLDER_LEVELS = 32;
+
+/** Longest folder path, in characters; a name that would pass it is left out, with what follows. */
+const MAX_FOLDER_PATH_LENGTH = 1000;
+
+/** The path down to one element of the file, and whether deeper folders still add to it. */
+interface FolderPath {
+    readonly text: string;
+    readonly levels: number;
+    readonly isFull: boolean;
+}
+
+/** The path of `el`, given its parent's: a named `<Folder>` adds its own name. */
+function _pathBelow(parent: FolderPath, el: Element): FolderPath {
+    if (parent.isFull || el.tagName !== "Folder") return parent;
+    const name = toPlainText(_ownText(el, "name") ?? "");
+    if (!name) return parent;
+    const text = parent.text ? `${parent.text}/${name}` : name;
+    if (parent.levels === MAX_FOLDER_LEVELS || text.length > MAX_FOLDER_PATH_LENGTH) {
+        return { ...parent, isFull: true };
     }
-    return parts.length > 0 ? parts.join("/") : undefined;
+    return { text, levels: parent.levels + 1, isFull: false };
+}
+
+/**
+ * A reader of folder paths for one file, each folder read once.
+ *
+ * Climbing to the root from every placemark cost the depth times the number of placemarks: a
+ * small file of nested folders froze the page.
+ */
+function _folderPathReader(): (placemark: Element) => string | undefined {
+    const known = new Map<Element, FolderPath>();
+    return (placemark) => {
+        const unread: Element[] = [];
+        let el = placemark.parentElement;
+        while (el && !known.has(el)) {
+            unread.push(el);
+            el = el.parentElement;
+        }
+        let path = (el && known.get(el)) || { text: "", levels: 0, isFull: false };
+        for (const step of unread.reverse()) {
+            path = _pathBelow(path, step);
+            known.set(step, path);
+        }
+        return path.text || undefined;
+    };
 }
 
 /** Extract TimeSpan or TimeStamp from a Placemark. */
@@ -145,32 +179,29 @@ export const kmlConverter: IFileConverter = {
         const kmlString = typeof input === "string" ? input : new TextDecoder().decode(input);
 
         if (!kmlString || kmlString.trim().length === 0) {
-            return { data: emptyFC(), warnings: ["Empty KML input"] };
+            return refused("empty", { format: "KML" });
         }
 
-        const warnings: string[] = [];
+        const warnings = boundedIssues();
 
         try {
             const kmlDoc = parseXmlDocument(kmlString, "text/xml");
 
             const parseError = kmlDoc.getElementsByTagName("parsererror")[0];
             if (parseError) {
-                return {
-                    data: emptyFC(),
-                    warnings: [`XML parsing error: ${parseError.textContent}`],
-                };
+                return refused("xml", { detail: parseError.textContent ?? "" });
             }
 
             // Check for GroundOverlay (not convertible to vector)
             const overlays = kmlDoc.getElementsByTagName("GroundOverlay");
             if (overlays.length > 0) {
-                warnings.push(
-                    `${overlays.length} GroundOverlay(s) found — raster overlays are not supported and were skipped`
-                );
+                warnings.push("overlays", { n: overlays.length });
             }
 
             // Base conversion via @tmcw/togeojson
-            const fc = kmlToGeoJSON(kmlDoc) as FeatureCollection<Geometry>;
+            // ⚠️ `Geometry | null`: the library answers one feature per placemark, and a
+            // placemark that is located nowhere comes back with `geometry: null`.
+            const fc = kmlToGeoJSON(kmlDoc);
 
             // Everything the library wrote, for EVERY feature, whether or not a placemark is
             // paired with it below: the library is the one that knows which properties it writes.
@@ -182,6 +213,7 @@ export const kmlConverter: IFileConverter = {
             }
 
             // Enrich features with folder paths, temporal info, extended data
+            const folderPathOf = _folderPathReader();
             const placemarksArr = [...kmlDoc.getElementsByTagName("Placemark")];
 
             // Walk the features and pair each with its placemark; the pairing is positional,
@@ -196,7 +228,7 @@ export const kmlConverter: IFileConverter = {
                 _normaliseProperties(feature.properties, placemark);
 
                 // Folder path
-                const folder = _extractFolderPath(placemark);
+                const folder = folderPathOf(placemark);
                 if (folder) feature.properties.folder = folder;
 
                 // Temporal info
@@ -206,12 +238,20 @@ export const kmlConverter: IFileConverter = {
                 if (timeInfo.timestamp) feature.properties.timestamp = timeInfo.timestamp;
             }
 
-            return { data: fc, warnings };
+            // Dropped LAST, after the positional pairing above, which counts on one feature per
+            // placemark. A layer is made of things that are somewhere: what is nowhere is
+            // told to the user, not handed on as a feature the map cannot draw.
+            const located = fc.features.filter(
+                (feature): feature is Feature<Geometry> => feature.geometry !== null
+            );
+            const dropped = fc.features.length - located.length;
+            if (dropped > 0) {
+                warnings.push("noGeometry", { n: dropped });
+            }
+
+            return { data: { ...fc, features: located }, ...warnings.list() };
         } catch (err) {
-            return {
-                data: emptyFC(),
-                warnings: [`KML parsing error: ${(err as Error).message}`],
-            };
+            return refused("parse", { format: "KML", detail: errorMessage(err) });
         }
     },
 };

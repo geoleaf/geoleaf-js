@@ -62,7 +62,7 @@ export function geometryBounds(geometry: unknown): GeoLeafBounds | null {
     let south = Infinity;
     let east = -Infinity;
     let north = -Infinity;
-    _walkGeometry(geometry as GeometryLike, (lng, lat) => {
+    _walkGeometry(geometry, (lng, lat) => {
         if (lng < west) west = lng;
         if (lng > east) east = lng;
         if (lat < south) south = lat;

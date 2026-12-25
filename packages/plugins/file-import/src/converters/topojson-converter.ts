@@ -16,7 +16,8 @@ import * as topojsonClient from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
 import type { IFileConverter, ConvertResult } from "./i-converter.js";
-import { emptyFC } from "./i-converter.js";
+import { refused } from "./issues.js";
+import { errorMessage } from "@geoleaf/host-runtime";
 
 /** Most vertices a topology may expand to. */
 export const MAX_TOPOJSON_VERTICES = 2_000_000;
@@ -64,6 +65,19 @@ function countTopologyVertices(topology: Topology, ceiling: number): number {
     return total;
 }
 
+/** True for a keyed object: not `null`, not a list. */
+function _isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * True for a keyed document carrying keyed `objects` — all that is checked of a topology
+ * here. The rest of its shape is the decoder's to read, inside the converter's `try`.
+ */
+function _hasNamedObjects(value: unknown): value is Topology {
+    return _isRecord(value) && _isRecord(value.objects);
+}
+
 function arrayLength(value: unknown): number {
     return Array.isArray(value) ? value.length : 0;
 }
@@ -85,36 +99,24 @@ export const topojsonConverter: IFileConverter = {
         const str = typeof input === "string" ? input : new TextDecoder().decode(input);
 
         if (!str || str.trim().length === 0) {
-            return { data: emptyFC(), warnings: ["Empty TopoJSON input"] };
+            return refused("empty", { format: "TopoJSON" });
         }
 
-        const warnings: string[] = [];
-
         try {
-            const topology = JSON.parse(str) as Topology;
+            const parsed: unknown = JSON.parse(str);
 
-            if (!topology.objects || typeof topology.objects !== "object") {
-                return {
-                    data: emptyFC(),
-                    warnings: ["Invalid TopoJSON: no 'objects' property found"],
-                };
+            if (!_hasNamedObjects(parsed)) {
+                return refused("topojsonInvalid");
             }
+            const topology = parsed;
 
             const objectNames = Object.keys(topology.objects);
             if (objectNames.length === 0) {
-                return {
-                    data: emptyFC(),
-                    warnings: ["TopoJSON has no objects to convert"],
-                };
+                return refused("topojsonNoObjects");
             }
 
             if (countTopologyVertices(topology, MAX_TOPOJSON_VERTICES) > MAX_TOPOJSON_VERTICES) {
-                return {
-                    data: emptyFC(),
-                    warnings: [
-                        `TopoJSON refused: too many vertices once its arcs are expanded (more than ${MAX_TOPOJSON_VERTICES})`,
-                    ],
-                };
+                return refused("topojsonTooLarge", { max: MAX_TOPOJSON_VERTICES });
             }
 
             const allFeatures: Feature<Geometry>[] = [];
@@ -127,7 +129,7 @@ export const topojsonConverter: IFileConverter = {
                     for (const f of fc.features) {
                         if (!f.properties) (f as Feature<Geometry>).properties = {};
                         (f.properties as Record<string, unknown>)._topoObjectName = name;
-                        allFeatures.push(f as Feature<Geometry>);
+                        allFeatures.push(f);
                     }
                 } else if (fc.type === "Feature") {
                     const feat = fc as unknown as Feature<Geometry>;
@@ -139,13 +141,11 @@ export const topojsonConverter: IFileConverter = {
 
             return {
                 data: { type: "FeatureCollection", features: allFeatures },
-                warnings,
+                warnings: [],
+                issues: [],
             };
         } catch (err) {
-            return {
-                data: emptyFC(),
-                warnings: [`TopoJSON parsing error: ${(err as Error).message}`],
-            };
+            return refused("parse", { format: "TopoJSON", detail: errorMessage(err) });
         }
     },
 };

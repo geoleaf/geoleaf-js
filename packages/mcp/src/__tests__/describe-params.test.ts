@@ -19,6 +19,14 @@ const param = (key: string, status = "used"): Param => ({
 });
 
 describe("describe_params", () => {
+    it.each(["constructor", "__proto__", "toString"])(
+        "answers unknown-module for %s, a name every object inherits",
+        async (module) => {
+            const out = await describeParamsTool.run({ module }, ctx);
+            expect(out).toMatchObject({ ok: false, code: "unknown-module" });
+        }
+    );
+
     it("lists the files and the modules without arguments", async () => {
         const out = await describeParamsTool.run({}, ctx);
         expect(out).toMatchObject({

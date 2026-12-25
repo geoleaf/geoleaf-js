@@ -26,7 +26,7 @@ import { brandingConfigDefaults } from "./constants.js";
 /**
  * The advertised defaults ARE the applied ones: this is the very object
  * `getBrandingConfig()` merges the profile block over, and that seeds
- * `Branding._options` (B.24 — `position` used to be advertised here, absent from the
+ * `Branding._options` (`position` used to be advertised here, absent from the
  * reader, and re-declared a third time in `branding.ts`).
  */
 const DEFAULTS = brandingConfigDefaults();

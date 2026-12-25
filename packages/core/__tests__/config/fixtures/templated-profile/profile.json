@@ -1,0 +1,9 @@
+{
+    "id": "templated-profile",
+    "label": "Templated profile (test fixture)",
+    "version": "1.3.0",
+    "Files": {
+        "layersFile": "config/core/layers.json",
+        "basemapsFile": "config/core/basemaps.json"
+    }
+}

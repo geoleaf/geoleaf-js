@@ -37,6 +37,7 @@
  *   deploy/
  *   ├── index.html
  *   ├── init.js
+ *   ├── boot-guard.js                   ← says so when the application's files do not come
  *   ├── sw-core.js                      (the single Service Worker, every variant)
  *   ├── dist/
  *   │   ├── geoleaf.esm.js
@@ -45,7 +46,7 @@
  *   ├── icons/
  *   └── profiles/
  *       ├── geoleaf.config.json
- *       └── tourism/
+ *       └── <id>/                       (one per directory of profiles/, `_`-prefixed excluded)
  *
  * No sourcemap ships in any variant: step 8b throws on one.
  *
@@ -1337,6 +1338,23 @@ function orderSwitcherProfiles(entries, listOrders) {
 }
 
 /**
+ * The files the validation step requires of every shipped profile, relative to the variant
+ * root. `profile-bundle.json` is the one that matters most: a bundle that fails to build is
+ * only warned about where it happens, so this list is what turns it into a failed build.
+ *
+ * @param {string[]} profileIds - The profiles copied into the variant.
+ * @returns {string[]} Four paths per profile, in the order of `profileIds`.
+ */
+function requiredProfileFiles(profileIds) {
+    return profileIds.flatMap((id) => [
+        `profiles/${id}/profile.json`,
+        `profiles/${id}/profile-bundle.json`,
+        `profiles/${id}/config/core/layers.json`,
+        `profiles/${id}/config/core/themes.json`,
+    ]);
+}
+
+/**
  * Strips the config files of GATED plugins (config/plugins/<id>.json, profile
  * layout v2) from a deployed profile when the variant does not ship the
  * plugin, and prunes the matching Files.modules entries in the deployed
@@ -1538,6 +1556,23 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             process.exit(1);
         }
         log.ok("field-renderer build succeeded");
+
+        // The builds above start from an emptied `dist/`, and `tsc` copies every
+        // import of a style sheet into the declarations it emits without declaring those modules:
+        // the stubs that answer them are written by a separate step, which only the root
+        // `build` script chained. A deploy build therefore left the published types short of
+        // their CSS stubs, and any type check or parity gate played after it judged a `dist/`
+        // that no root build would produce. Emitting them here makes both builds end alike.
+        log.section("🧩 CSS type stubs of the rebuilt packages");
+        const stubs = spawnSync(
+            process.execPath,
+            [path.join(ROOT, "scripts", "emit-css-type-stubs.cjs")],
+            { cwd: ROOT, stdio: "inherit" }
+        );
+        if (stubs.status !== 0) {
+            log.err("CSS type stubs could not be emitted — aborting.");
+            process.exit(1);
+        }
     } else {
         log.warn("Skipping build (--skip-build)");
     }
@@ -2033,6 +2068,11 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         }
         const demoHtml = fs.readFileSync(appHtml, "utf-8");
 
+        // boot-guard.js — tells the visitor when neither the library nor init.js came. Copied
+        // BEFORE the page is written: the page asks for it by content, so no server recipe
+        // needs a line of its own for it.
+        fs.copyFileSync(path.join(APP, "boot-guard.js"), path.join(outDir, "boot-guard.js"));
+
         // CONTENT-based cache-busting — see `contentTag`. An asset's `?v=`
         // only changes if that asset changes, so a deployment without
         // modification re-downloads NOTHING. It was the inverse: a single
@@ -2062,6 +2102,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             // never serves a stale plugin file after a rebuild.
             .replace(/dist\/geoleaf\.esm\.js/g, () => tagFor("dist/geoleaf.esm.js"))
             .replace(/dist\/geoleaf-([\w-]+)\.plugin\.js/g, (m) => tagFor(m))
+            .replace(/(?<=src=")boot-guard\.js/g, () => tagFor("boot-guard.js"))
             // Use minified CSS instead of source CSS (fallback)
             .replace(/css\/geoleaf-main\.css/g, "dist/geoleaf-main.min.css")
             // …and ask for it by content, like the bundles: it is rewritten at every build
@@ -2397,14 +2438,14 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             "index.html",
             "manifest.json",
             "init.js",
+            "boot-guard.js",
             "dist/geoleaf.esm.js",
             "dist/geoleaf-main.min.css",
             "icons/fav.png",
             ROOT_CONFIG_DEPLOY_PATH,
-            "profiles/tourism/profile.json",
-            "profiles/tourism/profile-bundle.json",
-            "profiles/tourism/config/core/layers.json",
-            "profiles/tourism/config/core/themes.json",
+            // Every profile copied at step 6, not one named profile: a list naming a profile
+            // keeps passing on the day another one ships without its bundle.
+            ...requiredProfileFiles(profileIds),
             "dist/geoleaf-connector.plugin.js", // always present
             // 🛑 `connector.local.js` IS NO LONGER HERE, AND ITS REMOVAL IS
             // THE FIX. It appeared from 30/07 to 09/08/2026, on the ground
@@ -2432,6 +2473,11 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         }
 
         let allOk = true;
+        // A variant without any profile cannot boot, and an empty list requires nothing.
+        if (profileIds.length === 0) {
+            log.err("MISSING: no profile shipped under profiles/");
+            allOk = false;
+        }
         for (const rel of required) {
             const p = path.join(outDir, rel);
             if (fs.existsSync(p)) {
@@ -2517,7 +2563,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // 9a — The PROOF backend does not leave for a client.
         //
         // 🛑 Measured on 09/08/2026:
-        // `profiles/tourism/.../sites_rosario_config.json` carried four
+        // the layer config of the then proof layer carried four
         // bindings to `https://qgis.geoleaf.dev` — the host mounted by
         // `docker-compose.dev.yml`, which resolves ONLY on the workstation
         // —, copied as-is into `deploy-core` and `deploy-full`. Display was
@@ -2753,4 +2799,5 @@ module.exports = {
     WORKSTATION_VARIANT_NAME,
     WORKSTATION_ONLY_FLAGS,
     stripGatedInitBlock,
+    requiredProfileFiles,
 };

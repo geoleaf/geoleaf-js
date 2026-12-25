@@ -4,14 +4,26 @@ title: join — la jointure attributaire d'une table sans géométrie, et les st
 capability_id: join
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: dab05cc1b
-date: 11 décembre 2026
+verifie_contre: 249f3daba
+date: 25 décembre 2026
 ---
 
 # join — la jointure attributaire d'une table sans géométrie, et les styles par classes
 
 **Type :** capacité in-core (**chunk**, sans cycle de vie) · **Code :** `packages/core/src/capabilities/join/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (249f3daba).** Un champ classé qui ne porte aucun nombre se dit en console après dix secondes, et plus du tout si une valeur est écrite entre-temps : un champ calculé par une jointure spatiale arrive après sa couche. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e6c767098).** Une table écrite `profiles/<ce profil>/…` se lit dans le dossier du profil, comme l'écriture relative ; celle qui nomme un autre dossier reste lue depuis la page. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** TSDoc de `table-keep.ts` seul : l'adresse attendue est celle que rend `tableAddress`, pas `join.table.url`. Relu : §hors ligne, déjà juste. Aucun fichier exécuté ne change.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (37c800de3).** `a7e362db5` : la lecture d'une table de correspondance (`recode-entry.ts`, `recode-build.ts`) et le magasin des tables gardées (`table-keep.ts`) sont chargés à la demande, chacun dans son chunk ; `code-recode.ts` garde ce que la boucle applique. Comportement inchangé. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (11569c911).** Une table de jointure à chemin relatif se lit depuis le dossier du profil actif (`resolveProfileTablePath`), l'écriture `profiles/…` restant lue depuis la page. La table gardée hors ligne l'est sous son adresse placée (`tableAddress`). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre (core 3.27.0).** `dab05cc1b` : la table de correspondance des codes (`recode`) — §Périmètre (point 1 et « ce qu'elle ne fait pas »), §Fonctionnalités, JN-19, §Le déroulé, §Ce que le rapport dit, §La vraie source de vérité, §Hors ligne, JNM-14, §Décisions de conception. Le reste de la fiche, relu, reste vrai.
 
@@ -101,20 +113,20 @@ d'information, filtre, greffon `table`. Démonstration : les profils `profiles/m
 
 ## Fonctionnalités
 
-| Fonctionnalité                         | Où                                                                   | Ce qui la garde                                         |
-| -------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
-| Lecture réseau plafonnée               | `table-fetch.ts`, `table-limits.ts`                                  | `__tests__/capabilities/join/table-fetch.test.ts`       |
-| Analyse CSV et JSON, forme contrôlée   | `table-parse.ts` (papaparse en mode tableau, lignes à prototype nul) | `table-parse.test.ts`                                   |
-| Conversion des cellules typées         | `cell-conversion.ts`                                                 | `cell-conversion.test.ts`                               |
-| Normalisation déclarée des clés        | `key-normalization.ts`                                               | `key-normalization.test.ts`                             |
-| Table de correspondance des codes      | `code-recode.ts`, `key-sample.ts`                                    | `code-recode.test.ts`, `join-engine-entry.test.ts`      |
-| Jointure et cardinalité                | `join-engine.ts`                                                     | `join-engine.test.ts`                                   |
-| Rapport, événement, mémoire par couche | `join-report.ts`, `report-store.ts`                                  | `join-engine-entry.test.ts`                             |
-| Orchestration et table relue           | `join-engine-entry.ts` (racine du chunk de jointure)                 | `join-engine-entry.test.ts`                             |
-| Table gardée hors ligne                | `table-keep.ts`                                                      | `offline-table.test.ts`                                 |
-| Bornes des classes                     | `class-breaks.ts`                                                    | `class-breaks.test.ts`                                  |
-| Règles de style des classes            | `class-rules.ts`, `classes-entry.ts` (racine du chunk des classes)   | `class-rules.test.ts`, `representation-warning.test.ts` |
-| Installation et emplacements           | `install.ts`                                                         | `install.test.ts`                                       |
+| Fonctionnalité                         | Où                                                                      | Ce qui la garde                                         |
+| -------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| Lecture réseau plafonnée               | `table-fetch.ts`, `table-limits.ts`                                     | `__tests__/capabilities/join/table-fetch.test.ts`       |
+| Analyse CSV et JSON, forme contrôlée   | `table-parse.ts` (papaparse en mode tableau, lignes à prototype nul)    | `table-parse.test.ts`                                   |
+| Conversion des cellules typées         | `cell-conversion.ts`                                                    | `cell-conversion.test.ts`                               |
+| Normalisation déclarée des clés        | `key-normalization.ts`                                                  | `key-normalization.test.ts`                             |
+| Table de correspondance des codes      | `code-recode.ts`, `recode-entry.ts`, `recode-build.ts`, `key-sample.ts` | `code-recode.test.ts`, `join-engine-entry.test.ts`      |
+| Jointure et cardinalité                | `join-engine.ts`                                                        | `join-engine.test.ts`                                   |
+| Rapport, événement, mémoire par couche | `join-report.ts`, `report-store.ts`                                     | `join-engine-entry.test.ts`                             |
+| Orchestration et table relue           | `join-engine-entry.ts` (racine du chunk de jointure)                    | `join-engine-entry.test.ts`                             |
+| Table gardée hors ligne                | `table-keep.ts`                                                         | `offline-table.test.ts`                                 |
+| Bornes des classes                     | `class-breaks.ts`                                                       | `class-breaks.test.ts`                                  |
+| Règles de style des classes            | `class-rules.ts`, `classes-entry.ts` (racine du chunk des classes)      | `class-rules.test.ts`, `representation-warning.test.ts` |
+| Installation et emplacements           | `install.ts`                                                            | `install.test.ts`                                       |
 
 Les tests sont sous `packages/core/__tests__/capabilities/join/`. Aucun ne nomme une source réelle :
 les fixtures sont synthétiques.
@@ -140,7 +152,7 @@ racine se lit sous `packages/core/__tests__/capabilities/join/`.
 | JN-12 | Des classes se calculent sur un champ numérique, joint ou non — quantiles, seuils naturels, intervalles égaux — et deviennent des règles de style                                             | `class-breaks.test.ts`, `class-rules.test.ts`, `packages/core/__tests__/geojson/style-classes.test.ts`                                                                                                                                                                 |
 | JN-13 | La légende d'un style par classes affiche les bornes et le nom de la méthode                                                                                                                  | `class-rules.test.ts`                                                                                                                                                                                                                                                  |
 | JN-14 | Des classes sur un effectif, ou sur un champ joint sans `kind`, sont signalées dans la console et le rapport, sans jamais bloquer                                                             | `representation-warning.test.ts`                                                                                                                                                                                                                                       |
-| JN-15 | La table d'une couche jointe est disponible hors ligne quand la couche l'est                                                                                                                  | `offline-table.test.ts` ; E2E `e2e/125-join-table-follows-pull.spec.js`                                                                                                                                                                                                |
+| JN-15 | La table d'une couche jointe est disponible hors ligne quand la couche l'est                                                                                                                  | `offline-table.test.ts` ; E2E `e2e/125-join-table-follows-pull.spec.ts`                                                                                                                                                                                                |
 | JN-16 | Des plafonds de taille (octets, lignes, colonnes, longueur de cellule) refusent une table trop grosse et le disent                                                                            | `table-fetch.test.ts`, `table-parse.test.ts`                                                                                                                                                                                                                           |
 | JN-17 | Aucune source ni fournisseur n'est nommé ou détecté dans la logique ; aucune correction implicite selon l'URL                                                                                 | `scripts/check-workshop-refs.cjs` (WREF) ; relecture                                                                                                                                                                                                                   |
 | JN-18 | Une couche écrite par `GeoLeaf.Layers.setData`, `mergeFeatures` ou `addFeature` garde ses champs joints, et ces membres restent synchrones                                                    | `packages/core/__tests__/geojson/layers-join-write.test.ts`                                                                                                                                                                                                            |
@@ -220,6 +232,12 @@ Aucun `modules.join` : la capacité est embarquée par le bundle complet
 style en déclarant `classes`. Dans un bundle qui ne l'embarque pas, les deux emplacements restent
 vides : la couche se dessine sans les valeurs jointes, le style retombe sur son style par défaut,
 et la console dit pourquoi.
+
+**Une table refusée se dit** (3.33.0). Quand la table ne se lit pas, la couche entre dans le message
+des couches en échec, et le style reçoit une règle « Sans donnée », en gris, tant que les valeurs
+manquent : la couleur par défaut d'un style se lisait comme une classe. La légende montre la même
+entrée. Une entité sans ligne dans une table LUE garde le défaut choisi par le profil. Gardé par
+`packages/core/__tests__/geojson/missing-values.test.ts` et l'E2E 191.
 
 ### La vraie source de vérité — les deux schémas
 
@@ -302,22 +320,22 @@ valeur attribuée au mauvais territoire, ou absente sans le dire) ; la mémoire 
 l'onglet. La liste est un plancher : une évolution qui ouvre une entrée neuve l'ajoute ici avant son
 code. Les fichiers de test sont sous `packages/core/__tests__/capabilities/join/`.
 
-| N°     | Menace                                                                                   | Parade                                                                                          | Ce qui la garde                                        |
-| ------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| JNM-01 | Pollution de prototype par un en-tête, une clé ou un nom de champ `__proto__`            | Lignes à prototype nul, seules les colonnes utiles copiées ; `isUnsafeKey`, `hasUnsafeSegment`  | `table-parse.test.ts`, `join-engine.test.ts`           |
-| JNM-02 | Table géante qui gèle l'onglet                                                           | Plafond d'octets sur `Content-Length` **et** sur le flux lu ; plafond de lignes                 | `table-fetch.test.ts`, `table-parse.test.ts`           |
-| JNM-03 | Cellule géante, colonnes innombrables                                                    | Plafonds de longueur de cellule et de nombre de colonnes (`limit`)                              | `table-parse.test.ts`                                  |
-| JNM-04 | CSV piégé : guillemets, séparateur dans une cellule, BOM, ligne à colonne de trop        | Lecteur RFC 4180 en mode tableau ; une ligne hors forme est comptée et écartée, jamais décalée  | `table-parse.test.ts`                                  |
-| JNM-05 | Cellule à formule (`=HYPERLINK(…)`) réexportée vers un tableur                           | Valeurs gardées en texte, jamais évaluées                                                       | `cell-conversion.test.ts`                              |
-| JNM-06 | URL `javascript:`, `data:`, `file:`, `http:`                                             | `https:`, ou chemin relatif restant sur l'origine ; refus avant la requête (`url`)              | `table-fetch.test.ts`                                  |
-| JNM-07 | Valeur ou clé rendue comme du HTML                                                       | Aucun `innerHTML` dans la capacité ; les surfaces existantes et leurs helpers d'assainissement  | `cell-conversion.test.ts` ; surfaces de `feature-info` |
-| JNM-08 | **Jointure silencieusement fausse** : millésime différent, zéro de tête perdu, préfixe   | Rapport non désactivable ; clés toujours en chaîne ; échantillons des deux côtés                | `join-engine.test.ts` ; E2E 124 (autre millésime)      |
-| JNM-09 | Expression régulière piégée (ReDoS)                                                      | Aucune expression venue du profil : préfixes littéraux, schéma fermé                            | `key-normalization.test.ts`                            |
-| JNM-10 | Fuite d'identifiants vers un tiers                                                       | `credentials: "omit"`, aucun en-tête d'authentification                                         | `table-fetch.test.ts`                                  |
-| JNM-11 | Page d'erreur servie en succès (HTML, quota) prise pour une table                        | Contrôle des colonnes déclarées (`missing-columns`)                                             | `table-parse.test.ts`                                  |
-| JNM-12 | Coercition numérique muette (`"1 234,5"`, `"12%"`, `"N/A"`)                              | Type et séparateur décimal déclarés ; cellule illisible `null` et comptée (`invalidValues`)     | `cell-conversion.test.ts`, `join-engine.test.ts`       |
-| JNM-13 | Propriété des contours écrasée sans le dire                                              | Écrasement admis mais listé (`overwrittenFields`)                                               | `join-engine.test.ts`                                  |
-| JNM-14 | **Table de correspondance qui fait deviner** : scission, chaîne, cycle, code `__proto__` | Correspondance exacte en `Map` ; scission, chaîne et cycle refusés et listés (`recode.refused`) | `code-recode.test.ts`                                  |
+| N°     | Menace                                                                                   | Parade                                                                                                                 | Ce qui la garde                                        |
+| ------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| JNM-01 | Pollution de prototype par un en-tête, une clé ou un nom de champ `__proto__`            | Lignes à prototype nul, seules les colonnes utiles copiées ; `isUnsafeKey`, `hasUnsafeSegment`                         | `table-parse.test.ts`, `join-engine.test.ts`           |
+| JNM-02 | Table géante qui gèle l'onglet                                                           | Plafond d'octets sur `Content-Length` **et** sur le flux lu ; plafond de lignes                                        | `table-fetch.test.ts`, `table-parse.test.ts`           |
+| JNM-03 | Cellule géante, colonnes innombrables                                                    | Plafonds de longueur de cellule et de nombre de colonnes (`limit`)                                                     | `table-parse.test.ts`                                  |
+| JNM-04 | CSV piégé : guillemets, séparateur dans une cellule, BOM, ligne à colonne de trop        | Lecteur RFC 4180 en mode tableau ; une ligne hors forme est comptée et écartée, jamais décalée                         | `table-parse.test.ts`                                  |
+| JNM-05 | Cellule à formule (`=HYPERLINK(…)`) réexportée vers un tableur                           | Valeurs gardées en texte, jamais évaluées                                                                              | `cell-conversion.test.ts`                              |
+| JNM-06 | URL `javascript:`, `data:`, `file:`, `http:`                                             | `https:`, ou chemin relatif, placé dans le dossier du profil et restant sur l'origine ; refus avant la requête (`url`) | `table-fetch.test.ts`                                  |
+| JNM-07 | Valeur ou clé rendue comme du HTML                                                       | Aucun `innerHTML` dans la capacité ; les surfaces existantes et leurs helpers d'assainissement                         | `cell-conversion.test.ts` ; surfaces de `feature-info` |
+| JNM-08 | **Jointure silencieusement fausse** : millésime différent, zéro de tête perdu, préfixe   | Rapport non désactivable ; clés toujours en chaîne ; échantillons des deux côtés                                       | `join-engine.test.ts` ; E2E 124 (autre millésime)      |
+| JNM-09 | Expression régulière piégée (ReDoS)                                                      | Aucune expression venue du profil : préfixes littéraux, schéma fermé                                                   | `key-normalization.test.ts`                            |
+| JNM-10 | Fuite d'identifiants vers un tiers                                                       | `credentials: "omit"`, aucun en-tête d'authentification                                                                | `table-fetch.test.ts`                                  |
+| JNM-11 | Page d'erreur servie en succès (HTML, quota) prise pour une table                        | Contrôle des colonnes déclarées (`missing-columns`)                                                                    | `table-parse.test.ts`                                  |
+| JNM-12 | Coercition numérique muette (`"1 234,5"`, `"12%"`, `"N/A"`)                              | Type et séparateur décimal déclarés ; cellule illisible `null` et comptée (`invalidValues`)                            | `cell-conversion.test.ts`, `join-engine.test.ts`       |
+| JNM-13 | Propriété des contours écrasée sans le dire                                              | Écrasement admis mais listé (`overwrittenFields`)                                                                      | `join-engine.test.ts`                                  |
+| JNM-14 | **Table de correspondance qui fait deviner** : scission, chaîne, cycle, code `__proto__` | Correspondance exacte en `Map` ; scission, chaîne et cycle refusés et listés (`recode.refused`)                        | `code-recode.test.ts`                                  |
 
 ---
 

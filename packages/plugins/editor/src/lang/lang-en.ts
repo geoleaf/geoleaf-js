@@ -48,6 +48,8 @@ const lang_en: Record<string, string> = {
     "editor.modal.layer.dropdown": "Target layer",
     "editor.modal.layer.placeholder": "Select a layer…",
     "editor.modal.layer.noLayer": "(No editable layer)",
+    "editor.modal.layer.writeRefused":
+        "This layer cannot send its captures: its write address is refused. The capture will be kept on the device.",
     "editor.modal.btn.save": "Save",
     "editor.modal.btn.cancel": "Cancel",
     // 5.2 — read by the shared lib (`responsive-modal.ts`) on the delete button that
@@ -84,7 +86,8 @@ const lang_en: Record<string, string> = {
     "editor.sync.conflict.merge.useLocal": "Local",
     "editor.sync.conflict.merge.useServer": "Server",
     "editor.sync.conflict.merge.apply": "Apply merge",
-    "editor.sync.pending": "{n} change(s) waiting to sync",
+    "editor.sync.pending": "{n} changes waiting to sync",
+    "editor.sync.pending_one": "{n} change waiting to sync",
     "editor.sync.kind.save": "Create",
     "editor.sync.kind.update": "Update",
     "editor.sync.kind.delete": "Delete",
@@ -98,7 +101,8 @@ const lang_en: Record<string, string> = {
     "editor.sync.detail.reason.retryBudgetExhausted": "the server never answered",
     "editor.sync.detail.reason.notImplementedByServer": "the server does not know this operation",
     "editor.sync.detail.reason.authRequired": "session expired",
-    "editor.sync.detail.reason.layerNoLongerWritable": "layer is no longer editable",
+    "editor.sync.detail.reason.layerNoLongerWritable":
+        "no server to send it to: kept on this device",
     "editor.sync.detail.reason.dialectNotSupported": "write mode not supported",
     "editor.sync.detail.reason.rejectedByServer": "refused by the server",
     "editor.sync.detail.reason.deletedOnServer": "deleted on the server",
@@ -115,7 +119,8 @@ const lang_en: Record<string, string> = {
     "editor.error.operationNotSupported":
         "The server does not support this operation. Contact your administrator.",
     "editor.error.server": "Server error. Please try again.",
-    "editor.error.storageUnavailable": "Offline storage unavailable. Change not saved.",
+    "editor.error.storageUnavailable":
+        "Offline storage is not ready: nothing was saved. Your entry is still in the form; try again in a moment.",
     "editor.error.permissionDenied": "Permission denied.",
     "editor.error.conflict": "Version conflict detected.",
     "editor.error.minVertices": "Minimum vertex count reached.",
@@ -148,7 +153,8 @@ const lang_en: Record<string, string> = {
     "editor.addform.unavailable": "The editor is not ready — try again in a moment.",
     "editor.export.session": "Export this session",
     "editor.export.empty": "No feature created in this session.",
-    "editor.export.done": "{count} feature(s) exported.",
+    "editor.export.done": "{count} features exported.",
+    "editor.export.done_one": "{count} feature exported.",
     "editor.keyboard.geometry.title": "Entity geometry",
     "editor.keyboard.vertex": "Vertex {index} of {count}",
     "editor.keyboard.vertexPrompt": "New place of vertex {index}",

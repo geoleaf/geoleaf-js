@@ -38,6 +38,7 @@ import {
     calculateBounds,
 } from "./geojson-utils.ts";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { bindTiledLayerWatch } from "./layers/tiled-layer-watch.js";
 import { bindZoomRangeSync } from "./layers/zoom-range-sync.js";
 import { WorkerManager } from "./worker-manager.js";
 import type {
@@ -50,12 +51,8 @@ import type {
 } from "./core-types.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import type { LayerDataDiff } from "../../contracts/map-adapter.contract.js";
-import type {
-    CoreLayerManagerLike,
-    CoreLoaderLike,
-    TaxonomySymbolResolver,
-} from "./loader/loader-types.js";
-import { injectSymbolIds } from "./loader/symbol-injector.js";
+import type { CoreLayerManagerLike, CoreLoaderLike } from "./loader/loader-types.js";
+import { engineCollection } from "./engine-collection.js";
 import { followLayerSubLayers } from "./feature-interaction.js";
 
 /** Minimal Utils surface read during init() for map resolution / option merging. */
@@ -110,6 +107,8 @@ export function applyLayerDiff(
         entry.features = features;
         // A diff mutates the array in place: the search index cannot see it change.
         entry._searchIndex = undefined;
+        // The kept subset described the features as they were.
+        delete entry._visibleSubset;
         const fc = entry.geojson as { type?: unknown; features?: unknown } | null | undefined;
         // Republish the envelope only when it no longer wraps this very array —
         // `getLayerData()` reads it, and rebuilding it per mutation would allocate an object
@@ -119,11 +118,19 @@ export function applyLayerDiff(
         }
     }
     const adapter = state.adapter;
+    // Only what is added is resolved, never the whole store: a mutation per keystroke would
+    // otherwise walk it each time.
+    const drawn = diff.add
+        ? { ...diff, add: engineCollection(state, layerId, { features: diff.add }).features }
+        : diff;
     const diffed =
-        !!entry && _isDiffable(entry, layerId) && adapter?.applyDataDiff?.(layerId, diff) === true;
+        !!entry && _isDiffable(entry, layerId) && adapter?.applyDataDiff?.(layerId, drawn) === true;
     if (diffed) _followSubLayers(state, layerId);
     if (diffed) return;
-    adapter?.updateLayerData?.(layerId, { type: "FeatureCollection", features });
+    adapter?.updateLayerData?.(
+        layerId,
+        engineCollection(state, layerId, { type: "FeatureCollection", features })
+    );
     _followSubLayers(state, layerId);
 }
 
@@ -138,49 +145,6 @@ export function applyLayerDiff(
 function _followSubLayers(state: GeoJSONSharedState, layerId: string): void {
     const registry = state.adapter?.getLayerRegistry?.();
     followLayerSubLayers(layerId, state.layers?.get(layerId), registry?.getSubLayerIds(layerId));
-}
-
-/**
- * Names the icon of each point of a collection about to be written to a layer that draws
- * icons (`showIconsOnMap`) — the step a first load runs on its data, replayed on a write.
- *
- * 🛑 The icon sub-layer draws the features that carry a `symbolId`, and only the loader
- * injected it: a collection written afterwards reached the source bare, so a layer created
- * empty and filled later never showed an icon, and a layer loaded with its icons lost them at
- * the first whole-collection write. Idempotent — a collection that already went through the
- * loader's preparation resolves to the same ids.
- *
- * ⚠️ Like the first load, it writes `properties.symbolId` INTO the features it is given.
- * No-op without the taxonomy capability, whose resolver it reads when called, not at import.
- */
-function _tagIcons(state: GeoJSONSharedState, layerId: string, data: unknown): void {
-    const def = state.layers?.get(layerId)?.config as { showIconsOnMap?: unknown } | undefined;
-    if (!def?.showIconsOnMap) return;
-    const fc = data as { features?: unknown[] } | null | undefined;
-    if (!fc || !Array.isArray(fc.features)) return;
-    const taxonomy = getGeoLeaf()?.Taxonomy as
-        { resolvePoiIcon?: TaxonomySymbolResolver } | undefined;
-    injectSymbolIds(fc, layerId, taxonomy?.resolvePoiIcon);
-}
-
-/**
- * Names the icon of features about to be ADDED to a layer that draws icons — the unit
- * mutations' side of what `GeoJSONCore.updateLayerData` does for a whole collection.
- *
- * `addFeature` and `mergeFeatures` reach the engine as a diff, by a road that never passes
- * through the whole-collection write: the features they added drew bare discs on an icon
- * layer. Only the features passed in are resolved — never the whole store, which a mutation
- * per keystroke would otherwise walk each time.
- *
- * A free function, not a member of `GeoJSONCore`, for the reason `applyLayerDiff` gives: that
- * object is mounted wholesale as `GeoLeaf.GeoJSON`.
- *
- * @param layerId - The layer the features are added to.
- * @param features - The features being added; `properties.symbolId` is written into them.
- */
-export function tagLayerIcons(layerId: string, features: readonly unknown[]): void {
-    const state = getState();
-    if (state) _tagIcons(state, layerId, { features: features as unknown[] });
 }
 
 /**
@@ -313,7 +277,7 @@ const GeoJSONModule = {
      * @param {Function} [options.pointToLayer]
      * @param {boolean} [options.fitBoundsOnLoad]
      * @param {number} [options.maxZoomOnFit]
-     * @returns {unknown} - The GeoJSON layer or null on failure.
+     * @returns {unknown} Always `null`: the module keeps its own state, and a failure is logged.
      */
     init(options: GeoJSONInitOptions = {}): unknown {
         const state = getState();
@@ -340,11 +304,7 @@ const GeoJSONModule = {
         if (isMapLibre) {
             state.adapter = adapter;
             state.map = nativeMap;
-            state.options = _mergeInitOptions(
-                state.options,
-                options as Record<string, unknown>,
-                getGeoLeaf()
-            );
+            state.options = _mergeInitOptions(state.options, options, getGeoLeaf());
             // No panes, no layer groups in MapLibre — layer ordering via registry
             state.layerGroup = null;
             state.geoJsonLayer = null;
@@ -357,6 +317,7 @@ const GeoJSONModule = {
             // Latitude watcher: a scale bound converts to a zoom THROUGH the latitude, so
             // the ranges posted at load time drift as the map travels north/south (S5/N-1b).
             bindZoomRangeSync(state.map);
+            bindTiledLayerWatch(state.map);
             return null;
         }
         Log.error(
@@ -405,9 +366,9 @@ const GeoJSONModule = {
      * table and an active filter follow it, as they follow `GeoLeaf.Layers.setData`. Since
      * 3.15.0 — the write was silent before.
      *
-     * On a layer that draws icons (`showIconsOnMap`), each point of the collection is given
-     * the `symbolId` its taxonomy resolves, as at the first load — written into the features
-     * passed in — and the images it names are registered. Since 3.16.0: a layer created empty
+     * On a layer that draws icons (`showIconsOnMap`), each point of the collection reaches
+     * the map with the icon its taxonomy resolves, as at the first load, and the images it names
+     * are registered. The features passed in are not modified. Since 3.16.0: a layer created empty
      * and filled through this method drew bare discs before.
      *
      * @param {string} layerId - ID of the layer to update.
@@ -416,11 +377,10 @@ const GeoJSONModule = {
     updateLayerData(layerId: string, data: unknown): void {
         const state = getState();
         if (!state) return;
-        _tagIcons(state, layerId, data);
         // Update MapLibre source via adapter
         const adapter = state.adapter;
         if (adapter && typeof adapter.updateLayerData === "function") {
-            adapter.updateLayerData(layerId, data);
+            adapter.updateLayerData(layerId, engineCollection(state, layerId, data));
         }
         _followSubLayers(state, layerId);
         // Keep in-memory state consistent so getLayerData() returns fresh data.

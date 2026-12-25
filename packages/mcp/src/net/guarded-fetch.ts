@@ -74,6 +74,9 @@ export const MAX_REDIRECTS = 5;
 /** Default time limit of one fetch, redirections included, in milliseconds. */
 const DEFAULT_TIMEOUT_MS = 15_000;
 
+/** How many times that limit a fetch that reads a whole dataset is given: a minute by default. */
+const WHOLE_FACTOR = 4;
+
 /** Requests to one host name or one address allowed within {@link HOST_WINDOW_MS}. */
 const HOST_BUDGET = 30;
 
@@ -161,7 +164,7 @@ export function publicOnlyLookup(
  * @returns It, parsed.
  * @throws {FetchRefused} `address` or `private-address`.
  */
-export function checkPublicAddress(url: string): URL {
+function checkPublicAddress(url: string): URL {
     const verdict = checkUrl(url, "https");
     if (!verdict.ok) throw new FetchRefused("address", "refused address", shownAddress(url));
     const parsed = new URL(url);
@@ -188,7 +191,10 @@ export type Exchange = (
 interface FetcherOptions {
     /** The `User-Agent` sent: the server's name and version. */
     readonly userAgent?: string;
-    /** The time limit of one fetch, redirections included, in milliseconds. */
+    /**
+     * The time limit of one fetch, redirections included, in milliseconds; a fetch of a whole
+     * dataset is given four times as long.
+     */
     readonly timeoutMs?: number;
     /** The clock of the per-host budget, for the tests. */
     readonly now?: () => number;
@@ -237,14 +243,14 @@ function budget(now: () => number): (keys: readonly string[], label: string) => 
         const kept = keys.map((key) =>
             (recent.get(key) ?? []).filter((at) => t - at < HOST_WINDOW_MS)
         );
-        const over = kept.some(
+        const isOver = kept.some(
             (times, i) =>
                 times.length >= (keys[i]?.startsWith("site:") === true ? SITE_BUDGET : HOST_BUDGET)
         );
-        if (over) {
+        if (isOver) {
             throw new FetchRefused(
                 "rate",
-                `more than ${HOST_BUDGET} requests to one host within a minute; wait before reading it again`,
+                "too many requests to one host or site within a minute; wait before reading it again",
                 shownAddress(label)
             );
         }
@@ -342,7 +348,9 @@ export function guardedFetcher(
     const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     return async (req) => {
-        const signal = AbortSignal.timeout(timeoutMs);
+        const signal = AbortSignal.timeout(
+            req.whole === true ? timeoutMs * WHOLE_FACTOR : timeoutMs
+        );
         const sent = { ...req, headers: { ...req.headers, "user-agent": userAgent } };
         let url = req.url;
         const hops: Hop[] = [];
@@ -409,27 +417,32 @@ const once: Exchange = (url, req, lookup, signal, agent) => {
         const out = httpsRequest(url, options, (res) => {
             const chunks: Buffer[] = [];
             let size = 0;
-            let truncated = false;
-            let done = false;
+            let wasTruncated = false;
+            let isDone = false;
             const finish = (): void => {
-                if (done) return;
-                done = true;
+                if (isDone) return;
+                isDone = true;
                 const body = new Uint8Array(Buffer.concat(chunks));
-                resolve({ status: res.statusCode ?? 0, headers: headersOf(res), body, truncated });
+                resolve({
+                    status: res.statusCode ?? 0,
+                    headers: headersOf(res),
+                    body,
+                    truncated: wasTruncated,
+                });
             };
             res.on("data", (chunk: Buffer) => {
-                if (truncated) return;
+                if (wasTruncated) return;
                 const room = req.maxBytes - size;
                 chunks.push(chunk.byteLength > room ? chunk.subarray(0, room) : chunk);
                 size += Math.min(room, chunk.byteLength);
                 if (chunk.byteLength > room) {
-                    truncated = true;
+                    wasTruncated = true;
                     res.destroy();
                     finish();
                 }
             });
             res.on("end", finish);
-            res.on("error", (err) => (done ? undefined : fail(err)));
+            res.on("error", (err) => (isDone ? undefined : fail(err)));
         });
         out.on("error", fail);
         out.end();

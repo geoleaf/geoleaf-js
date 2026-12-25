@@ -35,7 +35,9 @@ const MEASURE_CONFIG_DEFAULTS: MeasureConfig = {
     maxFeatures: 500,
     gpsCloseThresholdM: 15,
     gpsMaxJumpMps: 25,
-    decimals: { distance: 0, area: 0 },
+    // None: the precision follows the magnitude. A fixed `0` applied AFTER the unit had turned to
+    // kilometres, so 1.157 km² read « 1 km² » and a 4.31 km perimeter « 4 km ».
+    decimals: { distance: undefined, area: undefined },
     exportFileName: "mesures.geojson",
 };
 
@@ -74,6 +76,11 @@ function _normalizeMenuPosition(raw: unknown): MeasureConfig["menuPosition"] {
     return MEASURE_CONFIG_DEFAULTS.menuPosition;
 }
 
+/** The decimals a profile fixes for one kind — 0 to 20, the engine's own range — else none. */
+function _decimals(n: number | undefined): number | undefined {
+    return n !== undefined && Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
+}
+
 /** Returns the merged measureConfig (profile values over defaults). */
 export function getMeasureConfig(): MeasureConfig {
     // Plugin settings live under `modules.measure.*` (INV-CONFIG) — and ONLY there.
@@ -87,7 +94,7 @@ export function getMeasureConfig(): MeasureConfig {
     // this very package already said the truth ("the legacy root key `measureConfig` is
     // no longer read") — source and README had drifted apart, and only the README was
     // right.
-    const raw = coreConfigGet<Partial<MeasureConfig>>("modules.measure", {}) ?? {};
+    const raw = coreConfigGet<Partial<MeasureConfig>>("modules.measure", {});
 
     // Alias: `modules.measure.showButton` falls back to the core-level `ui.showMeasure`.
     //
@@ -146,6 +153,10 @@ export function getMeasureConfig(): MeasureConfig {
         maxFeatures,
         gpsCloseThresholdM,
         gpsMaxJumpMps,
+        decimals: {
+            distance: _decimals(raw.decimals?.distance),
+            area: _decimals(raw.decimals?.area),
+        },
         defaultDistanceUnit,
         defaultAreaUnit,
     };

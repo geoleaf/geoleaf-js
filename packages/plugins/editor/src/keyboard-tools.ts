@@ -36,13 +36,20 @@ interface KeyboardToolDeps {
     leaveSelect(): void;
 }
 
-/** The entity the core's information panel shows, if any. */
+/**
+ * The entity the core's information panel shows, if any.
+ *
+ * `null` as well for an entity shown without an identity: the panel can open on a feature that
+ * carries no id, and `String(undefined)` would ask the editor for the entity "undefined".
+ */
 function _shownFeature(): { layerId: string; featureId: string } | null {
     const info = getGeoLeaf()?.FeatureInfo as
         | { getOpenFeature?: () => { layerId: string; featureId: string | number } | null }
         | undefined;
     const shown = info?.getOpenFeature?.();
-    return shown ? { layerId: shown.layerId, featureId: String(shown.featureId) } : null;
+    const id: unknown = shown?.featureId;
+    if (!shown || id === undefined || id === null || id === "") return null;
+    return { layerId: shown.layerId, featureId: String(id) };
 }
 
 /** Ends whatever keyboard run is under way. Idempotent. */

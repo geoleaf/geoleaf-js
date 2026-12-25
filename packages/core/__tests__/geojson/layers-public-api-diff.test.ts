@@ -351,7 +351,7 @@ describe("une couche à icônes : les entités AJOUTÉES reçoivent leur `symbol
         delete (globalThis as Bag).GeoLeaf;
     });
 
-    it("`addFeature` — le diff envoyé au moteur ET le magasin portent l'icône", () => {
+    it("`addFeature` — le diff envoyé au moteur porte l'icône, pas le magasin", () => {
         const entry = seedIconLayer("L");
         api.addFeature("L", pt("b", { cat: "y" }));
         const [, diff] = must(adapter.applyDataDiff.mock.calls[0], "diff") as [
@@ -359,10 +359,10 @@ describe("une couche à icônes : les entités AJOUTÉES reçoivent leur `symbol
             LayerDataDiff,
         ];
         expect(must(diff.add, "add")[0]?.properties?.symbolId).toBe("icon-y");
-        expect(entry.features?.at(-1)?.properties?.symbolId).toBe("icon-y");
+        expect(entry.features?.at(-1)?.properties).not.toHaveProperty("symbolId");
     });
 
-    it("`mergeFeatures` — chaque entité entrante porte l'icône, par le diff comme au magasin", () => {
+    it("`mergeFeatures` — chaque entité entrante porte l'icône, par le diff et là seulement", () => {
         const entry = seedIconLayer("L");
         api.mergeFeatures("L", [pt("b", { cat: "y" }), pt("c", { cat: "z" })]);
         const [, diff] = must(adapter.applyDataDiff.mock.calls[0], "diff") as [
@@ -373,10 +373,7 @@ describe("une couche à icônes : les entités AJOUTÉES reçoivent leur `symbol
             "icon-y",
             "icon-z",
         ]);
-        expect(entry.features?.map((f) => f.properties?.symbolId).slice(1)).toEqual([
-            "icon-y",
-            "icon-z",
-        ]);
+        expect(entry.features?.some((f) => "symbolId" in (f.properties ?? {}))).toBe(false);
     });
 
     // Per mutation, the cost is the mutation's: a keystroke must not walk the whole store.

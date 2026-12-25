@@ -58,7 +58,7 @@ let seq = 0;
 let profileId = "";
 let manifest: Array<{ url: string }> = [];
 let container: HTMLElement;
-let saved: { layers?: string[] } | null = null;
+let saved: { layers?: string[]; describedLayers?: string[] } | null = null;
 
 const configUrl = (id: string): string => `profiles/${profileId}/layers/${id}/${id}_config.json`;
 
@@ -181,6 +181,30 @@ describe("a layer read online only — never said cached", () => {
         beginCacheStatusPass();
         await expect(LS.layerCacheState(layerOf("raster_kept"))).resolves.toBe("cached");
         await expect(LS.layerCacheState(layerOf("sourceless"))).resolves.toBe("cached");
+    });
+
+    test.each(ONLINE_ONLY)("%s: its box is not offered, whatever was saved", async (id) => {
+        // The box stayed ticked and counted in the selection beside a cell saying "Online
+        // only": the preparation was promised a layer it stores nothing of.
+        saved = { layers: [...ONLINE_ONLY, "raster_kept", "by_file"] };
+        await LS.populate();
+        const row = rowOf(id);
+        const box = row.querySelector<HTMLInputElement>("input[data-layer-id]");
+        expect(box?.disabled).toBe(true);
+        expect(box?.checked).toBe(false);
+        expect(row.dataset["offlineUnavailable"]).toBe("online");
+        expect(row.title).toBe("storage.layers.onlineOnly");
+    });
+
+    test("the selection written holds none of them, and keeps the layers that are stored", async () => {
+        await LS.populate();
+        expect(saved?.layers).toEqual(expect.arrayContaining(["raster_kept", "by_file"]));
+        for (const id of ONLINE_ONLY) expect(saved?.layers).not.toContain(id);
+        // Named apart: a start off the network has to know them, without their data.
+        expect(saved?.describedLayers).toEqual(ONLINE_ONLY);
+        const kept = rowOf("raster_kept").querySelector<HTMLInputElement>("input[data-layer-id]");
+        expect(kept?.disabled).toBe(false);
+        expect(kept?.checked).toBe(true);
     });
 
     test("its cell says so, first drawn and redrawn after a download", async () => {

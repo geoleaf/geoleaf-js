@@ -12,6 +12,7 @@
 import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded, BoundedFetchError } from "../../../utils/general/fetch-bounded.js";
+import { asObject } from "../../../utils/general/type-guards.js";
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
 import { coreConfigGet } from "../config-seam.js";
@@ -19,9 +20,11 @@ import { resolveProfileLayers, type ProfileWithLayers } from "../../../kernel/co
 import { resolveProfileIcons, type ProfileWithIcons } from "./profile-icons.js";
 import { validateFetchUrl } from "./url-guard.js";
 import { IndexedDB } from "../db/indexeddb.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 interface LayerSelection {
     layers?: string[];
+    describedLayers?: string[];
     basemaps?: string[];
     layerStyles?: Record<string, string>;
     timestamp?: number;
@@ -47,7 +50,7 @@ const CacheStorage = {
      * @returns {Promise<Object>} Profile configuration
      * @throws {Error} If the profile does not exist or cannot be loaded
      * @example
-     * const profile = await GeoLeaf.Storage.Cache.Storage.loadProfileConfig('tourism');
+     * const profile = await GeoLeaf.Storage.Cache.Storage.loadProfileConfig('monde');
      */
     async loadProfileConfig(profileId: string): Promise<Record<string, unknown>> {
         const profilesBasePath = normalizeProfilesBasePath(
@@ -80,9 +83,13 @@ const CacheStorage = {
             throw new Error(`Failed to load profile config: ${response.status}`);
         }
 
-        const profile = (await response.json()) as Record<string, unknown> &
-            ProfileWithLayers &
-            ProfileWithIcons;
+        // A `200` whose body is not an object is not a profile: said as such, where reading
+        // `layers` off `null` used to surface as a bare TypeError.
+        const body = asObject(await response.json());
+        if (!body) throw new Error("Failed to load profile config: the answer is not an object");
+        // What is known from here on: it is an object. Its members are read with `?.` and
+        // tested before use below; the shape names them, it does not vouch for them.
+        const profile: Record<string, unknown> & ProfileWithLayers & ProfileWithIcons = body;
 
         // The served profile.json does not inline `layers`; resolve them from
         // Files.layersFile so the resource enumerator and validator (which both
@@ -118,7 +125,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<Object|null>} Layer selection {layers: [], basemaps: [], layerStyles: {}, timestamp: number}
      * @example
-     * const selection = await GeoLeaf.Storage.Cache.Storage.loadLayerSelection('tourism');
+     * const selection = await GeoLeaf.Storage.Cache.Storage.loadLayerSelection('monde');
      * if (selection) {
      *   console.log(`Selected layers: ${selection.layers.join(', ')}`);
      * }
@@ -137,7 +144,7 @@ const CacheStorage = {
             return selection as LayerSelection | null;
         } catch (error) {
             console.error("[CacheStorage] loadLayerSelection error:", error);
-            Log.warn(`[CacheStorage] Failed to load layer selection: ${(error as Error).message}`);
+            Log.warn(`[CacheStorage] Failed to load layer selection: ${errorMessage(error)}`);
             return null;
         }
     },
@@ -152,7 +159,7 @@ const CacheStorage = {
      * @param {Object<string, string>} selection.layerStyles - Selected style per layer
      * @returns {Promise<void>}
      * @example
-     * await GeoLeaf.Storage.Cache.Storage.saveLayerSelection('tourism', {
+     * await GeoLeaf.Storage.Cache.Storage.saveLayerSelection('monde', {
      *   layers: ['layer1', 'layer2'],
      *   basemaps: ['osm'],
      *   layerStyles: { 'layer1': 'default' }
@@ -179,7 +186,7 @@ const CacheStorage = {
             );
         } catch (error) {
             console.error("[CacheStorage] saveLayerSelection error:", error);
-            Log.error(`[CacheStorage] Failed to save layer selection: ${(error as Error).message}`);
+            Log.error(`[CacheStorage] Failed to save layer selection: ${errorMessage(error)}`);
             throw error;
         }
     },
@@ -199,7 +206,7 @@ const CacheStorage = {
      * @param {number} results.duration - Download duration in ms
      * @returns {Promise<void>}
      * @example
-     * await GeoLeaf.Storage.Cache.Storage.saveManifest('tourism', {
+     * await GeoLeaf.Storage.Cache.Storage.saveManifest('monde', {
      *   cached: ['url1', 'url2'],
      *   failed: [],
      *   totalSize: 1024000,
@@ -252,7 +259,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<Object|null>} The manifest, or null when absent
      * @example
-     * const manifest = await GeoLeaf.Storage.Cache.Storage.getManifest('tourism');
+     * const manifest = await GeoLeaf.Storage.Cache.Storage.getManifest('monde');
      * if (manifest) {
      *   console.log(`Cached at: ${manifest.generatedAt}`);
      * }
@@ -279,7 +286,7 @@ const CacheStorage = {
                 request.onerror = () => reject(request.error);
             });
         } catch (error) {
-            Log.error(`[CacheStorage] Failed to get manifest: ${(error as Error).message}`);
+            Log.error(`[CacheStorage] Failed to get manifest: ${errorMessage(error)}`);
             return null;
         }
     },
@@ -290,7 +297,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<void>}
      * @example
-     * await GeoLeaf.Storage.Cache.Storage.deleteManifest('tourism');
+     * await GeoLeaf.Storage.Cache.Storage.deleteManifest('monde');
      */
     async deleteManifest(profileId: string): Promise<void> {
         const rawDb = IndexedDB?._db;
@@ -317,7 +324,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<Object|null>} Cache status, or null when the profile is not cached
      * @example
-     * const status = await GeoLeaf.Storage.Cache.Storage.getCacheStatus('tourism');
+     * const status = await GeoLeaf.Storage.Cache.Storage.getCacheStatus('monde');
      * if (status) {
      *   console.log(`Cached at: ${status.generatedAt}, ${status.resourcesCount} resources`);
      * }
@@ -357,7 +364,7 @@ const CacheStorage = {
                 request.onerror = () => reject(request.error);
             });
         } catch (error) {
-            Log.error(`[CacheStorage] Failed to list cached profiles: ${(error as Error).message}`);
+            Log.error(`[CacheStorage] Failed to list cached profiles: ${errorMessage(error)}`);
             return [];
         }
     },
@@ -369,7 +376,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<Set<string>>} Set of cached URLs
      * @example
-     * const urls = await GeoLeaf.Storage.Cache.Storage.getCachedUrls('tourism');
+     * const urls = await GeoLeaf.Storage.Cache.Storage.getCachedUrls('monde');
      * console.log(`${urls.size} URLs in cache`);
      */
     async getCachedUrls(profileId: string): Promise<Set<string>> {
@@ -405,7 +412,7 @@ const CacheStorage = {
                 };
             });
         } catch (error) {
-            Log.error(`[CacheStorage] Error getting cached URLs: ${(error as Error).message}`);
+            Log.error(`[CacheStorage] Error getting cached URLs: ${errorMessage(error)}`);
             return cachedUrls;
         }
     },
@@ -419,7 +426,7 @@ const CacheStorage = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<number>} Number of deleted resources
      * @example
-     * const deleted = await GeoLeaf.Storage.Cache.Storage.clearCache('tourism');
+     * const deleted = await GeoLeaf.Storage.Cache.Storage.clearCache('monde');
      * console.log(`Deleted ${deleted} cached resources`);
      */
     async clearCache(profileId: string): Promise<number> {
@@ -483,7 +490,7 @@ const CacheStorage = {
 
             return deleted;
         } catch (error) {
-            Log.error(`[CacheStorage] Failed to clear cache: ${(error as Error).message}`);
+            Log.error(`[CacheStorage] Failed to clear cache: ${errorMessage(error)}`);
             throw error;
         }
     },
@@ -510,7 +517,7 @@ export { CacheStorage };
  * @param {string} profileId - Profile ID
  * @returns {Promise<number>} Bytes held — `0` without a store.
  * @example
- * const bytes = await readCachedBytes("tourism");
+ * const bytes = await readCachedBytes("monde");
  */
 export async function readCachedBytes(profileId: string): Promise<number> {
     const rawDb = IndexedDB?._db;

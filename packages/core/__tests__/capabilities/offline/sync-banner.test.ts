@@ -28,7 +28,13 @@ describe("bandeau de synchronisation", () => {
     let unmountSyncBanner: any;
     let LAST_SYNC_PREFERENCE: string;
 
-    let entries: { state: string; quarantine?: string }[];
+    let entries: {
+        state: string;
+        quarantine?: string;
+        quarantineStatus?: number | null;
+        layerId?: string;
+        nextAttemptAt?: number;
+    }[];
     let prefs: Record<string, unknown>;
 
     const settle = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -94,6 +100,37 @@ describe("bandeau de synchronisation", () => {
     afterEach(() => {
         unmountSyncBanner();
         document.body.innerHTML = "";
+    });
+
+    test("une file illisible se dit, et ne passe jamais pour « rien en attente »", async () => {
+        mountSyncBanner();
+        await repaint();
+        expect(shown()).toBe(false);
+
+        StorageContract.init({
+            get DB() {
+                return {
+                    _ensureModule: () => ({
+                        list: () => Promise.reject(new Error("locked")),
+                        getPreference: () => Promise.reject(new Error("locked")),
+                    }),
+                };
+            },
+            isAvailable: () => true,
+        });
+        await repaint();
+        expect(shown()).toBe(true);
+        expect(text("pending")).toBe("File d'envoi illisible");
+        expect(text("last")).toBe("");
+        // Pressing asks for a pass, and the queue is read again after it.
+        expect(action()!.disabled).toBe(false);
+
+        await dismiss();
+        expect(shown()).toBe(false);
+        // Read again: the strip leaves the failure behind.
+        mountEngine();
+        await repaint();
+        expect(text("pending")).toBe("Rien en attente");
     });
 
     test("se monte en TÊTE de `.gl-main` — pas dans le markup de la coquille", async () => {
@@ -240,6 +277,9 @@ describe("bandeau de synchronisation", () => {
         action()!.click();
         await settle();
         expect(requeueAll).toHaveBeenCalledWith("authRequired");
+        // Then the rest of the queue: what was requeued is only part of what is owed.
+        await settle();
+        expect(requestDrain).toHaveBeenCalledWith("banner");
         delete (globalThis as Record<string, unknown>).GeoLeaf;
     });
 
@@ -488,12 +528,136 @@ describe("bandeau de synchronisation", () => {
         });
     });
 
-    describe("une saisie en temporisation", () => {
-        /** A pass ended having attempted nothing: every owed entry was still in its delay. */
-        const drainedDeferred = async (deferred: number, attempted = 0) => {
+    describe("ce qu'attend une saisie due", () => {
+        const note = () => banner()!.querySelector<HTMLElement>(".gl-sync-banner__session")!;
+        const later = () => Date.now() + 60_000;
+
+        test("🛑 toute saisie due est en temporisation : le bandeau dit le nouvel essai", async () => {
+            entries = [{ state: "failed", nextAttemptAt: later() }];
+            mountSyncBanner();
+            await repaint();
+            expect(note().hidden).toBe(false);
+            expect(note().textContent).toBe("nouvel essai programmé");
+        });
+
+        test("une seule saisie peut partir : rien n'est « programmé »", async () => {
+            entries = [{ state: "failed", nextAttemptAt: later() }, { state: "pending" }];
+            mountSyncBanner();
+            await repaint();
+            expect(note().hidden).toBe(true);
+        });
+
+        test("🛑 un refus du serveur se dit, au lieu de passer pour une attente", async () => {
+            entries = [{ state: "failed", nextAttemptAt: later(), quarantineStatus: 422 }];
+            mountSyncBanner();
+            await repaint();
+            expect(text("pending")).toBe("1 en attente");
+            expect(note().textContent).toBe("1 refusée par le serveur");
+
+            entries = [...entries, { state: "failed", quarantineStatus: 400 }];
+            await repaint();
+            expect(note().textContent).toBe("2 refusées par le serveur");
+
+            // Corrected or answered since: the refusal is erased from the entry.
+            entries = [{ state: "failed", nextAttemptAt: later(), quarantineStatus: null }];
+            await repaint();
+            expect(note().textContent).toBe("nouvel essai programmé");
+        });
+    });
+
+    describe("une couche qui n'a pas de serveur", () => {
+        const setLayer = (layer: Record<string, unknown>) => {
+            (globalThis as Record<string, unknown>).GeoLeaf = {
+                Config: { getActiveProfile: () => ({ layers: [{ id: "carnet", ...layer }] }) },
+            };
+        };
+        const kept = {
+            state: "quarantined",
+            quarantine: "layerNoLongerWritable",
+            layerId: "carnet",
+        };
+
+        afterEach(() => {
+            delete (globalThis as Record<string, unknown>).GeoLeaf;
+        });
+
+        test("🛑 sa saisie est « gardée », pas « bloquée »", async () => {
+            setLayer({});
+            prefs[LAST_SYNC_PREFERENCE] = Date.now();
+            entries = [kept];
+            mountSyncBanner();
+            await repaint();
+            expect(shown()).toBe(true);
+            expect(text("quarantine")).toBe("");
+            expect(text("kept")).toBe("1 gardée sur cet appareil");
+            // Never sent: « Tout est envoyé » would be false.
+            expect(text("pending")).toBe("Rien en attente");
+
+            await dismiss();
+            expect(shown()).toBe(false);
+            entries = [kept, kept];
+            await repaint();
+            expect(shown()).toBe(true);
+            expect(text("kept")).toBe("2 gardées sur cet appareil");
+        });
+
+        test.each([
+            [
+                "son adresse est refusée",
+                { write: { enabled: true, endpoint: "https://x.test/?a=1" } },
+            ],
+            ["elle a quitté le profil", { id: "autre" }],
+        ])("%s : la saisie reste « bloquée »", async (_why, layer) => {
+            setLayer(layer);
+            entries = [kept];
+            mountSyncBanner();
+            await repaint();
+            expect(text("kept")).toBe("");
+            expect(text("quarantine")).toBe("1 bloquée");
+        });
+    });
+
+    describe("deux onglets", () => {
+        const wait = () => new Promise<void>((r) => setTimeout(r, 60));
+
+        test("🛑 un changement de la file dans un autre onglet repeint celui-ci", async () => {
+            mountSyncBanner();
+            await repaint();
+            const other = new BroadcastChannel("geoleaf-outbox");
+            entries = [{ state: "pending" }];
+            other.postMessage(null);
+            await wait();
+            expect(text("pending")).toBe("1 en attente");
+            other.close();
+        });
+
+        test("celui-ci prévient les autres, sauf d'une passe qui n'a rien tenté", async () => {
+            const other = new BroadcastChannel("geoleaf-outbox");
+            let heard = 0;
+            other.onmessage = () => (heard += 1);
+            mountSyncBanner();
+            const say = (name: string, detail: unknown = null) =>
+                document.dispatchEvent(new CustomEvent(name, { detail }));
+            say("geoleaf:offline:outbox-queued");
+            say("geoleaf:offline:outbox-drained", { attempted: 1 });
+            say("geoleaf:offline:quarantine-exited", { exit: "discarded" });
+            await wait();
+            expect(heard).toBe(3);
+
+            say("geoleaf:offline:outbox-drained", { attempted: 0 });
+            unmountSyncBanner();
+            say("geoleaf:offline:outbox-queued");
+            await wait();
+            expect(heard).toBe(3);
+            other.close();
+        });
+    });
+
+    describe("a capture held for the session that made it", () => {
+        const drainedForOwner = async (heldForOwner: number, heldForSession = 0) => {
             document.dispatchEvent(
                 new CustomEvent("geoleaf:offline:outbox-drained", {
-                    detail: { attempted, deferred, heldForSession: 0, haltedBy: null },
+                    detail: { attempted: 1, heldForOwner, heldForSession, haltedBy: null },
                 })
             );
             await settle();
@@ -501,22 +665,36 @@ describe("bandeau de synchronisation", () => {
         };
         const session = () => banner()!.querySelector<HTMLElement>(".gl-sync-banner__session")!;
 
-        test("🛑 « Synchroniser » sur une saisie en temporisation : le bandeau dit le nouvel essai", async () => {
-            // The pass walks past an entry whose delay has not elapsed — it does not wait.
-            // Pressing « Synchroniser » then changed nothing on screen, and said nothing.
-            entries = [{ state: "pending" }];
+        test("🛑 the strip says how many wait for another session", async () => {
+            entries = [{ state: "pending" }, { state: "pending" }];
             mountSyncBanner();
-            await drainedDeferred(1);
+            await drainedForOwner(2);
 
             expect(session().hidden).toBe(false);
-            expect(session().textContent).toBe("nouvel essai programmé");
+            expect(session().textContent).toContain("2");
         });
 
-        test("une passe qui a tenté quelque chose ne parle pas de temporisation", async () => {
+        test("one alone is said in the singular", async () => {
             entries = [{ state: "pending" }];
             mountSyncBanner();
-            await drainedDeferred(1, 1);
+            await drainedForOwner(1);
+            expect(session().textContent).toBe("1 attend une autre session");
+        });
 
+        test("a missing session is said first: it is the one the user can act on", async () => {
+            entries = [{ state: "pending" }];
+            mountSyncBanner();
+            await drainedForOwner(1, 1);
+            const both = session().textContent;
+            await drainedForOwner(0, 1);
+            expect(session().textContent).toBe(both);
+        });
+
+        test("the mention leaves with a pass that held nothing", async () => {
+            entries = [{ state: "pending" }];
+            mountSyncBanner();
+            await drainedForOwner(1);
+            await drainedForOwner(0);
             expect(session().hidden).toBe(true);
         });
     });

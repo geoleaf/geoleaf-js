@@ -91,6 +91,7 @@ describe("profilesBasePath — le jeu de défauts est fermé", () => {
         // Anti-vacuity: the walk found the corpus, not an empty glob.
         expect(Object.keys(observed).length).toBeGreaterThanOrEqual(8);
         expect(observed).toEqual({
+            "packages/core/src/capabilities/join/table-fetch.ts": ["profiles"],
             "packages/core/src/capabilities/legend/legend.ts": ["profiles"],
             "packages/core/src/capabilities/offline/cache/resource-enumerator.ts": ["../profiles"],
             "packages/core/src/capabilities/offline/cache/storage.ts": ["../profiles"],

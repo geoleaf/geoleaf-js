@@ -42,6 +42,7 @@
  * missing payload (trou fonctionnel ④).
  */
 
+import { type SafeHtml } from "../../../kernel/security/index.js";
 import {
     el,
     escapeHtml,
@@ -138,7 +139,7 @@ export function isEmptyFieldValue(v: unknown): boolean {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Formats a price object as a localized currency string.
+ * Formats a price object as a currency string, in the language of the interface.
  *
  * Falls back to a plain `amount currency` concatenation when `Intl.NumberFormat`
  * throws on an unknown currency code.
@@ -150,7 +151,7 @@ function formatPrice(value: unknown): string {
     if (!value || typeof value !== "object") return String(value ?? "");
     const price = value as PriceValue;
     try {
-        return new Intl.NumberFormat(undefined, {
+        return new Intl.NumberFormat(getActiveLang(), {
             style: "currency",
             currency: String(price.currency || "EUR"),
             minimumFractionDigits: 0,
@@ -175,13 +176,38 @@ function formatCoords(value: unknown): string {
     return lat && lng ? `${lat}, ${lng}` : "";
 }
 
-/** An ISO date without a time: `2025-01-09`. */
+/** ISO dates without a time, known to the day, to the month or to the year. */
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_ONLY = /^\d{4}-\d{2}$/;
+const YEAR_ONLY = /^\d{4}$/;
+
+/** A text that carries a time: `2025-01-09T15:30:00Z`, `2025-01-09 15:30`. */
+const HAS_TIME = /\d[T ]\d{1,2}:\d{2}/;
+
+/** Midnight without a time zone: what a source writes for a day whose time it does not know. */
+const UNZONED_MIDNIGHT = /[T ]00:00[:0.]*$/;
+
+/**
+ * How a date value is written: a timestamp or a text with hours to the minute, in local time.
+ *
+ * A date without a time names a day, not an instant: the engine reads it as midnight UTC, so it is
+ * shown in UTC too — in local time it read as the day before west of Greenwich. A year, or a
+ * month, is written alone: its first day would be an invention.
+ */
+function _dateFormatOf(value: unknown): Intl.DateTimeFormatOptions {
+    if (typeof value !== "string") return { dateStyle: "medium", timeStyle: "short" };
+    const text = value.trim();
+    if (YEAR_ONLY.test(text)) return { timeZone: "UTC", year: "numeric" };
+    if (MONTH_ONLY.test(text)) return { timeZone: "UTC", year: "numeric", month: "long" };
+    if (DAY_ONLY.test(text)) return { timeZone: "UTC", dateStyle: "medium" };
+    const hasTime = HAS_TIME.test(text) && !UNZONED_MIDNIGHT.test(text);
+    return { dateStyle: "medium", ...(hasTime && { timeStyle: "short" }) };
+}
 
 /**
  * Formats a date value through `Intl.DateTimeFormat`.
  *
- * ⚠️ This ROUTES, it does not implement — decision Q4. The widget was declared and
+ * ⚠️ This ROUTES, it does not implement. The widget was declared and
  * rendered nowhere, so a `date` field disappeared silently from both surfaces. The
  * fix is a compact rendering, not a date library.
  *
@@ -192,7 +218,8 @@ const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * diagnostic.
  *
  * A value given without a time (`2025-01-09`) is shown as the day it names, whatever the
- * reader's time zone; an instant is shown in the reader's own.
+ * reader's time zone. One that carries a time — a text with hours, a timestamp, a `Date` — is
+ * shown with it, to the minute, in the time zone of the reader's device.
  *
  * @param value - Resolved date value (ISO string, timestamp, or `Date`).
  * @param locale - BCP 47 tag from the field's options, when declared.
@@ -202,14 +229,9 @@ function formatDate(value: unknown, locale?: unknown): string {
     if (value === null || value === undefined || value === "") return "";
     const date = value instanceof Date ? value : new Date(value as string | number);
     if (Number.isNaN(date.getTime())) return String(value);
-    // A date without a time names a day, not an instant: the engine reads it as midnight UTC,
-    // so it is shown in UTC too — in local time it read as the day before west of Greenwich.
-    const dayOnly = typeof value === "string" && DAY_ONLY.test(value.trim());
     try {
-        return new Intl.DateTimeFormat(typeof locale === "string" ? locale : getActiveLang(), {
-            dateStyle: "medium",
-            ...(dayOnly && { timeZone: "UTC" }),
-        }).format(date);
+        const lang = typeof locale === "string" ? locale : getActiveLang();
+        return new Intl.DateTimeFormat(lang, _dateFormatOf(value)).format(date);
     } catch {
         return date.toISOString().slice(0, 10);
     }
@@ -307,9 +329,8 @@ const TEXT_FORMATTERS: Record<string, (value: unknown, field: RenderField) => st
  * @param value - Already-resolved field value.
  * @returns The escaped text, or `""` when the widget has no text projection.
  */
-export function formatFieldTextEscaped(field: RenderField, value: unknown): string {
-    const text = formatFieldText(field, value);
-    return text ? escapeHtml(text) : "";
+export function formatFieldTextEscaped(field: RenderField, value: unknown): SafeHtml {
+    return escapeHtml(formatFieldText(field, value));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -490,7 +511,7 @@ function renderHoursTable(config: RenderField, value: unknown): HTMLElement | nu
 /**
  * Renders a `url` or `email` value as a link.
  *
- * ⚠️ ROUTES, does not implement — decision Q4. Both widgets were declared in the
+ * ⚠️ ROUTES, does not implement. Both widgets were declared in the
  * legacy union and absent from BOTH dispatch tables, so a field declaring one
  * disappeared with no warning. `renderLink` already carries the `safeLinkUrl` guard, so
  * routing to it is what makes them safe as well as visible.
@@ -533,7 +554,7 @@ function renderSchemeLink(
     // simply not clickable. Same reasoning as FE-07's safe mode: never promise an
     // interaction that cannot be served safely.
     const { label: _dropped, ...withoutLabel } = config;
-    return renderText(withoutLabel as RenderField, label);
+    return renderText(withoutLabel, label);
 }
 
 /**
@@ -672,7 +693,7 @@ export const RENDERED_WIDGETS: readonly string[] = Object.keys(WIDGET_RENDERERS)
 /**
  * Renders one field to DOM, for a given surface.
  *
- * An unknown widget yields `null` AND a runtime warning — decision Q9. It used to
+ * An unknown widget yields `null` AND a runtime warning. It used to
  * yield `null` in silence on one surface and a raw fallback on the other, so a
  * typo'd widget was indistinguishable from a field with no value. It is never
  * fatal: a bad profile must not blank the map.

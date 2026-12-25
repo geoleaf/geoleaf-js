@@ -816,7 +816,7 @@ describe("notifications — NotificationSystem", () => {
         });
     });
 
-    // ── Toast DOM shape (B.18) ────────────────────────────────────────────────
+    // ── Toast DOM shape ────────────────────────────────────────────────
 
     /**
      * `_showImmediate` and `_appendCloseButton` build their nodes through the
@@ -827,7 +827,7 @@ describe("notifications — NotificationSystem", () => {
      * green. These cases close that hole — they are the oracle the `$create` →
      * `createElement` migration is checked against.
      */
-    describe("toast DOM shape (B.18)", () => {
+    describe("toast DOM shape", () => {
         /** Shows one toast on a fresh, animation-free system. */
         const showToast = (
             message: string,

@@ -36,6 +36,12 @@ lui, avec les schémas que le paquet livre. Un quatrième niveau confronte le pr
 Le validateur boot est embarqué dans `@geoleaf/core` (`_validateProfileStructure`,
 `packages/core/src/kernel/config/profile.ts:22`). AJV reste **hors bundle** — outillage seulement.
 
+**Une règle de style jamais atteinte est refusée aussi.** La première règle qui convient l'emporte :
+« 10 à 20 » placée après « 5 et plus » ne peint rien, et son entrée de légende nomme une couleur que la
+carte ne montre pas. La gate nomme les deux règles. Elle compare les règles deux à deux, sur un même
+champ, pour les comparaisons de nombres, les égalités et les listes ; elle ne dit rien des opérateurs de
+texte, des négations, ni d'une règle que plusieurs autres couvrent ensemble.
+
 ⚠️ **AJV n'est plus « opt-in ».** `validate-profiles.cjs` est une gate **bloquante**, câblée dans
 `ci:local` et dans le hook `pre-commit` (il sort 1 à la moindre violation) — les deux se retrouvent
 par `grep -n "validate:profiles" scripts/ci-local.cjs.husky/pre-commit`.
@@ -66,8 +72,8 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
 
 ```json
 {
-    "id": "tourism",
-    "label": "Tourisme",
+    "id": "mon-profil",
+    "label": "Mon profil",
     "description": "Carte touristique avec POI et itinéraires",
     "version": "1.0.0",
 
@@ -124,7 +130,7 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
 C'est le défaut le plus coûteux de ce guide : un intégrateur qui recopiait « l'exemple de
 référence » obtenait un profil **rejeté par la gate**.
 
-**`config/plugins/offline.json`** (fusionné dans `modules.offline` — contenu opaque pour le core, INV-CONFIG). ⚠️ Ce bloc s'appelait `storage.json` → `modules.storage` ; renommé depuis, vérifié sur `profiles/tourism/profile.json` :
+**`config/plugins/offline.json`** (fusionné dans `modules.offline` — contenu opaque pour le core, INV-CONFIG). ⚠️ Ce bloc s'appelait `storage.json` → `modules.storage` ; renommé depuis, vérifié sur `profiles/monde/profile.json` :
 
 ```json
 {
@@ -417,9 +423,9 @@ Un exemple recopié vieillit sans que rien ne le dise.
 GeoLeaf — validation des profils (profile.json + compagnons)
 
   ✓ _reference — 10 fichier(s)
-  ✓ tourism — 69 fichier(s)
+  ✓ monde — 60 fichier(s)
 
-✓ 2 profils, 79 fichiers valides.
+✓ 2 profils, 70 fichiers valides.
 ```
 
 Exit code : `0` si valide, `1` si au moins une erreur — intégrable en CI (`npm run validate:profiles || exit 1`).

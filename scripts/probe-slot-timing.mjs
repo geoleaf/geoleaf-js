@@ -29,8 +29,8 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL } from "../e2e/helpers/base-url.ts";
 
 const URL = process.env.GEOLEAF_PROBE_URL || `${baseURL("core")}/`;
 

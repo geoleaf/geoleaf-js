@@ -6,8 +6,7 @@
  * https://geoleaf.dev
  */
 
-import { Log } from "@geoleaf/host-runtime";
-import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
+import { Log, errorMessage, coreConfigGet as configGet, tLabel as t } from "@geoleaf/host-runtime";
 import { StorageContract } from "../shared/storage-contract.js";
 import { updateSelection } from "./selection-writer.js";
 import { LayerSelectorCore } from "./layer-selector/core.js";
@@ -20,7 +19,6 @@ import { proposeCorridor } from "./corridor-selection.js";
 import { formatSize } from "../utils/size-format.js";
 import { createElement } from "../utils/dom-helpers.js";
 import { ButtonControl } from "../ui/cache-button/button-control.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
 
 import type { CacheControlState } from "./cache-control-types.js";
 import type {
@@ -265,7 +263,7 @@ async function applyZone(self: CacheControlState, source: "view" | "profile"): P
     // received since is read at the gesture.
     const map = (self._map ?? ButtonControl.getMap()) as MlMap | null;
     if (!map || typeof map.getBounds !== "function") {
-        Log?.warn("[CacheControl] No map available for zone selection");
+        Log.warn("[CacheControl] No map available for zone selection");
         return;
     }
 
@@ -470,9 +468,9 @@ async function loadSelection(): Promise<SavedSelection | null> {
         const profileId = configGet("data.activeProfile", "") as string;
         const Storage = StorageContract.Cache?.Storage;
         if (!profileId || !Storage) return null;
-        return (await Storage.loadLayerSelection(profileId)) as SavedSelection | null;
+        return await Storage.loadLayerSelection(profileId);
     } catch (error) {
-        Log?.error(`[CacheControl] Failed to load selection: ${(error as Error).message}`);
+        Log.error(`[CacheControl] Failed to load selection: ${errorMessage(error)}`);
         return null;
     }
 }
@@ -491,9 +489,9 @@ async function persistZone(zone: VectorZone): Promise<void> {
         if (!profileId) return;
 
         await updateSelection(profileId, (current) => ({ ...current, vectorZone: zone }));
-        Log?.debug(`[CacheControl] Vector zone saved (z${zone.cacheMinZoom}-${zone.cacheMaxZoom})`);
+        Log.debug(`[CacheControl] Vector zone saved (z${zone.cacheMinZoom}-${zone.cacheMaxZoom})`);
     } catch (error) {
-        Log?.error(`[CacheControl] Failed to persist zone: ${(error as Error).message}`);
+        Log.error(`[CacheControl] Failed to persist zone: ${errorMessage(error)}`);
     }
 }
 

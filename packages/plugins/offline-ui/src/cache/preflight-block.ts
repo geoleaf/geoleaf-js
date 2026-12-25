@@ -40,6 +40,7 @@
 import { Log, getActiveLang } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
+import { counted } from "../utils/count-label.js";
 
 import type { CacheControlState } from "./cache-control-types.js";
 import type { PreflightReport } from "@geoleaf/core/contracts/sync.contract.js";
@@ -125,7 +126,7 @@ function _paintSession(el: HTMLElement, session: PreflightReport["session"] | un
 }
 
 /** Writes the check into an already-built block. */
-function _paint(root: HTMLElement, check: PreflightReport): void {
+function _paint(root: HTMLElement, check: PreflightReport, isRefused: boolean): void {
     root.hidden = false;
     // Spelled out literally, never `dataset.*`: purgecss extracts selectors from the SOURCE.
     root.setAttribute("data-verdict", check.verdict);
@@ -136,8 +137,11 @@ function _paint(root: HTMLElement, check: PreflightReport): void {
 
     const persistence = find("persistence");
     if (persistence) {
-        persistence.setAttribute("data-persistence", check.persistence);
-        persistence.textContent = t(`storage.preflight.persistence.${check.persistence}`);
+        // A refused storage reads as « not guaranteed » in the core's fact: true, and far short
+        // of what the person must know — nothing can be kept at all.
+        const regime = isRefused ? "refused" : check.persistence;
+        persistence.setAttribute("data-persistence", regime);
+        persistence.textContent = t(`storage.preflight.persistence.${regime}`);
     }
 
     const session = find("session");
@@ -170,7 +174,7 @@ function _paint(root: HTMLElement, check: PreflightReport): void {
         }
         if (trace?.capped) lines.push(t("storage.preflight.tiles.capped"));
         const failed = check.preparation?.failedResources ?? 0;
-        if (failed > 0) lines.push(t("storage.preflight.failed", String(failed)));
+        if (failed > 0) lines.push(counted("storage.preflight.failed", failed));
         tiles.textContent = lines.join(" · ");
         tiles.hidden = lines.length === 0;
     }
@@ -180,10 +184,10 @@ function _paint(root: HTMLElement, check: PreflightReport): void {
 async function _refresh(root: HTMLElement): Promise<void> {
     try {
         const check = await StorageContract.preflight();
-        if (check) _paint(root, check);
+        if (check) _paint(root, check, await StorageContract.isStorageRefused());
         else root.hidden = true;
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] the pre-departure check could not be read:", error);
+        Log.warn("[CacheControl] the pre-departure check could not be read:", error);
     }
 }
 

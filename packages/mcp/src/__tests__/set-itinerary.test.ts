@@ -72,7 +72,7 @@ describe("set_itinerary", () => {
         ["mode-not-offered", { mode: "hike", modes: ["car"] }],
         ["car-only-engine", { mode: "hike", provider: "osrm" }],
         ["car-only-engine", { modes: ["car", "bike"], provider: "osrm" }],
-        ["private-address", { endpoint: "https://10.0.0.1/route" }],
+        ["address", { endpoint: "https://10.0.0.1/route" }],
     ] as const)("refuses %s, and writes nothing", async (code, args) => {
         const out = await setItinerary({
             profile: "kourou",

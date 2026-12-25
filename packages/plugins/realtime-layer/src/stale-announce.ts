@@ -1,13 +1,13 @@
 /*!
- * @geoleaf-plugins/realtime-layer — Saying stale features
+ * @geoleaf-plugins/realtime-layer — Saying stale features and feeds that stopped answering
  * © 2026 Mattieu Pottier — MIT License
  *
- * The spoken half of stale tracking: how many features of a layer stopped being updated, through
- * the page's polite region. A chunk of its own, with its dictionaries: until a feature goes
- * stale there is nothing to say, and a page whose feeds stay alive never loads it.
+ * What a feed has to say: how many features of a layer stopped being updated, how many were taken
+ * off the map for it, and that a live source no longer answers. A chunk of its own, with its
+ * dictionaries: a page whose feeds stay alive never loads it.
  * https://geoleaf.dev
  */
-import { announce, getGeoLeaf, tLabel } from "@geoleaf/host-runtime";
+import { announce, getGeoLeaf, getUINotifications, tLabel } from "@geoleaf/host-runtime";
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
 import langEs from "./lang/lang-es.js";
@@ -17,6 +17,9 @@ import langPt from "./lang/lang-pt.js";
 
 /** A layer's stale count is said at most once in this window: a feed that dies is not a drumbeat. */
 const SAY_EVERY_MS = 60_000;
+
+/** An outage is said at most once in this window: a server that comes and goes is not a drumbeat. */
+const OUTAGE_EVERY_MS = 600_000;
 
 // Registered as the chunk loads, before its first sentence.
 getGeoLeaf()?.I18n?.registerDict?.("realtime-layer", {
@@ -41,12 +44,39 @@ const _saidAt = new Map<string, number>();
 /** Features gone stale since a layer last spoke, waiting for its window to pass. */
 const _held = new Map<string, number>();
 
-function _say(layerId: string, count: number): void {
-    const text = tLabel("realtime-layer.stale.announce", "{layer}: {count}")
+/** A notification — which the core reads out itself — or the polite region where there is none. */
+function _show(text: string, key: string): void {
+    const notifications = getUINotifications();
+    if (notifications) notifications.warning(text);
+    else announce(text, { key });
+}
+
+function _say(layerId: string, count: number, isRemoved: boolean): void {
+    const base = isRemoved ? "realtime-layer.stale.removed" : "realtime-layer.stale.announce";
+    const text = tLabel(count === 1 ? `${base}_one` : base, "{layer}: {count}")
         .replace("{layer}", layerLabel(layerId))
         .replace("{count}", String(count));
     _saidAt.set(layerId, Date.now());
-    announce(text, { key: `realtime:stale:${layerId}` });
+    const key = `realtime:stale:${layerId}`;
+    if (isRemoved) _show(text, key);
+    else announce(text, { key });
+}
+
+/** When each layer's outage was last said. */
+const _outageAt = new Map<string, number>();
+
+/**
+ * Says that a layer's live source no longer answers, so that the data on the map is not taken for
+ * live — at most once every ten minutes per layer.
+ *
+ * @param layerId - The layer.
+ */
+export function sayOutage(layerId: string): void {
+    const now = Date.now();
+    if (now - (_outageAt.get(layerId) ?? -Infinity) < OUTAGE_EVERY_MS) return;
+    _outageAt.set(layerId, now);
+    const text = tLabel("realtime-layer.outage", "{layer}: no answer");
+    _show(text.replace("{layer}", layerLabel(layerId)), `realtime:outage:${layerId}`);
 }
 
 /**
@@ -59,12 +89,13 @@ function _say(layerId: string, count: number): void {
  *
  * @param layerId - The layer.
  * @param count - The features gone stale in this check.
+ * @param isRemoved - They were taken off the map: shown in a notification as well.
  */
-export function sayStale(layerId: string, count: number): void {
+export function sayStale(layerId: string, count: number, isRemoved = false): void {
     const last = _saidAt.get(layerId);
     const now = Date.now();
     if (last === undefined || now - last >= SAY_EVERY_MS) {
-        _say(layerId, count);
+        _say(layerId, count, isRemoved);
         return;
     }
     const held = _held.get(layerId);
@@ -74,7 +105,7 @@ export function sayStale(layerId: string, count: number): void {
         () => {
             const total = _held.get(layerId) ?? 0;
             _held.delete(layerId);
-            if (total > 0) _say(layerId, total);
+            if (total > 0) _say(layerId, total, isRemoved);
         },
         SAY_EVERY_MS - (now - last)
     );

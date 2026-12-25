@@ -30,11 +30,24 @@ const ROOT_CLASS = "gl-isochrone";
 /** The open window, if any. */
 let panel: FloatingWindow | null = null;
 
+/** What had the focus when the window opened — the toolbar button, and where the focus returns. */
+let opener: HTMLElement | null = null;
+
+/** Brings the focus into the window, and keeps where it came from. */
+function enterWindow(element: HTMLElement, from: Element | null): void {
+    if (!(from instanceof HTMLElement) || from === document.body || element.contains(from)) return;
+    opener = from;
+    element.focus({ preventScroll: true });
+}
+
 /**
  * Opens the window, once, and says so to the other floating tools — which close theirs.
  *
  * The window is placed in the map's container when a map is mounted, in the page otherwise:
  * the API stays usable without a map, and the window then says why it cannot compute.
+ *
+ * The focus enters the window, which stands far from its button in the tab order. A call made
+ * while nothing has the focus — an application that opens it at start — leaves it alone.
  *
  * @param anchor The toolbar button that opened it: the window is placed beside it. Without one,
  *   it keeps the place it had, or its default one.
@@ -55,6 +68,7 @@ export function openIsochrone(anchor?: Element): boolean {
         panel.wireMove(container, root);
     }
     if (anchor) panel.placeNear(anchor, container);
+    enterWindow(panel.element, anchor ?? document.activeElement);
     document.dispatchEvent(
         new CustomEvent("geoleaf:submenu:open", { detail: { id: "isochrone" }, bubbles: false })
     );
@@ -63,14 +77,18 @@ export function openIsochrone(anchor?: Element): boolean {
 
 /**
  * Closes the window: leaves the picking, and removes what `openIsochrone()` built in the page.
- * The zones stay on the map, and a computation running still lands.
+ * The zones stay on the map, and a computation running still lands. The focus goes back to what
+ * opened the window when it was inside; a window another tool closes leaves it where it is.
  *
  * Tolerates being called when nothing was built, and leaves the plugin able to open again.
  */
 export function closeIsochrone(): void {
+    const isFocusInside = panel?.element.contains(document.activeElement) ?? false;
     panel?.destroy();
     panel = null;
     document.querySelector(`.${ROOT_CLASS}`)?.remove();
+    if (isFocusInside) opener?.focus();
+    opener = null;
 }
 
 /**

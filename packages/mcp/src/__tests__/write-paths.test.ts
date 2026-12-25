@@ -20,8 +20,8 @@ const AREAS = JSON.stringify({
     })),
 });
 const CREDIT = { licence: "Licence Ouverte 2.0", attribution: "© Insee" };
-const GEO_URL = "https://data.test/areas.geojson";
-const CSV_URL = "https://data.test/rates.csv";
+const GEO_URL = "https://data.example.org/areas.geojson";
+const CSV_URL = "https://data.example.org/rates.csv";
 
 let root: string;
 let cleanup: () => Promise<void>;
@@ -85,11 +85,21 @@ describe("credits and licences", () => {
             expect(allowsEmbedding(no), no).toBe(false);
     });
 
-    it("reads NC and ND as whole words, not as letters inside another word", () => {
-        expect(allowsEmbedding("CC BY France")).toBe(true);
-        expect(allowsEmbedding("CC BY 4.0 Canada")).toBe(true);
-        expect(allowsEmbedding("CC BY NonCommercial 4.0")).toBe(false);
-        expect(allowsEmbedding("CC-BY-NoDerivatives")).toBe(false);
+    it("knows a licence by its whole name: words added to an open licence make another one", () => {
+        for (const no of [
+            "CC BY NonCommercial 4.0",
+            "CC-BY-NoDerivatives",
+            // The spellings that passed a list of prefixes and of forbidden words.
+            "CC-BY Non-Commercial 4.0",
+            "CC BY No Derivatives 4.0",
+            "ODbL all rights reserved, proprietary",
+            "MIT-style, redistribution forbidden",
+            // A name the list does not hold whole asks the user, even when it is likely open.
+            "CC BY France",
+        ])
+            expect(allowsEmbedding(no), no).toBe(false);
+        for (const ok of ["CC BY 4.0", "cc-by-sa-4.0", "ODbL", "OGL-UK-3.0", "Etalab 2.0"])
+            expect(allowsEmbedding(ok), ok).toBe(true);
     });
 
     it("knows the licence identifiers data.gouv.fr gives, and never an unspecified one", () => {
@@ -265,7 +275,11 @@ describe("join coverage of a source that cannot be read", () => {
         const refusing = async (): Promise<never> => {
             throw new FetchRefused("network", "could not be read");
         };
-        const linked = { url: "https://data.test/t.csv", format: "csv" as const, delimiter: null };
+        const linked = {
+            url: "https://data.example.org/t.csv",
+            format: "csv" as const,
+            delimiter: null,
+        };
         await expect(tableKeys(linked, "code", refusing)).resolves.toBeNull();
     });
 

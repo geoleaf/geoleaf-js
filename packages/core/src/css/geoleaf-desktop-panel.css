@@ -32,6 +32,11 @@
 .gl-rp-content {
     /* After the tabs in the document (reading order), on their left on screen. */
     order: -1;
+    /* A drawer docked at the foot of the window publishes its height in this variable (`0px`
+       while none is open): the content ends above it. Under it, the last controls of a pane —
+       « Apply » in the filter — could be neither seen nor scrolled to. The strip of tabs keeps
+       the whole height: the drawer stops beside it, and shortened too it left the map bare. */
+    margin-bottom: var(--gl-table-panel-height, 0px);
     overflow: hidden;
     max-width: 0;
     display: flex;
@@ -121,6 +126,13 @@
     gap: 4px;
     flex-shrink: 0;
     pointer-events: auto;
+    /* Shorter than its buttons (a low window), the strip scrolls. */
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.gl-rp-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 /* --------------------------------------------------------------------------

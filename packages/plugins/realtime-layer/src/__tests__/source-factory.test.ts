@@ -1,8 +1,8 @@
 /**
  * source-factory.test.ts — tests for createSource()
  */
-import { describe, it, expect } from "vitest";
-import { createSource } from "../source-factory.js";
+import { beforeAll, describe, it, expect } from "vitest";
+import { createSource, loadSource } from "../source-factory.js";
 import type { RealtimeConfig } from "../config.js";
 
 function makeConfig(overrides: Partial<RealtimeConfig> = {}): RealtimeConfig {
@@ -15,6 +15,20 @@ function makeConfig(overrides: Partial<RealtimeConfig> = {}): RealtimeConfig {
         ...overrides,
     };
 }
+
+beforeAll(async () => {
+    // Before the pushed sources are brought: asked for, they are refused by name.
+    const pushed = makeConfig({ source: "sse", url: "https://example.com/stream" });
+    expect(() => createSource(pushed, "early")).toThrow(/not loaded/);
+    await loadSource("sse");
+});
+
+describe("loadSource", () => {
+    it("brings nothing for a polled feed, nor twice for a pushed one", () => {
+        expect(loadSource("polling")).toBeNull();
+        expect(loadSource("websocket")).toBeNull();
+    });
+});
 
 describe("createSource", () => {
     // ── polling ───────────────────────────────────────────────────────────────

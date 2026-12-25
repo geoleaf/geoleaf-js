@@ -26,6 +26,7 @@
  * its source.
  */
 
+import { PluginRegistry } from "../api/plugin-registry.js";
 import { ForgetDeviceContract } from "../shared/forget-device-seam.js";
 import { clearLogEntries } from "../../utils/log/log-record.js";
 
@@ -179,6 +180,24 @@ function _removePreferences(): void {
     for (const key of CORE_SESSION_KEYS) scope.sessionStorage?.removeItem(key);
 }
 
+/**
+ * Loads the plugins that kept something on this device and are not in this page, so that each
+ * registers its step.
+ *
+ * @returns The ones that could not be: what they kept stays, and the report says so.
+ */
+async function _loadAbsentPlugins(): Promise<ForgetDeviceFailure[]> {
+    const failed: ForgetDeviceFailure[] = [];
+    for (const id of ForgetDeviceContract._absent()) {
+        try {
+            await PluginRegistry.load(id);
+        } catch (error) {
+            failed.push({ part: `plugin:${id}`, reason: _reason(error) });
+        }
+    }
+    return failed;
+}
+
 function _reason(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -188,13 +207,15 @@ function _reason(error: unknown): string {
  * the previous one.
  *
  * Erased, in this order: what each plugin registered a step for
- * (`GeoLeaf.Storage.registerForgetStep`); every store of the offline database — entities, the
+ * (`GeoLeaf.Storage.registerForgetStep`) — a plugin that registered one in an earlier page and is
+ * not loaded in this one is loaded for it; every store of the offline database — entities, the
  * write queue, conflicts, local images, metadata, preferences; the service worker's caches —
  * tiles, profile resources, responses kept at run time; the core's own keys in `localStorage`
  * and `sessionStorage` ({@link CORE_LOCAL_KEYS}, {@link CORE_SESSION_KEYS}); the log's record.
  *
  * Kept: the cache of the application shell and the service worker's registration, so the page
- * still opens off-network; the record of which configurations registered the worker; anything
+ * still opens off-network; the records of which configurations registered the worker and which
+ * plugins keep something here; anything
  * the host page stored itself; a plugin's data when that plugin registered no step. The write
  * session is not ended either — signing out is the business of whoever holds the token.
  *
@@ -221,6 +242,7 @@ export async function forgetDevice(options: ForgetDeviceOptions = {}): Promise<F
         return { forgotten: false, unsent, erased: [], failed: [] };
     }
 
+    const failed = await _loadAbsentPlugins();
     const parts: Array<[string, () => unknown]> = [
         ...ForgetDeviceContract._entries().map(([id, step]): [string, () => unknown] => [
             `plugin:${id}`,
@@ -232,7 +254,6 @@ export async function forgetDevice(options: ForgetDeviceOptions = {}): Promise<F
         ["log", clearLogEntries],
     ];
     const erased: string[] = [];
-    const failed: ForgetDeviceFailure[] = [];
     for (const [part, run] of parts) {
         try {
             await run();

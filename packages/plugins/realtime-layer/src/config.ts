@@ -31,6 +31,13 @@ export interface RealtimeConfig {
      * Maps inbound feature IDs to existing features in the layer.
      */
     idField?: string;
+    /**
+     * Property carrying the date of a reading — an ISO 8601 string or an epoch in
+     * milliseconds. When declared, `upsert` and `merge` set aside a reading strictly older
+     * than the one the feature already carries, within one answer and across answers.
+     * Absent, the order received decides. Ignored by `replace`.
+     */
+    timeField?: string;
     /** Milliseconds after which a non-updated feature is considered stale. */
     staleTimeoutMs?: number;
     /**
@@ -50,9 +57,9 @@ export interface RealtimeConfig {
      * or throws a network error. Typically points to a static snapshot served
      * from the same origin as the profile (e.g. `data/foo_snapshot.geojson`).
      *
-     * The snapshot is emitted once per outage window; the source keeps polling
-     * the primary URL every {@link intervalMs} and automatically returns to it
-     * on the first successful tick. Polling-only.
+     * The snapshot is emitted once, and only while the primary has never answered:
+     * after that, what the layer received is newer. The source keeps polling the
+     * primary URL every {@link intervalMs}. Polling-only.
      */
     fallbackUrl?: string;
 
@@ -136,6 +143,7 @@ function _assertUpdateMode(
 type RealtimeOptionals = Pick<
     RealtimeConfig,
     | "idField"
+    | "timeField"
     | "staleTimeoutMs"
     | "staleAction"
     | "url"
@@ -145,16 +153,23 @@ type RealtimeOptionals = Pick<
     | "mapping"
 >;
 
+/** The `timeField` key when it names a property, nothing otherwise. */
+function _declaredTimeField(r: Record<string, unknown>): Pick<RealtimeConfig, "timeField"> {
+    const timeField = r["timeField"];
+    return typeof timeField === "string" && timeField.length > 0 ? { timeField } : {};
+}
+
 /** Coerce the optional `data.realtime` fields, applying defaults. */
 function _extractOptionals(r: Record<string, unknown>): RealtimeOptionals {
     // "Coerce the OPTIONAL fields": a key whose value is absent must
     // therefore be ABSENT from the result, not present as `undefined`. Only
     // `staleAction` and `intervalMs` carry a real default and stay unconditional.
     // N.B. the result is spread over `{enabled, source, decoder, updateMode}`,
-    // whose keys are disjoint from the eight below: no overwrite was possible
+    // whose keys are disjoint from the nine below: no overwrite was possible
     // here. The fix is about what this function PROMISES, not a merge risk.
     return {
         ...(typeof r["idField"] === "string" && { idField: r["idField"] }),
+        ..._declaredTimeField(r),
         ...(typeof r["staleTimeoutMs"] === "number" && { staleTimeoutMs: r["staleTimeoutMs"] }),
         staleAction: typeof r["staleAction"] === "string" ? r["staleAction"] : "remove",
         ...(typeof r["url"] === "string" && { url: r["url"] }),

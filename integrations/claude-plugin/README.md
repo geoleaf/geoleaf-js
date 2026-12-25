@@ -20,8 +20,9 @@ cannot be made from there.
 
 - **It runs** one program on your computer, the [GeoLeaf MCP server](https://www.npmjs.com/package/@geoleaf/mcp),
   version 0.4.0, installed from npm with the plugin. The server runs no other command.
-- **It writes** in one folder, `GeoLeaf`, in your home folder, created at the first start. It reads
-  and writes nowhere else.
+- **It writes** in one folder, `GeoLeaf`, in your home folder, created at the first start and
+  readable by you alone (a folder you already have keeps its permissions). It reads and writes
+  nowhere else, and it refuses to start if `GeoLeaf` is a link to another place.
 - **It fetches** over `https` the data addresses that Claude hands to its tools, to inspect them,
   copy them or check them. It sends no file and no account with them.
 - **It shows** the map on a page served by your computer (`127.0.0.1`). The page reads the map's

@@ -212,7 +212,7 @@ export function wireEntryPoint(onDestination: (destination: Waypoint) => void): 
  *
  * ⚠️ A LIST since 26/08/2026, and it is not a convenience. The button is declared PER LAYER in
  * the profile, while this setting is global to the plugin — so a profile whose layers spell
- * their label differently could only ever name one of them. Measured on the tourism profile:
+ * their label differently could only ever name one of them. Measured on a demonstration profile:
  * `Name`, `title`, `name`, `ville`, `place`, `vernacularName` — six layers, six spellings. The
  * single-string form still works and means a list of one.
  *

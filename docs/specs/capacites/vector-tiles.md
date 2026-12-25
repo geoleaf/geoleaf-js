@@ -4,14 +4,18 @@ title: vector-tiles — les couches métier en tuiles vectorielles MVT
 capability_id: vector-tiles
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5fac634b7
-date: 21 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # vector-tiles — les couches métier en tuiles vectorielles MVT
 
 **Type :** capacité in-core (**de politique**) · **Code :** `packages/core/src/capabilities/vector-tiles/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fusion de main).** `9a94909a1` est une fusion : elle réunit, sans rien y ajouter, les commits des deux branches, chacun déjà couvert par une estampille ci-dessous. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`. Le code ne change pas.
 
@@ -146,7 +150,7 @@ livré aujourd'hui.
 | VT-14 | Étiquettes de la couche                                        | Style portant un objet `label`, ou `labels.enabled` dans la définition         | Les étiquettes sont armées au chargement, comme sur le chemin GeoJSON, et la couche de symboles lit la _source-layer_ que l'adaptateur a enregistrée pour la couche. Jusqu'au 26/09/2026, elle n'en nommait aucune : MapLibre la refusait (un événement `error`, jamais une exception) et le bouton restait allumé sans rien dessiner. Une couche créée par `Layers.create()` n'armait pas non plus ses étiquettes                                                                                                                                                                                                                                                                                                                        | `vector-tiles.ts` → `loadVectorTileLayer`, `capabilities/labels/label-renderer.ts`                                         |
 | VT-15 | **Aucun filtre du panneau**                                    | Filtre appliqué, `Layers.setVisibleSubset`                                     | La couche reste entière : le prédicat du filtre s'exécute sur les entités en mémoire, et l'entrée d'une couche MVT n'en porte aucune (`features: []`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `kernel/geojson/geojson-filter.ts` → `_applyFeatureVisibilityForLayer`                                                     |
 | VT-16 | Couche sur une archive PMTiles                                 | `tilesUrl` en `.pmtiles` ou `pmtiles://`                                       | La source est déclarée par `url: "pmtiles://…"` : le protocole branché à l'initialisation de l'adaptateur (`adapters/maplibre/maplibre-pmtiles.ts`, bibliothèque chargée à la première requête) rend un TileJSON lu dans l'en-tête de l'archive — plage de zoom et emprise comprises, qui remplacent `minZoom`, `maxNativeZoom`, `scheme` et `bounds` du bloc pour la source — puis lit chaque tuile par plage d'octets. Jusqu'au 14/12/2026 une archive en `https://` partait comme gabarit (fichier entier demandé à chaque tuile, couche vide sans erreur) et une adresse `pmtiles://` était refusée par VT-01 (`e2e/141`, vu rouge)                                                                                                   | `vector-tiles.ts` → `_engineTileUrl` ; `adapters/maplibre/maplibre-vector-tiles.ts` → `_buildVtSourceConfig`               |
-| VT-16 | Une couche « mixed » confine chaque sous-couche à sa géométrie | `geometryType: "mixed"` — une source-layer portant points, lignes et polygones | Les sous-couches fill, line et circle reçoivent à leur construction la garde de géométrie des couches GeoJSON (`withGeometryGuard`) : le moteur ne contrôle pas le type au remplissage des buckets, et sans elle un cercle se dessinait sur chaque sommet de ligne et de polygone. Une source-layer homogène ne reçoit aucun filtre. Établi sur une tuile réelle portant les six géométries (`e2e/72-vector-tile-mixed-geometry.spec.js`). ⚠️ Aucun profil du dépôt n'en déclare. `"mixed"` est dans l'énumération du schéma de couche (`geometry`, `geometryType`), qui le refuse sur toute couche sans bloc de tuiles nommant son URL (`profiles/schemas/layer-config.schema.json`) : ailleurs, il ne nomme aucune famille de géométrie | `adapters/maplibre/maplibre-vector-tiles.ts` (`_addVtSubLayer`)                                                            |
+| VT-16 | Une couche « mixed » confine chaque sous-couche à sa géométrie | `geometryType: "mixed"` — une source-layer portant points, lignes et polygones | Les sous-couches fill, line et circle reçoivent à leur construction la garde de géométrie des couches GeoJSON (`withGeometryGuard`) : le moteur ne contrôle pas le type au remplissage des buckets, et sans elle un cercle se dessinait sur chaque sommet de ligne et de polygone. Une source-layer homogène ne reçoit aucun filtre. Établi sur une tuile réelle portant les six géométries (`e2e/72-vector-tile-mixed-geometry.spec.ts`). ⚠️ Aucun profil du dépôt n'en déclare. `"mixed"` est dans l'énumération du schéma de couche (`geometry`, `geometryType`), qui le refuse sur toute couche sans bloc de tuiles nommant son URL (`profiles/schemas/layer-config.schema.json`) : ailleurs, il ne nomme aucune famille de géométrie | `adapters/maplibre/maplibre-vector-tiles.ts` (`_addVtSubLayer`)                                                            |
 | VT-17 | La couche prend son rang parmi les autres                      | `zIndex` de la définition (défaut `0`)                                         | Les sous-couches sont insérées sous la couche de rang strictement supérieur le plus bas, GeoJSON comprises, au-dessus de leurs égales — le même calcul que pour une couche GeoJSON. Une couche sans `zIndex` est donc **sous** toutes les autres                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | VT-18 | Crédit de la couche                                            | `data.attribution`, `data.licence`                                             | « crédit · licence » (l'un seul si l'autre manque) dans l'attribution de la carte tant que la couche est dessinée : la capacité le passe dans la spécification (`attribution`), l'adaptateur le nettoie (`sanitizeAttribution`) et le pose sur la source vectorielle, archive PMTiles comprise ; rien sans l'un ni l'autre (3.29.0)                                                                                                                                                                                                                                                                                                                                                                                                       | `vector-tiles.ts` → `_buildVtSpec` · `utils/general/layer-credit.ts` · `maplibre-vector-tiles.ts` → `_buildVtSourceConfig` |
 
@@ -281,7 +285,7 @@ import profond. Si un symbole manque sur le baril, l'élargir est le geste que l
 `contracts/map-adapter.contract.ts` — `VectorTileLayerSpec`, et les méthodes
 `addVectorTileLayer` / `updateVectorTileLayerStyle` / `getNativeMap`. **Aucun import de
 `adapters/maplibre/`** : une règle ESLint l'interdit à tout `capabilities/**`, et cette capacité est
-celle qui a motivé le déplacement de la construction moteur vers l'adaptateur (socle B.1).
+celle qui a motivé le déplacement de la construction moteur vers l'adaptateur.
 
 ### Accès au namespace global
 
@@ -289,10 +293,9 @@ La capacité lit `GeoLeaf.Config`, `GeoLeaf.Core`, `GeoLeaf._GeoJSONLayerConfig`
 `GeoLeaf._GeoJSONLayerManager` via `getGeoLeaf()`, en accès **défensif** et **typé structurellement**
 (`types.ts` → `LayerConfigModuleLike`, `LayerManagerModuleLike`). Elle lit aussi `GeoLeaf.Labels`,
 pour armer les étiquettes d'une couche chargée (VT-14) : ce membre-là est typé sur le namespace
-lui-même, sans type structurel local. Deux de ces membres reposent
-encore sur la traîne `unknown` du namespace — gisement suivi par
-`scripts/check-namespace-typing-coverage.cjs` ; le typage progresse par
-membre, et **ne s'élargit jamais en arrière vers `any`**.
+lui-même, sans type structurel local. Depuis le core 3.33.0 aucune
+façade du namespace ne porte de traîne `unknown` : un membre qui n'y est pas nommé ne se lit plus
+par ce type, et le typage **ne s'élargit jamais en arrière vers `any`**.
 
 **Aucune référence à un plugin** — règle `no-plugin-in-core`, vérifiée par
 `scripts/verify-core-standalone.cjs`.

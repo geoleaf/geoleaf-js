@@ -713,9 +713,68 @@ describe("positionMeasureMenuNear", () => {
         expect(cssVar("--gl-measure-top")).toBe("4px");
     });
 
+    // What holds the top of the map says its height from the map's edge, the menu is placed from
+    // the window's: a map lower in its page needs the distance between the two.
+    it("🛑 says where the map starts in the window, for the menu to stay under its strip", () => {
+        rect(container, { top: 120, left: 0, right: 1000, bottom: 800 });
+        positionMeasureMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        expect(cssVar("--gl-measure-map-top")).toBe("120px");
+        rect(container, { top: -50, left: 0, right: 1000, bottom: 800 });
+        positionMeasureMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        expect(cssVar("--gl-measure-map-top")).toBe("0px");
+    });
+
     it("clamps the left so the menu never escapes the map's right edge", () => {
         positionMeasureMenuNear(pill({ top: 300, right: 990, height: 40 }), container);
         expect(cssVar("--gl-measure-left")).toBe("936px"); // 1000 - 64
+    });
+
+    /**
+     * Opening focuses a tool, which shows its tooltip where the button stands THEN; the menu is
+     * placed after. Left behind, the tooltip stood over the buttons the menu had slid under.
+     */
+    it("the focused tool's tooltip follows the menu when it is placed", () => {
+        document.body.appendChild(container);
+        const root = container.querySelector<HTMLElement>(".gl-measure-root")!;
+        const first = root.querySelector<HTMLButtonElement>("button[data-tool]")!;
+        // A 36 px button at the menu's position, as the stylesheet lays it out.
+        first.getBoundingClientRect = () => {
+            const top = parseFloat(root.style.getPropertyValue("--gl-measure-top"));
+            const left = parseFloat(root.style.getPropertyValue("--gl-measure-left"));
+            return {
+                top,
+                left,
+                right: left + 36,
+                bottom: top + 36,
+                width: 36,
+                height: 36,
+            } as DOMRect;
+        };
+        const tip = root.querySelector<HTMLElement>(".gl-measure-tooltip")!;
+        toggleMeasureMenu();
+        expect(document.activeElement).toBe(first);
+        expect(tip.classList.contains("gl-is-visible")).toBe(true);
+        expect(tip.style.left).toBe("56px"); // default position: 10 + 36 + 10
+
+        positionMeasureMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        const left = parseFloat(cssVar("--gl-measure-left"));
+        const top = parseFloat(cssVar("--gl-measure-top"));
+        expect(left).toBe(70);
+        expect(tip.style.left).toBe(`${left + 36 + 10}px`);
+        expect(tip.style.top).toBe(`${top + 18}px`);
+        container.remove();
+    });
+
+    it("a tooltip dismissed before the menu moves stays hidden", () => {
+        document.body.appendChild(container);
+        const root = container.querySelector<HTMLElement>(".gl-measure-root")!;
+        const tip = root.querySelector<HTMLElement>(".gl-measure-tooltip")!;
+        toggleMeasureMenu();
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        expect(tip.classList.contains("gl-is-visible")).toBe(false);
+        setMenuPosition(300, 70);
+        expect(tip.classList.contains("gl-is-visible")).toBe(false);
+        container.remove();
     });
 
     it("falls back to the parent element when no toolbar ancestor exists", () => {

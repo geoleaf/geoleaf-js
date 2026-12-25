@@ -337,7 +337,7 @@
             "severity": null,
             "description": "Classe ConnectionManager : machine à cinq états, backoff exponentiel, ré-abonnement et vidage de la file à la reconnexion",
             "confidence": "haute",
-            "rationale": "268 LOC exportant la classe éponyme ConnectionManager — N7 conforme. Sous la limite dure de 700 lignes (INV-700 / PC-08)."
+            "rationale": "268 LOC exportant la classe éponyme ConnectionManager — N7 conforme. Sous la limite dure de 700 lignes (PC-08)."
         },
         "packages/plugins/websocket/src/entry.ts": {
             "kind": "file",

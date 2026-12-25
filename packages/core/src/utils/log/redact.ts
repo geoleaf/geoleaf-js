@@ -37,7 +37,7 @@ const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi;
  * not one of them: it names the deployment that answered, and support needs it.
  */
 const SECRET_PARAMETER =
-    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credential|api[_-]?key|session[_-]?id|[_-]key)|key|code|sig|auth|jwt|appid)=)[^&#\s"'<>]+/gim;
+    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credentials?|api[_-]?key|session[_-]?id|(?:access|app|map|user|subscription)key|[_-]key)|key|code|sig|sas|auth|authorization|bearer|jwt|client[_-]?id|app[_-]?(?:code|id))=)[^&#\s"'<>]+/gim;
 
 /**
  * A key carried in the PATH of an absolute URL: the segment that follows one naming it
@@ -47,6 +47,13 @@ const SECRET_PARAMETER =
  */
 const SECRET_PATH_SEGMENT =
     /(\b[a-z][a-z0-9+.-]*:\/\/[^\s?#"'<>]*?\/(?:api[_-]?key|access[_-]?token|key|token|secret|signature)\/)[^/?#\s"'<>]+/gi;
+
+/**
+ * The key of NASA FIRMS, which its services take as a folder that no segment names: thirty-two
+ * hexadecimal digits. Told by the host — the same digits elsewhere are a dataset or a build.
+ */
+const FIRMS_KEY =
+    /(\bhttps?:\/\/firms\d?\.modaps\.eosdis\.nasa\.gov[:\d]*\/[^\s?#"'<>]*?\/)[\da-f]{32}(?![^/?#\s"'<>])/gi;
 
 /** A `Cookie` or `Set-Cookie` header line: everything after the colon, to the end of the line. */
 const COOKIE_HEADER = /\b((?:set-)?cookie\s*:\s*)[^\r\n"]+/gi;
@@ -82,13 +89,16 @@ function _looksEncoded(token: string): boolean {
  * Removes from a piece of text the secrets this module knows the shape of.
  *
  * Redacted: the userinfo of a URL (`https://user:password@host`); query, fragment or
- * space-separated parameters whose name says secret (`key`, `code`, `sig`, `auth`, `jwt`,
- * `appid`, and any name ending in `token`, `secret`, `password`, `signature`, `credential`,
- * `apikey`, `sessionid`, `-key` or `_key` — `subscription-key`, `access_key`); the path segment
- * of an absolute URL that follows one naming a key (`/key/<value>/`, `/token/<value>`); the value
- * of a `Cookie` or `Set-Cookie` header; `Bearer` credentials, and `Basic` ones that look encoded;
- * JSON Web Tokens; JSON members whose key names a secret (`password`, `apiKey`, `authorization`,
- * `cookie`…); e-mail addresses. The `t` cache token is kept.
+ * space-separated parameters whose name says secret (`key`, `code`, `sig`, `sas`, `auth`,
+ * `authorization`, `bearer`, `jwt`, `client_id`, `app_id`, `app_code`, and any name ending in
+ * `token`, `secret`, `password`, `signature`, `credential`, `credentials`, `apikey`, `sessionid`,
+ * `accesskey`, `appkey`, `mapkey`, `userkey`, `subscriptionkey`, `-key` or `_key` —
+ * `subscription-key`, `access_key`);
+ * the path segment of an absolute URL that follows one naming a key (`/key/<value>/`,
+ * `/token/<value>`), and the one NASA FIRMS takes unnamed; the value of a `Cookie` or `Set-Cookie` header; `Bearer` credentials, and
+ * `Basic` ones that look encoded; JSON Web Tokens; JSON members whose key names a secret
+ * (`password`, `apiKey`, `authorization`, `cookie`…); e-mail addresses. The `t` cache token is
+ * kept.
  *
  * @param text - Any text: a log message, a serialised diagnostic.
  * @returns The text, each secret replaced by a `[redacted…]` marker.
@@ -102,6 +112,7 @@ export function redactSecrets(text: string): string {
         )
         .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
         .replace(SECRET_PATH_SEGMENT, `$1${REDACTED}`)
+        .replace(FIRMS_KEY, `$1${REDACTED}`)
         .replace(COOKIE_HEADER, `$1${REDACTED}`)
         .replace(SECRET_PARAMETER, `$1$2${REDACTED}`)
         .replace(JSON_MEMBER, (member: string, key: string, colon: string, value: string) =>
@@ -124,6 +135,40 @@ function _redactedError(error: Error): string | null {
         : `${header}\n${cleanStack}`;
 }
 
+/** A plain object or an array — what `JSON.stringify` gives back whole. */
+function _isPlainData(value: unknown): value is object {
+    if (typeof value !== "object" || value === null) return false;
+    if (Array.isArray(value)) return true;
+    const proto: unknown = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null;
+}
+
+/**
+ * A redacted copy of a plain object or array when it carries a secret; else `null`.
+ *
+ * The object is read as JSON text, the text is redacted, and the copy is parsed back: the
+ * console still gets something to unfold. `null` as well for what cannot be serialised (a
+ * cycle, a `BigInt`), which is then handed over as it is.
+ */
+function _redactedData(value: object): unknown {
+    let text: string | undefined;
+    try {
+        text = JSON.stringify(value);
+    } catch {
+        return null;
+    }
+    if (typeof text !== "string") return null;
+    const clean = redactSecrets(text);
+    if (clean === text) return null;
+    try {
+        const copy: unknown = JSON.parse(clean);
+        return copy;
+    } catch {
+        // The redaction broke the JSON: the text is still the redacted one.
+        return clean;
+    }
+}
+
 /**
  * The values of one log call, as the console may receive them.
  *
@@ -131,12 +176,15 @@ function _redactedError(error: Error): string | null {
  * - An **`Error`** whose message or stack carries a secret is replaced by its redacted text —
  *   name, message, stack. One that carries none is handed over untouched, so the console keeps
  *   its own rendering of it (expandable stack, source links).
- * - **Any other value** is handed over untouched: turning an object into text would change what
- *   the console shows and what a developer can inspect.
+ * - A **plain object or an array** that carries a secret, at any depth, is replaced by a
+ *   redacted COPY, built from its JSON text: what JSON does not carry (a function, an
+ *   `undefined` member) is absent from that copy. One that carries none is handed over
+ *   untouched, live.
+ * - **Any other value** is handed over untouched.
  *
- * ⚠️ That last point is a limit, and it is deliberate: an object logged with a secret in one of
- * its members reaches the console as it is. The log's RECORD has no such limit — it formats
- * every value into text first, and redacts that text.
+ * ⚠️ That last point is a limit: a `Map`, a class instance, a DOM node or an object holding a
+ * cycle reaches the console as it is, secret included. The log's RECORD has no such limit — it
+ * formats every value into text first, and redacts that text.
  *
  * @param args - The values of a log call.
  * @returns A fresh array, in the same order.
@@ -145,6 +193,7 @@ export function redactLogArgs(args: readonly unknown[]): unknown[] {
     return args.map((arg) => {
         if (typeof arg === "string") return redactSecrets(arg);
         if (arg instanceof Error) return _redactedError(arg) ?? arg;
+        if (_isPlainData(arg)) return _redactedData(arg) ?? arg;
         return arg;
     });
 }

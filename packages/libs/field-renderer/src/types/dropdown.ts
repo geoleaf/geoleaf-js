@@ -34,6 +34,32 @@ export interface DropdownOption {
  */
 export type OptionsResolver = (url: string) => Promise<DropdownOption[] | null>;
 
+/** A text, or a finite number read as its text; `null` for anything else. */
+function _optionText(value: unknown): string | null {
+    if (typeof value === "string") return value;
+    return typeof value === "number" && Number.isFinite(value) ? String(value) : null;
+}
+
+/**
+ * Reads the list a `fetchOptions` URL answered.
+ *
+ * Throws when the body is not a list — the caller then falls back on the static options, as
+ * for a request that failed. An entry without a `value` and a `label` is left out: one
+ * malformed option does not cost the field all the others. A number is read as its text —
+ * a server that keys its options by numeric id is common, and `<option>` holds text anyway.
+ */
+function _readOptions(raw: unknown): DropdownOption[] {
+    if (!Array.isArray(raw)) throw new Error("The options answer is not a list");
+    const entries: unknown[] = raw;
+    return entries.flatMap((entry) => {
+        if (typeof entry !== "object" || entry === null) return [];
+        const { value, label } = entry as { value?: unknown; label?: unknown };
+        const key = _optionText(value);
+        const text = _optionText(label);
+        return key !== null && text !== null ? [{ value: key, label: text }] : [];
+    });
+}
+
 let _optionsResolver: OptionsResolver | null = null;
 
 /**
@@ -52,13 +78,16 @@ export function setOptionsResolver(fn: OptionsResolver | null): void {
 }
 
 /** The options, plus the value the entity holds when none of them carries it. */
-function _withSavedValue(options: DropdownOption[], value: string): DropdownOption[] {
+function _withSavedValue(
+    options: DropdownOption[],
+    value: string | null | undefined
+): DropdownOption[] {
     if (!value || options.some((o) => o.value === value)) return options;
     return [...options, { value, label: value }];
 }
 
 function _buildSelect(
-    value: string,
+    value: string | null | undefined,
     options: DropdownOption[],
     fieldConfig: FieldConfig,
     onChange: (v: string) => void,
@@ -86,7 +115,8 @@ function _buildSelect(
     }
 
     // Assign after all options are in the DOM so the select reflects the value.
-    select.value = value;
+    // An absent value selects nothing: the select falls back on its first option.
+    select.value = value ?? "";
 
     select.addEventListener("change", () => {
         onChange(select.value);
@@ -108,7 +138,7 @@ function _setLoading(wrap: HTMLElement, loading: boolean): void {
 }
 
 function formRender(
-    value: string,
+    value: string | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: string) => void,
     ctx: RenderCtx
@@ -155,7 +185,7 @@ function formRender(
                     held ??
                     fetch(fetchUrl).then((res) => {
                         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                        return res.json() as Promise<DropdownOption[]>;
+                        return res.json().then(_readOptions);
                     })
             )
             .then((fetched) => show(fetched))
@@ -177,7 +207,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: string, fieldConfig: FieldConfig): string | null {
+function validator(value: string | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

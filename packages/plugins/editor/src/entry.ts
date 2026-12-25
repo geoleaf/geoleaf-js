@@ -5,23 +5,30 @@
  */
 import "./css/geoleaf-editor.css";
 import { buildPublicApi, toggleEditorMenu, setDestroyHook } from "./public-api.js";
-export type { EditorApi } from "./public-api.js";
 import { destroyEditor } from "./editor-api.js";
 import { wireOncePerMap } from "./map-wiring.js";
 import { registerEditorSlots } from "./toolbar-slots.js";
 import { getEditorConfig } from "./config.js";
-import { getGeoLeaf, onToolbarAction } from "@geoleaf/host-runtime";
+// UI plumbing belongs to `host-runtime`, capture to `field-renderer`.
+import { getGeoLeaf, Log, onToolbarAction, confirmDialog } from "@geoleaf/host-runtime";
 import type { EditorConfig, EditorMap } from "./types.js";
 import {
     initEditorMenu,
     updateUndoRedoState,
-    updatePendingQueueCount,
     getEditorActiveTool,
     setEditorActiveTool,
     deactivateActiveTool,
 } from "./sub-menu/floating-menu.js";
-import { openQueueDetail } from "./sub-menu/queue-detail.js";
+import { openQueueDetail, prepareQueueDetail } from "./sub-menu/queue-window.js";
+import { startQueueBadge, stopQueueBadge } from "./sub-menu/queue-badge.js";
 import { createEditorFormModal } from "./modal/editor-form-modal.js";
+import {
+    destroyLocalDraft,
+    hasLocalDraft,
+    initLocalDraft,
+    loadLocalDraftEngine,
+    registerLocalDraftForget,
+} from "./local-draft.js";
 import type { ModalOpenOptions } from "./modal/editor-form-modal.js";
 import { createLayerDropdown } from "./modal/layer-dropdown.js";
 import { attributesToFormSchema } from "./modal/attributes-to-form.js";
@@ -43,7 +50,6 @@ import {
     isHostFeatureWithoutIdentity,
 } from "./selection/selection-state.js";
 import { createPersistenceAdapter } from "./persistence/adapter-factory.js";
-import { getPendingCount } from "./persistence/editor-sync-replay.js";
 import { registerSyncHandler, registerBeforeDrainStep } from "./persistence/sync-handler.js";
 import {
     initImageUpload,
@@ -51,11 +57,7 @@ import {
     retryPendingImages,
 } from "./persistence/image-store.js";
 import { destroyOptionLists, initOptionLists } from "./persistence/option-lists.js";
-import {
-    exportSessionFeatures,
-    sessionFeatureCount,
-    resetSessionTracking,
-} from "./persistence/session-export.js";
+import { sessionFeatureCount, resetSessionTracking } from "./persistence/session-export.js";
 import { initAddForm, destroyAddForm, startPoiCapture } from "./add-form/placement-form.js";
 import type { EditorPersistenceAdapter } from "./persistence/adapter-interface.js";
 import { DEFAULT_CONFLICT_STRATEGY } from "./persistence/conflict-strategies.js";
@@ -99,8 +101,7 @@ import langPt from "./lang/lang-pt.js";
 import langIt from "./lang/lang-it.js";
 import langDe from "./lang/lang-de.js";
 import { registerBuiltinComponents, type FieldConfig } from "@geoleaf/field-renderer";
-// UI plumbing belongs to `host-runtime`, capture to `field-renderer`.
-import { confirmDialog } from "@geoleaf/host-runtime";
+export type { EditorApi } from "./public-api.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
@@ -183,6 +184,25 @@ function _buildWiring(
     };
 }
 
+/**
+ * Offers the entry a reload interrupted, when one is kept for this profile.
+ *
+ * @returns `true` when nothing holds back an entry the user asked for; `false` when the kept one is
+ *   resumed, or still waits for its answer.
+ */
+function _offerKeptEntry(): Promise<boolean> {
+    return loadLocalDraftEngine()
+        .then((engine) =>
+            engine.offerLocalDraft({
+                isFormOpen: () => _formModal?.isOpen() === true,
+                ensureAdapter: _ensureAdapter,
+                getSchema: _getSchemaForLayer,
+            })
+        )
+        .then((outcome) => outcome === "none")
+        .catch(() => true);
+}
+
 /** Opens the attribute form; returns its forced close, which fires the form's cancel. */
 export function _openEditorForm(options: ModalOpenOptions): () => void {
     const modal = (_formModal ??= createEditorFormModal(_buildModalOpts(getEditorConfig())));
@@ -201,15 +221,6 @@ export function _openEditorForm(options: ModalOpenOptions): () => void {
 // Pushes button-state + dynamic tooltips to the floating menu.
 function _refreshHistoryUI(): void {
     updateUndoRedoState(canUndo(), canRedo(), topUndoType(), topRedoType());
-}
-
-// Pushes the offline pending-queue count to the floating menu badge.
-function _refreshQueueBadge(): void {
-    void getPendingCount()
-        .then(updatePendingQueueCount)
-        .catch(() => {
-            /* Storage unavailable — leave the badge as-is. */
-        });
 }
 
 function _doDelete(): void {
@@ -302,24 +313,6 @@ function _registerKeyHandlers(): void {
     });
 }
 
-// Keeps the offline badge in sync with the queue. Stable identity so the destroy
-// hook's removeEventListener matches the addEventListener below.
-function _onQueueChanged(): void {
-    _refreshQueueBadge();
-}
-
-function _initQueueBadgeSync(): void {
-    if (typeof document !== "undefined") {
-        document.addEventListener("geoleaf:editor:feature-sync-queued", _onQueueChanged);
-        document.addEventListener("geoleaf:editor:feature-sync-flushed", _onQueueChanged);
-        // 🛑 The CORE's drain event: the line above only hears drains that went through
-        // THIS plugin, while the drain itself is `Storage.pushOutbox`. Both, idempotently.
-        document.addEventListener("geoleaf:offline:outbox-drained", _onQueueChanged);
-    }
-    // Show the initial count after the listeners are registered.
-    _refreshQueueBadge();
-}
-
 function _initMenu(): void {
     initEditorMenu(_cfg!, {
         onToolSelect: (tool, keyboardOpener) => {
@@ -333,7 +326,7 @@ function _initMenu(): void {
             void _ensureAdapter()
                 .then(async (adapter) => {
                     if (adapter && tool && keyboardOpener) {
-                        const k = await (_keyboardTools ??= import("./keyboard-tools.js"));
+                        const k = await _loadKeyboardTools();
                         if (k.runKeyboardTool(adapter, tool, keyboardOpener, _keyboardDeps)) return;
                     }
                     adapter?.setMode(tool ?? null);
@@ -350,6 +343,14 @@ function _initMenu(): void {
 /** The keyboard runs: a chunk of their own, loaded on the first tool a key activates. */
 let _keyboardTools: Promise<typeof import("./keyboard-tools.js")> | null = null;
 
+/** Loads that chunk once; a failed load is forgotten, so the next key tries again. */
+function _loadKeyboardTools(): Promise<typeof import("./keyboard-tools.js")> {
+    return (_keyboardTools ??= import("./keyboard-tools.js").catch((err: unknown) => {
+        _keyboardTools = null;
+        throw err;
+    }));
+}
+
 /** What a keyboard run asks of the entry point. */
 const _keyboardDeps = {
     editExisting: (layerId: string, featureId: string) => _editExistingFeature(layerId, featureId),
@@ -365,6 +366,7 @@ const _keyboardDeps = {
 // regardless of textual position (TDZ guard — see the lifecycle note above). Shared through
 // `_adapterLoader`: concurrent first-tool clicks load the engine once; a failure is not kept.
 function _ensureAdapter(): Promise<TerraDrawAdapterInstance | null> {
+    prepareQueueDetail(); // A capture may follow, and the network may go.
     return _adapterLoader.get();
 }
 
@@ -443,11 +445,8 @@ function _initTerraDraw(): void {
     _persistence = createPersistenceAdapter(_cfg!, {
         onConflict: dispatchFeatureConflict,
     });
-    // Offline replay reuses the online adapter (same conflict wiring) to flush
-    // `editor.*` queue entries on reconnect — the editor owns its offline
-    // lifecycle (addpoi's handler is POI-only). Runs eagerly so reconnection
-    // works even before the user touches a drawing tool; the drawing engine
-    // itself is loaded lazily on first tool activation (_ensureAdapter).
+    // Built eagerly, before the user touches a drawing tool; the drawing engine itself is
+    // loaded lazily on first tool activation (_ensureAdapter). The CORE drains the outbox.
     // 🛑 THE IMAGE RETRY MUST RUN BEFORE THE DRAIN — and it is now the CORE that holds
     // that order, for every caller and not just this plugin's own wrapper. Full motive on
     // `registerBeforeDrainStep`.
@@ -481,14 +480,7 @@ function _registerDestroyHook(): void {
         try {
             // FIRST: an open form's cancel removes its shape through the drawing engine.
             _formModal?.destroy();
-            if (typeof document !== "undefined") {
-                document.removeEventListener("geoleaf:editor:feature-sync-queued", _onQueueChanged);
-                document.removeEventListener(
-                    "geoleaf:editor:feature-sync-flushed",
-                    _onQueueChanged
-                );
-                document.removeEventListener("geoleaf:offline:outbox-drained", _onQueueChanged);
-            }
+            stopQueueBadge();
             // Restore core popups/tooltips if the editor is destroyed while a tool is armed.
             _setExclusiveMode(false);
             detachShortcuts();
@@ -497,6 +489,7 @@ function _registerDestroyHook(): void {
             destroyImageUpload();
             destroyOptionLists();
             destroyAddForm();
+            destroyLocalDraft();
             void _keyboardTools?.then((k) => k.stopKeyboardTools());
             resetSessionTracking();
             clearHistory();
@@ -519,11 +512,14 @@ function _registerDestroyHook(): void {
 
 // 0 — Register all field-renderer components.
 //
-// One call, not 23 (backlog B.9). The registry is a module singleton, so hand-rolled
+// One call, not 23. The registry is a module singleton, so hand-rolled
 // per-plugin lists made the available field types depend on WHICH PLUGINS were loaded:
 // this plugin listed all 23, plugin-addpoi listed 10, and an addpoi form silently fell
 // back to `text` for the other 13 unless the editor happened to be loaded too.
 registerBuiltinComponents();
+
+// This plugin's part of "forget this device": the entries kept across a reload.
+registerLocalDraftForget();
 
 // 1 — Register i18n dictionaries FIRST so labels resolve during boot (pill button).
 getGeoLeaf()?.I18n?.registerDict?.("editor", {
@@ -576,6 +572,8 @@ if (getEditorConfig().enabled !== false) {
         onToolbarAction(["editor", "poi-add", "editor-export-session"], (detail) => {
             if (detail.action === "editor") {
                 toggleEditorMenu(detail.element);
+                // Entering the editor: an entry a reload interrupted is offered back.
+                if (hasLocalDraft()) void _offerKeptEntry();
             }
             if (detail.action === "poi-add") {
                 // ⚠️ The button's visual state is handed to the flow:
@@ -583,14 +581,23 @@ if (getEditorConfig().enabled !== false) {
                 // opening the form. The core did the same with `aria-disabled`,
                 // but from the kernel.
                 const el = detail.element;
-                el?.classList.add("gl-map-toolbar__btn--active");
                 // From the keyboard, the position is asked of the core's pointer: the toolbar
                 // says nothing of the gesture, but a button activated by a key shows its focus.
-                startPoiCapture(
-                    null,
-                    () => el?.classList.remove("gl-map-toolbar__btn--active"),
-                    el && activatedByKey(el) ? el : undefined
-                );
+                const capture = (): void => {
+                    el?.classList.add("gl-map-toolbar__btn--active");
+                    startPoiCapture(
+                        null,
+                        () => el?.classList.remove("gl-map-toolbar__btn--active"),
+                        el && activatedByKey(el) ? el : undefined
+                    );
+                };
+                // An entry a reload interrupted is offered first; declined or discarded, the
+                // capture asked for starts. Left unanswered, or the offer still up, nothing does.
+                if (hasLocalDraft()) {
+                    void _offerKeptEntry().then((free) => {
+                        if (free) capture();
+                    });
+                } else capture();
             }
             if (detail.action === "editor-export-session") {
                 // ⚠️ The "no entity" message goes through i18n. The source
@@ -600,12 +607,20 @@ if (getEditorConfig().enabled !== false) {
                     _notify("info", _getLabel("editor.export.empty"));
                     return;
                 }
-                void exportSessionFeatures().then((n) => {
-                    _notify(
-                        "success",
-                        _getLabel("editor.export.done").replace("{count}", String(n))
-                    );
-                });
+                // The file's making is fetched on demand: a gesture of the end of a session.
+                void import("./persistence/session-export-file.js")
+                    .then((m) => m.exportSessionFeatures())
+                    .then((n) => {
+                        _notify(
+                            "success",
+                            _getLabel(
+                                n === 1 ? "editor.export.done_one" : "editor.export.done"
+                            ).replace("{count}", String(n))
+                        );
+                    })
+                    .catch((err: unknown) => {
+                        Log.warn("[GeoLeaf.Editor] the session export failed:", err);
+                    });
             }
         });
 
@@ -615,10 +630,15 @@ if (getEditorConfig().enabled !== false) {
         function _wire(): void {
             _cfg = getEditorConfig();
             _formModal = createEditorFormModal(_buildModalOpts(_cfg));
+            initLocalDraft({
+                loadEngine: () => import("./local-draft-engine.js"),
+                readForm: () => _formModal?.getState() ?? null,
+                getSchema: _getSchemaForLayer,
+            });
             _initTerraDraw();
             _registerKeyHandlers();
             _initMenu();
-            _initQueueBadgeSync();
+            startQueueBadge();
             _registerDestroyHook();
         }
 

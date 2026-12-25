@@ -31,6 +31,14 @@ export interface IRealtimeSource {
      * The handler is called with the raw payload (string, object, or ArrayBuffer
      * depending on the source). The manager calls `decode()` on the registered
      * decoder before forwarding to `layer-updater`.
+     *
+     * `isFallback` is `true` for a snapshot served because the source did not answer: it is
+     * shown for want of anything better, and never counts as an answer.
      */
-    onData(handler: (data: unknown) => void): void;
+    onData(handler: (data: unknown, isFallback?: boolean) => void): void;
+    /**
+     * Register a handler called when the source stops answering — once per outage, not once per
+     * attempt. Optional: a source that cannot tell is simply never reported.
+     */
+    onOutage?(handler: () => void): void;
 }

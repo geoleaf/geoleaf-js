@@ -50,7 +50,7 @@ function validateWorkerUrl(url: unknown): string {
     const trimmed = url.trim();
 
     // Relative URLs are allowed (resolved against worker origin).
-    // This includes paths starting with /, ./, ../ OR bare relative paths (e.g. "profiles/tourism/...").
+    // This includes paths starting with /, ./, ../ OR bare relative paths (e.g. "profiles/monde/...").
     // A relative URL has no protocol separator "://" so it cannot contain a dangerous scheme.
     if (!trimmed.includes("://")) {
         return trimmed;

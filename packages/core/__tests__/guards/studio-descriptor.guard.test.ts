@@ -27,6 +27,7 @@ interface Param {
     widget: string;
     default?: unknown;
     enum?: unknown[];
+    choices?: unknown[];
     min?: number;
     max?: number;
     collection?: string;
@@ -49,7 +50,7 @@ interface Sources {
     capabilities: Record<string, unknown>;
     pluginDefaults: Record<string, Map<string, { kind: string; value?: unknown }>>;
     plugins: string[];
-    editorial: { live: string[]; advanced: string[] };
+    editorial: { live: string[]; advanced: string[]; help?: Record<string, string> };
 }
 
 const {
@@ -419,6 +420,54 @@ describe("descripteur du studio — clés d'élément tirées du schéma", () =>
         expect(param(descriptor, "config/core/ui.json", "ui.columns[].field")?.help).toBe(
             "The path."
         );
+    });
+
+    it("prend l'aide française de la table éditoriale, et refuse une clé qui n'en a pas", () => {
+        const build = (help: Record<string, string>) =>
+            buildDescriptor(
+                sources({
+                    records: [row("B3", "ui.json", "ui.columns", "array")],
+                    schemas: { "ui.schema.json": LIST_SCHEMA },
+                    editorial: { live: [], advanced: [], help },
+                })
+            );
+        const place = "config/core/ui.json";
+        const french = { [`${place}:ui.columns[].field`]: "Le chemin." };
+        const { descriptor, errors } = build(french);
+        expect(errors).toEqual([]);
+        expect(param(descriptor, place, "ui.columns[].field")?.help).toBe("Le chemin.");
+        expect(build({}).errors).toEqual([expect.stringContaining("sans texte français")]);
+        expect(build({ ...french, [`${place}:ui.gone`]: "x" }).errors).toEqual([
+            expect.stringContaining("ne désigne aucune clé"),
+        ]);
+    });
+
+    it("dit les valeurs qu'une liste admet", () => {
+        const { descriptor } = buildDescriptor(
+            sources({
+                records: [row("B3", "ui.json", "ui.sides", "array")],
+                schemas: {
+                    "ui.schema.json": {
+                        type: "object",
+                        properties: {
+                            ui: {
+                                type: "object",
+                                properties: {
+                                    sides: {
+                                        type: "array",
+                                        items: { type: "string", enum: ["left", "right"] },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            })
+        );
+        expect(param(descriptor, "config/core/ui.json", "ui.sides")).toMatchObject({
+            widget: "tags",
+            choices: ["left", "right"],
+        });
     });
 
     it("n'entre pas deux fois dans une définition récursive", () => {

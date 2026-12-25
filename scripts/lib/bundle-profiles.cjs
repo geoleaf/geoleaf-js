@@ -74,8 +74,8 @@ function _confinedPath(profileDir, rel, profileId) {
  * ⚠️ The bundle is NOT pre-cached by the service worker: it is fetched after the root config,
  * hence never referenced by the markup the pre-cache derives from.
  *
- * @param {string} profileDir  - Absolute path to the profile directory (e.g. deploy/.../profiles/tourism)
- * @param {string} profileId   - Profile identifier (e.g. "tourism")
+ * @param {string} profileDir  - Absolute path to the profile directory (e.g. deploy/.../profiles/monde)
+ * @param {string} profileId   - Profile identifier (e.g. "monde")
  * @param {typeof import("@geoleaf/profile-bundle")} bundleLib - The assembly, an ES module the
  *   caller loads once by dynamic import — this function stays synchronous.
  * @returns {{ bundleSize: number, layerCount: number }}

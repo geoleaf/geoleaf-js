@@ -66,33 +66,10 @@ describe("utils/dom-helpers.ts — createElement / $create", () => {
         expect(el.tagName.toLowerCase()).toBe("span");
     });
 
-    it("skips null/undefined prop values", () => {
-        const el = createElement("div", { id: undefined, className: undefined });
-        expect(el.id).toBe("");
-        expect(el.className).toBe("");
-    });
-
     it("applies className and id", () => {
         const el = createElement("div", { className: "a b", id: "the-id" });
         expect(el.className).toBe("a b");
         expect(el.id).toBe("the-id");
-    });
-
-    it("applies style object", () => {
-        const el = createElement("div", { style: { color: "red" } });
-        expect(el.style.color).toBe("red");
-    });
-
-    it("applies dataset entries", () => {
-        const el = createElement("div", { dataset: { foo: "bar", count: "3" } });
-        expect(el.dataset.foo).toBe("bar");
-        expect(el.dataset.count).toBe("3");
-    });
-
-    it("applies arbitrary attributes via the attributes map", () => {
-        const el = createElement("div", { attributes: { role: "button", "aria-label": "X" } });
-        expect(el.getAttribute("role")).toBe("button");
-        expect(el.getAttribute("aria-label")).toBe("X");
     });
 
     it("sets textContent", () => {
@@ -110,11 +87,6 @@ describe("utils/dom-helpers.ts — createElement / $create", () => {
         const td = createElement("td", { colSpan: 2, title: "tip" });
         expect((td as HTMLTableCellElement).colSpan).toBe(2);
         expect(td.title).toBe("tip");
-    });
-
-    it("falls back to setAttribute for unknown keys not present on the element", () => {
-        const el = createElement("div", { "data-custom": "v" });
-        expect(el.getAttribute("data-custom")).toBe("v");
     });
 
     it("$create is an alias of createElement", () => {

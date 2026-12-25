@@ -68,8 +68,7 @@ export interface PluginConfig {
  * getPluginConfig().joins.map((join) => join.id); // → ["sites-par-zone"]
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = (coreConfigGet<Partial<PluginConfig>>("modules.spatial-join", {}) ??
-        {}) as Partial<PluginConfig>;
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.spatial-join", {});
     const merged = { ...DEFAULTS, ...raw } as PluginConfig;
     if (!Array.isArray(merged.joins)) merged.joins = [];
     if (!Number.isFinite(merged.debounceMs) || merged.debounceMs < 0) {

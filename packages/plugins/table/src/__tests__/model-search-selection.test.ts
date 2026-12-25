@@ -58,10 +58,11 @@ function mountLayer(
         naturalId?: boolean;
         searchFields?: string[];
         cap?: number;
+        layerId?: string;
         notify?: (message: string, level?: string) => void;
     } = {}
 ): HTMLElement {
-    const { naturalId = true, searchFields, cap, notify } = opts;
+    const { naturalId = true, searchFields, cap, notify, layerId = "ly1" } = opts;
     const features = Array.from({ length: count }, (_, i) => {
         const properties: Record<string, unknown> = { ref: `PT-${i}`, label: `Label ${i}` };
         if (naturalId) properties.id = `f${i}`;
@@ -87,7 +88,7 @@ function mountLayer(
     } as never;
 
     tableState._config = { maxRowsPerLayer: cap ?? 100000, resizable: false };
-    tableState._currentLayerId = "ly1";
+    tableState._currentLayerId = layerId;
     const container = TablePanel.create({} as never, tableState._config as never);
     tableState._container = container;
     Table.refresh();
@@ -304,6 +305,17 @@ describe("2.7 — search and selection read the MODEL, not the rendered window",
         // warning that fires forty times teaches the user to dismiss it without reading.
         Table.refresh();
         expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        [0, "Couche tronquée : 0 sur 20 lignes affichées."],
+        [1, "Couche tronquée : 1 sur 20 lignes affichées."],
+        [5, "Couche tronquée : 5 sur 20 lignes affichées."],
+    ])("S10b — the cut is said in words that agree: %i kept", (cap, words) => {
+        const notify = vi.fn();
+        // A layer of its own: the notice is said once per layer and per session.
+        mountLayer(20, { cap, notify, layerId: `cut-to-${cap}` });
+        expect(notify.mock.calls[0]?.[0]).toBe(words);
     });
 
     it("S11 — maxRowsPerLayer: 0 means ZERO, not the default", () => {

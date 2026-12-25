@@ -15,6 +15,7 @@ import { createQueueFirstAdapter } from "./queue-first-adapter.js";
 import { withEditionPermissions } from "./permission-gate.js";
 import { PersistenceError } from "./adapter-interface.js";
 import type { ConflictEventDetail, EditorPersistenceAdapter } from "./adapter-interface.js";
+import { coreConfigGet, getGeoLeaf } from "@geoleaf/host-runtime";
 import { _getLabel } from "../internal.js";
 
 /** Hooks injected by entry.ts (e.g. the conflict-event dispatcher). */
@@ -54,7 +55,9 @@ function createOnlineAdapter(
     // a 404 from a server nobody named, told to the user as « Erreur serveur ». Measured on a
     // bundle without the offline engine, where every write takes this path. An EXPLICIT `""`
     // stays what it says: the root of the page's own origin.
-    if (cfg.api?.baseUrl === undefined) return createNoTargetAdapter();
+    if (cfg.api?.baseUrl === undefined) {
+        return createNoTargetAdapter(cfg.persistence?.mode !== "online");
+    }
 
     const base = _buildApiOptions(cfg);
 
@@ -73,14 +76,38 @@ function createOnlineAdapter(
     });
 }
 
+/** One member of a value nothing vouches for, or `undefined` when it holds none. */
+function _member(value: unknown, key: string): unknown {
+    return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+}
+
+/**
+ * Whether a layer writes through the core's offline store — the store being switched on for the
+ * application, or the layer declaring the address the store sends to.
+ */
+function _writesThroughStore(layerId: string): boolean {
+    if (coreConfigGet<unknown>("modules.offline.enabled", false) === true) return true;
+    const config = _member(getGeoLeaf()?.GeoJSON?.getLayerData?.(layerId), "config");
+    return typeof _member(_member(config, "write"), "endpoint") === "string";
+}
+
 /**
  * The online adapter of an editor with nowhere to write: every write refuses, naming why.
  *
- * @returns An adapter whose writes reject with a `"no-target"` {@link PersistenceError}.
+ * ⚠️ It is also where a write lands when the store its layer goes through is not there. Said
+ * « this layer declares no write address », that sent the integrator to a profile that was right.
+ *
+ * @param canUseStore - The editor was going to use the offline store where there is one.
+ * @returns An adapter whose writes reject with a {@link PersistenceError}: `"unavailable"` when
+ *   the layer's store is missing, `"no-target"` when nothing names where to write.
  */
-function createNoTargetAdapter(): EditorPersistenceAdapter {
-    const refuse = (): Promise<never> =>
-        Promise.reject(new PersistenceError("no-target", _getLabel("editor.error.noWriteTarget")));
+function createNoTargetAdapter(canUseStore: boolean): EditorPersistenceAdapter {
+    const refuse = (_target: unknown, layerId: string): Promise<never> =>
+        Promise.reject(
+            canUseStore && _writesThroughStore(layerId)
+                ? new PersistenceError("unavailable", _getLabel("editor.error.storageUnavailable"))
+                : new PersistenceError("no-target", _getLabel("editor.error.noWriteTarget"))
+        );
     return { save: refuse, update: refuse, delete: refuse, isOnline: () => true };
 }
 

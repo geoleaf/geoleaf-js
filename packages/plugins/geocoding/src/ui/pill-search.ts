@@ -183,13 +183,9 @@ export function createPillSearchInput(opts: PillSearchOptions): PillSearchHandle
             _handleSubmit();
             return;
         }
-        if (e.key === "Escape") {
-            if (input.value.length > 0) {
-                _handleClear();
-            } else {
-                input.blur();
-            }
-        }
+        // An empty field keeps the focus: blurred, it fell back on the page, and the keyboard
+        // reader started over from the top.
+        if (e.key === "Escape" && input.value.length > 0) _handleClear();
     }
 
     input.addEventListener("input", _handleInput);

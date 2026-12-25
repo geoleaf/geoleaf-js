@@ -64,7 +64,9 @@ const langTemplateFr = {
     "isochrone.error.noMap": "Aucune carte n'est affichée",
     "isochrone.error.busy": "Un calcul est déjà en cours",
     "isochrone.error.tooLong": "Durée limitée à {limit} minutes par ce moteur",
+    "isochrone.error.tooLong_one": "Durée limitée à 1 minute par ce moteur",
     "isochrone.error.capReached": "Limite de {limit} couches atteinte",
+    "isochrone.error.capReached_one": "Limite de 1 couche atteinte",
     "isochrone.error.invalid":
         "La demande est illisible : vérifiez le point, le mode et les durées",
     "isochrone.error.noDuration": "Cochez au moins une durée",

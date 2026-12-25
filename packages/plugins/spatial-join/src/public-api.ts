@@ -36,7 +36,8 @@ export function buildPublicApi() {
          * Runs a join now, without waiting for a write of its layers.
          *
          * @param id - The join's id.
-         * @returns Its report once the run ends; `null` for an unknown id.
+         * @returns Its report once the run ends; for a refused join, its refusal; `null` for an
+         *   unknown id, or when the run gave up because a layer changed meanwhile.
          */
         refresh(id: string): Promise<SpatialJoinReport | null> {
             return refreshJoin(id);

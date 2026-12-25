@@ -1,0 +1,48 @@
+{
+    "layers": [
+        {
+            "id": "pays",
+            "configFile": "layers/pays/pays_config.json",
+            "layerManagerId": "data-reference"
+        }
+    ],
+    "layerTemplates": [
+        {
+            "templateId": "rainfall",
+            "layerManagerId": "data-climate",
+            "template": {
+                "zIndex": 93,
+                "geometry": "polygon",
+                "data": {
+                    "directory": "data"
+                },
+                "styles": {
+                    "directory": "styles",
+                    "default": "defaut.json",
+                    "available": [
+                        {
+                            "id": "defaut",
+                            "label": "défaut",
+                            "file": "defaut.json"
+                        }
+                    ]
+                },
+                "table": {
+                    "enabled": false
+                }
+            },
+            "instances": [
+                {
+                    "id": "rainfall_01",
+                    "label": "Rainfall - month 01",
+                    "dataFile": "rainfall_01.geojson"
+                },
+                {
+                    "id": "rainfall_02",
+                    "label": "Rainfall - month 02",
+                    "dataFile": "rainfall_02.geojson"
+                }
+            ]
+        }
+    ]
+}

@@ -11,6 +11,9 @@
  * https://geoleaf.dev
  */
 
+// A type only, erased at compile time: this module still loads nothing from the core.
+import type { SafeHtml } from "../../../kernel/security/index.js";
+
 /**
  * Field-config shape consumed by the ported renderers. Mirrors the authored
  * layout entries of the pre-extraction core (`type`, `variant`, `accordion`, …)
@@ -172,19 +175,24 @@ interface GeoLeafHost {
     };
 }
 
+/** The runtime namespace, when one is mounted — the one place this module casts the global. */
+function geoLeaf(): GeoLeafHost["GeoLeaf"] {
+    return (globalThis as unknown as GeoLeafHost).GeoLeaf;
+}
+
 /** Reads the runtime `GeoLeaf.Security` seam, or an empty object when unmounted. */
 function security(): SecuritySeam {
-    return (globalThis as unknown as GeoLeafHost).GeoLeaf?.Security ?? {};
+    return geoLeaf()?.Security ?? {};
 }
 
 /** Reads the runtime `GeoLeaf.I18n` seam, or an empty object when unmounted. */
 function i18nSeam(): I18nSeam {
-    return (globalThis as unknown as GeoLeafHost).GeoLeaf?.I18n ?? {};
+    return geoLeaf()?.I18n ?? {};
 }
 
 /** Reads the runtime `GeoLeaf.Taxonomy` seam, or an empty object when unmounted. */
 function taxonomy(): TaxonomySeam {
-    return (globalThis as unknown as GeoLeafHost).GeoLeaf?.Taxonomy ?? {};
+    return geoLeaf()?.Taxonomy ?? {};
 }
 
 /**
@@ -225,12 +233,13 @@ function escapeFallback(s: string): string {
  * coerced to a string first, so non-string inputs are handled safely.
  *
  * @param v Arbitrary value to escape.
- * @returns The HTML-escaped string.
+ * @returns The HTML-escaped string, marked as such for the HTML sinks.
  */
-export function escapeHtml(v: unknown): string {
+export function escapeHtml(v: unknown): SafeHtml {
     const s = String(v);
     const fn = security().escapeHtml;
-    return typeof fn === "function" ? fn(s) : escapeFallback(s);
+    // Both branches escape: this function is one of the producers of `SafeHtml`.
+    return (typeof fn === "function" ? fn(s) : escapeFallback(s)) as SafeHtml;
 }
 
 /**
@@ -312,7 +321,7 @@ const XLINK_NS = "http://www.w3.org/1999/xlink";
  * by the taxonomy capability, so the reference is CSP-safe. Decorative: marked
  * `aria-hidden` / `focusable="false"`.
  *
- * @param symbolId Allowlisted sprite symbol id (e.g. `"tourism-poi-cat-museum"`).
+ * @param symbolId Allowlisted sprite symbol id (e.g. `"monde-museum"`).
  * @returns The decorative SVG icon element.
  */
 export function svgUseIcon(symbolId: string): SVGSVGElement {

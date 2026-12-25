@@ -16,6 +16,7 @@
             "decoder": "json",
             "updateMode": "upsert",
             "idField": "code_station",
+            "timeField": "date_obs",
             "fallbackUrl": "layers/niveaux_eau/data/niveaux-eau-snapshot.geojson"
         }
     },
@@ -48,9 +49,10 @@
             },
             {
                 "field": "properties.date_obs",
-                "label": "Mesurée le (UTC)",
+                "label": "Mesurée le",
                 "sortable": true,
-                "width": "30%"
+                "width": "30%",
+                "type": "date"
             },
             {
                 "field": "properties.libelle_statut",
@@ -93,9 +95,9 @@
             },
             {
                 "field": "properties.date_obs",
-                "label": "Mesurée le (UTC)",
+                "label": "Mesurée le",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {

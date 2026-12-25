@@ -98,17 +98,17 @@ describe("ui/components", () => {
             expect(el.style.width).toBe("20px");
         });
 
-        it("applies fillOpacity to the fill (rgba) and keeps the swatch opaque", () => {
+        it("blends the fill over white and keeps the swatch opaque", () => {
             const parent = document.createElement("div");
             const el = _UIComponents.renderCircleSymbol(parent, {
                 fillColor: "#3388ff",
                 fillOpacity: 0.8,
                 icon: "my-icon",
             });
-            // fillOpacity now tints the background (rgba) instead of dimming the whole
-            // swatch — the border stays opaque so hollow markers keep their outline.
+            // The border stays opaque so hollow markers keep their outline, and the fill reads
+            // the same in both themes: translucent, it took the dark panel's colour.
             expect(el.style.opacity).toBe("");
-            expect(el.style.backgroundColor).toMatch(/rgba?\(\s*51\s*,\s*136\s*,\s*255/);
+            expect(el.style.backgroundColor).toBe("rgb(92, 160, 255)");
             expect(el.querySelector("svg")).toBeTruthy();
         });
 
@@ -171,7 +171,7 @@ describe("ui/components", () => {
                 color: "#333",
                 opacity: 0.5,
             });
-            expect(el.style.opacity).toBe("0.5");
+            expect(el.style.backgroundColor).toBe("rgb(153, 153, 153)");
         });
     });
 

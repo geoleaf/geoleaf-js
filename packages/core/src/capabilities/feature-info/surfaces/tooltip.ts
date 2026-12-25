@@ -11,6 +11,7 @@
  * https://geoleaf.dev
  */
 import { buildTooltipText } from "../render/popup-content.js";
+import { setSafeHtml, type SafeHtml } from "../../../kernel/security/index.js";
 import { resolveTitleIcon, svgUseIcon } from "../render/dom.js";
 import { hasFields, resolveSurfaceFields } from "../convert.js";
 
@@ -83,7 +84,7 @@ function _getOrCreateEl(): HTMLDivElement | null {
  * exact escaped-string `innerHTML` of the original (byte-identical).
  */
 function showTooltip(
-    text: string,
+    text: SafeHtml,
     iconSymbolId: string | null,
     point: { x: number; y: number },
     zIndex: number
@@ -106,13 +107,11 @@ function showTooltip(
         el.appendChild(svgUseIcon(iconSymbolId));
         if (text) {
             const span = document.createElement("span");
-            // SAFE: `text` is escaped by buildTooltipText (mode "safe").
-            span.innerHTML = text;
+            setSafeHtml(span, text);
             el.appendChild(span);
         }
     } else {
-        // SAFE text path — escaped string via innerHTML, byte-identical output.
-        el.innerHTML = text;
+        setSafeHtml(el, text);
     }
 
     el.style.top = `${point.y}px`;

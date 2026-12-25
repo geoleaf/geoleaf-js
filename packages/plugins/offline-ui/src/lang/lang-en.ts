@@ -21,7 +21,7 @@ const langStorageEn: StorageLangDict = {
     "storage.confirm.sync.message": "Sync pending POIs with the server?",
     "storage.confirm.clearPois.message": "Clear the local cache of already-synchronised entities?",
     "storage.confirm.clearPois.detail":
-        "{cached} cached entity(ies) will be deleted; {pending} pending capture(s) will be KEPT. Deleted entities can be downloaded again.",
+        "To be deleted from the cache: {cached}. Pending captures KEPT: {pending}. Deleted entities can be downloaded again.",
     "storage.confirm.deleteCache.message":
         "Delete the offline cache for this profile? The cached basemap tiles, shared by every profile, are deleted too.",
     "storage.confirm.noLayer.message":
@@ -61,7 +61,8 @@ const langStorageEn: StorageLangDict = {
     "storage.zone.summary": "Area: {0}",
     "storage.zone.skippedZooms": "zooms {0} left out (too many tiles)",
     "storage.zone.capped": "total capped",
-    "storage.notif.download.skippedZooms": "{0} zoom level(s) left out (too many tiles)",
+    "storage.notif.download.skippedZooms": "{0} zoom levels left out (too many tiles)",
+    "storage.notif.download.skippedZooms_one": "{0} zoom level left out (too many tiles)",
     "storage.zone.estimate": "Estimate: {0}",
     "storage.zone.noOfflineBasemap":
         "No offline basemap in this profile: no tiles will be prepared for this zone",
@@ -84,6 +85,7 @@ const langStorageEn: StorageLangDict = {
     "storage.layers.originRefusedCell": "Origin not preparable",
     "storage.layers.cached": "Cached",
     "storage.layers.notCached": "Not downloaded",
+    "storage.quota.refused": "Refused by the browser",
     "storage.quota.unknown": "Unknown",
     "storage.layers.tilesCached": "Tiles cached",
     "storage.layers.tilesNotCached": "Tiles not downloaded",
@@ -111,6 +113,7 @@ const langStorageEn: StorageLangDict = {
     // Download / clear (S7)
     "storage.download.inProgress": "Downloading...",
     "storage.download.pullProgress": "Pulling \u201c{0}\u201d: {1} / {2} entities",
+    "storage.download.pullProgress_one": "Pulling “{0}”: {1} / 1 entity",
     "storage.download.btn": "Download profile",
     "storage.download.resources": "resources",
     "storage.download.done": "resources downloaded",
@@ -127,7 +130,9 @@ const langStorageEn: StorageLangDict = {
     "storage.notif.download.success": "Profile downloaded",
     "storage.notif.download.upToDate": "Zone already up to date",
     "storage.notif.download.partial":
-        "Profile downloaded, except {0} origin(s) not declared for preparation",
+        "Profile downloaded, except {0} origins not declared for preparation",
+    "storage.notif.download.partial_one":
+        "Profile downloaded, except {0} origin not declared for preparation",
     "storage.notif.download.error": "Download error",
     "storage.notif.clear.success": "Cache cleared",
     "storage.notif.clear.error": "Clear failed",
@@ -147,25 +152,30 @@ const langStorageEn: StorageLangDict = {
     "storage.sync.pending.add": "POI to add",
     "storage.sync.pending.update": "POI to modify",
     "storage.sync.pending.delete": "POI to delete",
-    "storage.sync.warn.intro": "You are about to",
-    "storage.sync.warn.outro":
-        "on the server. Local data takes priority and will overwrite the server.",
+    "storage.sync.warn.intro": "Sending to the server:",
+    "storage.sync.warn.outro": "Local data takes priority and will overwrite the server.",
     "storage.sync.loadError": "Loading failed",
     "storage.quarantine.title": "Captures set aside",
     "storage.quarantine.requeue": "Retry",
     "storage.quarantine.discard": "Discard",
-    "storage.quarantine.discard.confirm":
-        "{0} capture(s) will never be sent. This cannot be undone.",
+    "storage.quarantine.discard.confirm": "{0} captures will never be sent. This cannot be undone.",
+    "storage.quarantine.discard.confirm_one":
+        "{0} capture will never be sent. This cannot be undone.",
     "storage.quarantine.discard.yes": "Discard permanently",
-    "storage.quarantine.requeued": "{0} capture(s) put back in the queue",
-    "storage.quarantine.notRequeued": "{0} capture(s) left aside: the cause is still there",
-    "storage.quarantine.discarded": "{0} capture(s) discarded",
-    "storage.quarantine.notDiscarded": "{0} capture(s) could not be discarded",
+    "storage.quarantine.requeued": "{0} captures put back in the queue",
+    "storage.quarantine.requeued_one": "{0} capture put back in the queue",
+    "storage.quarantine.notRequeued": "{0} captures left aside: the cause is still there",
+    "storage.quarantine.notRequeued_one": "{0} capture left aside: the cause is still there",
+    "storage.quarantine.discarded": "{0} captures discarded",
+    "storage.quarantine.discarded_one": "{0} capture discarded",
+    "storage.quarantine.notDiscarded": "{0} captures could not be discarded",
+    "storage.quarantine.notDiscarded_one": "{0} capture could not be discarded",
     "storage.quarantine.failed": "The retry failed",
     "storage.quarantine.reason.retryBudgetExhausted": "the server never answered",
     "storage.quarantine.reason.notImplementedByServer": "the server does not know this operation",
     "storage.quarantine.reason.authRequired": "session expired",
-    "storage.quarantine.reason.layerNoLongerWritable": "layer is no longer editable",
+    "storage.quarantine.reason.layerNoLongerWritable":
+        "no server to send it to: kept on this device",
     "storage.quarantine.reason.dialectNotSupported": "write mode not supported",
     "storage.quarantine.reason.rejectedByServer": "refused by the server",
     "storage.quarantine.reason.deletedOnServer": "deleted on the server",
@@ -184,6 +194,8 @@ const langStorageEn: StorageLangDict = {
     "storage.export.title": "Export local captures",
     "storage.export.hint": "Export the POIs you have added locally to a JSON file.",
     "storage.export.pending": "POIs pending synchronisation",
+    "storage.export.unread":
+        "The pending captures could not be read: how many there are is not known.",
     "storage.export.json": "Download as JSON",
     "storage.export.copy": "Copy to clipboard",
     "storage.update.message": "A new version is ready.",
@@ -196,6 +208,8 @@ const langStorageEn: StorageLangDict = {
     "storage.preflight.persistence.persistent": "Persistent storage granted by the browser",
     "storage.preflight.persistence.bestEffort":
         "Storage not guaranteed: the browser may erase the data",
+    "storage.preflight.persistence.refused":
+        "The browser refuses storage: nothing can be kept on this device",
     "storage.preflight.persistence.unsupported": "Storage persistence unknown",
     "storage.simple.selection": "Layers to prepare: {0} of {1}",
     "storage.simple.prepareAll": "Prepare them all",
@@ -210,7 +224,8 @@ const langStorageEn: StorageLangDict = {
     "storage.preflight.layer.pulled": "on this device",
     "storage.preflight.tiles.skipped": "Zoom levels not prepared: {0}",
     "storage.preflight.tiles.capped": "Preparation stopped at the tile cap",
-    "storage.preflight.failed": "{0} resource(s) not downloaded",
+    "storage.preflight.failed": "{0} resources not downloaded",
+    "storage.preflight.failed_one": "{0} resource not downloaded",
     "storage.preflight.notPrepared":
         "Profile never prepared on this device: the application will not start offline",
     "storage.preflight.session.valid": "Write session valid until {0}",

@@ -21,11 +21,13 @@ import { DBModulesRegistry } from "./db-modules-registry.js";
 import { clearPullMarks, readPullState } from "../report/pull-state.js";
 import { activeSourceKey, fromActiveSource } from "../pull/source-key.js";
 import { presentRecordFeature, type PreservingPutTally } from "./features.js";
+import { holdsServedRows, sentFromHere } from "./device-record.js";
 import { mergeIdentityTwins } from "./identity-twins.js";
 import { reflagLocalImages } from "./local-images-v3.js";
 import type { LayerQueueView, LocalEditInput, LocalEditTally } from "./local-edit.js";
 import type { FeatureRecord, QuarantineReason } from "../../../contracts/sync.contract.js";
 import { belongsToActiveProfile } from "../config-seam.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 type StorageDBInstance = IDBDatabase | { _isStub: boolean };
 
@@ -176,6 +178,13 @@ const StorageDB = {
     _modules: {} as Partial<DBModuleInstances>,
 
     /**
+     * Per layer, the keys of what the device sent and its source may not show — as the last
+     * device-first read left it. See {@link IndexedDB.deviceOverlay}.
+     * @private
+     */
+    _overlay: new Map<string, readonly string[]>(),
+
+    /**
      * Builds one sub-module on the open database and records it, replacing any earlier instance.
      *
      * @param moduleName - Registry name of the sub-module.
@@ -308,7 +317,7 @@ const StorageDB = {
                 // Fallback: if IndexedDB fails, continue without persistence.
                 Log.warn(
                     "[StorageDB] IndexedDB initialization failed, continuing without storage:",
-                    (error as Error).message
+                    errorMessage(error)
                 );
                 // Remember the failure (B.47b). The stub used to be returned WITHOUT being
                 // stored, so the `if (this._db)` short-circuit above never fired and every
@@ -590,22 +599,25 @@ const StorageDB = {
      * not make this layer read as pulled (`offline.pullState` carries its source too). A record
      * written before 3.18.0 carries none and is drawn, as before.
      *
-     * 🛑 **Unsent work alone does not stand for the layer.** A store holding only captures not yet
-     * sent, on a layer no pull concluded, reads as never pulled: the loader takes the layer's own
-     * source and the restore of pending edits puts the captures back on it. After a complete pull
-     * the same store is the layer, and a store holding an entity the server knows is the cache of
-     * a pull: it is served whatever the last run concluded.
+     * 🛑 **What the device wrote does not stand for the layer, sent or not.** On a layer no pull
+     * concluded, a store holding only records no source served (`FeatureRecord.device`) reads as
+     * never pulled: the loader takes the layer's own source, and the restore puts back over it
+     * the edits still queued, then what was sent and that source may not show
+     * ({@link IndexedDB.deviceOverlay}). After a complete pull the same store is the layer, and a
+     * store holding one row a pull — or a host — served is a cache: it is served whatever the
+     * last run concluded.
      *
      * @param layerId - Layer identifier.
      * @returns The collection — empty when a complete pull of this layer's source returned
      *   nothing — or `null` when no pull of it ever concluded and the store holds no cache of
-     *   one (it is empty, or holds unsent work only), or when only another profile's work or
-     *   another source's cache fills it.
+     *   one (it is empty, or holds only what the device wrote), or when only another profile's
+     *   work or another source's cache fills it.
      */
     async getLayerFeatureCollection(
         layerId: string
     ): Promise<{ type: "FeatureCollection"; features: unknown[] } | null> {
         if (!this._db) await this.init();
+        this._overlay.delete(layerId);
         const module = this._ensureModule("Features");
         if (!module?.listByLayer) return null;
         const stored = (await module.listByLayer(layerId)) as FeatureRecord[] | null;
@@ -649,20 +661,26 @@ const StorageDB = {
                 ? { type: "FeatureCollection", features: [] }
                 : null;
         }
-        // 🛑 UNSENT WORK ALONE DOES NOT STAND FOR THE LAYER. On a layer no pull ever reached,
-        // the first capture made the store non-empty, and the store was served in place of the
+        // 🛑 WHAT THE DEVICE WROTE DOES NOT STAND FOR THE LAYER. On a layer no pull ever reached,
+        // the first edit made the store non-empty, and the store was served in place of the
         // layer's own source: one entity on the map, everything else gone at the next load.
-        // `null` hands the layer back to its source; the restore of pending edits
-        // (`../poi-restore/poi-restore.ts`) puts the captures back on it, deletions included.
-        // ⚠️ A store holding an entity the server knows — a `synced` record, or one carrying a
-        // `serverId` under an edit still queued — is the cache of a pull and stays served
-        // whatever the last run concluded: a pull that failed in the field must not send the
-        // layer back to a display file that may be months old.
-        const holdsCache = records.some((r) => r.syncState === "synced" || r.serverId != null);
-        if (!holdsCache && !(await concludedPull(this, layerId))) return null;
+        // `null` hands the layer back to its source; the restore
+        // (`../poi-restore/poi-restore.ts`) puts the edits back on it, deletions included — and
+        // what was SENT too, which no queue entry names any more: noted here, while the records
+        // are in hand, rather than read a second time.
+        // ⚠️ A store holding one row a source served — edited here since, or not — is a cache and
+        // stays served whatever the last run concluded: a pull that failed in the field must not
+        // send the layer back to a display file that may be months old.
+        if (!holdsServedRows(records) && !(await concludedPull(this, layerId))) {
+            this._overlay.set(layerId, sentFromHere(records));
+            return null;
+        }
 
         const visible = records.filter(
-            (r) => r.feature !== undefined && !view.deleted.has(String(r.localId))
+            (r) =>
+                r.feature !== undefined &&
+                r.device?.deleted !== true &&
+                !view.deleted.has(String(r.localId))
         );
         // Every entity of the layer is locally deleted: that is an EMPTY layer, not an
         // unstored one. Returning `null` here would re-trigger the network and make
@@ -670,6 +688,22 @@ const StorageDB = {
         // ⚠️ Each entity carries its record's identity: a creation is stored without one
         // (`presentRecordFeature`), and an id-less feature can be neither found nor edited.
         return { type: "FeatureCollection", features: visible.map(presentRecordFeature) };
+    },
+
+    /**
+     * What the device sent, per layer drawn from its own source, for the restore to put back.
+     *
+     * An entity created here and accepted by the server has no queue entry left, and a source
+     * that is a frozen file never learns of it: it left the map at the next load. The keys are
+     * those the last {@link IndexedDB.getLayerFeatureCollection} of each layer found before
+     * answering `null`; a layer served from its store has none. The records are read by the
+     * restore itself, so what changed since is not redrawn from a stale copy.
+     *
+     * @returns The `localId` of each record, by layer.
+     * @internal
+     */
+    deviceOverlay(): ReadonlyMap<string, readonly string[]> {
+        return this._overlay;
     },
 
     /**
@@ -691,7 +725,7 @@ const StorageDB = {
         if (!this._db) await this.init();
         const module = this._ensureModule("LocalEdit");
         if (!module?.applyLocalEdit) return null;
-        return (await module.applyLocalEdit(input)) as LocalEditTally;
+        return await module.applyLocalEdit(input);
     },
 
     /**
@@ -720,7 +754,7 @@ const StorageDB = {
         if (!this._db) await this.init();
         const module = this._ensureModule("Features");
         if (!module?.putManyPreservingLocal) return null;
-        return (await module.putManyPreservingLocal(records, tombstones)) as PreservingPutTally;
+        return await module.putManyPreservingLocal(records, tombstones);
     },
 
     /**
@@ -745,7 +779,7 @@ const StorageDB = {
         if (!this._db) await this.init();
         const module = this._ensureModule("Features");
         if (!module?.sweepSynced) return null;
-        return (await module.sweepSynced(layerId, keep, sourceKey)) as number;
+        return await module.sweepSynced(layerId, keep, sourceKey);
     },
 
     /**
@@ -769,8 +803,8 @@ const StorageDB = {
      * @param layerIds - Layers to count. A layer with no entity yields zeros, never nothing.
      * @returns The tallies per layer identifier, or `null` when the modules are absent.
      * @example
-     * const counts = await GeoLeaf.Storage.DB.getSyncCounts(["sites_rosario"]);
-     * console.info(counts?.["sites_rosario"]?.featureCount);
+     * const counts = await GeoLeaf.Storage.DB.getSyncCounts?.(["carnet"]);
+     * console.info(counts?.["carnet"]?.featureCount);
      */
     async getSyncCounts(
         layerIds: readonly string[]
@@ -803,7 +837,8 @@ const StorageDB = {
             // there (rule NNA-04, no baseline).
             const bucket = { featureCount: 0, pendingCount: 0, quarantinedCount: 0 };
             out[layerId] = bucket;
-            bucket.featureCount = (await countByLayer.call(features, layerId)) as number;
+            const count: number = await countByLayer.call(features, layerId);
+            bucket.featureCount = count;
         }
 
         const tally = async (states: readonly string[], field: "pending" | "quarantined") => {
@@ -908,8 +943,8 @@ const StorageDB = {
      * @returns `{ removed, preserved }` — `preserved` counts the entities spared
      *   because an outbox entry still claims them. Both are displayable.
      * @example
-     * const { removed, preserved } = await GeoLeaf.Storage.DB.purgeCachedFeatures();
-     * console.info(`${removed} supprimée(s), ${preserved} conservée(s)`);
+     * const result = await GeoLeaf.Storage.DB.purgeCachedFeatures?.();
+     * if (result) console.info(`${result.removed} supprimée(s), ${result.preserved} conservée(s)`);
      */
     async purgeCachedFeatures(): Promise<{ removed: number; preserved: number }> {
         if (!this._db) await this.init();
@@ -1213,6 +1248,7 @@ const StorageDB = {
         }
         this._db = null;
         this._modules = {};
+        this._overlay.clear();
         Log.info("[StorageDB] Database connection closed");
     },
 };

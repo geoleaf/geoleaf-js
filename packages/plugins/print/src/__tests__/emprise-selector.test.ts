@@ -297,3 +297,73 @@ describe("une sortie au doigt", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });
+
+// 🛑 The hint and the cancel button stood at fixed places: under the tabs of the side panel, under
+// the bars that wrap. They stand where the map can be seen, wherever that is.
+describe("la consigne et la sortie se posent sur la carte visible", () => {
+    const top = () => container.querySelector<HTMLElement>(".gl-emprise-top")!;
+
+    /** A surface of the application over the map, at that box. */
+    function surface(attr: "id" | "class", name: string, box: Partial<DOMRect>): () => void {
+        const el = document.createElement("div");
+        el.setAttribute(attr, name);
+        const place = (b: Partial<DOMRect>) => {
+            const { left = 0, top = 0, right = 400, bottom = 300 } = b;
+            const rect = { left, top, right, bottom, width: right - left, height: bottom - top };
+            el.getBoundingClientRect = () => rect as DOMRect;
+            el.getClientRects = () => [rect] as unknown as DOMRectList;
+        };
+        place(box);
+        document.body.append(el);
+        return () => place({ ...box, left: 200 });
+    }
+
+    it("under the bars, whatever their number, and beside the panel", () => {
+        surface("id", "gl-theme-primary-container", { left: 100, right: 300, top: 10, bottom: 48 });
+        surface("id", "gl-theme-secondary-container", {
+            left: 120,
+            right: 280,
+            top: 58,
+            bottom: 96,
+        });
+        surface("id", "gl-right-panel", { left: 365 });
+        const { sel } = setup();
+        sel.activate();
+        expect(top().style.top).toBe("96px");
+        expect(top().style.right).toBe("35px");
+        expect(top().contains(container.querySelector(".gl-emprise-hint"))).toBe(true);
+        expect(top().contains(container.querySelector(".gl-emprise-cancel"))).toBe(true);
+    });
+
+    it("under the engine's corner, where the compass is, on a phone", () => {
+        surface("class", "maplibregl-ctrl-top-right", { left: 340, top: 0, bottom: 49 });
+        const { sel } = setup();
+        sel.activate();
+        const { top: from, right } = top().style;
+        // Below it or beside it: never over it.
+        expect(from === "49px" || right === "60px").toBe(true);
+    });
+
+    it("follows the panel that opens while the area is chosen, and only then", () => {
+        const observed: Element[] = [];
+        let changed = () => {};
+        const disconnect = vi.fn();
+        vi.stubGlobal(
+            "ResizeObserver",
+            vi.fn(function (callback: () => void) {
+                changed = callback;
+                return { observe: (el: Element) => observed.push(el), disconnect };
+            })
+        );
+        const open = surface("id", "gl-right-panel", { left: 365 });
+        const { sel } = setup();
+        sel.activate();
+        expect(observed.map((el) => el.id)).toContain("gl-right-panel");
+        open();
+        changed();
+        expect(top().style.right).toBe("200px");
+        sel.deactivate();
+        expect(disconnect).toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+});

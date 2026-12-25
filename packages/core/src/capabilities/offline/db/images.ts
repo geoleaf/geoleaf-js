@@ -284,7 +284,7 @@ const ImagesDB: ImagesDBInstance = {
             type: imageData.type,
             size: imageData.size,
             timestamp: Date.now(),
-            uploaded: 0 as UploadedFlag,
+            uploaded: 0,
             url: null,
             // ⚠️ The return address. Rebuilding the record field by field is what dropped
             // it: these four are written EXPLICITLY so a caller passing them keeps them,

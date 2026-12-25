@@ -14,14 +14,40 @@ const lang_it: LangDict = {
     "toast.geoloc.error.timeout": "Timeout geolocalizzazione",
     "toast.init.loading": "Caricamento dati in corso, attendere.",
     "toast.layer.truncated.known": "{0}: {1} entità visualizzate su {2} — il livello è troncato.",
+    "toast.layer.truncated.known_one": "{0}: 1 entità visualizzata su {2} — il livello è troncato.",
     "toast.plugin.load_failed": "Impossibile caricare questa funzione.",
     "toast.plugin.load_failed_offline":
         "Questa funzione non è disponibile offline: prepara una zona online per portarla con te.",
     "toast.layer.load_failed": "Impossibile caricare il livello «{0}».",
+    "toast.layer.load_failed_many": "Impossibile caricare {0} livelli: {1}.",
+    "toast.layer.unreadable":
+        "Impossibile mostrare il livello «{0}»: questa applicazione non ha il modulo che ne legge i dati.",
+    "toast.layer.unreadable_many":
+        "Impossibile mostrare {0} livelli, perché questa applicazione non ha il modulo che ne legge i dati: {1}.",
+    "toast.layer.values_missing":
+        "Il livello «{0}» è disegnato senza i suoi valori: impossibile caricare la loro tabella.",
+    "toast.layer.values_missing_many":
+        "{0} livelli sono disegnati senza i loro valori, per mancanza della loro tabella: {1}.",
+    "toast.layer.nothing_here":
+        "Il livello «{0}» non ha restituito nulla per la zona visualizzata.",
+    "toast.layer.nothing_here_many":
+        "{0} livelli non hanno restituito nulla per la zona visualizzata: {1}.",
+    "toast.profile.gone":
+        "Il profilo «{0}» non è più disponibile: la mappa si apre con il profilo predefinito.",
+    "toast.terrain.load_failed": "Impossibile caricare il rilievo: la mappa è mostrata in piano.",
+    "toast.basemap.load_failed": "Impossibile caricare la mappa di base «{0}».",
+    "toast.basemap.nothing_here":
+        "La mappa di base «{0}» non ha restituito nulla per la zona visualizzata.",
     "toast.layer.style_missing":
         "Stile predefinito non trovato per «{0}»: visualizzazione con uno stile neutro.",
+    "toast.layer.partial":
+        "{0}: la lettura della sorgente si è fermata prima della fine, il livello è incompleto.",
     "toast.layer.truncated.unknown": "{0}: {1} entità visualizzate, il livello ne contiene altre.",
+    "toast.layer.truncated.unknown_one":
+        "{0}: 1 entità visualizzata, il livello ne contiene altre.",
     "toast.theme.applied": 'Tema "{0}" caricato ({1} livelli visibili)',
+    "toast.theme.applied_one": 'Tema "{0}" caricato (1 livello visibile)',
+    "toast.theme.applied_zero": 'Tema "{0}" caricato (nessun livello visibile)',
     "boot.failure.title": "Avvio non riuscito",
     "boot.failure.attention.title": "Mancano alcune risorse del profilo",
     "boot.failure.attention.message":
@@ -265,6 +291,10 @@ const lang_it: LangDict = {
     "legend.classes.jenks_one": "Interruzioni naturali, 1 classe",
     "legend.classes.equal_one": "Intervalli uguali, 1 classe",
     "legend.classes.no_data": "Nessun dato",
+    "legend.classes.other": "Altri",
+    "legend.route.start": "Partenza",
+    "legend.route.end": "Arrivo",
+    "legend.route.via": "Tappa",
     "legend.proportional.title": "Cerchi proporzionali: {0}",
     "ui.filter_panel.close": "Chiudi",
     "ui.filter_panel.apply": "Applica",
@@ -298,8 +328,16 @@ const lang_it: LangDict = {
     "ui.sync.pending_many": "{0} in attesa",
     "ui.sync.all_sent": "Tutto inviato",
     "ui.sync.none_pending": "Niente in attesa",
+    "ui.sync.unread": "Coda di invio illeggibile",
     "ui.sync.quarantined": "{0} bloccate",
+    "ui.sync.quarantined_one": "1 bloccata",
+    "ui.sync.kept": "{0} conservate su questo dispositivo",
+    "ui.sync.kept_one": "1 conservata su questo dispositivo",
+    "ui.sync.refused": "{0} rifiutate dal server",
+    "ui.sync.refused_one": "1 rifiutata dal server",
     "ui.sync.session_required": "accesso richiesto",
+    "ui.sync.other_session": "{0} in attesa di un'altra sessione",
+    "ui.sync.other_session_one": "1 in attesa di un'altra sessione",
     "ui.sync.retry_scheduled": "nuovo tentativo programmato",
     "ui.sync.last_never": "mai sincronizzato",
     "ui.sync.last_at": "sincronizzato {0}",

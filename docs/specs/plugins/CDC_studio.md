@@ -4,14 +4,34 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c7c81b440
-date: 22 décembre 2026
+verifie_contre: 240d1acc4
+date: 24 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (240d1acc4).** la marque d'un champ gardé et les valeurs proposées pendant la saisie ont leur fonction. Aucun comportement ne change. Relu : les suggestions de la saisie et l'import. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (9968497cc).** Aperçu visible au téléphone et assistant gradué à 320 px (`b3436658c`) ; licences des données gardées d'un profil servi (`420addcae`) ; refus et avis d'import, saisie gardée au test de connexion, couches d'un WMTS lu après un WMS, comptes à une seule formulation, valeurs permises proposées (`9968497cc`). Relu : §L'aperçu sur la carte, §Un fichier importé, §Ouvrir. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3e5f5f34b).** « Service lu » s'accorde avec un compte de zéro ou de une couche. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e6c767098).** L'ouverture d'un profil servi emporte aussi la table de correspondance, la légende d'image et les fichiers des modèles. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (11569c911).** À l'ouverture d'un profil servi, une table de jointure à chemin relatif est lue dans le dossier du profil ; l'écriture `profiles/…` reste résolue contre la page. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fusion de main).** `9a94909a1` est une fusion : elle réunit, sans rien y ajouter, les commits des deux branches, chacun déjà couvert par une estampille ci-dessous. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `bc40286eb` : la route lue sur un onglet au clavier est vérifiée (liste de textes) avant la navigation. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (studio 1.1.6, noms de clés du kit).** `02c2b27c6` : aucune source du studio modifiée ; le kit qu'il embarque reconnaît plus de noms de paramètres porteurs d'une clé (clé d'abonnement, identifiant d'application, jeton signé…), dans la requête et dans un fragment écrit comme une requête : l'avertissement et le masque du studio les couvrent. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (tests de l'adaptateur de fichiers).** `c7c81b440` : une suite de tests ajoutée sur `adapters/files.ts` ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
 
@@ -47,7 +67,7 @@ date: 22 décembre 2026
 
 > ⚠️ **Ce que l'estampille du 12/12/2026 couvre (couche image au studio)** — studio 1.1.0, non publié. `50a67973e` : le descripteur dit, pour chaque clé `data.raster.*`, les sortes d'image qui l'acceptent (`when`), tiré des branches du schéma (§Les formulaires de paramètres). `155d7f795` et `ed41bca76` : la famille « Image » de l'onglet Données, la conversion d'une couche et ce qu'elle retire, l'onglet Config d'une couche image (§Une couche image, ST-21). `bbc5c48ab` : la vue « Couches » rangée comme la carte dessine (§Les couches). `f5457994f` : l'adresse d'une image repart vide après déclaration, comme toute adresse ; E2E 134. Le reste n'a pas été re-mesuré.
 
-> ⚠️ **Ce que l'estampille `e176bbc5a` couvre** — studio 1.1.0, non publié. Le contrôle des attributs d'un style compte les champs qu'écrit une jointure spatiale déclarée (`modules.spatial-join`, `aggregates[].as` des jointures dont `contours` est la couche), sauf `enabled: false` ; sans quoi le profil `tourism` ne faisait plus l'aller-retour. Le reste n'a pas été re-mesuré.
+> ⚠️ **Ce que l'estampille `e176bbc5a` couvre** — studio 1.1.0, non publié. Le contrôle des attributs d'un style compte les champs qu'écrit une jointure spatiale déclarée (`modules.spatial-join`, `aggregates[].as` des jointures dont `contours` est la couche), sauf `enabled: false` ; sans quoi un profil qui déclare une jointure ne faisait plus l'aller-retour. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre (couche raster, core 3.27.0).** `006730133` : une image `.svg` ou `.png` à la racine du dossier d'une couche est gardée à l'octet (§Ouvrir). `d4b01c210` régénère le descripteur sur le bloc `data.raster` du schéma de couche ; le formulaire de la couche raster reste à faire. Le reste de la fiche, relu, reste vrai.
 
@@ -435,6 +455,9 @@ brouillon, annulation comprise, le redessine ; un style ou des données retirés
   les clés sont données à la carte, sinon celles de l'application hôte s'appliqueraient. Une source
   est regroupée ou non à sa création : quand ce réglage change, la couche temporaire est recréée.
 - Sans données importées (une source distante), l'aperçu n'est pas créé, et l'onglet dit pourquoi.
+- Pendant un aperçu, la fenêtre perd son voile et laisse la carte en vue : panneau à gauche sur un
+  écran étroit, feuille au bas d'un téléphone (attribut `data-previewing`). Le cadrage évite la place
+  qu'elle prend. Gardé par `e2e/212-studio-preview-on-phone.spec.ts`.
 - Un identifiant d'aperçu déjà porté par une couche de l'application est refusé, jamais remplacé.
 - Fermer le studio, ou quitter la page, retire toutes les couches temporaires.
 - Des données hors de l'emprise où l'application laisse naviguer (`maxBounds` du moteur) sont
@@ -445,7 +468,7 @@ Les appels à la carte passent par `adapters/preview.ts`. `GeoJSON.setLayerStyle
 `GeoJSON.removeLayer` viennent du type de l'hôte (`GeoLeafHost`, core ≥ 3.26.0) ; l'adaptateur
 ne type pour lui seul que ce que ce type laisse à sa traîne (`Layers.create`, `fitBounds`,
 `getNativeMap` et ses `getMaxBounds` / `setMaxBounds`). Le
-rendu de l'aperçu est celui du profil rechargé : `e2e/126-studio-preview-matches-reload.spec.js`
+rendu de l'aperçu est celui du profil rechargé : `e2e/126-studio-preview-matches-reload.spec.ts`
 le compare, couche moteur par couche moteur, sur la variante `deploy-local`, seule à embarquer le
 studio.
 
@@ -474,6 +497,8 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
   `studio.import.badFlatGeobuf` (`services/flatgeobuf-header.ts`, copie à l'octet près du contrôle
   du greffon flatgeobuf — l'égalité est gardée par
   `packages/core/__tests__/guards/flatgeobuf-header-twin.guard.test.ts`).
+- **Une donnée projetée est refusée à l'import**, avec ce qu'il faut faire ; les avis de la conversion
+  d'un CSV se lisent dans la langue du studio, à partir des codes que `file-import` rend.
 - **Les plafonds se décident avant toute lecture**, sur la taille déclarée par le navigateur :
   `MAX_FILE_BYTES` par fichier et `MAX_PROFILE_BYTES` pour les données du profil
   (`profile-kit/src/assets.ts`). Un fichier converti est mesuré de nouveau : le GeoJSON peut peser plus
@@ -501,7 +526,7 @@ la zone d'import, avant les formulaires de source distante. Sur un écran étroi
 défile, et ses en-têtes ne se coupent pas au milieu d'un mot. Seul le tableau défile, dans une
 région nommée d'après lui (`role="region"`) qui prend le focus du clavier (1.1.1) : en 1.1.0, toute la
 section défilait sans rien de focalisable, et sans pointeur les colonnes hors du bord restaient
-inatteignables (WCAG 2.1.1, gardé par `e2e/129-studio-a11y.spec.js` à 320 px).
+inatteignables (WCAG 2.1.1, gardé par `e2e/129-studio-a11y.spec.ts` à 320 px).
 
 ### Une source distante
 
@@ -605,9 +630,14 @@ l'exige.
   des fichiers écartés est montrée avec leur motif. Le bundle compilé n'est jamais lu comme
   source : il se recalcule à l'écriture. Une icône SVG est nettoyée par le cœur ; non nettoyable,
   elle est écartée. Un JSON est relu comme le brouillon (`__proto__` et ses pareils retirés).
+- **Les licences des données suivent le profil** : le fichier des licences de données
+  (`LICENSE-DATA`), qu'aucun fichier du profil ne nomme, est demandé au serveur et ressort à l'export ; une page servie à sa place n'est pas prise pour
+  lui.
 - **Un profil servi se lit par ses références** (`adapters/served-profile.ts`) : `profile.json`,
   `Files.*`, configurations de couche, styles, données (`data.file`, et `data.url` relative d'une
-  couche FlatGeobuf), sprite. La base et chaque chemin sont résolus comme le cœur les résout ; une
+  couche FlatGeobuf), table d'une jointure (`join.table.url` relative : lue depuis le dossier du profil, sauf un
+  chemin en `profiles/<ce profil>/…`, qui désigne le même dossier), sa table de correspondance
+  (`join.recode.table`), l'image de légende d'un raster, sprite. La base et chaque chemin sont résolus comme le cœur les résout ; une
   donnée en `https://` reste une adresse ; une donnée nommée hors de la structure d'un profil
   (`dataFile` hors de `data/`, `../`) n'est pas téléchargée et figure parmi les fichiers écartés.
   ⚠️ Un serveur ne liste pas ses dossiers : les fichiers
@@ -659,7 +689,7 @@ où déposer le dossier), et télécharge `<id>.zip`. Bloqué par une erreur, le
 focalisable et dit pourquoi. Chaque chemin est revérifié au moment d'entrer dans l'archive.
 
 La promesse — un zip déposé sous `profiles/` démarre l'application sans retouche — est tenue par
-`e2e/127-studio-export-boots.spec.js` (le bundle demandé une fois, aucun fichier de la cascade) et
+`e2e/127-studio-export-boots.spec.ts` (le bundle demandé une fois, aucun fichier de la cascade) et
 par l'aller-retour des profils du dépôt (`src/__tests__/round-trip.test.ts`, extrait passé à
 `node scripts/validate-profiles.cjs --root <dossier>`).
 

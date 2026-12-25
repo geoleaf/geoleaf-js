@@ -40,7 +40,158 @@
  * exact mutation.
  */
 
+const fs = require("node:fs");
 const path = require("node:path");
+
+const registry = require("./packages.cjs");
+
+/**
+ * What ANY folder holding the map's code asks of its server, whoever wrote the folder: the types
+ * of the extensions a server does not know, and the security headers only a server can set.
+ *
+ * One file, two writers. The MCP server writes a site with its own, shorter recipes
+ * (`export_profile` with `site`), and reads these facts from the same file, which lives in ITS
+ * package because a published server cannot read a workshop script. Two texts of one fact
+ * diverge; a JSON file is the one form both a built server and this CommonJS script read with
+ * nothing to build. Resolved through the registry, which throws if the package moved.
+ */
+const SHARED_CONTRACT = (() => {
+    const mcp = registry.byName("@geoleaf/mcp");
+    if (mcp === undefined) throw new Error("server-contract: @geoleaf/mcp est introuvable");
+    return require(path.join(mcp.absDir, "src", "site", "server-contract.json"));
+})();
+
+/** The type the shared contract gives an extension — throws on one it does not know. */
+function sharedType(extension) {
+    const found = SHARED_CONTRACT.types.find((t) => t.extension === extension);
+    if (found === undefined) throw new Error(`server-contract: type inconnu pour .${extension}`);
+    return found.type;
+}
+
+/** An nginx `types` line and an Apache `AddType` line, from the shared contract. */
+const nginxType = (extension) => `${sharedType(extension)} ${extension};`;
+const apacheType = (extension) => `AddType ${sharedType(extension)} .${extension}`;
+
+const CSP_HEADER = "Content-Security-Policy";
+
+/**
+ * A content policy as a map: directive → its sources, in the order written.
+ *
+ * @param {string} policy A policy as a `<meta>` or a header writes it.
+ * @returns {Map<string, string[]>}
+ */
+function policyDirectives(policy) {
+    /** @type {Map<string, string[]>} */
+    const out = new Map();
+    for (const part of policy.split(";")) {
+        const [name, ...sources] = part.trim().split(/\s+/).filter(Boolean);
+        if (name !== undefined) out.set(name.toLowerCase(), sources);
+    }
+    return out;
+}
+
+/** A policy map, written back on one line. */
+const policyText = (directives) =>
+    [...directives].map(([name, sources]) => [name, ...sources].join(" ")).join("; ");
+
+/**
+ * The content policy a page declares in its `<meta>` — `null` when it declares none.
+ *
+ * ⚠️ The delimiter is chosen on the OPENING quote: a policy holds apostrophes (`'self'`), so a
+ * class excluding both quote kinds stops at the first one (same trap as APP-09's capture).
+ *
+ * @param {string} html The page.
+ * @returns {Map<string, string[]> | null}
+ */
+function pagePolicy(html) {
+    const meta =
+        /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i.exec(html) ??
+        /<meta\s+http-equiv='Content-Security-Policy'\s+content='([^']*)'/i.exec(html);
+    return meta === null ? null : policyDirectives(meta[1]);
+}
+
+/**
+ * The policy of the application's page, read from its template — the recipes SEND it as a
+ * header, so they cannot be written from a second copy of it.
+ *
+ * 🛑 **Why a header repeats what the page already says.** A policy written in the page holds the
+ * page only: a worker and a service worker take the policy of THEIR OWN file's answer, so under
+ * a `<meta>` alone the map's workers and the offline worker run under no policy at all. And
+ * `frame-ancestors` is ignored in a `<meta>`.
+ *
+ * Measured before being shipped: both variants boot under this header on every answer, the
+ * engine's worker decoding its tiles (same count of rendered features as without it).
+ */
+const PAGE_POLICY = (() => {
+    const app = registry.requireByDirName("geoleaf-app").absDir;
+    const found = pagePolicy(fs.readFileSync(path.join(app, "index.html"), "utf-8"));
+    if (found === null)
+        throw new Error("server-contract: la page n'a plus de politique de contenu");
+    return found;
+})();
+
+/** What the shared contract says of who may frame the page: `frame-ancestors …`. */
+const FRAME_POLICY = (() => {
+    const found = SHARED_CONTRACT.securityHeaders.find((h) => h.name === CSP_HEADER);
+    if (found === undefined) throw new Error("server-contract: frame-ancestors est introuvable");
+    return found.value;
+})();
+
+/** The policy the recipes send: the page's own, then who may frame it. */
+const HEADER_POLICY = `${policyText(PAGE_POLICY)}; ${FRAME_POLICY}`;
+
+/**
+ * The same policy with its two open doors narrowed to named hosts — a TEMPLATE, written as a
+ * comment in both recipes. `https:` lets an injected script send anything anywhere; only the
+ * integrator knows the hosts their profiles name, so the recipes cannot write the list.
+ */
+const TEMPLATE_POLICY = (() => {
+    const narrowed = new Map(PAGE_POLICY);
+    for (const name of ["img-src", "connect-src"]) {
+        const sources = narrowed.get(name);
+        if (sources === undefined || !sources.includes("https:")) {
+            throw new Error(
+                `server-contract: \`${name}\` n'ouvre plus \`https:\` — gabarit à réécrire`
+            );
+        }
+        narrowed.set(
+            name,
+            sources.flatMap((source) => {
+                if (source === "https:")
+                    return ["https://VOS-FONDS.example", "https://VOS-DONNEES.example"];
+                if (source === "wss:") return ["wss://VOTRE-TEMPS-REEL.example"];
+                return [source];
+            })
+        );
+    }
+    return `${policyText(narrowed)}; ${FRAME_POLICY}`;
+})();
+
+/** The nginx variable the content policy is written in ONCE — see the recipe's own note. */
+const NGINX_POLICY_VARIABLE = "$geoleaf_csp";
+
+/**
+ * The shared security headers as nginx and Apache write them, one per line at `indent`.
+ *
+ * nginx repeats them in every `location` that sets a header of its own (it does not inherit
+ * `add_header`), so the content policy goes through a variable: an integrator narrowing it edits
+ * one line, not seven.
+ */
+const nginxSecurity = (indent) =>
+    SHARED_CONTRACT.securityHeaders
+        .map((h) =>
+            h.name === CSP_HEADER
+                ? `${indent}add_header ${h.name} ${NGINX_POLICY_VARIABLE} always;`
+                : `${indent}add_header ${h.name} "${h.value}" always;`
+        )
+        .join("\n");
+const apacheSecurity = (indent) =>
+    SHARED_CONTRACT.securityHeaders
+        .map(
+            (h) =>
+                `${indent}Header always set ${h.name} "${h.name === CSP_HEADER ? HEADER_POLICY : h.value}"`
+        )
+        .join("\n");
 
 /**
  * Variants only ever served on the workstation, which therefore have no use for a
@@ -80,7 +231,7 @@ function carriesServerContract(variantName) {
 const SERVER_CONTRACT_FILES = ["SERVEUR.md", "nginx.conf.example", ".htaccess"];
 
 /** The expected MIME type — the one fragment whose absence prevents boot. */
-const MJS_MIME_TOKEN = "text/javascript";
+const MJS_MIME_TOKEN = sharedType("mjs");
 
 /**
  * Does a recipe actually declare the `.mjs` MIME type?
@@ -121,35 +272,172 @@ function declaresMjsType(body) {
 }
 
 /**
- * The security headers a shipping recipe MUST declare (SC-04). Each is checked by NAME plus
- * an identifying value token, on an ACTIVE line — never a comment. `Strict-Transport-Security`
+ * The security headers a shipping recipe MUST declare (SC-04) — the two that guard framing, the
+ * one that forbids guessing a type, and the four that keep the page's address, window, files and
+ * device features to itself. Each is checked by NAME plus an identifying value token, on an
+ * ACTIVE line — never a comment. `Strict-Transport-Security`
  * is deliberately NOT here: it engages the host into HTTPS for `max-age` and an integrator may
  * legitimately hold it back until their HTTPS is stable (see the recipe's own note), so
  * requiring it would punish a correct, cautious deployment.
  */
-const SECURITY_HEADER_TOKENS = [
-    { name: "X-Content-Type-Options", value: "nosniff" },
-    { name: "X-Frame-Options", value: "DENY" },
-    { name: "Content-Security-Policy", value: "frame-ancestors" },
-];
+const SECURITY_HEADER_TOKENS = SHARED_CONTRACT.securityHeaders.map(({ name, token }) => ({
+    name,
+    value: token,
+}));
 
 /**
- * Which of the three required security headers a recipe FAILS to declare on an active line.
+ * A recipe's ACTIVE lines, as its server reads them: comments stripped (`#` at line start, the
+ * one comment form of both formats), and every nginx variable a `set` line defines written back
+ * in full where it is used — a header sent through a variable is judged on what it sends.
  *
- * Same discipline as {@link declaresMjsType}: comments are stripped first (`#` at line start,
- * the one comment form of both nginx and Apache), and the header name and its identifying
- * value must sit on the SAME line — two distant mentions prove nothing. Covers both emitted
- * forms without special-casing: nginx `add_header NAME "VALUE"` and Apache
+ * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
+ * @returns {string[]}
+ */
+function activeLines(body) {
+    const active = body.split("\n").filter((line) => !/^\s*#/.test(line));
+    /** @type {Map<string, string>} */
+    const variables = new Map();
+    for (const line of active) {
+        const set = /^\s*set\s+\$(\w+)\s+"([^"]*)"\s*;/.exec(line);
+        if (set) variables.set(set[1], set[2]);
+    }
+    if (variables.size === 0) return active;
+    return active.map((line) =>
+        /^\s*set\s/.test(line)
+            ? line
+            : line.replace(/\$(\w+)/g, (whole, name) =>
+                  variables.has(name) ? `"${variables.get(name)}"` : whole
+              )
+    );
+}
+
+/**
+ * Which of the required security headers a recipe FAILS to declare on an active line.
+ *
+ * Same discipline as {@link declaresMjsType}: comments are stripped first, and the header name
+ * and its identifying value must sit on the SAME line — two distant mentions prove nothing.
+ * Covers both emitted forms without special-casing: nginx `add_header NAME "VALUE"` and Apache
  * `Header always set NAME "VALUE"` both put name and value on one line.
  *
  * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
- * @returns {string[]} The names of the missing headers — empty when all three are declared.
+ * @returns {string[]} The names of the missing headers — empty when all are declared.
  */
 function missingSecurityHeaders(body) {
-    const active = body.split("\n").filter((line) => !/^\s*#/.test(line));
+    const active = activeLines(body);
     return SECURITY_HEADER_TOKENS.filter(
         ({ name, value }) => !active.some((line) => line.includes(name) && line.includes(value))
     ).map(({ name }) => name);
+}
+
+/**
+ * Every value a recipe sends for one header, in the order written.
+ *
+ * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
+ * @param {string} name The header.
+ * @returns {string[]}
+ */
+function sentHeaderValues(body, name) {
+    const directive = new RegExp(
+        `^\\s*(?:add_header|Header\\s+(?:always\\s+)?set)\\s+${name}\\s+"([^"]*)"`
+    );
+    return activeLines(body).flatMap((line) => {
+        const m = directive.exec(line);
+        return m ? [m[1]] : [];
+    });
+}
+
+/** What `X-Frame-Options` says, in the words of `frame-ancestors`. */
+const FRAME_EQUIVALENT = new Map([
+    ["DENY", "'none'"],
+    ["SAMEORIGIN", "'self'"],
+]);
+
+/**
+ * Do the two framing headers of a recipe say ONE rule (SC-04)?
+ *
+ * 🛑 **The recipes shipped `X-Frame-Options: DENY` beside `frame-ancestors 'self'`.** A recent
+ * browser follows the second and ignores the first; an old one knows only the first. The same
+ * folder was framable by its own site in one browser and by nobody in another, and each header,
+ * read alone, looked right. The older gate asked for both to be PRESENT, which is what a
+ * contradiction is made of.
+ *
+ * @param {string} body Raw content of an `nginx.conf.example` or a `.htaccess`.
+ * @returns {string[]} One sentence per contradiction — empty when the two headers agree.
+ */
+function frameContradictions(body) {
+    /** @type {string[]} */
+    const out = [];
+    const legacy = [...new Set(sentHeaderValues(body, "X-Frame-Options"))];
+    const modern = [
+        ...new Set(
+            sentHeaderValues(body, CSP_HEADER).map((policy) =>
+                (policyDirectives(policy).get("frame-ancestors") ?? ["(absent)"]).join(" ")
+            )
+        ),
+    ];
+    if (legacy.length > 1)
+        out.push(`X-Frame-Options prend ${legacy.length} valeurs (${legacy.join(", ")})`);
+    if (modern.length > 1)
+        out.push(`frame-ancestors prend ${modern.length} valeurs (${modern.join(" | ")})`);
+    for (const value of legacy) {
+        const expected = FRAME_EQUIVALENT.get(value.toUpperCase());
+        for (const sources of modern) {
+            if (expected === sources) continue;
+            out.push(
+                `\`X-Frame-Options: ${value}\` à côté de \`frame-ancestors ${sources}\`` +
+                    (expected === undefined
+                        ? ""
+                        : ` (son équivalent est \`frame-ancestors ${expected}\`)`)
+            );
+        }
+    }
+    return out;
+}
+
+/**
+ * The nginx `location` blocks that set a header of their own WITHOUT every security header.
+ *
+ * 🛑 nginx does not inherit `add_header`: a block declaring one loses ALL of its parent's. The
+ * recipe warns the integrator of it in its first lines; nothing held the recipe itself to it, and
+ * a header added at the `server` level only is a header six blocks out of seven never send.
+ *
+ * @param {string} body Raw content of an `nginx.conf.example`.
+ * @returns {Array<{ location: string, missing: string[] }>}
+ */
+function nginxLocationsMissingHeaders(body) {
+    const active = activeLines(body);
+    /** @type {Array<{ location: string, missing: string[] }>} */
+    const out = [];
+    for (let i = 0; i < active.length; i += 1) {
+        const open = /^\s*location\s+(.+?)\s*\{\s*$/.exec(active[i]);
+        if (!open) continue;
+        /** @type {string[]} */
+        const block = [];
+        for (let j = i + 1; j < active.length && !/^\s*\}/.test(active[j]); j += 1)
+            block.push(active[j]);
+        if (!block.some((line) => /^\s*add_header\s/.test(line))) continue; // inherits its parent's
+        const missing = SECURITY_HEADER_TOKENS.filter(
+            ({ name, value }) => !block.some((line) => line.includes(name) && line.includes(value))
+        ).map(({ name }) => name);
+        if (missing.length > 0) out.push({ location: open[1], missing });
+    }
+    return out;
+}
+
+/**
+ * Does an Apache recipe that engages the host into HTTPS also SEND plain HTTP there (SC-10)?
+ *
+ * The recipe set `Strict-Transport-Security` and left its redirection commented out: a first
+ * visit over `http://` got the page, a browser upgrading every sub-resource, and no header
+ * telling it to come back over HTTPS — HSTS is ignored on a plain answer.
+ *
+ * @param {string} body Raw content of a `.htaccess`.
+ * @returns {boolean} True when an active rule redirects to `https://`.
+ */
+function redirectsToHttps(body) {
+    return activeLines(body).some((line) =>
+        /^\s*RewriteRule\s+\S+\s+https:\/\/%\{HTTP_HOST\}\S*\s+\[[^\]]*\bR=301\b/.test(line)
+    );
 }
 
 /**
@@ -319,6 +607,35 @@ function blockCacheControl(lines, from, close) {
     return header;
 }
 
+/** What each shared header holds, in the words of `SERVEUR.md` §7 — throws on one left unsaid. */
+const HEADER_PURPOSE = (() => {
+    /** @type {Record<string, string>} */
+    const said = {
+        "X-Content-Type-Options": "le navigateur ne devine pas le type d'un fichier",
+        "X-Frame-Options": "qui peut afficher la page dans un cadre (navigateurs anciens)",
+        [CSP_HEADER]:
+            "ce que la page et ses workers peuvent charger et joindre, et qui peut l'encadrer",
+        "Referrer-Policy": "l'adresse complète de la page ne part pas vers un autre site",
+        "Permissions-Policy":
+            "position et plein écran pour la page seule ; caméra, micro, paiement, USB coupés",
+        "Cross-Origin-Opener-Policy":
+            "une fenêtre d'un autre site ne garde aucune prise sur celle-ci",
+        "Cross-Origin-Resource-Policy": "un autre site ne charge pas vos fichiers par une balise",
+    };
+    for (const { name } of SHARED_CONTRACT.securityHeaders) {
+        if (said[name] === undefined)
+            throw new Error(`server-contract: ${name} n'a pas de motif écrit`);
+    }
+    return said;
+})();
+
+/** What the shared contract sends in `X-Frame-Options`. */
+const FRAME_LEGACY = (() => {
+    const found = SHARED_CONTRACT.securityHeaders.find((h) => h.name === "X-Frame-Options");
+    if (found === undefined) throw new Error("server-contract: X-Frame-Options est introuvable");
+    return found.value;
+})();
+
 const SERVEUR_MD = `# Servir ce dossier — contrat serveur
 
 > Émis automatiquement par \`build-deploy.cjs\` avec la variante. Ne pas éditer sur place :
@@ -465,24 +782,76 @@ service worker signale un pré-cache en échec à chaque chargement.
 
 ## 7. En-têtes de sécurité
 
-Aucun n'empêche le boot ; tous sont recommandés, et **seul le serveur peut les poser** — une
-balise \`<meta>\` ne fonctionne pour aucun d'eux.
+Aucun n'empêche le boot ; tous sont recommandés, et **seul le serveur peut les poser** — pour la
+plupart, une balise \`<meta>\` ne fonctionne pas. Les deux recettes les envoient sur chaque
+réponse.
 
-| En-tête | Valeur |
-| --- | --- |
-| \`X-Content-Type-Options\` | \`nosniff\` |
-| \`X-Frame-Options\` | \`DENY\` |
-| \`Content-Security-Policy\` | \`frame-ancestors 'self'\` |
-| \`Strict-Transport-Security\` | \`max-age=31536000\` — n'a d'effet qu'en HTTPS ; voir la mise en garde ci-dessous |
+| En-tête | Valeur | Ce qu'il tient |
+| --- | --- | --- |
+${SHARED_CONTRACT.securityHeaders
+    .map(
+        (h) =>
+            `| \`${h.name}\` | \`${h.name === CSP_HEADER ? `<politique de la page>; ${h.value}` : h.value}\` | ${HEADER_PURPOSE[h.name]} |`
+    )
+    .join("\n")}
+| \`Strict-Transport-Security\` | \`max-age=31536000\` | n'a d'effet qu'en HTTPS ; voir la mise en garde ci-dessous |
 
 🛑 **Piège nginx, qui a déjà coûté.** \`add_header\` **ne s'hérite pas** : un bloc \`location\` ou
 \`server\` qui déclare son propre \`add_header\` perd **tous** ceux du bloc parent. Un oubli sur un
 seul bloc est donc un trou complet, et parfaitement silencieux.
 
-⚠️ La page porte déjà sa propre politique de contenu en \`<meta>\`, validée pour MapLibre 6 et sans
-aucune origine tierce. Si vous posez une CSP en en-tête HTTP, elle **s'ajoute** à celle-ci : les
-deux s'appliquent, et c'est l'intersection qui vaut. Une CSP d'en-tête plus étroite peut donc
-casser l'application sans que la page ait changé.
+### La politique de contenu, en en-tête
+
+La page porte sa politique de contenu en \`<meta>\`. Les recettes l'envoient **aussi** en en-tête,
+à l'identique, suivie de \`${FRAME_POLICY}\`, pour deux raisons :
+
+- **un worker prend la politique de la réponse de SON fichier, jamais celle de la page.** Sous une
+  balise seule, les workers de la carte et le service worker (mode hors-ligne) ne sont tenus par
+  aucune politique ;
+- \`frame-ancestors\` est ignoré dans une balise.
+
+Politique envoyée :
+
+\`\`\`
+${HEADER_POLICY}
+\`\`\`
+
+🛑 **Elle est large, et c'est à vous de la resserrer.** \`connect-src 'self' https: wss:\` et
+\`img-src … https:\` laissent la page joindre **n'importe quel** hôte en HTTPS : l'application ne
+peut pas connaître d'avance les hôtes que nomment vos profils. Si un script était injecté dans la
+page, rien ne l'empêcherait d'envoyer ce qu'il lit où il veut. Une fois vos hôtes connus,
+remplacez la politique par le gabarit que chaque recette porte en commentaire :
+
+\`\`\`
+${TEMPLATE_POLICY}
+\`\`\`
+
+- \`VOS-FONDS\`, \`VOS-DONNEES\`, \`VOTRE-TEMPS-REEL\` sont des emplacements : listez-y les hôtes
+  des fonds de carte, des données et des services (itinéraire, recherche d'adresse, relief, flux
+  temps réel) que vos profils et les greffons activés nomment. Un hôte oublié se voit tout de
+  suite : la console nomme la directive et l'adresse refusée.
+- **Les deux politiques s'appliquent, et c'est leur intersection qui vaut** : resserrer l'en-tête
+  suffit, la balise de la page n'a pas à changer. Pour la même raison, un en-tête qui RETIRE une
+  directive de la page ne l'élargit pas.
+- Il n'y a **qu'une ligne à changer** par recette : nginx tient la politique dans une variable
+  (\`${NGINX_POLICY_VARIABLE}\`) que chaque bloc renvoie.
+
+### Qui peut afficher la page dans un cadre
+
+**Le même site, et lui seul** : \`X-Frame-Options: ${FRAME_LEGACY}\` et \`${FRAME_POLICY}\` disent
+la même règle, le premier pour les navigateurs anciens. Les deux se changent **ensemble** : deux
+en-têtes qui se contredisent donnent une réponse par navigateur. Pour afficher la carte dans une
+page d'un AUTRE site, élargissez \`frame-ancestors\` à l'adresse de ce site et **retirez**
+\`X-Frame-Options\`, qui ne sait pas nommer un site.
+
+### Deux en-têtes qui demandent un regard
+
+- \`Cross-Origin-Resource-Policy: same-origin\` interdit à la page d'un autre site de charger vos
+  fichiers par une balise. ⚠️ Si ce serveur sert ses profils à une application hébergée ailleurs
+  (§10), passez-le à \`cross-origin\` sur \`profiles/\` : une image de légende demandée par une
+  balise serait refusée.
+- \`Permissions-Policy\` laisse à la page la position de l'appareil et le plein écran, et coupe
+  caméra, micro, paiement et USB, que l'application ne demande jamais.
 
 🛑 **HSTS engage — mesurez sa portée avant de servir.** Les recettes posent
 \`Strict-Transport-Security: max-age=31536000\` (un an, **sans** \`includeSubDomains\` ni \`preload\`).
@@ -533,7 +902,7 @@ local.
 
 ## 9. Spécificités Apache
 
-Le \`.htaccess\` fourni couvre les mêmes points. Deux réserves :
+Le \`.htaccess\` fourni couvre les mêmes points. Quatre réserves :
 
 - **Il est inerte si \`AllowOverride None\`** — le cas par défaut de nombreuses configurations.
   Le fichier est alors présent, lu par personne, et l'application échoue comme s'il était absent.
@@ -542,6 +911,17 @@ Le \`.htaccess\` fourni couvre les mêmes points. Deux réserves :
   de \`fichier.js\` peut faire servir l'archive sans l'en-tête \`Content-Encoding\` correspondant.
   Symptôme : \`Uncaught SyntaxError: Invalid or unexpected token\`. Le \`.htaccess\` fourni la
   désactive explicitement.
+- 🛑 **Sans \`mod_headers\`, AUCUN en-tête de sécurité ne part, et rien ne le dit.** Leur bloc est
+  sous \`<IfModule mod_headers.c>\` pour que le dossier démarre partout ; le module absent, le bloc
+  est sauté en silence — ni sécurité d'en-têtes, ni \`Cache-Control\`, ni jumeaux \`.gz\`. À
+  vérifier sur la réponse, pas dans la configuration :
+  \`curl -sI https://VOTRE-HOTE/ | grep -i x-content-type-options\` — une sortie vide = module
+  absent (\`a2enmod headers\`, ou la case équivalente chez votre hébergeur).
+- **La redirection vers HTTPS est active** (elle demande \`mod_rewrite\`). Elle laisse passer
+  \`localhost\`, et une requête qu'un proxy ou un CDN a déjà reçue en HTTPS
+  (\`X-Forwarded-Proto: https\`). Si votre amont termine le TLS **sans** poser cet en-tête, la
+  redirection tourne en boucle (\`ERR_TOO_MANY_REDIRECTS\`) : retirez ce bloc, la redirection
+  appartient alors à l'amont.
 
 ---
 
@@ -566,6 +946,9 @@ Ce que le serveur **distant** doit tenir :
   démarrage, écran d'échec à l'appui.
 - 🛑 **HTTPS** : la politique de contenu de la page n'autorise que \`connect-src 'self' https:\`.
   Un serveur de profils en \`http:\` est refusé.
+- **\`Cross-Origin-Resource-Policy: cross-origin\`** (ou pas d'en-tête) sur ses fichiers : les
+  recettes de CE dossier posent \`same-origin\`, ce qui convient à l'application et pas à un
+  serveur dont le métier est d'être lu d'ailleurs.
 - **\`application/json\`** pour les \`.json\` : un autre type est refusé, pour qu'une page HTML
   servie à la place d'un JSON ne passe jamais pour une configuration.
 - **Le cache** : \`data.profileVersion\` n'est pas calculé pour une base distante — le déploiement
@@ -619,10 +1002,10 @@ const NGINX_CONF_EXAMPLE = `# ── GeoLeaf — recette nginx ─────�
 #   curl -sI https://VOTRE-HOTE/vendor/maplibre-gl/global.mjs | grep -i content-type
 #   → attendu : content-type: text/javascript
 types {
-    text/javascript mjs;
+    ${nginxType("mjs")}
     # Les données des couches. nginx ne connaît pas l'extension : sans cette ligne un
     # \`.geojson\` part en \`application/octet-stream\`.
-    application/json geojson;
+    ${nginxType("geojson")}
 }
 
 # Sert les jumeaux \`.gz\` déjà présents à côté de chaque artefact texte. Sans cette
@@ -644,11 +1027,20 @@ server {
     root /chemin/vers/ce/dossier;
     index index.html;
 
+    # 🛑 Politique de contenu, écrite UNE fois et renvoyée par chaque bloc ci-dessous.
+    # C'est celle de la page, suivie de \`${FRAME_POLICY}\`. Elle part en en-tête parce qu'un
+    # worker prend la politique de la réponse de SON fichier : sous la seule balise de la
+    # page, les workers de la carte et le service worker ne sont tenus par rien.
+    set ${NGINX_POLICY_VARIABLE} "${HEADER_POLICY}";
+    # ⚠️ GABARIT RESSERRÉ — \`https:\` laisse la page joindre n'importe quel hôte. Une fois les
+    # hôtes de vos profils connus, remplacez la ligne ci-dessus par celle-ci, complétée
+    # (détail et emplacements : SERVEUR.md §7) :
+    # set ${NGINX_POLICY_VARIABLE} "${TEMPLATE_POLICY}";
+
     # En-têtes de sécurité. Aucun n'empêche le boot ; tous sont recommandés, et seul le
-    # serveur peut les poser — une balise <meta> ne fonctionne pour aucun d'eux.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Content-Security-Policy "frame-ancestors 'self'" always;
+    # serveur peut les poser. \`X-Frame-Options\` et \`frame-ancestors\` disent la MÊME règle
+    # (le même site seulement) : ils se changent ensemble.
+${nginxSecurity("    ")}
     # HSTS — engage l'hôte en HTTPS pour \`max-age\` (un an ici). C'est la protection
     # voulue, mais elle est DIFFICILE À DÉFAIRE si le certificat expire ou si l'hôte doit
     # repasser en HTTP : RETIREZ cette ligne tant que votre HTTPS n'est pas confirmé stable.
@@ -670,9 +1062,7 @@ server {
     # — deux \`.js\` — partaient en \`immutable\` pour un an, et ce bloc n'était jamais atteint.
     location ~* /(index\\.html|init\\.js|manifest\\.json|sw-core\\.js)$ {
         add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
@@ -682,9 +1072,7 @@ server {
     # ⚠️ Ce bloc doit rester AVANT le suivant : nginx retient la PREMIÈRE regex qui matche.
     location ~* /profiles/geoleaf\\.config\\.json$ {
         add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
@@ -695,9 +1083,7 @@ server {
     # ⚠️ AVANT le bloc \`/icons/\` : un sprite vit sous \`profiles/<id>/icons/\`.
     location ~* /profiles/ {
         add_header Cache-Control "${CACHE_HOUR}" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
@@ -706,18 +1092,14 @@ server {
     # un \`304\` tant que rien n'a changé, le nouveau moteur dès qu'il est déposé.
     location ~* /vendor/ {
         add_header Cache-Control "${CACHE_REVALIDATE}" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
     # Icônes de l'application : noms stables, changent rarement — une journée.
     location ~* /icons/ {
         add_header Cache-Control "${CACHE_DAY}" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
@@ -732,9 +1114,7 @@ server {
     # que le navigateur garderait un an, \`immutable\`, au-delà du déploiement qui apporte le fichier.
     location ~* /dist/.*\\.(mjs|js|css|woff2?|png|svg)$ {
         add_header Cache-Control "${CACHE_YEAR}";
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Content-Security-Policy "frame-ancestors 'self'" always;
+${nginxSecurity("        ")}
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 }
@@ -762,12 +1142,12 @@ const HTACCESS = `# ── GeoLeaf — recette Apache ────────�
 # \`.mjs\`. Servi sous un type non-JavaScript, le navigateur REFUSE de l'exécuter —
 # « Strict MIME type checking is enforced for module scripts ». Symptôme : spinner
 # infini, et une console dont seule la PREMIÈRE ligne rouge est la cause.
-AddType text/javascript .mjs
+${apacheType("mjs")}
 
 # Les données des couches. Apache ne connaît pas l'extension : mesuré, un \`.geojson\` partait
 # SANS \`Content-Type\`, alors que son jumeau \`.gz\` partait typé — deux réponses pour un
 # même fichier, selon ce que le client accepte.
-AddType application/json .geojson
+${apacheType("geojson")}
 
 # ⚠️ MultiViews doit rester désactivé. Avec lui, la présence de \`fichier.js.gz\` à côté
 # de \`fichier.js\` peut faire servir l'archive sans son \`Content-Encoding\` —
@@ -776,16 +1156,31 @@ Options -MultiViews -Indexes
 
 DirectoryIndex index.html
 
-# Sert les jumeaux \`.gz\` déjà présents. Sans ces règles ils existent et ne sont jamais
-# servis. (Retirer le bloc si mod_rewrite ou mod_headers n'est pas disponible : c'est
-# une optimisation, pas une condition de fonctionnement.)
+# 🛑 HTTPS N'EST PAS OPTIONNEL — la page déclare \`upgrade-insecure-requests\`, le service
+# worker exige un contexte sécurisé, et l'en-tête HSTS plus bas n'a aucun effet sur une
+# réponse en HTTP : sans cette redirection, une première visite en \`http://\` y reste.
+# AVANT la règle des jumeaux \`.gz\` : \`[L]\` arrête la lecture à la première qui s'applique.
+# Passent sans redirection : \`localhost\`, et une requête qu'un proxy ou un CDN a déjà reçue
+# en HTTPS (\`X-Forwarded-Proto\`). ⚠️ Un amont qui termine le TLS SANS poser cet en-tête fait
+# tourner la redirection en boucle : retirer alors ce bloc (SERVEUR.md §9).
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteCond %{HTTP:Accept-Encoding} gzip
-    RewriteCond %{REQUEST_FILENAME}.gz -f
-    RewriteRule ^(.*)$ $1.gz [QSA,L]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\\.0\\.0\\.1)(:[0-9]+)?$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
+
+# Sert les jumeaux \`.gz\` déjà présents. Sans ces règles ils existent et ne sont jamais
+# servis. La réécriture est SOUS \`mod_headers\` : sans lui l'archive partirait sans son
+# \`Content-Encoding\`, et le navigateur lirait du gzip comme du JavaScript.
 <IfModule mod_headers.c>
+    <IfModule mod_rewrite.c>
+        RewriteEngine On
+        RewriteCond %{HTTP:Accept-Encoding} gzip
+        RewriteCond %{REQUEST_FILENAME}.gz -f
+        RewriteRule ^(.*)$ $1.gz [QSA,L]
+    </IfModule>
     <FilesMatch "\\.(mjs|js|css|json|geojson|svg|html)\\.gz$">
         Header set Content-Encoding gzip
         Header append Vary Accept-Encoding
@@ -813,19 +1208,18 @@ DirectoryIndex index.html
     ForceType text/html
 </FilesMatch>
 
-# 🛑 HTTPS N'EST PAS OPTIONNEL — la page déclare \`upgrade-insecure-requests\`, et le
-# service worker exige un contexte sécurisé. Décommenter si la redirection n'est pas
-# déjà faite en amont (vhost, proxy, CDN) :
-# <IfModule mod_rewrite.c>
-#     RewriteCond %{HTTPS} !=on
-#     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-# </IfModule>
-
 # En-têtes de sécurité. Aucun n'empêche le boot ; seul le serveur peut les poser.
+# 🛑 Sans \`mod_headers\`, ce bloc entier est sauté EN SILENCE : vérifier sur la réponse
+# (\`curl -sI https://VOTRE-HOTE/ | grep -i x-content-type-options\`), pas ici.
+# \`X-Frame-Options\` et \`frame-ancestors\` disent la MÊME règle (le même site seulement) :
+# ils se changent ensemble. La politique de contenu est celle de la page, suivie de
+# \`${FRAME_POLICY}\` : en en-tête, elle tient aussi les workers et le service worker.
 <IfModule mod_headers.c>
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "DENY"
-    Header always set Content-Security-Policy "frame-ancestors 'self'"
+${apacheSecurity("    ")}
+    # ⚠️ GABARIT RESSERRÉ — \`https:\` laisse la page joindre n'importe quel hôte. Une fois les
+    # hôtes de vos profils connus, remplacez la ligne Content-Security-Policy ci-dessus par
+    # celle-ci, complétée (détail et emplacements : SERVEUR.md §7) :
+    # Header always set ${CSP_HEADER} "${TEMPLATE_POLICY}"
     # HSTS — à activer une fois le HTTPS stable (voir la note de la recette nginx :
     # difficile à révoquer, renforcer par \`; includeSubDomains\`/\`; preload\` délibérément).
     Header always set Strict-Transport-Security "max-age=31536000"
@@ -902,5 +1296,12 @@ module.exports = {
     effectiveCacheControl,
     SECURITY_HEADER_TOKENS,
     missingSecurityHeaders,
+    sentHeaderValues,
+    frameContradictions,
+    nginxLocationsMissingHeaders,
+    redirectsToHttps,
+    pagePolicy,
+    policyDirectives,
+    FRAME_POLICY,
     serverContractFiles,
 };

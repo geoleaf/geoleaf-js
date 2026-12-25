@@ -50,6 +50,8 @@ const lang_fr: Record<string, string> = {
     "editor.modal.layer.dropdown": "Couche cible",
     "editor.modal.layer.placeholder": "Sélectionner une couche…",
     "editor.modal.layer.noLayer": "(Aucune couche disponible)",
+    "editor.modal.layer.writeRefused":
+        "Cette couche ne peut pas envoyer ses saisies : son adresse d'écriture est refusée. La saisie sera gardée sur l'appareil.",
     "editor.modal.btn.save": "Enregistrer",
     "editor.modal.btn.cancel": "Annuler",
     // READ BY THE SHARED LIB, and it was missing here: `responsive-modal.ts`
@@ -90,7 +92,8 @@ const lang_fr: Record<string, string> = {
     "editor.sync.conflict.merge.useLocal": "Local",
     "editor.sync.conflict.merge.useServer": "Serveur",
     "editor.sync.conflict.merge.apply": "Appliquer la fusion",
-    "editor.sync.pending": "{n} modification(s) en attente de synchronisation",
+    "editor.sync.pending": "{n} modifications en attente de synchronisation",
+    "editor.sync.pending_one": "{n} modification en attente de synchronisation",
     "editor.sync.kind.save": "Création",
     "editor.sync.kind.update": "Modification",
     "editor.sync.kind.delete": "Suppression",
@@ -104,7 +107,8 @@ const lang_fr: Record<string, string> = {
     "editor.sync.detail.reason.retryBudgetExhausted": "le serveur n'a jamais répondu",
     "editor.sync.detail.reason.notImplementedByServer": "le serveur ne connaît pas cette opération",
     "editor.sync.detail.reason.authRequired": "session expirée",
-    "editor.sync.detail.reason.layerNoLongerWritable": "couche devenue non modifiable",
+    "editor.sync.detail.reason.layerNoLongerWritable":
+        "pas de serveur où l'envoyer : gardée sur cet appareil",
     "editor.sync.detail.reason.dialectNotSupported": "mode d'écriture non pris en charge",
     "editor.sync.detail.reason.rejectedByServer": "refusée par le serveur",
     "editor.sync.detail.reason.deletedOnServer": "supprimée côté serveur",
@@ -123,7 +127,7 @@ const lang_fr: Record<string, string> = {
         "Le serveur ne prend pas en charge cette opération. Contactez l'administrateur.",
     "editor.error.server": "Erreur serveur. Veuillez réessayer.",
     "editor.error.storageUnavailable":
-        "Stockage hors ligne indisponible. Modification non enregistrée.",
+        "Le stockage hors ligne n'est pas prêt : rien n'a été enregistré. Votre saisie reste dans le formulaire ; réessayez dans un instant.",
     "editor.error.permissionDenied": "Permission refusée.",
     "editor.error.conflict": "Conflit de version détecté.",
     "editor.error.minVertices": "Nombre minimum de sommets atteint.",
@@ -157,7 +161,8 @@ const lang_fr: Record<string, string> = {
     "editor.addform.unavailable": "L'éditeur n'est pas prêt — réessayez dans un instant.",
     "editor.export.session": "Exporter cette session",
     "editor.export.empty": "Aucune entité créée dans cette session.",
-    "editor.export.done": "{count} entité(s) exportée(s).",
+    "editor.export.done": "{count} entités exportées.",
+    "editor.export.done_one": "{count} entité exportée.",
     "editor.keyboard.geometry.title": "Géométrie de l'entité",
     "editor.keyboard.vertex": "Sommet {index} sur {count}",
     "editor.keyboard.vertexPrompt": "Nouvelle place du sommet {index}",

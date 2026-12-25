@@ -427,4 +427,48 @@ describe("src/table-layer.ts — branch coverage", () => {
             expect(setLayerCb).not.toHaveBeenCalled();
         });
     });
+
+    describe("getLayerFeatures — the rows follow the filter", () => {
+        const all = [
+            { properties: { id: 1 } },
+            { properties: { id: 2 } },
+            { properties: { id: 3 } },
+        ];
+
+        beforeEach(() => {
+            tableState._config = null;
+            (_g as { GeoLeaf: Record<string, unknown> }).GeoLeaf = {
+                GeoJSON: { getLayerData: () => ({ features: all }) },
+            };
+        });
+
+        it("🛑 shows the features the filter kept, not the whole layer", () => {
+            (_g.GeoLeaf as Record<string, unknown>).Layers = {
+                getVisibleSubset: (id: string) => (id === "shelters" ? [all[1]] : null),
+            };
+            expect(getLayerFeatures("shelters")).toEqual([all[1]]);
+        });
+
+        it("shows no row when the filter keeps nothing", () => {
+            (_g.GeoLeaf as Record<string, unknown>).Layers = { getVisibleSubset: () => [] };
+            expect(getLayerFeatures("shelters")).toEqual([]);
+        });
+
+        it("shows every feature when nothing is filtered, or on a core without the reader", () => {
+            (_g.GeoLeaf as Record<string, unknown>).Layers = { getVisibleSubset: () => null };
+            expect(getLayerFeatures("shelters")).toEqual(all);
+            (_g.GeoLeaf as Record<string, unknown>).Layers = {};
+            expect(getLayerFeatures("shelters")).toEqual(all);
+            delete (_g.GeoLeaf as Record<string, unknown>).Layers;
+            expect(getLayerFeatures("shelters")).toEqual(all);
+        });
+
+        it("applies the row limit to the kept features", () => {
+            (tableState as { _config: unknown })._config = { maxRowsPerLayer: 1 };
+            (_g.GeoLeaf as Record<string, unknown>).Layers = {
+                getVisibleSubset: () => [all[0], all[2]],
+            };
+            expect(getLayerFeatures("shelters")).toEqual([all[0]]);
+        });
+    });
 });

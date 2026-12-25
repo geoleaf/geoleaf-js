@@ -30,7 +30,6 @@ import { resetFilterControls } from "./panel/write.js";
 import { readActiveFilter } from "./panel/state.js";
 import { Core } from "../../api/geoleaf.core.js";
 import { FilterPanelProximity } from "./panel/proximity/proximity.js";
-import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import type { GeoLeafFiltersAppliedDetail } from "../../contracts/event-bus.contract.js";
 import type { FilterConfig } from "./types.js";
 import { whenAppReady } from "../../kernel/shared/index.js";
@@ -184,7 +183,7 @@ function _wireToggle(panel: HTMLElement): void {
 
 /** Initialises the reused (in-place) proximity module with the active map adapter. */
 function _initProximity(): void {
-    const adapter = Core.getMap() as unknown as IMapAdapter | null;
+    const adapter = Core.getMap();
     if (adapter && typeof FilterPanelProximity?.initProximityFilter === "function") {
         FilterPanelProximity.initProximityFilter(adapter);
         // Teardown mirrors the mount. `initProximityFilter` attaches DOCUMENT-level

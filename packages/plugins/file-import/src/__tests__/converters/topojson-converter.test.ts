@@ -114,4 +114,17 @@ describe("topojson-converter", () => {
         const result = topojsonConverter.convert(buf);
         expect(result.data.features).toHaveLength(1);
     });
+
+    it("says a document that is not an object is invalid, where `null` used to throw", () => {
+        for (const text of ["null", "[1, 2]", "42"]) {
+            const result = topojsonConverter.convert(text);
+            expect(result.data.features).toHaveLength(0);
+            expect(result.warnings).toEqual(["Invalid TopoJSON: no 'objects' property found"]);
+        }
+    });
+
+    it("does not read a list of objects as named objects", () => {
+        const result = topojsonConverter.convert(JSON.stringify({ type: "Topology", objects: [] }));
+        expect(result.warnings).toEqual(["Invalid TopoJSON: no 'objects' property found"]);
+    });
 });

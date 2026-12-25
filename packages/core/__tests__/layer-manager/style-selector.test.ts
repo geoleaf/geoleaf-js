@@ -155,6 +155,18 @@ describe("layer-manager/style-selector — T22 branch coverage", () => {
         expect((options[1] as HTMLOptionElement).textContent).toBe("s2");
     });
 
+    it("🛑 is named by what it does and by the visible label it is given", () => {
+        const styles = { available: [{ id: "a" }, { id: "b" }] };
+        const item = { id: "ly1", label: "Routes", styles };
+        const tied = selectIn(StyleSelector.renderDOM(item, "row-label"));
+        expect(tied.getAttribute("aria-labelledby")).toBe("style-selector-ly1 row-label");
+        expect(tied.getAttribute("aria-label")).not.toContain("Routes");
+        // No visible label given: the layer's name is still in the name.
+        const alone = selectIn(StyleSelector.renderDOM(item));
+        expect(alone.getAttribute("aria-label")).toContain("Routes");
+        expect(alone.hasAttribute("aria-labelledby")).toBe(false);
+    });
+
     it("bindEvents returns early when select not found in container (branch 16.0)", () => {
         const item = {
             id: "ly-no-select",

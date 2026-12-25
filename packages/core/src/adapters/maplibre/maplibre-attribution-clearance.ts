@@ -68,8 +68,12 @@ function _clearance(container: HTMLElement): number {
  * Re-measures when the credit opens or folds (its `class` changes), when it or its corner
  * changes size — another notice stacked there —, when a side panel opens or closes, and on map
  * resize. A panel moves the credit towards the other corner without changing its size; the
- * stylesheet decides it from a class on the body or on the right panel, so both are watched. Torn
- * down with the map's tracked cleanups (`flushMapCleanups` on destroy).
+ * stylesheet decides it from a class on the body or on the right panel, so both are watched.
+ *
+ * The credit is watched from this call when it is already in the map, and no later than the map's
+ * `load`: `load` waits for every source, and until then a credit that folded or grew was not
+ * measured again. A credit that is not there yet is waited for, then watched the same way.
+ * Everything is torn down with the map's tracked cleanups (`flushMapCleanups` on destroy).
  *
  * @param map - The native MapLibre map.
  *
@@ -96,10 +100,21 @@ export function watchAttributionClearance(map: MapLike): void {
     const classes = { attributes: true, attributeFilter: ["class"] };
     let classObserver: MutationObserver | null = null;
     let sizeObserver: ResizeObserver | null = null;
+    let arrivalObserver: MutationObserver | null = null;
     const attach = (): void => {
         update();
+        if (classObserver || sizeObserver) return;
         const attrib = container.querySelector(".maplibregl-ctrl-attrib");
-        if (!attrib || classObserver) return;
+        if (!attrib) {
+            // No credit yet: wait for it in the map, then come back here to watch it.
+            if (!arrivalObserver && typeof MutationObserver !== "undefined") {
+                arrivalObserver = new MutationObserver(attach);
+                arrivalObserver.observe(container, { childList: true, subtree: true });
+            }
+            return;
+        }
+        arrivalObserver?.disconnect();
+        arrivalObserver = null;
         if (typeof MutationObserver !== "undefined") {
             classObserver = new MutationObserver(update);
             const movers = [attrib, document.body, document.getElementById("gl-right-panel")];
@@ -112,11 +127,15 @@ export function watchAttributionClearance(map: MapLike): void {
         }
     };
 
+    // Now, not at `load` alone: `load` waits for every source and tile, and may come long after
+    // the credit is on screen and has started to change.
+    attach();
     map.on("load", attach);
     map.on("resize", update);
     trackMapCleanup(map, () => {
         map.off("load", attach);
         map.off("resize", update);
+        arrivalObserver?.disconnect();
         classObserver?.disconnect();
         sizeObserver?.disconnect();
         container.style.removeProperty(ATTRIB_CLEARANCE_VAR);

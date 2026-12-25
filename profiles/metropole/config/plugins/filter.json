@@ -1,6 +1,5 @@
 {
     "enabled": true,
-    "title": "Filtrer",
     "fields": [
         {
             "id": "searchText",
@@ -41,9 +40,5 @@
             "step": 100000,
             "layers": ["gares"]
         }
-    ],
-    "actions": {
-        "applyLabel": "Appliquer",
-        "resetLabel": "Réinitialiser"
-    }
+    ]
 }

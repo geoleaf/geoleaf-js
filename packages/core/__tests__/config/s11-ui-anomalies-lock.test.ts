@@ -17,7 +17,9 @@
  * They left `DEFAULTS` and the shipped profiles, stayed in the published type marked
  * `@deprecated` so an integrator's compilation does not break, and are exempted by name in
  * CC-10. Their lock lives in `plugins/table/src/__tests__/config-table.test.ts`.
- * Other plugin-consumed flags remain it.todo here.
+ * The flags a plugin consumes are tested where they are read: `ui.showCacheButton`
+ * (`offline-ui`, `cache-button.test.ts`), `ui.showCredentialButton` (`connector`,
+ * `entry-auto-bootstrap.test.ts`), `ui.showEditor` (`editor`, `config.test.ts`).
  */
 
 import { vi, describe, it, expect } from "vitest";
@@ -116,15 +118,4 @@ describe("config B3 — ui.* flags (live read + schema-accepted ; ANO-034/036 r�
     it("ANO-037 résolu : ui.scaleType n'est plus une clé du contrat (rejetée comme inconnue)", () => {
         expect(validateUi({ ui: { scaleType: "numeric" } })).toBe(false);
     });
-
-    // ── Plugin-consumed flags (decision: tests live in the plugin packages) ───
-    it.todo(
-        "ui.showCacheButton — consumed by plugin-storage (button-control.ts:43); test in plugin-storage"
-    );
-    it.todo(
-        "ui.showCredentialButton — consumed by plugin-connector (credential-button.ts:82); test in plugin-connector"
-    );
-    it.todo(
-        "ui.showEditor — consumed by plugin-editor (config.ts:140, alias of modules.editor.showButton); test in plugin-editor"
-    );
 });

@@ -358,7 +358,7 @@ describe("_addLayerResources — layers are hydrated upstream, NOT a stale reade
     // 🛑 These three cases guard a defect that lived SILENTLY: a
     // `layerTemplates` instance carries its config INLINE and has no
     // `configFile`, so it crossed `_addLayerResources` producing not a single
-    // resource. On `tourism`, 24 layers out of 42 — 57% of the demo profile —
+    // resource. On the former test-bench profile, 24 layers out of 42 — 57% of the demo profile —
     // were checkable in the offline selector and pulled nothing. An
     // unenumerated layer is not a failing layer: nothing said so.
 
@@ -506,6 +506,43 @@ describe("_addLayerResources — layers are hydrated upstream, NOT a stale reade
         expect(withTiles.map((r) => r.url)).toContain("t/1.png");
         expect(without.map((r) => r.url)).not.toContain("t/1.png");
         expect(without).toHaveLength(1);
+    });
+});
+
+describe("_addLayerResources — a layer read online only is described, not prepared", () => {
+    const service = { id: "service", configFile: "layers/service/service_config.json" };
+    const other = { id: "other", configFile: "layers/other/other_config.json" };
+    const selection = { layers: [] as string[], describedLayers: ["service"] };
+
+    async function urlsOf(profile: Record<string, unknown>): Promise<unknown[]> {
+        globalThis.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                data: { file: "extract.geojson" },
+                styles: { default: "default.json" },
+            }),
+        });
+        const resources: Resources = [];
+        await ResourceEnumerator._addLayerResources(
+            resources,
+            { layers: [service, other], ...profile },
+            "monde",
+            "../profiles",
+            selection
+        );
+        return resources.map((r) => r.url);
+    }
+
+    test("🛑 its configuration and its styles are kept, without its data", async () => {
+        expect(await urlsOf({})).toEqual([
+            "../profiles/monde/layers/service/service_config.json",
+            "../profiles/monde/layers/service/styles/default.json",
+        ]);
+    });
+
+    test("a profile served with its bundle needs neither: the bundle holds them", async () => {
+        expect(await urlsOf({ bundleFile: "profile-bundle.json" })).toEqual([]);
+        expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 });
 
@@ -778,7 +815,7 @@ describe("les ressources NOMMÉES par le profil sont jugées sur leur origine", 
         const resources: Resources = [];
         ResourceEnumerator._addSpriteResources(
             resources,
-            { icons: { spriteUrl: `${host}/sprite.svg` } },
+            { profile: { icons: { spriteUrl: `${host}/sprite.svg` } }, profileId: "p" },
             trace as never
         );
         await ResourceEnumerator._addLayerResources(
@@ -832,7 +869,10 @@ describe("les ressources NOMMÉES par le profil sont jugées sur leur origine", 
         G.__dataOrigins = DECLARED;
         const resources: Resources = [];
         ResourceEnumerator._addSpriteResources(resources, {
-            icons: { spriteUrl: "../profiles/p/icons/sprite.svg" },
+            profile: {
+                icons: { spriteUrl: "../profiles/p/icons/sprite.svg" },
+            },
+            profileId: "p",
         });
         await ResourceEnumerator._addLayerResources(
             resources,

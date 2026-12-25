@@ -169,3 +169,24 @@ export { resolvedProportional } from "./proportional-slot.js";
 // ⚠️ `currentClusterStyle` is NOT here, deliberately: its only caller is the MapLibre adapter,
 // which imports the module directly. A capability fills the slot; it never reads it.
 export { defaultClusterStyle, provideClusterStyle } from "./cluster-style-slot.js";
+
+// The « no data » rule of a layer whose joined table could not be read — re-exported because the
+// boundary requires it: the legend draws from the style document, and must show the rule the map
+// got. `recordMissingValues` stays out: its only caller is the kernel's loader.
+export { isValueMissing, withMissingValuesRule } from "./missing-values.js";
+
+// What the legend reads of a layer beside its style (24/12/2026) —
+// re-exported because the boundary requires it: the legend asks whether a layer holds anything to
+// draw, and reads the symbols another capability draws over it; that capability — the route —
+// says them here. Again the gesture the rule DESIGNATES: two capabilities meet through the
+// kernel, and neither imports the other.
+// The operators of the style rules come with them: the legend judges which features a rule draws,
+// and a second table of them is what the single declaration exists to prevent.
+export { isLayerEmpty } from "./geojson-state.js";
+export { STYLE_OPERATORS } from "../geojson/style-operators.js";
+export {
+    followLayerDecorations,
+    layerDecorations,
+    setLayerDecorations,
+    type LayerDecoration,
+} from "./layer-decorations-slot.js";

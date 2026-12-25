@@ -752,7 +752,7 @@ async function refreshDisplayedLayer(
  * @param options - Extent and abort signal.
  * @returns The report of what was done.
  * @example
- * const report = await GeoLeaf?.Storage?.pullLayer?.("sites_rosario");
+ * const report = await GeoLeaf?.Storage?.pullLayer?.("carnet");
  * if (report?.refused) console.warn("pas de rapatriement :", report.refused);
  * else console.info(`${report?.written} écrites, ${report?.removed} retirées (${report?.mode})`);
  */
@@ -887,7 +887,7 @@ export async function pullLayer(
     // the re-read joins the features the run wrote to the table kept here. Not on a failed run,
     // whose features are a partial copy: the table kept by the last good run stays.
     const config = coreProfileLayerConfig(layerId);
-    if (config) await keepLayerDataOffline(config as Record<string, unknown>, layerId);
+    if (config) await keepLayerDataOffline(config, layerId);
 
     // After the state is written: what the store answers for an empty layer depends on it.
     await refreshDisplayedLayer(geojson.rereadOfflineLayer, layerId);

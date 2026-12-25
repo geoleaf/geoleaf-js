@@ -80,13 +80,16 @@ const SEAMS = [
                 // `aria-hidden` — the same two lines on each side, the button carrying the name.
                 // Re-pinned 06/12/2026 with its twin: both fields take their `aria-label` as
                 // `title` too (RGAA 11.1.3) — the same line on each side, read on the diff.
-                hash: "e2dbc54286e9132f1de29533e9585a3fbc8716175145768173bcdbc45a672b7b",
+                // Re-pinned 25/12/2026 with its twin: Escape on an empty field keeps the focus,
+                // carried to the geocoding copy after this gate caught it left behind.
+                hash: "e250c5e52e9f4fca827a9e2f7b4faffb6de570d7cb37f18e60e95a050355ec83",
             },
             {
                 pkg: "geocoding",
                 rel: "src/ui/pill-search.ts",
                 // Re-pinned 06/12/2026 with its twin (the `title` line, identical).
-                hash: "028571e2a33b99e06464c7efbe5a510d231e1cbc3f505f3cd4af1efa1ab3f3e2",
+                // Re-pinned 25/12/2026 with its twin (Escape on an empty field, identical).
+                hash: "368906b78cd7c7285d5cd3a5036296f712bc20fa89490dbd8d1c52e5c280ca75",
             },
         ],
     },
@@ -117,7 +120,12 @@ const SEAMS = [
                 // its three parses went through the core's Trusted Types door (`trusted-parse.ts`):
                 // the copy parses nothing with `DOMParser`, so again nothing to carry over. Then
                 // when a kept link was held to http(s): the copy keeps no link, nothing to carry.
-                hash: "677cc31d9e3353cf74e4028647e1769168e7562fe512016d49083ad1b420b5b4",
+                // Then when its two `catch` logs read the thrown value through `errorMessage`
+                // instead of casting it to `Error`: the copy logs nothing, nothing to carry.
+                // 24/12/2026 — re-read, then re-pinned: `sanitizeSvgContent` no longer rescans a
+                // source that never closes its tags. The copy carries no SVG cleaning: nothing
+                // to propagate. Targeted re-pin, this one hash.
+                hash: "6f14b9b01c3132ce799688722dc8a2ba58ba229182fdb2779c5e138628d11608",
             },
             {
                 pkg: "field-renderer",
@@ -161,7 +169,10 @@ const SEAMS = [
             {
                 pkg: "core",
                 rel: "src/utils/general/object-utils.ts",
-                hash: "9b1e009b237a395ce7bcdbacb72aaabe7c2fcb79672940ed2977aa514531454f",
+                // Re-pinned for a change that has no counterpart on the other side:
+                // `setNestedValue` now replaces a `null` link of the path. The seam copies
+                // `getNestedValue` only, which is untouched.
+                hash: "2a6848d2c86bba0f6c678593cf7331442ec6c89b383f6c0dbaaaf94fb028a99c",
             },
             {
                 pkg: "core",
@@ -174,13 +185,26 @@ const SEAMS = [
                 rel: "src/kernel/security/dom-security.ts",
                 // Re-pinned 06/12/2026 with its twin: `createSVGIcon` sets `aria-hidden` and
                 // `focusable="false"` on both sides — the same four lines, read on the diff.
-                hash: "a8c33a97f54efba34f8b4d1ffa0aa1a8a48e8e3c2337b3aed6ab6a730f66e0d1",
+                // Re-pinned 24/12/2026 with its twin: the factory is split in three on both
+                // sides — `_iconRoot`, `createSVGIcon` (path data, a `null` size left to the
+                // stylesheet) and `createShapesIcon` (a list of drawing primitives, any other
+                // tag skipped). Same bodies but for the options type's name, read on the diff.
+                // Re-pinned 24/12/2026, core side alone: eight entries of the icon table became
+                // paths and `getIcon` fills three of them. The copy holds neither the table nor
+                // `getIcon`: nothing to carry.
+                // 24/12/2026 — re-read, then re-pinned: the core's `createShapesIcon`, a public
+                // member, now keeps geometry and paint attributes only. NOT propagated, on
+                // purpose: the host's copy is called with shapes written in a plugin's source,
+                // never with data, and says so in its TSDoc.
+                hash: "93547ba02db6f1cd319187c76b02cb2386ff18ad75b8978b8e390748795958f8",
             },
             {
                 pkg: "host-runtime",
                 rel: "src/core-utils-seam.ts",
                 // Re-pinned 06/12/2026 with its twin (`aria-hidden`, `focusable`, identical).
-                hash: "8ec1e55f0ad67557dae68d2b4ad8eb99f4b3db2624ef8d55ce118a068a5eebbd",
+                // Re-pinned 24/12/2026 with its twin (`_iconRoot`, `createSVGIcon`,
+                // `createShapesIcon`: identical).
+                hash: "599fe5dba493be62278307d327da738bad13608580792307cc422545086e437b",
             },
         ],
     },
@@ -263,7 +287,18 @@ const SEAMS = [
             "et retypés localement par le studio faute de déclaration. RELU avant ré-épinglage : " +
             "`git diff` ne rend que ces deux membres optionnels et leurs commentaires, aucune des " +
             "TROIS fonctions appariées n'est touchée, et les deux existent sur " +
-            "`GeoLeafGlobal.GeoJSON` : l'hôte reste plus étroit que le core, ce que HOST-03 exige.",
+            "`GeoLeafGlobal.GeoJSON` : l'hôte reste plus étroit que le core, ce que HOST-03 exige. " +
+            "⚠️ 23/12/2026 — ONZIÈME fois, et la PREMIÈRE sur une fonction APPARIÉE : " +
+            "`coreConfigGet` rend le repli pour une clé posée à `null` (`== null`, là où " +
+            "seul `undefined` le déclenchait) et gagne deux surcharges — `T` avec repli, " +
+            "`T | undefined` sans. Une clé `null` d'un profil traversait typée `T`, et " +
+            "l'appelant lisait une propriété de `null`. Les DEUX copies portent le même " +
+            "changement, relues côte à côte avant ré-épinglage ; la garde " +
+            "`typeof cfg.get === 'function'` de l'hôte reste leur seule différence. " +
+            "⚠️ 24/12/2026 — DOUZIÈME fois, sur un TYPE : `GeoLeafHost.Sync` nomme `isWriteOriginAllowed` (core 3.33.0), que l'éditeur, le champ image et l'impression lisent avant d'envoyer. RELU avant ré-épinglage : aucune des TROIS fonctions appariées n'est touchée, et le membre existe sur `GeoLeafGlobal.Sync`, ce que HOST-03 exige. " +
+            "⚠️ 25/12/2026 — TREIZIÈME fois, par AJOUT de code non apparié : `config-seam.ts` " +
+            "gagne `declaredWriteBlock()`, que seul le moteur hors ligne lit. RELU avant " +
+            "ré-épinglage : `coreConfigGet` est inchangée depuis la onzième, corps compris.",
         files: [
             {
                 pkg: "core",
@@ -273,7 +308,7 @@ const SEAMS = [
             {
                 pkg: "core",
                 rel: "src/capabilities/offline/config-seam.ts",
-                hash: "4ba0484db77e6c583c8f1180a69be932fe92bbc5d995ebe8307eae76418a968d",
+                hash: "3ebfd7c328d523fe39106208510d4cc181c44ab828d4075c0462e5601b3dee5a",
             },
             {
                 pkg: "host-runtime",
@@ -321,7 +356,7 @@ const SEAMS = [
                 // exclusive-mode flag on the engine map. `git diff` renders those three members
                 // and their comments only (10 lines added); the three paired functions did not
                 // move, and the host stays narrower than the core. Targeted re-pin, this one hash.
-                hash: "dae166c26bec20bc6ddae1d7cf56ea1acfbb14cfea2f888e9e7037231c72882c",
+                hash: "498bf84d3c89e92e6db22879e07f7667fc342ec5e664cbb5c41a17a15b9c387f",
             },
         ],
     },
@@ -347,7 +382,7 @@ const SEAMS = [
 // `poi-to-feature (core ↔ addpoi)` pair CEASED TO EXIST, its second file
 // (`addpoi/src/utils/core-utils.ts`) having left with the merged package.
 // ⚠️ The CORE half SURVIVES: `poi-to-feature.ts` is mounted on `GeoLeaf.Utils`, covered
-// by 10 tests and called by `e2e/18-security.spec.js` on `deploy-full` — the variant
+// by 10 tests and called by `e2e/18-security.spec.ts` on `deploy-full` — the variant
 // that never had addpoi. The seam disappears, not the function.
 //
 // LOWERED again, from 5/13 to 4/10: the `dom-primitives (host-runtime ↔ field-renderer)`

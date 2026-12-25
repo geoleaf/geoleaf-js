@@ -18,6 +18,7 @@ import { CacheStorage, readCachedBytes } from "./storage.js";
 import { CacheMetrics } from "./metrics.js";
 import { IndexedDB } from "../db/indexeddb.js";
 import { keepPluginCode } from "./plugin-code.js";
+import { errorMessage, errorName } from "../../../utils/errors/error-message.js";
 
 const ESTIMATED_RESOURCE_SIZE_BYTES = 15 * 1024;
 
@@ -200,11 +201,11 @@ const CacheDownloader = {
 
             return summary;
         } catch (error: unknown) {
-            if ((error as Error)?.name === "AbortError") {
+            if (errorName(error) === "AbortError") {
                 Log.info(`[CacheDownloader] Cancelled: ${profileId}`);
                 return { cancelled: true, profileId };
             }
-            Log.error(`[CacheDownloader] Error:`, error as Error);
+            Log.error(`[CacheDownloader] Error:`, error);
             throw error;
         } finally {
             this._cachingProfiles.delete(profileId);
@@ -288,7 +289,7 @@ const CacheDownloader = {
             } catch (error: unknown) {
                 ProgressTracker_.recordFailure(
                     resource,
-                    (error as Error)?.message ?? String(error),
+                    errorMessage(error) ?? String(error),
                     userCallback as unknown as (data: ProgressData) => void
                 );
             }

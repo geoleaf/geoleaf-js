@@ -1,7 +1,7 @@
 /**
  * The terrain is not put on below a zoom floor — in both activation modes.
  *
- * Tilted at 60° over a continent (zoom 4.4, the profile `tourism` framing its whole extent), the
+ * Tilted at 60° over a continent (zoom 4.4, a profile framing its whole extent), the
  * engine's terrain draws nothing past a distance: a band of empty background across the top of
  * the map, with a cut corner, on the desktop and the phone alike. Measured in a browser: the band
  * goes with the terrain (gone without it, the extent kept), and from zoom 5.5 on with it. Below

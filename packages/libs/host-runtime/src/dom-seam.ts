@@ -52,7 +52,7 @@ export function createEl<K extends keyof HTMLElementTagNameMap>(
  *
  * @security Unlike `el.style.cssText = …`, per-property `setProperty` writes are NOT
  * subject to the CSP `style-src` directive — this is what makes inline styling
- * strict-CSP-safe (security roadmap B.5). Do not "simplify" it back to `cssText`.
+ * strict-CSP-safe. Do not "simplify" it back to `cssText`.
  *
  * `!important` is honoured: it is stripped from the value and passed as the priority
  * argument, because `setProperty` rejects it inline.

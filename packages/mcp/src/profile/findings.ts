@@ -23,6 +23,12 @@ import type { ToolJson } from "../tool.js";
 /** Errors, and warnings, handed back by one validation; the others are counted. */
 export const MAX_FINDINGS = 100;
 
+/** What a client is told to do about a finding whose code does not say it. */
+const NOTES: Readonly<Record<string, string>> = {
+    "check.projected":
+        "the coordinates are not longitudes and latitudes in degrees, and the map converts none: get the data in EPSG:4326 (a WFS: srsName=EPSG:4326), or prepare it again from columns of WGS 84 coordinates",
+};
+
 /** The prefix of the studio's translation keys, dropped from the codes. */
 const EDITOR_PREFIX = "studio.";
 
@@ -30,7 +36,8 @@ const EDITOR_PREFIX = "studio.";
  * One finding, for a client.
  *
  * @param finding - As the kit reports it.
- * @returns `{ code, file, pointer?, detail? }` — file and pointer cut at {@link MAX_PATH} code
+ * @returns `{ code, file, pointer?, detail?, note? }` — `note`, the server's own sentence, says
+ *   what to do when the code does not; file and pointer cut at {@link MAX_PATH} code
  *   points, the name as {@link safeText} bounds it, each cleaned of control and invisible characters.
  */
 export function findingJson(finding: Finding): { readonly [key: string]: ToolJson } {
@@ -44,6 +51,7 @@ export function findingJson(finding: Finding): { readonly [key: string]: ToolJso
             ? { pointer: boundedText(finding.pointer, MAX_PATH) }
             : {}),
         ...(finding.detail !== undefined ? { detail: safeText(finding.detail) } : {}),
+        ...(NOTES[code] !== undefined ? { note: NOTES[code] } : {}),
     };
 }
 

@@ -19,8 +19,7 @@ import {
     recordProfileFailure,
     resetProfileLoadReport,
 } from "./profile-load-report.js";
-import type { GeoLeafConfig } from "./geoleaf-config/config-types.js";
-import type { LoadUrlOptions } from "./geoleaf-config/config-types.js";
+import type { GeoLeafConfig, LoadUrlOptions } from "./geoleaf-config/config-types.js";
 
 /**
  * Validates critical profile fields at boot. Throws a descriptive error on
@@ -132,7 +131,7 @@ function _resolveProfileStep1(
     const mappingPromise =
         isPoiMappingEnabled && requiresMapping
             ? Loader.fetchJson(`${baseUrl}/mapping.json?t=${timestamp}`, fetchOptions).catch(
-                  (err: Error) => {
+                  (err: unknown) => {
                       Log.error(
                           "[GeoLeaf.Config.Profile] mapping.json required (normalized:false) but not found or invalid.",
                           err
@@ -241,7 +240,7 @@ function _fetchAndResolveProfile(
             }
         )
         .then((result) => _resolveProfileStep2(result, profileId, self))
-        .catch((err) => {
+        .catch((err: unknown) => {
             Log.error("[GeoLeaf.Config.Profile] Error loading active profile resources:", err);
             // Whatever reaches this catch left the profile UNAPPLIED, and the boot would go on
             // with the base configuration — exactly what must not stay silent. Fatal.
@@ -425,7 +424,7 @@ const ProfileModule = {
             try {
                 const enriched = ModularProfileLoader._processBundle(
                     injected.bundle,
-                    injected.profile as never,
+                    injected.profile,
                     baseUrl,
                     profileId
                 );

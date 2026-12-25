@@ -174,6 +174,37 @@ describe("inspect_source", () => {
         });
     });
 
+    it("says how to lighten an Opendatasoft export that is too large", async () => {
+        const ods =
+            "https://data.test/api/explore/v2.1/catalog/datasets/sites/exports/geojson?lang=fr";
+        const head = new TextEncoder().encode('{"type":"FeatureCollection","features":[');
+        const out = await inspectSource(
+            ods,
+            fakeFetcher({
+                [ods]: {
+                    status: 206,
+                    headers: { "content-range": "bytes 0-39/24600000" },
+                    body: head,
+                },
+            })
+        );
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: { content: { note: expect.stringMatching(/select=/) } },
+        });
+        const plain = await inspectSource(
+            URL_,
+            fakeFetcher({
+                [URL_]: {
+                    status: 206,
+                    headers: { "content-range": "bytes 0-39/24600000" },
+                    body: head,
+                },
+            })
+        );
+        expect(JSON.stringify(plain)).not.toMatch(/select=/);
+    });
+
     it("types the columns of a CSV", async () => {
         const out = await inspectSource(
             URL_,

@@ -18,7 +18,7 @@
             "severity": null,
             "description": "Dérive du `init.js` déployé la clôture de chaque plugin chargé à la demande (entrée avec son `?v=`, puis ses imports statiques et dynamiques), moins le pré-cache du boot ; injectée dans le worker sous `LAZY_PLUGIN_ASSETS`",
             "confidence": "haute",
-            "rationale": "Séparé de `boot-assets.cjs` à dessein : celui-ci est la source unique du pré-cache du boot ET de la pesée de `check-app-payload.cjs`, et y ajouter les plugins à la demande les aurait pré-cachés à chaque installation et pesés comme coût du boot. Né d'un défaut mesuré : une zone préparée hors ligne laissait l'éditeur injoignable s'il n'avait pas été ouvert en ligne. Refuse une URL dérivée sans fichier. Tenu par `packages/core/__tests__/storage/lazy-plugin-assets.test.ts` et `e2e/106-offline-lazy-plugins.spec.js`, vus rougir"
+            "rationale": "Séparé de `boot-assets.cjs` à dessein : celui-ci est la source unique du pré-cache du boot ET de la pesée de `check-app-payload.cjs`, et y ajouter les plugins à la demande les aurait pré-cachés à chaque installation et pesés comme coût du boot. Né d'un défaut mesuré : une zone préparée hors ligne laissait l'éditeur injoignable s'il n'avait pas été ouvert en ligne. Refuse une URL dérivée sans fichier. Tenu par `packages/core/__tests__/storage/lazy-plugin-assets.test.ts` et `e2e/106-offline-lazy-plugins.spec.ts`, vus rougir"
         },
         "packages/core/src/capabilities/offline/cache/plugin-code.ts": {
             "kind": "file",

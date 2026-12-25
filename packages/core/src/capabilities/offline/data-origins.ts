@@ -33,6 +33,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import type { DataOriginDeclaration, DataOriginRole } from "../../contracts/sync.contract.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /**
  * Key under which the declarations are stored, in the `preferences` store.
@@ -317,6 +318,6 @@ export async function publishDataOrigins(
         await db?.setPreference?.(DATA_ORIGINS_KEY, safe);
         Log.debug(`[DataOrigins] Published ${safe.length} declaration(s) for the worker`);
     } catch (err) {
-        Log.warn("[DataOrigins] Could not publish declarations:", (err as Error).message);
+        Log.warn("[DataOrigins] Could not publish declarations:", errorMessage(err));
     }
 }

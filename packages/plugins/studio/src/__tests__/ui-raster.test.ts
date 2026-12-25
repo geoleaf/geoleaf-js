@@ -109,6 +109,8 @@ describe("the Data tab — declaring an image", () => {
         expect(config()).toEqual({
             id: "sites",
             label: "sites",
+            // An image, under every feature.
+            zIndex: 1,
             data: { raster: { kind: "xyz", url: "https://tiles.example.org/{z}/{x}/{y}.png" } },
         });
         expect(controller.draft().files.has("layers/sites/styles/default.json")).toBe(false);
@@ -156,6 +158,27 @@ describe("the Data tab — declaring an image", () => {
         expect(controller.hasHistory()).toBe(false);
     });
 
+    it.each([
+        ["none", "<Layer/>", "studio.caps.read_zero"],
+        [
+            "several",
+            "<Layer><Name>a</Name></Layer><Layer><Name>b</Name></Layer>",
+            "studio.caps.read.",
+        ],
+    ])("words how many layers the service offers: %s", async (_name, offered, key) => {
+        const xml = WMS.replace(/<Layer><Name>.*?<\/Layer>/, offered);
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => Promise.resolve(new Response(xml)))
+        );
+        raster("wms", "https://example.org/wms");
+        [...parts.panel.querySelectorAll<HTMLButtonElement>(".gl-studio-raster button")]
+            .find((b) => b.textContent === "studio.basemap.read")!
+            .click();
+        await settle();
+        expect(`${parts.panel.textContent}.`).toContain(key);
+    });
+
     it("reads a WMS service, then writes the layer and format picked from it", async () => {
         const fetch = vi.fn(() => Promise.resolve(new Response(WMS)));
         vi.stubGlobal("fetch", fetch);
@@ -165,7 +188,7 @@ describe("the Data tab — declaring an image", () => {
         ].find((b) => b.textContent === "studio.basemap.read")!;
         read.click();
         await settle();
-        expect(parts.panel.textContent).toContain("studio.caps.read");
+        expect(parts.panel.textContent).toContain("studio.caps.read_one");
         // The form reopens on the raster family, its lists to pick from; HTML is no image.
         expect($<HTMLSelectElement>("#gl-studio-src-sites-kind").value).toBe("raster");
         const formats = [...$<HTMLSelectElement>("#gl-studio-src-sites-raster-format").options];

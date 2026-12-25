@@ -1,0 +1,68 @@
+{
+    "schemaVersion": 2,
+    "lot": "typage-cliquets",
+    "scope": [
+        "scripts/check-namespace-tail-debt.cjs",
+        "packages/libs/host-runtime/src/unknown-guards.ts",
+        "packages/core/src/utils/errors/error-message.ts",
+        "scripts/check-typing-ratchets.cjs"
+    ],
+    "verdicts": {
+        "scripts/check-namespace-tail-debt.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Cliquet des traînes `[key: string]: unknown` du namespace ambiant, compté par membre sur l'AST",
+            "confidence": "haute",
+            "rationale": "Gate de ci:local (NAMESPACE-TAIL-DEBT). Une traîne neuve est refusée, la baseline ne peut que rétrécir. Compte les déclarations de signature d'index de global.d.ts, jamais les commentaires qui les nomment. Vue rouge sur une traîne ajoutée à un membre neuf."
+        },
+        "packages/libs/host-runtime/src/unknown-guards.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Gardes `isUnknownArray` et `isUnknownRecord` : rétrécir un `unknown` sans en faire un `any`",
+            "confidence": "haute",
+            "rationale": "`Array.isArray` sur un `unknown` rend `any[]` ; ce garde rend `unknown[]`. Partagé par les greffons, exporté par le baril de host-runtime."
+        },
+        "packages/core/src/utils/errors/error-message.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lecteurs `errorMessage` et `errorName` : lire ce qu'un `catch` a reçu sans le supposer `Error`",
+            "confidence": "haute",
+            "rationale": "Un `catch` reçoit `unknown` ; ces deux lecteurs vérifient la forme au lieu de caster. Interne au core."
+        },
+        "scripts/check-typing-ratchets.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Cliquets par paquet des assertions `as T` non vérifiées et des lectures par signature d'index, à la baisse seulement",
+            "confidence": "haute",
+            "rationale": "Gate d'atelier (TYPING-RATCHETS), nourrie par probe-type-strictness.mjs : un seul instrument pour les deux comptes. TYR-01 refuse une hausse, TYR-02 une baisse non enregistrée, TYR-03 un paquet hors baseline, TYR-04 une mesure inutilisable. Saute là où la racine d'atelier est absente. Vue rouge sur un `as string` et une lecture par `Record<string, unknown>` ajoutés."
+        }
+    }
+}

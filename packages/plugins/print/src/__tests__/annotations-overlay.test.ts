@@ -2,7 +2,7 @@
  * Tests for overlays/annotations-overlay.ts — drawAnnotations()
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { drawAnnotations } from "../overlays/annotations-overlay.js";
 import type { EmpriseBbox, PrintableAnnotation } from "../types.js";
 
@@ -69,6 +69,16 @@ describe("drawAnnotations", () => {
         drawAnnotations(ctx, makeMapZone(), makeBbox(), [makeTooltip()], 300);
         expect(ctx.beginPath).toHaveBeenCalled();
         expect(ctx.fill).toHaveBeenCalled();
+    });
+
+    it("places a latitude as the map does, however large the extent", () => {
+        const ctx = makeCtx();
+        const europe = { minLng: -10, minLat: 35, maxLng: 30, maxLat: 65 };
+        drawAnnotations(ctx, makeMapZone(), europe, [makeTooltip([10, 50])], 96);
+        // The tip of the arrow: 50° is 58.1 % down from 65° to 35° on a Mercator map, not 50 %.
+        const tip = vi.mocked(ctx.lineTo).mock.calls[1];
+        expect(tip?.[0]).toBeCloseTo(1500, 3);
+        expect((tip?.[1] ?? 0) / 2000).toBeCloseTo(0.5808, 3);
     });
 
     it("skips annotations outside the bbox", () => {

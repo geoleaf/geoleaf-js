@@ -14,19 +14,19 @@ import { buildPublicApi } from "./public-api.js";
 import { registerPluginModule } from "@geoleaf/host-runtime";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
 
-// Public API review — `createConnector` and `ConnectorInstance` are
-// re-exported from their new module. They are documented for the advanced
-// integrator (README §83) and published through `types: dist/types/entry.d.ts`:
-// dropping them would be a public-API purge.
-export { createConnector } from "./connector-api.js";
-export type { ConnectorInstance } from "./connector-api.js";
-
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
 import langEs from "./lang/lang-es.js";
 import langPt from "./lang/lang-pt.js";
 import langIt from "./lang/lang-it.js";
 import langDe from "./lang/lang-de.js";
+
+// Public API review — `createConnector` and `ConnectorInstance` are
+// re-exported from their new module. They are documented for the advanced
+// integrator (README) and published through `types: dist/types/entry.d.ts`:
+// dropping them would be a public-API purge.
+export { createConnector } from "./connector-api.js";
+export type { ConnectorInstance } from "./connector-api.js";
 
 // ─── GeoLeaf global API surface ──────────────────────────────────────────────
 

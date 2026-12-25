@@ -10,7 +10,6 @@
  * Row selection logic: single click, Ctrl+click (multi), Shift+click (range), toggle-all.
  */
 
-import { Log } from "@geoleaf/host-runtime";
 import { TableContract } from "./table-seam.js";
 import * as viewModel from "./view-model.js";
 
@@ -37,20 +36,13 @@ export function handleRowSelection(
     ctrlKey: boolean,
     isCheckbox = false
 ): void {
-    Log.debug("[TableRenderer] handleRowSelection - featureId:", featureId, "selected:", selected);
-
     const currentSelection = TableContract.getSelectedIds();
 
     if (shiftKey && currentSelection.length > 0) {
         // Range selection (Shift+click)
-        Log.debug("[TableRenderer] SHIFT mode - Range selection");
         selectRange(featureId);
     } else if (ctrlKey || isCheckbox) {
         // Multi-selection (Ctrl+click or checkbox)
-        Log.debug(
-            "[TableRenderer] MULTI mode - Multi-selection" +
-                (isCheckbox ? " (checkbox)" : " (Ctrl)")
-        );
         if (selected) {
             const newSelection = [...currentSelection, featureId];
             TableContract.setSelection(newSelection, false);
@@ -60,7 +52,6 @@ export function handleRowSelection(
         }
     } else {
         // Single selection — and the one gesture that sets the range anchor.
-        Log.debug("[TableRenderer] SIMPLE mode - Single selection");
         if (selected) {
             TableContract.setSelection([featureId], false);
             viewModel.setAnchor(featureId);
@@ -114,16 +105,23 @@ export function selectRange(targetId: string): void {
  * `display`. Under an active search it now takes the RESULT, which is the only reading
  * the header checkbox can honestly reflect.
  *
+ * What is selected and not visible — hidden by a filter or a search — is left as it is, both
+ * ways: a box that speaks of the rows on screen must not drop entities off it.
+ *
  * The DOM is not touched here: `setSelection` runs `TableRenderer.updateSelection`, which
  * owns the classes and the checkboxes. Doing both was two authorities over one state.
  *
  * @param checked - Target state of the header checkbox.
  */
 export function toggleAllRows(checked: boolean): void {
+    const visible = viewModel.visibleIds();
     if (checked) {
-        TableContract.setSelection(viewModel.visibleIds(), false);
+        TableContract.setSelection(visible, true);
     } else {
-        TableContract.clearSelection();
+        const shown = new Set(visible);
+        const hidden = TableContract.getSelectedIds().filter((id: string) => !shown.has(id));
+        if (hidden.length > 0) TableContract.setSelection(hidden, false);
+        else TableContract.clearSelection();
     }
     updateToolbarButtonsState();
 }

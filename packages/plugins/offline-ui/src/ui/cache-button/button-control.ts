@@ -43,7 +43,7 @@ const ButtonControl = {
         _cfg?: { ui?: { showCacheButton?: boolean }; [key: string]: unknown }
     ): unknown {
         if (!map) {
-            if (Log) Log.error("[CacheButton.ButtonControl] Map unavailable");
+            Log.error("[CacheButton.ButtonControl] Map unavailable");
             return null;
         }
 
@@ -59,7 +59,7 @@ const ButtonControl = {
         // that set the legacy key to false loses nothing: it now gets a working modal
         // behind a button the slot still hides.
         _realMap = map;
-        if (Log) Log.info("[CacheButton.ButtonControl] Real map captured for cache modal");
+        Log.info("[CacheButton.ButtonControl] Real map captured for cache modal");
         return map;
     },
 
@@ -72,4 +72,4 @@ const ButtonControl = {
 // ── ESM Export ──
 export { ButtonControl };
 
-if (Log) Log.info("[CacheButton.ButtonControl] Module loaded.");
+Log.info("[CacheButton.ButtonControl] Module loaded.");

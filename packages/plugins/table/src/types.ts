@@ -96,6 +96,10 @@ export interface TableLayerTableConfig {
 export interface TableLayerConfig {
     table?: TableLayerTableConfig;
     title?: string;
+    /** The layer's attributes; `titleField` names its entities in a KML or GPX file. */
+    attributes?: { titleField?: string };
+    /** The older place of the same declaration, under `feature-info`. */
+    capabilities?: Record<string, { titleField?: string } | undefined>;
     [key: string]: unknown;
 }
 
@@ -252,5 +256,7 @@ export interface TableConfigApi {
  */
 export interface TableLayersApi {
     isVisible?: (layerId: string) => boolean;
+    /** The features the last filter pass kept, or `null` when the layer shows them all. */
+    getVisibleSubset?: (layerId: string) => TableFeature[] | null;
     [key: string]: unknown;
 }

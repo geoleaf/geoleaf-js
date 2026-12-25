@@ -29,8 +29,8 @@
 /**
  * Structural view of the Table module facade registered via {@link register}.
  *
- * All members are optional: the contract guards each call with a runtime
- * `typeof … === "function"` check, so the registered object may expose only a
+ * All members are optional: the contract calls each one only if it is there, so the
+ * registered object may expose only a
  * subset (or a forward-compat superset). Param types mirror the underlying
  * `table-api.ts` signatures so callers compile against the same shapes.
  */
@@ -44,7 +44,7 @@ interface TableInstanceLike {
     show?(): void;
     hide?(): void;
     getSelectedIds?(): string[];
-    setSelection?(ids: string[], fireEvent?: boolean): void;
+    setSelection?(ids: string[], add?: boolean): void;
     clearSelection?(): void;
     sortByField?(field: string): void;
 }
@@ -89,27 +89,21 @@ const TableContract = {
      * @param {string} layerId
      */
     setLayer(layerId: string) {
-        if (_table && typeof _table.setLayer === "function") {
-            _table.setLayer(layerId);
-        }
+        _table?.setLayer?.(layerId);
     },
 
     /**
      * Zooms to the current selection.
      */
     zoomToSelection() {
-        if (_table && typeof _table.zoomToSelection === "function") {
-            _table.zoomToSelection();
-        }
+        _table?.zoomToSelection?.();
     },
 
     /**
      * @param {boolean} active
      */
     highlightSelection(active: boolean) {
-        if (_table && typeof _table.highlightSelection === "function") {
-            _table.highlightSelection(active);
-        }
+        _table?.highlightSelection?.(active);
     },
 
     /**
@@ -118,9 +112,7 @@ const TableContract = {
      * @param {object} [options] - ExportOptions (csvSeparator, csvIncludeGeometry)
      */
     exportSelection(format?: string, options?: object) {
-        if (_table && typeof _table.exportSelection === "function") {
-            _table.exportSelection(format, options);
-        }
+        _table?.exportSelection?.(format, options);
     },
 
     /**
@@ -129,36 +121,28 @@ const TableContract = {
      * @param {object} [options] - ExportOptions (csvSeparator, csvIncludeGeometry)
      */
     exportLayerAll(format?: string, options?: object) {
-        if (_table && typeof _table.exportLayer === "function") {
-            _table.exportLayer(format, options);
-        }
+        _table?.exportLayer?.(format, options);
     },
 
     /**
      * Toggles the table visibility.
      */
     toggle() {
-        if (_table && typeof _table.toggle === "function") {
-            _table.toggle();
-        }
+        _table?.toggle?.();
     },
 
     /**
      * Displays the table.
      */
     show() {
-        if (_table && typeof _table.show === "function") {
-            _table.show();
-        }
+        _table?.show?.();
     },
 
     /**
      * Hides the table.
      */
     hide() {
-        if (_table && typeof _table.hide === "function") {
-            _table.hide();
-        }
+        _table?.hide?.();
     },
 
     // ── Selection API ──
@@ -167,38 +151,29 @@ const TableContract = {
      * @returns {string[]}
      */
     getSelectedIds() {
-        if (_table && typeof _table.getSelectedIds === "function") {
-            return _table.getSelectedIds();
-        }
-        return [];
+        return _table?.getSelectedIds?.() ?? [];
     },
 
     /**
      * @param {string[]} ids
-     * @param {boolean} [fireEvent]
+     * @param {boolean} [add] - Adds to the current selection instead of replacing it.
      */
-    setSelection(ids: string[], fireEvent?: boolean) {
-        if (_table && typeof _table.setSelection === "function") {
-            _table.setSelection(ids, fireEvent);
-        }
+    setSelection(ids: string[], add?: boolean) {
+        _table?.setSelection?.(ids, add);
     },
 
     /**
      * Clear the selection.
      */
     clearSelection() {
-        if (_table && typeof _table.clearSelection === "function") {
-            _table.clearSelection();
-        }
+        _table?.clearSelection?.();
     },
 
     /**
      * @param {string} field
      */
     sortByField(field: string) {
-        if (_table && typeof _table.sortByField === "function") {
-            _table.sortByField(field);
-        }
+        _table?.sortByField?.(field);
     },
 
     /**
@@ -206,9 +181,7 @@ const TableContract = {
      * @param {number} selectedCount
      */
     updateToolbarButtons(selectedCount: number) {
-        if (_panel && typeof _panel.updateToolbarButtons === "function") {
-            _panel.updateToolbarButtons(selectedCount);
-        }
+        _panel?.updateToolbarButtons?.(selectedCount);
     },
 };
 

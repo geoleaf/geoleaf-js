@@ -21,6 +21,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 interface ValidatorLike {
     validate?(value: unknown): boolean;
@@ -76,7 +77,7 @@ const StorageHelper = {
 
                     // Try to sanitize — then CHECK that it worked.
                     //
-                    // The sanitized value used to be written straight out (B.7-D1). A
+                    // The sanitized value used to be written straight out. A
                     // `sanitize` returning something the same validator still rejects
                     // therefore reached storage, and the call reported success: the
                     // validator became advisory the moment a sanitizer existed, which is
@@ -111,7 +112,7 @@ const StorageHelper = {
             Log.debug("[StorageHelper] setItem success:", key);
             return true;
         } catch (error) {
-            Log.error("[StorageHelper] setItem error:", (error as Error).message);
+            Log.error("[StorageHelper] setItem error:", errorMessage(error));
             return false;
         }
     },
@@ -168,7 +169,7 @@ const StorageHelper = {
             Log.debug("[StorageHelper] getItem success:", key);
             return value;
         } catch (error) {
-            Log.error("[StorageHelper] getItem error:", (error as Error).message);
+            Log.error("[StorageHelper] getItem error:", errorMessage(error));
             return defaultValue;
         }
     },
@@ -194,7 +195,7 @@ const StorageHelper = {
             Log.debug("[StorageHelper] removeItem success:", key);
             return true;
         } catch (error) {
-            Log.error("[StorageHelper] removeItem error:", (error as Error).message);
+            Log.error("[StorageHelper] removeItem error:", errorMessage(error));
             return false;
         }
     },
@@ -224,11 +225,7 @@ const StorageHelper = {
             Log.debug("[StorageHelper] parseJSON success");
             return parsed;
         } catch (error) {
-            Log.error(
-                "[StorageHelper] parseJSON error:",
-                (error as Error).message,
-                "returning default"
-            );
+            Log.error("[StorageHelper] parseJSON error:", errorMessage(error), "returning default");
             return defaultValue;
         }
     },
@@ -250,7 +247,7 @@ const StorageHelper = {
             // cannot represent (`undefined`, a bare function, a symbol). The catch below
             // therefore never runs for them, and the declared `: string` return type was
             // violated in silence: a caller doing `.length` on the result got a TypeError
-            // far from here. Fall back like any other failure (B.7-D3).
+            // far from here. Fall back like any other failure.
             if (typeof result !== "string") {
                 Log.warn("[StorageHelper] stringifyJSON: value is not JSON-representable");
                 return defaultValue;
@@ -258,7 +255,7 @@ const StorageHelper = {
             Log.debug("[StorageHelper] stringifyJSON success");
             return result;
         } catch (error) {
-            Log.error("[StorageHelper] stringifyJSON error:", (error as Error).message);
+            Log.error("[StorageHelper] stringifyJSON error:", errorMessage(error));
             return defaultValue;
         }
     },
@@ -354,7 +351,7 @@ const StorageHelper = {
                         } catch (error) {
                             Log.error(
                                 "[StorageHelper] Upgrade callback error:",
-                                (error as Error).message
+                                errorMessage(error)
                             );
                             // Don't reject here, let the transaction handle it
                         }
@@ -385,7 +382,7 @@ const StorageHelper = {
                 };
             } catch (error) {
                 clearTimeout(timeoutId);
-                Log.error("[StorageHelper] Exception opening database:", (error as Error).message);
+                Log.error("[StorageHelper] Exception opening database:", errorMessage(error));
                 reject(error);
             }
         });
@@ -474,7 +471,7 @@ const StorageHelper = {
         // Bounds apply to any numeric value, not only to fields that also declare
         // `type: "number"`. The check used to be gated on the declared type, so a schema
         // written `{ min: 5 }` enforced NOTHING and said nothing — the author got silence
-        // instead of either a check or an error (B.7-D4). A non-numeric value under a
+        // instead of either a check or an error. A non-numeric value under a
         // `min`/`max` rule is left to the type check above, which is where it belongs.
         if (typeof value === "number") {
             if (rules.min !== undefined && value < rules.min) {
@@ -492,7 +489,7 @@ const StorageHelper = {
                     errors.push(`Custom validation failed for ${key}`);
                 }
             } catch (err) {
-                errors.push(`Custom validation error for ${key}: ${(err as Error).message}`);
+                errors.push(`Custom validation error for ${key}: ${errorMessage(err)}`);
             }
         }
     },

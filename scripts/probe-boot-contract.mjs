@@ -17,7 +17,7 @@
  * build:deploy` (a build, allowed), then drive Chromium straight at that URL.
  *
  * N.B. the suite ITSELF can run without starting a server
- * (`E2E_TARGET=nginx`, see e2e/helpers/base-url.js) — this probe keeps its own entry point
+ * (`E2E_TARGET=nginx`, see e2e/helpers/base-url.ts) — this probe keeps its own entry point
  * because it asserts a boot CONTRACT (facade surface + perf-mark order), not a scenario.
  *
  * Usage:  node scripts/probe-boot-contract.mjs
@@ -25,8 +25,8 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL } from "../e2e/helpers/base-url.ts";
 
 // Same source of truth as the suite: `core` resolves to the nginx vhost or to port 8766,
 // per E2E_TARGET. GEOLEAF_PROBE_URL still wins, for probing an arbitrary deployment.

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * GeoLeaf — Initialization script of the deployable application.
  *
@@ -37,7 +38,7 @@
 // root — so the flag lands back under `ui.`. A probe that patches one level too high reads
 // `undefined` and makes a live key look dead. It cost a wrong diagnosis on this very line.
 (function () {
-    const gl = window.GeoLeaf;
+    const gl = /** @type {GeoLeafAtBoot | undefined} */ (window.GeoLeaf);
     if (!gl?.plugins || !gl?.registry || !gl?.I18n) return;
 
     // ── Table ─────────────────────────────────────────────────────────────────
@@ -50,6 +51,10 @@
     gl.I18n.registerDict("table", {
         fr: { "table.toolbar.button": "Tableau" },
         en: { "table.toolbar.button": "Table" },
+        es: { "table.toolbar.button": "Tabla" },
+        pt: { "table.toolbar.button": "Tabela" },
+        it: { "table.toolbar.button": "Tabella" },
+        de: { "table.toolbar.button": "Tabelle" },
     });
     gl.plugins.registerLazy("table", () => import("./dist/geoleaf-table.plugin.js"));
     gl.plugins.registerLazyForAction("table", "table", {
@@ -91,7 +96,7 @@
     gl.plugins.registerLazyForAction("print", "print", {
         // Gated on `modules.print.enabled` — this plugin's `entry.ts` carries the
         // SAME `!== false`. Opt-in: `position-share` does not gate, and
-        // `profiles/tourism` proves why (`position-share` is `enabled: false`
+        // the shipped profiles prove why (`position-share` is `enabled: false`
         // there with `showButton: true` — the button IS the emission switch).
         // `geocoding` has no lazy slot at all (see its block below).
         gateOnModuleEnabled: true,
@@ -353,6 +358,10 @@
     gl.I18n.registerDict("position-share", {
         fr: { "position-share.toolbar.button": "Partager" },
         en: { "position-share.toolbar.button": "Share" },
+        es: { "position-share.toolbar.button": "Compartir" },
+        pt: { "position-share.toolbar.button": "Partilhar" },
+        it: { "position-share.toolbar.button": "Condividi" },
+        de: { "position-share.toolbar.button": "Teilen" },
     });
     gl.plugins.registerLazy(
         "position-share",
@@ -446,7 +455,7 @@ if (window.GEOLEAF_DEV_CONNECTOR) {
 // the field and never its value.
 if (window.GEOLEAF_DEV_ISOCHRONE) {
     document.addEventListener("geoleaf:plugin:loaded", (e) => {
-        if (e.detail?.name !== "isochrone") return;
+        if (/** @type {CustomEvent<{ name?: string }>} */ (e).detail?.name !== "isochrone") return;
         if (GeoLeaf.Isochrone?.configure(window.GEOLEAF_DEV_ISOCHRONE) !== true) {
             console.warn("[GeoLeaf] Isochrone dev config not applied — see the warning above.");
         }
@@ -470,7 +479,7 @@ if (window.GEOLEAF_DEV_ROUTING && GeoLeaf.Routing?.configure(window.GEOLEAF_DEV_
 /**
  * The id a config node names for itself, else the one of the node that holds it.
  *
- * @param {object} n A config node.
+ * @param {ConfigNode} n A config node.
  * @param {string | undefined} ownerId The id of the nearest node above that names one.
  * @returns {string | undefined}
  */
@@ -483,7 +492,7 @@ function _ownIdOr(n, ownerId) {
  * Such a block keeps `realtime-layer` unloaded, so the warning the plugin gives for it would never
  * leave: it is given here, in the plugin's words.
  *
- * @param {unknown} rt The `realtime` value found in the profile.
+ * @param {PluginBlock | null | undefined} rt The `realtime` value found in the profile.
  * @param {string | undefined} id The id of the layer that carries it.
  */
 function _warnNonBooleanRealtime(rt, id) {
@@ -497,7 +506,7 @@ function _warnNonBooleanRealtime(rt, id) {
 /**
  * Reads, on one config node, the blocks of the plugins that must be preloaded when enabled.
  *
- * @param {object} n A config node.
+ * @param {ConfigNode} n A config node.
  * @param {{ websocket: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean }} out
  *   The needs being collected, set in place.
  */
@@ -548,6 +557,7 @@ function _scanProfileNeeds(node) {
         spatialJoin: false,
     };
     const seen = new Set();
+    /** @type {(n: ConfigNode | null | undefined, ownerId?: string) => void} */
     const walk = (n, ownerId) => {
         if (!n || typeof n !== "object" || seen.has(n)) return;
         seen.add(n);
@@ -560,9 +570,11 @@ function _scanProfileNeeds(node) {
         }
         if (n.showCredentialButton === true) out.credentialButton = true;
         _readPluginBlocks(n, out);
-        for (const v of Object.values(n)) if (v && typeof v === "object") walk(v, id);
+        for (const v of Object.values(n)) {
+            if (v && typeof v === "object") walk(/** @type {ConfigNode} */ (v), id);
+        }
     };
-    walk(node);
+    walk(/** @type {ConfigNode} */ (node));
     return out;
 }
 
@@ -574,7 +586,7 @@ function _scanProfileNeeds(node) {
 // The title is the profile's display title, "GeoLeaf" when it declares none — the same reading
 // as the map canvas's name (`maplibre-locale.ts`), so the page and the map name the same thing.
 (function () {
-    const gl = window.GeoLeaf;
+    const gl = /** @type {GeoLeafAtBoot | undefined} */ (window.GeoLeaf);
     if (!gl?.I18n || !gl?.Config) return;
     gl.I18n.registerDict("app", {
         fr: { "app.skip_to_map": "Aller à la carte" },
@@ -646,3 +658,6 @@ GeoLeaf.boot({
         );
     },
 });
+// The boot has begun and the library watches it: `boot-guard.js` stands down. Without this line
+// it would announce a failure over an application that starts.
+document.getElementById("gl-loader")?.setAttribute("data-gl-boot", "started");

@@ -1,6 +1,7 @@
 {
     "id": "societe_pauvrete",
     "label": "Taux de pauvreté (2023)",
+    "zIndex": 20,
     "styles": {
         "directory": "styles",
         "default": "default.json",

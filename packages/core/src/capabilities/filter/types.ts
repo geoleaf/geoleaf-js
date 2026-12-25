@@ -97,7 +97,7 @@ export interface FilterConfig {
     enabled: boolean;
     /** Panel title (was `searchConfig.title`). */
     title?: string;
-    // NOTE (B.22) — no `searchPlaceholder`. The migration from `searchConfig` carried the
+    // NOTE — no `searchPlaceholder`. The migration from `searchConfig` carried the
     // key over, but the S5 panel is entirely field-driven: `renderFilterPanel` builds a
     // title, one control per `fields[]` descriptor and the action footer, and the ONLY
     // search input is the `kind:"text"` control, which takes its own

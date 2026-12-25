@@ -1,6 +1,6 @@
 /// <reference path="../../types/fake-indexeddb-auto.d.ts" />
 /**
- * Integration tests — what `contentLength` actually is once persisted (CAPACITÉS B.11).
+ * Integration tests — what `contentLength` actually is once persisted.
  *
  * The reported defect: `fetch-manager.ts` yields `response.headers.get("Content-Length")`,
  * i.e. `string | null`; `downloader.ts` casts it `as number | undefined`; and `cacheLayer`

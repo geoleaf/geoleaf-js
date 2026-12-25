@@ -160,6 +160,16 @@ describe("bootWithPreset — early returns", () => {
         expect(ctx.app._appStarted).toBe(false);
     });
 
+    it("an admitted boot holds the flag: booted twice, the registry runs once", async () => {
+        const ctx = makeCtx();
+
+        await bootWithPreset(preset(), ctx as never);
+        expect(ctx.app._appStarted).toBe(true);
+        await bootWithPreset(preset(), ctx as never);
+
+        expect(ctx.registry.init).toHaveBeenCalledTimes(1);
+    });
+
     it("ignores a second boot call (double-boot guard)", async () => {
         const ctx = makeCtx();
         ctx.app._appStarted = true;

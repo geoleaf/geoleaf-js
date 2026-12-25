@@ -36,7 +36,7 @@
 
 "use strict";
 
-const { execSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const registry = require("./lib/packages.cjs");
@@ -112,9 +112,14 @@ function resolveSiteRoot(raw = process.env.GEOLEAF_DOCS_SITE_ROOT, root = ROOT) 
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function run(cmd, cwd = ROOT) {
-    console.log(`\n▶ ${cmd}`);
-    execSync(cmd, { cwd, stdio: "inherit" });
+/**
+ * @param {string} file the program
+ * @param {string[]} args its arguments, passed as they are — no shell reads them
+ * @param {string} [cwd]
+ */
+function run(file, args, cwd = ROOT) {
+    console.log(`\n▶ ${file} ${args.join(" ")}`);
+    execFileSync(file, args, { cwd, stdio: "inherit" });
 }
 
 function copyDir(src, dest) {
@@ -321,11 +326,11 @@ function main() {
     // it is actionable — see the header of `check-doc-cdn-pins.cjs` for why it is not in
     // `ci:local`.
     console.log("── Step 0 : épingles CDN ↔ registre ────────────");
-    run("node scripts/check-doc-cdn-pins.cjs");
+    run("node", ["scripts/check-doc-cdn-pins.cjs"]);
 
     // Step 1 — Regenerate TypeDoc
     console.log("\n── Step 1 : TypeDoc API reference ──────────────");
-    run("npm run docs:api", CORE);
+    run("npm", ["run", "docs:api"], CORE);
     console.log(`  ✓ TypeDoc output: ${TYPEDOC_OUT}`);
 
     // Step 2 — Copy api/ → public/api/ for VitePress static serving
@@ -348,7 +353,7 @@ function main() {
 
     // Step 3 — Build VitePress
     console.log("\n── Step 3 : VitePress build ─────────────────────");
-    run("npm run docs:build", CORE);
+    run("npm", ["run", "docs:build"], CORE);
     console.log(`  ✓ Build output: ${BUILD_OUT} (${countFiles(BUILD_OUT)} files)`);
 
     // Step 4 — Sync to <site>/docs/

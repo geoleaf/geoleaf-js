@@ -14,7 +14,7 @@
  *
  * What only the real engine can say — that a flat map requests no elevation tile, that nothing
  * is written during a real gesture, that a style swap is still diffed — is judged by
- * `e2e/83-terrain-follows-pitch.spec.js`.
+ * `e2e/83-terrain-follows-pitch.spec.ts`.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -468,7 +468,7 @@ describe("relief à l'inclinaison — le style", () => {
         expect(writes()).toEqual(["on"]);
     });
 
-    it("contexte WebGL perdu : rien n'est écrit ; restauré, le moteur a gardé le relief et rien n'est réécrit", () => {
+    it("contexte WebGL perdu : rien n'est écrit ; restauré, le relief est retiré puis reposé", () => {
         engine.rest(45);
         spy("setTerrain").mock.calls.length = 0;
         spy("addSource").mock.calls.length = 0;
@@ -482,9 +482,9 @@ describe("relief à l'inclinaison — le style", () => {
         engine.setCamera(45);
         engine.restoreContext();
 
-        // The engine replayed its style with its terrain: writing it again would only make it
-        // throw the mesh away and rebuild it.
-        expect(writes()).toEqual([]);
+        // The engine replayed its terrain with the drape textures of the lost context: only
+        // taking it off drops them.
+        expect(writes()).toEqual(["off", "on"]);
         expect(engine.getTerrain()).not.toBeNull();
     });
 });

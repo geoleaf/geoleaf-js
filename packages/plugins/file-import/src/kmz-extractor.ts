@@ -8,31 +8,49 @@
  * https://geoleaf.dev
  */
 import { unzipSync } from "fflate";
+import { errorMessage } from "@geoleaf/host-runtime";
+import type { ConvertResult } from "./converters/i-converter.js";
+import { boundedIssues } from "./converters/issues.js";
+import { decodeText } from "./decode-text.js";
 
 /** Maximum total decompressed size (50 MB) — zip-bomb protection. */
 const MAX_DECOMPRESSED_BYTES = 50 * 1024 * 1024;
 
 /**
- * Extract the KML content string from a KMZ (ZIP) buffer.
- * @param data - The raw KMZ file as a Uint8Array.
- * @returns The KML string content, or null if no .kml file found.
+ * Maximum COMPRESSED size of one deflated `.kml` entry (5 MB). The declared decompressed size is
+ * the archive's word: an entry that under-declares it has its output cut to the declaration, but
+ * its whole stream is still walked — up to 1032 times its compressed size. The compressed size is
+ * the only figure that bounds that work. A stored entry opens into its own size: it is left to
+ * the two guards below.
  */
-export function extractKmlFromKmz(data: Uint8Array): { kml: string | null; warnings: string[] } {
-    const warnings: string[] = [];
+const MAX_COMPRESSED_ENTRY_BYTES = 5 * 1024 * 1024;
 
-    const overSizeWarning = `KMZ archive exceeds maximum decompressed size (${MAX_DECOMPRESSED_BYTES / 1024 / 1024} MB)`;
+/**
+ * Extract the KML content string from a KMZ (ZIP) buffer: the first `.kml` entry of the archive,
+ * the only one opened.
+ * @param data - The raw KMZ file as a Uint8Array.
+ * @returns The KML string content, or null when there is no .kml entry, when it is too large or when the
+ *   archive cannot be read, and what there is to say.
+ */
+export function extractKmlFromKmz(
+    data: Uint8Array
+): { kml: string | null } & Pick<ConvertResult, "warnings" | "issues"> {
+    const warnings = boundedIssues();
+    const tooLarge = { max: MAX_DECOMPRESSED_BYTES / 1024 / 1024 };
 
     try {
         // Zip-bomb guard, FIRST line: fflate reads each entry's declared decompressed
         // size from the central directory BEFORE inflating it, so we refuse to inflate
         // once the declared total across all entries exceeds the cap — the bomb never
-        // lands in memory. We also only inflate `.kml` entries; the rest of the archive
-        // is irrelevant to KMZ and need not be decompressed at all.
+        // lands in memory. We also only inflate the FIRST `.kml` entry, the one that is
+        // read: opening them all let many entries point at one stream, each within its own
+        // limits, and add up their cost.
         //
         // `originalSize` lives inside the archive and is therefore attacker-controlled,
         // so this is a gate, not a proof — see the post-inflate check below.
         let declaredTotal = 0;
         let bombDetected = false;
+        let kmlEntry: string | null = null;
 
         // Shape annotated at the boundary rather than inferred. `fflate` exposes its
         // types through a conditional `exports` map (`.` / `./node` / `./browser`),
@@ -48,13 +66,19 @@ export function extractKmlFromKmz(data: Uint8Array): { kml: string | null; warni
                     bombDetected = true;
                     return false;
                 }
-                return file.name.toLowerCase().endsWith(".kml");
+                if (kmlEntry !== null || !file.name.toLowerCase().endsWith(".kml")) return false;
+                if (file.compression !== 0 && file.size > MAX_COMPRESSED_ENTRY_BYTES) {
+                    bombDetected = true;
+                    return false;
+                }
+                kmlEntry = file.name;
+                return true;
             },
         });
 
         if (bombDetected) {
-            warnings.push(overSizeWarning);
-            return { kml: null, warnings };
+            warnings.push("kmzTooLarge", tooLarge);
+            return { kml: null, ...warnings.list() };
         }
 
         // Zip-bomb guard, SECOND line: sum the bytes we ACTUALLY inflated (real, not the
@@ -64,24 +88,21 @@ export function extractKmlFromKmz(data: Uint8Array): { kml: string | null; warni
         for (const content of Object.values(files)) {
             actualTotal += content.length;
             if (actualTotal > MAX_DECOMPRESSED_BYTES) {
-                warnings.push(overSizeWarning);
-                return { kml: null, warnings };
+                warnings.push("kmzTooLarge", tooLarge);
+                return { kml: null, ...warnings.list() };
             }
         }
 
-        // Find the first .kml file (usually doc.kml)
-        const kmlEntry = Object.keys(files).find((name) => name.toLowerCase().endsWith(".kml"));
-
-        if (!kmlEntry) {
-            warnings.push("No .kml file found inside KMZ archive");
-            return { kml: null, warnings };
+        if (kmlEntry === null) {
+            warnings.push("kmzNoKml");
+            return { kml: null, ...warnings.list() };
         }
 
-        const kmlBytes = files[kmlEntry];
-        const kml = new TextDecoder().decode(kmlBytes);
-        return { kml, warnings };
+        const { text: kml, assumed } = decodeText(files[kmlEntry] ?? new Uint8Array());
+        if (assumed !== null) warnings.push("encoding", { encoding: assumed });
+        return { kml, ...warnings.list() };
     } catch (err) {
-        warnings.push(`KMZ decompression error: ${(err as Error).message}`);
-        return { kml: null, warnings };
+        warnings.push("kmz", { detail: errorMessage(err) });
+        return { kml: null, ...warnings.list() };
     }
 }

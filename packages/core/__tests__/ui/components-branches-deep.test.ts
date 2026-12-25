@@ -131,14 +131,14 @@ describe("_UIComponents", () => {
             expect(el.style.backgroundColor).toBeTruthy();
         });
 
-        it("applies fillOpacity to the background (rgba), not whole-swatch opacity", () => {
+        it("blends a translucent fill over white, whatever the panel behind it", () => {
             const c = mkContainer();
             const el = _UIComponents.renderCircleSymbol(c, {
                 fillColor: "#3388ff",
                 fillOpacity: 0.5,
             });
             expect(el.style.opacity).toBe("");
-            expect(el.style.backgroundColor).toMatch(/rgba?\(\s*51\s*,\s*136\s*,\s*255/);
+            expect(el.style.backgroundColor).toBe("rgb(153, 196, 255)");
         });
 
         it("does not set opacity when fillOpacity not provided", () => {
@@ -220,6 +220,21 @@ describe("_UIComponents", () => {
             expect(el.tagName).toBe("DIV");
         });
 
+        it("marks the lines too dark for the dark panel, and those only", () => {
+            const isMarked = (config: Record<string, unknown>) =>
+                _UIComponents
+                    .renderLineSymbol(mkContainer(), config)
+                    .classList.contains("gl-legend__dark-line");
+            expect(isMarked({ color: "#3d3d3d" })).toBe(true);
+            expect(isMarked({ color: "#3d3d3d", dashArray: "4,4" })).toBe(true);
+            // Drawn over white: the same black, half transparent, is a readable grey.
+            expect(isMarked({ color: "#000", opacity: 0.4 })).toBe(false);
+            expect(isMarked({ color: "#9ca3af" })).toBe(false);
+            expect(isMarked({ color: "tomato" })).toBe(false);
+            // Its own light outline already brings it out.
+            expect(isMarked({ color: "#000", outlineColor: "#fff", outlineWidth: 2 })).toBe(false);
+        });
+
         it("returns SVG for dashed line", () => {
             const c = mkContainer();
             const el = _UIComponents.renderLineSymbol(c, { dashArray: "4,4" });
@@ -261,8 +276,8 @@ describe("_UIComponents", () => {
 
         it("opacity applied when config.opacity present", () => {
             const c = mkContainer();
-            const el = _UIComponents.renderLineSymbol(c, { opacity: 0.5 });
-            expect(el.style.opacity).toBe("0.5");
+            const el = _UIComponents.renderLineSymbol(c, { color: "#000", opacity: 0.5 });
+            expect(el.style.backgroundColor).toBe("rgb(128, 128, 128)");
         });
 
         it("SVG with outlineColor adds outline line element", () => {
@@ -338,8 +353,8 @@ describe("_UIComponents", () => {
 
         it("fillOpacity fallback to opacity when fillOpacity undefined", () => {
             const c = mkContainer();
-            const el = _UIComponents.renderPolygonSymbol(c, { opacity: 0.5 });
-            expect(el.style.opacity).toBe("0.5");
+            const el = _UIComponents.renderPolygonSymbol(c, { color: "#000", opacity: 0.5 });
+            expect(el.style.backgroundColor).toBe("rgb(128, 128, 128)");
         });
 
         it("fillOpacity defaults to 1 when none specified — no opacity style", () => {

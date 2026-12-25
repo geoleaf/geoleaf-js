@@ -156,7 +156,7 @@ function _segmentLabels(
     pts: [number, number][],
     lens: number[],
     units: Units,
-    decimals: number
+    decimals: number | undefined
 ): LabelEntry[] {
     const out: LabelEntry[] = [];
     let prev: [number, number] | undefined;

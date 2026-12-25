@@ -10,19 +10,23 @@
  */
 
 import { formatSize } from "../utils/size-format.js";
-import { Log } from "@geoleaf/host-runtime";
-import { coreConfigGet } from "@geoleaf/host-runtime";
-import { StorageContract } from "../shared/storage-contract.js";
+import {
+    Log,
+    errorMessage,
+    coreConfigGet,
+    getUINotifications,
+    confirmDialog,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
+import { StorageContract, requireCacheManager } from "../shared/storage-contract.js";
 import { hideProgressBarLater, showProgressBar } from "./progress-bar.js";
 import { LayerSelectorCore } from "./layer-selector/core.js";
 // Mounts `refreshCacheIcons` on the selector this handler refreshes.
 import "./layer-selector/selection-cache.js";
 import { ensureEngineReady } from "../core/engine-ready.js";
-import { getUINotifications } from "@geoleaf/host-runtime";
-import { confirmDialog } from "@geoleaf/host-runtime";
 import { toMB, toGB } from "../utils/core-utils.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
 import { setGlyphText } from "../ui/glyph-text.js";
+import { counted } from "../utils/count-label.js";
 
 /**
  * The core accessors return an EMPTY STRING when no core is on the page, which
@@ -102,7 +106,7 @@ const DownloadHandler = {
         this._downloadBtn = elements.downloadBtn;
         this._clearBtn = elements.clearBtn;
 
-        if (Log) Log.debug("[DownloadHandler] Module initialized");
+        Log.debug("[DownloadHandler] Module initialized");
     },
 
     /**
@@ -123,18 +127,7 @@ const DownloadHandler = {
         }
 
         try {
-            // A choice made while the table was filling is saved once it is whole: the download
-            // reads what that save writes, not the selection of before.
-            if (LayerSelectorCore._deferredSave) {
-                // Said on the button: on a slow profile this wait lasts, and a greyed button
-                // alone does not say what it waits for.
-                const label = this._downloadBtn?.querySelector(".gl-btn__text");
-                if (this._downloadBtn) this._downloadBtn.disabled = true;
-                if (label) label.textContent = t("storage.download.loadingList");
-                await LayerSelectorCore._deferredSave;
-                if (this._downloadBtn) this._downloadBtn.disabled = false;
-                if (label) label.textContent = t("storage.download.btn");
-            }
+            await this._awaitDeferredSave();
 
             // Load selection and total size
             const selection = await this._loadSelection(profileId);
@@ -142,74 +135,123 @@ const DownloadHandler = {
             const totalSize = Number(
                 (selection as { totalEstimatedSize?: number })?.totalEstimatedSize ?? 0
             );
-            const totalSizeMB = _mb(totalSize);
-
             if (!(await this._checkQuota(totalSize))) return;
 
-            // Guarded, not asserted: every other reference of this handler is, and an element a
-            // body did not build must not turn a download into « Cannot set properties of null ».
-            if (this._downloadBtn) this._downloadBtn.disabled = true;
-            const btnText = this._downloadBtn?.querySelector(".gl-btn__text");
-            if (btnText) btnText.textContent = t("storage.download.inProgress");
-            showProgressBar(this._progressEl, this._progressFill);
-            if (this._progressText)
-                this._progressText.textContent = `${t("storage.download.inProgress")} ${formatSize(totalSize, 1)}`;
-
-            if (Log)
-                Log.info(
-                    `[DownloadHandler] Starting download for profile: ${profileId} (${totalSizeMB} MB)`
-                );
-
-            // Download
-            const result = await StorageContract.CacheManager.cacheProfile(profileId, {
-                onProgress: (progress: DownloadProgress) => this._updateProgressUI(progress),
-                selection: selection,
-            });
-
-            // A result carrying `error` is not a download: a second click while one is still
-            // finishing, a cache switched off. It joins the failure branch below instead of
-            // being announced — "0 resources", then "profile downloaded: 0 B".
-            const failure = (result as { error?: unknown }).error;
-            if (typeof failure === "string" && failure) throw new Error(failure);
-
-            // 🛑 A stopped download is not announced as a success. « Stop » already said so:
-            // on `geoleaf:cache:cancelled` the control showed "stopped" and handed the button
-            // back. A success announced here, once `cacheProfile` resolved, contradicted it.
-            if ((result as { cancelled?: boolean }).cancelled !== true) {
-                this._showDownloadSuccess(result);
-            }
-
-            // Force a delay to let IndexedDB settle
-            await new Promise((resolve) => setTimeout(resolve, 500));
-
-            // Update status via parent control
-            if (this._control && this._control._updateStatus) {
-                await this._control._updateStatus();
-            }
-
-            await this._refreshCacheIcons();
+            this._announceStart(profileId, totalSize);
+            await this._download(profileId, selection);
+            await this._settleAfterDownload();
         } catch (error: unknown) {
-            const errorMsg = this._formatDownloadError(error);
-
-            if (Log) Log.error(`[DownloadHandler] Download failed: ${errorMsg}`);
-
-            if (this._progressText)
-                setGlyphText(
-                    this._progressText,
-                    "❌",
-                    `${t("storage.download.error")} : ${errorMsg}`
-                );
-
-            getUINotifications()?.error(`${t("storage.notif.download.error")} : ${errorMsg}`, 5000);
-
-            hideProgressBarLater(this._progressEl, this._progressFill, 3000);
+            this._showDownloadFailure(error);
         } finally {
-            if (this._downloadBtn) {
-                this._downloadBtn.disabled = false;
-                const label = this._downloadBtn.querySelector(".gl-btn__text");
-                if (label) label.textContent = t("storage.download.btn");
-            }
+            this._restoreDownloadButton();
         }
+    },
+
+    /** Hands the download button back, with its resting label. */
+    _restoreDownloadButton(): void {
+        const wasDownloading = LayerSelectorCore._isDownloading;
+        LayerSelectorCore._isDownloading = false;
+        if (!this._downloadBtn) return;
+        this._downloadBtn.disabled = false;
+        const label = this._downloadBtn.querySelector(".gl-btn__text");
+        if (label) label.textContent = t("storage.download.btn");
+        // What the selection became meanwhile may no longer fit: the button says so again.
+        if (wasDownloading) void LayerSelectorCore.updateWarning();
+    },
+
+    /**
+     * Waits for a choice made while the table was filling to be saved: the download reads what
+     * that save writes, not the selection of before.
+     */
+    async _awaitDeferredSave(): Promise<void> {
+        if (!LayerSelectorCore._deferredSave) return;
+        // Said on the button: on a slow profile this wait lasts, and a greyed button
+        // alone does not say what it waits for.
+        const label = this._downloadBtn?.querySelector(".gl-btn__text");
+        if (this._downloadBtn) this._downloadBtn.disabled = true;
+        if (label) label.textContent = t("storage.download.loadingList");
+        await LayerSelectorCore._deferredSave;
+        if (this._downloadBtn) this._downloadBtn.disabled = false;
+        if (label) label.textContent = t("storage.download.btn");
+    },
+
+    /**
+     * Puts the control in its « downloading » state: button disabled, bar shown, size said.
+     *
+     * @param profileId - The profile being downloaded, for the log line.
+     * @param totalSize - Estimated size of the selection, in bytes.
+     */
+    _announceStart(profileId: string, totalSize: number): void {
+        LayerSelectorCore._isDownloading = true;
+        // Guarded, not asserted: every other reference of this handler is, and an element a
+        // body did not build must not turn a download into « Cannot set properties of null ».
+        if (this._downloadBtn) this._downloadBtn.disabled = true;
+        const btnText = this._downloadBtn?.querySelector(".gl-btn__text");
+        if (btnText) btnText.textContent = t("storage.download.inProgress");
+        showProgressBar(this._progressEl, this._progressFill);
+        if (this._progressText)
+            this._progressText.textContent = `${t("storage.download.inProgress")} ${formatSize(totalSize, 1)}`;
+
+        Log.info(
+            `[DownloadHandler] Starting download for profile: ${profileId} (${_mb(totalSize)} MB)`
+        );
+    },
+
+    /**
+     * Runs the download and announces its success.
+     *
+     * @param profileId - The profile to cache.
+     * @param selection - The saved selection of layers and basemaps.
+     * @throws When the cache manager resolves with an `error` — which is not a download.
+     */
+    async _download(profileId: string, selection: unknown): Promise<void> {
+        const result = await requireCacheManager().cacheProfile(profileId, {
+            onProgress: (progress: DownloadProgress) => this._updateProgressUI(progress),
+            selection: selection,
+        });
+
+        // A result carrying `error` is not a download: a second click while one is still
+        // finishing, a cache switched off. It joins the failure branch of the caller instead
+        // of being announced — "0 resources", then "profile downloaded: 0 B".
+        const failure = (result as { error?: unknown }).error;
+        if (typeof failure === "string" && failure) throw new Error(failure);
+
+        // 🛑 A stopped download is not announced as a success. « Stop » already said so:
+        // on `geoleaf:cache:cancelled` the control showed "stopped" and handed the button
+        // back. A success announced here, once `cacheProfile` resolved, contradicted it.
+        if ((result as { cancelled?: boolean }).cancelled !== true) {
+            this._showDownloadSuccess(result);
+        }
+    },
+
+    /** Lets IndexedDB settle, then refreshes the status line and the « Cache » column. */
+    async _settleAfterDownload(): Promise<void> {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        // Update status via parent control
+        if (this._control && this._control._updateStatus) {
+            await this._control._updateStatus();
+        }
+
+        await this._refreshCacheIcons();
+    },
+
+    /**
+     * Says a failed download: in the log, under the bar and in a notice.
+     *
+     * @param error - What the download threw.
+     */
+    _showDownloadFailure(error: unknown): void {
+        const errorMsg = this._formatDownloadError(error);
+
+        Log.error(`[DownloadHandler] Download failed: ${errorMsg}`);
+
+        if (this._progressText)
+            setGlyphText(this._progressText, "❌", `${t("storage.download.error")} : ${errorMsg}`);
+
+        getUINotifications()?.error(`${t("storage.notif.download.error")} : ${errorMsg}`, 5000);
+
+        hideProgressBarLater(this._progressEl, this._progressFill, 3000);
     },
 
     /**
@@ -245,7 +287,7 @@ const DownloadHandler = {
                 "✅",
                 upToDate
                     ? t("storage.notif.download.upToDate")
-                    : `${resourceCount} ${t("storage.download.done")}`
+                    : `${t("storage.download.done")} : ${resourceCount}`
             );
 
         const sizeStr = formatSize((result as { totalSize?: number }).totalSize ?? 0);
@@ -255,19 +297,10 @@ const DownloadHandler = {
         // than a success: it names origins, and they have to be read.
         const refused = _refusedOrigins(result);
         if (refused.length > 0) {
-            const label = t("storage.notif.download.partial");
-            // A language that misses the key gets the key back: the count is said anyway.
-            const said = label.includes("{0}")
-                ? label.replace("{0}", String(refused.length))
-                : `${label} : ${refused.length}`;
+            const said = counted("storage.notif.download.partial", refused.length);
             getUINotifications()?.warning(`${said} (${refused.join(", ")}) — ${sizeStr}`, 9000);
         } else if (_skippedZoomCount(result) > 0) {
-            const label = t("storage.notif.download.skippedZooms");
-            const count = String(_skippedZoomCount(result));
-            // A language that misses the key gets the key back: the count is said anyway.
-            const said = label.includes("{0}")
-                ? label.replace("{0}", count)
-                : `${label} : ${count}`;
+            const said = counted("storage.notif.download.skippedZooms", _skippedZoomCount(result));
             getUINotifications()?.warning(`${said} — ${sizeStr}`, 9000);
         } else {
             const said = upToDate
@@ -311,9 +344,9 @@ const DownloadHandler = {
             showProgressBar(this._progressEl, this._progressFill);
             if (this._progressText) this._progressText.textContent = t("storage.download.deleting");
 
-            if (Log) Log.info(`[DownloadHandler] Clearing cache for profile: ${profileId}`);
+            Log.info(`[DownloadHandler] Clearing cache for profile: ${profileId}`);
 
-            const deleted = await StorageContract.CacheManager.clearCache(profileId);
+            const deleted = await requireCacheManager().clearCache(profileId);
 
             getUINotifications()?.success(
                 `${t("storage.notif.clear.success")} : ${deleted} ${t("storage.notif.resourcesDeleted")}`,
@@ -327,10 +360,10 @@ const DownloadHandler = {
 
             await this._refreshCacheIcons();
         } catch (error: unknown) {
-            if (Log) Log.error(`[DownloadHandler] Clear failed: ${(error as Error).message}`);
+            Log.error(`[DownloadHandler] Clear failed: ${errorMessage(error)}`);
 
             getUINotifications()?.error(
-                `${t("storage.notif.clear.error")} : ${(error as Error).message}`,
+                `${t("storage.notif.clear.error")} : ${errorMessage(error)}`,
                 5000
             );
         } finally {
@@ -421,10 +454,9 @@ const DownloadHandler = {
                 `${availableGB} GB / ${totalSizeGB} GB (−${shortageGB} GB)`,
             6000
         );
-        if (Log)
-            Log.error(
-                `[DownloadHandler] Insufficient storage: needs ${totalSizeGB} GB, available ${availableGB} GB`
-            );
+        Log.error(
+            `[DownloadHandler] Insufficient storage: needs ${totalSizeGB} GB, available ${availableGB} GB`
+        );
         return false;
     },
 
@@ -486,13 +518,13 @@ const DownloadHandler = {
             const selection = await Storage.loadLayerSelection(profileId);
             return selection;
         } catch (error) {
-            if (Log) Log.error("[DownloadHandler] Failed to load selection:", error);
+            Log.error("[DownloadHandler] Failed to load selection:", error);
             return null;
         }
     },
 };
 
 // Exposition du module
-if (Log) Log.debug("[DownloadHandler] Module loaded");
+Log.debug("[DownloadHandler] Module loaded");
 
 export { DownloadHandler };

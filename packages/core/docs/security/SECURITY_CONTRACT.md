@@ -16,33 +16,38 @@ listed vector still has a passing test.**
 
 ### 1.1 DOM vectors (HTML/SVG injection into the DOM)
 
-Source paths are relative to **`packages/core/src/`** unless a plugin is named. Tests live under
-`packages/core/__tests__/` (or `packages/<plugin>/src/__tests__/`).
+Source paths are relative to **`packages/core/src/`** unless a plugin is named; tests are relative
+to `packages/core/__tests__/`. **No line number is given**: a refactor moves a line and leaves a
+number that points at something else — the function named is what to look for.
 
-| Vector                                 | Source file (sink)                                                                             | Sanitisation                                                                                                                                                                                                                         | Test file                                                                                                                               |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Feature popup** (click on an entity) | `capabilities/feature-info/surfaces/popup.ts:131` → `.setDOMContent(node)`                     | **No `innerHTML` sink at all**: the popup is a **constructed DOM node**. Title `render/popup-content.ts:132-138` and fields `render/fields.ts:95,109,152,189` use `textContent`; URLs go through `safeUrl` (`render/dom.ts:202-214`) | `capabilities/feature-info/popup.test.ts` · `renderers.test.ts:60,122,184`                                                              |
-| **Feature tooltip** (hover)            | `capabilities/feature-info/surfaces/tooltip.ts:84` and `:89` (`innerHTML`)                     | `escapeHtml(String(value))` — `render/popup-content.ts:310`; `escapeHtml` is `render/dom.ts:185-189`                                                                                                                                 | `capabilities/feature-info/tooltip.test.ts:94-100` — covers the live path                                                               |
-| **Feature sidepanel** (3rd surface)    | `capabilities/feature-info/render/sidepanel-content.ts:140,144,146,224,228`                    | `textContent`                                                                                                                                                                                                                        | None                                                                                                                                    |
-| **Filter categories**                  | `capabilities/filter/panel/render.ts:205` (category), `:237` (subcategory), `:308` (badge)     | `createElement({ textContent })` → `modules/utils/general/dom-helpers.ts:92`                                                                                                                                                         | `capabilities/filter/panel-dom-golden.test.ts` — `<img onerror>` payload on all three sites, and `DOMSecurity.setSafeHTML` never called |
-| **Address search results**             | `geocoding/src/control.ts:132` (`li.textContent = result.label`)                               | `textContent`                                                                                                                                                                                                                        | `geocoding/src/__tests__/control.test.ts:130`                                                                                           |
-| **Layer names** (layer manager)        | `modules/built-in/layer-manager/section-renderer.ts:22,52`                                     | `textContent`                                                                                                                                                                                                                        | `layer-manager.test.ts`                                                                                                                 |
-| **Mobile toolbar icons**               | `modules/built-in/ui/mobile/mobile-toolbar-pill.ts:324`                                        | `DOMSecurity.setSafeHTML(btn, icon.icon, _MOBILE_SVG_TAGS)` — allowlist at `:32`                                                                                                                                                     | None                                                                                                                                    |
-| **Desktop toolbar icons**              | `modules/built-in/ui/desktop/desktop-panel-registry.ts:156`                                    | `DOMSecurity.setSafeHTML(btn, btnDef.icon, _SVG_ALLOWED)`                                                                                                                                                                            | None                                                                                                                                    |
-| **Marker icons** (profile SVG)         | `adapters/maplibre/maplibre-adapter.ts:431`                                                    | `DOMSecurity.setSafeHTML(el, iconHtml, SVG_ALLOWED_TAGS)`                                                                                                                                                                            | None                                                                                                                                    |
-| **Share QR code SVG**                  | `capabilities/permalink/share/share-modal.ts:125`                                              | `setSafeHTML(container, svg, QR_ALLOWED_TAGS)`; URL at `:65` through `input.value`                                                                                                                                                   | None                                                                                                                                    |
-| **Theme selector labels**              | `capabilities/theme-selector/theme-selector-primary.ts:129,132` · `-secondary.ts:114`          | `textContent`                                                                                                                                                                                                                        | `theme-selector.test.ts`                                                                                                                |
-| **Search bar (permalink → UI)**        | `capabilities/filter/panel/write.ts:64` (`input.value = sf?.text ?? ""`)                       | `element.value` (never `innerHTML`) plus a `MAX_TEXT_LEN = 200` truncation (`permalink-url.ts:50,87,207`)                                                                                                                            | `permalink-injection.test.ts`                                                                                                           |
-| **Taxonomy badge colours** (CSSOM)     | `capabilities/feature-info/render/fields.ts:155-157` ← `render/dom.ts:294-303`                 | Values pre-validated by the taxonomy seam; written property by property (CSP `style-src`)                                                                                                                                            | None                                                                                                                                    |
-| **SVG sprite reference**               | `capabilities/feature-info/render/dom.ts:250-251` (`use.setAttribute("href", "#" + symbolId)`) | `symbolId` is an allowlisted id resolved by taxonomy                                                                                                                                                                                 | None                                                                                                                                    |
-| **Navigation arrows**                  | `modules/built-in/ui/mobile/mobile-toolbar-pill.ts:377-378` and `:407-408`                     | Hard-coded SVG literals                                                                                                                                                                                                              | N/A (safe by design)                                                                                                                    |
-| **iOS PWA banner**                     | `capabilities/pwa/ios-banner.ts:112` and `:122` (`innerHTML = SHARE_ICON_SVG`)                 | SVG constant (`:26`). The title at `:80` is hard-coded rather than localised                                                                                                                                                         | N/A (safe by design)                                                                                                                    |
-| **Temporary addpoi marker**            | `addpoi/src/poi/poi-placement.ts:280` (`el.innerHTML`)                                         | `color` (`:268`) is a ternary over two hex literals — **no user data**                                                                                                                                                               | N/A (safe by design)                                                                                                                    |
+No source of the core, of the plugins of this repository or of its shared libraries assigns a
+string to `innerHTML`: a new site is refused at lint (`no-unsanitized/property` and
+`no-unsanitized/method`, errors on every production source). Markup reaches the DOM by four paths
+only (3.1), and each row says which.
 
-**Out of XSS scope.** GeoJSON labels no longer reach the DOM:
-`capabilities/labels/label-renderer.ts:120` sets `"text-field": ["get", labelId]` on a **native
-MapLibre `symbol` layer** (GPU rendering), so the file contains no `textContent` or `innerHTML` —
-the data never meets an HTML parser.
+| Vector                                  | Sink                                                                                   | What holds it                                                                                                                                            | Test file                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Feature popup** (click on an entity)  | `capabilities/feature-info/surfaces/popup.ts` → `.setDOMContent(node)`                 | A **constructed DOM node**: fields are written with `textContent` (`render/fields.ts`), URLs go through `safeUrl()` (`render/dom.ts`)                    | `capabilities/feature-info/popup.test.ts` · `renderers.test.ts`                    |
+| **Feature tooltip** (hover)             | `capabilities/feature-info/surfaces/tooltip.ts` → `setSafeHtml()`                      | Every value is escaped by `escapeHtml()` and typed `SafeHtml`; the sink accepts that type only, and parses under the `geoleaf-core` Trusted Types policy | `capabilities/feature-info/tooltip.test.ts` · `security/escaped-html-sink.test.ts` |
+| **Feature side panel**                  | `capabilities/feature-info/render/sidepanel-content.ts`                                | `textContent`                                                                                                                                            | None                                                                               |
+| **Popup opened from a string**          | `adapters/maplibre/maplibre-adapter.ts` → `htmlToFragment()` → `.setDOMContent()`      | ⚠️ **Nothing**: the markup is the caller's, handed to the engine as nodes and **not sanitised**. Escape what you put in it                               | `security/escaped-html-sink.test.ts` (says so)                                     |
+| **Filter panel** (categories, badges)   | `capabilities/filter/panel/render.ts`                                                  | `createElement({ textContent })` (`utils/general/dom-helpers.ts`)                                                                                        | `capabilities/filter/panel-dom-golden.test.ts`                                     |
+| **Address search results**              | `geocoding` plugin, `src/control.ts`                                                   | `textContent`                                                                                                                                            | the plugin's `src/__tests__/control.test.ts`                                       |
+| **Layer names** (layer manager)         | `kernel/layer-manager/render-sections.ts` · `item-controls.ts`                         | `textContent`                                                                                                                                            | `layer-manager/layer-manager.test.ts`                                              |
+| **Toolbar icons** (mobile and desktop)  | `kernel/ui/mobile/mobile-toolbar-pill.ts` · `kernel/ui/desktop/desktop-panel-slots.ts` | `DOMSecurity.setSafeHTML(btn, icon, UI_SLOT_SVG_TAGS)` — allowlist in `kernel/ui/ui-slot-builder.ts`                                                     | None                                                                               |
+| **Marker icons** (profile SVG)          | `adapters/maplibre/maplibre-markers.ts`                                                | `DOMSecurity.setSafeHTML(el, iconHtml, SVG_ALLOWED_TAGS)`                                                                                                | None                                                                               |
+| **Profile icon sprite**                 | `utils/loaders/profile-sprite-loader.ts`                                               | `validateUrl()` on its address, then `sanitizeSvgContent()` — an allowlist of elements and attributes — before it is inserted in the page                | `loaders/profile-sprite-hostile.test.ts` · `security/svg-allowlist.test.ts`        |
+| **Map credit** (attribution)            | `kernel/security/map-credit.ts`                                                        | `sanitizeAttribution()` / `buildCreditFragment()`: links and text rebuilt node by node                                                                   | `security/map-credit.test.ts`                                                      |
+| **Share QR code SVG**                   | `capabilities/permalink/share/share-modal.ts`                                          | `DOMSecurity.setSafeHTML(container, svg, QR_ALLOWED_TAGS)`; the URL goes through `input.value`                                                           | None                                                                               |
+| **Theme selector labels**               | `capabilities/theme-selector/theme-selector-primary.ts`                                | `textContent`                                                                                                                                            | `capabilities/theme-selector/theme-selector.test.ts`                               |
+| **Search bar (permalink → UI)**         | `capabilities/filter/panel/write.ts` (`input.value`)                                   | `element.value`, never markup, plus a `MAX_TEXT_LEN` truncation (`capabilities/permalink/constants.ts`)                                                  | `security/permalink-injection.test.ts`                                             |
+| **Taxonomy badge colours** (CSSOM)      | `capabilities/feature-info/render/fields.ts`                                           | Values pre-validated by the taxonomy seam; written property by property (CSP `style-src`)                                                                | None                                                                               |
+| **SVG sprite reference**                | `svgUseIcon()` in `capabilities/feature-info/render/dom.ts`                            | `setAttribute("href", "#" + symbolId)`: `symbolId` is an allowlisted id resolved by taxonomy                                                             | None                                                                               |
+| **Interface glyphs** (arrows, iOS hint) | `kernel/ui/mobile/mobile-toolbar-pill.ts` · `capabilities/pwa/ios-banner.ts`           | Built node by node by `DOMSecurity.createSVGIcon()` / `createShapesIcon()` from constants of the source — no data                                        | N/A (safe by design)                                                               |
+
+**Out of XSS scope.** GeoJSON labels do not reach the DOM:
+`capabilities/labels/label-renderer.ts` sets `"text-field": ["get", labelId]` on a **native
+MapLibre `symbol` layer** (GPU rendering) — the data never meets an HTML parser.
 
 ### 1.2 URL vectors (injection through protocol or parameters)
 
@@ -59,12 +64,12 @@ the data never meets an HTML parser.
 ### 1.3 Prototype pollution vectors
 
 Every protection below calls the same blocklist — `isUnsafeKey()` / `hasUnsafeSegment()` from
-`modules/utils/general/object-path-guard.ts`. That module has **no imports of its own**, which is
+`utils/general/object-path-guard.ts`. That module has **no imports of its own**, which is
 what makes it importable from any layer without creating an edge or a cycle.
 
 | Vector                               | Protection                                                                                                                                 | Test file                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| Profile JSON config                  | `_isUnsafeKey()` (`built-in/config/storage.ts`, logging wrapper) on `set()`, `merge()` and `deepMerge()`                                   | `sprint1-sink-hardening.test.ts` (M3)                    |
+| Profile JSON config                  | `_isUnsafeKey()` (`kernel/config/storage.ts`, logging wrapper) on `set()`, `merge()` and `deepMerge()`                                     | `sprint1-sink-hardening.test.ts` (M3)                    |
 | POI properties (mapping.json)        | `_isUnsafeKey()` on `setValueByPath()` — the write path of `normalizePoiWithMapping`                                                       | `prototype-pollution.test.ts`                            |
 | **A profile's `modules` bag**        | `isUnsafeKey()` on `mergeModulesBag()`, `mergeModuleBags()` and the `Files.modules` loader                                                 | `module-config-pollution.test.ts`                        |
 | Permalink compact base64             | `JSON.parse()` (safe) plus `_validateRaw()` type checks                                                                                    | `permalink-injection.test.ts`                            |
@@ -92,8 +97,8 @@ The "styles" row above covers the only path where they are copied.
 
 | Function                        | Input                                       | Output guarantee                                                                                                                       | Usage                    |
 | ------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `escapeHtml(str)`               | Any string                                  | HTML characters (`<`, `>`, `&`, `"`, `'`) escaped as entities                                                                          | Text content in the DOM  |
-| `escapeAttribute(str)`          | Any string                                  | Same characters plus `'` escaped                                                                                                       | HTML attribute values    |
+| `escapeHtml(str)`               | Any string                                  | `&`, `<` and `>` escaped as entities. 🛑 **Not the quotes**: its result is safe between two tags, **never inside an attribute value**  | Text content in the DOM  |
+| `escapeAttribute(str)`          | Any string                                  | `&`, `<`, `>`, `"` and `'` escaped as entities                                                                                         | HTML attribute values    |
 | `containsDangerousHtml(str)`    | Any string                                  | `true` when XSS patterns are detected                                                                                                  | Fast detection/rejection |
 | `stripHtml(html)`               | HTML string                                 | Plain text with every tag removed                                                                                                      | Plain-text display       |
 | `sanitizeSvgContent(svg)`       | Raw SVG string                              | An SVGElement without `<script>`, `<foreignObject>`, `on*` handlers or `javascript:` hrefs                                             | External SVG icons       |
@@ -103,6 +108,11 @@ The "styles" row above covers the only path where they are copied.
 | `validateUrl(url, base, opts)`  | URL string                                  | A validated URL (allowlisted protocol), or throws                                                                                      | Links, images, media     |
 | `validateCoordinates(lat, lng)` | Numbers                                     | A valid `[lat, lng]` tuple, or throws                                                                                                  | Map coordinates          |
 | `validateNumber(val, min, max)` | Any value                                   | A finite number within [min, max], or `null`                                                                                           | Numeric parameters       |
+
+🛑 **`escapeHtml` does not make a value safe in an attribute.** `title="${escapeHtml(x)}"` lets a
+`"` in `x` close the attribute and open another one: use `escapeAttribute` there. This table said
+until 24/12/2026 that `escapeHtml` escaped both quotes; the function never did, and says so in its
+own documentation (`kernel/security/escaping.ts`).
 
 ### Safe DOM functions
 
@@ -137,38 +147,32 @@ stays — do not log one. The `t` cache token is kept on purpose. The function i
 
 ## 3. Dangerous patterns — audit result
 
-| Pattern                    | Occurrences | Status                                           |
-| -------------------------- | ----------- | ------------------------------------------------ |
-| `eval()`                   | 0           | OK                                               |
-| `new Function(`            | 0           | OK                                               |
-| `setTimeout(string, ...)`  | 0           | OK                                               |
-| `setInterval(string, ...)` | 0           | OK                                               |
-| `document.write`           | 0           | OK                                               |
-| `insertAdjacentHTML`       | 0           | OK                                               |
-| `outerHTML` (write)        | 0           | OK (one read in `label-renderer.ts` — safe)      |
-| `innerHTML`                | see 3.1     | All safe — every occurrence is classified in 3.1 |
+| Pattern                             | Status                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `eval()`, `new Function(`           | None — refused at lint (`no-eval`, `no-new-func`, `no-implied-eval`)                    |
+| `setTimeout` / `setInterval(string` | None — same rules                                                                       |
+| `document.write`                    | None                                                                                    |
+| `insertAdjacentHTML`, `outerHTML =` | None                                                                                    |
+| `innerHTML =` (a string assigned)   | None in the shipped sources of the core, the plugins and the shared libraries — see 3.1 |
 
-The `innerHTML` count is not restated here because it moves with every refactor. Re-measure it with
-`grep -rn "innerHTML" packages/core/src --include="*.ts"`; the sinks that actually carry user data
-are the ones listed in 1.1.
+No count is written here: it would be a second source of truth. The lint rules above refuse a
+new site; `grep -rn "innerHTML" packages/core/src --include="*.ts"` lists the mentions that
+remain, which 3.1 classifies.
 
-### 3.1 innerHTML classification
+### 3.1 Where `innerHTML` is still written, and why it is not a sink
 
-- **DOM construction (no `innerHTML`)** — the feature popup:
-  `capabilities/feature-info/surfaces/popup.ts:131` passes a **node** to `.setDOMContent()`.
-- **Escape pattern** (textContent → innerHTML read): `modules/built-in/security/index.ts` ·
-  `capabilities/feature-info/surfaces/tooltip.ts:84,89` (through `escapeHtml`,
-  `render/popup-content.ts:310`).
-- **`DOMSecurity.setSafeHTML` wrapper**: `modules/utils/general/dom-helpers.ts` ·
-  `modules/built-in/ui/mobile/mobile-toolbar-pill.ts:324` ·
-  `modules/built-in/ui/desktop/desktop-panel-registry.ts:156` ·
-  `adapters/maplibre/maplibre-adapter.ts:431` · `capabilities/permalink/share/share-modal.ts:125`.
-- **Clearing** (`innerHTML = ""`): `modules/built-in/ui/mobile/mobile-toolbar.ts` ·
-  `mobile-toolbar-sheet.ts`.
-- **Hard-coded SVG constants**: `capabilities/pwa/ios-banner.ts:112,122` ·
-  `capabilities/theme-selector/theme-selector-primary.ts` ·
-  `modules/built-in/ui/mobile/mobile-toolbar-pill.ts:377-378,407-408` ·
-  `addpoi/src/poi/poi-placement.ts:280`.
+- **Read, never assigned** — `kernel/security/escaping.ts` (`escapeHtml` writes `textContent` and
+  reads the serialisation back) and `kernel/security/map-credit.ts` (reads the markup of a holder
+  it built node by node).
+- **A property name, not the DOM property** — `utils/general/dom-helpers.ts`: the `innerHTML`
+  member of `createElement`'s props bag is routed to `DOMSecurity.setSafeHTML`, with a warning.
+- **Comments** that say a file does not use it.
+
+Markup therefore enters the DOM through four functions, all in `kernel/security/`:
+`DOMSecurity.setSafeHTML` (sanitised against an allowlist of tags), `setSafeHtml` (accepts the
+`SafeHtml` type only — text escaped by `escapeHtml` / `escapeAttribute`, assembled by `safeHtml`),
+`sanitizeSvgContent` (SVG rebuilt through an allowlist) and `htmlToFragment` (the caller's markup,
+**not sanitised** — the popup opened from a string, 1.1).
 
 ---
 
@@ -207,8 +211,9 @@ rendering.
 - [ ] Does every `Test file` in 1.1 actually **import** the code it claims to test? A test with no
       `import` only tests the browser.
 - [ ] Does each cited test reach the **real sink**, and not just the sanitisation primitive?
-- [ ] Does feature rendering (popup / tooltip / sidepanel) still build **DOM**, or does it route
-      through `escapeHtml` before `innerHTML`?
+- [ ] Does feature rendering (popup / side panel) still build **DOM**, and does the tooltip still
+      write through `setSafeHtml`, which accepts escaped text only?
+- [ ] Is a value placed in an **attribute** escaped by `escapeAttribute`, never by `escapeHtml`?
 - [ ] Do markers and SVG icons still go through `DOMSecurity.setSafeHTML` plus an allowlist?
 - [ ] Does `validateUrl` cover tile and media URLs?
 - [ ] Is every **new** injection surface recorded in 1.1?
@@ -232,34 +237,43 @@ rendering.
 
 ## 6. Security test files
 
-| File                                          | Tests | Coverage                                                                                                                                    |
-| --------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `security/security.test.ts`                   | 42    | escapeHtml, escapeAttribute, validateUrl, validateCoordinates                                                                               |
-| `security/sprint1-sink-hardening.test.ts`     | 12    | Guards wired at the sink: sprite loader (M1), Config `deepMerge`/`set`/`merge` (M3), `setValueByPath` — **real StorageHelper, not mocked**  |
-| `security/security-comprehensive.test.ts`     | ~60   | Extended coverage of escapeHtml and coordinates                                                                                             |
-| `security/security-extended.test.ts`          | ~50   | sanitizeSvgContent, validateNumber, parseHtmlSafely                                                                                         |
-| `security/security.esm.test.js`               | ~70   | ESM tests across all functions                                                                                                              |
-| `security/prototype-pollution.test.ts`        | 6     | The real `normalizePoiWithMapping` → `setValueByPath` pipeline, **with no mock** of the sink                                                |
-| `security/xss-prevention.test.js`             | 12    | Browser DOM escaping only — the file has **no `import`** and loads no GeoLeaf code. To rewrite against a real sink from 1.1, or to delete   |
-| `security/xss-injection-vectors.test.ts`      | ~90   | The **primitives only** (`Security`, `DOMSecurity`, its sole imports at `:17-18`). Reaches **none** of the 1.1 vectors                      |
-| `security/permalink-injection.test.ts`        | ~30   | URL parameter injection plus compact mode                                                                                                   |
-| `security/file-validator.test.js`             | ~25   | Safe upload (size, extension, MIME)                                                                                                         |
-| `security/dom-security.test.ts`               | 24    | Full DOMSecurity wrapper                                                                                                                    |
-| `log/redact.test.ts`                          | 8     | `redactSecrets`: URL userinfo, secret parameters (the `t` token kept), fragments, Bearer/Basic, JWT, JSON members, e-mails, plain text kept |
-| `log/log-buffer.test.ts`                      | —     | Redaction on the read path: `Log.getEntries()` and `Log.exportDiagnostic()` never return the raw secret                                     |
-| `capabilities/feature-info/tooltip.test.ts`   | —     | `:94-100` injects `<b>x</b>` and asserts `querySelector("b")` is null. A real test on the live path                                         |
-| `capabilities/feature-info/renderers.test.ts` | —     | `:60,122,184` — `javascript:` payloads                                                                                                      |
+Paths relative to `packages/core/__tests__/`. The list of what exists is the directory's:
+`ls packages/core/__tests__/security` — this table says what each file **reaches**, which a
+listing does not.
+
+| File                                                                                    | What it reaches                                                                                                      |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `security/security.test.ts`                                                             | `escapeHtml`, `escapeAttribute`, `validateUrl`, `validateCoordinates`                                                |
+| `security/security-comprehensive.test.ts`                                               | Extended coverage of escaping and coordinates                                                                        |
+| `security/security-extended.test.ts`                                                    | `sanitizeSvgContent`, `validateNumber`, `parseHtmlSafely`                                                            |
+| `security/escaped-html-sink.test.ts`                                                    | What produces a `SafeHtml`, the `setSafeHtml` sink (never assigns a string to `innerHTML`), `htmlToFragment`         |
+| `security/svg-allowlist.test.ts`                                                        | `sanitizeSvgContent` as an allowlist: handlers, `xml:base`, `style` rewritten as presentation attributes             |
+| `security/trusted-parse.test.ts`                                                        | The `geoleaf-core` Trusted Types policy and the parses made under it                                                 |
+| `security/trusted-worker-url.test.ts`                                                   | The address of the core's worker, created by the policy for the page's own origin only                               |
+| `security/map-credit.test.ts`                                                           | The map credit rebuilt from hostile markup                                                                           |
+| `security/dom-security.test.ts`                                                         | The `DOMSecurity` wrapper                                                                                            |
+| `security/sprint1-sink-hardening.test.ts`                                               | Guards wired at the sink: sprite loader, Config `deepMerge`/`set`/`merge`, `setValueByPath` — **real StorageHelper** |
+| `security/prototype-pollution.test.ts`                                                  | The real `normalizePoiWithMapping` → `setValueByPath` pipeline, **with no mock** of the sink                         |
+| `security/xss-injection-vectors.test.ts`                                                | The **primitives only** (`Security`, `DOMSecurity`). Reaches **none** of the 1.1 vectors                             |
+| `security/permalink-injection.test.ts`                                                  | URL parameter injection plus compact mode                                                                            |
+| `security/validate-url-relative-base.test.ts`                                           | `validateUrl` against a relative base                                                                                |
+| `security/csrf-removed.test.ts`                                                         | `GeoLeaf.Security.CSRFToken` is gone, and stays gone                                                                 |
+| `loaders/profile-sprite-hostile.test.ts`                                                | A hostile profile sprite, through the real loader                                                                    |
+| `log/redact.test.ts` · `log/redact-at-write.test.ts` · `log/redact-log-objects.test.ts` | `redactSecrets`, on text, at write time, and on objects handed to the log                                            |
+| `log/log-buffer.test.ts`                                                                | Redaction on the read path: `Log.getEntries()` and `Log.exportDiagnostic()` never return the raw secret              |
+| `capabilities/feature-info/tooltip.test.ts`                                             | Injects `<b>x</b>` on the live hover path and asserts no `<b>` element exists                                        |
+| `capabilities/feature-info/renderers.test.ts`                                           | `javascript:` payloads against `safeUrl`, links and images                                                           |
 
 ### 6.1 Vectors that are protected but not tested
 
-These vectors are **genuinely protected** (see 1.1), but no test verifies it. The protection rests on
-review, not on a safety net.
+These vectors are **genuinely protected** (see 1.1), but no test verifies it at the sink. The
+protection rests on review, not on a safety net.
 
 | Vector                                   | Sanitisation in place                             |
 | ---------------------------------------- | ------------------------------------------------- |
-| Filter categories                        | `createElement({ textContent })`                  |
-| **Mobile** and **desktop** toolbar icons | `DOMSecurity.setSafeHTML` plus an SVG allowlist   |
+| **Mobile** and **desktop** toolbar icons | `DOMSecurity.setSafeHTML` plus `UI_SLOT_SVG_TAGS` |
 | Marker icons (profile SVG)               | `DOMSecurity.setSafeHTML` plus `SVG_ALLOWED_TAGS` |
-| Share QR code SVG                        | `setSafeHTML` plus `QR_ALLOWED_TAGS`              |
-| feature-info sidepanel                   | `textContent`                                     |
+| Share QR code SVG                        | `DOMSecurity.setSafeHTML` plus `QR_ALLOWED_TAGS`  |
+| Feature side panel                       | `textContent`                                     |
 | Taxonomy badge colours (CSSOM)           | Values pre-validated by the taxonomy seam         |
+| SVG sprite reference                     | An allowlisted id, written by `setAttribute`      |

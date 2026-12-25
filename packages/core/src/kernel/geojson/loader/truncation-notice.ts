@@ -39,11 +39,13 @@
  * @version 1.0.0
  */
 
-import { getLabel } from "../../../utils/i18n/i18n.js";
+import { getCountLabel, getLabel } from "../../../utils/i18n/i18n.js";
 import { notifyPrimitive } from "../../../utils/notify/notify.primitive.js";
 
 /** Layers already warned about, this session. */
 const _announced = new Set<string>();
+/** Layers already said incomplete because their source stopped being read. */
+const _announcedPartial = new Set<string>();
 
 /** What the loader observed when it cut. Mirrors `GeoJSONFeatureCollection.truncated`. */
 interface TruncationFacts {
@@ -71,7 +73,7 @@ interface TruncationFacts {
  *          was already announced.
  * @example
  * const fc = await fetchOgcApiFeatures(config);
- * announceTruncation("sites_rosario", "Sites", fc.truncated);
+ * announceTruncation("carnet", "Sites", fc.truncated);
  */
 export function announceTruncation(
     layerId: string,
@@ -83,13 +85,43 @@ export function announceTruncation(
     _announced.add(layerId);
 
     const label = layerLabel || layerId;
-    const shown = String(truncated.limit);
+    const { limit, matched } = truncated;
+    const shown = String(limit);
     const message =
-        typeof truncated.matched === "number" && truncated.matched > truncated.limit
-            ? getLabel("toast.layer.truncated.known", label, shown, String(truncated.matched))
-            : getLabel("toast.layer.truncated.unknown", label, shown);
+        typeof matched === "number" && matched > limit
+            ? getCountLabel("toast.layer.truncated.known", limit, label, shown, String(matched))
+            : getCountLabel("toast.layer.truncated.unknown", limit, label, shown);
 
     notifyPrimitive.notify(message, "warning");
+    return true;
+}
+
+/**
+ * Says on screen, once per layer, that a source stopped being read before its end.
+ *
+ * A paginated read stops when the address of the next page is refused — another origin, an
+ * address already asked, too many pages, pages that stay empty. The pages read are shown, and
+ * the layer is not the whole source. It was written to the console only: the screen showed an
+ * incomplete layer as a complete one.
+ *
+ * Unlike a truncation, no count is given: nobody knows how much was left unread.
+ *
+ * @param layerId - Layer concerned; also the deduplication key.
+ * @param layerLabel - Human label to show, falling back to the identifier.
+ * @param partial - Whether the read reported pages left unread.
+ * @returns `true` when a notice was emitted.
+ * @example
+ * const fc = await fetchOgcApiFeatures(config);
+ * announcePartial("carnet", "Sites", fc.partial);
+ */
+export function announcePartial(
+    layerId: string,
+    layerLabel: string,
+    partial: boolean | undefined
+): boolean {
+    if (partial !== true || _announcedPartial.has(layerId)) return false;
+    _announcedPartial.add(layerId);
+    notifyPrimitive.notify(getLabel("toast.layer.partial", layerLabel || layerId), "warning");
     return true;
 }
 
@@ -104,4 +136,5 @@ export function announceTruncation(
  */
 export function resetTruncationNotices(): void {
     _announced.clear();
+    _announcedPartial.clear();
 }

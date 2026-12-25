@@ -20,7 +20,6 @@ import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
 import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
 import { BrandingLifecycle } from "./lifecycle.js";
-import type { BrandingMapLike } from "./types.js";
 
 /**
  * Represents the GeoLeaf Branding overlay (customisable map text control).
@@ -33,7 +32,7 @@ export class BrandingModule implements ILifecycleModule {
     init(adapter: IMapAdapter, _config: IGeoLeafConfig): void {
         // The boot-created MaplibreAdapter is the live map (same instance as
         // `_app._currentMap`); it exposes `addControl` used by the overlay.
-        BrandingLifecycle.init(adapter as unknown as BrandingMapLike);
+        BrandingLifecycle.init(adapter);
     }
 
     destroy(): void {

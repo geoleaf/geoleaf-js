@@ -6,7 +6,9 @@
     "interactiveShape": true,
     "data": {
         "directory": "data",
-        "file": "secteurs_eclairage.geojson"
+        "file": "secteurs_eclairage.geojson",
+        "licence": "Jeu de démonstration rédigé pour le profil",
+        "attribution": "GeoLeaf (démonstration)"
     },
     "styles": {
         "directory": "styles",

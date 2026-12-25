@@ -13,21 +13,11 @@ const lang_it: Record<string, string> = {
     "measure.menu.handle": "Sposta menu",
     "measure.menu.close": "Chiudi",
     "measure.tool.distance": "Misura distanza",
-    "measure.tool.distance.hint":
-        "Clicca per aggiungere vertici. Riclicca l'ultimo, doppio clic o Spazio per terminare.",
     "measure.tool.rect": "Superficie — rettangolo",
-    "measure.tool.rect.hint": "Trascina dall'angolo in alto a sinistra a quello in basso a destra.",
     "measure.tool.circle": "Superficie — cerchio",
-    "measure.tool.circle.hint": "Trascina dal centro per definire il raggio.",
     "measure.tool.polygon": "Superficie — poligono",
-    "measure.tool.polygon.hint":
-        "Clicca per aggiungere vertici. Aggancia al 1° vertice, doppio clic o C per chiudere.",
     "measure.tool.gps": "Misura GPS",
-    "measure.tool.gps.hint":
-        "Attiva la geolocalizzazione e spostati. Premi Spazio o ri-clicca GPS per fermare.",
     "measure.tool.annotationTooltip": "Tooltip",
-    "measure.tool.annotationTooltip.hint":
-        "Clicca sulla mappa per aggiungere un tooltip ridimensionabile.",
     "measure.unit.m": "m",
     "measure.unit.km": "km",
     "measure.unit.m2": "m²",
@@ -43,8 +33,6 @@ const lang_it: Record<string, string> = {
     "measure.recap.area": "Superficie",
     "measure.recap.perimeter": "Perimetro",
     "measure.recap.radius": "Raggio",
-    "measure.recap.circumference": "Circonferenza",
-    "measure.gps.permissionDenied": "Accesso alla geolocalizzazione negato.",
     "measure.gps.unavailable": "Posizione GPS non disponibile.",
     "measure.gps.closePrompt":
         "Sei vicino al punto di partenza. Chiudere come poligono per ottenere l'area?",
@@ -57,14 +45,9 @@ const lang_it: Record<string, string> = {
     "measure.btn.linear": "Lineare",
     "measure.btn.surface": "Superficie",
     "measure.btn.annotation": "Annotazione",
-    "measure.annotation.labelPlaceholder": "Inserisci un'etichetta…",
     "measure.annotation.tooltipPlaceholder": "Inserisci una nota…",
     "measure.error.maxFeatures":
         "Numero massimo di misure raggiunto ({max}). Cancella alcune per continuare.",
-    "measure.error.exportFailed": "Esportazione GeoJSON fallita.",
-    "measure.error.gpsFailed": "Errore di geolocalizzazione.",
-    "measure.aria.menuDragHandle": "Maniglia di trascinamento del menu",
-    "measure.aria.closeMenu": "Chiudi menu di misura",
     "measure.aria.distanceTool": "Strumento misura distanza",
     "measure.aria.rectTool": "Strumento superficie rettangolare",
     "measure.aria.circleTool": "Strumento superficie circolare",

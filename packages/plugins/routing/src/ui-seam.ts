@@ -50,7 +50,7 @@ interface PanelHostFacade {
  * @returns The façade, or `undefined` before boot.
  */
 function ui(): PanelHostFacade | undefined {
-    return getGeoLeaf()?.UI as PanelHostFacade | undefined;
+    return getGeoLeaf()?.UI;
 }
 
 /**

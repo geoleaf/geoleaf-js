@@ -67,6 +67,19 @@ describe("setPaneSize — without an open sheet, nothing happens", () => {
     });
 });
 
+describe("aria-modal — only while the sheet is open", () => {
+    // 🛑 A closed sheet that says « modal » tells every reader of the attribute, a screen reader
+    // first, that the page behind it is out of reach.
+    it("is absent before the first opening, set while open, absent once closed", () => {
+        mountToolbar();
+        expect(overlay().hasAttribute("aria-modal")).toBe(false);
+        openSheet("legend");
+        expect(overlay().getAttribute("aria-modal")).toBe("true");
+        closeSheet();
+        expect(overlay().hasAttribute("aria-modal")).toBe(false);
+    });
+});
+
 describe("setPaneSize('peek') — the sheet stops being modal", () => {
     it("lowers the open sheet to its header and drops aria-modal", async () => {
         mountToolbar();

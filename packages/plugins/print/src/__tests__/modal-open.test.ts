@@ -14,8 +14,9 @@ import { installMockGeoLeaf, uninstallMockGeoLeaf } from "./setup.js";
 // file so all referenced variables must be created via vi.hoisted().
 // ---------------------------------------------------------------------------
 
-const { createComposedCanvasMock, _mockSessionInstance } = vi.hoisted(() => ({
+const { createComposedCanvasMock, prepareLegendMock, _mockSessionInstance } = vi.hoisted(() => ({
     createComposedCanvasMock: vi.fn(),
+    prepareLegendMock: vi.fn(),
     _mockSessionInstance: {
         waitReady: vi.fn(),
         resize: vi.fn(),
@@ -42,16 +43,16 @@ vi.mock("../offscreen-render.js", () => ({
     ),
 }));
 
-vi.mock("../layout-composer.js", () => ({
+vi.mock("../layout-composer.js", async (importActual) => ({
+    ...(await importActual<typeof import("../layout-composer.js")>()),
     createComposedCanvas: createComposedCanvasMock,
-    registerSlot: vi.fn(),
+    prepareLegend: prepareLegendMock,
 }));
 
 vi.mock("../overlays/scale-overlay.js", () => ({ drawScaleOverlay: vi.fn() }));
 vi.mock("../overlays/north-arrow.js", () => ({
     drawNorthArrow: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("../overlays/legend-inline.js", () => ({ drawLegendInline: vi.fn().mockResolvedValue(0) }));
 vi.mock("@geoleaf/host-runtime", async (importActual) => ({
     ...(await importActual<typeof import("@geoleaf/host-runtime")>()),
     downloadBlob: downloadBlobMock,
@@ -102,6 +103,7 @@ describe("openModal", () => {
         _mockSessionInstance.resize.mockResolvedValue(undefined);
         _mockSessionInstance.getCanvas.mockImplementation(() => document.createElement("canvas"));
         createComposedCanvasMock.mockImplementation(async () => _mockComposedCanvas());
+        prepareLegendMock.mockResolvedValue({ plan: () => ({ heightMm: 42, draw: vi.fn() }) });
     });
 
     afterEach(() => {
@@ -123,7 +125,7 @@ describe("openModal", () => {
         expect(document.body.classList.contains("gl-print-modal-open")).toBe(true);
     });
 
-    it("🛑 la session hors écran reçoit une transformation qui interroge la carte VIVANTE", async () => {
+    it("la session hors écran reçoit la carte VIVANTE", async () => {
         const live = {
             transformRequest: vi.fn((url: string) => ({
                 url,
@@ -137,13 +139,8 @@ describe("openModal", () => {
         openModal(makeEmpriseResult(), {});
         await flushMicrotasks();
 
-        const transform = vi.mocked(OffscreenSession).mock.calls[0]?.[1] as
-            ((url: string, type?: string) => unknown) | undefined;
-        expect(typeof transform).toBe("function");
-        expect(transform?.("https://api.example.com/t.pbf", "Tile")).toEqual({
-            url: "https://api.example.com/t.pbf",
-            headers: { Authorization: "Bearer live" },
-        });
+        // The session reads the transform, the style and the images off the map it is given.
+        expect(vi.mocked(OffscreenSession).mock.calls[0]?.[0]).toBe(nativeMap);
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
@@ -396,14 +393,26 @@ describe("openModal", () => {
     // Export button — cachedMapCanvas guard and happy path
     // ------------------------------------------------------------------
 
-    it("export button is a no-op when cachedMapCanvas is not yet set", async () => {
-        openModal(makeEmpriseResult(), {});
-        // Do NOT flush — cachedMapCanvas is null at this point
-        const btn = document.querySelector(".gl-print-btn--pdf") as HTMLButtonElement;
-        expect(btn).not.toBeNull();
-        btn.click();
-        // No extra compose call should have happened
+    // A click before the map was drawn did nothing, and said nothing.
+    it("🛑 the export buttons are disabled until the map of the page is drawn", async () => {
+        void openModal(makeEmpriseResult(), {});
+        // Not flushed: nothing is captured at this point.
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>(".gl-print-btn")];
+        expect(buttons.map((b) => b.disabled)).toEqual([true, true]);
+        buttons[0]?.click();
         expect(createComposedCanvasMock).not.toHaveBeenCalled();
+        await flushMicrotasks();
+        await flushMicrotasks();
+        expect(buttons.map((b) => b.disabled)).toEqual([false, false]);
+    });
+
+    it("🛑 says in words that the page is being drawn, for as long as it is", async () => {
+        void openModal(makeEmpriseResult(), {});
+        const said = document.querySelector(".gl-print-preview-wrap [role=status]");
+        expect(said?.textContent).toBe("print.spinner.rendering");
+        await flushMicrotasks();
+        await flushMicrotasks();
+        expect(said?.textContent).toBe("");
     });
 
     it("export button triggers compose + downloadBlob when exporter is registered", async () => {
@@ -434,6 +443,20 @@ describe("openModal", () => {
         expect(createComposedCanvasMock.mock.calls.length).toBeGreaterThan(callsBefore);
         expect(downloadBlobMock).toHaveBeenCalled();
         expect(result).toBeInstanceOf(Blob);
+    });
+
+    it("names the file after the title, as it reads", async () => {
+        (globalThis as any).GeoLeaf = {
+            ...(globalThis as any).GeoLeaf,
+            Print: { _getExporter: () => async () => new Blob(["pdf"]) },
+        };
+        downloadBlobMock.mockClear();
+        const promise = openModal(makeEmpriseResult(), { title: "Guyane : l'Amazonie française" });
+        await flushMicrotasks();
+        await flushMicrotasks();
+        document.querySelector<HTMLButtonElement>(".gl-print-btn--pdf")!.click();
+        await promise;
+        expect(downloadBlobMock.mock.calls[0]?.[1]).toBe("Guyane - l'Amazonie française.pdf");
     });
 
     it("says why and STAYS OPEN when the exporter fails with a non-security error", async () => {
@@ -471,6 +494,32 @@ describe("openModal", () => {
         expect(status?.hidden).toBe(false);
         expect(status?.getAttribute("role")).toBe("status");
         expect(status?.textContent).toBe("print.error.render");
+        warn.mockRestore();
+    });
+
+    it("🛑 says what the exporter names, rather than blaming the drawing of the map", async () => {
+        const page = globalThis as { GeoLeaf?: object };
+        page.GeoLeaf = {
+            ...page.GeoLeaf,
+            Print: {
+                _getExporter: vi.fn(() => async () => {
+                    throw Object.assign(new Error("no writer"), {
+                        labelKey: "print.error.pdfWriter",
+                    });
+                }),
+            },
+        };
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        void openModal(makeEmpriseResult(), {});
+        await flushMicrotasks();
+        await flushMicrotasks();
+        (document.querySelector(".gl-print-btn--pdf") as HTMLButtonElement).click();
+        await flushMicrotasks();
+        await flushMicrotasks();
+        await flushMicrotasks();
+        expect(document.querySelector(".gl-print-status")?.textContent).toBe(
+            "print.error.pdfWriter"
+        );
         warn.mockRestore();
     });
 
@@ -562,5 +611,173 @@ describe("openModal", () => {
         void promise;
         expect(document.querySelector<HTMLElement>(".gl-print-status")?.hidden).toBe(false);
         expect(document.querySelector(".gl-print-btn--pdf")).not.toBeNull();
+    });
+
+    // ------------------------------------------------------------------
+    // A render that fails says so, and a page never mixes two formats
+    // ------------------------------------------------------------------
+
+    describe("a sheet that cannot be drawn", () => {
+        const statusLine = () => document.querySelector<HTMLElement>(".gl-print-status");
+        /** Waits for what the modal does on its own, past its debounce. */
+        const settle = async (ms = 0) => {
+            await new Promise((r) => setTimeout(r, ms));
+            await flushMicrotasks();
+        };
+        const chooseFormat = (format: string) => {
+            const select = document.querySelector<HTMLSelectElement>(".gl-print-format-select")!;
+            select.value = format;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        let error: ReturnType<typeof vi.spyOn>;
+
+        beforeEach(() => {
+            error = vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+        afterEach(() => error.mockRestore());
+
+        // It went to the console alone: an empty preview, and not a word.
+        it("🛑 says so in the window when the first render fails", async () => {
+            _mockSessionInstance.waitReady.mockRejectedValue(new Error("context lost"));
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            expect(statusLine()?.hidden).toBe(false);
+            expect(statusLine()?.textContent).toBe("print.error.render");
+        });
+
+        it("says so when the format chosen cannot be drawn, and clears it once one is", async () => {
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            _mockSessionInstance.resize.mockRejectedValueOnce(new Error("too large"));
+            chooseFormat("A3");
+            await settle(200);
+            expect(statusLine()?.textContent).toBe("print.error.render");
+            chooseFormat("A4");
+            await settle(200);
+            expect(statusLine()?.hidden).toBe(true);
+        });
+
+        // A canvas past what the device holds gives an empty address, and no error.
+        it("takes an empty picture for a failure", async () => {
+            createComposedCanvasMock.mockImplementation(async () => {
+                const canvas = _mockComposedCanvas();
+                canvas.toDataURL = () => "data:,";
+                return canvas;
+            });
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            expect(statusLine()?.textContent).toBe("print.error.render");
+        });
+
+        it("names the tile source when the preview cannot be read back", async () => {
+            createComposedCanvasMock.mockImplementation(async () => {
+                const canvas = _mockComposedCanvas();
+                canvas.toDataURL = () => {
+                    throw new DOMException("Tainted canvas", "SecurityError");
+                };
+                return canvas;
+            });
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            expect(statusLine()?.textContent).toBe("print.error.tainted");
+        });
+
+        // The render server draws the page this browser cannot read back.
+        it("leaves the export to the render server when the preview cannot be read back", async () => {
+            createComposedCanvasMock.mockImplementation(async () => {
+                const canvas = _mockComposedCanvas();
+                canvas.toDataURL = () => {
+                    throw new DOMException("Tainted canvas", "SecurityError");
+                };
+                return canvas;
+            });
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            const pdf = document.querySelector<HTMLButtonElement>(".gl-print-btn--pdf");
+            expect(pdf?.disabled).toBe(false);
+        });
+
+        it("a page that cannot be drawn is no longer said to be being drawn", async () => {
+            _mockSessionInstance.waitReady.mockRejectedValue(new Error("context lost"));
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            const said = document.querySelector(".gl-print-preview-wrap [role=status]");
+            expect(said?.textContent).toBe("");
+            expect(document.querySelector<HTMLButtonElement>(".gl-print-btn--pdf")?.disabled).toBe(
+                true
+            );
+        });
+
+        it("says so when the page of an export cannot be composed", async () => {
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            createComposedCanvasMock.mockRejectedValueOnce(new Error("chunk not loaded"));
+            document.querySelector<HTMLButtonElement>(".gl-print-btn--pdf")!.click();
+            await settle();
+            expect(statusLine()?.textContent).toBe("print.error.render");
+        });
+
+        // Between the choice of a format and its render, the map held is still the previous
+        // format's: composed for the new page, it would be drawn at another scale.
+        it("🛑 composes nothing while the map held is another format's", async () => {
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            createComposedCanvasMock.mockClear();
+            chooseFormat("A3");
+            const pdf = document.querySelector<HTMLButtonElement>(".gl-print-btn--pdf")!;
+            expect(pdf.disabled).toBe(true);
+            pdf.click();
+            await flushMicrotasks();
+            expect(createComposedCanvasMock).not.toHaveBeenCalled();
+            await settle(200);
+            expect(createComposedCanvasMock).toHaveBeenCalledTimes(1);
+            expect(pdf.disabled).toBe(false);
+        });
+
+        it("🛑 prints no page without the legend it was asked for, and tries again", async () => {
+            (globalThis as any).GeoLeaf.Legend = { getAllLayers: () => new Map() };
+            prepareLegendMock.mockRejectedValueOnce(new Error("chunk not loaded"));
+            void openModal(makeEmpriseResult(), { includeLegend: true });
+            await settle();
+            expect(createComposedCanvasMock).not.toHaveBeenCalled();
+            expect(statusLine()?.textContent).toBe("print.error.render");
+            document
+                .querySelector(".gl-print-title-input, input[type=text]")!
+                .dispatchEvent(new Event("input"));
+            await settle(200);
+            expect(createComposedCanvasMock).toHaveBeenCalledTimes(1);
+            expect(statusLine()?.hidden).toBe(true);
+        });
+
+        it("reads the legend once, and lays the page out for it", async () => {
+            (globalThis as any).GeoLeaf.Legend = { getAllLayers: () => new Map() };
+            void openModal(makeEmpriseResult(), { includeLegend: true });
+            await settle();
+            chooseFormat("A3");
+            await settle(200);
+            expect(prepareLegendMock).toHaveBeenCalledTimes(1);
+            const heights = createComposedCanvasMock.mock.calls.map(
+                ([, zones]) => zones.legend.height
+            );
+            expect(heights).toEqual([42, 42]);
+        });
+
+        it("leaves a render the user has already moved on from", async () => {
+            void openModal(makeEmpriseResult(), {});
+            await settle();
+            createComposedCanvasMock.mockClear();
+            let finish = () => {};
+            _mockSessionInstance.resize.mockImplementationOnce(
+                () => new Promise<void>((r) => (finish = r))
+            );
+            chooseFormat("A3");
+            await settle(200);
+            chooseFormat("A4");
+            finish();
+            await flushMicrotasks();
+            expect(createComposedCanvasMock).not.toHaveBeenCalled();
+            await settle(200);
+            expect(createComposedCanvasMock).toHaveBeenCalledTimes(1);
+        });
     });
 });

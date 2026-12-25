@@ -49,19 +49,25 @@ let _current: Draft | null = null;
  *
  * @param id - The drawing engine's feature id, or `null` when nothing was drawn.
  * @param cleanup - Removes what the draft left on screen, and its undo entries.
+ * @param onEnd - Called once when the draft ends, saved or abandoned — before `cleanup`.
  * @returns The handle the opener wires into its form.
  * @example
  * const draft = beginDraft(id, () => removeDrawn(id));
  * dispatchCreated(id);
  * if (!draft.ended) draft.opened(openForm({ onCancel: draft.abandon }));
  */
-export function beginDraft(id: string | null, cleanup: () => void): DraftHandle {
+export function beginDraft(
+    id: string | null,
+    cleanup: () => void,
+    onEnd?: () => void
+): DraftHandle {
     let ended = false;
     let isSaving = false;
     let close: (() => void) | undefined;
     const end = (): void => {
         ended = true;
         if (_current === draft) _current = null;
+        onEnd?.();
     };
     const draft: Draft = {
         id,

@@ -5,10 +5,10 @@
  * The print pipeline behind `GeoLeaf.Print.*`: the shared capture→compose stage
  * (`_capture`), the zone/include resolution, and the exported operations.
  *
- * Split out of `public-api.ts` (backlog B.12), which held 13 functions and 19 branches —
+ * Split out of `public-api.ts`, which held 13 functions and 19 branches —
  * the entire pipeline, not a facade. `public-api.ts` now only shapes the API object
  * (INV-FACADE). The S6 invariant still holds here: the zones `_capture` renders must
- * match the zones `buildComposeArgs` composes, or the printed scale drifts from the
+ * match the zones `buildComposeArgs` composes — it computes them for both —, or the printed scale drifts from the
  * locked one.
  * https://geoleaf.dev
  */
@@ -21,21 +21,24 @@ import type {
     ExporterFn,
     PageFormatDef,
     PageOrientation,
+    EmpriseBbox,
 } from "./types.js";
-import type { EmpriseBbox } from "./types.js";
-import { _warnNoCore } from "./internal.js";
+import { _warnNoCore, canvasCeiling } from "./internal.js";
 import { openPrintFlow as _openPrintFlow } from "./flow.js";
 import {
     captureExtent as _captureExtent,
     captureViewport as _captureViewport,
 } from "./offscreen-render.js";
 import {
+    mercatorY,
+    orientationOf,
     registerPageFormat as _registerPageFormat,
-    computeZones,
-    computeTargetPixels,
-    resolvePageDimensions,
 } from "./page-format.js";
-import { createComposedCanvas, registerSlot as _registerSlot } from "./layout-composer.js";
+import {
+    createComposedCanvas,
+    prepareLegend,
+    registerSlot as _registerSlot,
+} from "./layout-composer.js";
 import {
     registerExporter as _registerExporter,
     getExporter,
@@ -43,16 +46,18 @@ import {
     type ExporterMeta,
 } from "./format-registry.js";
 import { downloadBlob } from "@geoleaf/host-runtime";
+import { exportFilename } from "./export-filename.js";
 import { getPrintConfig } from "./config.js";
-import { readMapCredit } from "./basemap-credit.js";
+import { buildComposeArgs } from "./modal-compose.js";
 
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/** Derives page orientation from bbox aspect ratio when not explicitly provided. */
-function _orientationFromBbox(bbox: EmpriseBbox): PageOrientation {
-    return bbox.maxLng - bbox.minLng >= bbox.maxLat - bbox.minLat ? "landscape" : "portrait";
+/** The middle of an extent, as the sheet shows it: latitudes are not even on a Mercator map. */
+function _middle(bbox: EmpriseBbox): { lng: number; lat: number } {
+    const middle = Math.atan(Math.sinh((mercatorY(bbox.minLat) + mercatorY(bbox.maxLat)) / 2));
+    return { lng: (bbox.minLng + bbox.maxLng) / 2, lat: (middle * 180) / Math.PI };
 }
 
 /**
@@ -66,46 +71,41 @@ async function _capture(opts: ExportOptions): Promise<{
     orientation: PageOrientation;
 } | null> {
     const config = getPrintConfig();
-    const dpi = opts.dpi ?? config.dpi ?? 300;
+    const askedDpi = opts.dpi ?? config.dpi ?? 300;
     const format = opts.format ?? config.defaultFormat ?? "A4";
 
     // 1 — Off-screen render
-    const capture = await _runCapture(opts, format, dpi);
+    const capture = await _runCapture(opts, format, askedDpi);
     if (!capture) return null;
 
     // 2 — Orientation (from opts, or re-derived from captured bbox)
-    const orientation: PageOrientation = opts.orientation ?? _orientationFromBbox(capture.bbox);
+    const orientation: PageOrientation = opts.orientation ?? orientationOf(capture.bbox);
 
-    // 3 — Page dimensions (after orientation swap)
-    const dims = resolvePageDimensions(format, orientation);
-    if (!dims) {
+    // 3 — The page, sized like the window's: one computation for both, so that what the window
+    //     prints and what the API prints cannot drift apart.
+    const flags = _resolveIncludeFlags(opts, config);
+    const maxCanvasPx = canvasCeiling(config);
+    const args = buildComposeArgs({
+        format,
+        orientation,
+        lockedScale: capture.scaleDenominator,
+        center: _middle(capture.bbox),
+        dpi: askedDpi,
+        ...(maxCanvasPx !== undefined && { maxCanvasPx }),
+        capture: capture.canvas,
+        title: opts.title ?? "",
+        description: opts.description ?? "",
+        legend: flags.includeLegend ? await prepareLegend() : null,
+        includeScale: flags.includeScale,
+        includeNorthArrow: flags.includeNorthArrow,
+        includeAnnotations: flags.includeAnnotations,
+    });
+    if (!args) {
         console.warn("[GeoLeaf.Print] Unknown paper format:", format);
         return null;
     }
-    const { widthMm, heightMm } = dims;
-
-    // 4 — Zones + composition
-    const flags = _resolveIncludeFlags(opts, config);
-    const zones = computeZones(format, orientation, {
-        includeTitle: !!(opts.title ?? "").trim(),
-        includeLegend: flags.includeLegend,
-        includeScale: flags.includeScale,
-        includeNorthArrow: flags.includeNorthArrow,
-        // A credited basemap reserves the footer by itself: the credit is printed there.
-        includeFooter: !!(opts.description ?? "").trim() || !!readMapCredit(),
-    });
-    const targetPx = computeTargetPixels(zones, dpi);
-
-    const composed = await createComposedCanvas(capture.canvas, zones, targetPx, {
-        title: opts.title ?? "",
-        description: opts.description ?? "",
-        scaleDenominator: capture.scaleDenominator,
-        dpi,
-        includeScale: flags.includeScale,
-        includeNorthArrow: flags.includeNorthArrow,
-        includeLegend: flags.includeLegend,
-        pageSizeMm: { widthMm, heightMm },
-    });
+    const { zones, targetPx, composeOpts, widthMm, heightMm } = args;
+    const composed = await createComposedCanvas(capture.canvas, zones, targetPx, composeOpts);
 
     return { composed, widthMm, heightMm, orientation };
 }
@@ -118,8 +118,7 @@ async function _runCapture(
 ): Promise<CaptureResult | null> {
     try {
         if (opts.bbox) {
-            const orientation: PageOrientation =
-                opts.orientation ?? _orientationFromBbox(opts.bbox);
+            const orientation: PageOrientation = opts.orientation ?? orientationOf(opts.bbox);
             return await _captureExtent(opts.bbox, { format, orientation, dpi });
         }
         return await _captureViewport({
@@ -133,15 +132,16 @@ async function _runCapture(
     }
 }
 
-/** Resolves the include flags (legend / scale / north arrow) from opts then config defaults. */
+/** Resolves what the page includes from opts, then the config, then the built-in defaults. */
 function _resolveIncludeFlags(
     opts: ExportOptions,
     config: ReturnType<typeof getPrintConfig>
-): { includeLegend: boolean; includeScale: boolean; includeNorthArrow: boolean } {
+): Record<"includeLegend" | "includeScale" | "includeNorthArrow" | "includeAnnotations", boolean> {
     return {
         includeLegend: opts.includeLegend ?? config.includeLegend ?? false,
         includeScale: opts.includeScale ?? config.includeScale ?? true,
         includeNorthArrow: opts.includeNorthArrow ?? config.includeNorthArrow ?? true,
+        includeAnnotations: opts.includeAnnotations ?? config.includeAnnotations ?? true,
     };
 }
 
@@ -187,38 +187,40 @@ export async function captureViewport(opts?: CaptureOptions): Promise<CaptureRes
     }
 }
 
+/** Composes the page, exports it in a built-in format and downloads it; `null` on failure. */
+async function _export(
+    operation: string,
+    format: "jpg" | "pdf",
+    opts: ExportOptions
+): Promise<Blob | null> {
+    if (_warnNoCore(operation)) return null;
+    try {
+        const result = await _capture(opts);
+        if (!result) return null;
+
+        const exporter = getExporter(format);
+        if (!exporter) {
+            const name = format.toUpperCase();
+            console.warn(`[GeoLeaf.Print] ${operation}: ${name} exporter not registered.`);
+            return null;
+        }
+        const { composed, orientation, widthMm, heightMm } = result;
+        const quality = opts.quality ?? getPrintConfig().jpgQuality;
+        const blob = await exporter(composed, { format, orientation, widthMm, heightMm, quality });
+        await downloadBlob(blob, exportFilename(opts.filename || (opts.title ?? ""), format));
+        return blob;
+    } catch (err) {
+        console.warn(`[GeoLeaf.Print] ${operation} failed:`, err);
+        return null;
+    }
+}
+
 /**
  * Composes and exports the map as a JPEG image, then downloads it.
  * Returns the Blob, or null on failure.
  */
 export async function exportImage(opts: ExportOptions): Promise<Blob | null> {
-    if (_warnNoCore("exportImage")) return null;
-    const config = getPrintConfig();
-    const result = await _capture(opts);
-    if (!result) return null;
-
-    const exporter = getExporter("jpg");
-    if (!exporter) {
-        console.warn("[GeoLeaf.Print] exportImage: JPG exporter not registered.");
-        return null;
-    }
-
-    try {
-        const blob = await exporter(result.composed, {
-            format: "jpg",
-            orientation: result.orientation,
-            widthMm: result.widthMm,
-            heightMm: result.heightMm,
-            quality: opts.quality ?? config.jpgQuality,
-        });
-        const slug = (opts.title ?? "").trim() || "carte";
-        const filename = opts.filename ? `${opts.filename}.jpg` : `${slug}.jpg`;
-        await downloadBlob(blob, filename);
-        return blob;
-    } catch (err) {
-        console.warn("[GeoLeaf.Print] exportImage failed:", err);
-        return null;
-    }
+    return _export("exportImage", "jpg", opts);
 }
 
 /**
@@ -226,33 +228,7 @@ export async function exportImage(opts: ExportOptions): Promise<Blob | null> {
  * Returns the Blob, or null on failure.
  */
 export async function exportPDF(opts: ExportOptions): Promise<Blob | null> {
-    if (_warnNoCore("exportPDF")) return null;
-    const config = getPrintConfig();
-    const result = await _capture(opts);
-    if (!result) return null;
-
-    const exporter = getExporter("pdf");
-    if (!exporter) {
-        console.warn("[GeoLeaf.Print] exportPDF: PDF exporter not registered.");
-        return null;
-    }
-
-    try {
-        const blob = await exporter(result.composed, {
-            format: "pdf",
-            orientation: result.orientation,
-            widthMm: result.widthMm,
-            heightMm: result.heightMm,
-            quality: opts.quality ?? config.jpgQuality,
-        });
-        const slug = (opts.title ?? "").trim() || "carte";
-        const filename = opts.filename ? `${opts.filename}.pdf` : `${slug}.pdf`;
-        await downloadBlob(blob, filename);
-        return blob;
-    } catch (err) {
-        console.warn("[GeoLeaf.Print] exportPDF failed:", err);
-        return null;
-    }
+    return _export("exportPDF", "pdf", opts);
 }
 
 /**

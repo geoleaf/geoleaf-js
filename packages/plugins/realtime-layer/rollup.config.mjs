@@ -38,6 +38,11 @@ export default {
             // chunk that uses it (the stale-feature sentence) imports the entry by its STABLE
             // name, while the host page imports it with a version token: two URLs, two module
             // instances, and a file the server pins for a year without a token to bust it.
+            // 🛑 The live-region announcer first, in a chunk of its own: one lazy chunk uses
+            // it (the stale-feature sentence). A module given to a manual chunk takes its
+            // dependencies along, and the library's entry re-exports the announcer: caught by
+            // the rule below, it rode in the chunk the plugin's entry imports at boot.
+            if (/[\\/]host-runtime[\\/].*[\\/]ui[\\/]announce\./.test(id)) return "announce";
             if (/[\\/]host-runtime[\\/]/.test(id)) return "runtime";
             // The plugin's log is shared too, and the decoder writes to it: left unassigned,
             // it followed the decoder into `gtfs-rt`, and the entry — which logs as well —

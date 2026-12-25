@@ -28,6 +28,31 @@
     border-radius: 0;
 }
 
+/* While a style is previewed, the map is what the author looks at: no veil over its colours, and
+   a window that leaves it in sight — beside it, or on a narrow screen a sheet under it. */
+.gl-form-modal-overlay:has(> .gl-studio-dialog[data-previewing]) {
+    background: none;
+    backdrop-filter: none;
+}
+
+@media (max-width: 1000px) {
+    .gl-form-modal-panel.gl-studio-dialog[data-previewing] {
+        width: 60vw;
+    }
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+    .gl-form-modal-overlay:has(> .gl-studio-dialog[data-previewing]) {
+        align-items: flex-end;
+    }
+
+    .gl-form-modal-panel.gl-studio-dialog[data-previewing] {
+        width: 100vw;
+        height: 55%;
+        border-top: 1px solid var(--gl-color-border-field);
+    }
+}
+
 /* The "Open…" dialog lives outside the window. */
 .gl-form-modal-panel.gl-studio-open-dialog {
     width: min(440px, calc(100vw - 2rem));

@@ -10,9 +10,14 @@
  * @version 3.0.1
  */
 
-import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
-import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
-import { readProfilesBasePath, resolveProfileDataPath } from "@geoleaf/host-runtime";
+import {
+    Log,
+    fetchWithTimeout,
+    errorMessage,
+    coreConfigGet as configGet,
+    readProfilesBasePath,
+    resolveProfileDataPath,
+} from "@geoleaf/host-runtime";
 import { LS } from "./core.js";
 import { getLayerConfig } from "./config-cache.js";
 // The core's PUBLISHED subpath, same mechanism as `profile-layers.js`: the
@@ -35,10 +40,10 @@ Object.assign(LS, {
         // The schema sets `geometryType` as "alias of `geometry`" and forbids
         // migrating; yet **18 of the repo's 24** configs declare only `geometry`,
         // and **none** declares `geometryType` alone. Measured in a browser: 38
-        // of `tourism`'s 42 selector rows rendered `-`, including 14 DIRECT
+        // of a profile's 42 selector rows rendered `-`, including 14 DIRECT
         // layers — the symmetry proving the cause was not the `inlineConfig`.
         const geometryType = layerGeometry(layerConfig);
-        Log?.debug(`[LayerSelector] Geometry type for ${layer.id}: ${geometryType}`);
+        Log.debug(`[LayerSelector] Geometry type for ${layer.id}: ${geometryType}`);
         return geometryType;
     },
 
@@ -47,7 +52,7 @@ Object.assign(LS, {
         if (!layerConfig) return null;
 
         const label = layerConfig.label;
-        Log?.debug(`[LayerSelector] Label for ${layer.id}: ${label}`);
+        Log.debug(`[LayerSelector] Label for ${layer.id}: ${label}`);
         return label || null;
     },
 
@@ -75,7 +80,7 @@ Object.assign(LS, {
 
             if (!dataUrl) return 0;
 
-            if (Log) Log.debug(`[LayerSelector] Estimating size for ${layer.id}: ${dataUrl}`);
+            Log.debug(`[LayerSelector] Estimating size for ${layer.id}: ${dataUrl}`);
 
             const response = await fetchWithTimeout(fetch, dataUrl, { method: "HEAD" }, 8000);
             if (!response.ok) return 0;
@@ -83,10 +88,9 @@ Object.assign(LS, {
             const contentLength = response.headers.get("content-length");
             return contentLength ? Number.parseInt(contentLength, 10) : 0;
         } catch (error) {
-            if (Log)
-                Log.debug(
-                    `[LayerSelector] Could not estimate size for ${layer.id}: ${(error as Error).message}`
-                );
+            Log.debug(
+                `[LayerSelector] Could not estimate size for ${layer.id}: ${errorMessage(error)}`
+            );
             return 0;
         }
     },

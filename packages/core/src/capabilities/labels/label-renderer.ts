@@ -129,20 +129,20 @@ const _LabelRenderer: LabelRendererApi = {
         tooltipsMap: Map<string, RemovableTooltip>
     ): boolean {
         if (!labelConfig.labelId) {
-            if (Log) Log.warn("[LabelRenderer] No labelId for MapLibre symbol layer", layerId);
+            Log.warn("[LabelRenderer] No labelId for MapLibre symbol layer", layerId);
             return true;
         }
         const mapAdapter: LabelsMapHandle | null =
             Core && Core.getMap ? (Core.getMap() as LabelsMapHandle | null) : null;
         if (!mapAdapter || typeof mapAdapter.getNativeMap !== "function") {
-            if (Log) Log.warn("[LabelRenderer] MapLibre adapter unavailable for labels", layerId);
+            Log.warn("[LabelRenderer] MapLibre adapter unavailable for labels", layerId);
             return true;
         }
         const nativeMap = mapAdapter.getNativeMap();
         const registry = mapAdapter.getLayerRegistry?.();
         const sourceId: string = registry?.getSourceId?.(layerId) ?? `gl-src-${layerId}`;
         if (!nativeMap.getSource(sourceId)) {
-            if (Log) Log.warn("[LabelRenderer] MapLibre source not found:", sourceId);
+            Log.warn("[LabelRenderer] MapLibre source not found:", sourceId);
             return true;
         }
         const labelLayerId = `${GEOLEAF_LAYER_PREFIX}${layerId}-label-text`;
@@ -152,7 +152,7 @@ const _LabelRenderer: LabelRendererApi = {
         // The font is read from the basemap's style; without a basemap there is none to read.
         const textFont = _resolveMapFontStack(nativeMap);
         if (!textFont) {
-            if (Log) Log.debug("[LabelRenderer] No basemap yet, label layer deferred:", layerId);
+            Log.debug("[LabelRenderer] No basemap yet, label layer deferred:", layerId);
             return false;
         }
         const sourceLayer = _vectorSourceLayer(registry, layerId);
@@ -177,10 +177,9 @@ const _LabelRenderer: LabelRendererApi = {
                 if (nativeMap.getLayer(labelLayerId)) nativeMap.removeLayer(labelLayerId);
             },
         });
-        if (Log)
-            Log.debug(
-                `[LabelRenderer] MapLibre symbol layer created for ${layerId} (field: ${labelConfig.labelId})`
-            );
+        Log.debug(
+            `[LabelRenderer] MapLibre symbol layer created for ${layerId} (field: ${labelConfig.labelId})`
+        );
         return true;
     },
 };

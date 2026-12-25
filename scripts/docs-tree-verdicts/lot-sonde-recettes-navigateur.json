@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "sonde-recettes-navigateur",
+    "scope": ["scripts/probe-server-recipes-browser.mjs"],
+    "verdicts": {
+        "scripts/probe-server-recipes-browser.mjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ouvre dans Chromium l'application livrée et un site exporté, en HTTPS, derrière un nginx et un Apache jetables configurés par leurs propres recettes, à la racine et sous un chemin ; arrête le serveur pour prouver la reprise hors ligne.",
+            "confidence": "haute",
+            "rationale": "Sonde manuelle, déclarée par `npm run probe:server-recipes:browser`. `probe-server-recipes.cjs` lit ce qu'un serveur envoie ; seule celle-ci dit que la page VIT dessous : politique tenue par les workers et le service worker, cadre refusé par un navigateur, réponses en cache relues hors ligne. À son premier passage elle a trouvé le sprite d'icônes d'un site exporté demandé un étage trop haut dans un sous-dossier. Hors `ci:local` et hors runner par construction : elle demande un démon Docker, un navigateur et les services publics des profils. Verdict « justifié » : instrument vivant, sans équivalent."
+        }
+    }
+}

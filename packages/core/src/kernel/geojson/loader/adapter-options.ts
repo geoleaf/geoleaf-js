@@ -13,7 +13,6 @@
  */
 
 import type { DefLike, GeoJSONLoaderLog } from "./loader-types.js";
-import type { ClusterLayerDef } from "../../../capabilities/cluster/types.js";
 import { layerCredit } from "../../../utils/general/layer-credit.js";
 import { scaleToZoom } from "../../../utils/general/scale-utils.js";
 
@@ -108,7 +107,7 @@ export function buildSingleLayerAdapterOptions(
     }
 
     if (clusterResult.shouldCluster) {
-        applyCluster?.(adapterOptions, def as unknown as ClusterLayerDef, layerId, Log);
+        applyCluster?.(adapterOptions, def, layerId, Log);
     }
     return adapterOptions;
 }

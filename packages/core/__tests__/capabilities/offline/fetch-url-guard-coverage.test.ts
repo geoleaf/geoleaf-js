@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Unit tests — every fetch reachable from remote content is scheme-guarded (CAPACITÉS B.10).
+ * Unit tests — every fetch reachable from remote content is scheme-guarded.
  *
  * `validateFetchUrl` rejects any absolute URL that is not http(s) — `javascript:`,
  * `data:`, `blob:`, `file:`. It was wired into FetchManager, CacheStorage and

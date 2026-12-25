@@ -26,11 +26,13 @@ import { getFeatureInfoConfig } from "../config.js";
 /** Structural view of the runtime `maplibregl.Popup` (never imported as a value). */
 interface MaplibrePopupLike {
     setLngLat(lngLat: { lng: number; lat: number }): MaplibrePopupLike;
+    getLngLat?(): { lng: number; lat: number };
     setDOMContent(node: Node): MaplibrePopupLike;
     addTo(map: unknown): MaplibrePopupLike;
     remove(): MaplibrePopupLike;
     on(type: string, listener: () => void): MaplibrePopupLike;
     getElement?(): HTMLElement | undefined;
+    setPadding?(padding: { top: number }): void;
 }
 
 /** The map's members the popup reads to stay within it. */
@@ -74,26 +76,72 @@ let _stopFitting: (() => void) | null = null;
 /** Room left between the popup and the map's edge, the tip included. */
 const POPUP_EDGE_ROOM = 24;
 
+/** How far apart the points that look for a top bar are, in CSS px. */
+const PROBE_STEP = 8;
+
+/**
+ * The height of what covers the top of the map — a bar of themes, a search field, a strip —, in
+ * CSS px; `0` when nothing does.
+ *
+ * The page is asked what stands there rather than any component: the application lays its bars
+ * BESIDE the map, over it, and none of them is known here. Only what stays within the top quarter
+ * counts: a toolbar down the side or a panel over the whole map is no top bar.
+ */
+function _coveredTop(box: HTMLElement): number {
+    if (typeof document.elementFromPoint !== "function") return 0;
+    const rect = box.getBoundingClientRect();
+    const limit = rect.top + rect.height / 4;
+    let bottom = rect.top;
+    for (const share of [0.25, 0.5, 0.75]) {
+        const x = rect.left + rect.width * share;
+        for (let y = rect.top + 1; y < limit; y += PROBE_STEP) {
+            const over = document.elementFromPoint(x, y);
+            if (!over || box.contains(over) || over.contains(box)) continue;
+            const edge = over.getBoundingClientRect().bottom;
+            if (edge <= limit) bottom = Math.max(bottom, edge);
+        }
+    }
+    return Math.ceil(bottom - rect.top);
+}
+
 /**
  * Bounds the popup to half the map's height, the rest scrolled inside it. A popup taller than
  * the map was cut by it with nothing to bring the rest back: measured at 320 × 256 (a 400 %
  * zoom), the address, the badge and « Voir plus » sat under the map's lower edge (RGAA 10.11).
  * Half and not all: MapLibre anchors the popup on whichever side of the entity has room, and
  * an entity opened by identifier is kept away from the edges — half the map fits on one side.
+ * What covers the top of the map is left out of it, and named to the engine as its padding: the
+ * bar of themes, on a phone, hid the title of a popup placed above its entity.
  * Followed on every resize of the map while the popup is open.
+ *
+ * The engine chooses the popup's side from its size at that moment, and looks again only when
+ * the map moves or settles. A popup that grows afterwards — a taller map lifts its bound, a font
+ * or a spaced text makes it taller — grew past the map's edge, its title cut. Its own size is
+ * therefore watched, and the engine asked to place it again.
  */
 function _fitToMap(popup: MaplibrePopupLike, map: NativeMapLike): void {
     const fit = (): void => {
         const box = map.getContainer?.();
         const el = popup.getElement?.();
         if (!box || !el || !box.clientHeight) return;
-        const room = Math.max(96, Math.floor(box.clientHeight / 2) - POPUP_EDGE_ROOM);
+        const top = _coveredTop(box);
+        popup.setPadding?.({ top });
+        const room = Math.max(96, Math.floor((box.clientHeight - top) / 2) - POPUP_EDGE_ROOM);
         el.style.setProperty("--gl-fi-popup-max-height", `${room}px`);
+    };
+    /** Naming the same point again is what makes the engine choose the side anew. */
+    const place = (): void => {
+        const at = popup.getLngLat?.();
+        if (at) popup.setLngLat(at);
     };
     fit();
     map.on?.("resize", fit);
+    const el = popup.getElement?.();
+    const sizes = el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    if (el) sizes?.observe(el);
     _stopFitting = () => {
         map.off?.("resize", fit);
+        sizes?.disconnect();
         _stopFitting = null;
     };
 }
@@ -147,7 +195,7 @@ export function closePopup(): void {
  */
 function _panelWouldShow(
     fields: readonly RenderField[],
-    detail: GeoLeafFeatureClickDetail
+    detail: Pick<GeoLeafFeatureClickDetail, "layerId" | "featureId" | "properties" | "lngLat">
 ): boolean {
     if (fields.length === 0) return false;
     const body = buildSidePanelBody(fields, detail.properties, {
@@ -156,6 +204,46 @@ function _panelWouldShow(
         lngLat: detail.lngLat,
     });
     return body.childElementCount > 0;
+}
+
+/** What tells two readings of a field apart: a widget renders the same way on every surface. */
+function _readingOf(field: RenderField): string {
+    const { field: path, type, variant, style, maxCount } = field;
+    return JSON.stringify([path, type, variant, style, maxCount]);
+}
+
+/**
+ * Whether the side panel would show something the popup does not: the « see more » link leads to
+ * it, and led for some layers to the very same lines in a larger frame.
+ */
+function _panelSaysMore(
+    popup: readonly RenderField[],
+    panel: readonly RenderField[],
+    detail: GeoLeafFeatureClickDetail
+): boolean {
+    const shown = new Set(popup.filter((field) => !field.hidden).map(_readingOf));
+    return _panelWouldShow(
+        panel.filter((field) => !shown.has(_readingOf(field))),
+        detail
+    );
+}
+
+/**
+ * Whether a click on an entity of the layer would open a surface — the decision
+ * {@link handleClick} takes without a `layout`, asked beforehand.
+ *
+ * @param layerId - The entity's layer.
+ * @param properties - The entity's properties.
+ * @returns `true` when the popup has a field to paint, or when the side panel has something to
+ *   show for this entity.
+ */
+export function wouldOpen(layerId: string, properties: Record<string, unknown>): boolean {
+    const popup = resolveSurfaceFields(layerId, "popup");
+    if (!hasFields(popup)) return false;
+    if (popup.length > 0) return true;
+    const side = resolveSurfaceFields(layerId, "sidepanel");
+    const detail = { layerId, featureId: null, properties, lngLat: { lng: 0, lat: 0 } };
+    return hasFields(side) && _panelWouldShow(side, detail);
 }
 
 /**
@@ -178,9 +266,9 @@ function mapFocusTarget(map: Record<string, unknown>): HTMLElement | null {
  * opening — shown only when the value is exactly `true`.
  *
  * The "see more" link is rendered only when the side panel would show at least one
- * field for this entity — the layer's side-panel list, or the `layout` fields when
- * overridden. A declared but empty list gets no link, nor a list whose fields are all
- * empty on the entity.
+ * field for this entity that the popup does not show already — the layer's side-panel list;
+ * with a `layout`, at least one of its fields. A declared but empty list gets no link, nor a
+ * list whose fields are all empty on the entity.
  *
  * A layer that sends no field to the popup gets no popup: the click opens the side panel
  * directly when it has something to show for this entity, and nothing otherwise.
@@ -229,6 +317,7 @@ export function handleClick(
             if (hasSidepanel) openSidePanel(detail, undefined, options);
             return;
         }
+        hasSidepanel = hasFields(side) && _panelSaysMore(fields, side, detail);
     }
 
     const node = buildPopupContent(
@@ -275,7 +364,7 @@ export function handleClick(
         .setDOMContent(node)
         .addTo(map);
     _popup.on("close", _resetState);
-    _fitToMap(_popup, map as NativeMapLike);
+    _fitToMap(_popup, map);
     // A keyboard opening lands inside the popup. MapLibre already focuses its first
     // focusable element (`focusAfterOpen`); a popup with none takes the focus on its root.
     if (namedTrigger && !node.contains(document.activeElement)) {

@@ -9,7 +9,7 @@
  * Legend capability — the panel's "busy" overlay.
  *
  * The spinner shown over the legend control while layer legends are being built,
- * with its own auto-hide deadline. Split out of the legend runtime (B.28): it is the
+ * with its own auto-hide deadline. Split out of the legend runtime: it is the
  * one block of pure DOM in that module, it owns two state slots of its own, and it
  * needs nothing from the legend except *which element to cover*.
  *

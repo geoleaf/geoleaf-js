@@ -71,7 +71,7 @@ coverage/
 test-results.json
 playwright-results.json
 # `.nyc_output/` reste à la racine : c'est la DONNÉE brute (l'entrant), pas un rapport.
-# `e2e/helpers/coverage.js:7` l'écrit par un chemin en dur, et `verify-e2e-coverage.cjs`
+# `e2e/helpers/coverage.ts:7` l'écrit par un chemin en dur, et `verify-e2e-coverage.cjs`
 # la lit là. Seul son RAPPORT (`coverage-e2e`) a bougé sous `artifacts/`.
 .nyc_output/
 

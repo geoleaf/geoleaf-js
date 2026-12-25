@@ -125,7 +125,7 @@ function dimensionOf(id: unknown, size: number, dimensions: Record<string, unkno
     const codes = codesOf(category["index"], size, category["label"]);
     const label = category["label"];
     const labels = isRecord(label)
-        ? codes.map((code) => (typeof label[code] === "string" ? (label[code] as string) : null))
+        ? codes.map((code) => (typeof label[code] === "string" ? label[code] : null))
         : null;
     return { id, codes, labels };
 }

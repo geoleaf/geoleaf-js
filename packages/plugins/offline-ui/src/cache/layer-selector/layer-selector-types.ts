@@ -75,6 +75,8 @@ export interface VectorZone {
  */
 export interface SavedSelection {
     layers?: string[];
+    /** Layers read online only: their data is not prepared, their configuration is. */
+    describedLayers?: string[];
     basemaps?: string[];
     styles?: Record<string, string>;
     includeTiles?: boolean;
@@ -130,6 +132,10 @@ export interface LayerSelectorAPI {
     _basemaps: BasemapLike[];
     /** The filling in progress, or the one that failed; `null` when the table is whole. */
     _fill: TableFill | null;
+    /** The filling the last {@link populate} started; an earlier one gives way to it. */
+    _run: { fill: TableFill } | null;
+    /** Whether a download is running: the button is then the download's, not the selection's. */
+    _isDownloading: boolean;
     /** The save a filling holds back, shared by every caller until it lands. */
     _deferredSave: Promise<void> | null;
 
@@ -145,6 +151,8 @@ export interface LayerSelectorAPI {
     handleSelectAllChange(): Promise<void>;
     updateSelectAllCheckbox(): void;
     updateWarning(): Promise<void>;
+    /** Rewrites the « Cache » cell of a basemap's row from the manifest as it is now. */
+    refreshBasemapCell(cell: HTMLTableCellElement, basemap: BasemapLike): Promise<void>;
 
     getLayerGeometryType(layer: LayerLike): Promise<string | null>;
     getLayerLabel(layer: LayerLike): Promise<string | null>;

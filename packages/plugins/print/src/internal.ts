@@ -5,8 +5,9 @@
  */
 
 import type * as MaplibreGL from "maplibre-gl";
-import type { RequestTransformFunction, ResourceType } from "maplibre-gl";
+import type { RequestTransformFunction } from "maplibre-gl";
 import { getNativeMap, warnNoCore } from "@geoleaf/host-runtime";
+import type { PrintConfig } from "./config.js";
 
 /** Logs a warning when the core is unavailable. Returns true if core is missing. */
 export function _warnNoCore(fnName: string): boolean {
@@ -45,7 +46,7 @@ export function _liveTransformRequest(
 ): RequestTransformFunction | undefined {
     const manager = nativeMap?._requestManager;
     if (!manager) return undefined;
-    return (url, resourceType) => manager.transformRequest(url, resourceType as ResourceType);
+    return (url, resourceType) => manager.transformRequest(url, resourceType);
 }
 
 /**
@@ -59,4 +60,18 @@ export function _validateUrl(url: string): boolean {
     } catch {
         return false;
     }
+}
+
+/**
+ * The most pixels a canvas may hold on this device, or `undefined` when only its graphics card
+ * limits it.
+ *
+ * A phone or a tablet refuses a canvas past some 16 Mpx, or gives the tab up. An iPad announces
+ * itself as a Mac: its touch screen tells them apart.
+ */
+export function canvasCeiling(config: PrintConfig): number | undefined {
+    if (typeof navigator === "undefined") return undefined;
+    const { userAgent, maxTouchPoints } = navigator;
+    const isTablet = userAgent.includes("Macintosh") && maxTouchPoints > 1;
+    return /Mobi|Android/i.test(userAgent) || isTablet ? config.maxCanvasPxMobile : undefined;
 }

@@ -77,7 +77,7 @@ function _centre(geom: GeoJSONStoreGeometries): [number, number] {
     const ys: number[] = [];
     const walk = (c: unknown): void => {
         if (Array.isArray(c) && typeof c[0] === "number") {
-            xs.push(c[0] as number);
+            xs.push(c[0]);
             ys.push(c[1] as number);
         } else if (Array.isArray(c)) c.forEach(walk);
     };
@@ -183,10 +183,7 @@ export function openGeometryPanel(ctx: GeometryPanelContext, focusRow = 0): bool
             panel.appendChild(title);
             const list = createEl("div", "gl-editor-geometry-panel__list");
             const button = (text: string, onClick: () => void): HTMLButtonElement => {
-                const b = createEl(
-                    "button",
-                    "gl-form-modal__btn gl-editor-geometry-panel__btn"
-                ) as HTMLButtonElement;
+                const b = createEl("button", "gl-form-modal__btn gl-editor-geometry-panel__btn");
                 b.type = "button";
                 b.textContent = text;
                 b.addEventListener("click", onClick);

@@ -13,14 +13,10 @@ vi.mock("@geoleaf/host-runtime", () => ({
     downloadBlob: (b: Blob, n: string) => _download(b, n),
 }));
 
-const {
-    trackSessionFeature,
-    renameSessionFeature,
-    sessionFeatureCount,
-    resetSessionTracking,
-    collectSessionFeatures,
-    exportSessionFeatures,
-} = await import("../persistence/session-export.js");
+const { trackSessionFeature, renameSessionFeature, sessionFeatureCount, resetSessionTracking } =
+    await import("../persistence/session-export.js");
+const { collectSessionFeatures, exportSessionFeatures } =
+    await import("../persistence/session-export-file.js");
 
 function mountLayers(map: Record<string, unknown[]>, throwing: string[] = []) {
     (globalThis as Record<string, unknown>).GeoLeaf = {

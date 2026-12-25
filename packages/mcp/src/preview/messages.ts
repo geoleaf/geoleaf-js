@@ -112,6 +112,8 @@ export const RESULT_SCHEMAS = {
             active: text(200).nullable(),
             styleLayers: z.number().int().nonnegative().max(100_000).nullable(),
         }),
+        // The hosts the page's policy refused a request to; absent from a page that reports none.
+        blocked: list(text(300), 20).optional(),
     }),
     capture: z.strictObject({
         image: z

@@ -15,7 +15,7 @@
     },
     "data": {
         "file": "cyclones.geojson",
-        "licence": "Domaine public (NOAA)",
+        "licence": "Domaine public",
         "attribution": "NOAA NCEI — IBTrACS v04r01"
     },
     "attributes": {
@@ -47,9 +47,9 @@
             },
             {
                 "field": "properties.ISO_TIME",
-                "label": "Entrée dans la zone (UTC)",
+                "label": "Entrée dans la zone",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {
@@ -88,9 +88,10 @@
             },
             {
                 "field": "properties.ISO_TIME",
-                "label": "Entrée dans la zone (UTC)",
+                "label": "Entrée dans la zone",
                 "sortable": true,
-                "width": "30%"
+                "width": "30%",
+                "type": "date"
             },
             {
                 "field": "properties.REUNION_WIND",

@@ -19,6 +19,7 @@
  *    identifier typed as text must not gain separators.
  */
 
+import { safeHtml, type SafeHtml } from "../../../kernel/security/index.js";
 import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import { el, escapeHtml, type RenderField } from "./dom.js";
 
@@ -64,8 +65,10 @@ export function withFieldLabel(field: RenderField, node: HTMLElement | null): HT
  * labelledHtml({ field: "rate", label: "Rate <%>", showLabel: true }, "16.8");
  * // → "Rate &lt;%&gt; : 16.8"
  */
-export function labelledHtml(field: RenderField, html: string): string {
-    return html && wantsFieldLabel(field) ? `${escapeHtml(String(field.label))} : ${html}` : html;
+export function labelledHtml(field: RenderField, html: SafeHtml): SafeHtml {
+    return html && wantsFieldLabel(field)
+        ? safeHtml`${escapeHtml(String(field.label))} : ${html}`
+        : html;
 }
 
 /**

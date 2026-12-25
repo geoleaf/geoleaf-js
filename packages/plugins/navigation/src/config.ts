@@ -153,7 +153,7 @@ const NUMERIC_BOUNDS: ReadonlyArray<readonly [keyof PluginConfig, number, number
  *          by their default rather than honoured or thrown on.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = coreConfigGet<Partial<PluginConfig>>("modules.navigation", {}) ?? {};
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.navigation", {});
     const merged = { ...DEFAULTS, ...raw } as PluginConfig;
 
     for (const [key, min, max] of NUMERIC_BOUNDS) {
@@ -164,7 +164,7 @@ export function getPluginConfig(): PluginConfig {
             v < min ||
             (max !== undefined && v > max);
         if (outOfRange) {
-            merged[key] = DEFAULTS[key as keyof typeof DEFAULTS] as never;
+            merged[key] = DEFAULTS[key as keyof typeof DEFAULTS];
         }
     }
     // ⚠️ Checked AFTER the bounds, because a ceiling below its own floor is not out of range —

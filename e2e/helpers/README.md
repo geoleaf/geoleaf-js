@@ -40,7 +40,7 @@ expect(results.violations).toHaveLength(0);
 - Exclusions MapLibre (faux positifs par design) : `.maplibregl-canvas`, `.maplibregl-canvas-container`
 - Règles désactivées globalement : `svg-img-alt` (sprites SVG MapLibre sans alternative textuelle, attendu)
 
-**Exemple complet (extrait de `05-accessibility.spec.js`) :**
+**Exemple complet (extrait de `05-accessibility.spec.ts`) :**
 
 ```javascript
 const { scanPage } = require("./helpers/axe-config");
@@ -53,7 +53,7 @@ test("Map controls are accessible", async ({ page }) => {
 });
 ```
 
-### `base-url.js`
+### `base-url.ts`
 
 Résout **quelle URL sert quelle variante de déploiement**. Les specs nomment la variante
 (`baseURL('core' | 'full' | 'coverage')`), jamais un port.
@@ -94,7 +94,7 @@ parcours (`113-map-access-keyboard`, `114-core-keyboard-journeys`).
 | `tabTo(page, target, max?)`    | `(Page, Locator, number?) → Promise<void>` | Tab jusqu'à ce que `target` ait le focus ; échoue en nommant le nombre de pressions                        |
 | `tabToTab(page, target, max?)` | `(Page, Locator, number?) → Promise<void>` | Tab jusqu'à la liste d'onglets, puis flèche droite jusqu'à l'onglet : une liste itinérante n'a qu'un arrêt |
 
-### `launch-options.js`
+### `launch-options.ts`
 
 `launchOptions` Playwright partagés pour forcer le **rendu WebGL logiciel** (SwiftShader) sur les hôtes **sans GPU** (CI `ubuntu-latest`, WSL). MapLibre GL a besoin d'un contexte WebGL ; headless Chrome ≥137 verrouille le fallback logiciel derrière un flag, donc sans lui `getNativeMap()` reste `null` et les helpers `waitForMap` timeout.
 
@@ -119,7 +119,7 @@ Injecté **globalement** via `use.launchOptions` dans `playwright.config.js` →
 
 ### Recapture de la perf-baseline (`E2E_HW_GL=1`)
 
-`perf-baseline.json` (racine du repo) est le **contrat de performance runtime** : temps d'init, rendu GeoJSON, FPS au zoom et empreinte mémoire (heap). La spec `06-performance-baseline.spec.js` le réécrit — mais **uniquement sous GL matériel** (`E2E_HW_GL=1`). Sous rendu logiciel les chiffres sont faussés, donc la garde d'écriture les ignore (`perf-baseline.json` reste inchangé).
+`perf-baseline.json` (racine du repo) est le **contrat de performance runtime** : temps d'init, rendu GeoJSON, FPS au zoom et empreinte mémoire (heap). La spec `06-performance-baseline.spec.ts` le réécrit — mais **uniquement sous GL matériel** (`E2E_HW_GL=1`). Sous rendu logiciel les chiffres sont faussés, donc la garde d'écriture les ignore (`perf-baseline.json` reste inchangé).
 
 **Quand recapturer :**
 
@@ -143,7 +143,7 @@ npm run build:deploy:all && npm run build:deploy-coverage
 **Capturer :**
 
 ```bash
-E2E_HW_GL=1 npx playwright test e2e/06-performance-baseline.spec.js
+E2E_HW_GL=1 npx playwright test e2e/06-performance-baseline.spec.ts
 ```
 
 La spec lit le baseline existant, met à jour `runtime.{initTime,geojsonRender,fps,memory,webVitals}` et réécrit le fichier. ⚠️ **`runtime.memory` est depuis le 10/08 un ENREGISTREMENT, pas un contrat** — aucune garde ne le lit, il documente l'environnement d'une capture ; sa forme a changé (`heapDelta10k_mb` + `_instrument`), et le `after10kFeatures_mb` encore commité décrit l'instrument retiré jusqu'à la prochaine capture. Les autres sections (`bundle`, `_notes`, `version`, snapshots historiques `*_pre_r4`) sont **préservées** : finaliser à la main après coup — `runtime._status` → `captured`, puis `capturedAt`, `environment` (hôte GPU) et bump de `version`.
@@ -152,7 +152,7 @@ La spec lit le baseline existant, met à jour `runtime.{initTime,geojsonRender,f
 
 > ⚠️ **Ne jamais committer** un baseline généré sous rendu logiciel. La garde d'écriture le bloque par défaut ; vérifier malgré tout que les valeurs FPS diffèrent d'un run soft-GL (où elles seraient nulles ou aberrantes).
 
-### `perf-gate.js` — gate de régression runtime
+### `perf-gate.ts` — gate de régression runtime
 
 Compagnon de `perf-baseline.json` : définit de combien une capture e2e live peut s'écarter du baseline commité avant que le run n'échoue. Le gate est **bimodal**, piloté par le flag `useHardwareGl` existant :
 
@@ -174,11 +174,11 @@ Compagnon de `perf-baseline.json` : définit de combien une capture e2e live peu
 
 > Garde anti-faux-échec : si `runtime._status !== "captured"` (baseline fraîche/vide), le gate est **skippé** (informatif), jamais en échec. ⚠️ **Il ne couvre plus la ligne `memory`** : sa bande est absolue et ne lit aucun baseline, précisément pour que l'instrument neuf ne soit pas jugé contre un contrat capturé avec l'ancien.
 
-> 🛑 **La ligne `memory` a dit « plafond `commité × 1,5` » jusqu'au 10/08/2026, et elle gardait le VIDE.** La grandeur tranchée était `performance.memory.usedJSHeapSize`, que Chrome quantifie **et fige pour la durée de la page** hors `--enable-precise-memory-info` : mesuré à **0,00 Mo de delta** aux cinq instants d'une page et aux doses **0, 10 000 et 30 000** features, sur 10 pages fraîches. Le test assérait donc le heap **ambiant**, dont la dispersion (24,8 → 45,2 Mo, ×1,8) débordait le ×1,5 toléré — un rouge par construction, sans régression produit. **Ce qui gate désormais** : le **delta retenu** lu par CDP `Runtime.getHeapUsage` après `HeapProfiler.collectGarbage` ×2 **des deux côtés** (sans le GC, le delta brut mesuré est **négatif**), sur un ajout par **`adapter.addGeoJSONLayer`** — l'API GeoLeaf — et non plus par `map.addSource` natif. Bande mesurée **1,51–1,57 Mo** sur 8 relevés, témoin à 0,09–0,15 : d'où `floorMb: 0,5` (anti-creux — un delta nul **rougit**) et `ceilMb: 3` (dérive de dépendance, pas bruit). Table complète, mutations éprouvées et **angles morts** (heap du worker, fuites, empreinte de boot) : à l'assertion, dans `06-performance-baseline.spec.js`.
+> 🛑 **La ligne `memory` a dit « plafond `commité × 1,5` » jusqu'au 10/08/2026, et elle gardait le VIDE.** La grandeur tranchée était `performance.memory.usedJSHeapSize`, que Chrome quantifie **et fige pour la durée de la page** hors `--enable-precise-memory-info` : mesuré à **0,00 Mo de delta** aux cinq instants d'une page et aux doses **0, 10 000 et 30 000** features, sur 10 pages fraîches. Le test assérait donc le heap **ambiant**, dont la dispersion (24,8 → 45,2 Mo, ×1,8) débordait le ×1,5 toléré — un rouge par construction, sans régression produit. **Ce qui gate désormais** : le **delta retenu** lu par CDP `Runtime.getHeapUsage` après `HeapProfiler.collectGarbage` ×2 **des deux côtés** (sans le GC, le delta brut mesuré est **négatif**), sur un ajout par **`adapter.addGeoJSONLayer`** — l'API GeoLeaf — et non plus par `map.addSource` natif. Bande mesurée **1,51–1,57 Mo** sur 8 relevés, témoin à 0,09–0,15 : d'où `floorMb: 0,5` (anti-creux — un delta nul **rougit**) et `ceilMb: 3` (dérive de dépendance, pas bruit). Table complète, mutations éprouvées et **angles morts** (heap du worker, fuites, empreinte de boot) : à l'assertion, dans `06-performance-baseline.spec.ts`.
 >
 > ⚠️ **Ne pas « réparer » un rouge en élargissant la bande, ni en recapturant le baseline** : le seul geste légitime est de **re-mesurer** — `E2E_TARGET=nginx PROBE_MODE=bande node scripts/probe-heap-metrics.mjs` — et de bouger un seuil **avec la table qui le justifie, à côté**. `heapDeltaBandMb()` jette si on l'appelle pour une autre dose que 10 000 features.
 
-> 🛑 **La ligne `fps` a dit « directionnel — `clustered ≥ plain − 5 fps` » jusqu'au 10/08/2026, et elle ENSEIGNAIT une prémisse fausse** : que le rapport des deux termes serait représentatif là où leurs valeurs absolues ne le sont pas. Mesuré sur 5 runs (même code, même déployé, cible nginx, dont 3 machine au repos) — l'étendue de la marge `clustered − (plain − 5)` va de **31 à 52 fps** selon le cas, pour un seuil de **5** ; à 5k et 10k `plain` vaut **1 fps** dans 5 runs sur 5, ce qui rendait l'assertion vraie sans rien prouver ; et les deux termes ne parcourent pas le même chemin de rendu (marqueurs **DOM** contre couches **GL**). Éprouvé : clustering **totalement coupé** → l'ancien invariant restait vert 3 fois sur 4 ; clustering **dissous** → 4 fois sur 4. Le motif complet, la table des mesures et les angles morts assumés vivent à l'assertion, dans `06-performance-baseline.spec.js`.
+> 🛑 **La ligne `fps` a dit « directionnel — `clustered ≥ plain − 5 fps` » jusqu'au 10/08/2026, et elle ENSEIGNAIT une prémisse fausse** : que le rapport des deux termes serait représentatif là où leurs valeurs absolues ne le sont pas. Mesuré sur 5 runs (même code, même déployé, cible nginx, dont 3 machine au repos) — l'étendue de la marge `clustered − (plain − 5)` va de **31 à 52 fps** selon le cas, pour un seuil de **5** ; à 5k et 10k `plain` vaut **1 fps** dans 5 runs sur 5, ce qui rendait l'assertion vraie sans rien prouver ; et les deux termes ne parcourent pas le même chemin de rendu (marqueurs **DOM** contre couches **GL**). Éprouvé : clustering **totalement coupé** → l'ancien invariant restait vert 3 fois sur 4 ; clustering **dissous** → 4 fois sur 4. Le motif complet, la table des mesures et les angles morts assumés vivent à l'assertion, dans `06-performance-baseline.spec.ts`.
 >
 > ⚠️ **Ne pas le réintroduire en élargissant le slack** : l'élargir rend l'assertion creuse aux quatre cas au lieu de deux. Ce que ce test peut asserter sous GL logiciel, c'est que le clustering **prend effet** et **compresse** — pas ce qu'il coûte. Le coût ne se mesure que sur GL matériel (`npm run perf:capture`, `E2E_HW_GL=1`), contre un baseline capturé sur le même hôte.
 
@@ -253,7 +253,7 @@ Bloc supprimé par **RM-P1b(c)** : le rebuild instrumenté qu'il mesurait n'exis
 
 ---
 
-### `offline.js` · `idb.js` · `db-seed.js` — le harnais hors-ligne
+### `offline.js` · `idb.ts` · `db-seed.js` — le harnais hors-ligne
 
 Les trois primitives sans lesquelles **cinq des six critères de preuve** hors-ligne n'ont pas
 d'instrument. Elles existent parce que les défauts hors-ligne ont tous survécu de la même
@@ -263,7 +263,7 @@ jamais que les bons octets avaient **atterri**.
 | Fichier      | Rôle                                                  | Ne fait délibérément PAS                                     |
 | ------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
 | `offline.js` | couper le réseau, et **prouver** que rien n'est sorti | n'ouvre aucune base                                          |
-| `idb.js`     | **lire** ce qui est stocké                            | **ne crée jamais** de store (aucune version passée à `open`) |
+| `idb.ts`     | **lire** ce qui est stocké                            | **ne crée jamais** de store (aucune version passée à `open`) |
 | `db-seed.js` | **créer** une base et la remplir                      | seul fichier autorisé à déclencher un `onupgradeneeded`      |
 
 **Trois pièges mesurés, à connaître avant d'écrire un scénario :**
@@ -325,8 +325,8 @@ Créer un nouveau fichier `helpers/{nom}.js` en **ESM**, avec `// @ts-check` en 
 
 - **`waitForFunction` prend TROIS arguments** — `(fn, arg, options)`. La forme à deux
   arguments `(fn, {timeout})` fait passer le timeout pour un argument de la fonction : il est
-  **ignoré**, et l'attente retombe sur le timeout par défaut. `check-e2e-wait-signature.cjs`
-  (E2E-WAIT-SIG) scanne `e2e/` **et** `e2e/helpers/`. Écrire `(fn, null, { timeout })`.
+  **ignoré**, et l'attente retombe sur le timeout par défaut. Le lint le refuse sur tout
+  `e2e/` (règle `no-restricted-syntax` de `eslint.config.mjs`). Écrire `(fn, null, { timeout })`.
 - **Un glob de `route()` est ANCRÉ** — Playwright lui ajoute un `$`. Donc
   `"**/config.json"` cesse de mordre le jour où l'URL gagne un `?t=…`, **sans erreur ni
   avertissement** : la vraie ressource est servie et le test continue en mesurant autre
@@ -334,7 +334,7 @@ Créer un nouveau fichier `helpers/{nom}.js` en **ESM**, avec `// @ts-check` en 
   `check-e2e-route-glob.cjs` (E2E-ROUTE-GLOB) le refuse, et scanne les deux mêmes
   répertoires. ⚠️ **Une interception qui ne se déclenche pas ne lève rien** : quand le
   patch d'une fixture est nécessaire au sujet du test, jeter si le patch n'a pas pu être
-  appliqué (patron : `routeGtfsFixture`, `e2e/08-realtime.spec.js`).
+  appliqué (patron : `routeGtfsFixture`, `e2e/08-realtime.spec.ts`).
 - **Les helpers ne portent pas d'assertion `expect`** sauf à être explicitement des
   assertions (`assertZeroNetwork`) : un helper qui assert en silence rend le rouge illisible
   depuis le spec qui l'appelle.

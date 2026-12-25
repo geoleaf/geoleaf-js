@@ -145,7 +145,7 @@
             "severity": null,
             "description": "Génère les données de légende à partir des fichiers de style par couche et de la taxonomie : sections, entrées, symboles, tri par ordre",
             "confidence": "haute",
-            "rationale": "656 LOC — le plus gros fichier du lot, sous le plafond INV-700 de 137 lignes ; 1 importeur (install.ts), exporte LegendGenerator (N7 ok) ; l'en-tête documente le partage du résolveur de catégories avec la capacité taxonomy (S4 P1)"
+            "rationale": "656 LOC — le plus gros fichier du lot, 137 lignes sous le plafond de 700 ; 1 importeur (install.ts), exporte LegendGenerator (N7 ok) ; l'en-tête documente le partage du résolveur de catégories avec la capacité taxonomy (S4 P1)"
         },
         "packages/core/src/capabilities/legend/legend-overlay.ts": {
             "kind": "file",
@@ -201,7 +201,7 @@
             "severity": null,
             "description": "Singleton runtime derrière GeoLeaf.Legend : registre des couches, chargement des styles et de la taxonomie, reconstruction différée de l'affichage et pilotage du contrôle",
             "confidence": "haute",
-            "rationale": "530 LOC, sous INV-700 de 170 lignes ; T5 §1 fixe le seuil d'examen des fichiers « dieu » à 300 LOC — examiné : l'en-tête documente le mouvement inverse (B.28, le runtime a été SORTI de public-api.ts qui pesait 546 lignes sous un nom de façade) et l'aligne sur labels/labels.ts et geolocation/geolocation.ts. Le nom correspond au dossier et au namespace GeoLeaf.Legend"
+            "rationale": "530 LOC, 170 lignes sous le plafond de 700 ; T5 §1 fixe le seuil d'examen des fichiers « dieu » à 300 LOC — examiné : l'en-tête documente le mouvement inverse (B.28, le runtime a été SORTI de public-api.ts qui pesait 546 lignes sous un nom de façade) et l'aligne sur labels/labels.ts et geolocation/geolocation.ts. Le nom correspond au dossier et au namespace GeoLeaf.Legend"
         },
         "packages/core/src/capabilities/legend/lifecycle.ts": {
             "kind": "file",

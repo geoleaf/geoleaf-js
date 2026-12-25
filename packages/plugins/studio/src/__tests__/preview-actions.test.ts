@@ -67,6 +67,59 @@ function fakeHost(over: { create?: unknown; setLayerStyle?: unknown; join?: unkn
     return { layers, styles };
 }
 
+describe("the preview adapter — beside the studio window", () => {
+    const rect = (left: number, top: number, right: number, bottom: number) =>
+        ({ left, top, right, bottom, width: right - left, height: bottom - top }) as DOMRect;
+
+    /** A map of a size, a studio window over it, and the padding a framing asks for. */
+    function framed(map: [number, number], cover: [number, number, number, number]) {
+        const container = document.createElement("div");
+        container.getBoundingClientRect = () => rect(0, 0, map[0], map[1]);
+        const dialog = document.createElement("div");
+        dialog.className = "gl-studio-dialog";
+        dialog.getBoundingClientRect = () => rect(...cover);
+        document.body.replaceChildren(dialog);
+        const fitBounds = vi.fn();
+        const native = { getContainer: () => container };
+        vi.stubGlobal("GeoLeaf", {
+            Core: { getMap: () => ({ fitBounds, getNativeMap: () => native }) },
+        });
+        framePreview([1, 2, 3, 4]);
+        document.body.replaceChildren();
+        return (fitBounds.mock.calls[0]?.[1] as { padding: unknown }).padding;
+    }
+
+    it("frames the data beside a window docked on the left", () => {
+        expect(framed([1440, 900], [0, 0, 760, 900])).toEqual({
+            top: 40,
+            right: 40,
+            bottom: 40,
+            left: 800,
+        });
+    });
+
+    it("frames it above a sheet at the bottom of a phone", () => {
+        expect(framed([360, 800], [0, 360, 360, 800])).toEqual({
+            top: 40,
+            right: 40,
+            bottom: 480,
+            left: 40,
+        });
+    });
+
+    it("tells the window while a preview is on the map, and no longer", async () => {
+        const dialog = document.createElement("div");
+        dialog.className = "gl-studio-dialog";
+        document.body.append(dialog);
+        fakeHost();
+        await showPreview("a", "A", COLLECTION, {});
+        expect(dialog.hasAttribute("data-previewing")).toBe(true);
+        hidePreview("a");
+        expect(dialog.hasAttribute("data-previewing")).toBe(false);
+        dialog.remove();
+    });
+});
+
 describe("the preview adapter", () => {
     it("says the host cannot preview when a member is missing", async () => {
         vi.stubGlobal("GeoLeaf", { Layers: {} });

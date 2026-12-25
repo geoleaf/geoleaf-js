@@ -45,9 +45,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL } from "../e2e/helpers/base-url.js";
-import { readStore, GEOLEAF_DB } from "../e2e/helpers/idb.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL } from "../e2e/helpers/base-url.ts";
+import { readStore, GEOLEAF_DB } from "../e2e/helpers/idb.ts";
+import {
+    REFERENCE_PROFILE,
+    editedFields,
+    layerWith,
+    propertyName,
+    titleProperty,
+} from "../e2e/helpers/reference-profile.ts";
 
 const ORIGIN = process.env.GEOLEAF_PROBE_URL || baseURL("full");
 const PROBE_PATH = "/__probe__/idb-blob-ephemeral.html";
@@ -60,6 +67,23 @@ const PNG_1PX = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     "base64"
 );
+/** @param {import("../e2e/helpers/reference-profile.ts").LayerConfig} layer */
+const photoFieldOf = (layer) => editedFields(layer).find((f) => f.widget === "image");
+/** The layer part 3 captures on: editable points whose form takes a title and ONE photo. */
+const LAYER = layerWith(
+    {
+        geometry: "point",
+        editable: true,
+        titled: true,
+        where: (layer) => photoFieldOf(layer) !== undefined,
+    },
+    "une couche de points modifiable dont le formulaire saisit une photo"
+);
+const TITLE_FIELD = titleProperty(LAYER);
+const PHOTO_FIELD = propertyName(
+    /** @type {NonNullable<ReturnType<typeof photoFieldOf>>} */ (photoFieldOf(LAYER))
+);
+
 const CONTEXT_OPTIONS = { ignoreHTTPSErrors: true, serviceWorkers: /** @type {const} */ ("block") };
 
 /** @type {string[]} */
@@ -192,6 +216,14 @@ async function coreStore(context) {
  * @returns {Promise<string>}
  */
 async function productPath(context) {
+    // The deploy opens on the demo's default profile: the capture layer is the reference one's.
+    await context.addInitScript((id) => {
+        try {
+            localStorage.setItem("gl-profile", id);
+        } catch {
+            // No storage for this document: it boots no profile.
+        }
+    }, REFERENCE_PROFILE);
     const page = await context.newPage();
     await page.goto(`${ORIGIN}/`);
     await page.locator("#geoleaf-map").waitFor({ state: "visible", timeout: 60_000 });
@@ -223,10 +255,10 @@ async function productPath(context) {
     );
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await page.locator(".gl-form-modal-panel").waitFor({ state: "visible", timeout: 15_000 });
-    await page.locator(".gl-form-modal__layer select").selectOption("sites_rosario");
-    await page.locator("#gl-field-title").fill("sonde photo");
+    await page.locator(".gl-form-modal__layer select").selectOption(LAYER.id);
+    await page.locator(`#gl-field-${TITLE_FIELD}`).fill("sonde photo");
     await page
-        .locator("#gl-field-photo_principale-file")
+        .locator(`#gl-field-${PHOTO_FIELD}-file`)
         .setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: PNG_1PX });
     await page.locator(".gl-form-image__preview").first().waitFor({ timeout: 20_000 });
     // The reader's half: a token paints only if the stored image can be turned back into a
@@ -263,10 +295,8 @@ async function productPath(context) {
     const shapes = images.map((/** @type {Record<string, unknown>} */ record) =>
         "blob" in record ? "Blob" : "bytes" in record ? "octets" : "sans image"
     );
-    const record = features.find(
-        (/** @type {{ layerId?: string }} */ f) => f.layerId === "sites_rosario"
-    );
-    const value = String(record?.feature?.properties?.photo_principale ?? "(absent)");
+    const record = features.find((/** @type {{ layerId?: string }} */ f) => f.layerId === LAYER.id);
+    const value = String(record?.feature?.properties?.[PHOTO_FIELD] ?? "(absent)");
     const kind = value.startsWith("data:")
         ? `DATA-URL de ${value.length} caractères`
         : value.startsWith("gl-img:")

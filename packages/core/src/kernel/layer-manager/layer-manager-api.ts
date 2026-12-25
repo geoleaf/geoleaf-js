@@ -66,7 +66,7 @@ const _g: LMHost = (typeof globalThis !== "undefined"
     ? globalThis
     : typeof window !== "undefined"
       ? window
-      : ({} as LMHost)) as unknown as LMHost;
+      : {}) as unknown as LMHost;
 
 _g.GeoLeaf = _g.GeoLeaf || {};
 
@@ -192,13 +192,13 @@ const LayerManagerModule = {
     init(options: Partial<LayerManagerOptions> = {}) {
         const map = _resolveMap(options, _g);
         if (!map) {
-            Log?.error(
+            Log.error(
                 "[GeoLeaf.LayerManager] No map instance available. Pass one via init({ map })."
             );
             return null;
         }
         this._map = map;
-        Log?.info("[GeoLeaf.LayerManager] init: map assigned");
+        Log.info("[GeoLeaf.LayerManager] init: map assigned");
         this._options = this._mergeOptions(this._options, options);
         // Load the sections from layerManagerConfig when available
         this._loadConfigSections();
@@ -210,16 +210,16 @@ const LayerManagerModule = {
         _resolveDefaultTitle(this._options);
         // Create the control through the sub-module
         if (!_g.GeoLeaf._LayerManagerControl) {
-            Log?.error("[GeoLeaf.LayerManager] Module _LayerManagerControl not loaded");
+            Log.error("[GeoLeaf.LayerManager] Module _LayerManagerControl not loaded");
             return null;
         }
         this._control = _g.GeoLeaf._LayerManagerControl.create(this._options);
         if (!this._control) {
-            Log?.error("[GeoLeaf.LayerManager] Failed to create control");
+            Log.error("[GeoLeaf.LayerManager] Failed to create control");
             return null;
         }
         this._control.addTo(this._map);
-        Log?.info("[GeoLeaf.LayerManager] Control created and added to map");
+        Log.info("[GeoLeaf.LayerManager] Control created and added to map");
         return this._control;
     },
     /**
@@ -252,10 +252,10 @@ const LayerManagerModule = {
                         const d = basemapDefs[k] || {};
                         return { id: d.id || k, label: d.label || k };
                     });
-                    Log?.info("[GeoLeaf.LayerManager] Basemap section auto-populated");
+                    Log.info("[GeoLeaf.LayerManager] Basemap section auto-populated");
                 }
             } catch (e) {
-                Log?.warn("[GeoLeaf.LayerManager] Error while auto-populating basemaps:", e);
+                Log.warn("[GeoLeaf.LayerManager] Error while auto-populating basemaps:", e);
             }
         }
     },
@@ -273,9 +273,9 @@ const LayerManagerModule = {
         }
         if (autoSections.length) {
             this._options.sections = autoSections;
-            Log?.info("[GeoLeaf.LayerManager] auto-populated sections from Baselayers");
+            Log.info("[GeoLeaf.LayerManager] auto-populated sections from Baselayers");
         } else {
-            Log?.warn(
+            Log.warn(
                 "[GeoLeaf.LayerManager] No section given, and they could not be filled in automatically."
             );
         }
@@ -330,7 +330,7 @@ const LayerManagerModule = {
             // ranks keep their registration order.
             section.items.sort((a, b) => _zIndexOf(b) - _zIndexOf(a));
             this._updateContent();
-            Log?.debug(`[LayerManager] Layer "${layerId}" registered in section "${sectionId}"`);
+            Log.debug(`[LayerManager] Layer "${layerId}" registered in section "${sectionId}"`);
         }
     },
     /**
@@ -373,10 +373,9 @@ const LayerManagerModule = {
     refresh(immediate = false) {
         const control = this._control;
         if (!control || typeof control.refresh !== "function") {
-            if (Log)
-                Log.debug(
-                    "[LayerManager] refresh(): control not yet initialized (early boot, skipping)"
-                );
+            Log.debug(
+                "[LayerManager] refresh(): control not yet initialized (early boot, skipping)"
+            );
             return;
         }
         // If immediate refresh requested, cancel debounce and execute
@@ -386,7 +385,7 @@ const LayerManagerModule = {
                 this._refreshTimeout = null;
             }
             control.refresh();
-            if (Log) Log.debug("[LayerManager] Display refreshed (immediate)");
+            Log.debug("[LayerManager] Display refreshed (immediate)");
             return;
         }
         // Debounce: cancel the pending timeout and schedule a new refresh
@@ -396,7 +395,7 @@ const LayerManagerModule = {
         this._refreshTimeout = setTimeout(() => {
             this._refreshTimeout = null;
             control.refresh();
-            if (Log) Log.debug("[LayerManager] Display refreshed (debounced)");
+            Log.debug("[LayerManager] Display refreshed (debounced)");
         }, 250);
     },
     /**

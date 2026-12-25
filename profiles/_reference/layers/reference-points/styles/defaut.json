@@ -41,20 +41,6 @@
         },
         {
             "when": {
-                "field": "properties.score",
-                "operator": ">=",
-                "value": 5
-            },
-            "style": {
-                "fillColor": "#ee9b00"
-            },
-            "legend": {
-                "label": "Score ≥ 5",
-                "order": 2
-            }
-        },
-        {
-            "when": {
                 "all": [
                     {
                         "field": "properties.score",
@@ -73,6 +59,20 @@
             },
             "legend": {
                 "label": "Score 10–20",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "properties.score",
+                "operator": ">=",
+                "value": 5
+            },
+            "style": {
+                "fillColor": "#ee9b00"
+            },
+            "legend": {
+                "label": "Score ≥ 5",
                 "order": 3
             }
         },

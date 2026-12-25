@@ -31,6 +31,7 @@ import type {
 import type { RasterLayerSpec } from "../../contracts/raster-layer.contract.js";
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/event-bus.js";
+import { htmlToFragment } from "../../kernel/security/trusted-parse.js";
 import { announceMapReady } from "../../kernel/events/map-ready.js";
 import { MaplibreLayerRegistry, SENTINEL_POI, toSubLayerId } from "./maplibre-layer-registry.js";
 import { applyLayerStyle } from "./maplibre-style-applier.js";
@@ -45,7 +46,6 @@ import {
     registerSpriteIcons,
     hasProfileSprite,
     ensureLayerSpriteIcons,
-    installSpriteImageResolver,
 } from "./maplibre-poi-icons.js";
 import {
     buildGeoLeafStyleTransform,
@@ -53,8 +53,6 @@ import {
     type StyleTransformOptions,
 } from "./maplibre-style-transform.js";
 import { flushMapCleanups } from "./maplibre-event-subscriptions.js";
-import { watchAttributionClearance } from "./maplibre-attribution-clearance.js";
-import { CoreAttributionControl } from "./maplibre-attribution-control.js";
 import { registerPmtilesProtocol } from "./maplibre-pmtiles.js";
 import {
     attachWrappedHandler,
@@ -81,6 +79,7 @@ import {
 } from "./maplibre-vector-tiles.js";
 import { buildRasterLayer, setRasterLayerOpacity } from "./maplibre-raster.js";
 import * as viewAccess from "./maplibre-view-access.js";
+import { setUpMap } from "./maplibre-map-setup.js";
 import { buildMaplibreLocale } from "./maplibre-locale.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { isElement } from "../../utils/general/type-guards.js";
@@ -227,13 +226,7 @@ export class MaplibreAdapter implements IMapAdapter {
             this._initError = err;
             throw err;
         }
-        // Before any layer exists: the engine asks this before it reports a profile icon missing.
-        installSpriteImageResolver(this._map);
-        // First control of the bottom-right corner, as the engine's own was: added before any
-        // other, it stays the bottom-most there.
-        this._map.addControl(new CoreAttributionControl(), "bottom-right");
-        // On a phone the expanded basemap credit covered the bottom-left controls.
-        watchAttributionClearance(this._map);
+        setUpMap(this._map);
         if (options.bounds)
             this._map.fitBounds(toMapLibreBounds(options.bounds), { animate: false });
         this._ready = true;
@@ -328,8 +321,8 @@ export class MaplibreAdapter implements IMapAdapter {
 
     // ── View / Navigation ─────────────────────────────────────────────────────
 
-    setView(center: GeoLeafLatLng, zoom: number): void {
-        this._requireMap().jumpTo({ center: toMapLibreLngLat(center), zoom });
+    setView(...[center, zoom, angle]: Parameters<IMapAdapter["setView"]>): void {
+        this._requireMap().jumpTo({ center: toMapLibreLngLat(center), zoom, ...angle });
     }
 
     getCenter(): GeoLeafLatLng {
@@ -462,7 +455,7 @@ export class MaplibreAdapter implements IMapAdapter {
     }
 
     /**
-     * Adds a native vector-tile source + its styled sub-layers (socle B.1). The
+     * Adds a native vector-tile source + its styled sub-layers. The
      * `vector-tiles` capability resolves config/style and delegates rendering here,
      * mirroring `addGeoJSONLayer`. Returns the created sub-layer ids for the caller
      * to bind interactions and record in shared state.
@@ -843,7 +836,8 @@ export class MaplibreAdapter implements IMapAdapter {
 
         const popup = new maplibregl.Popup(mlOpts);
         if (typeof content === "string") {
-            popup.setHTML(content);
+            // Not `Popup.setHTML`: it assigns the string to `innerHTML` (see `htmlToFragment`).
+            popup.setDOMContent(htmlToFragment(content));
         } else {
             popup.setDOMContent(content);
         }
@@ -1145,7 +1139,7 @@ export class MaplibreAdapter implements IMapAdapter {
         if (!this._map) return;
         reregisterHatchPatterns(this._map);
         if (!hasProfileSprite()) return;
-        void registerSpriteIcons(this._map).catch((err) =>
+        void registerSpriteIcons(this._map).catch((err: unknown) =>
             Log.warn("[POI] sprite re-registration failed:", err)
         );
     }

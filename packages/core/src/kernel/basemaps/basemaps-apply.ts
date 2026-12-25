@@ -229,7 +229,7 @@ export function insertBelow(map: NativeMap, layerSpec: Record<string, unknown>):
 // ─── Style landmarks ─────────────────────────────────────────────────────────
 
 /**
- * Reads the landmarks of a style: its first `symbol` layer and its last layer.
+ * Reads the landmarks of a style: its first `symbol` layer, its last layer and its sources.
  *
  * @param style - A style spec, or the view `map.getStyle()` returns.
  * @returns The landmarks; a key is absent when the style has no such layer.
@@ -241,6 +241,7 @@ export function readStyleLandmarks(style: NativeStyleView | null | undefined): S
     const lastLayerId = layers[layers.length - 1]?.id;
     if (firstSymbolId) landmarks.firstSymbolId = firstSymbolId;
     if (lastLayerId) landmarks.lastLayerId = lastLayerId;
+    if (style?.sources) landmarks.sourceIds = Object.keys(style.sources);
     return landmarks;
 }
 
@@ -298,9 +299,9 @@ export function trackIncomingStyle(
     let seen: StyleLandmarks | null = null;
     return {
         transform: (previous, incoming) => {
-            seen = readStyleLandmarks(incoming as NativeStyleView);
+            seen = readStyleLandmarks(incoming);
             const rendered = transform(previous, incoming);
-            if (onPassed) queueMicrotask(() => onPassed(rendered as NativeStyleView));
+            if (onPassed) queueMicrotask(() => onPassed(rendered));
             return rendered;
         },
         landmarks: () => seen,

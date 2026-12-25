@@ -137,6 +137,29 @@ describe("kmz-extractor", () => {
         expect(warnings.some((w) => w.includes("maximum decompressed size"))).toBe(true);
     });
 
+    it("rejects a deflated .kml entry by its COMPRESSED size, whatever it declares", () => {
+        // Six megabytes that deflate cannot shrink: the entry is honest and under both size
+        // guards, so only the compressed-size ceiling can refuse it. That ceiling is what bounds
+        // the work of an entry that under-declares what it opens into.
+        const payload = new Uint8Array(6 * 1024 * 1024);
+        let seed = 0x2545f491;
+        for (let i = 0; i < payload.length; i++) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            payload[i] = seed >>> 24;
+        }
+        const kmz = zipSync({ "doc.kml": payload }, { level: 1 });
+        const { kml, warnings } = extractKmlFromKmz(kmz);
+        expect(kml).toBeNull();
+        expect(warnings.some((w) => w.includes("maximum decompressed size"))).toBe(true);
+    });
+
+    it("still reads a stored .kml entry larger than that ceiling", () => {
+        const body = strToU8(KML + " ".repeat(6 * 1024 * 1024));
+        const { kml, warnings } = extractKmlFromKmz(zipSync({ "doc.kml": body }, { level: 0 }));
+        expect(kml).toContain("<Placemark>");
+        expect(warnings).toEqual([]);
+    });
+
     it("rejects a zip bomb that UNDER-declares its size, after inflating it", () => {
         // The archive tells the truth to nobody: its directory claims 1 KiB, its payload is just
         // over the 50 MB cap. The declared-size gate therefore lets it through — which is the
@@ -172,5 +195,20 @@ describe("kmz-extractor", () => {
         const { kml, warnings } = extractKmlFromKmz(kmz);
         expect(kml).toContain("<Placemark>");
         expect(warnings).toEqual([]);
+    });
+});
+
+describe("an archive holding several .kml entries", () => {
+    it("opens the first one and leaves the others closed", () => {
+        // The second entry is broken: opening it would fail the whole archive.
+        const zip = zipSync({ "doc.kml": strToU8(KML), "other.kml": strToU8(KML.repeat(4)) });
+        const names = new TextDecoder("latin1").decode(zip);
+        const body = names.indexOf("other.kml") + "other.kml".length;
+        zip.fill(0xff, body, body + 20);
+
+        const { kml, warnings } = extractKmlFromKmz(zip);
+
+        expect(warnings).toEqual([]);
+        expect(kml).toBe(KML);
     });
 });

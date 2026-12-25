@@ -57,7 +57,7 @@ function _injectInto(detail: LayerManagerPanelDetail): void {
     const profiles = getAvailableProfiles();
     // Offering a single option is a decoy: it advertises a choice that does not exist.
     if (profiles.length < 2) {
-        Log?.debug?.(
+        Log.debug(
             `[ProfileSwitcher] ${profiles.length} profile(s) available — selector not rendered`
         );
         return;
@@ -80,7 +80,7 @@ function _injectInto(detail: LayerManagerPanelDetail): void {
         );
     }
 
-    Log?.info?.(`[ProfileSwitcher] Selector mounted (${profiles.length} profiles)`);
+    Log.info(`[ProfileSwitcher] Selector mounted (${profiles.length} profiles)`);
 }
 
 /** Catch-up for a layer manager already in the DOM when this capability initialises. */

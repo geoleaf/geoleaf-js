@@ -35,10 +35,10 @@
  *      `perf-baseline.json` is `version 2.4.0`, `engine: "maplibre"`, with
  *      `runtime._status: "captured"`; this generator wrote `engine: "leaflet"`,
  *      an incompatible bundle shape, and NO `_status` at all. Since
- *      `e2e/helpers/perf-gate.js` arms the perf gate on exactly
+ *      `e2e/helpers/perf-gate.ts` arms the perf gate on exactly
  *      `runtime._status === 'captured'`, one run would have DISARMED that gate in
  *      silence. `perf-baseline.json` is alive, but it is maintained by
- *      `e2e/06-performance-baseline.spec.js` round-tripping it — never by this
+ *      `e2e/06-performance-baseline.spec.ts` round-tripping it — never by this
  *      script. Zero callers.
  *
  * The real size budget lives in `scripts/check-bundle-size.cjs` (transitive

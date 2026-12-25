@@ -125,29 +125,34 @@ const state = {
     failure: undefined as { reason: string; message: string } | undefined,
     errors: [] as string[],
     joins: new Map<string, JoinSummary>(),
+    /** The origins the page's policy refused a request to. */
+    blocked: new Set<string>(),
 };
 
-const french = navigator.language.toLowerCase().startsWith("fr");
+/** The most refused origins reported. */
+const MAX_BLOCKED = 20;
+
+const isFrench = navigator.language.toLowerCase().startsWith("fr");
 const WORDS = {
-    waiting: french
+    waiting: isFrench
         ? "En attente d'un profil : demandez à votre IA de l'afficher."
         : "Waiting for a profile: ask your AI to show one.",
-    spent: french
+    spent: isFrench
         ? "Ce lien d'ouverture a déjà servi. Demandez à votre IA un nouveau lien (show_profile)."
         : "This opening link was already used. Ask your AI for a new one (show_profile).",
-    reopen: french
+    reopen: isFrench
         ? "Cet aperçu a été rechargé ou ouvert sans son lien : il n'est plus relié à votre IA. Demandez-lui de rouvrir l'aperçu (show_profile), puis ouvrez le nouveau lien."
         : "This preview was reloaded or opened without its link: it is no longer linked to your AI. Ask it to open the preview again (show_profile), then open the new link.",
-    replaced: french
+    replaced: isFrench
         ? "Un aperçu plus récent est ouvert ailleurs : celui-ci n'est plus relié à votre IA. Vous pouvez fermer cet onglet."
         : "A newer preview is open elsewhere: this one is no longer linked to your AI. You may close this tab.",
-    silent: french
+    silent: isFrench
         ? "Cet aperçu n'a pas répondu à temps : il n'est plus relié à votre IA. Demandez-lui de rouvrir l'aperçu (show_profile), puis ouvrez le nouveau lien."
         : "This preview did not answer in time: it is no longer linked to your AI. Ask it to open the preview again (show_profile), then open the new link.",
-    lost: french
+    lost: isFrench
         ? "Le serveur GeoLeaf ne répond plus : l'aperçu n'est plus relié à votre IA."
         : "The GeoLeaf server stopped answering: the preview is no longer linked to your AI.",
-    failed: french ? "Le profil n'a pas pu démarrer : " : "The profile could not start: ",
+    failed: isFrench ? "Le profil n'a pas pu démarrer : " : "The profile could not start: ",
 };
 
 function banner(text: string | null, tone: "info" | "error" = "info"): void {
@@ -339,6 +344,16 @@ function watchEvents(): void {
         });
     });
     window.addEventListener("error", (e) => noteError(`script: ${e.message}`));
+    // A request the policy refused: a host the profile does not declare — a redirection, a
+    // style's own tiles. Only its origin is kept: a path may carry what the data wrote.
+    document.addEventListener("securitypolicyviolation", (e) => {
+        if (state.blocked.size >= MAX_BLOCKED) return;
+        try {
+            state.blocked.add(new URL(e.blockedURI).origin.slice(0, 300));
+        } catch {
+            // An inline script, a data address: no host to name.
+        }
+    });
 }
 
 async function boot(gl: GeoLeafHost, shown: ShownProfile, engine: unknown): Promise<void> {
@@ -463,6 +478,7 @@ function diagnose(gl: GeoLeafHost): Record<string, unknown> {
         // A hidden tab gets no animation frame: its style cannot load until it is shown.
         hidden: document.hidden === true,
         basemap: basemapOf(gl),
+        blocked: [...state.blocked],
     };
 }
 
@@ -473,7 +489,7 @@ function diagnose(gl: GeoLeafHost): Record<string, unknown> {
 async function capture(gl: GeoLeafHost, maxWidth: number): Promise<Record<string, unknown>> {
     const map = engineOf(gl);
     if (map === undefined) throw new Error("no map to capture");
-    const complete = await settled(map);
+    const isComplete = await settled(map);
     return new Promise((resolve, reject) => {
         map.once("render", () => {
             try {
@@ -494,7 +510,7 @@ async function capture(gl: GeoLeafHost, maxWidth: number): Promise<Record<string
                     image: out.toDataURL("image/jpeg", 0.8),
                     width: out.width,
                     height: out.height,
-                    settled: complete,
+                    settled: isComplete,
                 });
             } catch (err) {
                 reject(err instanceof Error ? err : new Error(String(err)));
@@ -550,8 +566,8 @@ async function listen(gl: GeoLeafHost): Promise<void> {
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
     for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
+        const { done: isDone, value } = await reader.read();
+        if (isDone) break;
         buffer += value;
         let cut = buffer.indexOf("\n\n");
         while (cut >= 0) {
@@ -604,9 +620,9 @@ function sayLeaving(): void {
 }
 
 async function main(): Promise<void> {
-    const opened = await openSession();
-    if (opened !== true) {
-        banner(opened === false ? WORDS.spent : WORDS.reopen, "error");
+    const isOpened = await openSession();
+    if (isOpened !== true) {
+        banner(isOpened === false ? WORDS.spent : WORDS.reopen, "error");
         return;
     }
     const shown = await loadProfile();

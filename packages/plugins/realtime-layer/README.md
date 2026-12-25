@@ -97,27 +97,42 @@ GeoLeaf.RealtimeLayer.stopAll();
 Validated at boot. A layer whose block is invalid is **skipped with a message naming the layer**; it
 does not bring down the rest of the profile.
 
-| Key              | Type                                        | Default    | Role                                                                 |
-| ---------------- | ------------------------------------------- | ---------- | -------------------------------------------------------------------- |
-| `enabled`        | `boolean`                                   | —          | **Required.** Automatic start when the layer loads                   |
-| `source`         | `"polling" \| "websocket" \| "sse"`         | —          | **Required.** Transport                                              |
-| `decoder`        | `string`                                    | —          | **Required.** Built in: `"json"`, `"gtfs-rt"`, plus registered ones  |
-| `updateMode`     | `"upsert" \| "replace" \| "merge"`          | `"upsert"` | How decoded features are applied to the layer                        |
-| `idField`        | `string`                                    | —          | GeoJSON property used as the key — required for `upsert` and `merge` |
-| `staleTimeoutMs` | `number`                                    | —          | Delay after which a feature that was not refreshed becomes stale     |
-| `staleAction`    | `string`                                    | `"remove"` | Built in: `"remove"`, `"dim"`, plus registered ones                  |
-| `url`            | `string`                                    | —          | **Required** for `polling` and `sse`                                 |
-| `intervalMs`     | `number`                                    | `30000`    | Polling period — `polling` only                                      |
-| `fallbackUrl`    | `string`                                    | —          | Snapshot served while `url` is failing — `polling` only              |
-| `channel`        | `string`                                    | —          | **Required** for `websocket` — passed to `GeoLeaf.Ws.subscribe()`    |
-| `mapping`        | `{ idField?, delayField?, targetLayerId? }` | —          | Hints for the GTFS-RT decoder                                        |
+| Key              | Type                                        | Default    | Role                                                                                                                           |
+| ---------------- | ------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`        | `boolean`                                   | —          | **Required.** Automatic start when the layer loads                                                                             |
+| `source`         | `"polling" \| "websocket" \| "sse"`         | —          | **Required.** Transport                                                                                                        |
+| `decoder`        | `string`                                    | —          | **Required.** Built in: `"json"`, `"gtfs-rt"`, plus registered ones                                                            |
+| `updateMode`     | `"upsert" \| "replace" \| "merge"`          | `"upsert"` | How decoded features are applied to the layer                                                                                  |
+| `idField`        | `string`                                    | —          | GeoJSON property used as the key — required for `upsert` and `merge`                                                           |
+| `timeField`      | `string`                                    | —          | Property carrying the date of a reading (ISO 8601 or epoch ms): in `upsert` and `merge`, a strictly older reading is set aside |
+| `staleTimeoutMs` | `number`                                    | —          | Delay after which a feature that was not refreshed becomes stale                                                               |
+| `staleAction`    | `string`                                    | `"remove"` | Built in: `"remove"`, `"dim"`, plus registered ones                                                                            |
+| `url`            | `string`                                    | —          | **Required** for `polling` and `sse`                                                                                           |
+| `intervalMs`     | `number`                                    | `30000`    | Polling period — `polling` only                                                                                                |
+| `fallbackUrl`    | `string`                                    | —          | Snapshot shown while `url` has never answered — `polling` only                                                                 |
+| `channel`        | `string`                                    | —          | **Required** for `websocket` — passed to `GeoLeaf.Ws.subscribe()`                                                              |
+| `mapping`        | `{ idField?, delayField?, targetLayerId? }` | —          | Hints for the GTFS-RT decoder                                                                                                  |
 
 ### `fallbackUrl` — what it does exactly
 
-When `url` returns a non-2xx response or raises a network error, the plugin serves the `fallbackUrl`
-snapshot **once** for the duration of the outage, **keeps polling** `url` every `intervalMs`, and
-switches back on the first success. The snapshot is typically a static file served from the same
-origin as the profile.
+When `url` returns a non-2xx response or raises a network error **before it ever answered**, the
+plugin serves the `fallbackUrl` snapshot **once** and **keeps polling** `url` every `intervalMs`.
+From the first answer on, an outage leaves the layer as it is: what was received is newer than the
+snapshot, even after the feed was stopped and started again. A snapshot is not an answer —
+`getStatus().lastUpdateAt` does not move for it. The snapshot is typically a static file served from
+the same origin as the profile.
+
+A feed that stops answering is said in a notification, once per outage and at most once every ten
+minutes per layer; a device without network is not blamed on the feed. A polling feed says it at its
+first refused request. An `sse` or `websocket` feed reconnects by itself, and says it once an attempt
+to reconnect has failed too, or once the attempts are over; coming back says nothing.
+
+### Entities that leave the feed's window
+
+A feed that answers « the last seven days » drops an entity by no longer sending it. `upsert` and
+`merge` keep it: they only add and update. **`updateMode: "replace"`** takes the whole answer as the
+layer, an empty one included, so what left the window leaves the map. The other way is
+`staleTimeoutMs`, which takes off an entity the feed has not sent for that long.
 
 ### `mapping.targetLayerId` — the layer that actually receives
 

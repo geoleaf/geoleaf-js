@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "device-record",
+    "scope": ["packages/core/src/capabilities/offline/db/device-record.ts"],
+    "verdicts": {
+        "packages/core/src/capabilities/offline/db/device-record.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La marque d'un enregistrement que l'appareil seul a écrit — posée à la saisie, gardée à l'envoi, lue par la couche",
+            "confidence": "haute",
+            "rationale": "Trois modules écrivent ou lisent cette marque : la saisie (`local-edit.ts`), l'envoi (`write/push-engine.ts`) et la lecture de la couche (`indexeddb.ts`). La règle tient en un endroit, en fonctions pures, plutôt que recopiée dans chacun. Rangé sous `db/` parce qu'elle décrit l'enregistrement du magasin, pas son envoi."
+        }
+    }
+}

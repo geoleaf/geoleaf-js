@@ -13,33 +13,83 @@ les deux divergent à chaque commit. `npx playwright test --list` les rend, et
 
 ### Une spec neuve s'écrit en TypeScript
 
-Specs et helpers neufs sont en `.ts`, typés en strict (`tsconfig.e2e.json`), sans `any`. Les `.js`
-existants sont gelés et ne peuvent que diminuer. `104-runtime-metrics.spec.ts` sert de modèle : les
+Specs et helpers sont tous en `.ts`, typés en strict (`tsconfig.e2e.json`), sans `any` : un `.js`
+sous `e2e/` est refusé, sans gel possible. `104-runtime-metrics.spec.ts` sert de modèle : les
 imports gardent l'extension du fichier visé (`./helpers/test.js`), et les membres lus sur `window`
 se déclarent par une interface locale.
 
 ```bash
-npm run check:js-test-debt                  # refuse un E2E neuf en .js, et une spec non collectée
-node scripts/check-tooling-typecheck.cjs    # type les .ts en strict, puis les .js sous cliquet
+npm run check:js-test-debt                  # refuse tout .js sous e2e/, et une spec non collectée
+node scripts/check-tooling-typecheck.cjs    # type les .ts en strict
 ```
 
 ⚠️ Un helper importé par une sonde `scripts/probe-*.mjs` s'exécute sous Node nu, sans Playwright pour
-le transpiler : vérifier que la sonde se charge encore avant de le convertir.
+le transpiler : vérifier que la sonde se charge encore après toute retouche.
+
+### Le profil de référence, nommé une fois
+
+La suite démarre sur **un** profil, le profil de référence, nommé à un seul endroit :
+[`helpers/reference-profile.ts`](helpers/reference-profile.ts). Une spec n'écrit ni nom de profil,
+ni identifiant de couche ou de thème, ni coordonnée du profil : elle demande ce dont elle a besoin
+et lit ses valeurs attendues dans les fichiers du profil.
+
+```ts
+import { layerWith, layerFeatures, themeShowing, titleOf } from "./helpers/reference-profile.js";
+
+const LAYER = layerWith(
+    { geometry: "point", localFile: true, titled: true },
+    "une couche de points titrée"
+);
+const THEME = themeShowing(LAYER.id);
+const [FIRST] = layerFeatures(LAYER);
+// … la fiche ouverte sur FIRST doit montrer titleOf(LAYER, FIRST)
+```
+
+- **Une capacité absente fait lever le helper**, qui la nomme : on complète le profil, on ne tord
+  pas la spec.
+- **La valeur attendue ne vient jamais de ce que le test exerce** : le fichier du profil est
+  l'entrée, la page la sortie.
+- **Réécrire le bundle servi** passe par `rewriteBundle(context, (bundle) => { … })`, qui rend un
+  témoin (`served`) : une spec dont la réécriture n'a pas mordu doit le dire.
+- **Une spec dont le sujet est le changement de profil** prend l'autre profil par
+  `otherDeliverableProfile()`, ou boucle sur `deliverableProfiles()` (`helpers/profiles.ts`).
+- La garde `npm run check:js-test-debt` (règle JTD-05) refuse un profil écrit en dur dans un `.ts`
+  de `e2e/` ; ce qu'elle reconnaît est décrit dans `scripts/lib/e2e-profile-literals.cjs`.
+
+### Écrire ou retoucher une spec
+
+1. Aucun `any`, aucun `@ts-expect-error`, aucun `as unknown as`.
+2. Ce que la spec lit sur `window` se déclare dans une interface locale, lue par `Win<Api>` ou
+   `EarlyWin<Api>` ([`helpers/page-api.ts`](helpers/page-api.ts)) ; la carte du moteur est typée
+   par MapLibre (`EngineMap`).
+3. Les littéraux du profil passent par le helper du profil de référence (ci-dessus).
+4. Vérifier, depuis la racine :
+
+```bash
+node scripts/check-tooling-typecheck.cjs        # strict, zéro erreur
+npx eslint e2e/<nom>.spec.ts --max-warnings 0
+npx prettier --check e2e/<nom>.spec.ts
+npm run check:js-test-debt                      # collecte, et profil en dur (JTD-05)
+npx playwright test e2e/<nom>.spec.ts
+```
+
+⚠️ **Deux copies du dépôt sur le même poste** : `GEOLEAF_E2E_PORT_OFFSET=<n>` décale les trois ports
+de la cible `ports`, sans quoi Playwright réutilise le serveur de l'autre copie et juge son `deploy/`.
 
 ### Le projet `chromium-touch`
 
-Il ne rejoue **pas** la suite au doigt : son `testMatch` le borne au suffixe `*.touch.spec.ts` (ou `.js`).
+Il ne rejoue **pas** la suite au doigt : son `testMatch` le borne au suffixe `*.touch.spec.ts`.
 Trois contraintes, chacune capable de le rendre silencieux si on l'oublie :
 
 - ⚠️ **Un `testIgnore` de projet ÉCRASE celui du niveau config**, il ne s'y ajoute pas. Le
   `**/.claude/**` est donc **recopié** dans les deux projets — sans quoi les copies de worktree
   reviennent et le chargeur casse.
-- ⚠️ **Les specs tactiles restent à plat dans `e2e/`.** `scripts/check-e2e-wait-signature.cjs` et
-  `scripts/check-e2e-route-glob.cjs` lisent le répertoire par un `readdirSync` **non récursif** :
-  un `e2e/touch/` échapperait aux deux gates **en silence**. C'est le motif du suffixe plutôt que
+- ⚠️ **Les specs tactiles restent à plat dans `e2e/`.** `scripts/check-e2e-route-glob.cjs` lit le
+  répertoire par un `readdirSync` **non récursif** : un `e2e/touch/` échapperait à la gate **en
+  silence**. C'est le motif du suffixe plutôt que
   d'un sous-répertoire.
 - ⚠️ **`page.touchscreen` n'expose que `tap(x, y)`** — ni drag, ni swipe. Le glissement passe par
-  `e2e/helpers/touch.js`, qui appelle CDP `Input.dispatchTouchEvent` : c'est littéralement le canal
+  `e2e/helpers/touch.ts`, qui appelle CDP `Input.dispatchTouchEvent` : c'est littéralement le canal
   que Playwright utilise lui-même pour `tap()`, donc des événements `isTrusted` dont le navigateur
   dérive les `pointer*`. Un `new TouchEvent()` dispatché depuis la page n'en dérive **aucun**, et
   ne peut donc pas éprouver un moteur de dessin qui n'écoute que les Pointer Events.
@@ -63,8 +113,8 @@ projets sont **bornés** — leur `testMatch` NOMME les specs éprouvées sur ce
   clé : sans cette surcharge, WebKit les recevrait.
 - ⚠️ **`webkit-touch` prend l'user-agent de Safari desktop**, pas un préréglage iPhone : un UA iOS
   ouvre la bannière d'installation PWA, un tiroir posé sur ce que les specs mesurent.
-- ⚠️ **Pas de CDP sous WebKit** : `helpers/touch.js` refuse tout autre moteur par son nom, donc
-  `33-measure-drag.touch.spec.js` ne peut pas rejoindre `webkit-touch`.
+- ⚠️ **Pas de CDP sous WebKit** : `helpers/touch.ts` refuse tout autre moteur par son nom, donc
+  `33-measure-drag.touch.spec.ts` ne peut pas rejoindre `webkit-touch`.
 - ⚠️ **Sous la cible `nginx`**, WebKit résout les vhosts par le résolveur système, sans
   `--host-resolver-rules` : `demo.` et `demo.full.` se résolvent sur le poste, `demo.coverage.`
   non. Aucune spec visant `coverage` dans ces projets.
@@ -72,12 +122,12 @@ projets sont **bornés** — leur `testMatch` NOMME les specs éprouvées sur ce
   `context.setOffline(true)`, `FileReader` rejette en `NotReadableError` et `fetch(blob:)` échoue,
   en contexte éphémère comme persistant ; la lecture revient en ligne, et Chromium les lit hors
   ligne comme tout navigateur réel. S'y ajoute un second trait : ses contextes sont non persistants,
-  et IndexedDB y refuse les valeurs Blob/File. `39-editor-photo-token.spec.js`, qui joint sa photo
+  et IndexedDB y refuse les valeurs Blob/File. `39-editor-photo-token.spec.ts`, qui joint sa photo
   hors réseau, est donc **hors** du projet `webkit` — le motif est écrit dans `playwright.config.js`.
 - ⚠️ **`(pointer: coarse)` correspond sous `webkit-touch`** (mesuré le 12/09/2026) : `hasTouch` et
   `isMobile` suffisent, la précondition du cas T2 de la spec 42 tient sans rien ajouter.
 - ⚠️ **Le service worker s'enregistre sous `nginx` SANS drapeau** : le `ignoreHTTPSErrors` du contexte
-  suffit à WebKit, là où Chromium exige `--ignore-certificate-errors` (`helpers/base-url.js`). Il prend
+  suffit à WebKit, là où Chromium exige `--ignore-certificate-errors` (`helpers/base-url.ts`). Il prend
   la page — mais les requêtes que les specs de l'éditeur interceptent au boot partent avant (mesuré :
   `page.route` voit une fois `profile-bundle.json` et le GeoJSON du polygone). Une interception plus
   tardive lui échapperait : `serviceWorkers: "block"` en est alors le remède.
@@ -87,7 +137,7 @@ projets sont **bornés** — leur `testMatch` NOMME les specs éprouvées sur ce
 
 > 🛑 Cette ligne a annoncé « **41 fichiers de specs** » jusqu'au 08/08/2026, dans la phrase même
 > qui refusait de recopier le décompte des tests — mesure du jour : **42**. Le 41 avait été posé le
-> 05/08, et `31-offline-second-load.spec.js` est arrivé le 07/08. Deux jours ont suffi.
+> 05/08, et `31-offline-second-load.spec.ts` est arrivé le 07/08. Deux jours ont suffi.
 
 | Variante   | Contenu                                         | Servie depuis            | Specs                                                                   |
 | ---------- | ----------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
@@ -106,7 +156,7 @@ projets sont **bornés** — leur `testMatch` NOMME les specs éprouvées sur ce
 ## Les deux cibles — `E2E_TARGET`
 
 Les URLs ne sont plus écrites dans les specs : elles sont résolues par
-[`helpers/base-url.js`](helpers/base-url.js), qui expose `baseURL('core' | 'full' | 'coverage')` — et qui **jette** sur toute autre valeur.
+[`helpers/base-url.ts`](helpers/base-url.ts), qui expose `baseURL('core' | 'full' | 'coverage')` — et qui **jette** sur toute autre valeur.
 
 | Cible                | URLs                                                | Serveurs                                        | Usage                                     |
 | -------------------- | --------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
@@ -116,7 +166,7 @@ Les URLs ne sont plus écrites dans les specs : elles sont résolues par
 ```bash
 npm run test:e2e                                   # cible ports (référence)
 E2E_TARGET=nginx npx playwright test               # cible nginx — AUCUN serveur lancé
-E2E_TARGET=nginx npx playwright test e2e/19-permalink.spec.js
+E2E_TARGET=nginx npx playwright test e2e/19-permalink.spec.ts
 ```
 
 Sous `E2E_TARGET=nginx`, le bloc `webServer` de `playwright.config.js` vaut `[]` : c'est ce qui
@@ -125,7 +175,7 @@ rend la suite exécutable là où démarrer un serveur est interdit. Un `E2E_TAR
 serveurs, c'est-à-dire exactement ce que la cible existe pour éviter.
 
 ⚠️ **Les deux cibles ne sont pas isomorphes.** Sous nginx : pas de `Access-Control-Allow-Origin: *`
-(le `--cors` de `http-server`), `X-Frame-Options: DENY` et `Content-Security-Policy:
+(le `--cors` de `http-server`), `X-Frame-Options: SAMEORIGIN` et `Content-Security-Policy:
 frame-ancestors 'self'` ajoutés, `Cache-Control: no-store`, HTTP/2, origine HTTPS. Un test qui
 assertionne sur les en-têtes, le framing ou le temps peut légitimement diverger.
 **Un rouge vu seulement sous nginx est une piste, pas un verdict** — le re-jouer sur `ports`
@@ -200,7 +250,7 @@ depuis. La leçon survit : **reproduire un instable sous `taskset -c 0,1`** avan
 irreproductible.
 
 🛑 **Une spec dont le sujet n'est pas le fond de carte en sert les tuiles localement** —
-`serveBasemapTilesLocally(context)` ([`helpers/basemap.js`](helpers/basemap.js)), dans un
+`serveBasemapTilesLocally(context, profil)` ([`helpers/basemap.ts`](helpers/basemap.ts)), dans un
 `beforeEach` déclaré AVANT toute navigation. Le fond par défaut du profil de démonstration vient
 d'un serveur de tuiles tiers ; quand il ralentit, le premier rendu attend, et Terra Draw ne pose
 pas ses couches dans les 20 s que lui laisse l'éditeur. Mesuré le 18/09/2026, sous Chromium comme
@@ -209,8 +259,8 @@ huit specs qui arment l'éditeur l'appellent. Le relief (`terrain.demUrl`) reste
 fausse altitude déplacerait ce que les specs cliquent.
 
 🛑 **La suite démarre son profil de banc, pas le profil par défaut de la démo.** Le `test` de
-[`helpers/test.js`](helpers/test.js) écrit `localStorage['gl-profile']` (`BENCH_PROFILE`, aujourd'hui
-`tourism`) avant tout script de la page : le magasin du sélecteur de profil, que le boot lit
+[`helpers/test.ts`](helpers/test.ts) écrit `localStorage['gl-profile']` (le profil de référence,
+`REFERENCE_PROFILE`) avant tout script de la page : le magasin du sélecteur de profil, que le boot lit
 au-dessus de `data.activeProfile`. Le profil par défaut de la démo est une décision de produit
 qui bouge ; la moitié des specs lit les couches, les thèmes et l'emprise du banc. Sans
 l'épingle, déplacer le défaut rougirait la suite entière sans rien dire du produit.
@@ -220,13 +270,13 @@ l'épingle, déplacer le défaut rougirait la suite entière sans rien dire du p
   `128`, `134`, `142`, `149` par le magasin) démarre son profil, pas le banc. Le magasin à usage
   unique `sessionStorage['gl-selected-profile']` reste au-dessus.
 - ⚠️ Elle n'atteint que le `context` du test. Un contexte ouvert par la spec appelle
-  `pinBenchProfile(context)` avant sa première navigation (`06`, `07`, `75`, `147`).
+  `pinBenchProfile(context, profil)`, le profil étant toujours nommé, avant sa première navigation (`06`, `07`, `75`, `147`).
 - Une spec dont le SUJET est le profil par défaut de la démo s'en passe :
   `test.use({ benchProfile: false })`.
 - `150-bench-profile-pinned` tient les deux propriétés sur le livrable.
 
 🛑 **Le relief 3D est ÉTEINT au boot dans la suite, sauf dans une spec qui le demande.** Les
-specs importent `test` et `expect` de [`helpers/test.js`](helpers/test.js), pas de
+specs importent `test` et `expect` de [`helpers/test.ts`](helpers/test.ts), pas de
 `@playwright/test`. Ce `test` réécrit, dans la page, chaque `profile-bundle.json` reçu :
 `terrain.default3D` y passe à `false`. Le fond par défaut du profil de démonstration déclare un
 relief incliné à 60°, que le cœur applique au boot depuis la 3.6.1. Sous GL logiciel, son premier
@@ -245,7 +295,7 @@ heure. Le relief reste déclaré : une spec peut encore l'activer.
   réécrit, et n'a pas à l'être : à plat il ne pose aucun relief et ne demande aucune tuile
   d'altitude. Une spec qui INCLINE la carte sur un tel fond pose le relief — c'est le sujet de
   `83-terrain-follows-pitch`, qui sert elle-même ses tuiles d'altitude
-  ([`helpers/dem-tile.js`](helpers/dem-tile.js)).
+  ([`helpers/dem-tile.ts`](helpers/dem-tile.ts)).
 - ⚠️ La réécriture se fait **dans la page**, pas par une route : une spec qui intercepte elle-même
   le bundle (`page.route` puis `route.fetch()`) contournerait une route posée avant la sienne.
   Mesuré : la réécriture d'une route de contexte n'atteignait plus la page. La réécriture dans la
@@ -255,7 +305,7 @@ heure. Le relief reste déclaré : une spec peut encore l'activer.
   que la caméra est à plat sans relief.
 
 🛑 **Une spec qui télécharge le cache tourne dans son propre navigateur** :
-`test.use({ ownBrowser: "<nom du fichier>" })`, option de [`helpers/test.js`](helpers/test.js). Le
+`test.use({ ownBrowser: "<nom du fichier>" })`, option de [`helpers/test.ts`](helpers/test.ts). Le
 téléchargement laisse environ 28 Mo dans le contexte ; la création du contexte SUIVANT dans le
 même navigateur prenait alors 7 à 37 s, et le test qui venait après — sans rapport avec le
 téléchargement — dépassait ses 60 s sur le runner, nuit après nuit. L'option, à portée worker,
@@ -268,7 +318,7 @@ fichiers dont les options sont égales, et avec `true` partout `55` retardait `6
 ## Débogage
 
 ```bash
-npx playwright test e2e/01-core-only.spec.js       # un seul fichier
+npx playwright test e2e/01-core-only.spec.ts       # un seul fichier
 npx playwright test --headed                        # navigateur visible
 npx playwright test --debug                         # Playwright Inspector
 npx playwright show-report                          # rapport HTML du dernier run
@@ -282,7 +332,7 @@ npx playwright show-report                          # rapport HTML du dernier ru
 | **503** « deploy/deploy-… absent »           | Cible `nginx`, variante non bâtie             | La réponse **nomme** la commande exacte à lancer                             |
 | **404 Traefik** (`text/plain`, 19 o.)        | vhost non routé (labels du conteneur périmés) | `npm run demo:up`                                                            |
 | `E2E_TARGET="…" is not a known target`       | Faute de frappe sur la variable               | `ports` ou `nginx` — le garde est volontaire                                 |
-| Tests WebGL en échec                         | Pas de GPU (CI, WSL)                          | `helpers/launch-options.js` force SwiftShader ; `E2E_HW_GL=1` pour l'inverse |
+| Tests WebGL en échec                         | Pas de GPU (CI, WSL)                          | `helpers/launch-options.ts` force SwiftShader ; `E2E_HW_GL=1` pour l'inverse |
 | `[SWRegister] Registration failed … 'scope'` | `serviceWorkers: 'block'`                     | **Artefact de test**, pas une régression                                     |
 
 ## Voir aussi

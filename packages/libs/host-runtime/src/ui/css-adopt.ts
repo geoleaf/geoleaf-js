@@ -15,7 +15,7 @@ const _adopted = new Set<string>();
  * (`new CSSStyleSheet().replaceSync(css)` + `document.adoptedStyleSheets`)
  * instead of a `<style>` element. Constructable stylesheets are NOT subject
  * to the CSP `style-src` directive, so this works under a strict
- * `style-src 'self'` (no `'unsafe-inline'`) — security roadmap B.7.
+ * `style-src 'self'` (no `'unsafe-inline'`).
  *
  * Idempotent per `key`: a given key is adopted at most once. No `<style>`
  * fallback (it would be blocked under strict CSP anyway); constructable

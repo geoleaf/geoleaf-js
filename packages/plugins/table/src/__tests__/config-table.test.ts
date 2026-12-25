@@ -14,8 +14,7 @@
  *   - calls TablePanel.create(map, _config)
  *   - calls show() when defaultVisible                → 'gl-is-visible' on container
  * maxRowsPerLayer has a real downstream effect in getLayerFeatures (table-layer.ts).
- * pageSize is merged but never read at runtime (ANO-038). virtualScrolling left the
- * defaults when the search moved onto the model — ANO-039 is closed, and its lock is below.
+ * pageSize and virtualScrolling command nothing and left the defaults: their locks are below.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { resetGeoLeaf, setTableConfig } from "./_helpers/geoleaf-global.js";
@@ -183,9 +182,11 @@ describe("config — modules.table (table-api.ts / table-layer.ts)", () => {
 
     // ── orphans: declared, inert, and now SAID to be inert ────────────────────
 
-    it.todo(
-        "ANO-038 modules.table.pageSize — merged into _config but no runtime consumer; wire pagination then test"
-    );
+    it("ANO-038 closed — pageSize is out of the defaults: the panel does not paginate", () => {
+        setTableConfig({});
+        Table.init({ map: fakeMap() });
+        expect(tableState._config).not.toHaveProperty("pageSize");
+    });
 
     it("ANO-039 closed — virtualScrolling is out of the defaults and commands nothing", () => {
         // 🛑 CLOSED BY SPEECH, NOT BY WIRING. The key never had a consumer and

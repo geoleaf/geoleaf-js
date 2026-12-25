@@ -21,6 +21,7 @@ import { blockMapPropagation } from "../../utils/controls/propagation-blocker.js
 import { getBrandingConfig } from "./config.js";
 import { DEFAULT_BRANDING_POSITION } from "./constants.js";
 import type { BrandingControl, BrandingMapLike, BrandingOptions } from "./types.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 const CONTEXT = "[GeoLeaf.Branding]";
 
@@ -32,7 +33,7 @@ const Branding: BrandingControl = {
     _options: {
         // Same source as the schema's advertised default and the config reader's
         // applied one (`constants.ts`) — this seed used to be a third, independent
-        // copy of the literal (B.24).
+        // copy of the literal.
         position: DEFAULT_BRANDING_POSITION,
         // No `text` here: this literal is evaluated at IMPORT, and a label resolved then is
         // frozen in the default language, before any profile or host has spoken. The default
@@ -80,7 +81,7 @@ const Branding: BrandingControl = {
 
             Log.info(`${CONTEXT} Capability initialized successfully.`);
         } catch (err) {
-            Log.error(`${CONTEXT} Error during initialization:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error during initialization:`, errorMessage(err));
         }
     },
 
@@ -111,7 +112,7 @@ const Branding: BrandingControl = {
 
             Log.info(`${CONTEXT} Branding control created and added to the map.`);
         } catch (err) {
-            Log.error(`${CONTEXT} Error creating branding control:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error creating branding control:`, errorMessage(err));
         }
     },
 
@@ -131,7 +132,7 @@ const Branding: BrandingControl = {
 
             Log.info(`${CONTEXT} Capability destroyed successfully.`);
         } catch (err) {
-            Log.error(`${CONTEXT} Error during destruction:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error during destruction:`, errorMessage(err));
         }
     },
 

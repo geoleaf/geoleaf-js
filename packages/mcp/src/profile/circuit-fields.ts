@@ -88,13 +88,13 @@ function buttonField(action: CircuitAction, title: string): JsonObject {
 
 function detailField(detail: CircuitDetail, rank: number): JsonObject {
     const { field, label, kind, unit } = detail;
-    const number = kind === "number";
+    const isNumber = kind === "number";
     return {
         field: pathOf(field),
         label,
-        primitive: number ? "number" : "string",
-        widget: number ? "metric" : kind === "long_text" ? "longtext" : "text",
-        ...(number && unit !== undefined ? { options: { suffix: ` ${unit}` } } : {}),
+        primitive: isNumber ? "number" : "string",
+        widget: isNumber ? "metric" : kind === "long_text" ? "longtext" : "text",
+        ...(isNumber && unit !== undefined ? { options: { suffix: ` ${unit}` } } : {}),
         display: {
             // A long text would push the buttons out of the popup, like one fact too many.
             surfaces:

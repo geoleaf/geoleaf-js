@@ -11,6 +11,8 @@ import {
     fetchWithTimeout,
     getGeoLeaf,
     getUINotifications,
+    isUnknownArray,
+    isUnknownRecord,
     linePartsOf,
     Log,
     readProfilesBasePath,
@@ -79,17 +81,26 @@ function absolute(address: string): string | null {
 }
 
 /**
+ * Whether an entry of a list of features can be read as one. A file may hold `null` where a
+ * feature goes; its geometry is read further on, and may itself be absent.
+ */
+function isFeature(entry: unknown): entry is LineFeature {
+    return isUnknownRecord(entry);
+}
+
+/**
  * The features of a layer: those the map holds, else those of its file — a layer is prepared
  * whether or not a theme has shown it.
  */
 async function featuresOf(layerId: string, address: string | null): Promise<LineFeature[] | null> {
-    const held = getGeoLeaf()?.Layers?.getFeatures?.(layerId) as LineFeature[] | undefined;
-    if (held?.length) return held;
+    const held: unknown = getGeoLeaf()?.Layers?.getFeatures?.(layerId);
+    if (isUnknownArray(held) && held.length > 0) return held.filter(isFeature);
     if (!address) return null;
     try {
         const response = await fetchWithTimeout(globalThis.fetch, address, {}, FILE_TIMEOUT_MS);
-        const data = (await response.json()) as { features?: unknown } | null;
-        return response.ok && Array.isArray(data?.features) ? data.features : null;
+        const data: unknown = await response.json();
+        const features: unknown = isUnknownRecord(data) ? data["features"] : undefined;
+        return response.ok && isUnknownArray(features) ? features.filter(isFeature) : null;
     } catch {
         return null;
     }

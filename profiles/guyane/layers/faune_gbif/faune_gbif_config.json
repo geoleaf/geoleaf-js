@@ -93,7 +93,7 @@
                 "field": "properties.eventDate",
                 "label": "Date de l'observation",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["sidepanel"],
                     "presentation": {

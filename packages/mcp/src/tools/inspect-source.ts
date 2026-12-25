@@ -44,6 +44,20 @@ const GEOJSON_SUMMARY_BYTES = 5 * 1024 * 1024;
 /** Said of a document past {@link GEOJSON_SUMMARY_BYTES}, announced or found on reading. */
 const TOO_LARGE_NOTE = `too large to read here (over ${GEOJSON_SUMMARY_BYTES / 1024 / 1024} MB): prefer FlatGeobuf or PMTiles, or prepare_data with a filter at the source (a region, a year)`;
 
+/** An export of the Opendatasoft Explore API: its query can name the columns and the rows wanted. */
+const ODS_EXPORT = /\/api\/explore\/v2\.\d+\/catalog\/datasets\/[^/]+\/exports\//;
+
+/**
+ * A "too large" note, with the way out a portal offers when the address is one of its exports: an
+ * Opendatasoft export of tens of megabytes is a few hundred kilobytes once it names its columns.
+ * The hint is the server's own words, chosen by the shape of the address, never by its content.
+ */
+function tooLarge(note: string, url: string): string {
+    return ODS_EXPORT.test(url)
+        ? `${note} — this is an Opendatasoft export: add select=<the columns needed> to its query (and where=<a filter>), a few columns weigh a fraction of the whole`
+        : note;
+}
+
 /** The rows a JSON answer's columns are typed and sampled from. */
 const JSON_SAMPLE_ROWS = 20;
 
@@ -194,12 +208,15 @@ function notWgs84(crs: unknown, bbox: unknown): boolean {
 async function geojsonContent(url: string, size: number | null, fetch: Fetcher): Promise<ToolJson> {
     if (size !== null && size > GEOJSON_SUMMARY_BYTES) {
         return {
-            note: `large GeoJSON (${size} bytes): prefer FlatGeobuf or PMTiles, or prepare_data`,
+            note: tooLarge(
+                `large GeoJSON (${size} bytes): prefer FlatGeobuf or PMTiles, or prepare_data`,
+                url
+            ),
         };
     }
-    const whole = await fetch({ url, maxBytes: GEOJSON_SUMMARY_BYTES });
+    const whole = await fetch({ url, maxBytes: GEOJSON_SUMMARY_BYTES, whole: true });
     // A server that streams without announcing a size is only found too large here.
-    if (whole.truncated) return { note: TOO_LARGE_NOTE };
+    if (whole.truncated) return { note: tooLarge(TOO_LARGE_NOTE, url) };
     const read = readSourceText(whole.body);
     const collection = readCollection(read.bytes);
     if (collection === null) return { note: "not a readable FeatureCollection" };
@@ -238,9 +255,10 @@ function cellType(cells: readonly Cell[]): string {
  * read as, its row count, and its columns with their type and a few values.
  */
 async function jsonContent(url: string, size: number | null, fetch: Fetcher): Promise<ToolJson> {
-    if (size !== null && size > GEOJSON_SUMMARY_BYTES) return { note: TOO_LARGE_NOTE };
-    const whole = await fetch({ url, maxBytes: GEOJSON_SUMMARY_BYTES });
-    if (whole.truncated) return { note: TOO_LARGE_NOTE };
+    if (size !== null && size > GEOJSON_SUMMARY_BYTES)
+        return { note: tooLarge(TOO_LARGE_NOTE, url) };
+    const whole = await fetch({ url, maxBytes: GEOJSON_SUMMARY_BYTES, whole: true });
+    if (whole.truncated) return { note: tooLarge(TOO_LARGE_NOTE, url) };
     let read;
     try {
         read = readJsonTable(readSourceText(whole.body).text);
@@ -314,7 +332,9 @@ async function contentOf(
             return tiffContent(head.body);
         case "zip":
         case "gzip":
-            return { note: "compressed: prepare_data can unpack it into the profile" };
+            return {
+                note: "compressed: prepare_data can open it and write what it holds in _prepared/, for add_layer or add_join",
+            };
         default:
             return {};
     }

@@ -22,12 +22,12 @@
  *
  * Over a terrain, the engine cuts the ground at its far clipping plane, which can fall short of
  * the horizon it draws the sky from — looking over low and wide ground, such as the sea, at a
- * strong tilt. Between the two it draws nothing, and the page shows through its transparent
- * canvas: a band of page color under the sky. While a declared sky stands AND the view is tilted
- * enough for that band to be on screen, the upper half of the map container is painted with the
- * sky's horizon color, the color of both edges of that band; the lower half is left alone, so
- * that a tile still loading there keeps the page's color. A flatter view is not painted at all:
- * no horizon is on screen there, and the fill would show wherever the engine draws nothing — a
+ * strong tilt. `terrain-clip-floor.ts` moves that plane back; when it cannot, the page shows
+ * between the two through the transparent canvas. So while a declared sky stands AND the horizon
+ * is on screen, the upper half of the map container is painted with the sky's horizon color, the
+ * color of both edges of that band; the lower half is left alone, so that a tile still loading
+ * there keeps the page's color. A flatter view is not painted at all: with no horizon on screen,
+ * the fill would show wherever the engine draws nothing — ground cut at the top of the screen, a
  * tile still loading or missing, the surroundings of a globe.
  * https://geoleaf.dev
  */
@@ -79,16 +79,23 @@ let _filled: HTMLElement | null = null;
 const horizonFill = (color: string): string =>
     `linear-gradient(to bottom, ${color} 0%, ${color} 40%, transparent 50%)`;
 
-/**
- * The tilt, in degrees, from which the horizon fill is painted. The undrawn band shows from a
- * tilt of about 60°; the margin below it covers a wider field of view.
- */
-const HORIZON_FILL_MIN_PITCH = 45;
+/** The engine draws its horizon at this share of the height of the true one (`getMercatorHorizon`). */
+const HORIZON_HEIGHT = 0.85;
 
-/** Whether the view is tilted enough for the band under the sky to be on screen. */
-function _tilted(map: NativeMap): boolean {
+/** The engine's default vertical field of view, in degrees. */
+const DEFAULT_FIELD_OF_VIEW = 36.87;
+
+/**
+ * Whether the engine's horizon is on screen: above the center by less than half the height of the
+ * view, whatever that height — from a tilt of 68.6° under the default field of view. The padding
+ * and the roll of the camera, which the map never sets, are not counted.
+ */
+function _horizonOnScreen(map: NativeMap): boolean {
     try {
-        return map.getPitch() >= HORIZON_FILL_MIN_PITCH;
+        const halfView =
+            ((map.getVerticalFieldOfView?.() ?? DEFAULT_FIELD_OF_VIEW) * Math.PI) / 360;
+        const aboveCenter = ((90 - map.getPitch()) * Math.PI) / 180;
+        return HORIZON_HEIGHT * Math.tan(aboveCenter) <= Math.tan(halfView);
     } catch {
         // A map torn down: nothing to fill.
         return false;
@@ -132,17 +139,16 @@ function _clearFill(): void {
 }
 
 /**
- * Paints the horizon fill while a declared sky stands over a tilted view, takes it off
- * otherwise. The color is
- * written only in the `#rrggbb` form the schemas require: nothing else of a profile reaches the
- * CSS value.
+ * Paints the horizon fill while a declared sky stands and the horizon is on screen, takes it off
+ * otherwise. The color is written only in the `#rrggbb` form the schemas require: nothing else of
+ * a profile reaches the CSS value.
  */
 function _syncFill(binding: SkyBinding): void {
     const { wanted } = binding;
     const color = wanted.kind === "set" ? wanted.sky["horizon-color"] : undefined;
     const container = _container(binding.map);
     if (_filled && _filled !== container) _clearFill();
-    if (!container || !isHexColor(color) || !_tilted(binding.map)) {
+    if (!container || !isHexColor(color) || !_horizonOnScreen(binding.map)) {
         _clearFill();
         return;
     }
@@ -210,8 +216,8 @@ export function setMapSky(sky: SkyConfig | undefined): void {
 /**
  * Brings the sky in line with the basemap that just became active, or whose style was just
  * rebuilt: its own sky, the map's, or the one of its style (see the module header). The horizon
- * fill of the map container follows: painted under a declared sky while the view is tilted by
- * 45° or more, taken off otherwise.
+ * fill of the map container follows: painted under a declared sky while the horizon is on screen,
+ * taken off otherwise.
  *
  * Writes nothing when no sky is declared — and, until one is, does not even listen to the map —,
  * unless this module changed the sky of the style now loaded — a switch between two basemaps

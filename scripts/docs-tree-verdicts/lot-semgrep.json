@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "semgrep",
+    "scope": ["scripts/semgrep.cjs"],
+    "verdicts": {
+        "scripts/semgrep.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Gate SG : joue les règles Semgrep du dépôt hors réseau, dans une image épinglée par empreinte, et compare les constats par règle et par fichier à un gel décroissant.",
+            "confidence": "haute",
+            "rationale": "Seul outil du dépôt qui voit un JSON lu ou reçu puis casté vers un type, un écouteur de message sans contrôle d'origine et une commande passée à un shell ; câblé dans ci:local."
+        }
+    }
+}

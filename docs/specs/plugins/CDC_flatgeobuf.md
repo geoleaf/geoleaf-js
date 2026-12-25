@@ -4,14 +4,22 @@ title: flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 plugin_id: flatgeobuf
 package: "@geoleaf-plugins/flatgeobuf"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 895497ace
-date: 22 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/flatgeobuf` ·
 **Code :** `packages/plugins/flatgeobuf/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (b2c46b8ef, e7994ebbb).** Serveur muet abandonné après quinze secondes sans un octet (FG-08d) ; exemple du README. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `bc40286eb` : un fichier de style dont `style` n'est pas un objet ne donne aucune clé plate (un texte s'étalait en une clé par caractère). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
 
@@ -127,6 +135,7 @@ sert de patron aux plugins déclaratifs suivants : l'omettre ferait refaire le d
 | FG-08  | Plafond d'entités                  | Fichier plus gros que la limite                                                                                          | L'accumulation **s'arrête** au plafond — garde anti-déni de service                                                                                                                                                                                                                                                                                                                                                                        | `internal.ts` → `collectFeatures`                               |
 | FG-08b | **En-tête contrôlé avant lecture** | Fichier dont l'en-tête annonce un index sur zéro entité, une taille d'en-tête hors borne, ou qui n'est pas un FlatGeobuf | `FgbRefusedError`, dont le `code` nomme le motif (`not-flatgeobuf`, `header-size`, `malformed-header`, `empty-index`) — **aucun octet n'est remis à la bibliothèque avant ce verdict**. Le fichier de quelques dizaines d'octets qui figeait l'onglet (index annoncé sur zéro entité) est refusé ici ; gardé par `src/__tests__/hostile-bytes.test.ts`                                                                                     | `fgb-header-check.ts` → `checkFgbHeader`                        |
 | FG-08c | **Plafond d'octets**               | Fichier, ou cumul des plages lues, au-delà de `maxBytes` ; serveur qui ignore `Range`                                    | `FgbRefusedError` de code `too-large` — la lecture est **coupée en cours**, une longueur annoncée trop grande est refusée avant lecture ; `range-ignored` quand une plage demandée loin du début revient en fichier entier                                                                                                                                                                                                                 | `fgb-guards.ts` → `guardFgbStream`, `GuardedRangeClient`        |
+| FG-08d | **Serveur muet**                   | Requête acceptée, puis quinze secondes sans un octet                                                                     | Lecture abandonnée, l'erreur nomme l'adresse et la couche est signalée ; un fichier lent continue tant que ses octets arrivent                                                                                                                                                                                                                                                                                                             | `silence.ts` → `watchSilence`                                   |
 | FG-09  | Validation d'URL déléguée au core  | Toute URL                                                                                                                | Passe par la validation du core quand elle est disponible ; **repli** sur une liste blanche de protocoles locale                                                                                                                                                                                                                                                                                                                           | `internal.ts` → validation                                      |
 | FG-10  | Abandon avant démarrage            | Signal déjà abandonné                                                                                                    | Échec immédiat, **aucune requête émise**                                                                                                                                                                                                                                                                                                                                                                                                   | `internal.ts` → `validateLoadPreconditions`                     |
 | FG-11  | Abandon en cours                   | Signal abandonné pendant l'itération                                                                                     | L'accumulation s'interrompt                                                                                                                                                                                                                                                                                                                                                                                                                | `internal.ts` → `collectFeatures`                               |

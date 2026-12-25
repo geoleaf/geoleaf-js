@@ -49,12 +49,16 @@ import {
     belongsToActiveProfile,
     coreActiveProfileId,
     coreProfileLayerConfig,
+    declaredWriteBlock,
 } from "../config-seam.js";
+import { acceptedMark, deletionTrace } from "../db/device-record.js";
+import { isAbandonedInFlight } from "../db/outbox.js";
 import { markerOf, readServerVersion, recordConflict } from "./conflict-store.js";
 import { clearRestoredStatus } from "../poi-restore/poi-restore.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import { authMark, type MarkedRequestInit } from "./write-auth-mark.js";
 import { filteredUrl, judgeWriteAddress } from "./write-address.js";
+import { drainReport, logDrain, newDrainTally, type DrainTally } from "./push-drain-tally.js";
 import type {
     FeatureRecord,
     OutboxEntry,
@@ -62,6 +66,7 @@ import type {
     VersionMarker,
     WriteAuth,
 } from "../../../contracts/sync.contract.js";
+import { drainNow, joinDrain } from "./drain-lock.js";
 
 /** Property carrying the client identity on the wire. Shared with the backend schema. */
 const CLIENT_ID_PROPERTY = "local_id";
@@ -131,21 +136,6 @@ const RETRY_BACKOFF_MAX_MS = 480_000;
  * ignored for an entry re-armed since (`nextAttemptAt` reset by a re-edit or a requeue).
  */
 const _networkFailures = new Map<string, number>();
-
-/**
- * Age past which an `inFlight` entry is considered abandoned rather than in flight.
- *
- * 🛑 **A WIDE MULTIPLE OF THE TRANSPORT CAP, AND THE MULTIPLE IS THE POINT.**
- * `fetchBounded` aborts at 15 s, so past a minute no request of ours is still running:
- * either the response came back, or the session that sent it is gone. Reclaiming below
- * that threshold would race a LIVE push — two tabs share this database but not their
- * network — and a `DELETE` sent twice earns a 404, i.e. an immediate quarantine on an
- * operation that had succeeded.
- *
- * ⚠️ The two values must move together: shortening the transport cap without shortening
- * this one only delays recovery, lengthening it past this one makes the race real.
- */
-const IN_FLIGHT_GRACE_MS = 60_000;
 
 /**
  * Statuses that say "not NOW", as opposed to "not like that".
@@ -252,7 +242,7 @@ type PushFailure =
     | "deletedOnServer";
 
 /** What a full drain did. */
-interface PushReport {
+export interface PushReport {
     readonly attempted: number;
     /**
      * Entries the drain deliberately walked past, their retry delay not yet elapsed.
@@ -352,7 +342,7 @@ interface OutboxModule {
         patch?: {
             attempts?: number;
             quarantine?: QuarantineReason;
-            quarantineStatus?: number;
+            quarantineStatus?: number | null;
             inFlightAt?: number | null;
             nextAttemptAt?: number | null;
             baseVersion?: VersionMarker | null;
@@ -397,6 +387,17 @@ async function markFailure(
     // still walking. It is deferred like any failure, never set aside for it.
     const spent = (entry.attempts ?? 0) + 1;
     const mute = lastFailure === "networkError";
+    // The refusal is kept while the entry waits, not only once set aside: until then the screen
+    // showed a capture the server had refused as one that was merely waiting its turn.
+    const quarantineStatus =
+        lastFailure === "rejectedByServer" && httpStatus !== undefined ? httpStatus : null;
+    // 🛑 SENT BEFORE ITS DELAY, by a person ({@link pushOutboxNow}): the try is a bonus. It
+    // spends nothing and leaves the delay where it was — otherwise a few clicks during a
+    // maintenance window set aside a field capture, which is what the delay was written against.
+    if (!reason && (entry.nextAttemptAt ?? 0) > Date.now()) {
+        await outbox.updateState(entry.id, "failed", { quarantineStatus, inFlightAt: null });
+        return false;
+    }
     const attempts = mute ? (entry.attempts ?? 0) : spent;
     // 🛑 The deferral still CLIMBS on a mute network: computed on the unspent budget, it stayed
     // at 30 s for a whole tour facing a dead server — a field terminal woken twice a minute.
@@ -454,6 +455,7 @@ async function markFailure(
     await outbox.updateState(entry.id, "failed", {
         attempts,
         nextAttemptAt: Date.now() + backoff,
+        quarantineStatus,
         // The entry is no longer on the wire: leaving its departure stamp would make a
         // later reclaim read a flight that ended.
         inFlightAt: null,
@@ -534,16 +536,7 @@ async function reconcileByClientId(
 function resolveWriteTarget(layerId: string): WriteTarget | null {
     const config = coreProfileLayerConfig(layerId);
     if (!config) return null;
-    const write = config.write as
-        | {
-              enabled?: boolean;
-              endpoint?: string;
-              dialect?: string;
-              geometryProperty?: string;
-              properties?: string[];
-              auth?: string;
-          }
-        | undefined;
+    const write = declaredWriteBlock(config);
     if (write?.enabled !== true || !write.endpoint) return null;
     // 🛑 JUDGED BEFORE ANYTHING IS BUILT ON IT. An endpoint carrying a `#` or a `?` would take
     // the row filter of a DELETE or a PATCH into its fragment or behind its own parameters,
@@ -612,7 +605,7 @@ function buildCollectionBody(record: FeatureRecord, target: WriteTarget): Record
  *
  * 🛑 **The `collection` dialect only, and refusing the other is EXPLICIT.** The
  * contract declares two dialects because the plugins' code implements two; core-side,
- * no layer in the repo declares `rest` — `sites_rosario`, the only one carrying a
+ * no layer in the repo declares `rest` — the proof layer, the only one carrying a
  * `write` block, is `collection`. Building a flat body here and sending it to a REST
  * endpoint "just in case" would send the wrong shape **silently**, which is the defect
  * class being closed. The drain therefore refuses `rest` by name, and this line is
@@ -977,6 +970,7 @@ async function settledRecord(
             serverId: result.serverId ?? latest.serverId,
             syncState: editedMeanwhile ? "pending" : "synced",
             version: result.version === undefined ? latest.version : result.version,
+            ...acceptedMark(latest, sent, entry.profileId),
         },
     };
 }
@@ -1103,7 +1097,7 @@ function immediateReason(failure?: PushFailure): QuarantineReason | undefined {
  *
  * ⚠️ **The age is what decides, never the state alone.** Two tabs share this database
  * and not their network: reclaiming a young `inFlight` would re-send what another tab
- * has on the wire. See {@link IN_FLIGHT_GRACE_MS} for the threshold and its origin.
+ * has on the wire. See {@link isAbandonedInFlight} for the threshold and its origin.
  *
  * ⚠️ **The budget is NOT consumed here, and no deferral is written.** The entry did not
  * fail — nobody knows what the server answered, and an interrupted session is not the
@@ -1124,12 +1118,7 @@ async function reclaimStaleInFlight(
 ): Promise<Set<string>> {
     const reclaimed = new Set<string>();
     for (const entry of entries) {
-        if (entry.state !== "inFlight") continue;
-        // An entry stamped by no writer predates this field, hence a previous session:
-        // reading its absence as "just departed" would keep stuck exactly the entries
-        // this reclaim exists to free.
-        const startedAt = entry.inFlightAt ?? 0;
-        if (startedAt && now - startedAt < IN_FLIGHT_GRACE_MS) continue;
+        if (!isAbandonedInFlight(entry, now)) continue;
         Log.warn(
             `[Offline.Push] ${entry.id} — left "in flight" by an interrupted session; put back for replay.`
         );
@@ -1233,55 +1222,6 @@ function _announceDrained(report: PushReport): void {
     );
 }
 
-/**
- * The drain in flight, or `null` when none runs.
- *
- * 🛑 **THE LOCK LIVES HERE AND NOT IN THE CALLER, BECAUSE THIS IS WHERE EVERYONE
- * ARRIVES.** The editor plugin kept a `_flushing` module flag on its own side and said
- * so itself: it "only guards what goes through here". Three paths do not go through
- * there — the console, the E2E suite and `offline-ui`'s replay button — and all three
- * reach `Storage.pushOutbox()` directly. A lock in front of one door guards one door.
- *
- * ⚠️ **What it protects is the REPLAY BUDGET AND THE TALLY, not integrity.** Two
- * concurrent drains both read the queue before either writes `inFlight`, so two
- * requests leave — and the second earns a 409 on `local_id`, which
- * `settleAlreadyPresent` resolves: no duplicate row is created. What is lost without
- * the lock is `attempts` spent twice (a capture quarantined in half the drains it was
- * owed), `nextAttemptAt` written twice, a tally describing neither pass, and the
- * pre-drain steps run twice. Nobody should relax this on the grounds that `local_id`
- * makes duplicates impossible: that is true, and beside the point.
- */
-let _draining: Promise<PushReport> | null = null;
-
-/**
- * Name of the Web Lock that serialises drains across the tabs of one origin.
- *
- * ⚠️ No `geoleaf:` prefix: that prefix names an event in this codebase, and the event map
- * reads every such literal as one.
- */
-const DRAIN_LOCK = "geoleaf-outbox-drain";
-
-/**
- * Runs one drain under the cross-tab lock, when the browser provides one.
- *
- * 🛑 **`_draining` guards ONE JavaScript context.** Two tabs share the database, not that
- * variable: both read the queue before either writes `inFlight`, so the same capture left
- * twice — resolved by the 409 on `local_id`, but spending its replay budget twice. The Web
- * Lock makes the second tab WAIT for the first, then read a queue the first has settled;
- * waiting rather than `ifAvailable`, so that no pass is lost.
- *
- * ⚠️ Without `navigator.locks` (Node, older engines) the drain runs as before: the age of
- * `inFlightAt` remains the only guard between contexts.
- *
- * @param run - The drain.
- * @returns What the drain returned.
- */
-async function _underDrainLock(run: () => Promise<PushReport>): Promise<PushReport> {
-    const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
-    if (typeof locks?.request !== "function") return run();
-    return await locks.request(DRAIN_LOCK, run);
-}
-
 /** Whether the entries of another profile were already reported in this page. */
 let _otherProfilesReported = false;
 
@@ -1316,18 +1256,29 @@ function _reportOtherProfiles(count: number): void {
  * console.info(`${report?.pushed} poussées, ${report?.failed} à retenter`);
  */
 export async function pushOutbox(): Promise<PushReport> {
-    // A concurrent caller gets the RUNNING promise, never a sentinel. The return type is
-    // `PushReport`, it is published through `Storage.pushOutbox()`, and its consumers —
-    // `offline-ui`'s replay button among them — read the tally with no null check.
-    // Widening the type to say "refused, a drain is already running" would force every
-    // consumer to learn a case none of them has asked to tell apart.
-    if (_draining) return _draining;
-    _draining = _underDrainLock(_drainOnce);
-    try {
-        return await _draining;
-    } finally {
-        _draining = null;
-    }
+    return joinDrain(_drainOnce);
+}
+
+/**
+ * Drains at the request of a person: what is still in its retry delay is tried too, once.
+ *
+ * 🛑 **A BUTTON THAT SAYS « RETRY NOW » TRIED NOTHING.** The drain walks past an entry whose
+ * delay has not elapsed — half a minute, then several — so the server could be back and the
+ * press sent no request. The delay is there for the automatic triggers, which know nothing; a
+ * person pressing knows something the device does not.
+ *
+ * A failure of a try made this way changes nothing on the entry: see {@link markFailure}.
+ *
+ * ⚠️ **Never a second drain beside the first.** During an ordinary pass, this one waits for it
+ * to end, then runs: that pass read the queue with the delays. During a pass already asked for
+ * by a person, the caller gets that one — a double press sends once.
+ *
+ * Like {@link pushOutbox}, it does not throw: a failing entry stays in the queue.
+ *
+ * @returns The tally of the pass that tried everything.
+ */
+export async function pushOutboxNow(): Promise<PushReport> {
+    return drainNow(_drainOnce);
 }
 
 /**
@@ -1431,14 +1382,6 @@ async function heldBack(
     return null;
 }
 
-/** The part of the pass's log line that says what was held, empty when nothing was. */
-function _heldClause(held: { session: number; owner: number }): string {
-    return (
-        (held.session > 0 ? `, ${held.session} held for want of a session` : "") +
-        (held.owner > 0 ? `, ${held.owner} held for the session that made them` : "")
-    );
-}
-
 /**
  * What an entry the server accepted leaves behind: the record settled, the followers
  * rebased, the queue entry gone.
@@ -1457,8 +1400,11 @@ async function storeAccepted(
     result: PushOutcome
 ): Promise<void> {
     if (entry.kind === "delete") {
-        // The entity finished its cycle: the queue lets it go, and so does the store.
-        await features.remove(entry.layerId, entry.localId);
+        // The entity finished its cycle: the queue lets it go, and so does the store — unless
+        // no source ever served it there: the layer's own source may still hold the entity.
+        const trace = deletionTrace(record);
+        if (trace) await features.put(trace);
+        else await features.remove(entry.layerId, entry.localId);
     } else {
         const settled = await settledRecord(features, entry, record, result);
         await features.put(settled.record);
@@ -1474,57 +1420,62 @@ async function storeAccepted(
     _networkFailures.delete(entry.id);
 }
 
-/**
- * One drain pass — the body {@link pushOutbox} serialises.
- *
- * Split out for the lock and for nothing else: keeping it inside the public function
- * would have put the guard and the work in the same scope, where a later `return` on
- * an early path can leave `_draining` set. The `finally` above owns the release.
- */
-async function _drainOnce(): Promise<PushReport> {
-    const nothing = {
-        attempted: 0,
-        haltedBy: null,
-        heldForSession: 0,
-        heldForOwner: 0,
-        deferred: 0,
-        pushed: 0,
-        failed: 0,
-        alreadyPresent: 0,
-        conflicts: 0,
-    };
-    const db = StorageContract.DB;
+/** The two stores a drain reads and writes. */
+interface DrainStores {
+    outbox: OutboxModule;
+    features: FeaturesModule;
+}
+
+/** What one drain pass counts, and what it remembers from one entry to the next. */
+interface DrainRun {
+    /** ONE clock for the whole drain. */
+    readonly now: number;
+    readonly tally: DrainTally;
+    readonly pass: { absent: boolean };
+    readonly owners: OwnerPass;
+}
+
+/** The stores of the offline database, or `null` when the engine cannot run. */
+function _drainStores(db: typeof StorageContract.DB): DrainStores | null {
     const outbox: OutboxModule | null | undefined = db?._ensureModule?.("Outbox");
     const features: FeaturesModule | null | undefined = db?._ensureModule?.("Features");
-    if (!outbox?.list || !features?.put) return { ...nothing, refused: "engineUnavailable" };
+    if (!outbox?.list || !features?.put) return null;
+    return { outbox, features };
+}
 
-    // Before the read, and that ordering is load-bearing — see `_runBeforeDrainSteps`.
-    await _runBeforeDrainSteps();
-
-    // 🛑 SINGLE READ, THEN FILTER — AND IT IS THE ORDER THAT DEMANDS IT.
-    //
-    // This block used to do `[...listByState("pending"), ...listByState("failed")]`.
-    // That is **exactly the concatenation already fixed once** on the v3 queue: two
-    // index reads, put end to end, hence every `pending` before every `failed`
-    // whatever their capture rank.
-    //
-    // ⚠️ **Coalescing does NOT make the case impossible**, contrary to what one might
-    // believe: `local-edit.ts` does absorb a new edit into an existing `failed` entry
-    // (`COALESCIBLE = {pending, failed}`), but **not during the `inFlight` window**,
-    // which is deliberately not mergeable. An edit made while a push is in flight
-    // therefore stacks a second entry, and if the push fails the entity carries a
-    // `failed` of rank N and a `pending` of rank N+1 — which the concatenation
-    // inverted.
-    //
-    // `list()` returns "Every entry, in INSERTION order": the store is
-    // `autoIncrement`, so `getAll()` comes out in key order, i.e. `seq` order. The
-    // order is held **by construction** and not by a sort — `db/outbox.ts` says it in
-    // its own words: "A sort would be a second ordering authority, i.e. the defect's
-    // own shape."
-    //
-    // ✅ And this drain was the ONLY one concatenating: `poi-restore.ts`, the
-    // outbox's other reader, has always called `list()`. Boot-time restoration thus
-    // held the order replay was losing — two reads of the same store, two orders.
+/**
+ * The entries this pass may send, in capture order, how many wait for their delay, and the
+ * clock they were judged against — the one the whole pass keeps.
+ *
+ * 🛑 SINGLE READ, THEN FILTER — AND IT IS THE ORDER THAT DEMANDS IT.
+ *
+ * This block used to do `[...listByState("pending"), ...listByState("failed")]`.
+ * That is **exactly the concatenation already fixed once** on the v3 queue: two
+ * index reads, put end to end, hence every `pending` before every `failed`
+ * whatever their capture rank.
+ *
+ * ⚠️ **Coalescing does NOT make the case impossible**, contrary to what one might
+ * believe: `local-edit.ts` does absorb a new edit into an existing `failed` entry
+ * (`COALESCIBLE = {pending, failed}`), but **not during the `inFlight` window**,
+ * which is deliberately not mergeable. An edit made while a push is in flight
+ * therefore stacks a second entry, and if the push fails the entity carries a
+ * `failed` of rank N and a `pending` of rank N+1 — which the concatenation
+ * inverted.
+ *
+ * `list()` returns "Every entry, in INSERTION order": the store is
+ * `autoIncrement`, so `getAll()` comes out in key order, i.e. `seq` order. The
+ * order is held **by construction** and not by a sort — `db/outbox.ts` says it in
+ * its own words: "A sort would be a second ordering authority, i.e. the defect's
+ * own shape."
+ *
+ * ✅ And this drain was the ONLY one concatenating: `poi-restore.ts`, the
+ * outbox's other reader, has always called `list()`. Boot-time restoration thus
+ * held the order replay was losing — two reads of the same store, two orders.
+ */
+async function _dueEntries(
+    outbox: OutboxModule,
+    isAskedFor: boolean
+): Promise<{ pending: OutboxEntry[]; deferred: number; now: number }> {
     const REPLAYABLE = new Set(["pending", "failed"]);
     const queue = await outbox.list();
     // ONE clock for the whole drain: judging two entries against two `Date.now()` reads
@@ -1544,134 +1495,158 @@ async function _drainOnce(): Promise<PushReport> {
     // 🛑 The deferral is READ here and nowhere else — the drain walks past, it never
     // waits. An entry whose delay has not elapsed is not a failure and must not be
     // counted as one; it is reported apart so a silent drain stays distinguishable
-    // from an empty queue.
-    const pending = replayable.filter((entry) => (entry.nextAttemptAt ?? 0) <= now);
-    const deferred = replayable.length - pending.length;
+    // from an empty queue. A pass a person asked for waits no delay.
+    const pending = isAskedFor
+        ? replayable
+        : replayable.filter((entry) => (entry.nextAttemptAt ?? 0) <= now);
+    // An entry still too young to be taken back waits for the end of a delay too: left out of the
+    // count, it put the periodic trigger to sleep, and a capture cut by a reload stayed there.
+    const onTheWire = queue.filter(
+        (entry) =>
+            entry.state === "inFlight" && !reclaimed.has(entry.id) && belongsToActiveProfile(entry)
+    ).length;
+    return { pending, deferred: replayable.length - pending.length + onTheWire, now };
+}
 
-    let pushed = 0;
-    let failed = 0;
-    let alreadyPresent = 0;
-    let conflicts = 0;
+/**
+ * Sends one entry, or walks past it, and counts what happened in `run.tally`. A dead session
+ * sets `haltedBy`: the caller stops the pass.
+ */
+async function _drainEntry(entry: OutboxEntry, stores: DrainStores, run: DrainRun): Promise<void> {
+    const { tally } = run;
+    const prepared = await prepareSend(entry, stores.features);
+    // 🛑 A layer that declares `write.auth: "bearer"` is HELD while there is no session.
+    // The capture is not sent, not counted, not marked: it stays `pending`, having left
+    // nothing on the wire and spent none of its budget. Without this, the request went
+    // out with no credential at all, to a server the layer says requires one.
+    //
+    // ⚠️ **The pass WALKS PAST it, it does not stop** — it used to, and a capture of a
+    // layer that needs no session waited behind one it had nothing to do with. Walking
+    // past cannot reorder an entity's writes: an entity is `(layerId, localId)`, so its
+    // captures all belong to one layer, hence to one `write.auth`, and from the first
+    // refusal on every `bearer` capture of the pass is held (`heldForSession`). It is
+    // also what the pass already does with a delay not yet elapsed.
+    //
+    // ⚠️ NOT `authRequired`: that one stops the pass and pauses every automatic trigger
+    // until a person acts, because each pass costs a request and a capture set aside.
+    // This one costs neither — so the triggers keep running, and the first pass after
+    // the session is back sends, whoever holds the token and however it came back.
+    //
+    // 🛑 A capture made under ANOTHER session waits for its own. Same regime — walked
+    // past, nothing sent, nothing spent — and for the same layers: a layer that sends no
+    // token records nobody's name.
+    const why = await heldBack(entry, prepared, run.pass, run.owners);
+    if (why !== null) {
+        tally.held[why] += 1;
+        return;
+    }
     // ⚠️ COUNTED IN THE LOOP, not derived from `pending.length`: since the drain can now
     // stop before the end, a figure taken from the filter would report entries it never
     // touched as attempted — the exact kind of true-looking number this file exists to
     // avoid.
-    let attempted = 0;
-    let haltedBy: "authRequired" | null = null;
-    const held = { session: 0, owner: 0 };
-    const pass = { absent: false };
-    const owners: OwnerPass = { subject: undefined, entities: new Set(), said: false };
+    tally.attempted += 1;
+    if (!prepared.ok) {
+        await markFailure(stores.outbox, entry, prepared.immediate);
+        tally.failed += 1;
+        return;
+    }
+    const { target, record } = prepared;
 
-    for (const entry of pending) {
-        const prepared = await prepareSend(entry, features);
-        // 🛑 A layer that declares `write.auth: "bearer"` is HELD while there is no session.
-        // The capture is not sent, not counted, not marked: it stays `pending`, having left
-        // nothing on the wire and spent none of its budget. Without this, the request went
-        // out with no credential at all, to a server the layer says requires one.
-        //
-        // ⚠️ **The pass WALKS PAST it, it does not stop** — it used to, and a capture of a
-        // layer that needs no session waited behind one it had nothing to do with. Walking
-        // past cannot reorder an entity's writes: an entity is `(layerId, localId)`, so its
-        // captures all belong to one layer, hence to one `write.auth`, and from the first
-        // refusal on every `bearer` capture of the pass is held (`heldForSession`). It is
-        // also what the pass already does with a delay not yet elapsed.
-        //
-        // ⚠️ NOT `authRequired`: that one stops the pass and pauses every automatic trigger
-        // until a person acts, because each pass costs a request and a capture set aside.
-        // This one costs neither — so the triggers keep running, and the first pass after
-        // the session is back sends, whoever holds the token and however it came back.
-        //
-        // 🛑 A capture made under ANOTHER session waits for its own. Same regime — walked
-        // past, nothing sent, nothing spent — and for the same layers: a layer that sends no
-        // token records nobody's name.
-        const why = await heldBack(entry, prepared, pass, owners);
-        if (why !== null) {
-            held[why] += 1;
-            continue;
-        }
-        attempted += 1;
-        if (!prepared.ok) {
-            await markFailure(outbox, entry, prepared.immediate);
-            failed += 1;
-            continue;
-        }
-        const { target, record } = prepared;
+    // `inFlight` BEFORE the call, and that is what protects coalescing: a
+    // concurrent edit will not merge into an entry already gone on the wire.
+    // ⚠️ The departure DATE goes with the state, in the same write: a state saying
+    // "in flight" without it cannot be told apart from one another tab is sending,
+    // which is the whole subject of `reclaimStaleInFlight`.
+    await stores.outbox.updateState(entry.id, "inFlight", { inFlightAt: run.now });
+    let result = await pushOne(entry, record, target);
 
-        // `inFlight` BEFORE the call, and that is what protects coalescing: a
-        // concurrent edit will not merge into an entry already gone on the wire.
-        // ⚠️ The departure DATE goes with the state, in the same write: a state saying
-        // "in flight" without it cannot be told apart from one another tab is sending,
-        // which is the whole subject of `reclaimStaleInFlight`.
-        await outbox.updateState(entry.id, "inFlight", { inFlightAt: now });
-        let result = await pushOne(entry, record, target);
-
-        if (result.conflicted) {
-            conflicts += 1;
-            result = await settleByLastWrite(entry, record, target);
-        }
-
-        if (!result.ok) {
-            // The path the budget exists for: mute network or server refusal. Both
-            // CAN be transient, so we replay — up to the cap, not beyond. The motive
-            // written at the cap distinguishes the two.
-            //
-            // ⚠️ `deletedOnServer` is the exception: it does not spend the budget.
-            // Replaying an entity the server deleted can neither recreate nor modify
-            // it — that is a product decision, not a transport incident, and it must
-            // reach the operator now rather than once the budget is spent.
-            //
-            // ✅ `notImplementedByServer` JOINS THE EXCEPTION at the same narrowing, on
-            // the same argument: replaying a verb the server declares unknown only
-            // waits out the budget. The difference is downstream — this one is REPLAYABLE
-            // once the server is upgraded, where `deletedOnServer` never is.
-            await markFailure(
-                outbox,
-                entry,
-                immediateReason(result.failure),
-                result.failure,
-                result.httpStatus
-            );
-            failed += 1;
-            // 🛑 THE ONLY FAILURE THAT STOPS THE DRAIN, and the narrowness is the point.
-            // Everything queued behind meets the same dead session, so replaying it
-            // spends a budget for nothing — and in the connector's token mode the
-            // requests that follow do not even carry an `Authorization` header any more.
-            // A mute network is the opposite case: every entry must be attempted and
-            // deferred, which is what brings a whole tour back at the next drain.
-            if (result.failure === "authRequired") {
-                haltedBy = "authRequired";
-                break;
-            }
-            continue;
-        }
-
-        await storeAccepted(outbox, features, entry, record, result);
-        pushed += 1;
-        if (result.alreadyPresent) alreadyPresent += 1;
+    if (result.conflicted) {
+        tally.conflicts += 1;
+        result = await settleByLastWrite(entry, record, target);
     }
 
-    Log.info(
-        `[Offline.Push] ${pushed} pushed, ${failed} to retry, ${conflicts} conflict(s) settled` +
-            (deferred > 0 ? `, ${deferred} deferred` : "") +
-            _heldClause(held) +
-            (haltedBy
-                ? `, HALTED (${haltedBy}) — ${pending.length - attempted - held.session - held.owner} not attempted.`
-                : ".")
-    );
-    if (pushed > 0) await _stampLastSync(db);
+    if (!result.ok) {
+        // The path the budget exists for: mute network or server refusal. Both
+        // CAN be transient, so we replay — up to the cap, not beyond. The motive
+        // written at the cap distinguishes the two.
+        //
+        // ⚠️ `deletedOnServer` is the exception: it does not spend the budget.
+        // Replaying an entity the server deleted can neither recreate nor modify
+        // it — that is a product decision, not a transport incident, and it must
+        // reach the operator now rather than once the budget is spent.
+        //
+        // ✅ `notImplementedByServer` JOINS THE EXCEPTION at the same narrowing, on
+        // the same argument: replaying a verb the server declares unknown only
+        // waits out the budget. The difference is downstream — this one is REPLAYABLE
+        // once the server is upgraded, where `deletedOnServer` never is.
+        await markFailure(
+            stores.outbox,
+            entry,
+            immediateReason(result.failure),
+            result.failure,
+            result.httpStatus
+        );
+        tally.failed += 1;
+        // 🛑 THE ONLY FAILURE THAT STOPS THE DRAIN, and the narrowness is the point.
+        // Everything queued behind meets the same dead session, so replaying it
+        // spends a budget for nothing — and in the connector's token mode the
+        // requests that follow do not even carry an `Authorization` header any more.
+        // A mute network is the opposite case: every entry must be attempted and
+        // deferred, which is what brings a whole tour back at the next drain.
+        if (result.failure === "authRequired") tally.haltedBy = "authRequired";
+        return;
+    }
 
-    const report: PushReport = {
-        attempted,
-        haltedBy,
-        heldForSession: held.session,
-        heldForOwner: held.owner,
-        deferred,
-        pushed,
-        failed,
-        alreadyPresent,
-        conflicts,
-        refused: null,
+    await storeAccepted(stores.outbox, stores.features, entry, record, result);
+    tally.pushed += 1;
+    if (result.alreadyPresent) tally.alreadyPresent += 1;
+}
+
+/**
+ * One drain pass — the body {@link pushOutbox} serialises.
+ *
+ * Split out for the lock and for nothing else: keeping it inside the public function
+ * would have put the guard and the work in the same scope, where a later `return` on
+ * an early path can leave `_draining` set. The `finally` above owns the release.
+ */
+async function _drainOnce(isAskedFor: boolean): Promise<PushReport> {
+    const nothing = {
+        attempted: 0,
+        haltedBy: null,
+        heldForSession: 0,
+        heldForOwner: 0,
+        deferred: 0,
+        pushed: 0,
+        failed: 0,
+        alreadyPresent: 0,
+        conflicts: 0,
     };
+    const db = StorageContract.DB;
+    const stores = _drainStores(db);
+    if (!stores) return { ...nothing, refused: "engineUnavailable" };
+
+    // Before the read, and that ordering is load-bearing — see `_runBeforeDrainSteps`.
+    await _runBeforeDrainSteps();
+
+    const { pending, deferred, now } = await _dueEntries(stores.outbox, isAskedFor);
+
+    const run: DrainRun = {
+        now,
+        tally: newDrainTally(),
+        pass: { absent: false },
+        owners: { subject: undefined, entities: new Set(), said: false },
+    };
+
+    for (const entry of pending) {
+        await _drainEntry(entry, stores, run);
+        if (run.tally.haltedBy !== null) break;
+    }
+
+    const { tally } = run;
+    logDrain(tally, deferred, pending.length);
+    if (tally.pushed > 0) await _stampLastSync(db);
+
+    const report: PushReport = drainReport(tally, deferred);
     // Announced on EVERY completed pass, including the empty one: a listener that only
     // hears about non-empty drains cannot tell "nothing was owed" from "nobody drained",
     // and that is exactly the pair a sync banner exists to separate. The early

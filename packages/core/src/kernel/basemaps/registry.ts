@@ -320,7 +320,7 @@ function _applySyncRasterSwitch(
     previousKey: string | null,
     options: SetBaseLayerOptions
 ): void {
-    // Supersede any in-flight async switch BEFORE touching the map (backlog B.12).
+    // Supersede any in-flight async switch BEFORE touching the map.
     // This path is synchronous, so without these two lines a WMTS GetCapabilities still
     // resolving would pass its own staleness check — `_styleGeneration` never moved — and
     // apply its tiles ON TOP of the raster basemap the user just picked. The other two
@@ -471,11 +471,11 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
     // the deferral is armed, the handler then never runs, and the basemap is never applied.
     //
     // 🛑 NOT `idle` ALONE: a rich profile may never reach it. Measured on the public nightly E2E
-    // run 35580569108 (21/09/2026), `tourism`: no `idle` at boot at all — the first was provoked
+    // run 35580569108 (21/09/2026), the former test-bench profile: no `idle` at boot at all — the first was provoked
     // ~20 s later by the user's own gesture, and the basemap, applied at last, tilted the camera
     // through `terrain.default3D` in the middle of that gesture. The drag was lost.
     //
-    // 🛑 NOT `styledata` ALONE: on `deploy-full`/`tourism` at boot the last `styledata` landed
+    // 🛑 NOT `styledata` ALONE: on `deploy-full`/the former test-bench profile at boot the last `styledata` landed
     // 140 ms BEFORE the predicate flipped, carried by a `sourcedata`; hence all three events.
     //
     // 🛑 AND NOT `isStyleLoaded()`, the predicate this used to test: it is false while ANY tile is
@@ -489,7 +489,7 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
     // ⚠️ The ticket check is what makes the deferral safe. Without it, this closure
     // re-applies the key it captured whenever it finally wakes — including LONG after the
     // user picked a different basemap, which it then silently overwrites. Measured on the
-    // `tourism` profile: `positron` applied, then ~500 ms later the map snapped back to the
+    // former test-bench profile: `positron` applied, then ~500 ms later the map snapped back to the
     // boot basemap `terrain-terrarium`, and the layer labels were destroyed by the round trip
     // without being rebuilt. Nothing was logged on either side.
     if (!isStyleEditable(_map)) {

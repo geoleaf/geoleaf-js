@@ -199,3 +199,19 @@ describe("resolveTargetLayerId", () => {
         ).toBe("vehicles");
     });
 });
+
+describe("timeField", () => {
+    const base = { enabled: true, source: "polling", decoder: "json", url: "https://x.test/a" };
+
+    it("is kept when it is a non-empty string", () => {
+        expect(validateRealtimeConfig({ ...base, timeField: "date_obs" }, "l").timeField).toBe(
+            "date_obs"
+        );
+    });
+
+    it("is absent from the result when it is not declared, or not a string", () => {
+        expect("timeField" in validateRealtimeConfig(base, "l")).toBe(false);
+        expect("timeField" in validateRealtimeConfig({ ...base, timeField: 3 }, "l")).toBe(false);
+        expect("timeField" in validateRealtimeConfig({ ...base, timeField: "" }, "l")).toBe(false);
+    });
+});

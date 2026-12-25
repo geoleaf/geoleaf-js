@@ -85,7 +85,8 @@ export function hasNestedPath(obj: object | null | undefined, path: string): boo
 
 /**
  * Sets a value on an object through a dotted property path.
- * Creates intermediate objects as needed.
+ * Creates intermediate objects as needed: a link of the path that is absent, `null` or not an
+ * object is replaced by an empty object.
  *
  * @param obj - Target object
  * @param path - Path to the property
@@ -117,9 +118,12 @@ export function setNestedValue<T extends Record<string, unknown>>(
         // Own-property check (not `key in current`): an inherited match must not be
         // followed, it would let a prototype-chain property stand in for a real
         // intermediate object and route the write onto the prototype.
+        // `null` is an "object" to `typeof` and no place to write under: it is replaced like
+        // any other link that cannot carry a property, instead of throwing on the next one.
         if (
             !Object.prototype.hasOwnProperty.call(current, key) ||
-            typeof current[key] !== "object"
+            typeof current[key] !== "object" ||
+            current[key] === null
         ) {
             current[key] = {};
         }

@@ -32,9 +32,9 @@
  * (`app/module-registry.ts`), so the renderer could not mount until every
  * default-theme layer had resolved. Before that, `#gl-notifications` does not exist
  * and `notify()` degrades to its console buffer: notifications were invisible during
- * exactly the window where load errors happen. Measured on `tourism` once two
+ * exactly the window where load errors happen. Measured on the former test-bench profile once two
  * external layers sat in the booted theme — a burst of 8 error toasts rendered 0
- * (`e2e/vn-toasts.spec.js`, D.3).
+ * (`e2e/vn-toasts.spec.ts`, D.3).
  *
  * The same ordering trick is still carried by `labels`, `feature-info` and `filter`.
  */

@@ -8,7 +8,7 @@
 /**
  * ws-lifecycle.ts — the collaborators behind `GeoLeaf.Ws`, and their lifecycle.
  *
- * Split out of `public-api.ts` (backlog B.12), which held the module singletons, the
+ * Split out of `public-api.ts`, which held the module singletons, the
  * init/destroy sequence and the send routing — everything except the shape of the API
  * object. INV-FACADE puts the implementation here and leaves the facade delegating.
  *

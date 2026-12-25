@@ -161,6 +161,12 @@ describe("the layer configuration form", () => {
 
     it("offers nothing when the layer has no inspected data", async () => {
         const parts = await configTab(addLayer("sites").apply(createEmptyDraft("demo")));
-        expect(parts.panel.querySelector("datalist")).toBeNull();
+        const offered = Array.from(parts.panel.querySelectorAll("datalist option"));
+        // The values a list admits come from the schema, not from the data.
+        expect(offered.map((o) => (o as HTMLOptionElement).value)).toEqual([
+            "Point",
+            "LineString",
+            "Polygon",
+        ]);
     });
 });

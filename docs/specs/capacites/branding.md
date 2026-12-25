@@ -4,14 +4,20 @@ title: branding — la ligne de marque posée en surimpression sur la carte
 capability_id: branding
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed4613303
-date: 20 décembre 2026
+verifie_contre: bd22fd0ba
+date: 25 décembre 2026
 ---
 
 # branding — la ligne de marque posée en surimpression sur la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/branding/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (bd22fd0ba).** Sous 768 px, le crédit revient à la ligne quand le texte est agrandi, au lieu d'être coupé. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, core 3.31.0).** `f7cc3010f` : la mention est aussi large que ses mots et pleinement opaque (contraste). `ed4613303` : graisse 400, filiforme dans Safari à 300. Relu et inchangé : le reste.
 
@@ -89,7 +95,7 @@ Bloc `modules.branding` d'un profil. Conformité de cette table au code gardée 
 
 ### Les trois copies du défaut, et le fichier qui les a réunies
 
-`constants.ts` n'existe pas pour ranger : il **répare une divergence mesurée** (B.24). La position
+`constants.ts` n'existe pas pour ranger : il **répare une divergence mesurée**. La position
 par défaut vivait en littéral nu à **trois endroits que rien ne tenait ensemble** — le schéma
 d'introspection l'annonçait, le lecteur de configuration ne la matérialisait pas, et la valeur
 réellement appliquée venait d'une troisième copie dans le contrôle. Un auteur de profil qui lisait
@@ -247,7 +253,7 @@ sa configuration venant de `getBrandingConfig()`) ; `contracts/capability.contra
 `css/branding.css` **possède la mise en page de `.maplibregl-ctrl-bottom-left`**, un conteneur
 qu'elle partage avec `legend`, `scale` et `coordinates`. Toute déclaration ajoutée là les affecte.
 L'en-tête du fichier porte cet avertissement et **le mesure** : le nombre de `!important` y est
-passé de 34 à 2 (B.3), après vérification qu'aucune autre capacité ne déclare sur ce conteneur, et
+passé de 34 à 2, après vérification qu'aucune autre capacité ne déclare sur ce conteneur, et
 que les contrôles GeoLeaf sont ajoutés sans enveloppe — donc sans la classe `.maplibregl-ctrl` sur
 laquelle MapLibre déclare. Les six cas vivants (panneau ouvert/fermé × desktop/mobile, plus le
 relevé de coordonnées) ont été repris un par un. **Ne pas rouvrir cette réduction sans refaire ces

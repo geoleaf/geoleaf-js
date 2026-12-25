@@ -394,17 +394,17 @@ own route.
 
 ## DOM events
 
-| Event                                         | Detail                                                                      | Fired when                                                                      | Cancelable |
-| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | Login modal succeeded                                                           | No         |
-| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Automatic renewal succeeded — under `"pair"`, in another tab too                | No         |
-| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | The session ended — under `"pair"`, in another tab too                          | No         |
-| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | A sign-in from the login window was refused, or could not conclude              | No         |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session, in this tab or in another one                     | No         |
-| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Another tab opened a session this one does not take (`sharedSession: "notify"`) | No         |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Credential button clicked                                                       | No         |
-| `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | "Create an account" clicked                                                     | **Yes**    |
-| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | "Forgot password" clicked                                                       | **Yes**    |
+| Event                                         | Detail                                                                      | Fired when                                                                                 | Cancelable |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | A sign-in succeeded, from the login window or through `signIn()` / `confirmSecondFactor()` | No         |
+| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Automatic renewal succeeded — under `"pair"`, in another tab too                           | No         |
+| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | The session ended — under `"pair"`, in another tab too                                     | No         |
+| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | A sign-in from the login window was refused, or could not conclude                         | No         |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session, in this tab or in another one                                | No         |
+| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Another tab opened a session this one does not take (`sharedSession: "notify"`)            | No         |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Credential button clicked                                                                  | No         |
+| `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | "Create an account" clicked                                                                | **Yes**    |
+| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | "Forgot password" clicked                                                                  | **Yes**    |
 
 The `cancelable` events let the host application intercept the default behaviour through
 `preventDefault()`:

@@ -107,14 +107,14 @@ export function sectionsOf(markdown: string): Section[] {
     let title = "Introduction";
     let id = "intro";
     let lines: string[] = [];
-    let fenced = false;
+    let isFenced = false;
     const close = (): void => {
         const text = lines.join("\n").trim();
         if (text !== "") sections.push({ id, title, text });
     };
     for (const line of markdown.split("\n")) {
-        if (line.startsWith("```")) fenced = !fenced;
-        if (!fenced && line.startsWith("## ")) {
+        if (line.startsWith("```")) isFenced = !isFenced;
+        if (!isFenced && line.startsWith("## ")) {
             close();
             title = line.slice(3).trim();
             id = slug(title, taken);

@@ -11,8 +11,8 @@
  * the shipped, minified bundle, in a real Chromium. The name matters: calling it
  * "E2E coverage" would be one more false statement, of which that pass fixed eleven.
  *
- *   · producer   : `e2e/helpers/coverage.js` → `.nyc_output/e2e-<name>.json`
- *   · caller     : `e2e/07-boot-sequence.spec.js` — the ONLY one of the 36 specs
+ *   · producer   : `e2e/helpers/coverage.ts` → `.nyc_output/e2e-<name>.json`
+ *   · caller     : `e2e/07-boot-sequence.spec.ts` — the ONLY one of the 36 specs
  *   · perimeter  : the 226 files instrumented by
  *                  `packages/core/rollup.config.mjs` (`src/{api,globals,kernel,
  *                  utils,app}`). `src/capabilities/**` — 219 files, 44 % of

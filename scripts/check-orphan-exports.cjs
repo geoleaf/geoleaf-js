@@ -228,7 +228,7 @@ const CLASS_U = [
     "packages/plugins/editor/src/persistence/image-store.ts::RetryReport",
     "packages/plugins/editor/src/persistence/image-store.ts::retryPendingImages",
     "packages/plugins/editor/src/persistence/image-store.ts::uploadImage",
-    "packages/plugins/editor/src/persistence/session-export.ts::collectSessionFeatures",
+    "packages/plugins/editor/src/persistence/session-export-file.ts::collectSessionFeatures",
     "packages/plugins/editor/src/persistence/storage-seam.ts::OutboxAccess",
     "packages/plugins/editor/src/persistence/storage-seam.ts::OutboxRow",
     "packages/plugins/editor/src/persistence/storage-seam.ts::StorageWriteFacade",
@@ -1093,7 +1093,7 @@ const ALLOWLIST = {
     // ⚠️ It became "consumer-less" because its ONLY named importer was the
     // seam copy in `addpoi/src/utils/core-utils.ts`, gone with the merged
     // package. A structural false positive, not a dead export: the
-    // function, itself, is called by `e2e/18-security.spec.js` on
+    // function, itself, is called by `e2e/18-security.spec.ts` on
     // `deploy-full` — the variant that never carried `addpoi`.
     "utils/general/poi-to-feature.ts": ["PoiToFeatureInput"],
 

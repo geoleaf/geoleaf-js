@@ -28,16 +28,40 @@ const lang_fr: LangDict = {
     "toast.init.loading": "Chargement des donn\u00e9es\u2026",
     "toast.layer.truncated.known":
         "{0} : {1} entit\u00e9s affich\u00e9es sur {2} \u2014 la couche est tronqu\u00e9e.",
+    "toast.layer.truncated.known_one": "{0} : 1 entité affichée sur {2} — la couche est tronquée.",
     "toast.plugin.load_failed": "Cette fonction n'a pas pu se charger.",
     "toast.plugin.load_failed_offline":
         "Cette fonction n'est pas disponible hors ligne : préparez une zone en ligne pour l'emporter.",
     "toast.layer.load_failed": "La couche « {0} » n'a pas pu se charger.",
+    "toast.layer.load_failed_many": "{0} couches n'ont pas pu se charger : {1}.",
+    "toast.layer.unreadable":
+        "La couche « {0} » ne peut pas s'afficher : cette application n'a pas le module qui lit ses données.",
+    "toast.layer.unreadable_many":
+        "{0} couches ne peuvent pas s'afficher, cette application n'ayant pas le module qui lit leurs données : {1}.",
+    "toast.layer.values_missing":
+        "La couche « {0} » est dessinée sans ses valeurs : leur table n'a pas pu se charger.",
+    "toast.layer.values_missing_many":
+        "{0} couches sont dessinées sans leurs valeurs, faute de leur table : {1}.",
+    "toast.layer.nothing_here": "La couche « {0} » n'a rien renvoyé pour la zone affichée.",
+    "toast.layer.nothing_here_many": "{0} couches n'ont rien renvoyé pour la zone affichée : {1}.",
+    "toast.profile.gone":
+        "Le profil « {0} » n'est plus disponible : la carte s'ouvre sur le profil par défaut.",
+    "toast.terrain.load_failed": "Le relief n'a pas pu se charger : la carte est affichée à plat.",
+    "toast.basemap.load_failed": "Le fond de carte « {0} » n'a pas pu se charger.",
+    "toast.basemap.nothing_here":
+        "Le fond de carte « {0} » n'a rien renvoyé pour la zone affichée.",
     "toast.layer.style_missing":
         "Style par d\u00e9faut introuvable pour « {0} » : affichage en style neutre.",
+    "toast.layer.partial":
+        "{0} : la lecture de la source s'est arr\u00eat\u00e9e avant la fin, la couche est incompl\u00e8te.",
     "toast.layer.truncated.unknown":
         "{0} : {1} entit\u00e9s affich\u00e9es, la couche en contient davantage.",
+    "toast.layer.truncated.unknown_one":
+        "{0} : 1 entité affichée, la couche en contient davantage.",
     "toast.theme.applied":
         "Th\u00e8me \u00ab\u202f{0}\u202f\u00bb appliqu\u00e9 ({1} couches visibles)",
+    "toast.theme.applied_one": "Thème « {0} » appliqué (1 couche visible)",
+    "toast.theme.applied_zero": "Thème « {0} » appliqué (aucune couche visible)",
 
     // ── Boot failure screen ──────────────────────────────────────────────────
     "boot.failure.title": "Le d\u00e9marrage a \u00e9chou\u00e9",
@@ -335,6 +359,10 @@ const lang_fr: LangDict = {
     "legend.classes.jenks_one": "Seuils naturels, 1 classe",
     "legend.classes.equal_one": "Intervalles égaux, 1 classe",
     "legend.classes.no_data": "Sans donnée",
+    "legend.classes.other": "Autres",
+    "legend.route.start": "Départ",
+    "legend.route.end": "Arrivée",
+    "legend.route.via": "Étape",
     "legend.proportional.title": "Cercles proportionnels : {0}",
     "ui.filter_panel.close": "Fermer",
     "ui.filter_panel.apply": "Appliquer",
@@ -377,8 +405,16 @@ const lang_fr: LangDict = {
     "ui.sync.pending_many": "{0} en attente",
     "ui.sync.all_sent": "Tout est envoyé",
     "ui.sync.none_pending": "Rien en attente",
-    "ui.sync.quarantined": "{0} bloquée(s)",
+    "ui.sync.unread": "File d'envoi illisible",
+    "ui.sync.quarantined": "{0} bloquées",
+    "ui.sync.quarantined_one": "1 bloquée",
+    "ui.sync.kept": "{0} gardées sur cet appareil",
+    "ui.sync.kept_one": "1 gardée sur cet appareil",
+    "ui.sync.refused": "{0} refusées par le serveur",
+    "ui.sync.refused_one": "1 refusée par le serveur",
     "ui.sync.session_required": "connexion requise",
+    "ui.sync.other_session": "{0} attendent une autre session",
+    "ui.sync.other_session_one": "1 attend une autre session",
     "ui.sync.retry_scheduled": "nouvel essai programmé",
     "ui.sync.last_never": "jamais synchronisé",
     "ui.sync.last_at": "synchro {0}",

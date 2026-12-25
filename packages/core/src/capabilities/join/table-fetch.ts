@@ -8,7 +8,9 @@
 /**
  * Network read of a join table — the URL check, the request, and a body read under a byte limit.
  *
- * - The URL is `https:`, or a path relative to the page that stays on its origin. Anything
+ * - The URL is `https:`, or a relative path, read from the active profile's folder (a path
+ *   in `profiles/` that names another folder is read from the page). A relative path must stay
+ *   on the page's origin unless the profiles themselves are served over `https:`. Anything
  *   else (`javascript:`, `data:`, `file:`, `http:`, a protocol-relative `//host`) is refused
  *   BEFORE any request.
  * - The request carries no credentials: no cookie, no `Authorization` header. A table that
@@ -20,17 +22,45 @@
 
 import { validateUrl } from "../../kernel/security/index.js";
 import { JoinTableError, TABLE_TIMEOUT_MS } from "./table-limits.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
+import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { asObject } from "../../utils/general/type-guards.js";
+import {
+    normalizeProfilesBasePath,
+    resolveProfileTablePath,
+} from "../../utils/general/profiles-base-path.js";
 
 const _SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-/** Checks a table URL and resolves it against the page; throws `url` on refusal. */
-function _resolveTableUrl(url: string): string {
+/**
+ * The address a declared table is read at, and kept under when the layer is taken offline.
+ *
+ * A relative `join.table.url` is placed in the active profile's folder — the rule is
+ * {@link resolveProfileTablePath}'s. Two profiles declaring the same relative path therefore
+ * have two addresses, and a kept table cannot answer for another profile's.
+ *
+ * @param url - The declared `join.table.url`.
+ * @returns The address: absolute, or relative to the page.
+ * @example
+ * tableAddress("layers/pays/data/pib.csv"); // "profiles/monde/layers/pays/data/pib.csv"
+ */
+export function tableAddress(url: string): string {
     const text = typeof url === "string" ? url.trim() : "";
+    const data = asObject(getGeoLeaf()?.Config?.get?.("data"));
+    const active = data?.["activeProfile"];
+    const profileId = typeof active === "string" ? active : "";
+    const base = normalizeProfilesBasePath(data?.["profilesBasePath"], "profiles");
+    return resolveProfileTablePath(text, base, profileId);
+}
+
+/** Checks a table address and resolves it against the page; throws `url` on refusal. */
+function _resolveTableUrl(url: string): string {
+    const text = tableAddress(url);
     let href: string;
     try {
         href = validateUrl(text, undefined, { httpsOnly: _SCHEME.test(text) });
     } catch (err) {
-        throw new JoinTableError("url", (err as Error).message);
+        throw new JoinTableError("url", errorMessage(err));
     }
     const parsed = new URL(href);
     if (_SCHEME.test(text)) {
@@ -84,7 +114,7 @@ async function _request(href: string, signal: AbortSignal): Promise<Response> {
     try {
         return await fetch(href, { credentials: "omit", signal });
     } catch (err) {
-        const reason = signal.aborted ? "timed out" : (err as Error).message;
+        const reason = signal.aborted ? "timed out" : errorMessage(err);
         throw new JoinTableError("network", `Table request failed: ${reason}`);
     }
 }
@@ -117,7 +147,7 @@ export async function fetchTableText(
         return new TextDecoder("utf-8").decode(bytes);
     } catch (err) {
         if (err instanceof JoinTableError) throw err;
-        throw new JoinTableError("network", `Table read failed: ${(err as Error).message}`);
+        throw new JoinTableError("network", `Table read failed: ${errorMessage(err)}`);
     } finally {
         clearTimeout(timer);
     }

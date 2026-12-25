@@ -12,7 +12,7 @@
  */
 import type { GeoLeafLayerOptions } from "../../contracts/map-adapter.contract.ts";
 import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
-import type { MaplibreMap, MaplibreFilter, MaplibreSourceSpec } from "./maplibre-adapter-types.js";
+import type { MaplibreMap, MaplibreSourceSpec } from "./maplibre-adapter-types.js";
 import { MaplibreLayerRegistry, toSourceId } from "./maplibre-layer-registry.js";
 import { normalizeToFlat } from "./maplibre-style-converter.js";
 import type { GeoJSONStyleRule } from "../../kernel/geojson/geojson-types.js";
@@ -116,6 +116,65 @@ function _familyOptions(params: ReturnType<typeof resolveLayerParams>): {
     };
 }
 
+/** The `visibility` layout every sub-layer of a layer starts with. */
+const _layoutBase = (visible: boolean): { visibility: "visible" | "none" } =>
+    visible ? { visibility: "visible" } : { visibility: "none" };
+
+/** A layer's zoom bounds, as the sub-layer builders take them — an absent bound is left out. */
+const _zoomBounds = (
+    minZoom: number | undefined,
+    maxZoom: number | undefined
+): { minZoom?: number; maxZoom?: number } => ({
+    ...(minZoom !== undefined && { minZoom }),
+    ...(maxZoom !== undefined && { maxZoom }),
+});
+
+/** The cluster style a layer declares, as the cluster builder takes it. */
+const _clusterStyleOf = (
+    options: GeoLeafLayerOptions | undefined
+): Pick<NonNullable<Parameters<typeof addClusterSubLayers>[5]>, "clusterStyle"> =>
+    options?.clusterStyle ? { clusterStyle: options.clusterStyle } : {};
+
+/**
+ * Adds the cluster circle and count layers of a clustered point layer, and keeps its circle
+ * layer to the unclustered points.
+ *
+ * @returns The ids of the cluster sub-layers created.
+ */
+function _addClusters(
+    map: MaplibreMap,
+    id: string,
+    built: {
+        sourceId: string;
+        layoutBase: { visibility: "visible" | "none" };
+        beforeId: string | undefined;
+        options: NonNullable<Parameters<typeof addClusterSubLayers>[5]>;
+    }
+): string[] {
+    // Patch existing circle layer to only show unclustered points. Composed with the
+    // geometry guard: `setFilter` replaces, so assigning the cluster predicate alone
+    // would drop the guard on every clustered layer.
+    const circleLayerId = toSubLayerId(id, "circle");
+    if (map.getLayer(circleLayerId)) {
+        map.setFilter(circleLayerId, withGeometryGuard("circle", ["!", ["has", "point_count"]]));
+    }
+
+    // Add cluster circle + count label layers — same zoom bounds as the rest
+    const extraSubLayerIds = addClusterSubLayers(
+        map,
+        id,
+        built.sourceId,
+        built.layoutBase,
+        built.beforeId,
+        built.options
+    );
+
+    // Bind click-to-zoom interaction on clusters
+    const clustersLayerId = extraSubLayerIds[0];
+    if (clustersLayerId) bindGeoJSONClusterEvents(map, built.sourceId, clustersLayerId);
+    return extraSubLayerIds;
+}
+
 /**
  * Creates a GeoJSON source + fill/line/circle sub-layers (and cluster layers
  * when `options.cluster` is set) for the given data, then registers them.
@@ -156,10 +215,9 @@ export function buildGeoJSONLayer(
     // this function under the complexity budget). Values feed the sub-layer builders.
     const params = resolveLayerParams(options);
     const { flat, zIndex, visible, minZoom, maxZoom } = params;
-    const layoutBase = visible
-        ? { visibility: "visible" as const }
-        : { visibility: "none" as const };
+    const layoutBase = _layoutBase(visible);
     const beforeId = registry.getInsertBeforeId(zIndex, undefined, map.getLayersOrder?.());
+    const zoom = _zoomBounds(minZoom, maxZoom);
 
     ensureSentinel();
     const effectiveBeforeId = safeBeforeId(map, beforeId);
@@ -171,38 +229,19 @@ export function buildGeoJSONLayer(
         flat,
         layoutBase,
         effectiveBeforeId,
-        {
-            ..._familyOptions(params),
-            ...(minZoom !== undefined && { minZoom }),
-            ...(maxZoom !== undefined && { maxZoom }),
-        }
+        { ..._familyOptions(params), ...zoom }
     );
 
     // If clustering enabled: add cluster layers + filter unclustered circle layer
-    let extraSubLayerIds: string[] = [];
-    if (shouldCluster && geomTypes.has("Point")) {
-        // Patch existing circle layer to only show unclustered points. Composed with the
-        // geometry guard: `setFilter` replaces, so assigning the cluster predicate alone
-        // would drop the guard on every clustered layer.
-        const circleLayerId = toSubLayerId(id, "circle");
-        if (map.getLayer(circleLayerId)) {
-            map.setFilter(
-                circleLayerId,
-                withGeometryGuard("circle", ["!", ["has", "point_count"]]) as MaplibreFilter
-            );
-        }
-
-        // Add cluster circle + count label layers — same zoom bounds as the rest
-        extraSubLayerIds = addClusterSubLayers(map, id, sourceId, layoutBase, effectiveBeforeId, {
-            ...(minZoom !== undefined && { minZoom }),
-            ...(maxZoom !== undefined && { maxZoom }),
-            ...(options?.clusterStyle && { clusterStyle: options.clusterStyle }),
-        });
-
-        // Bind click-to-zoom interaction on clusters
-        const clustersLayerId = extraSubLayerIds[0];
-        if (clustersLayerId) bindGeoJSONClusterEvents(map, sourceId, clustersLayerId);
-    }
+    const extraSubLayerIds =
+        shouldCluster && geomTypes.has("Point")
+            ? _addClusters(map, id, {
+                  sourceId,
+                  layoutBase,
+                  beforeId: effectiveBeforeId,
+                  options: { ...zoom, ..._clusterStyleOf(options) },
+              })
+            : [];
 
     registry.register(id, createdSubLayers, zIndex, {
         ...(extraSubLayerIds.length && {

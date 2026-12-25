@@ -281,7 +281,7 @@ describe("ProgressTracker", () => {
         });
     });
 
-    // ── Percentage bounds (CAPACITÉS B.12) ──────────────────────────────────────
+    // ── Percentage bounds ──────────────────────────────────────
     //
     // `_calculateProgress` computes `completed / total * 100` with NO clamp, while the
     // `CacheMetrics.calculateProgress` it superseded did clamp to [0,100]. The dead code
@@ -289,7 +289,7 @@ describe("ProgressTracker", () => {
     // and recordFailure, so any resource counted twice — a retry recorded as both, an
     // enumeration that yields duplicates — drives the emitted percentage past 100 and the
     // download UI shows "127 %".
-    describe("percentage stays within [0, 100] (B.12)", () => {
+    describe("percentage stays within [0, 100]", () => {
         test("more completions than the announced total does not exceed 100 %", () => {
             ProgressTracker.init({ total: 2 });
 

@@ -14,6 +14,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
+    SyncStatus,
     LayerSyncReport,
     PreflightReport,
     TilePreparationTrace,
@@ -104,6 +105,17 @@ describe("what the facts mean together", () => {
             throw new Error("base fermée");
         };
         expect((await buildPreflight(facts({ manifest: unreadable }))).verdict).toBe("notReady");
+    });
+
+    it("a queue that cannot be read is said, and never makes the device ready", async () => {
+        const thrown = await buildPreflight(
+            facts({ syncStatus: () => Promise.reject(new Error("locked")) })
+        );
+        expect(thrown.queue.unread).toBe(true);
+        expect(thrown.verdict).toBe("degraded");
+        const said = { online: true, owed: 0, quarantined: 0, lastSyncAt: null, unread: true };
+        const read = await buildPreflight(facts({ syncStatus: async () => said as SyncStatus }));
+        expect(read.verdict).toBe("degraded");
     });
 
     it.each([

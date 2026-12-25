@@ -6,7 +6,7 @@ identifiant serveur**, et une seconde synchronisation ne produit **aucune** requ
 
 Chaque verbe de cette phrase exige un serveur. Avant le 03/08/2026 il n'y en avait aucun : l'hôte du
 backend résolvait sur `127.0.0.1` sans routeur Traefik derrière (404), aucun conteneur d'API ne
-tournait, et `e2e/11-connector.spec.js` — le seul E2E authentifié — mockait chaque réponse par
+tournait, et `e2e/11-connector.spec.ts` — le seul E2E authentifié — mockait chaque réponse par
 `page.route()`. **Le dépôt n'avait jamais parlé à un backend réel.**
 
 ⚠️ **DEV UNIQUEMENT.** Rien de tout ceci n'est déployé, ni publié sur npm.
@@ -23,8 +23,8 @@ côté de `GEOLEAF_PG_PASSWORD` et `GEOLEAF_JWT_SECRET`), et **trois fichiers** 
 20/09/2026 : `git grep` rend une vingtaine d'occurrences suivies, dont
 `scripts/lib/dev-backend.cjs` — **par nécessité**, c'est la liste des hôtes que `build-deploy.cjs`
 doit reconnaître pour les RETIRER des livrables, et une liste qui ne nomme pas ne retire rien — et
-`e2e/30-sync-cycle.spec.js`, qui le porte en dur. La propriété vraie est plus étroite que celle qui
-était écrite : la variable évite l'hôte **dans la configuration de routage**, pas dans le dépôt.
+`e2e/30-sync-cycle.spec.ts`, qui le portait en dur (il le lit désormais dans la couche de preuve du
+profil de référence). La propriété vraie est plus étroite que celle qui était écrite : la variable évite l'hôte **dans la configuration de routage**, pas dans le dépôt.
 
 | Fichier                              | Ce qu'il en fait                                                       |
 | ------------------------------------ | ---------------------------------------------------------------------- |
@@ -81,7 +81,8 @@ pg_featureserv, le rapatriement s'arrête après la première page **et sort en 
 quatre mécanismes que nomme le point 6 du contrat aurait été improuvable en ayant l'air prouvé.
 
 pygeoapi est l'implémentation de référence et émet `next`/`prev` nativement. Mesuré au montage :
-**3 pages, 27 features accumulées.**
+**3 pages, 27 features accumulées** — la graine d'alors ; celle d'aujourd'hui porte 33 lignes, donc
+quatre pages.
 
 ---
 
@@ -106,7 +107,7 @@ node scripts/run-backend-contract.cjs
 
 Elle monte le banc en deux temps, signe un jeton qu'elle passe aux specs par l'environnement
 (`GEOLEAF_BENCH_TOKEN`, sans toucher à `apps/geoleaf-app/connector.local.js`), reconstruit la variante repointée et
-joue `e2e/30-sync-cycle.spec.js` et `e2e/31-delta-contract.spec.js`. `ci:local -- --e2e` la
+joue `e2e/30-sync-cycle.spec.ts` et `e2e/31-delta-contract.spec.ts`. `ci:local -- --e2e` la
 lance aussi. Côté `ci.yml`, l'étape porte **la même condition que l'E2E** — donc rien ne monte
 sur un push d'atelier.
 
@@ -135,11 +136,15 @@ variable de `docker/ci/nginx.conf`.
 comprises**. Le banc ne savait pas le dire : ni colonne de suppression, ni `time_field`. Il le sait
 depuis le 20/09/2026, et la forme retenue n'est pas un détail de montage.
 
-| Face                            | Ce qu'elle sert                      | Qui la lit                                        |
-| ------------------------------- | ------------------------------------ | ------------------------------------------------- |
-| `api.sites_rosario` (table)     | l'écriture du dialecte `collection`  | PostgREST, `/sites_rosario`                       |
-| `api.sites_rosario_live` (vue)  | les lignes vivantes **seulement**    | collection pygeoapi `sites_rosario`               |
-| `api.sites_rosario_delta` (vue) | tout, pierres tombales **comprises** | collection `sites_rosario_delta`, et son écriture |
+| Face                     | Ce qu'elle sert                      | Qui la lit                                 |
+| ------------------------ | ------------------------------------ | ------------------------------------------ |
+| `api.carnet` (table)     | l'écriture du dialecte `collection`  | PostgREST, `/carnet`                       |
+| `api.carnet_live` (vue)  | les lignes vivantes **seulement**    | collection pygeoapi `carnet`               |
+| `api.carnet_delta` (vue) | tout, pierres tombales **comprises** | collection `carnet_delta`, et son écriture |
+
+La table reflète la couche de preuve du profil de référence
+(`profiles/monde/layers/carnet/carnet_config.json`) : ses colonnes portent les noms de ses attributs,
+et sa graine recopie son fichier de données, ligne pour ligne.
 
 🛑 **Deux collections et non un drapeau sur une seule.** Un client qui ne déclare pas de
 `deletedProperty` ne consulte jamais de pierre tombale : lui en servir une la lui ferait stocker
@@ -174,7 +179,7 @@ disait rien de ce cas ; la clause y est désormais (§2.3 de `SERVER_CONTRACT.md
 set -a; . ./.env; set +a
 CA=~/dev/platform/traefik/certs/rootCA.pem
 # le `next` reporte-t-il `datetime` ? (la clause qui a écarté pg_featureserv, sur le delta)
-curl -s -G --cacert $CA "https://$GEOLEAF_DEV_BACKEND_HOST/ogc/collections/sites_rosario_delta/items" \
+curl -s -G --cacert $CA "https://$GEOLEAF_DEV_BACKEND_HOST/ogc/collections/carnet_delta/items" \
   --data-urlencode "f=json" --data-urlencode "limit=2" \
   --data-urlencode "datetime=2000-01-01T00:00:00+00:00/.." \
   | python3 -c "import sys,json;print([l['href'] for l in json.load(sys.stdin)['links'] if l['rel']=='next'])"
@@ -231,17 +236,17 @@ Le volume actuel n'a pas été semé ainsi : le 11/11/2026, `geoleaf` et `geolea
 **restaurées** depuis le PostGIS partagé (rôles par `pg_dumpall --globals-only`, bases par
 `pg_dump -Fc` puis `pg_restore --no-owner`), pour garder l'état servi à l'identique.
 
-La graine est **idempotente** (elle tronque d'abord) et remet l'état reproductible : 27 lignes,
-aucune identité cliente.
+La graine est **idempotente** (elle tronque d'abord) et remet l'état reproductible : 33 lignes
+(les 8 entités du fichier de la couche et 25 lignes de pagination), aucune identité cliente.
 
 ---
 
 ## Le spec qui s'appuie dessus
 
-`e2e/30-sync-cycle.spec.js` — joué avec **le connector actif**, contre ce backend :
+`e2e/30-sync-cycle.spec.ts` — joué avec **le connector actif**, contre ce backend :
 
 ```bash
-E2E_TARGET=nginx npx playwright test e2e/30-sync-cycle.spec.js
+E2E_TARGET=nginx npx playwright test e2e/30-sync-cycle.spec.ts
 ```
 
 ✅ **Il prouve le parcours complet depuis le 19/09/2026**, et plus aucun `test.fixme` n'y subsiste :
@@ -260,7 +265,7 @@ même que le témoin existe pour empêcher, dans le mécanisme censé l'empêche
 
 ⚠️ **Le spec écrit dans cette base.** Il préfixe ses identités clientes par `e2e30-` et les
 supprime en `afterAll`, y compris après un échec en cours de route : sans ça, une exécution
-répétée ferait grossir la table et le décompte de pagination (27, 3 pages) cesserait d'être
+répétée ferait grossir la table et le décompte de pagination (33 lignes, 4 pages) cesserait d'être
 vrai — un test qui casse le test d'à côté.
 
 ---
@@ -271,16 +276,16 @@ Toutes vérifiées au montage. `$CA` vaut `~/dev/platform/traefik/certs/rootCA.p
 la CA mkcert, seul le navigateur la connaît ; sans `--cacert` toute commande ci-dessous rend
 `HTTP 000`, ce qui ressemble à « le service est mort » et n'est que « curl ne fait pas confiance ».
 
-**① Pagination par lien `next`** (4.1) — 3 pages, 27 features :
+**① Pagination par lien `next`** (4.1) — 4 pages, 33 features :
 
 ```bash
-curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem "https://$GEOLEAF_DEV_BACKEND_HOST/ogc/collections/sites_rosario/items?f=json&limit=10" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['numberMatched'],[l['rel'] for l in d['links']])"
+curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem "https://$GEOLEAF_DEV_BACKEND_HOST/ogc/collections/carnet/items?f=json&limit=10" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['numberMatched'],[l['rel'] for l in d['links']])"
 ```
 
 **② Le rapatriement ne confère PAS l'écriture** (invariant S6) — doit rendre **401** :
 
 ```bash
-curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem -o /dev/null -w "%{http_code}\n" -X POST "https://$GEOLEAF_DEV_BACKEND_HOST/sites_rosario" -H "Content-Type: application/json" -d '{"title":"intrus","geom":"SRID=4326;POINT(-60.6 -32.9)"}'
+curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem -o /dev/null -w "%{http_code}\n" -X POST "https://$GEOLEAF_DEV_BACKEND_HOST/carnet" -H "Content-Type: application/json" -d '{"titre":"intrus","geom":"SRID=4326;POINT(-54.4 -25.7)"}'
 ```
 
 **③ Le push rend l'identifiant serveur** (4.5) — **201**, et la réponse porte `id` :
@@ -291,7 +296,7 @@ GeoJSON sous `geometryProperty`. Pour lire ce que le client envoie réellement, 
 `packages/core/docs/SERVER_CONTRACT.md` §2.1, pas cette commande.
 
 ```bash
-curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem -X POST "https://$GEOLEAF_DEV_BACKEND_HOST/sites_rosario" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "Prefer: return=representation" -d '{"local_id":"loc-demo-1","title":"Saisie","geom":"SRID=4326;POINT(-60.65 -32.94)"}'
+curl -s --cacert ~/dev/platform/traefik/certs/rootCA.pem -X POST "https://$GEOLEAF_DEV_BACKEND_HOST/carnet" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "Prefer: return=representation" -d '{"local_id":"loc-demo-1","titre":"Saisie","geom":"SRID=4326;POINT(-54.43 -25.69)"}'
 ```
 
 **④ Le rejeu est idempotent** (4.5) — le même `local_id` rend **409** (`23505`), et la table garde

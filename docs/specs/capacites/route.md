@@ -4,11 +4,15 @@ title: route — la décoration des extrémités d'un itinéraire
 capability_id: route
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3a8365ec1
-date: 23 novembre 2026
+verifie_contre: 0d5d93d4e
+date: 24 décembre 2026
 ---
 
 # route — la décoration des extrémités d'un itinéraire
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (0d5d93d4e).** Les marqueurs suivent le filtre de leur couche ; la légende lit la même décoration que la carte. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 **Type :** capacité in-core (**de surcouche**) · **Code :** `packages/core/src/capabilities/route/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
@@ -96,6 +100,8 @@ doublés au clic, et impossibles à expliquer depuis la donnée.
 | RT-17 | Déclaration introspectable                         | —                                                                       | `getAllCapabilities()` la liste, `getCapabilitySchema("route")` rend son schéma sans `loader`                                                                                                                                                                                                                                      | `route-capability.ts`                                             |
 | RT-21 | La sous-couche **suit la visibilité** de sa couche | `geoleaf:layer:toggle` (toutes sources, zoom compris)                   | Masquée et réaffichée avec la couche qu'elle décore ; créée masquée quand cette couche l'est (3.20.6 : elle restait visible, des marqueurs sans ligne)                                                                                                                                                                             | `lifecycle.ts` → `onLayerToggle`, `apply.ts` → `followVisibility` |
 | RT-22 | La sous-couche prend le **rang** de sa couche      | Création de la sous-couche                                              | Même `zIndex` que la couche décorée, donc dessinée juste au-dessus d'elle (3.20.6 : rang 0, sous toutes les couches GeoLeaf — les points de la couche couvraient les marqueurs)                                                                                                                                                    | `apply.ts` → `applyToLayer`                                       |
+| RT-23 | Les marqueurs suivent le **filtre**                | `geoleaf:filters:applied`                                               | Seules les lignes que le filtre garde (`Layers.getVisibleSubset`) ont leurs marqueurs ; tous reviennent quand il est levé. Une passe qui ne filtre pas la couche ne redessine rien                                                                                                                                                 | `lifecycle.ts` → `onFiltersApplied`, `apply.ts` → `followsFilter` |
+| RT-24 | Les marqueurs sont dits à la **légende**           | Dérivation des extrémités                                               | « Départ », « Étape », « Arrivée », chacun avec son style et seulement s'il est dessiné                                                                                                                                                                                                                                            | `apply.ts` → `sayMarkers`                                         |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/route/` — dont un test qui
 vérifie explicitement que le style d'arrivée passe par **une règle de données et non une seconde
@@ -189,11 +195,11 @@ qu'un plugin d'itinéraire publie ses points rôlés.
 🛑 **Mais `setData` ne déclenche AUCUNE re-dérivation de cette capacité.** Depuis la 3.12.0,
 `setData` annonce bien `geoleaf:layer:updated` (le refus de l'émettre, dans
 `kernel/geojson/layers-public-api.ts`, est tombé avec ses deux premiers abonnés, le tableau et le
-filtre) ; la capacité ne l'écoute pas. Elle n'a que trois déclencheurs —
+filtre) ; la capacité ne l'écoute pas. Trois déclencheurs décorent une couche —
 `geoleaf:layer:added`, émis par l'adaptateur à la **construction** d'une couche GeoJSON
 (`adapters/maplibre/maplibre-layer-builders.ts`, son seul site d'émission), `geoleaf:map:ready`,
 tiré une fois par carte, et `geoleaf:app:ready` (`whenAppReady`), dont le balayage décore les
-couches du boot. `geoleaf:layer:toggle` ne fait que leur faire suivre la visibilité de la couche,
+couches du boot. `geoleaf:filters:applied` redérive les couches filtrées ; `geoleaf:layer:toggle` ne fait que leur faire suivre la visibilité de la couche,
 sans rien redériver. Une donnée réécrite après le boot n'est donc redécorée qu'à la
 **reconstruction** de la couche (changement de thème, de profil). L'**application**, elle, est bien
 idempotente : la ligne « Rafraîchissement idempotent » du tableau ci-dessus tient, `clearEndpoints`

@@ -43,6 +43,15 @@ describe("layer-manager/item-controls — T22 branch coverage", () => {
 
     // ── renderItems: item.label falsy uses "" fallback (branch 4.0) ────────────
 
+    it("🛑 ties a layer's style choice to the label shown on its row", () => {
+        const sectionEl = document.createElement("div");
+        const item = { id: "my layer", label: "Routes", toggleable: true, styles: {} };
+        renderItems({ items: [item] } as never, sectionEl);
+        const label = sectionEl.querySelector(".gl-layer-manager__label") as Element;
+        expect(label.id).toBe("gl-layer-label-my_layer");
+        expect(vi.mocked(StyleSelector.renderDOM).mock.calls[0]?.[1]).toBe(label.id);
+    });
+
     it("renderItems uses empty string when item.label is absent (branch 4.0)", () => {
         const sectionEl = document.createElement("div");
         const section = {
@@ -95,7 +104,7 @@ describe("layer-manager/item-controls — T22 branch coverage", () => {
             styles: { available: [{ id: "dark" }] },
         };
         renderToggleControls(item, mainRow, itemEl);
-        expect(StyleSelector.renderDOM).toHaveBeenCalledWith(item);
+        expect(StyleSelector.renderDOM).toHaveBeenCalledWith(item, undefined);
     });
 
     // ── renderToggleControls: StyleSelector.renderDOM returns element → appended (branch 15.0) ──

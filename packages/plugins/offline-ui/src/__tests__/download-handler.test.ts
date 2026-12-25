@@ -12,7 +12,7 @@
 import { vi, describe, test, expect, beforeEach, afterEach, type Mock } from "vitest";
 
 import { DownloadHandler } from "../cache/download-handler.js";
-import { StorageContract } from "../shared/storage-contract.js";
+import { requireCacheManager } from "../shared/storage-contract.js";
 import { LayerSelectorCore } from "../cache/layer-selector/core.js";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import type { TableFill } from "../cache/layer-selector/layer-selector-types.js";
@@ -388,7 +388,7 @@ describe("handleDownload", () => {
 
     test("échec du téléchargement → message d'erreur et bouton réactivé", async () => {
         installStorage();
-        StorageContract.CacheManager.cacheProfile = vi.fn(async () => {
+        requireCacheManager().cacheProfile = vi.fn(async () => {
             throw new Error("réseau coupé");
         });
         vi.useFakeTimers();
@@ -643,7 +643,7 @@ describe("handleClear", () => {
 
     test("échec de la purge → notifie l'erreur", async () => {
         installStorage();
-        StorageContract.CacheManager.clearCache = vi.fn(async () => {
+        requireCacheManager().clearCache = vi.fn(async () => {
             throw new Error("verrou DB");
         });
         vi.mocked(confirmDialog).mockResolvedValueOnce(true);

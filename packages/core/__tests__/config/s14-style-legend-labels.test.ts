@@ -118,7 +118,7 @@ describe("config B6 — generateLegendFromStyle (fixture defaut.json round-trip)
 
 // ── label.* keys no renderer reads — all resolved, nothing left to lock here ──
 // ANO-066 (label.background), ANO-074 (legend.items) RESOLVED (keys removed from
-// style.schema.json — archi B.3/B.5). ANO-075 RESOLVED (the dead Leaflet DOM label path
+// style.schema.json). ANO-075 RESOLVED (the dead Leaflet DOM label path
 // was removed from label-renderer.ts — archi résidu).
 // ANO-064 (font.family/weight/bold/italic) and ANO-067 (buffer.opacity/noFill) RESOLVED the
 // same way on 04/10/2026: removed from both schemas. What stays is what the symbol path maps

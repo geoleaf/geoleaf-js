@@ -448,7 +448,7 @@ The boot system emits the following events on `document`:
 | `geoleaf:boot:failed`    | The boot cannot complete — cancelable                                                                           | `{ reason, phase, message, status?, module?, provisional, timestamp }` |
 | `geoleaf:boot:aborted`   | The host ended the boot (`beforeBoot` threw, or `Core.destroy()` removed the map mid-boot) — the veil is hidden | `{ reason }` — `"destroyed"` in the second case                        |
 | `geoleaf:theme:applying` | A theme starts loading (layers still being added)                                                               | —                                                                      |
-| `geoleaf:theme:applied`  | A theme has finished loading (all layers visible)                                                               | `{ themeName, layerCount }`                                            |
+| `geoleaf:theme:applied`  | A theme has finished loading (all layers visible)                                                               | `{ themeName, layerCount, failuresSaid }`                              |
 | `geoleaf:profile:loaded` | The JSON profile has been loaded and parsed                                                                     | `{ profileId, data }`                                                  |
 | `geoleaf:map:ready`      | Map visible, loader removed, fitBounds done                                                                     | —                                                                      |
 | `geoleaf:app:ready`      | Application fully initialised                                                                                   | `{ version, timestamp }`                                               |
@@ -620,10 +620,9 @@ GeoLeaf.Core favours explicit behaviour (clear logs) over silent failure.
 ### 7.2 Optional error callback
 
 ```js
-// Register an error callback before boot
-window.GeoLeaf = window.GeoLeaf || {};
-window.GeoLeaf.Core = window.GeoLeaf.Core || {};
-window.GeoLeaf.Core.onError = function (err) {
+// Register an error callback before boot. `GeoLeaf.Core` is mounted as soon as the core
+// is imported, so the callback is set on the facade itself.
+GeoLeaf.Core.onError = function (err) {
     // Custom error handling (analytics, UI error banner, etc.)
     console.error("[App] Core error:", err.message);
 };

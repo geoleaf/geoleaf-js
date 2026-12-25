@@ -11,7 +11,8 @@
         "field": "prix_m2_maison",
         "method": "quantile",
         "count": 5,
-        "colors": ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"]
+        "colors": ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"],
+        "noDataColor": "#8f8f8f"
     },
     "legend": {
         "label": "Prix médian d'une maison au m² sur la période publiée par DVF (euros ; sans donnée en Alsace-Moselle)"

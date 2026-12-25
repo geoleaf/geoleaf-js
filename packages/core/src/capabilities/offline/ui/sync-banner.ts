@@ -60,8 +60,9 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
-import { getLabel } from "../../../utils/i18n/i18n.js";
+import { getCountLabel, getLabel } from "../../../utils/i18n/i18n.js";
 import { readSyncStatus, readSyncStatusForStrip } from "../write/sync-status.js";
+import { openQueueChannel } from "../write/queue-channel.js";
 import type { SyncStatus } from "../../../contracts/sync.contract.js";
 import "./css/sync-banner.css";
 
@@ -71,6 +72,7 @@ let _els: {
     net: HTMLElement;
     pending: HTMLElement;
     quarantine: HTMLElement;
+    kept: HTMLElement;
     session: HTMLElement;
     last: HTMLElement;
     action: HTMLButtonElement;
@@ -96,8 +98,10 @@ let _again = false;
 let _dismissed: {
     owed: number;
     quarantined: number;
+    kept: number;
     offline: boolean;
     sessionRequired: boolean;
+    unread: boolean;
 } | null = null;
 
 /**
@@ -114,7 +118,9 @@ let _dismissed: {
  * yesterday says nothing about today's session.
  */
 let _sessionRequired = false;
-/** The last pass attempted nothing: every owed entry was still in its retry delay. */
+/** Captures the last pass held because ANOTHER session made them. */
+let _heldForOwner = 0;
+/** Every owed entry is still in its retry delay. Read with the status, from the queue. */
 let _retryScheduled = false;
 /**
  * Entries set aside for a dead session (`authRequired`). Read with the status, from the queue:
@@ -180,6 +186,7 @@ function refreshSyncBanner(): Promise<void> {
                 _again = false;
                 const read = await readSyncStatusForStrip();
                 _awaitingSession = read.awaitingSession;
+                _retryScheduled = read.retryScheduled;
                 _paint(read.status);
             } while (_again);
         } catch (e) {
@@ -203,6 +210,9 @@ function _worseThanDismissed(status: SyncStatus): boolean {
     if (!_dismissed) return true;
     if (status.owed > _dismissed.owed) return true;
     if (status.quarantined > _dismissed.quarantined) return true;
+    if ((status.kept ?? 0) > _dismissed.kept) return true;
+    // A queue that can no longer be read may hide anything.
+    if (status.unread && !_dismissed.unread) return true;
     // Learning that the owed writes wait for a session is news, whatever the count.
     if (_sessionRequired && !_dismissed.sessionRequired) return true;
     return !status.online && !_dismissed.offline;
@@ -211,13 +221,15 @@ function _worseThanDismissed(status: SyncStatus): boolean {
 /**
  * What the strip says of the owed writes. Nothing owed is « everything sent » only when nothing
  * was set aside either: a capture in quarantine has not left, and « Tout est envoyé · 1
- * bloquée(s) » said the opposite.
+ * bloquée » said the opposite.
  */
-function _pendingLabel(owed: number, quarantined: number, everSynced: boolean): string {
+function _pendingLabel(status: SyncStatus): string {
+    if (status.unread) return getLabel("ui.sync.unread");
+    const { owed, quarantined, kept, lastSyncAt } = status;
     if (owed === 0) {
         // « Tout est envoyé » beside « jamais synchronisé » said two contrary things: with no
         // synchronisation yet, nothing was sent — there is simply nothing waiting.
-        const sent = quarantined === 0 && everSynced;
+        const sent = quarantined === 0 && !kept && lastSyncAt !== null;
         return getLabel(sent ? "ui.sync.all_sent" : "ui.sync.none_pending");
     }
     return owed === 1
@@ -225,21 +237,37 @@ function _pendingLabel(owed: number, quarantined: number, everSynced: boolean): 
         : getLabel("ui.sync.pending_many", String(owed));
 }
 
+/** When the server last accepted something — nothing when that could not be read either. */
+function _lastLabel({ lastSyncAt, ...status }: SyncStatus): string {
+    if (status.unread) return "";
+    return lastSyncAt === null ? getLabel("ui.sync.last_never") : _ago(lastSyncAt, Date.now());
+}
+
 /**
- * Why an owed write does not leave, without being an error — waiting for a session, or for the
- * end of its retry delay — or `""`. One slot for both: the session wins, it is the one the user
- * can act on.
+ * Why an owed write does not leave — waiting for a session, for the session of whoever captured
+ * it, refused by the server, or waiting for the end of its retry delay — or `""`. One slot for
+ * the four: the session wins, it is the one the user can act on; and a refusal is said before the
+ * retry that follows it, or it would read as a server that is merely away.
  */
-function _waitNote(): string {
+function _waitNote(refused: number): string {
     if (_sessionRequired) return getLabel("ui.sync.session_required");
+    if (_heldForOwner > 0)
+        return getCountLabel("ui.sync.other_session", _heldForOwner, String(_heldForOwner));
+    if (refused > 0) return getCountLabel("ui.sync.refused", refused, String(refused));
     if (_retryScheduled) return getLabel("ui.sync.retry_scheduled");
     return "";
 }
 
-/** Writes the five facts, the action's state, and whether the strip takes any room. */
+/** Writes a count and its words, or hides the slot at zero. */
+function _paintCount(slot: HTMLElement, key: string, count: number): void {
+    slot.textContent = count > 0 ? getCountLabel(key, count, String(count)) : "";
+    slot.hidden = count === 0;
+}
+
+/** Writes the facts, the action's state, and whether the strip takes any room. */
 function _paint(status: SyncStatus): void {
     if (!_root || !_els) return;
-    const { online, owed, quarantined, lastSyncAt } = status;
+    const { online, owed, quarantined, kept = 0 } = status;
     // ⚠️ `setAttribute("data-network", …)` AND NOT `dataset.network`, and the reason is a
     // gate: purgecss extracts tokens from the SOURCE, so an attribute never spelled out is
     // an attribute it cannot see — `.gl-sync-banner[data-network="offline"] .…__dot` was
@@ -248,25 +276,26 @@ function _paint(status: SyncStatus): void {
     // would have hidden the same coupling behind a regex.
     _root.setAttribute("data-network", online ? "online" : "offline");
     _els.net.textContent = getLabel(online ? "ui.sync.online" : "ui.sync.offline");
-    _els.pending.textContent = _pendingLabel(owed, quarantined, lastSyncAt !== null);
-    _els.quarantine.textContent =
-        quarantined > 0 ? getLabel("ui.sync.quarantined", String(quarantined)) : "";
-    _els.quarantine.hidden = quarantined === 0;
+    _els.pending.textContent = _pendingLabel(status);
+    _paintCount(_els.quarantine, "ui.sync.quarantined", quarantined);
+    // Not an alert: a layer without a server keeps its captures here, as its profile intends.
+    _paintCount(_els.kept, "ui.sync.kept", kept);
     // Shown only while something is owed: the mention is a fact about a write that waits, and
     // with nothing owed there is no write for it to be about.
-    const waitNote = owed > 0 ? _waitNote() : "";
+    const waitNote = owed > 0 ? _waitNote(status.refused ?? 0) : "";
     _els.session.textContent = waitNote;
     _els.session.hidden = waitNote === "";
-    _els.last.textContent =
-        lastSyncAt === null ? getLabel("ui.sync.last_never") : _ago(lastSyncAt, Date.now());
+    _els.last.textContent = _lastLabel(status);
     // Offered only when there is something to send AND a network to send it on: a button
     // that does nothing when pressed teaches the user to stop pressing it. A capture set aside
     // for a dead session counts: once signed back in, pressing is what sends it.
-    _els.action.disabled = (owed === 0 && _awaitingSession === 0) || !online;
+    // So does a queue that could not be read: a pass sends what is there, and reads it again.
+    const canSend = owed > 0 || _awaitingSession > 0 || status.unread === true;
+    _els.action.disabled = !canSend || !online;
 
     // Nothing owed, nothing set aside, network up: the strip has no information, and
     // "everything is sent" is the one sentence it can go on repeating for a whole session.
-    const idle = owed === 0 && quarantined === 0 && online;
+    const idle = owed === 0 && quarantined === 0 && kept === 0 && online && !status.unread;
     // 🛑 An acknowledgement is dropped as soon as there is nothing left to acknowledge —
     // otherwise the FIRST situation of the next hour would be compared against a stale
     // baseline and stay hidden.
@@ -337,6 +366,9 @@ function _build(): HTMLElement {
     const quarantine = document.createElement("span");
     quarantine.className = "gl-sync-banner__quarantine";
     quarantine.hidden = true;
+    const kept = document.createElement("span");
+    kept.className = "gl-sync-banner__kept";
+    kept.hidden = true;
     const session = document.createElement("span");
     session.className = "gl-sync-banner__session";
     session.hidden = true;
@@ -355,8 +387,8 @@ function _build(): HTMLElement {
     close.setAttribute("aria-label", getLabel("ui.sync.dismiss"));
     close.title = getLabel("ui.sync.dismiss");
 
-    root.append(dot, net, sep, pending, quarantine, session, last, action, close);
-    _els = { dot, net, pending, quarantine, session, last, action, close };
+    root.append(dot, net, sep, pending, quarantine, kept, session, last, action, close);
+    _els = { dot, net, pending, quarantine, kept, session, last, action, close };
     return root;
 }
 
@@ -375,7 +407,13 @@ function _on(target: EventTarget, type: string, handler: EventListener): void {
  * @param options - `{ enabled }` from `modules.offline.banner`; `false` mounts nothing.
  */
 export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
-    if (options.enabled === false) return;
+    const enabled: unknown = options.enabled;
+    if (enabled === false) return;
+    if (enabled !== undefined && enabled !== true) {
+        // The value is a profile's. `"false"` in quotes is not `false`: say so rather than
+        // mount in silence.
+        Log.warn("[Offline.Banner] modules.offline.banner.enabled is not a boolean — mounted.");
+    }
     if (_root) return;
     const host = _host();
     if (!host) {
@@ -400,21 +438,19 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
         const detail = (
             event as CustomEvent<{
                 heldForSession?: number;
-                attempted?: number;
-                deferred?: number;
+                heldForOwner?: number;
             } | null>
         ).detail;
         _sessionRequired = (detail?.heldForSession ?? 0) > 0;
-        // A pass that attempted nothing because every owed entry was still in its delay: the
-        // drain walks past, it never waits. « Synchroniser » then changed nothing on screen and
-        // said nothing — the delay is now said.
-        _retryScheduled = (detail?.attempted ?? 0) === 0 && (detail?.deferred ?? 0) > 0;
+        _heldForOwner = detail?.heldForOwner ?? 0;
         void refreshSyncBanner();
     });
     // And the third: an entry set aside left — requeued or discarded. The count of entries set
     // aside is one of the strip's states, and a discard is followed by no pass that would
     // repaint it.
     _on(document, "geoleaf:offline:quarantine-exited", () => void refreshSyncBanner());
+    // The queue is shared by the tabs of one origin; the events above are not.
+    _listeners.push(openQueueChannel(() => void refreshSyncBanner()));
     // Native events, not `geoleaf:online` — the detector that emits those is opt-in, and a
     // strip that goes blind because a profile turned a badge off would be worse than none.
     _on(window, "online", () => void refreshSyncBanner());
@@ -429,8 +465,10 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
                 _dismissed = {
                     owed: s.owed,
                     quarantined: s.quarantined,
+                    kept: s.kept ?? 0,
                     offline: !s.online,
                     sessionRequired: _sessionRequired,
+                    unread: s.unread === true,
                 };
                 _paint(s);
             });
@@ -441,16 +479,17 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
                 globalThis as {
                     GeoLeaf?: {
                         Storage?: {
-                            _requestOutboxDrain?(c: string): void;
+                            _requestOutboxDrain?(c: string): unknown;
                             requeueAll?(reason: string): Promise<unknown>;
                         };
                     };
                 }
             ).GeoLeaf?.Storage;
-            // A capture set aside for its session comes back first; the requeue asks for the
-            // pass itself, and the pressed gesture IS the statement that the session is back.
-            if (_awaitingSession > 0) void storage?.requeueAll?.("authRequired");
-            else storage?._requestOutboxDrain?.("banner");
+            const send = (): void => void storage?._requestOutboxDrain?.("banner");
+            // A capture set aside for its session comes back first, and leaves with the rest: the
+            // pressed gesture IS the statement that the session is back.
+            if (_awaitingSession > 0) void storage?.requeueAll?.("authRequired").then(send, send);
+            else send();
         }
     });
 
@@ -472,5 +511,6 @@ export function unmountSyncBanner(): void {
     _again = false;
     _dismissed = null;
     _sessionRequired = false;
+    _heldForOwner = 0;
     _retryScheduled = false;
 }

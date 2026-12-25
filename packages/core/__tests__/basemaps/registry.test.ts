@@ -76,7 +76,7 @@ function emit(map: MockMap, event: string) {
     const handlers = [...map.on.mock.calls, ...map.once.mock.calls]
         .filter(([evt]) => evt === event)
         .map(([, handler]) => handler);
-    for (const handler of handlers) handler();
+    for (const handler of handlers) handler({});
     return handlers.length;
 }
 
@@ -345,7 +345,7 @@ describe("basemaps/registry (MapLibre native)", () => {
     //
     // The first version of this fix listened to `styledata` alone, on the reasoning that being
     // emitted REPEATEDLY immunised it against `load`'s defect. The reasoning was wrong, and only
-    // a browser could say so. Measured on `deploy-full`, `tourism`, boot with no interaction:
+    // a browser could say so. Measured on `deploy-full`, the former test-bench profile, boot with no interaction:
     //
     //     232 / 275 / 291 / 429 / 489 ms   styledata   isStyleLoaded() === false
     //     629 ms                           isStyleLoaded() flips — carried by `sourcedata`
@@ -390,13 +390,13 @@ describe("basemaps/registry (MapLibre native)", () => {
 
     // 🛑 A MAP THAT NEVER SETTLES NEVER GOT ITS BASEMAP, AND NOTHING SAID SO.
     //
-    // Measured on the public nightly E2E run 35580569108 (21/09/2026), `tourism` profile,
+    // Measured on the public nightly E2E run 35580569108 (21/09/2026), the former test-bench profile,
     // 43 layers and third-party tiles: `idle` — which fires only once style, sources, tiles
     // and transitions are ALL settled — did not fire at boot. The first one of the run was
     // provoked ~20 s later by the user's own first gesture, and the deferral then applied the
     // basemap mid-drag, `terrain.default3D` tilting the camera to `pitch: 60` under the
     // finger (`terrain.ts`, `map.easeTo`). The gesture was lost; the write persisted the
-    // UNMOVED geometry (`e2e/43-editor-polygon-edit.spec.js`).
+    // UNMOVED geometry (`e2e/43-editor-polygon-edit.spec.ts`).
     //
     // `idle` is strictly stronger than what this deferral needs: it waits for the map to stop
     // moving, when all it wants is a LOADED STYLE. That surplus is the defect.
@@ -427,7 +427,7 @@ describe("basemaps/registry (MapLibre native)", () => {
 
     // ⚠️ The deferral OVERWROTE a more recent choice.
     //
-    // Measured in a browser (`tourism` profile, 8/8):
+    // Measured in a browser (the former test-bench profile, 8/8):
     // `setBaseLayer("positron")` applied (`Active basemap: positron`), then
     // ~500 ms later the basemap went back to `terrain-terrarium` — the
     // BOOT's key, captured by a deferral still pending. No console error:
@@ -469,7 +469,7 @@ describe("basemaps/registry (MapLibre native)", () => {
     // 🛑 The deferral woke INSIDE the engine's own emission. MapLibre 6.7.0 fires a `sourcedata`
     // from within `Style.update`, looping over its tile managers; replacing the style there left
     // the loop on a manager that was gone — `TypeError … reading 'used'`, uncaught, seen in a
-    // browser. The real engine is judged by `e2e/88-basemap-switch-inside-style-update.spec.js`;
+    // browser. The real engine is judged by `e2e/88-basemap-switch-inside-style-update.spec.ts`;
     // here, the order: nothing is applied during the emission, everything right after it.
     // 🛑 A tile that never answers held `isStyleLoaded()` false for good: the engine sets no
     // deadline on a request, and once the rest settled the map emitted nothing more. The switch
@@ -560,7 +560,8 @@ describe("basemaps/registry (MapLibre native)", () => {
 
         // The style gets ready: B's deferral wakes, and must recognise itself stale.
         map.isStyleLoaded.mockReturnValue(true);
-        expect(emit(map, "sourcedata"), "aucun report armé").toBeGreaterThan(0);
+        // One listener is always there: the one that watches the active basemap's tiles.
+        expect(emit(map, "sourcedata"), "aucun report armé").toBeGreaterThan(1);
 
         expect(getActiveKey(), "le report de B s'est appliqué contre le dernier choix, A").toBe(
             "a"

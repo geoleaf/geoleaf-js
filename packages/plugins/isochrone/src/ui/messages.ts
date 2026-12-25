@@ -93,9 +93,13 @@ export function refusalMessage(result: ComputeResult): string {
         case "busy":
             return label("isochrone.error.busy");
         case "too-long":
-            return label("isochrone.error.tooLong", { limit: result.limit ?? "?" });
+            return result.limit === 1
+                ? label("isochrone.error.tooLong_one")
+                : label("isochrone.error.tooLong", { limit: result.limit ?? "?" });
         case "cap-reached":
-            return label("isochrone.error.capReached", { limit: result.limit ?? "?" });
+            return result.limit === 1
+                ? label("isochrone.error.capReached_one")
+                : label("isochrone.error.capReached", { limit: result.limit ?? "?" });
         case "invalid":
             return label("isochrone.error.invalid");
         default:

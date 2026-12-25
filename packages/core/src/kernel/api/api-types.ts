@@ -122,7 +122,7 @@ export interface PluginLazyUI {
      * is no oversight: their `enabled` does not mean "feature absent".
      *
      * ⚠️ **The counter-example that made this an opt-in rather than a uniform rule**:
-     * `profiles/tourism` declares `position-share: { enabled: false, showButton: true }`.
+     * the shipped profiles declare `position-share: { enabled: false, showButton: true }`.
      * For that plugin, `enabled` governs EMISSION, and the button IS the switch that
      * turns it on (PS-09). A uniform guard hid a button the profile explicitly asks for —
      * and removed the only way to activate the feature.

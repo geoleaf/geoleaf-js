@@ -26,7 +26,7 @@ function _stacks(style: FontStyleLike | undefined): string[][] {
         const fonts = layer.layout?.["text-font"];
         // A plain array only: an expression would have to be evaluated to be read.
         if (Array.isArray(fonts) && fonts.length > 0 && fonts.every((f) => typeof f === "string")) {
-            out.push(fonts as string[]);
+            out.push(fonts);
         }
     }
     return out;

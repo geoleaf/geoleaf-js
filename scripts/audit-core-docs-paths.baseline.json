@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois de `packages/core/docs/`, figés par `audit-report-freshness.cjs --source core-docs --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (CORE-DOCS-PATHS-01) ET sur une entrée d'ici qui n'existe plus (CORE-DOCS-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 69,
+    "generatedCount": 60,
     "paths": [
         "packages/core/docs/API_REFERENCE.md→packages/core/docs/api/variables/Core.html",
         "packages/core/docs/CHANGELOG.md→./facades/legend.js",
@@ -49,15 +49,6 @@
         "packages/core/docs/legend/GeoLeaf_Legend_README.md→src/modules/built-in/layer-manager/index.ts",
         "packages/core/docs/notifications/NOTIFICATIONS_API.md→GeoLeaf_UI_README.md",
         "packages/core/docs/releases/PATCHNOTE_V2.0.0.md→CONNECTOR_GUIDE.md",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→addpoi/src/poi/poi-placement.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→built-in/config/storage.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→modules/built-in/layer-manager/section-renderer.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→modules/built-in/security/index.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→modules/built-in/ui/desktop/desktop-panel-registry.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→modules/utils/general/dom-helpers.ts",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→security/file-validator.test.js",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→security/security.esm.test.js",
-        "packages/core/docs/security/SECURITY_CONTRACT.md→security/xss-prevention.test.js",
         "packages/core/docs/ui/BREAKPOINTS.md→demo/index.html",
         "packages/core/docs/ui/GeoLeaf_UI_Components_README.md→ui/controls.ts",
         "packages/core/docs/ui/GeoLeaf_UI_Controls_README.md→packages/core/src/modules/built-in/ui/control-fullscreen.ts",

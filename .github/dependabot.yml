@@ -79,6 +79,13 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      # Sept jours de quarantaine avant qu'une version soit proposée : le pendant, côté
+      # Dependabot, du `min-release-age` de `.npmrc`. ⚠️ `cooldown` ne vaut que pour les
+      # mises à jour de VERSION — la documentation de Dependabot l'écrit : « The `cooldown`
+      # option is only available for version updates, not security updates ». Une alerte de
+      # sécurité garde donc sa voie, sans délai.
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 10
       labels:
           - "dependencies"
@@ -154,6 +161,9 @@ updates:
       schedule:
           interval: "weekly"
           day: "monday"
+      # Même quarantaine que pour npm ; seul `default-days` existe pour cet écosystème.
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
       labels:
           - "dependencies"

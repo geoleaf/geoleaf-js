@@ -53,6 +53,40 @@ import type {
 } from "../../../contracts/sync.contract.js";
 
 /**
+ * Age past which an `inFlight` entry is considered abandoned rather than in flight.
+ *
+ * 🛑 **A WIDE MULTIPLE OF THE TRANSPORT CAP, AND THE MULTIPLE IS THE POINT.**
+ * `fetchBounded` aborts at 15 s, so past a minute no request of ours is still running:
+ * either the response came back, or the session that sent it is gone. Reclaiming below
+ * that threshold would race a LIVE push — two tabs share this database but not their
+ * network — and a `DELETE` sent twice earns a 404, i.e. an immediate quarantine on an
+ * operation that had succeeded.
+ *
+ * ⚠️ The two values must move together: shortening the transport cap without shortening
+ * this one only delays recovery, lengthening it past this one makes the race real.
+ */
+const IN_FLIGHT_GRACE_MS = 60_000;
+
+/**
+ * Whether an entry was left on the wire by a session that ended: `inFlight`, and older than any
+ * request of ours can be.
+ *
+ * One rule for the pass that takes such an entry back and for {@link OutboxDBInstance.countDue},
+ * which wakes that pass: apart, the pass was never woken for an entry it alone would have taken.
+ *
+ * @param entry - The queue entry.
+ * @param now - The clock it is judged against.
+ */
+export function isAbandonedInFlight(
+    entry: Pick<OutboxEntry, "state" | "inFlightAt">,
+    now: number
+): boolean {
+    // An entry stamped by no writer predates this field, hence a previous session: reading its
+    // absence as "just departed" would keep stuck exactly the entries this rule exists to free.
+    return entry.state === "inFlight" && now - (entry.inFlightAt ?? 0) >= IN_FLIGHT_GRACE_MS;
+}
+
+/**
  * An {@link OutboxEntry} as stored, i.e. carrying the key the database minted.
  *
  * ⚠️ NOT exported, deliberately: `seq` is a persistence detail, and the only
@@ -113,7 +147,7 @@ export interface OutboxDBInstance {
     count(): Promise<number>;
     /**
      * How many entries are replayable RIGHT NOW — `pending` or `failed`, and past their
-     * retry delay.
+     * retry delay, or left on the wire by a session that ended ({@link isAbandonedInFlight}).
      *
      * 🛑 **`count()` cannot answer this question, and using it would be worse than not
      * asking.** It counts everything the store holds, `quarantined` included — an entry
@@ -129,6 +163,12 @@ export interface OutboxDBInstance {
 }
 
 const STORE = "outbox";
+
+/** Whether a pass would take the entry now: replayable and not deferred, or cut off while leaving. */
+function _isDue(entry: StoredOutboxEntry, now: number): boolean {
+    if (entry.state === "inFlight") return isAbandonedInFlight(entry, now);
+    return (entry.nextAttemptAt ?? 0) <= now;
+}
 
 /**
  * Initialises the outbox module.
@@ -242,16 +282,16 @@ function init(db: IDBDatabase): OutboxDBInstance {
         },
 
         countDue(now) {
-            // Two index reads and a filter rather than a full scan: the replayable states
-            // are exactly the two the drain replays, and the store's `state` index already
-            // separates them. `getAll` on the index yields the rows, which is what the
+            // Index reads and a filter rather than a full scan: the replayable states are
+            // the two the drain replays and the one it takes back, and the store's `state`
+            // index already separates them. `getAll` on the index yields the rows, which is what the
             // deferral needs — a `count()` on the index would answer without
             // `nextAttemptAt`, i.e. the very approximation this method exists to refuse.
-            const due = (rows: StoredOutboxEntry[]) =>
-                rows.filter((entry) => (entry.nextAttemptAt ?? 0) <= now).length;
-            return Promise.all([this.listByState("pending"), this.listByState("failed")]).then(
-                ([pending, failed]) => due(pending) + due(failed)
-            );
+            return Promise.all([
+                this.listByState("pending"),
+                this.listByState("failed"),
+                this.listByState("inFlight"),
+            ]).then((byState) => byState.flat().filter((entry) => _isDue(entry, now)).length);
         },
     };
 }

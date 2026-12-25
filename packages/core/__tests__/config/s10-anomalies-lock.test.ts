@@ -41,11 +41,7 @@ describe("@anomaly ANO-023 — validateUrl httpsOnly (call-site option, no confi
     });
 });
 
-describe("performance.* orphans (ANO-028/029) — locked by inventory, not behaviour", () => {
-    // Intentionally no behavioural assertions: these keys have no runtime consumer
-    // (maxConcurrentLayers / layerLoadDelay = 0 reader).
-    // A no-effect test would assert nothing observable. The regression-lock is the
-    // anomaly registry + check-config-coverage; see registre_anomalies_config.md.
-    it.todo("ANO-028 performance.maxConcurrentLayers — wire a consumer, then test");
-    it.todo("ANO-029 performance.layerLoadDelay — wire a consumer, then test");
-});
+// ANO-028 / ANO-029 (`performance.maxConcurrentLayers`, `performance.layerLoadDelay`) are
+// closed: the two keys left the schema, which now refuses them, and the configuration guide
+// says so. Two pending tests stood here asking for a consumer to wire; they named a debt that
+// no longer exists.

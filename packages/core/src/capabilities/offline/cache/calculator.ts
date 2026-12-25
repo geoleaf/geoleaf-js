@@ -16,12 +16,14 @@
 import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
+import { asObject } from "../../../utils/general/type-guards.js";
 import { formatFileSize } from "../../../utils/general/formatters.js";
 // Pure tile arithmetic, kept dependency-free so `plugin-storage` can bundle it without
 // dragging the core logger along (CAPACITÉS S1). Delegated to, never duplicated.
 import * as TileMath from "./tile-math.js";
 import type { Bounds, TileCoord } from "./tile-math.js";
 import { validateFetchUrl } from "./url-guard.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /**
  * Assumed size of one cached tile, in bytes, whenever no measurement is available.
@@ -65,6 +67,16 @@ interface LayerConfigWithBounds {
  * Pure calculation logic for cache operations
  * Extracted from cache-manager.js (Phase 5)
  */
+/**
+ * Whether a value read in a remote position is a usable number.
+ *
+ * @param value - One member of a position.
+ * @returns `true` for a finite number.
+ */
+function _isFiniteNumber(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value);
+}
+
 const CacheCalculator = {
     defaults: {
         maxTilesPerZoom: 30000,
@@ -168,7 +180,7 @@ const CacheCalculator = {
      * others, by StyleResolver from a REMOTE TileJSON, so a hostile document can put an
      * arbitrary URL in it. Each entry is scheme-guarded before it is fetched; a refused
      * one is skipped like any unreadable layer, so one poisoned entry cannot blind the
-     * whole bounds computation (CAPACITÉS B.10).
+     * whole bounds computation.
      *
      * @param _profile - Unused. Kept in the signature so the four `calculate*` members share
      *   one call shape; bounds come from `resources` alone.
@@ -186,7 +198,7 @@ const CacheCalculator = {
             try {
                 validateFetchUrl(resource.url);
             } catch (error) {
-                Log.warn(`[CacheCalculator] URL blocked, skipping: ${(error as Error).message}`);
+                Log.warn(`[CacheCalculator] URL blocked, skipping: ${errorMessage(error)}`);
                 continue;
             }
             try {
@@ -199,28 +211,19 @@ const CacheCalculator = {
                     resource.url.endsWith(".geojson");
                 if (!isJson) continue;
 
-                const data = (await response.json()) as {
-                    type?: string;
-                    features?: Array<{
-                        geometry?: { type?: string; coordinates?: unknown };
-                    }>;
-                };
-                if (data.type !== "FeatureCollection" || !data.features) continue;
+                // The body is whatever the server wrote: read as an object, then member by
+                // member. Nothing here is believed on the strength of a type.
+                const data = asObject(await response.json());
+                if (data?.type !== "FeatureCollection" || !Array.isArray(data.features)) continue;
+                const features: unknown[] = data.features;
 
-                for (const feature of data.features) {
-                    if (
-                        feature.geometry &&
-                        (feature.geometry as { coordinates?: unknown }).coordinates
-                    ) {
-                        const coords = this.extractCoordinates(
-                            feature.geometry as {
-                                type?: string;
-                                coordinates?: unknown[];
-                                geometries?: unknown[];
-                            }
-                        );
-                        bounds = this.expandBounds(bounds, coords);
-                    }
+                for (const entry of features) {
+                    // A hole in the list (`features: [null]`) is skipped, not thrown on: the
+                    // `catch` below would drop the whole layer from the bounds for it.
+                    const geometry = asObject(asObject(entry)?.geometry);
+                    if (!geometry?.coordinates) continue;
+                    const coords = this.extractCoordinates(geometry);
+                    bounds = this.expandBounds(bounds, coords);
                 }
             } catch {
                 Log.debug(`[CacheCalculator] Could not load layer for bounds: ${resource.url}`);
@@ -275,19 +278,21 @@ const CacheCalculator = {
                 (geom.type === "MultiLineString" || geom.type === "Polygon") &&
                 Array.isArray(geom.coordinates)
             ) {
-                geom.coordinates.forEach((part) =>
-                    (part as unknown[]).forEach((c) => coords.push(c as number[]))
-                );
+                geom.coordinates.forEach((part) => {
+                    if (Array.isArray(part)) part.forEach((c) => coords.push(c as number[]));
+                });
             } else if (geom.type === "MultiPolygon" && Array.isArray(geom.coordinates)) {
-                geom.coordinates.forEach((poly) =>
-                    (poly as unknown[]).forEach((ring: unknown) =>
-                        (ring as unknown[]).forEach((c) => coords.push(c as number[]))
-                    )
-                );
+                geom.coordinates.forEach((poly) => {
+                    if (!Array.isArray(poly)) return;
+                    poly.forEach((ring: unknown) => {
+                        if (Array.isArray(ring)) ring.forEach((c) => coords.push(c as number[]));
+                    });
+                });
             } else if (geom.type === "GeometryCollection" && Array.isArray(geom.geometries)) {
-                geom.geometries.forEach((g) =>
-                    extract(g as { type?: string; coordinates?: unknown[]; geometries?: unknown[] })
-                );
+                geom.geometries.forEach((g) => {
+                    if (typeof g !== "object" || g === null) return;
+                    extract(g);
+                });
             }
         };
 
@@ -305,10 +310,12 @@ const CacheCalculator = {
         if (!coords || coords.length === 0) return bounds;
 
         for (const coord of coords) {
-            const [lng, lat] = coord;
-            // A GeoJSON position is [lng, lat, alt?]; a shorter one is malformed, and expanding
-            // bounds with `undefined` would poison every later Math.max (qualite Q5).
-            if (lng === undefined || lat === undefined) continue;
+            // These positions come from a file a server answered. A position that is no list
+            // would throw on the destructuring; one that holds `null` would NOT — `Math.max`
+            // reads `null` as 0, and the bounds would silently reach the equator and Greenwich.
+            if (!Array.isArray(coord)) continue;
+            const [lng, lat]: unknown[] = coord;
+            if (!_isFiniteNumber(lng) || !_isFiniteNumber(lat)) continue;
 
             if (!bounds) {
                 bounds = { north: lat, south: lat, east: lng, west: lng };

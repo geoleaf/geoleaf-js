@@ -122,6 +122,11 @@ describe("Storage.isAvailable — la connexion IndexedDB est-elle ouverte ?", ()
         Storage.wireModules({ db: { _db: {} } });
         expect(Storage.isAvailable()).toBe(true);
     });
+
+    test("faux quand le navigateur refuse le stockage : le moteur n'a posé qu'un substitut", () => {
+        Storage.wireModules({ db: { _db: { _isStub: true } } });
+        expect(Storage.isAvailable()).toBe(false);
+    });
 });
 
 describe("Storage.isOffline", () => {

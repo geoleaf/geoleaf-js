@@ -245,6 +245,27 @@ describe("uploadImage — réseau d'abord, local en secours", () => {
         expect(_stored).toHaveLength(0);
     });
 
+    it("un 200 dont l'adresse n'est pas un texte est un envoi manqué : stockage local", async () => {
+        mountCore();
+        vi.mocked(fetch).mockResolvedValue({
+            ok: true,
+            json: () => Promise.resolve({ url: 42 }),
+        } as Response);
+        // The number used to be handed back as the image's address.
+        expect(await uploadImage(imageFile(), "/api/up")).toMatch(TOKEN);
+        expect(_stored).toHaveLength(1);
+    });
+
+    it("un 200 dont le corps n'est pas un objet l'est aussi", async () => {
+        mountCore();
+        vi.mocked(fetch).mockResolvedValue({
+            ok: true,
+            json: () => Promise.resolve(null),
+        } as Response);
+        expect(await uploadImage(imageFile(), "/api/up")).toMatch(TOKEN);
+        expect(_stored).toHaveLength(1);
+    });
+
     it("🛑 NE TOUCHE PAS au réseau hors ligne — il stocke directement", async () => {
         mountCore();
         setOnline(false);
@@ -258,6 +279,16 @@ describe("uploadImage — réseau d'abord, local en secours", () => {
         mountCore();
         vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500 } as Response);
         expect(await uploadImage(imageFile(), "/api/up")).toMatch(TOKEN);
+        expect(_stored).toHaveLength(1);
+    });
+
+    it("n'envoie rien hors des origines admises par l'hôte, et garde la photo", async () => {
+        mountCore();
+        const host = (globalThis as unknown as { GeoLeaf?: Record<string, unknown> }).GeoLeaf;
+        if (!host) throw new Error("no core mounted");
+        host.Sync = { isWriteOriginAllowed: () => false };
+        expect(await uploadImage(imageFile(), "https://elsewhere.test/up")).toMatch(TOKEN);
+        expect(fetch).not.toHaveBeenCalled();
         expect(_stored).toHaveLength(1);
     });
 

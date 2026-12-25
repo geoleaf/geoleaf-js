@@ -52,13 +52,15 @@ export interface LayerDataEnricher {
      * @param def - The layer's definition, as the profile declares it.
      * @param layerId - The layer's id.
      * @param reason - Which way the data came.
+     * @returns `false` when what the layer declares could not be read, and the features carry
+     *   none of it: the loader then says it, and draws them as features without a value.
      */
     enrich(
         data: EnrichableLayerData,
         def: Record<string, unknown>,
         layerId: string,
         reason: LayerDataReason
-    ): Promise<void>;
+    ): Promise<boolean | undefined>;
 
     /**
      * Enriches the features in place NOW, when everything the enrichment reads is already in

@@ -10,12 +10,10 @@
  * Builds the bottom-sheet drawer for the table.
  */
 
-import { Log } from "@geoleaf/host-runtime";
-import { createSVGIcon } from "@geoleaf/host-runtime";
+import { Log, createSVGIcon, tLabel as getLabel } from "@geoleaf/host-runtime";
 import { _g } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
-import { tLabel as getLabel } from "@geoleaf/host-runtime";
 import { createResizeHandle } from "./panel-resize.js";
 import { drawerOf } from "./bottom-drawer.js";
 import { createExportDropdown, unbindExportDocListener } from "./export-menu.js";
@@ -54,7 +52,7 @@ _TablePanel._eventCleanups = [];
  */
 _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     // Return the existing container if already present
-    let container = document.querySelector(".gl-table-panel") as HTMLElement | null;
+    let container = document.querySelector<HTMLElement>(".gl-table-panel");
     if (container) {
         return container;
     }
@@ -63,7 +61,7 @@ _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     container = document.createElement("div");
     container.className = "gl-table-panel";
     container.id = "gl-rp-pane-table"; // B1: aria-controls target for desktop panel table tab
-    (container as HTMLElement).style.height = config.defaultHeight || "40%";
+    container.style.height = config.defaultHeight || "40%";
 
     // Add the resize handle when resizable
     if (config.resizable) {
@@ -270,7 +268,7 @@ function populateLayerSelector(select: HTMLSelectElement) {
     for (const entry of allLayers) {
         const layerId = entry.id;
         if (!layerId) continue;
-        const layerData = (geojson?.getLayerById?.(layerId) ?? entry) as TableLayerData;
+        const layerData = geojson?.getLayerById?.(layerId) ?? entry;
         if (!_isTableLayer(layerData)) continue;
         if (!_isLayerVisible(layerId, layerData, Layers)) continue;
         if (existingValues.has(layerId)) continue;
@@ -393,7 +391,7 @@ function createButton(
  */
 function createToggleButton() {
     const button = document.createElement("button");
-    button.className = "gl-table-panel__toggle-btn";
+    button.className = "gl-table-panel__btn gl-table-panel__toggle-btn";
     button.title = getLabel("aria.table.hide");
     button.setAttribute("aria-label", getLabel("aria.table.hide"));
     const icon = document.createElement("span");
@@ -423,13 +421,9 @@ function createToggleButton() {
 _TablePanel.updateToolbarButtons = function (selectedCount: number) {
     const hasSelection = selectedCount > 0;
 
-    const zoomBtn = document.querySelector("[data-table-btn='zoom']") as HTMLButtonElement | null;
-    const highlightBtn = document.querySelector(
-        "[data-table-btn='highlight']"
-    ) as HTMLButtonElement | null;
-    const exportBtn = document.querySelector(
-        "[data-table-btn='export']"
-    ) as HTMLButtonElement | null;
+    const zoomBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='zoom']");
+    const highlightBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='highlight']");
+    const exportBtn = document.querySelector<HTMLButtonElement>("[data-table-btn='export']");
 
     if (zoomBtn) zoomBtn.disabled = !hasSelection;
     if (highlightBtn) {
@@ -452,7 +446,7 @@ _TablePanel.updateToolbarButtons = function (selectedCount: number) {
  * Refreshes the layer selector (useful after loading new layers).
  */
 _TablePanel.refreshLayerSelector = function () {
-    const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement | null;
+    const select = document.querySelector<HTMLSelectElement>("[data-table-layer-select]");
     if (!select) return;
 
     // Sauvegarder the value currentle

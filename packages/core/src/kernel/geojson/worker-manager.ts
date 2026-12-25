@@ -22,6 +22,7 @@
  */
 
 import { getLog } from "../../utils/general/di-accessors.js";
+import { trustedWorkerUrl } from "../security/trusted-parse.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import {
     DEFAULT_MAX_RESPONSE_BYTES,
@@ -232,7 +233,9 @@ function _createWorker() {
         // The host's URL when it set one; otherwise the default of `_detectScriptBase` — the
         // directory of a geoleaf script tag, or the page's.
         const workerUrl = _resolveWorkerUrl();
-        const worker = new Worker(workerUrl);
+        // Under the core's Trusted Types policy when the host lists it: a plain string at this
+        // sink would ask the host's `default` policy for `createScriptURL`.
+        const worker = new Worker(trustedWorkerUrl(workerUrl));
 
         worker.onmessage = _onMessage;
         worker.onerror = _onError;
@@ -311,7 +314,7 @@ function _postWithHookHeaders(
         );
     }
     if (!_isThenable(answer)) {
-        post(answer as WorkerHeaders | undefined);
+        post(answer);
         return;
     }
 

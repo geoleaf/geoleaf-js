@@ -42,7 +42,7 @@
  *   without `scale`, no scale bar;
  * - **a capability the configuration NAMES (`modules.<id>`) but the bundle leaves out is
  *   declared at boot** — a console warning, and `GeoLeaf.Capabilities.onUnavailable`, which
- *   replays it to a late subscriber. On the demonstration profile `tourism` that is `branding`,
+ *   replays it to a late subscriber. On a demonstration profile that is `branding`,
  *   `language-switcher`, `profile-switcher`, `route` and `theme-palette`.
  *
  * ⚠️ One consequence a reader would not guess: `filter` is embarked and `geolocation` is not,

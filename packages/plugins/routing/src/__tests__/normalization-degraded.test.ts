@@ -135,3 +135,80 @@ describe("Valhalla — degraded responses", () => {
         expect(r!.geometry).toBe("");
     });
 });
+
+describe("an answer whose lists are not what the engine documents", () => {
+    const osrmLeg = { distance: 10, duration: 2, steps: [] };
+
+    it("🛑 OSRM — one unreadable leg, and the answer carries no route", () => {
+        const answer = (legs: unknown[]): unknown => ({
+            code: "Ok",
+            routes: [{ distance: 10, duration: 2, geometry: "", legs }],
+        });
+        expect(normalizeOsrm(answer([osrmLeg, osrmLeg]))?.legs).toHaveLength(2);
+        expect(normalizeOsrm(answer([osrmLeg, null]))).toBeNull();
+        expect(normalizeOsrm(answer([null, osrmLeg]))).toBeNull();
+    });
+
+    it("🛑 Valhalla — one unreadable leg, and the answer carries no route", () => {
+        const leg = { summary: { length: 1, time: 60 }, shape: "_p~iF~ps|U_ulLnnqC" };
+        const answer = (legs: unknown[]): unknown => ({
+            trip: { status: 0, units: "kilometers", summary: { length: 22, time: 90 }, legs },
+        });
+        expect(normalizeValhalla(answer([leg, leg]))?.legs).toHaveLength(2);
+        expect(normalizeValhalla(answer([leg, null]))).toBeNull();
+        // Readable figures, no line: drawn, the route would stop at the stop before it.
+        expect(normalizeValhalla(answer([leg, { summary: leg.summary }]))).toBeNull();
+    });
+
+    it("OSRM — a route whose legs are all unreadable carries no route", () => {
+        expect(normalizeOsrm({ code: "Ok", routes: [{ legs: [null, "leg"] }] })).toBeNull();
+        expect(normalizeOsrm({ code: "Ok", routes: "none" })).toBeNull();
+    });
+
+    it("OSRM — steps and waypoints that are no list, or hold `null`, are read as empty", () => {
+        const route = normalizeOsrm({
+            code: "Ok",
+            routes: [{ legs: [{ steps: "none" }, { steps: [null, { name: 7, maneuver: null }] }] }],
+            waypoints: [null, { name: 12, location: [1, 2] }],
+        });
+        expect(route?.legs[0]?.steps).toEqual([]);
+        expect(route?.legs[1]?.steps).toHaveLength(1);
+        expect(route?.legs[1]?.steps[0]?.name).toBe("");
+        expect(route?.waypoints).toEqual([{ coordinates: [1, 2] }]);
+    });
+
+    it("Valhalla — a `null` manoeuvre or location is dropped", () => {
+        const route = normalizeValhalla({
+            trip: {
+                status: 0,
+                units: "kilometers",
+                legs: [{ summary: { length: 1, time: 60 }, maneuvers: [null, { type: 1 }] }],
+                locations: [null, { lat: 5, lon: 4 }],
+            },
+        });
+        expect(route?.legs).toHaveLength(1);
+        expect(route?.legs[0]?.steps).toHaveLength(1);
+        expect(route?.waypoints).toEqual([{ coordinates: [4, 5] }]);
+    });
+
+    it("Valhalla — a summary that is a text does not lend its length to the trip", () => {
+        const route = normalizeValhalla({
+            trip: { status: 0, units: "kilometers", summary: "abc", legs: [{ summary: "abcd" }] },
+        });
+        expect(route?.distance).toBe(0);
+        expect(route?.legs[0]?.distance).toBe(0);
+    });
+
+    it("Valhalla — street names and instruction that are not texts are read as absent", () => {
+        const route = normalizeValhalla({
+            trip: {
+                status: 0,
+                units: "kilometers",
+                legs: [{ maneuvers: [{ type: 1, street_names: "Main", instruction: 12 }] }],
+            },
+        });
+        const step = route?.legs[0]?.steps[0];
+        expect(step?.name).toBe("");
+        expect(step && "instruction" in step).toBe(false);
+    });
+});

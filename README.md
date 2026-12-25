@@ -426,7 +426,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 {
     "debug": false,
     "data": {
-        "activeProfile": "tourism",
+        "activeProfile": "reunion",
         "profilesBasePath": "../profiles", // relative to THIS file
     },
     "modules": {
@@ -436,7 +436,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 }
 ```
 
-### Profile configuration (`profiles/tourism/profile.json`)
+### Profile configuration (`profiles/reunion/profile.json`)
 
 > [!WARNING]
 > **Sub-configurations do NOT live at the root of the profile.** `profile.json` is a manifest that
@@ -445,11 +445,11 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 
 ```jsonc
 {
-    "id": "tourism",
-    "label": "Profil tourisme",
-    "displayLabel": "Tourisme",
-    "icon": "🏖️",
-    "version": "1.3.0",
+    "id": "reunion",
+    "label": "La Réunion — l'île intense",
+    "displayLabel": "La Réunion",
+    "icon": "🌋",
+    "version": "1.0.0",
     "map": {
         "bounds": [/* … */],
         "initialMaxZoom": 10,

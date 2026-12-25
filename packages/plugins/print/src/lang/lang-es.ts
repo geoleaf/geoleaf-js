@@ -33,7 +33,12 @@ const langPrintEs = {
     "print.btn.ok": "Aceptar",
     "print.error.tainted":
         "No se puede exportar: una fuente de teselas no admite CORS. Configure un endpoint de servidor o utilice fuentes compatibles con CORS.",
+    // Printed on the sheet, not shown in the window.
+    "print.legend.incomplete":
+        "Leyenda incompleta, entradas sin espacio en esta página: {count}. Elija un formato más grande u oculte capas.",
     "print.error.render": "Error al renderizar el mapa.",
+    "print.error.pdfWriter":
+        "No se pudo crear el PDF: el módulo que lo escribe no está en este dispositivo. Inténtelo de nuevo con conexión o exporte en JPG.",
     "print.error.noMap": "No hay mapa disponible.",
     "print.error.serverEndpoint": "La URL del servidor de renderizado no es válida.",
     "print.error.serverFailed": "El servidor de renderizado devolvió un error.",

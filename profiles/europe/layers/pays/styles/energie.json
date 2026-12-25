@@ -115,7 +115,7 @@
         }
     ],
     "legend": {
-        "label": "Part des renouvelables en 2024 (%) · électricité importée en 2024 (GWh)"
+        "label": "Part des renouvelables en 2024"
     },
     "proportional": {
         "field": "import_2024",

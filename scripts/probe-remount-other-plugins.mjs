@@ -26,7 +26,7 @@
  *   file-import   a GPX file imported as a layer
  *
  * 🖐 IT IS A MEASURE, NOT A GUARD: it prints its readings and asserts nothing about the product.
- * What it showed and what was fixed is guarded by `e2e/75-remount-plugins.spec.js`. A plugin it
+ * What it showed and what was fixed is guarded by `e2e/75-remount-plugins.spec.ts`. A plugin it
  * could not measure is named and makes it exit 1 — a table must not look complete when it is
  * not.
  *
@@ -42,17 +42,17 @@
 
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL } from "../e2e/helpers/base-url.js";
-import { installListenerProbe, livePageListeners } from "../e2e/helpers/listener-probe.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL } from "../e2e/helpers/base-url.ts";
+import { installListenerProbe, livePageListeners } from "../e2e/helpers/listener-probe.ts";
 
 const ORIGIN = process.env.GEOLEAF_PROBE_URL || baseURL("full");
 const MAP_ID = "geoleaf-map";
 const WAIT_MS = 60_000;
 /** A socket endpoint that exists nowhere — answered here, never reached. */
 const WS_URL = "wss://ws.geoleaf-probe.test/live";
-/** A FlatGeobuf file the deployed application serves. */
-const FGB_PATH = "/profiles/tourism/layers/eco_regions_fgb/data/eco_regions.fgb";
+/** A FlatGeobuf file the deployed application serves, whichever profile is active. */
+const FGB_PATH = "/profiles/monde/layers/plaques/data/plaques.fgb";
 const COG_BYTES = fs.readFileSync(new URL("../e2e/fixtures/sample-cog.tif", import.meta.url));
 const GPX =
     '<?xml version="1.0"?><gpx version="1.1" creator="probe">' +
@@ -458,6 +458,7 @@ const SUBJECTS = {
                 const w = /** @type {any} */ (window);
                 w.__probeFgb = await w.GeoLeaf.FlatGeobuf.loadBboxAsLayer(
                     location.origin + path,
+                    // South America: the file covers the world, the camera move below stays here.
                     { minX: -73.5, minY: -55, maxX: -53.5, maxY: -21.78 },
                     { layerId: "probe-fgb", autoRefresh: true, debounceMs: 50 }
                 );

@@ -1,0 +1,75 @@
+# Semgrep rules of the repository, run by `scripts/semgrep.cjs` (offline, pinned image).
+# Their test cases are in `regles.ts`, next to this file: the script replays them before
+# every scan, so a rule that stopped matching reddens instead of counting zero.
+#
+# Four rules, for a client that loads profiles, remote answers and messages:
+#   shell-command           a shell interprets its arguments
+#   unvalidated-json-input  parsed JSON bound to a declared type
+#   json-cast               parsed or fetched JSON cast to a type
+#   message-without-origin  a window message listener that never reads the origin
+rules:
+    - id: shell-command
+      languages: [typescript, javascript]
+      severity: ERROR
+      message: A shell interprets its arguments; use execFile or spawn with an argument array.
+      pattern-either:
+          - pattern: import { ..., exec, ... } from "node:child_process"
+          - pattern: import { ..., execSync, ... } from "node:child_process"
+          - pattern: import { ..., exec, ... } from "child_process"
+          - pattern: import { ..., execSync, ... } from "child_process"
+          - pattern: require("child_process").exec(...)
+          - pattern: require("child_process").execSync(...)
+          - pattern: require("node:child_process").exec(...)
+          - pattern: require("node:child_process").execSync(...)
+          - pattern: "{..., shell: true, ...}"
+
+    - id: unvalidated-json-input
+      languages: [typescript]
+      severity: ERROR
+      message: JSON.parse gives untrusted data; keep it unknown and validate it before use.
+      patterns:
+          - pattern-either:
+                - pattern: "const $V: $T = JSON.parse(...);"
+                - pattern: "let $V: $T = JSON.parse(...);"
+          - pattern-not: "const $V: unknown = JSON.parse(...);"
+          - pattern-not: "let $V: unknown = JSON.parse(...);"
+
+    - id: json-cast
+      languages: [typescript]
+      severity: ERROR
+      message: >-
+          Parsed or fetched JSON is cast to a type without validation: the type then lies about
+          data that comes from outside.
+      patterns:
+          - pattern-either:
+                - pattern: JSON.parse(...) as $T
+                - pattern: (await $R.json()) as $T
+                - pattern: $R.json() as Promise<$T>
+                - pattern: (JSON.parse(...) as unknown) as $T
+          # A JSON round trip of a value the program already holds is a deep copy, not an
+          # input: its type is the type of what went in.
+          - pattern-not: JSON.parse(JSON.stringify(...)) as $T
+          # `unknown` asserts nothing; `JsonValue` names what a parser returns and nothing
+          # more — both leave every member to be checked before use.
+          - metavariable-regex:
+                metavariable: $T
+                regex: ^(?!(unknown|JsonValue)$)
+
+    - id: message-without-origin
+      languages: [typescript, javascript]
+      severity: ERROR
+      message: >-
+          A message listener acts on postMessage data without checking event.origin: any page that
+          can reach this window can send it commands.
+      # An inline handler is checked for `.origin`; a handler passed by name is reported too
+      # (to be read by hand).
+      patterns:
+          - pattern-either:
+                - pattern: $W.addEventListener("message", $H, ...)
+                - pattern: $W.onmessage = $H
+          - metavariable-regex:
+                metavariable: $H
+                regex: (?s)^(?!.*\.origin\b)
+          - metavariable-regex:
+                metavariable: $W
+                regex: ^(window|self|globalThis)$

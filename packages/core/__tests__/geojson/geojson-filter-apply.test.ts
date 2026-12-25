@@ -54,6 +54,29 @@ describe("geojson-filter — _applyFeatureVisibilityForLayer (chemin vivant)", (
         state.layers = new Map();
     });
 
+    // The re-feed is a write like any other: its points lost their icons if handed over bare.
+    it("🛑 un sous-ensemble renvoyé au moteur garde ses icônes, le magasin n'en sait rien", () => {
+        const w = globalThis as { GeoLeaf?: unknown };
+        w.GeoLeaf = {
+            Taxonomy: { resolvePoiIcon: () => ({ useIcon: true, symbolId: "poi-musee" }) },
+        };
+        // No id: the subset can only be written, not filtered by the engine.
+        const kept = feat(undefined);
+        const layer = {
+            config: { showIconsOnMap: true },
+            features: [kept],
+        } as unknown as GeoJSONLayerEntry;
+        state.layers.set("l", layer);
+        try {
+            _applyFeatureVisibilityForLayer(layer, passAll, "l", newStats());
+        } finally {
+            delete w.GeoLeaf;
+        }
+        const written = callAt(updateLayerData.mock.calls, 0)[1] as { features: GeoJSONFeature[] };
+        expect(written.features[0]?.properties?.["symbolId"]).toBe("poi-musee");
+        expect(kept.properties).not.toHaveProperty("symbolId");
+    });
+
     describe("comptes des couches affichées", () => {
         it("🛑 une couche masquée est filtrée mais ne compte pas dans les comptes affichés", () => {
             const shown = {

@@ -14,6 +14,7 @@
  * https://geoleaf.dev
  */
 
+import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import { el, safeLinkUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
 
 /** Structural view of a price object accepted by {@link renderList}. */
@@ -286,7 +287,7 @@ export function renderList(_config: RenderField, value: unknown): HTMLElement | 
 
     // Special case for price (object).
     if (typeof value === "object" && !Array.isArray(value)) {
-        return renderPriceObject(value as PriceLike);
+        return renderPriceObject(value);
     }
 
     // Normal list (array).
@@ -510,7 +511,10 @@ export function renderRating(config: RenderField, value: unknown): HTMLElement |
     container.appendChild(starsWrap);
 
     const valueSpan = el("span", "gl-rating__value");
-    valueSpan.textContent = numRating.toFixed(1) + "/5";
+    valueSpan.textContent = `${numRating.toLocaleString(getActiveLang(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    })}/5`;
     container.appendChild(valueSpan);
 
     return container;

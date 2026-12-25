@@ -42,6 +42,7 @@
  *           the file lands in the deploy. Measured on 2026-07-30: `connector.local.js` was
  *           git-ignored and imported at boot, hence present on the author's machine and
  *           absent everywhere else — 8 E2E specs green locally, red in CI, for months.
+ *   APP-14  index.html loads the boot guard, and init.js tells it the boot began.
  *   APP-13  init.js carries the line the build turns into the GeoJSON worker's URL — once,
  *           on a line of its own, ABOVE the boot. The worker is the one file the core asks for
  *           under a name built at run time: nothing in the markup can carry its content
@@ -491,7 +492,7 @@ if (init !== null) {
  * 🛑 **It compares a DECLARATION, not a behaviour** — exactly as `PARITY-11`
  * compares command lists and not verdicts. A correct CSP in the HTML does not prove
  * the page violates nothing: that side is held by the violation tests of
- * `e2e/18-security.spec.js` and by `scripts/probe-csp-origins.mjs`. Do not expect
+ * `e2e/18-security.spec.ts` and by `scripts/probe-csp-origins.mjs`. Do not expect
  * from this rule what it cannot carry.
  */
 const EXPECTED_CSP = {
@@ -732,6 +733,30 @@ if (!fs.existsSync(NGINX_CONF)) {
     }
 }
 
+/**
+ * APP-14 — the boot guard is asked for before every module script, and `init.js` tells it that
+ * the boot began, after calling it. Without the mark, the guard announces a failure over an
+ * application that starts, twenty seconds in; without the tag, a missing file is a veil that
+ * turns forever. Neither is seen by a build.
+ */
+if (html !== null && init !== null && readApp("boot-guard.js") !== null) {
+    const tag = html.indexOf('<script src="boot-guard.js"></script>');
+    if (tag < html.indexOf('id="gl-loader"') || tag > html.indexOf('<script type="module"')) {
+        errors.push(
+            'APP-14 index.html ne charge pas `<script src="boot-guard.js"></script>` (sans `async`) entre ' +
+                "le voile `#gl-loader` et le premier script de module."
+        );
+    }
+    if (
+        init.lastIndexOf('setAttribute("data-gl-boot", "started")') < init.indexOf("GeoLeaf.boot({")
+    ) {
+        errors.push(
+            'APP-14 init.js ne pose pas `data-gl-boot="started"` après `GeoLeaf.boot(` : la garde ' +
+                "annoncerait un échec sur une application qui démarre."
+        );
+    }
+}
+
 if (errors.length) {
     console.error(`\n✘ APP-TEMPLATE: ${errors.length} violation(s) —\n`);
     for (const e of errors) console.error(`  • ${e}`);
@@ -756,6 +781,7 @@ const HELD = [
     "marqueurs du bootstrap de poste + balise mono-ligne",
     "parité flotte découverte ↔ boot (2 sens)",
     "ligne de l'URL du worker, une fois et avant le boot",
+    "garde du démarrage chargée et levée",
 ];
 
 console.log(

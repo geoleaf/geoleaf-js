@@ -18,7 +18,7 @@ interface CoordsValue {
 }
 
 function formRender(
-    value: CoordsValue,
+    value: CoordsValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: CoordsValue) => void,
     ctx: RenderCtx
@@ -117,7 +117,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: CoordsValue, fieldConfig: FieldConfig): string | null {
+function validator(value: CoordsValue | null | undefined, fieldConfig: FieldConfig): string | null {
     if (!value) return fieldConfig.required ? "form.error.required" : null;
     const latErr = vRange(value.lat, -90, 90);
     if (latErr) return latErr;

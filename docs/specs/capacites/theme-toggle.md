@@ -4,11 +4,13 @@ title: theme-toggle — le bouton de bascule clair / sombre posé sur la carte
 capability_id: theme-toggle
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b8058dab8
-date: 7 octobre 2026
+verifie_contre: 07172654e
+date: 23 décembre 2026
 ---
 
 # theme-toggle — le bouton de bascule clair / sombre posé sur la carte
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-toggle/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.

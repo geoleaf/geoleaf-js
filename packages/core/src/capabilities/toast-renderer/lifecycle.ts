@@ -19,17 +19,18 @@
  */
 
 import { Log } from "../../utils/log/index.js";
-import { getLabel } from "../../utils/i18n/i18n.js";
+import { getCountLabel, getLabel } from "../../utils/i18n/i18n.js";
 import { notifyPrimitive } from "../../utils/notify/notify.primitive.js";
 import type { NotifyLevel } from "../../contracts/notify.contract.js";
 import { _UINotifications } from "./notifications.js";
 import { getToastRendererConfig } from "./config.js";
 import { DEFAULT_MAX_VISIBLE, DEFAULT_TOAST_POSITION } from "./constants.js";
 
-/** Detail payload of the `geoleaf:theme:applied` event (themeName + layerCount). */
+/** Detail payload of the `geoleaf:theme:applied` event, as read here. */
 interface ThemeAppliedDetail {
     themeName?: string;
     layerCount?: number;
+    failuresSaid?: boolean;
     [key: string]: unknown;
 }
 
@@ -112,10 +113,14 @@ function onThemeApplied(event: Event): void {
     }
     // Read at the event, not at init: a profile switched since then is followed. The loading
     // toast above is closed whatever it says — silencing a notice must not leave one on screen.
+    // A message has just named the layers that did not load: « applied » next to it would say
+    // the opposite.
+    if (themeDetail?.failuresSaid) return;
     if (themeDetail && getToastRendererConfig().showThemeApplied !== false) {
         showNotification(
-            getLabel(
+            getCountLabel(
                 "toast.theme.applied",
+                Number(themeDetail.layerCount),
                 String(themeDetail.themeName),
                 String(themeDetail.layerCount)
             )
@@ -144,8 +149,8 @@ export const ToastRendererLifecycle = {
                     _ownedContainer = notificationContainer;
                 }
 
-                // `init()` is a full re-initialisation and comes back enabled on its own
-                // (B.19) — the recreate path no longer needs an `enable()` of its own.
+                // `init()` is a full re-initialisation and comes back enabled on its own:
+                // the recreate path no longer needs an `enable()` of its own.
                 _UINotifications.init({
                     container: "#gl-notifications",
                     position: DEFAULT_TOAST_POSITION,

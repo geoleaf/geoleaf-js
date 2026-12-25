@@ -4,14 +4,18 @@ title: taxonomy — le symbole du point, piloté par la donnée
 capability_id: taxonomy
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2585953ab
-date: 29 septembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # taxonomy — le symbole du point, piloté par la donnée
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/taxonomy/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (0d5d93d4e, 258c6ace4).** La peinture des marqueurs est aussi lue par la légende, qui montre donc la couleur et le symbole de la carte. Relu et inchangé : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -291,14 +295,14 @@ d'import, sans état : la légende importe deux correspondances pures du résolv
 `resolveCategoryKey` et `resolveCategoryEntry` (`legend-generator.ts` → `taxonomy/resolver.js`),
 qui reçoivent les catégories en argument.
 
-| Consommateur                                                                                                                      | Ce qu'il demande                                |
-| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `packages/core/src/globals/globals.geojson.ts` — l'injecteur de symboles                                                          | `resolvePoiIcon` → `properties.symbolId`        |
-| `adapters/maplibre/maplibre-poi-icons.ts`                                                                                         | `getIconVariants`, `getIcons`                   |
-| `adapters/maplibre/maplibre-taxonomy-paint.ts`                                                                                    | `getIcons().iconSize`, `resolveMarkerPaint`     |
-| `legend` — `packages/core/src/capabilities/legend/legend.ts`, `packages/core/src/capabilities/legend/legend-generator.ts`         | `getCategories`, `getFieldMappings`, `getIcons` |
-| `filter` — `packages/core/src/capabilities/filter/engine/options.ts`, `packages/core/src/capabilities/filter/taxonomy-options.ts` | `getCategories`                                 |
-| `feature-info` — `packages/core/src/capabilities/feature-info/render/dom.ts`                                                      | `resolveTitleIcon`, `resolveBadgeStyle`         |
+| Consommateur                                                                                                                      | Ce qu'il demande                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/globals/globals.geojson.ts` — le résolveur du chargeur                                                         | `resolvePoiIcon` → `symbolId`, écrit sur la copie donnée au moteur (`kernel/geojson/engine-collection.ts`) |
+| `adapters/maplibre/maplibre-poi-icons.ts`                                                                                         | `getIconVariants`, `getIcons`                                                                              |
+| `adapters/maplibre/maplibre-taxonomy-paint.ts`                                                                                    | `getIcons().iconSize`, `resolveMarkerPaint`                                                                |
+| `legend` — `packages/core/src/capabilities/legend/legend.ts`, `packages/core/src/capabilities/legend/legend-generator.ts`         | `getCategories`, `getFieldMappings`, `getIcons`                                                            |
+| `filter` — `packages/core/src/capabilities/filter/engine/options.ts`, `packages/core/src/capabilities/filter/taxonomy-options.ts` | `getCategories`                                                                                            |
+| `feature-info` — `packages/core/src/capabilities/feature-info/render/dom.ts`                                                      | `resolveTitleIcon`, `resolveBadgeStyle`                                                                    |
 | ⚠️ **Un septième consommateur a existé hors du core, et il a disparu.** Le plugin `addpoi` lisait                                 |
 | ici les catégories d'une couche pour bâtir son formulaire (`add-form/fields-manager.ts`) ; il a                                   |
 | fusionné dans `editor`, ce fichier n'existe plus, et **plus aucun paquet de `packages/plugins/` ne                                |

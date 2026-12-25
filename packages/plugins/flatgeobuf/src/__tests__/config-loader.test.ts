@@ -302,6 +302,35 @@ describe("a declarative layer — its address and its style", () => {
     });
 });
 
+describe("loadLayerFromConfig — a style file of another shape", () => {
+    async function declaredStyleFor(body: unknown): Promise<unknown> {
+        vi.mocked(loadAsLayer).mockClear();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => ({ ok: true, status: 200, json: async () => body }))
+        );
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const config = makeConfig();
+        (config as { styles?: unknown }).styles = { directory: "styles", default: "defaut.json" };
+        await loadLayerFromConfig(config);
+        warn.mockRestore();
+        vi.unstubAllGlobals();
+        const options = vi.mocked(loadAsLayer).mock.calls[0]?.[1] as
+            { __declaredStyle?: unknown } | undefined;
+        return options?.__declaredStyle;
+    }
+
+    it("a `style` that is a text is not spread into one key per character", async () => {
+        const declared = await declaredStyleFor({ style: "red", styleRules: [{ when: {} }] });
+        expect(declared).toEqual({ styleRules: [{ when: {} }] });
+    });
+
+    it("a `style` that is a list is not spread into numbered keys", async () => {
+        const declared = await declaredStyleFor({ style: ["#fff"] });
+        expect(declared ?? {}).toEqual({});
+    });
+});
+
 // ─── readLayerFromConfig — what the core's layer loader is served ─────────────
 
 describe("readLayerFromConfig", () => {

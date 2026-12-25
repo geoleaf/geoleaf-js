@@ -4,11 +4,9 @@
         "language": "fr",
         "showBaseLayerControls": false,
         "showLayerManager": true,
-        "showCacheButton": true,
-        "showCredentialButton": true
+        "showCacheButton": true
     },
     "layerManagerConfig": {
-        "title": "Couches",
         "collapsedByDefault": false,
         "sections": [
             {

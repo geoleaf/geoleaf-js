@@ -333,6 +333,55 @@ describe("CacheCalculator", () => {
 
     // ----- T23 — expandBounds (lines 292-310) -----
 
+    describe("expandBounds() — positions a server answered", () => {
+        test("a position holding null does not pull the bounds to 0, 0", () => {
+            const coords = [
+                [2.35, 48.85],
+                [null, null],
+                [2.4, 48.9],
+            ] as unknown as number[][];
+            expect(CacheCalculator.expandBounds(null, coords)).toEqual({
+                north: 48.9,
+                south: 48.85,
+                east: 2.4,
+                west: 2.35,
+            });
+        });
+
+        test("a position that is no list, or holds a text or NaN, is skipped", () => {
+            const coords = [null, "2,48", ["2", "48"], [Number.NaN, 48], [2.35, 48.85]];
+            expect(CacheCalculator.expandBounds(null, coords as unknown as number[][])).toEqual({
+                north: 48.85,
+                south: 48.85,
+                east: 2.35,
+                west: 2.35,
+            });
+        });
+    });
+
+    describe("extractCoordinates() — holes in a geometry a server answered", () => {
+        test("a null ring, part or member geometry is skipped, the rest is kept", () => {
+            expect(
+                CacheCalculator.extractCoordinates({
+                    type: "Polygon",
+                    coordinates: [null, [[1, 2]]],
+                })
+            ).toEqual([[1, 2]]);
+            expect(
+                CacheCalculator.extractCoordinates({
+                    type: "MultiPolygon",
+                    coordinates: [null, [null, [[3, 4]]]],
+                })
+            ).toEqual([[3, 4]]);
+            expect(
+                CacheCalculator.extractCoordinates({
+                    type: "GeometryCollection",
+                    geometries: [null, { type: "Point", coordinates: [5, 6] }],
+                })
+            ).toEqual([[5, 6]]);
+        });
+    });
+
     describe("expandBounds()", () => {
         test("returns null for empty coords array", () => {
             expect(CacheCalculator.expandBounds(null, [])).toBeNull();

@@ -111,6 +111,8 @@ export interface StyleLandmarks {
     firstSymbolId?: string;
     /** Id of the last layer of the style, when it has any. */
     lastLayerId?: string;
+    /** Ids of the style's own sources. */
+    sourceIds?: string[];
 }
 
 /**
@@ -138,7 +140,8 @@ export interface NativeSourceView {
  */
 export interface NativeMapErrorEvent {
     sourceId?: string;
-    error?: { message?: string } | null;
+    /** What failed; a refused request also carries its address and its HTTP status (0: no answer). */
+    error?: { message?: string; url?: string; status?: number } | null;
     /** The map the event was fired on — every engine event carries it. */
     target?: NativeMap;
 }
@@ -181,6 +184,8 @@ export interface NativeMap {
     jumpTo(options: { pitch?: number; bearing?: number }): void;
     /** Camera tilt, in degrees. */
     getPitch(): number;
+    /** Vertical field of view, in degrees. Optional: a map that does not say has the default one. */
+    getVerticalFieldOfView?(): number;
     /** Camera zoom. Optional: a map that does not say is taken as deep enough for a terrain. */
     getZoom?(): number;
     /** Ceiling of the camera tilt, in degrees (`map.maxPitch` of the profile). */

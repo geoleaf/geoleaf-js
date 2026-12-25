@@ -29,7 +29,15 @@ const FR: Record<string, string> = {
     "ui.sync.pending_many": "{0} en attente",
     "ui.sync.all_sent": "Tout est envoyé",
     "ui.sync.none_pending": "Rien en attente",
-    "ui.sync.quarantined": "{0} bloquée(s)",
+    "ui.sync.unread": "File d'envoi illisible",
+    "ui.sync.quarantined": "{0} bloquées",
+    "ui.sync.quarantined_one": "1 bloquée",
+    "ui.sync.kept": "{0} gardées sur cet appareil",
+    "ui.sync.kept_one": "1 gardée sur cet appareil",
+    "ui.sync.refused": "{0} refusées par le serveur",
+    "ui.sync.refused_one": "1 refusée par le serveur",
+    "ui.sync.other_session": "{0} attendent une autre session",
+    "ui.sync.other_session_one": "1 attend une autre session",
     "ui.sync.last_never": "jamais synchronisé",
     "ui.sync.last_at": "synchro {0}",
     "ui.sync.action": "Synchroniser",
@@ -136,6 +144,14 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
         document.body.innerHTML = "";
     });
 
+    test("une file illisible n'est pas une file vide", async () => {
+        status = { online: true, owed: 0, quarantined: 0, lastSyncAt: null, unread: true };
+        await mount();
+        expect(text("pending")).toBe("File d'envoi illisible");
+        expect(text("last")).toBe("");
+        expect(action().disabled).toBe(false);
+    });
+
     test("🛑 il est le PREMIER enfant du corps — au-dessus de l'accordéon STATUT", async () => {
         const self = await mount();
 
@@ -173,7 +189,7 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
         await mount();
 
         expect(text("pending")).toBe("1 en attente");
-        expect(text("quarantine")).toBe("2 bloquée(s)");
+        expect(text("quarantine")).toBe("2 bloquées");
         expect(part("quarantine").hidden).toBe(false);
     });
 
@@ -280,5 +296,128 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
         await settle();
 
         expect(reads).toBe(0);
+    });
+});
+
+describe("what is owed, refused, kept — told apart", () => {
+    beforeEach(() => {
+        document.body.innerHTML = "";
+        installGeoLeaf();
+    });
+    afterEach(() => {
+        if (lastSelf) cleanup(lastSelf);
+        lastSelf = null;
+    });
+
+    test("🛑 a capture without a server is kept, not blocked, and never « sent »", async () => {
+        status = { online: true, owed: 0, quarantined: 0, lastSyncAt: Date.now(), kept: 1 };
+        await mount();
+        expect(text("kept")).toBe("1 gardée sur cet appareil");
+        expect(part("quarantine").hidden).toBe(true);
+        expect(text("pending")).toBe("Rien en attente");
+    });
+
+    test("🛑 a refusal is said beside what waits", async () => {
+        status = { online: true, owed: 2, quarantined: 1, lastSyncAt: null, refused: 2 };
+        await mount();
+        expect(text("pending")).toBe("2 en attente");
+        expect(text("refused")).toBe("2 refusées par le serveur");
+        expect(text("quarantine")).toBe("1 bloquée");
+        expect(part("kept").hidden).toBe(true);
+    });
+
+    test("🛑 a move of the queue in another tab repaints, until the window is released", async () => {
+        status = { online: true, owed: 0, quarantined: 0, lastSyncAt: null };
+        const self = await mount();
+        const other = new BroadcastChannel("geoleaf-outbox");
+        const wait = () => new Promise<void>((r) => setTimeout(r, 60));
+        status = { ...status, owed: 1 };
+        other.postMessage(null);
+        await wait();
+        expect(text("pending")).toBe("1 en attente");
+
+        cleanup(self);
+        lastSelf = null;
+        status = { ...status, owed: 2 };
+        other.postMessage(null);
+        await wait();
+        expect(text("pending")).toBe("1 en attente");
+        other.close();
+    });
+});
+
+describe("captures waiting for ANOTHER session — said, not shown as an ordinary wait", () => {
+    beforeEach(() => {
+        document.body.innerHTML = "";
+        status = { online: true, owed: 3, quarantined: 0, lastSyncAt: 1 };
+        Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+        installGeoLeaf();
+    });
+    afterEach(() => {
+        if (lastSelf) cleanup(lastSelf);
+        lastSelf = null;
+        Reflect.deleteProperty(globalThis, "GeoLeaf");
+        document.body.innerHTML = "";
+    });
+
+    const drained = (detail: Record<string, unknown>) =>
+        document.dispatchEvent(new CustomEvent("geoleaf:offline:outbox-drained", { detail }));
+
+    test("🛑 a pass that held captures for their own session is said, with their count", async () => {
+        await mount();
+        expect(part("held").hidden).toBe(true);
+
+        drained({ attempted: 1, heldForOwner: 2 });
+        await settle();
+
+        expect(part("held").hidden).toBe(false);
+        expect(text("held")).toBe("2 attendent une autre session");
+        // The ordinary count is still there: the two facts are told apart, not merged.
+        expect(text("pending")).toBe("3 en attente");
+    });
+
+    test("🛑 a pass that ran before the window opened is said, and survives a rebuild", async () => {
+        drained({ attempted: 1, heldForOwner: 2 });
+        await mount();
+        expect(text("held")).toBe("2 attendent une autre session");
+        // The round trip through the Export tab: the block is built again.
+        cleanup(lastSelf);
+        document.body.innerHTML = "";
+        await mount();
+        expect(text("held")).toBe("2 attendent une autre session");
+    });
+
+    test("one alone is said in the singular, and a core without that form keeps the other", async () => {
+        await mount();
+        drained({ attempted: 1, heldForOwner: 1 });
+        await settle();
+        expect(text("held")).toBe("1 attend une autre session");
+
+        const one = FR["ui.sync.other_session_one"] as string;
+        delete FR["ui.sync.other_session_one"];
+        drained({ attempted: 1, heldForOwner: 1 });
+        await settle();
+        FR["ui.sync.other_session_one"] = one;
+        expect(text("held")).toBe("1 attendent une autre session");
+    });
+
+    test("the mention leaves with the pass that held nothing", async () => {
+        await mount();
+        drained({ attempted: 1, heldForOwner: 2 });
+        await settle();
+        drained({ attempted: 3, heldForOwner: 0 });
+        await settle();
+        expect(part("held").hidden).toBe(true);
+        expect(text("held")).toBe("");
+    });
+
+    test("nothing is said once nothing is owed", async () => {
+        await mount();
+        drained({ attempted: 1, heldForOwner: 2 });
+        await settle();
+        status = { online: true, owed: 0, quarantined: 0, lastSyncAt: 1 };
+        drained({ attempted: 0, heldForOwner: 2 });
+        await settle();
+        expect(part("held").hidden).toBe(true);
     });
 });

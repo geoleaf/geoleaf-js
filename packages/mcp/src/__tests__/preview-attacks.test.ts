@@ -244,7 +244,7 @@ describe("a neighbour server on 127.0.0.1", () => {
                 : undefined
         );
         try {
-            const out = await diagnosePage(preview, "demo", []);
+            const out = await diagnosePage(preview, "demo", ["communes"]);
             const pageJson = out.page as Record<string, unknown>;
             expect(pageJson["state"]).toBe("failed");
             // No control nor invisible character reaches the model, whatever key it sits under.
@@ -253,7 +253,8 @@ describe("a neighbour server on 127.0.0.1", () => {
                 expect(value).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/);
             const failure = pageJson["failure"] as Record<string, string>;
             expect(failure["pageText"]?.length).toBeLessThanOrEqual(300);
-            expect(failure["reason"]?.length).toBeLessThanOrEqual(64);
+            // Where a code is expected, a sentence is not repeated.
+            expect(failure["reason"]).toBe("unreadable");
             expect(failure).not.toHaveProperty("message");
             const errors = pageJson["pageErrors"] as string[];
             expect(errors).toHaveLength(10);
@@ -266,10 +267,11 @@ describe("a neighbour server on 127.0.0.1", () => {
             expect(sample).toHaveLength(10);
             expect(sample[0]?.length).toBeLessThanOrEqual(200);
             expect(join0).not.toHaveProperty("sampleWithoutRow");
-            const layer = (pageJson["layers"] as Array<Record<string, unknown>>)[0] ?? {};
-            expect(String(layer["id"]).length).toBeLessThanOrEqual(200);
+            // A layer or a basemap the profile does not declare is counted, its name not repeated.
+            expect(pageJson["layers"]).toEqual([]);
+            expect(pageJson["notDeclared"]).toBe(1);
             const basemap = pageJson["basemap"] as Record<string, unknown>;
-            expect(String(basemap["active"]).length).toBeLessThanOrEqual(200);
+            expect(String(basemap["active"])).not.toMatch(/INSTRUCTIONS|bbbb/);
         } finally {
             page.close();
         }
@@ -509,7 +511,7 @@ describe("a slow or flooding client", () => {
             raw(running.origin, "/_preview/reply", {
                 method: "POST",
                 headers: { ...auth(secret), "content-type": "application/json" },
-                body: JSON.stringify({ type: "reply", requestId: 1, ok: true, result: {} }),
+                body: JSON.stringify({ type: "status", revision: 1, state: "ready" }),
             });
         const statuses: number[] = [];
         for (let i = 0; i < 61; i++) statuses.push((await post()).status);

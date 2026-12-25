@@ -58,7 +58,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { execSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 
 // Resolution of `npm run <x> -w <package>`: the registry, never a hard path.
 const registry = require("./lib/packages.cjs");
@@ -234,7 +234,7 @@ function resolveInvokedScripts() {
 // ── Control ──────────────────────────────────────────────────────────────────
 
 function trackedScripts() {
-    const out = execSync("git ls-files scripts/", { cwd: ROOT, encoding: "utf8" });
+    const out = execFileSync("git", ["ls-files", "scripts/"], { cwd: ROOT, encoding: "utf8" });
     return new Set(out.split("\n").filter(Boolean));
 }
 

@@ -1,0 +1,12 @@
+{
+    "extends": "@geoleaf/build-config/tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": [],
+        "declaration": false,
+        "declarationMap": false,
+        "outDir": "${configDir}/../../../dist/preview",
+        "rootDir": "${configDir}"
+    },
+    "include": ["**/*.ts"]
+}

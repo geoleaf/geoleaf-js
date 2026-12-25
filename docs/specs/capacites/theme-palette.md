@@ -4,14 +4,18 @@ title: theme-palette — la couleur d'accent de l'interface
 capability_id: theme-palette
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 26553969d
-date: 22 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # theme-palette — la couleur d'accent de l'interface
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-palette/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (core 3.32.0).** `26553969d` : la pastille d'une palette s'écrit sur la seule propriété `backgroundColor` : une valeur du profil portant `;` n'ajoute plus aucune déclaration (§Décisions de conception). Relu et inchangé : le reste.
 

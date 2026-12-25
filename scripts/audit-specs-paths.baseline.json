@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois des fiches `docs/specs/`, figés par `audit-report-freshness.cjs --source specs --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (SPECS-PATHS-01) ET sur une entrée d'ici qui n'existe plus (SPECS-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 84,
+    "generatedCount": 85,
     "paths": [
         "docs/specs/CDC_kernel.md→./config-primitives.js",
         "docs/specs/CDC_kernel.md→API_REFERENCE.md",
@@ -14,6 +14,7 @@
         "docs/specs/CDC_kernel.md→config/core/themes.json",
         "docs/specs/CDC_kernel.md→config/core/ui.json",
         "docs/specs/CDC_kernel.md→config/plugins/addpoi.json",
+        "docs/specs/CDC_kernel.md→css/geoleaf-geojson.css",
         "docs/specs/CDC_kernel.md→dist/maplibre-gl.js",
         "docs/specs/CDC_kernel.md→rapport_decisions-architecture.md",
         "docs/specs/CDC_kernel.md→vendor/maplibre-gl/global.mjs",

@@ -62,26 +62,6 @@
                                 "strokeWidth": 1
                             },
                             "label": "Armoires électriques"
-                        },
-                        "reseau": {
-                            "svgId": "reseau",
-                            "iconColor": "#4e342e",
-                            "marker": {
-                                "fill": "#ffb300",
-                                "stroke": "#ff8f00",
-                                "strokeWidth": 1
-                            },
-                            "label": "Réseau câbles"
-                        },
-                        "secteurs": {
-                            "svgId": "secteurs",
-                            "iconColor": "#fffde7",
-                            "marker": {
-                                "fill": "#ff6f00",
-                                "stroke": "#e65100",
-                                "strokeWidth": 1
-                            },
-                            "label": "Secteurs"
                         }
                     }
                 },

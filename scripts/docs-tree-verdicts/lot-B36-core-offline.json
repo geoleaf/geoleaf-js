@@ -228,7 +228,7 @@
             "severity": null,
             "description": "(en-tête absent — répertoire)",
             "confidence": "haute",
-            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. Le CSS est une FEUILLE et non du style en ligne : l'app livrée sert `style-src 'self'` sans `'unsafe-inline'`, contrainte gardée par `e2e/18-security.spec.js`."
+            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. Le CSS est une FEUILLE et non du style en ligne : l'app livrée sert `style-src 'self'` sans `'unsafe-inline'`, contrainte gardée par `e2e/18-security.spec.ts`."
         },
         "packages/core/src/capabilities/offline/ui/css/sync-banner.css": {
             "kind": "file",

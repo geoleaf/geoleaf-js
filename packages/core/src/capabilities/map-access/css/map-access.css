@@ -149,9 +149,14 @@
         cursor: pointer;
     }
 
-    .gl-map-access__entry:hover {
+    button.gl-map-access__entry:hover {
         background: var(--gl-color-bg-surface-muted);
         border-color: var(--gl-color-border-strong);
+    }
+
+    /* An entity whose layer answers no click: read, never offered as a control. */
+    .gl-map-access__entry--inert {
+        cursor: default;
     }
 
     /* A cluster is said by its label and shown by its weight, not by a colour alone. */

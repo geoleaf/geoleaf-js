@@ -8,6 +8,8 @@
  * https://geoleaf.dev
  */
 
+import { isUnknownArray } from "@geoleaf/host-runtime";
+
 import type { IsochroneContour, IsochroneGeometry, IsochronePosition } from "./model.js";
 
 /**
@@ -34,8 +36,10 @@ import type { IsochroneContour, IsochroneGeometry, IsochronePosition } from "./m
  * @returns The position, or `null` when it is not at least two finite numbers.
  */
 function readPosition(value: unknown): IsochronePosition | null {
-    if (!Array.isArray(value) || value.length < 2) return null;
-    return value.every((n) => typeof n === "number" && Number.isFinite(n)) ? [...value] : null;
+    if (!isUnknownArray(value) || value.length < 2) return null;
+    return value.every((n): n is number => typeof n === "number" && Number.isFinite(n))
+        ? [...value]
+        : null;
 }
 
 /**

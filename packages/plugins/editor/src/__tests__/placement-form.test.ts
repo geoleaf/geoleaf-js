@@ -65,6 +65,7 @@ vi.mock("../config.js", () => ({
 const { initAddForm, destroyAddForm, openAddForm, startPoiCapture, buildAddFormApi } =
     await import("../add-form/placement-form.js");
 const { discardDraft } = await import("../draft-state.js");
+const { resumeCapture } = await import("../local-draft-restore.js");
 
 /** Captures the options handed to the modal, so the test can drive onSave/onCancel. */
 let opened: Record<string, unknown>[] = [];
@@ -467,5 +468,58 @@ describe("startPoiCapture — from the keyboard", () => {
         startPoiCapture(null, () => {}, opener);
         expect(_warnMissing).toHaveBeenCalledWith("editor", "map-access");
         expect(_activate).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("resumeCapture — a position found again after a reload", () => {
+    const KEPT = {
+        kind: "capture" as const,
+        geometryType: "Point",
+        geometry: { type: "Point" as const, coordinates: [55.5, -21.1] },
+        accuracy: 8,
+        layerId: "bancs",
+        values: { nom: "Banc 7" },
+        fingerprint: "nom:text",
+        dropped: [],
+    };
+    type Report = (result: { latlng: { lat: number; lng: number }; intent: string }) => void;
+    const report = (): Report => _placeAt.mock.calls[0]?.[2] as Report;
+
+    beforeEach(() => {
+        discardDraft();
+        _placeAt.mockReset();
+        mount();
+    });
+
+    it("🛑 puts the marker back WITHOUT asking the duplicate guard again", () => {
+        resumeCapture(KEPT);
+        expect(_placeAt).toHaveBeenCalledTimes(1);
+        expect(_placeAt.mock.calls[0]?.slice(0, 2)).toEqual([{ lat: -21.1, lng: 55.5 }, null]);
+        expect(_placeAt.mock.calls[0]?.[3]).toBe(0);
+    });
+
+    it("🛑 reopens the form on its layer with its values, and saves with its accuracy", async () => {
+        _accuracyField = "precision";
+        resumeCapture(KEPT);
+        report()({ latlng: { lat: -21.1, lng: 55.5 }, intent: "create" });
+        expect(opened).toHaveLength(1);
+        expect(opened[0]?.["restore"]).toEqual({ layerId: "bancs", values: { nom: "Banc 7" } });
+        const onSave = opened[0]?.["onSave"] as (v: unknown, layerId: string) => Promise<void>;
+        await onSave({ nom: "Banc 7" }, "bancs");
+        expect(_submitFeature.mock.calls[0]?.[1]).toMatchObject({
+            feature: { properties: { nom: "Banc 7", precision: 8 } },
+        });
+    });
+
+    it("a drag of the marker moves the position and does not reopen the form", () => {
+        resumeCapture(KEPT);
+        report()({ latlng: { lat: -21.1, lng: 55.5 }, intent: "create" });
+        report()({ latlng: { lat: -21.2, lng: 55.6 }, intent: "create" });
+        expect(opened).toHaveLength(1);
+    });
+
+    it("does nothing with an entry that is not a point", () => {
+        resumeCapture({ ...KEPT, geometry: { type: "LineString", coordinates: [] } });
+        expect(_placeAt).not.toHaveBeenCalled();
     });
 });

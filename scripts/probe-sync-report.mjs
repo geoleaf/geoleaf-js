@@ -29,12 +29,24 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.ts";
+import {
+    REFERENCE_PROFILE,
+    anchorOf,
+    proofBinding,
+    titleProperty,
+} from "../e2e/helpers/reference-profile.ts";
 
 const VARIANT = process.env.PROBE_VARIANT || "full";
 const TARGET_URL = `${baseURL(VARIANT)}/`;
-const LAYER = "sites_rosario";
+const PROOF = proofBinding();
+const LAYER = PROOF.layer.id;
+/** The property the layer's title lives in. */
+const TITLE = titleProperty(PROOF.layer);
+/** Next to the first entity of the layer's data file — the first row of the bench's seed. */
+const [SEED_LNG, SEED_LAT] = anchorOf(PROOF.first);
+const EDIT_AT = [SEED_LNG + 0.02, SEED_LAT];
 
 /** A hanging measurement measures nothing: every browser call is bounded. */
 const withTimeout = (promise, ms, label) =>
@@ -92,6 +104,14 @@ const run = async () => {
         ignoreHTTPSErrors: true,
         serviceWorkers: "block",
     });
+    // The deploy opens on the demo's default profile: the proof layer is the reference one's.
+    await context.addInitScript((id) => {
+        try {
+            localStorage.setItem("gl-profile", id);
+        } catch {
+            // No storage for this document: it boots no profile.
+        }
+    }, REFERENCE_PROFILE);
     const page = await context.newPage();
 
     console.log(
@@ -167,18 +187,18 @@ const run = async () => {
     // ── M4 — a local edit, i.e. work that has no other copy ─────────────────────────────
     const edit = await withTimeout(
         page.evaluate(
-            (layer) =>
+            ({ layer, title, at }) =>
                 globalThis.GeoLeaf.Storage.applyEdit({
                     layerId: layer,
                     kind: "update",
                     localId: "srv:1",
                     feature: {
                         type: "Feature",
-                        geometry: { type: "Point", coordinates: [-60.64, -32.94] },
-                        properties: { title: "saisie de terrain (sonde)" },
+                        geometry: { type: "Point", coordinates: at },
+                        properties: { [title]: "saisie de terrain (sonde)" },
                     },
                 }),
-            LAYER
+            { layer: LAYER, title: TITLE, at: EDIT_AT }
         ),
         20000,
         "M4-edit"

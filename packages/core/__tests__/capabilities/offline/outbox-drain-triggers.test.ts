@@ -119,6 +119,19 @@ describe("4.5 — les déclencheurs du drain", () => {
         disarmOutboxDrain();
     });
 
+    // ── A period that is not a number never reaches the timer ───────────────────────
+    test.each([Number.NaN, "5000", null, Number.POSITIVE_INFINITY])(
+        "une période %s ne part pas au minuteur : la période par défaut est gardée",
+        async (declared) => {
+            armOutboxDrain(deps({ pollIntervalMs: declared }));
+            await settle();
+            expect(timers).toHaveLength(1);
+            const period: unknown = timers[0]?.ms;
+            expect(Number.isFinite(period)).toBe(true);
+            expect(period).toBeGreaterThan(0);
+        }
+    );
+
     // ── T1 — the whole point of the lot ─────────────────────────────────────────────
     test("🛑 un retour de réseau draine — SANS qu'aucun plugin ne soit chargé", async () => {
         armOutboxDrain(deps());
@@ -310,6 +323,30 @@ describe("4.5 — les déclencheurs du drain", () => {
         // the second request existed, so without the replay the write would wait a tick.
         await Promise.all([requestDrain("write"), requestDrain("write")]);
 
+        expect(listCalls).toBe(before + 2);
+    });
+
+    // ── A person's press waits no retry delay; an automatic trigger does ────────────
+    test.each([
+        ["banner", 1],
+        ["cache-modal", 1],
+        ["button", 1],
+        ["write", 0],
+        ["requeue", 0],
+    ])("🛑 « %s » : %i saisie différée essayée", async (cause, attempted) => {
+        armOutboxDrain(deps({ pollIntervalMs: 0 }));
+        await settle();
+        deferredValue = 1;
+        const report = await requestDrain(cause);
+        expect(report?.attempted).toBe(attempted);
+        expect(report?.deferred).toBe(1 - attempted);
+    });
+
+    test("une écriture arrivée pendant une passe demandée en obtient une seconde", async () => {
+        armOutboxDrain(deps({ pollIntervalMs: 0 }));
+        await settle();
+        const before = listCalls;
+        await Promise.all([requestDrain("banner"), requestDrain("write")]);
         expect(listCalls).toBe(before + 2);
     });
 

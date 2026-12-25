@@ -33,7 +33,7 @@ import { getLabel } from "../../../utils/i18n/i18n.js";
 import { getMapAccessConfig } from "../config.js";
 import { getMapAdapter } from "../map-ref.js";
 import { openFeature } from "../open-feature.js";
-import { isListedLayer, layerLabel, titleOf } from "../profile-seam.js";
+import { isListedLayer, layerLabel, opensOnActivation, titleOf } from "../profile-seam.js";
 import { buildEntityList, type EntityEntry, type EntityListModel } from "./entity-groups.js";
 import { renderGroups, renderStatus } from "./feature-list-dom.js";
 import { wireEntryHover } from "./entry-hover.js";
@@ -76,6 +76,7 @@ const LABELLING = {
     titleOf,
     untitled: (rank: number) => getLabel("map_access.entity.untitled", String(rank)),
     cluster: (count: number) => getLabel("map_access.cluster", String(count)),
+    opens: opensOnActivation,
 };
 
 /** `true` while the list is open. */
@@ -166,7 +167,7 @@ function _signature(model: EntityListModel): string {
     return model.groups
         .map(
             (g) =>
-                `${g.layerLabel}\u0001${g.entries.map((e) => `${e.key}\u0002${e.label}`).join("\u0003")}`
+                `${g.layerLabel}\u0001${g.entries.map((e) => `${e.key}\u0002${e.label}\u0002${e.inert ? 1 : 0}`).join("\u0003")}`
         )
         .join("\u0004");
 }
@@ -188,7 +189,7 @@ function _restoreFocus(
     state.focusLayerAfterRebuild = null;
     if (!layer) return;
     const first =
-        state.groups.querySelector<HTMLElement>(`[data-layer="${CSS.escape(layer)}"]`) ??
+        state.groups.querySelector<HTMLElement>(`button[data-layer="${CSS.escape(layer)}"]`) ??
         state.groups.querySelector<HTMLElement>("button[data-key]");
     (first ?? state.search).focus();
 }

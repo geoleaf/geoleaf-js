@@ -22,8 +22,8 @@ offers its own button.
 
 `{ mode: "simple" }` (since 1.8.0) opens the field window instead: the choice of zone, the
 download with its progress and its stop, the state in one line (« Zone ready for offline use,
-updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data, the storage
-warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
+updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data or refuses the
+storage, a warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
 full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
 list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
 layer, and no basemap. In both windows, a download over an empty layer list asks first (« No
@@ -89,8 +89,8 @@ core's; they are not repeated here, where they would drift.
 detail of this window: a capture cannot be destroyed by something that never enumerated it.
 
 ⚠️ **Deleting a cache does not delete field work.** `clearCache(profileId)` removes what can be
-downloaded again. The captures still owed to the server are in the write queue, which no gesture
-of the cache tab touches.
+downloaded again. The captures still owed to the server are in the write queue, which deleting
+a cache never touches.
 
 ---
 

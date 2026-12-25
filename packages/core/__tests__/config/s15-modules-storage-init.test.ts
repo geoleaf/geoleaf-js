@@ -177,11 +177,7 @@ describe("config B7 — modules.offline @ OfflineLifecycle seam (@anomaly ANO-07
         expect(initArg.enableOfflineDetector).toBe(false);
     });
 
-    // The plugin half of ANO-078 (plugin-storage layer-selector/core.ts) is plugin-owned
-    // → assert in the plugin-storage suite, not here.
-    it.todo(
-        "@anomaly ANO-078 plugin half — layer-selector UI-fallback default → plugin-storage suite"
-    );
+    // The plugin half of ANO-078 is asserted by `offline-ui`, in `populate-steps.test.ts`.
 });
 
 // ── S4 (roadmap nettoyage) — sharedTeardown ─────────────────────────────────

@@ -18,17 +18,21 @@
  * opening sets aside because it is derived again, may be replaced.
  */
 
-import {
-    type CompiledProfile,
-    type ProfileDraft,
-    compileProfile,
-    sourceText,
-} from "@geoleaf/profile-kit";
+import { type CompiledProfile, type ProfileDraft, sourceText } from "@geoleaf/profile-kit";
 
-import { RootError, removeProfileFile, writeProfileFile } from "../profile-root.js";
+import {
+    RootError,
+    isLeftTemp,
+    readUnder,
+    removeLeftTemp,
+    removeProfileFile,
+    replaceFolder,
+    writeProfileFile,
+} from "../profile-root.js";
 import type { ToolJson } from "../tool.js";
 import { validationJson } from "./findings.js";
-import { type OpenedProfile, compileDeps } from "./open-profile.js";
+import { compileChecked } from "./compile.js";
+import type { OpenedProfile } from "./open-profile.js";
 
 /** What a save did, or the validation that stopped it. */
 type SaveOutcome =
@@ -95,7 +99,7 @@ export async function saveProfile(
     next: ProfileDraft,
     added: ReadonlyMap<string, Uint8Array> = new Map()
 ): Promise<SaveOutcome> {
-    const compiled = await compileProfile(next, await compileDeps());
+    const compiled = await compileChecked(next);
     if (compiled.kind === "blocked") {
         return { kind: "blocked", validation: validationJson(compiled.validation) };
     }
@@ -104,9 +108,17 @@ export async function saveProfile(
     refuseSetAside(opened, files);
     // The folder it was opened from: `profile.json` may name another id, and a copied folder keeps
     // its source's — writing under that id would change the source.
-    for (const [path, bytes] of files) await writeProfileFile(root, opened.folder, path, bytes);
     const removed = opened.paths.filter((path) => !files.has(path) && ownedByDraft(opened, path));
-    for (const path of removed) await removeProfileFile(root, opened.folder, path);
+    if (opened.paths.length === 0) {
+        // A new profile is written beside its place, then takes it in one rename: a write that
+        // fails on the way leaves no half profile.
+        await replaceFolder(root, [], opened.folder, files);
+    } else {
+        await writeOrRestore(root, opened.folder, files, removed);
+        for (const path of opened.paths.filter(isLeftTemp)) {
+            if (await removeLeftTemp(root, [opened.folder], path)) removed.push(path);
+        }
+    }
     const validation = validationJson(profile.validation);
     return {
         kind: "saved",
@@ -116,6 +128,83 @@ export async function saveProfile(
         warnings: validation["warnings"] ?? [],
         compiled: profile,
     };
+}
+
+/**
+ * The bytes of a profile file as they stand; `null` when there is none; `undefined` when what
+ * stands there is not a file this server reads (a link, a second name): the write replaces it,
+ * and nothing can put it back.
+ */
+async function standing(
+    root: string,
+    folder: string,
+    path: string
+): Promise<Uint8Array | null | undefined> {
+    try {
+        return await readUnder(root, [folder, ...path.split("/")]);
+    } catch (err) {
+        if (!(err instanceof RootError)) throw err;
+        return err.code === "not-found" ? null : undefined;
+    }
+}
+
+/**
+ * Writes and removes the files of a change to an existing profile; when one of them fails, puts
+ * back every file already touched, so that a refusal leaves the profile as it was. The other
+ * files of the folder — those the profile does not name — are never moved: that is why the
+ * folder is not replaced whole, as a new profile's is.
+ *
+ * @param root - The launch root.
+ * @param folder - The profile's folder.
+ * @param files - The files to write, by path.
+ * @param removed - The files to remove.
+ * @returns Nothing once done. Rejects with the error of the write that failed, after the restore.
+ */
+async function writeOrRestore(
+    root: string,
+    folder: string,
+    files: ReadonlyMap<string, Uint8Array>,
+    removed: readonly string[]
+): Promise<void> {
+    const touched: { path: string; before: Uint8Array | null | undefined }[] = [];
+    try {
+        for (const [path, bytes] of files) {
+            touched.push({ path, before: await standing(root, folder, path) });
+            await writeProfileFile(root, folder, path, bytes);
+        }
+        for (const path of removed) {
+            touched.push({ path, before: await standing(root, folder, path) });
+            await removeProfileFile(root, folder, path);
+        }
+    } catch (err) {
+        for (const { path, before } of touched.reverse()) {
+            if (before === undefined) continue;
+            // Best effort: the first failure is the one to report.
+            await (
+                before === null
+                    ? removeProfileFile(root, folder, path)
+                    : writeProfileFile(root, folder, path, before)
+            ).catch(() => undefined);
+        }
+        throw err;
+    }
+}
+
+/**
+ * What an answer says of the files a change removed, the replaced bundle aside: nothing when
+ * there is none.
+ *
+ * @param saved - A change saved.
+ * @returns `{ removed }` when files other than the bundle were removed, paths relative to the
+ *   profile folder.
+ */
+export function removedNote(saved: { readonly removed: readonly string[] }): {
+    removed?: readonly string[];
+} {
+    // The bundle a change replaces is the server's own file, renamed by every change: saying so
+    // each time would only cost the reader.
+    const removed = saved.removed.filter((path) => !BUNDLE_NAME.test(path));
+    return removed.length > 0 ? { removed } : {};
 }
 
 /**

@@ -164,6 +164,16 @@ describe("submitFeature — error mapping", () => {
         expect(notify.error).toHaveBeenCalledWith("editor.error.noWriteTarget");
     });
 
+    it("maps a store that is not there to storageUnavailable — the profile is not to blame", async () => {
+        const ctx = makeCtx({
+            save: vi.fn().mockRejectedValue(new PersistenceError("unavailable", "x")),
+        });
+        await expect(
+            submitFeature(ctx, { feature: FEATURE, layerId: "L", isUpdate: false })
+        ).rejects.toThrow();
+        expect(notify.error).toHaveBeenCalledWith("editor.error.storageUnavailable");
+    });
+
     it("maps a 501 capability refusal to operationNotSupported, jamais à error.server", async () => {
         const ctx = makeCtx({
             save: vi
@@ -204,10 +214,10 @@ describe("submitFeature — conflict", () => {
             submitFeature(ctx, { feature: FEATURE, layerId: "L", isUpdate: false })
         ).resolves.toBeNull();
         // client-wins force-updates, commits and dispatches on success.
-        await new Promise((r) => setTimeout(r, 0));
+        // The resolution is imported on demand: wait for its end, not for a number of turns.
+        await vi.waitFor(() => expect(ctx.dispatchSaved).toHaveBeenCalled(), { timeout: 5000 });
         expect(update).toHaveBeenCalledWith(FEATURE, "L", { force: true });
         expect(ctx.commitHost).toHaveBeenCalledWith("L", "f1", SAVED.geometry);
-        expect(ctx.dispatchSaved).toHaveBeenCalled();
     });
 });
 

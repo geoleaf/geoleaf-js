@@ -556,6 +556,15 @@ describe("updatePullProgress", () => {
         expect(el(self._progressText).textContent).toContain("30000");
     });
 
+    test("une couche d'une seule entité se dit au singulier", () => {
+        const self = mount(makeSelf());
+        const pull = { layerId: "sites", current: 1, total: 1, percentage: 100 };
+        updatePullProgress(self, { ...pull, totalIsKnown: true });
+        expect(el(self._progressText).textContent).toMatch(/1 \/ 1 entité$/);
+        updatePullProgress(self, { ...pull, totalIsKnown: false });
+        expect(el(self._progressText).textContent).toMatch(/1 \/ … entités$/);
+    });
+
     test("NE BOUGE PAS la barre quand le serveur n'a servi aucun total", () => {
         const self = mount(makeSelf());
         el(self._progressFill).style.width = "42%";

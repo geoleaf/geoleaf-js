@@ -250,6 +250,49 @@ describe("fitRouteIfOutOfView — ce qui compte est quand elle NE bouge PAS", ()
     });
 });
 
+describe("a route across the antimeridian", () => {
+    const across = () =>
+        route([
+            [179.99, -16.8],
+            [-179.97, -16.83],
+        ]);
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("has the box of the route, not of the planet", () => {
+        const box = routeBbox(across());
+        expect(box?.[0]).toBe(179.99);
+        expect(box?.[2]).toBeCloseTo(180.03, 6);
+    });
+
+    it("counts as visible in a view reported on the other side of 180°", () => {
+        const { map, fits } = fakeMap([-180.2, -17, -179.8, -16.7]);
+        getNativeMapMock.mockReturnValue(map);
+        expect(fitRouteIfOutOfView(across())).toBe(false);
+        expect(fits).toHaveLength(0);
+    });
+
+    it("🛑 is projected on the copy of the world the camera looks at", () => {
+        const container = document.createElement("div");
+        container.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 600);
+        document.body.append(container);
+        const { map, fits } = fakeMap([-180.05, -16.9, -179.95, -16.7]);
+        // The engine projects a longitude LITERALLY: one turn away is a world off screen.
+        const center = { lng: -180 + 0.01, lat: -16.815 };
+        getNativeMapMock.mockReturnValue({
+            ...map,
+            getContainer: () => container,
+            getCenter: () => center,
+            project: ([lng, lat]: [number, number]) => ({
+                x: 500 + (lng - center.lng) * 5000,
+                y: 300 - (lat - center.lat) * 5000,
+            }),
+        });
+        expect(fitRouteIfOutOfView(across())).toBe(false);
+        expect(fits).toHaveLength(0);
+        container.remove();
+    });
+});
+
 describe("the visible area — what the application lays over the map", () => {
     /** A 1440 × 900 map container, and a side panel covering it from x = 1084. */
     function stage(panel: boolean) {
@@ -528,7 +571,7 @@ describe("a pitched camera — the engine fits the box flat", () => {
             getContainer: () => container,
             project: ([lng]: [number, number]) => {
                 const set = positions[Math.min(fits.length, 2)]!;
-                return set[lng === 1 ? 0 : 1]!;
+                return set[lng % 360 === 1 ? 0 : 1]!;
             },
             fitBounds: (...a: unknown[]) => fits.push(a),
             once: (type: string, cb: () => void) => {
@@ -568,6 +611,13 @@ describe("a pitched camera — the engine fits the box flat", () => {
         expect(second.left).toBe(first.left);
         // One correction, never a chase.
         moveEnd();
+        expect(fits).toHaveLength(2);
+    });
+
+    it("recognises its landing when the engine reports the centre one turn away", () => {
+        const { fits, moveEnd } = pitchedStage();
+        fitRouteIfOutOfView(twoStops());
+        moveEnd({ zoom: 8.02, center: { lng: -59.5 + 360, lat: -33.8 } });
         expect(fits).toHaveLength(2);
     });
 

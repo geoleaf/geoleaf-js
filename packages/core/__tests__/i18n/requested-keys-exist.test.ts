@@ -1,5 +1,5 @@
 /**
- * @fileoverview Every i18n key the CODE asks for must exist in all six dictionaries (B.38).
+ * @fileoverview Every i18n key the CODE asks for must exist in all six dictionaries.
  *
  * The sibling suite (`i18n.test.ts`) checks the dictionaries against `REQUIRED_KEYS` — a
  * list maintained BY HAND. A key that the source starts requesting without anyone editing
@@ -69,7 +69,7 @@ function collectRequestedKeys() {
     return byKey;
 }
 
-describe("i18n — every key the code requests exists in all six dictionaries (B.38)", () => {
+describe("i18n — every key the code requests exists in all six dictionaries", () => {
     const requested = collectRequestedKeys();
 
     it("finds keys to check — a green run here must never mean an empty sweep", () => {

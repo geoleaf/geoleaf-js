@@ -14,7 +14,7 @@
  * `api/geoleaf.legend.ts`, which re-exports from HERE — that re-export is watched
  * by the `check:facade-purity` gate and must keep resolving.
  *
- * **Thin by construction (B.28).** This file used to hold the whole runtime — module
+ * **Thin by construction.** This file used to hold the whole runtime — module
  * state, three timers, `fetch()`, DOM writes — 546 lines under a facade's name. The
  * implementation moved to `./legend.ts`, matching `labels/` and `geolocation/`, and
  * `./lifecycle.ts` now imports the implementation directly instead of reaching through

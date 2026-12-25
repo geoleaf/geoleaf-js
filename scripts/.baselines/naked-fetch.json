@@ -7,7 +7,7 @@
         "packages/core/src/kernel/config/profile-layers.ts::resolveProfileLayers": 1,
         "packages/core/src/kernel/geojson/geojson-worker.ts::handleFetch": 1,
         "packages/core/src/kernel/geojson/geojson-worker.ts::handleFetchText": 1,
-        "packages/core/src/kernel/geojson/loader/single-layer.ts::_fetchLayerData": 1,
+        "packages/core/src/kernel/geojson/loader/declared-headers-fetch.ts::fetchWithDeclaredHeaders": 1,
         "packages/core/src/utils/general/fetch-helper.ts::_executeRequest": 1,
         "packages/core/src/utils/loaders/profile-sprite-loader.ts::_fetchAndInjectSprite": 1,
         "packages/core/src/utils/loaders/style-loader-core.ts::loadAndValidateStyle": 1,

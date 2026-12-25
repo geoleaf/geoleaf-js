@@ -5,14 +5,15 @@
  */
 
 // The server writes in one folder and nowhere else. A plugin cannot name the user's home folder in
-// its configuration, so this file does: the maps go in `GeoLeaf`, created at the first start.
+// its configuration, so this file does: the maps go in `GeoLeaf`, created at the first start
+// (`maps-folder.mjs` — readable by its owner alone, and never a link).
 //
 // It runs the package installed with the plugin. `npx` would download it again at the first start,
 // and an interrupted download would leave a cache that no longer starts.
 
-import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+
+import { prepareMapsFolder } from "./maps-folder.mjs";
 
 const MINIMUM_NODE = 22;
 
@@ -25,8 +26,13 @@ if (major < MINIMUM_NODE) {
     process.exit(1);
 }
 
-const root = join(homedir(), "GeoLeaf");
-mkdirSync(root, { recursive: true });
+let root;
+try {
+    root = prepareMapsFolder(homedir());
+} catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+}
 
 // Imported after the check: an older Node would fail on the package before saying why.
 const { startServer } = await import("@geoleaf/mcp");

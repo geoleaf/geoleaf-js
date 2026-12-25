@@ -208,7 +208,7 @@ describe("_resolveShouldShowForZoom branches", () => {
 });
 
 // `_handleLayerLoaded` and its three tests went with the `geoleaf:layer-loaded`
-// seam (B.39): the method was reachable from that subscriber and nowhere else, so
+// seam: the method was reachable from that subscriber and nowhere else, so
 // the tests exercised code no production path could enter. The layer-load →
 // labels wiring that IS live is the direct call from
 // `geojson/loader/single-layer.ts` to `Labels.initializeLayerLabels()`.
@@ -271,7 +271,7 @@ describe("_ensureZoomListener", () => {
 // FIRST map adapter.
 //
 // The two `geoleaf:layer-loaded` cases that used to open this block were deleted
-// with the seam (B.39): they asserted the subscribe/unsubscribe bookkeeping of a
+// with the seam: they asserted the subscribe/unsubscribe bookkeeping of a
 // listener no emitter has ever reached, so they proved nothing about production
 // behaviour — only that the dead code was internally consistent.
 
@@ -340,7 +340,7 @@ describe("listener lifecycle (B.35b)", () => {
 // replaces the engine's STYLE, answered by the `style.load` subscription, see
 // `labels-style-swap.test.ts`.)
 
-describe("adapter swap without destroy (B.40)", () => {
+describe("adapter swap without destroy", () => {
     function layerWithLabels() {
         return {
             currentStyle: { label: { enabled: true, field: "name" } },

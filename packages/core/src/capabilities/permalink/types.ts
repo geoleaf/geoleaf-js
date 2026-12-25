@@ -36,6 +36,15 @@ export interface PermalinkState {
     lng: number;
     /** Map zoom level [0, 28]. */
     zoom: number;
+    /** Map rotation in degrees, `(-180, 180]`. Absent when north is up. */
+    bearing?: number;
+    /** Map tilt in degrees, `[0, 85]`. Absent when the view is flat. */
+    pitch?: number;
+    /**
+     * Key of the basemap shown. A link that names it was written with the angle of the view: an
+     * absent `bearing` or `pitch` then means `0`, not « unknown ».
+     */
+    basemap?: string;
     /** List of layer IDs that the user has explicitly hidden. */
     layers?: string[];
     /** List of layer IDs that the user has manually shown (not part of the active theme). */
@@ -48,7 +57,7 @@ export interface PermalinkState {
     tags?: string[];
     /** Minimum rating filter (0 = no filter). */
     rating?: number;
-    /** Active data theme ID (e.g. "tourism", "administration"). */
+    /** Active data theme ID (e.g. "climat", "administration"). */
     theme?: string;
     /**
      * Active filter, ONE ENTRY PER FIELD — keyed by the field's descriptor id
@@ -110,7 +119,7 @@ export interface FilterLike {
 /**
  * Narrow structural view of `GeoLeaf.ThemeSelector`.
  *
- * PROMOTED to `global.d.ts` as `GeoLeafThemeSelector` (B.25) — the surface is public
+ * PROMOTED to `global.d.ts` as `GeoLeafThemeSelector` — the surface is public
  * enough to belong with the other typed members of `GeoLeafGlobal`, and keeping a
  * second copy here is how the two drifted: this one declared
  * `getCurrentTheme?: () => string | undefined` while the selector returns
@@ -121,19 +130,17 @@ export type ThemeSelectorLike = GeoLeafThemeSelector;
 
 /**
  * Subset of the global `GeoLeaf` namespace the permalink module reaches into.
- * Members fall in the `unknown` tail of `GeoLeafGlobal`, so they are re-typed
- * here through structural lookups rather than widened to `any`.
+ * Re-typed here through structural lookups, limited to the members it reads.
  */
 export interface PermalinkGeoLeaf {
     Filter?: FilterLike;
     ThemeSelector?: ThemeSelectorLike;
+    Baselayers?: { getActiveKey?: () => string | null };
 }
 
 /**
  * Returns the global `GeoLeaf` namespace narrowed to the permalink-relevant
- * surface ({@link PermalinkGeoLeaf}). These members live in the `unknown` tail
- * of `GeoLeafGlobal`; this single structural view replaces the former
- * `(globalThis as any).GeoLeaf` accessors. Returns `undefined` before boot.
+ * surface ({@link PermalinkGeoLeaf}). Returns `undefined` before boot.
  */
 export function getPermalinkGeoLeaf(): PermalinkGeoLeaf | undefined {
     return getGeoLeaf() as PermalinkGeoLeaf | undefined;

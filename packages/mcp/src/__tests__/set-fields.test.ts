@@ -72,7 +72,12 @@ type Field = {
 const attributesOf = async () =>
     (await json(CONFIG))["attributes"] as unknown as { titleField: string; fields: Field[] };
 
-const PROPS = { name: "Fort Diamant", km: 2.5, about: "A fort.", photo: "https://x.test/a.jpg" };
+const PROPS = {
+    name: "Fort Diamant",
+    km: 2.5,
+    about: "A fort.",
+    photo: "https://x.example.org/a.jpg",
+};
 
 describe("set_fields", () => {
     it("🔴 writes the title and the facts: labels shown, a unit after its number, the popup kept short", async () => {

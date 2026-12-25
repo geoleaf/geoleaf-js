@@ -331,7 +331,7 @@ describe("map-container.ts", () => {
         const applyTheme = vi.fn();
         _g.GeoLeaf = { UI: { applyTheme } };
         applyThemeSafe("dark");
-        // The `false` is the load-bearing part (backlog B.18): the boot applies a theme,
+        // The `false` is the load-bearing part: the boot applies a theme,
         // it never chooses one. Persisting here overwrote the user's stored choice.
         expect(applyTheme).toHaveBeenCalledWith("dark", false);
     });

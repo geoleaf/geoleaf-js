@@ -28,7 +28,7 @@ import { clusterConfigDefaults } from "./constants.js";
 
 /**
  * The advertised defaults ARE the applied ones: this is the very object
- * `getClusterConfig()` merges the profile block over (B.24 — the schema used to
+ * `getClusterConfig()` merges the profile block over (the schema used to
  * advertise five defaults no accessor materialised).
  */
 const DEFAULTS = clusterConfigDefaults();

@@ -1,0 +1,23 @@
+{
+    "//": [
+        "Type-checks apps/geoleaf-app/boot-guard.js — a classic script that depends on nothing, the",
+        "library included: no ambient type of the core is given to it.",
+        "Its own file, apart from init.js's: an error of one must not be counted on the other.",
+        "Emits nothing. Read by scripts/check-shipped-js-typecheck.cjs."
+    ],
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ES2022",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": [],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "skipLibCheck": true
+    },
+    "files": ["apps/geoleaf-app/boot-guard.js"]
+}

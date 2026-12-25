@@ -9,7 +9,7 @@
  * the dead region), a zero count does not prove death. **The arbitration is taken
  * on what a browser shows.**
  *
- * 🛑 WHAT WAS PROVEN, AND WHAT WAS NOT. `e2e/27-offline-idb.spec.js` establishes
+ * 🛑 WHAT WAS PROVEN, AND WHAT WAS NOT. `e2e/27-offline-idb.spec.ts` establishes
  * that a tile **hand-seeded** into the `layers` store is re-served offline by the
  * worker's IndexedDB path. It says nothing of the **write** path: nobody has yet
  * seen the profile download deposit a tile in the database. Deleting the Cache API
@@ -48,8 +48,8 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.ts";
 
 const VARIANT = process.env.PROBE_VARIANT || "full";
 const TARGET_URL = `${baseURL(VARIANT)}/`;
@@ -167,7 +167,8 @@ const run = async () => {
             const gl = /** @type {any} */ (globalThis).GeoLeaf;
             const cm = gl?.Storage?.CacheManager;
             if (!cm?.cacheProfile) return { ok: false, why: "CacheManager.cacheProfile absent" };
-            const profileId = gl?.Config?.getActiveProfile?.()?.id ?? "tourism";
+            const profileId = gl?.Config?.getActiveProfile?.()?.id;
+            if (!profileId) return { ok: false, why: "no active profile to cache" };
             try {
                 const res = await cm.cacheProfile(profileId, {});
                 return { ok: true, profileId, res: JSON.stringify(res)?.slice(0, 300) };
@@ -227,9 +228,13 @@ const run = async () => {
         page.evaluate(async () => {
             const gl = /** @type {any} */ (globalThis).GeoLeaf;
             const declared = gl?.Config?.get?.("modules.offline.cache.enableTileCache");
-            const sel = await gl?.Storage?.Cache?.Storage?.loadLayerSelection?.(
-                gl?.Config?.getActiveProfile?.()?.id ?? "tourism"
-            ).catch(() => null);
+            // No active profile: no selection to read, and the reading says so by `null`.
+            const profileId = gl?.Config?.getActiveProfile?.()?.id;
+            const sel = profileId
+                ? await gl?.Storage?.Cache?.Storage?.loadLayerSelection?.(profileId).catch(
+                      () => null
+                  )
+                : null;
             return {
                 declaredByProfile: declared,
                 persistedSelection: sel ? { includeTiles: sel.includeTiles } : null,

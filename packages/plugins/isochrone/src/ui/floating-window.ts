@@ -123,6 +123,8 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
 
     const element = createEl("section", "gl-isochrone__panel", { role: "dialog" });
     element.setAttribute("aria-label", label("isochrone.panel.title"));
+    // Takes the focus when it opens (`isochrone-api.ts`), and stays out of the tab order.
+    element.tabIndex = -1;
 
     // — Title bar —
     const header = createEl("div", "gl-isochrone__header");
@@ -212,8 +214,14 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
         setStyle: (id, style) => void styleLayer(id, style),
         setVisible: (id, visible) => void showLayer(id, visible),
         move: (id, toIndex) => void moveLayer(id, toIndex),
-        remove: (id) => void removeLayer(id),
+        // A zone taken off lifts the « too many zones » said above it, and one gesture says one
+        // thing: a refusal left on screen beside « Zones erased » read as still in force.
+        remove: (id) => {
+            fail("");
+            void removeLayer(id);
+        },
         clear: () => {
+            fail("");
             clearLayers();
             say(label("isochrone.status.cleared"));
         },
@@ -437,7 +445,10 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
 
     return {
         element,
-        placeNear: (anchor, container) =>
+        placeNear: (anchor, container) => {
+            // Placed in the page: what is measured from the map's edge needs that edge.
+            const mapTop = Math.max(0, container.getBoundingClientRect().top);
+            element.parentElement?.style.setProperty("--gl-isochrone-map-top", `${mapTop}px`);
             positionMenuNear(anchor, container, {
                 menuHeight: element.offsetHeight,
                 setPosition: (top, left) => {
@@ -447,7 +458,8 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
                     root?.style.setProperty("--gl-isochrone-top", `${y}px`);
                     root?.style.setProperty("--gl-isochrone-left", `${x}px`);
                 },
-            }),
+            });
+        },
         wireMove: (container, root) => {
             wireDrag(grip, container, () => root, "isochrone");
             wireTouchDrag(grip, container, () => root, "isochrone");

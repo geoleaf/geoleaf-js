@@ -4,14 +4,32 @@ title: field-renderer — les composants de champ, la modale et le pont de formu
 lib_id: field-renderer
 package: "@geoleaf/field-renderer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 46e13cd00
-date: 18 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # field-renderer — les composants de champ, la modale et le pont de formulaire
 
 **Type :** bibliothèque partagée · **Paquet :** `@geoleaf/field-renderer` ·
 **Code :** `packages/libs/field-renderer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef, 6dc5cc1a4).** `02ff9f39f` : l'envoi par défaut d'une image refuse une adresse hors des origines que l'hôte admet (`Sync.isWriteOriginAllowed`, core ≥ 3.33.0) et rejette sans rien envoyer ; la stratégie de l'hôte juge elle-même la sienne. Relu et inchangé : le reste. `6dc5cc1a4` : découpage de fonctions internes, aucun comportement décrit ici ne change.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e95a2ca12, 0012886a4).** 1.6.0 : `getState()` lit le formulaire ouvert (couche, valeurs, modifié ou non), l'option d'ouverture `restore` le rouvre sur une couche avec des valeurs qui comptent comme saisies, `HeaderSlot.setValue` et le type `ModalFormState`. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cbdee049d).** Six types vident leur conteneur par `replaceChildren()` ; la croix de la modale est construite par `createSVGIcon`. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `bc40286eb` : la liste reçue par `fetchOptions` garde ses entrées valides autour d'une entrée mal formée et lit une clé numérique comme son texte ; un corps qui n'est pas une liste retombe sur les options statiques. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** field-renderer 1.5.3. `169b4d0de` : `formRender`, `mapRender` et `validator` reçoivent `TValue | null | undefined` (le pont remet `defaults` quand le composant en déclare un) ; un téléversement dont la réponse 200 ne nomme aucune URL est rejeté. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 18/12/2026 couvre** — field-renderer 1.5.2. `46e13cd00` : `validateUrl` lit le type d'une URL `data:` au début de l'URL analysée, sans égard à la casse, comme celui du cœur ; `DATA:text/html;data:image/png,…` est refusé. Relu et inchangé : le reste.
 
@@ -101,7 +119,7 @@ hôtes qui en poseraient un chacun se donneraient un résultat dépendant de l'o
 | **Registre**         | `ComponentRegistry` · `registerBuiltinComponents()` · `builtinComponentIds()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Composants**       | **24**, du `text` au `gallery` — voir ci-dessous                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Validateurs**      | Un espace `validators`, rendant chacun une chaîne d'erreur **ou `null`**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **Modale**           | `createResponsiveModal(...)` + ses types                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Modale**           | `createResponsiveModal(...)` + ses types, dont `ModalFormState`. Depuis la 1.6.0 : `getState()` lit le formulaire ouvert (couche cible, copie des valeurs, modifié ou non ; `null` fermé), et l'option d'ouverture `restore` (`{ layerId, values }`) rouvre sur une saisie interrompue — la couche est demandée à l'emplacement d'en-tête par son `setValue` facultatif, et les valeurs retrouvées comptent comme saisies                                                                                                                                        |
 | **⚠️ Retirés**       | `createFocusTrap` et `confirmDialog` ne sont **plus exportés** — déplacés dans `@geoleaf/host-runtime` le 06/08/2026, **sans ré-export de compatibilité** ; la rupture est assumée et motivée dans `src/index.ts`                                                                                                                                                                                                                                                                                                                                                |
 | **Pont**             | `createFieldRendererBridge(schema, values, ctx)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Téléversement**    | `setImageUploadStrategy(fn \| null)` · `setImagePreviewResolver(fn \| null)` + les types `ImageUploadStrategy`, `ImagePreviewResolver` — 5.1-d, puis le passage par jeton du 04/09/2026                                                                                                                                                                                                                                                                                                                                                                          |
@@ -154,7 +172,7 @@ rattacher le fichier gardé au champ qui le porte.
 
 ✅ **Le 03/10/2026, la galerie a pris le même chemin, et l'aperçu d'un jeton s'affiche enfin**
 (1.4.2). Trois défauts, lus rouges dans un navigateur avant d'être corrigés
-(`e2e/74-gallery-photo-token.spec.js`, `e2e/39-editor-photo-token.spec.js`) :
+(`e2e/74-gallery-photo-token.spec.ts`, `e2e/39-editor-photo-token.spec.ts`) :
 
 - le composant `gallery` appelait l'envoi **sans** `fieldPath` : l'hôte gardait le fichier sans
   savoir à quel champ rendre son URL. Il le passe désormais, comme `image` ;
@@ -291,7 +309,7 @@ reste le premier import à effet de bord de `ui/responsive-modal.ts`. ⚠️ Ce 
 règle du formulaire qui ferait jeu ÉGAL sous un autre sélecteur — se lit dans `e2e/42` (T6).
 
 **Preuves.** `src/__tests__/modal-viewport.test.ts` : suivi, libération sur chacune des sorties, champ
-ramené — deux mutants vus rouges. `e2e/42-form-drawer-keyboard.touch.spec.js` : occultation sous
+ramené — deux mutants vus rouges. `e2e/42-form-drawer-keyboard.touch.spec.ts` : occultation sous
 clavier simulé, 16 px et 44 px sans chevauchement, ancrage après confirmation avec et sans
 `visualViewport`, `dvh` des panneaux du core — rouge sur le code d'origine, et le cas sans
 `visualViewport` rouge quand la classe du tiroir n'est plus doublée. Verte sous Chromium
@@ -433,7 +451,7 @@ déclare `external: []`, donc host-runtime est inliné dans `dist/` — et elle 
 ne fuit dans les `.d.ts` publiés (`check-shipped-specifiers.cjs`, SHIP-SPEC-02, baseline à zéro),
 mais ⚠️ `files[]` embarque aussi `src/`, et les sources livrées, elles, le nomment.
 Le paquet est publié en **MIT** sur le
-registre public, et `files[]` embarque `dist/`, `src/`, la licence et le fichier de présentation.
+registre public, et `files[]` embarque `dist/`, `src/` sans ses tests, la licence et le fichier de présentation.
 
 ### Les consommateurs, et ce qu'ils prennent
 

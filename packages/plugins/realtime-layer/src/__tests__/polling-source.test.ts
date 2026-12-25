@@ -51,7 +51,7 @@ describe("PollingSource", () => {
             "https://primary/data",
             expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
-        expect(handler).toHaveBeenCalledWith({ foo: 1 });
+        expect(handler).toHaveBeenCalledWith({ foo: 1 }, false);
 
         src.stop();
     });
@@ -76,7 +76,7 @@ describe("PollingSource", () => {
         src.onData(handler);
         src.start();
         await vi.advanceTimersByTimeAsync(0);
-        expect(handler).toHaveBeenCalledWith(body);
+        expect(handler).toHaveBeenCalledWith(body, false);
         src.stop();
     });
 
@@ -100,7 +100,7 @@ describe("PollingSource", () => {
         // First tick: primary 500 → fallback 200 → handler called once
         await vi.advanceTimersByTimeAsync(0);
         expect(handler).toHaveBeenCalledTimes(1);
-        expect(handler).toHaveBeenCalledWith({ snapshot: true });
+        expect(handler).toHaveBeenCalledWith({ snapshot: true }, true);
         expect(fetchMock).toHaveBeenCalledTimes(2);
 
         // Second tick: primary still 500 → fallback NOT re-emitted
@@ -113,9 +113,9 @@ describe("PollingSource", () => {
         src.stop();
     });
 
-    // ── recovery: primary comes back, flag resets, fallback can serve again ──
+    // ── recovery: once the primary answered, the snapshot is out of the game ──
 
-    it("recovers to primary and allows fallback to serve again on next outage", async () => {
+    it("🛑 never serves the fallback again once the primary has answered", async () => {
         let primaryStatus: "down" | "up" = "down";
         const fetchMock = vi.fn().mockImplementation((url: string) => {
             if (url === "https://primary/data") {
@@ -133,18 +133,18 @@ describe("PollingSource", () => {
         src.start();
 
         await vi.advanceTimersByTimeAsync(0);
-        expect(handler).toHaveBeenLastCalledWith({ snapshot: true });
+        expect(handler).toHaveBeenLastCalledWith({ snapshot: true }, true);
 
         // Primary recovers
         primaryStatus = "up";
         await vi.advanceTimersByTimeAsync(5000);
-        expect(handler).toHaveBeenLastCalledWith({ primary: true });
+        expect(handler).toHaveBeenLastCalledWith({ primary: true }, false);
 
-        // Primary goes down again → fallback should emit once more
+        // Primary goes down again: a snapshot would put older values over what was received.
         primaryStatus = "down";
         await vi.advanceTimersByTimeAsync(5000);
-        expect(handler).toHaveBeenLastCalledWith({ snapshot: true });
-        expect(handler).toHaveBeenCalledTimes(3);
+        expect(handler).toHaveBeenLastCalledWith({ primary: true }, false);
+        expect(handler).toHaveBeenCalledTimes(2);
 
         src.stop();
     });
@@ -189,8 +189,77 @@ describe("PollingSource", () => {
         src.start();
 
         await vi.advanceTimersByTimeAsync(0);
-        expect(handler).toHaveBeenCalledWith({ snapshot: true });
+        expect(handler).toHaveBeenCalledWith({ snapshot: true }, true);
 
         src.stop();
+    });
+
+    // ── outage: said once, and only when it is one ───────────────────────────
+
+    describe("outage", () => {
+        function feed() {
+            const state = { up: true };
+            const fetchMock = vi.fn(async () =>
+                state.up ? okJson({ primary: true }) : errResp(503)
+            );
+            vi.stubGlobal("fetch", fetchMock);
+            const outage = vi.fn();
+            const src = new PollingSource("https://primary/data", 5000, "json");
+            src.onData(vi.fn());
+            src.onOutage(outage);
+            return { state, outage, src };
+        }
+
+        it("is reported once per outage, not once per attempt", async () => {
+            const { state, outage, src } = feed();
+            src.start();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(outage).not.toHaveBeenCalled();
+            state.up = false;
+            await vi.advanceTimersByTimeAsync(15_000);
+            expect(outage).toHaveBeenCalledTimes(1);
+            state.up = true;
+            await vi.advanceTimersByTimeAsync(5000);
+            state.up = false;
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(outage).toHaveBeenCalledTimes(2);
+            src.stop();
+        });
+
+        it("is left to the device when it has no network", async () => {
+            const { state, outage, src } = feed();
+            state.up = false;
+            vi.stubGlobal("navigator", { onLine: false });
+            src.start();
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(outage).not.toHaveBeenCalled();
+            // Back online and still refused: that is the source's own.
+            vi.stubGlobal("navigator", { onLine: true });
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(outage).toHaveBeenCalledTimes(1);
+            src.stop();
+        });
+
+        it("is not reported, nor covered by the fallback, for a request the stop cancelled", async () => {
+            const handler = vi.fn();
+            const outage = vi.fn();
+            const fetchMock = vi.fn(
+                (_url: string, init?: RequestInit) =>
+                    new Promise((_resolve, reject) => {
+                        init?.signal?.addEventListener("abort", () =>
+                            reject(new DOMException("aborted", "AbortError"))
+                        );
+                    })
+            );
+            vi.stubGlobal("fetch", fetchMock);
+            const src = new PollingSource("https://primary/data", 5000, "json", "/snap.geojson");
+            src.onData(handler);
+            src.onOutage(outage);
+            src.start();
+            src.stop();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(outage).not.toHaveBeenCalled();
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
     });
 });

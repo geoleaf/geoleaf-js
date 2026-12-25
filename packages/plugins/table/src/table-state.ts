@@ -19,6 +19,7 @@ import type {
     TableGeoJSONApi,
     TableMap,
     TableLayersApi,
+    TableLayerTableConfig,
 } from "./types.js";
 
 /** Subset of the `GeoLeaf` global namespace the table reads at runtime. */
@@ -62,6 +63,23 @@ export const _g: TableGlobalHost & { GeoLeaf: GeoLeafTableNamespace } = _gRaw as
     GeoLeaf: GeoLeafTableNamespace;
 };
 
+/** What a page that never opened the table holds. */
+const blankState = () => ({
+    _map: null as TableMap | null,
+    _config: null as TableConfig | null,
+    _currentLayerId: null as string | null,
+    _selectedIds: new Set<string>(),
+    _cachedData: [] as TableFeature[],
+    _featureIdMap: new Map<string, number>(),
+    /** Every feature of the layer by its id — the rows, and those a filter took off the table. */
+    _layerFeaturesById: new Map<string, TableFeature>(),
+    _highlightLayers: [] as string[],
+    _highlightActive: false,
+    _sortState: { field: null, direction: null } as SortState,
+    _container: null as HTMLElement | null,
+    _isVisible: false,
+});
+
 /**
  * Mutable state shared by the table's modules — map, config, selection, cached rows.
  *
@@ -70,19 +88,17 @@ export const _g: TableGlobalHost & { GeoLeaf: GeoLeafTableNamespace } = _gRaw as
  * depend on call order. ⚠️ It survives a panel rebuild, so a teardown must reset what it
  * holds — a stale `_cachedData` outlives the rows it describes.
  */
-export const tableState = {
-    _map: null as TableMap | null,
-    _config: null as TableConfig | null,
-    _currentLayerId: null as string | null,
-    _selectedIds: new Set<string>(),
-    _cachedData: [] as TableFeature[],
-    _featureIdMap: new Map<string, number>(),
-    _highlightLayers: [] as string[],
-    _highlightActive: false,
-    _sortState: { field: null, direction: null } as SortState,
-    _container: null as HTMLElement | null,
-    _isVisible: false,
-};
+export const tableState = blankState();
+
+/**
+ * Reads a layer's `table` config block: its columns, its default sort, its search fields.
+ *
+ * @param layerId - The layer's id.
+ * @returns The block, or `null` when the layer declares none.
+ */
+export function layerTableConfig(layerId: string): TableLayerTableConfig | null {
+    return _g.GeoLeaf?.GeoJSON?.getLayerById?.(layerId)?.config?.table ?? null;
+}
 
 /**
  * Puts {@link tableState} back to what a page that never opened the table holds.
@@ -92,17 +108,7 @@ export const tableState = {
  * Mutated in place — every module holds this very object.
  */
 export function resetTableState(): void {
-    tableState._map = null;
-    tableState._config = null;
-    tableState._currentLayerId = null;
-    tableState._selectedIds.clear();
-    tableState._cachedData = [];
-    tableState._featureIdMap.clear();
-    tableState._highlightLayers = [];
-    tableState._highlightActive = false;
-    tableState._sortState = { field: null, direction: null };
-    tableState._container = null;
-    tableState._isVisible = false;
+    Object.assign(tableState, blankState());
 }
 
 /**
@@ -149,8 +155,9 @@ export function fireEvent<K extends TableEventName>(
 }
 
 /**
- * Returns the selected features WITH their identifiers, via the ID→index cache mapping — two
- * arrays positionally aligned. An export names a selected feature by the identifier the table
+ * Returns the selected features WITH their identifiers — two arrays positionally aligned. A
+ * selected entity that a filter took off the table is among them: it is still selected.
+ * An export names a selected feature by the identifier the table
  * gave it, which only this pairing carries: a selection is a subset, and cannot be renumbered.
  */
 export function getSelectedEntries(): { ids: string[]; features: TableFeature[] } {
@@ -158,7 +165,8 @@ export function getSelectedEntries(): { ids: string[]; features: TableFeature[] 
     const features: TableFeature[] = [];
     tableState._selectedIds.forEach((id) => {
         const index = tableState._featureIdMap.get(id);
-        const feature = index != null ? tableState._cachedData[index] : undefined;
+        const row = index != null ? tableState._cachedData[index] : undefined;
+        const feature = row ?? tableState._layerFeaturesById.get(id);
         if (feature) {
             ids.push(id);
             features.push(feature);
@@ -167,7 +175,7 @@ export function getSelectedEntries(): { ids: string[]; features: TableFeature[] 
     return { ids, features };
 }
 
-/** Returns the selected features via the ID→index cache mapping. */
+/** Returns the selected features, those a filter took off the table included. */
 export function getSelectedFeatures(): TableFeature[] {
     return getSelectedEntries().features;
 }

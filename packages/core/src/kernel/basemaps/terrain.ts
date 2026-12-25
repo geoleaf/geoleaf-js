@@ -27,6 +27,9 @@
  *   incoming basemap asks for another elevation — the removal is immediate: read in MapLibre
  *   6.7.0, `Style.removeSource` holds no guard for a source the terrain used, and the order is
  *   the whole invariant.
+ *
+ * As long as a terrain is ours, `terrain-clip-floor.ts` keeps the engine from cutting the low
+ * ground far away.
  * https://geoleaf.dev
  */
 
@@ -39,6 +42,8 @@ import type {
     NativeMapErrorEvent,
     NativeSourceView,
 } from "./basemaps-types.js";
+import { stopElevationWatch, watchElevations } from "./terrain-failure.js";
+import { followClipFloor, leaveClipFloor } from "./terrain-clip-floor.js";
 
 // ─── Fixed IDs ───────────────────────────────────────────────────────────────
 
@@ -116,6 +121,12 @@ interface PitchBinding {
 /** The binding of the active basemap, when its terrain follows the tilt. */
 let _pitch: PitchBinding | null = null;
 
+/**
+ * The map lost its WebGL context, and the terrain the engine will put back on the next one is
+ * dressed in textures of the old: see {@link _dropLostDrapes}.
+ */
+let _hasLostDrapes = false;
+
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /**
@@ -168,6 +179,8 @@ function _demSpec(config: TerrainConfig): Record<string, unknown> {
 function _writeTerrain(map: NativeMap, config: TerrainConfig): boolean {
     const exaggeration = config.exaggeration ?? 1.5;
     const live = map.getTerrain();
+    followClipFloor(map);
+    watchElevations(map, TERRAIN_SOURCE_ID, config.demUrl ?? "");
     if (live?.source === TERRAIN_SOURCE_ID && live.exaggeration === exaggeration) return false;
     map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration });
     return true;
@@ -198,10 +211,21 @@ function _poseSelected(binding: SelectionBinding): boolean {
 }
 
 /**
- * A style is in place on the map of a terrain put on by selection. The engine dropped the
- * terrain if the style it rebuilt does not declare it, and kept it otherwise — a style replayed
- * as it was, a restored context: the map is read again, and written only if it lost something.
+ * Takes off the terrain the engine put back by itself on a restored context.
+ *
+ * 🛑 Its drape textures belong to the LOST context. Read in MapLibre 6.23.1: `Map._contextLost`
+ * keeps `map.terrain`; the restored style calls `setTerrain`, which destroys that old terrain once
+ * the new painter is in place, and `Tile.releaseRTT` then hands the dead textures to the new
+ * painter's recycling pool. The new terrain is drawn with them: no image can be written there,
+ * and each tile shows whatever texture was bound last — the glyph sheet, giant letters over the
+ * relief. `setTerrain(null)` is what destroys the pool; the caller puts the terrain back.
  */
+function _dropLostDrapes(map: NativeMap): void {
+    if (!_hasLostDrapes) return;
+    _hasLostDrapes = false;
+    if (map.getTerrain()) map.setTerrain(null);
+}
+
 /**
  * A movement of a map whose terrain is put on by selection came to rest: the zoom floor may
  * have been crossed. At rest only, for the reason `_reconcile` gives.
@@ -217,10 +241,22 @@ function _onSelectedMoveEnd(): void {
     }
 }
 
+/** The style is gone with the context: nothing is written before the next `style.load`. */
+function _onSelectedContextLost(): void {
+    _hasLostDrapes = true;
+}
+
+/**
+ * A style is in place on the map of a terrain put on by selection. The engine dropped the
+ * terrain if the style it rebuilt does not declare it, and kept it if it was replayed as it was:
+ * the map is read again, and written only if it lost something. A context lost in between takes
+ * the terrain off first ({@link _dropLostDrapes}).
+ */
 function _onSelectedStyleLoad(): void {
     const binding = _selected;
     if (!binding) return;
     try {
+        _dropLostDrapes(binding.map);
         if (binding.map.getTerrain() && binding.map.getSource(TERRAIN_SOURCE_ID)) return;
         if (!_zoomAllows(binding.map)) return;
         if (_poseSelected(binding)) {
@@ -235,9 +271,13 @@ function _onSelectedStyleLoad(): void {
 function _forgetSelected(): void {
     const binding = _selected;
     _selected = null;
+    _hasLostDrapes = false;
+    leaveClipFloor();
+    stopElevationWatch();
     if (!binding) return;
     binding.map.off("error", _onTerrainError);
     binding.map.off("style.load", _onSelectedStyleLoad);
+    binding.map.off("webglcontextlost", _onSelectedContextLost);
     binding.map.off("moveend", _onSelectedMoveEnd);
 }
 
@@ -277,6 +317,7 @@ function _applyTerrainToMap(map: NativeMap, config: TerrainConfig, basemapKey: s
     map.on("error", _onTerrainError);
     // The engine drops the terrain of a style it rebuilds without it: put back from there.
     map.on("style.load", _onSelectedStyleLoad);
+    map.on("webglcontextlost", _onSelectedContextLost);
     // The zoom floor is crossed by a movement: judged again once it comes to rest.
     map.on("moveend", _onSelectedMoveEnd);
 
@@ -365,6 +406,7 @@ export function deactivateTerrain(map: NativeMap | null): void {
             // No binding, or one made on another map: this one is cleared all the same.
             map.off("error", _onTerrainError);
             map.off("style.load", _onSelectedStyleLoad);
+            map.off("webglcontextlost", _onSelectedContextLost);
             map.off("moveend", _onSelectedMoveEnd);
         }
 
@@ -638,12 +680,18 @@ function _onMoveEnd(): void {
 
 /**
  * A style is in place. The engine reset the terrain if it rebuilt the style, and put it back
- * itself if it restored a lost context: the map is read again, whichever happened.
+ * itself if it restored a lost context — dressed in dead textures, hence taken off first
+ * ({@link _dropLostDrapes}): the map is read again, whichever happened.
  */
 function _onStyleLoad(): void {
     const binding = _pitch;
     if (!binding?.attached) return;
     binding.blocked = false;
+    try {
+        _dropLostDrapes(binding.map);
+    } catch (err) {
+        Log.warn("[TerrainManager] Could not take the terrain of the lost context off:", err);
+    }
     if (!binding.map.isMoving?.()) _reconcile();
 }
 
@@ -652,7 +700,9 @@ function _onStyleLoad(): void {
  * empty style the engine creates on the spot. Nothing is written until `style.load`.
  */
 function _onContextLost(): void {
-    if (_pitch?.attached) _pitch.blocked = true;
+    if (!_pitch?.attached) return;
+    _pitch.blocked = true;
+    _hasLostDrapes = true;
 }
 
 function _onMapRemoved(): void {
@@ -670,6 +720,9 @@ function _attach(binding: PitchBinding): void {
 }
 
 function _detach(binding: PitchBinding): void {
+    leaveClipFloor();
+    stopElevationWatch();
+    _hasLostDrapes = false;
     if (!binding.attached) return;
     const { map } = binding;
     map.off("moveend", _onMoveEnd);

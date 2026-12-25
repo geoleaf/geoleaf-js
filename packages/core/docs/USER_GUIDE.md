@@ -37,7 +37,7 @@ GeoLeaf JS is a TypeScript interactive mapping library built on **MapLibre GL JS
 
 ### Key Features
 
-- **Multi-Profile System** — preconfigured profiles for tourism and custom use cases
+- **Multi-Profile System** — preconfigured demonstration profiles and custom use cases
 - **Layer data** — read and write features through `GeoLeaf.Layers`, whatever the geometry
 - **Theme System** — light/dark themes with customisable layer-visibility presets
 - **GeoJSON Support** — display of polygons, lines and complex geographic data
@@ -284,18 +284,19 @@ Profiles are predefined configurations that define:
 
 ### Built-in profiles
 
-#### 4.1 Tourism profile
+#### 4.1 Demonstration profiles
 
-**Purpose:** tourist attractions, hotels, restaurants, events
+**Purpose:** five profiles built on open public data — `reunion` (the default), `guyane`,
+`metropole`, `europe` and `monde`
 
 **Features:**
 
-- 35+ preconfigured layers (climate, conservation zones, cities, routes)
-- Rich taxonomy with 50+ categories (museums, monuments, hotels, restaurants)
-- Icon sprites optimised for tourism
-- Search by attraction name, city or category
+- Layers grouped by themes (relief, energy, mobility, climate, heritage…)
+- A taxonomy and an icon sprite per profile
+- Joined tables, time series, live layers, clusters and circuits
 
-**Configuration:** `profiles/tourism/geoleaf.config.json`
+**Configuration:** `profiles/geoleaf.config.json` names the active profile; each profile lives in
+`profiles/<id>/` (see `profiles/README.md`)
 
 #### 4.2 Custom profiles
 
@@ -312,7 +313,7 @@ The profile is named by the configuration `GeoLeaf.boot()` loads — `GeoLeaf.in
 GeoLeaf.boot({
     config: {
         data: {
-            activeProfile: "tourism",
+            activeProfile: "reunion",
             profilesBasePath: "/profiles/",
         },
     },
@@ -322,7 +323,7 @@ GeoLeaf.boot({
 #### Loading a profile from a URL
 
 ```javascript
-await GeoLeaf.loadConfig("/profiles/tourism/geoleaf.config.json");
+await GeoLeaf.loadConfig("/profiles/geoleaf.config.json");
 ```
 
 **Note:** loading a new profile reloads the whole configuration and clears the current POIs.
@@ -342,7 +343,7 @@ The entry point is `geoleaf.config.json`:
         "modules": ["config", "poi", "storage"]
     },
     "data": {
-        "activeProfile": "tourism",
+        "activeProfile": "reunion",
         "profilesBasePath": "/profiles/"
     }
 }
@@ -361,7 +362,7 @@ Every profile has its own `profile.json`:
 
 ```json
 {
-    "name": "Tourism",
+    "name": "Reunion",
     "version": "1.0",
     "ui": {
         "layerManager": { "enabled": true, "position": "topright" },
@@ -405,7 +406,7 @@ Defines the categories, subcategories and icons in `taxonomy.json`:
 ```json
 {
     "icons": {
-        "sprite": "assets/icons/tourism-sprite.png",
+        "sprite": "assets/icons/sprite.png",
         "iconSize": [32, 32],
         "iconAnchor": [16, 32]
     },
@@ -1157,7 +1158,8 @@ GeoLeaf.Events.on("geoleaf:layer:toggle", (e) => {
 
 // Theme events
 GeoLeaf.Events.on("geoleaf:theme:applied", (e) => {
-    console.log("Theme applied:", e.detail.themeName);
+    // layerCount leaves out the layers that did not load.
+    console.log("Theme applied:", e.detail.themeName, e.detail.layerCount);
 });
 
 // Filter events
@@ -1320,7 +1322,7 @@ GeoLeaf.boot({
             enabled: true,
             modules: ["*"], // Or specific: ['poi', 'config', 'storage']
         },
-        data: { activeProfile: "tourism", profilesBasePath: "/profiles/" },
+        data: { activeProfile: "reunion", profilesBasePath: "/profiles/" },
     },
 });
 ```
@@ -1340,7 +1342,7 @@ GeoLeaf.boot({
 ### Examples
 
 - **Demo application** — run `npm run build` then `npm run build:deploy` to reach the demo
-- **Tourism example** — see `profiles/tourism/` for the tourism profile showcase
+- **Profile examples** — see `profiles/README.md` for the five demonstration profiles
 
 ### Community
 

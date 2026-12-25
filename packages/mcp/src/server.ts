@@ -22,8 +22,10 @@ import {
     type CallToolResult,
     type McpServerFactory,
 } from "@modelcontextprotocol/server";
+import type { z } from "zod";
 
 import { LaunchError } from "./launch-args.js";
+import { boundedText, safeText } from "./net/sniff.js";
 import { registerResources } from "./resources.js";
 import { refuse, type Outcome, type ToolContext, type ToolDef, type ToolJson } from "./tool.js";
 
@@ -79,13 +81,18 @@ function bytesOf(value: unknown): number {
     return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
+/** Whether a JSON value is a list: `Array.isArray` alone reads a read-only one as `any[]`. */
+function isList(value: ToolJson): value is readonly ToolJson[] {
+    return Array.isArray(value);
+}
+
 /** A JSON value with every list cut to `items`, every string to `chars` code points. */
 function cut(value: ToolJson, items: number, chars: number): ToolJson {
     if (typeof value === "string") {
         const points = Array.from(value);
         return points.length > chars ? `${points.slice(0, chars - 1).join("")}…` : value;
     }
-    if (Array.isArray(value)) return value.slice(0, items).map((v) => cut(v, items, chars));
+    if (isList(value)) return value.slice(0, items).map((v) => cut(v, items, chars));
     if (value !== null && typeof value === "object") {
         // Built by `fromEntries`: a key named `__proto__` stays an own key.
         return Object.fromEntries(
@@ -178,7 +185,7 @@ export function toCallResult(outcome: Outcome): CallToolResult {
             ...structured,
         };
     }
-    const { ok: _ok, ...refusal } = outcome;
+    const { ok: _isOk, ...refusal } = outcome;
     let said: ToolJson = refusal;
     if (bytesOf(refusal) > MAX_RESULT_BYTES) {
         const { details, ...sentence } = refusal;
@@ -216,6 +223,45 @@ async function runGuarded(tool: ToolDef, args: unknown, ctx: ToolContext): Promi
     }
 }
 
+/** Issues named per refused call: a schema's refusal is a few lines, not a list to read. */
+const MAX_ISSUES = 12;
+
+/** The most characters of one issue's message. */
+const MAX_ISSUE_TEXT = 200;
+
+/**
+ * A tool's schema whose refusals quote nothing raw. The protocol layer writes a refused argument
+ * into its sentence — the key nobody declared, the key of a record, at any length; here each
+ * issue's message and path are cleaned and cut like any text the server did not write. The schema
+ * is otherwise the same object: its JSON Schema, its types, its parsing.
+ *
+ * @param schema - The tool's arguments schema.
+ * @returns A schema that validates alike and reports bounded, cleaned issues.
+ */
+function quietSchema<S extends z.ZodObject>(schema: S): S {
+    const standard = schema["~standard"];
+    const quiet: S = Object.create(schema) as S;
+    Object.defineProperty(quiet, "~standard", {
+        value: {
+            ...standard,
+            validate: async (value: unknown) => {
+                const result = await standard.validate(value);
+                if (result.issues === undefined) return result;
+                return {
+                    issues: result.issues.slice(0, MAX_ISSUES).map((issue) => ({
+                        message: boundedText(issue.message, MAX_ISSUE_TEXT),
+                        path: (issue.path ?? []).map((segment) => {
+                            const key = typeof segment === "object" ? segment.key : segment;
+                            return typeof key === "string" ? safeText(key) : key;
+                        }),
+                    })),
+                };
+            },
+        },
+    });
+    return quiet;
+}
+
 /**
  * Builds the factory the transports call, once per connection or per request.
  *
@@ -242,8 +288,14 @@ export function createServerFactory(
                 {
                     title: tool.title,
                     description: tool.description,
-                    inputSchema: tool.input,
-                    annotations: { readOnlyHint: tool.readOnly, openWorldHint: tool.openWorld },
+                    inputSchema: quietSchema(tool.input),
+                    annotations: {
+                        readOnlyHint: tool.readOnly,
+                        openWorldHint: tool.openWorld,
+                        ...(tool.destructive !== undefined
+                            ? { destructiveHint: tool.destructive }
+                            : {}),
+                    },
                 },
                 async (args) => toCallResult(await runGuarded(tool, args, ctx))
             );

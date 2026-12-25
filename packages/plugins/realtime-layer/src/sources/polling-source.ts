@@ -12,9 +12,11 @@
  * - Binary responses (GTFS-RT protobuf): forwarded as `ArrayBuffer`.
  * - Page visibility: polling is suspended when the tab is hidden and
  *   resumed when it becomes visible, avoiding unnecessary requests.
- * - Fallback URL: when provided, the source fetches it once per outage
- *   window (primary non-2xx or network error) and automatically returns
- *   to the primary URL on the first successful tick.
+ * - Fallback URL: when provided, a snapshot served ONCE, and only while the
+ *   primary has never answered (non-2xx or network error). After a first
+ *   answer, an outage leaves the layer as it is: what was received is newer
+ *   than any snapshot.
+ * - Outage: said once, when the primary stops answering.
  */
 
 import type { IRealtimeSource } from "./i-realtime-source.js";
@@ -33,16 +35,17 @@ export class PollingSource implements IRealtimeSource {
     private readonly _decoder: string;
     private readonly _fallbackUrl: string | undefined;
 
-    private _handler: ((data: unknown) => void) | null = null;
+    private _handler: ((data: unknown, isFallback?: boolean) => void) | null = null;
+    private _onOutage: (() => void) | null = null;
+    /** The primary did not answer the last request. */
+    private _isOut = false;
     private _timerId: ReturnType<typeof setInterval> | null = null;
     private _visibilityHandler: (() => void) | null = null;
     /**
-     * Tracks whether the fallback snapshot has already been emitted for the
-     * current outage window, to avoid re-emitting the same static payload on
-     * every tick while the primary URL stays down. Reset on the first
-     * successful primary fetch.
+     * The fallback snapshot has nothing left to bring: it was emitted already, or the
+     * primary answered — and a snapshot served over an answer put back older values.
      */
-    private _fallbackServed = false;
+    private _isFallbackSpent = false;
 
     /**
      * Cancellation of in-flight requests, carried by THIS source's lifecycle.
@@ -74,8 +77,12 @@ export class PollingSource implements IRealtimeSource {
         this._fallbackUrl = fallbackUrl;
     }
 
-    onData(handler: (data: unknown) => void): void {
+    onData(handler: (data: unknown, isFallback?: boolean) => void): void {
         this._handler = handler;
+    }
+
+    onOutage(handler: () => void): void {
+        this._onOutage = handler;
     }
 
     start(): void {
@@ -116,12 +123,19 @@ export class PollingSource implements IRealtimeSource {
         if (!this._handler) return;
         const primaryOk = await this._fetchOne(this._url, false);
         if (primaryOk) {
-            this._fallbackServed = false;
+            this._isFallbackSpent = true;
+            this._isOut = false;
             return;
         }
-        if (this._fallbackUrl && !this._fallbackServed) {
-            const fallbackOk = await this._fetchOne(this._fallbackUrl, true);
-            if (fallbackOk) this._fallbackServed = true;
+        // Stopped meanwhile: the request was cancelled, not refused.
+        if (this._timerId === null) return;
+        // A device without network says so itself; every feed of the map would repeat it.
+        if (!this._isOut && navigator.onLine) {
+            this._isOut = true;
+            this._onOutage?.();
+        }
+        if (this._fallbackUrl && !this._isFallbackSpent) {
+            if (await this._fetchOne(this._fallbackUrl, true)) this._isFallbackSpent = true;
         }
     }
 
@@ -169,7 +183,7 @@ export class PollingSource implements IRealtimeSource {
             // `stop()` does not reset it to `null`, and nulling it would break
             // the `stop()` → `start()` cycle.
             if (signal?.aborted) return false;
-            this._handler!(data);
+            this._handler!(data, isFallback);
             if (isFallback) {
                 log.info(
                     `[realtime-layer][polling] using fallback snapshot ${describeAddress(url)}`

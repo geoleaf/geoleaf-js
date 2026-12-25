@@ -21,7 +21,7 @@ const langStoragePt: StorageLangDict = {
     "storage.confirm.sync.message": "Sincronizar os POI pendentes com o servidor?",
     "storage.confirm.clearPois.message": "Limpar a cache local das entidades já sincronizadas?",
     "storage.confirm.clearPois.detail":
-        "{cached} entidade(s) em cache serão eliminadas; {pending} captura(s) pendente(s) serão MANTIDAS. As entidades eliminadas podem ser transferidas novamente.",
+        "Entidades a eliminar da cache: {cached}. Registos pendentes MANTIDOS: {pending}. As entidades eliminadas podem ser transferidas novamente.",
     "storage.confirm.deleteCache.message":
         "Eliminar o cache offline deste perfil? Os blocos do mapa de base em cache, comuns a todos os perfis, também são eliminados.",
     "storage.confirm.noLayer.message":
@@ -63,7 +63,8 @@ const langStoragePt: StorageLangDict = {
     "storage.zone.summary": "Área: {0}",
     "storage.zone.skippedZooms": "zooms {0} omitidos (demasiados mosaicos)",
     "storage.zone.capped": "total limitado",
-    "storage.notif.download.skippedZooms": "{0} nível(is) de zoom omitido(s) (demasiados mosaicos)",
+    "storage.notif.download.skippedZooms": "{0} níveis de zoom omitidos (demasiados mosaicos)",
+    "storage.notif.download.skippedZooms_one": "{0} nível de zoom omitido (demasiados mosaicos)",
     "storage.zone.estimate": "Estimativa: {0}",
     "storage.zone.noOfflineBasemap":
         "Nenhum mapa base offline neste perfil: nenhuma tela será preparada para esta zona",
@@ -86,6 +87,7 @@ const langStoragePt: StorageLangDict = {
     "storage.layers.originRefusedCell": "Origem não preparável",
     "storage.layers.cached": "Em cache",
     "storage.layers.notCached": "Não baixado",
+    "storage.quota.refused": "Recusada pelo navegador",
     "storage.quota.unknown": "Desconhecido",
     "storage.layers.tilesCached": "Blocos em cache",
     "storage.layers.tilesNotCached": "Blocos não baixados",
@@ -114,6 +116,7 @@ const langStoragePt: StorageLangDict = {
     // Download / clear (S7)
     "storage.download.inProgress": "A baixar...",
     "storage.download.pullProgress": "A obter «{0}»: {1} / {2} entidades",
+    "storage.download.pullProgress_one": "A obter «{0}»: {1} / 1 entidade",
     "storage.download.btn": "Baixar perfil",
     "storage.download.resources": "recursos",
     "storage.download.done": "recursos baixados",
@@ -130,7 +133,9 @@ const langStoragePt: StorageLangDict = {
     "storage.notif.download.success": "Perfil baixado",
     "storage.notif.download.upToDate": "Zona já atualizada",
     "storage.notif.download.partial":
-        "Perfil descarregado, exceto {0} origem(ns) não declarada(s) para a preparação",
+        "Perfil descarregado, exceto {0} origens não declaradas para a preparação",
+    "storage.notif.download.partial_one":
+        "Perfil descarregado, exceto {0} origem não declarada para a preparação",
     "storage.notif.download.error": "Erro de download",
     "storage.notif.clear.success": "Cache limpa",
     "storage.notif.clear.error": "Erro ao limpar",
@@ -150,25 +155,31 @@ const langStoragePt: StorageLangDict = {
     "storage.sync.pending.add": "POI a adicionar",
     "storage.sync.pending.update": "POI a modificar",
     "storage.sync.pending.delete": "POI a eliminar",
-    "storage.sync.warn.intro": "Está prestes a",
-    "storage.sync.warn.outro":
-        "no servidor. Os dados locais têm prioridade e substituirão os do servidor.",
+    "storage.sync.warn.intro": "Envio para o servidor:",
+    "storage.sync.warn.outro": "Os dados locais têm prioridade e substituirão os do servidor.",
     "storage.sync.loadError": "Erro ao carregar",
     "storage.quarantine.title": "Registos postos de parte",
     "storage.quarantine.requeue": "Tentar novamente",
     "storage.quarantine.discard": "Abandonar",
     "storage.quarantine.discard.confirm":
-        "{0} registo(s) nunca serão enviados. Esta ação é definitiva.",
+        "{0} registos nunca serão enviados. Esta ação é definitiva.",
+    "storage.quarantine.discard.confirm_one":
+        "{0} registo nunca será enviado. Esta ação é definitiva.",
     "storage.quarantine.discard.yes": "Abandonar definitivamente",
-    "storage.quarantine.requeued": "{0} registo(s) reposto(s) na fila",
-    "storage.quarantine.notRequeued": "{0} registo(s) continuam de parte: a causa mantém-se",
-    "storage.quarantine.discarded": "{0} registo(s) abandonado(s)",
-    "storage.quarantine.notDiscarded": "{0} registo(s) não puderam ser abandonados",
+    "storage.quarantine.requeued": "{0} registos repostos na fila",
+    "storage.quarantine.requeued_one": "{0} registo reposto na fila",
+    "storage.quarantine.notRequeued": "{0} registos continuam de parte: a causa mantém-se",
+    "storage.quarantine.notRequeued_one": "{0} registo continua de parte: a causa mantém-se",
+    "storage.quarantine.discarded": "{0} registos abandonados",
+    "storage.quarantine.discarded_one": "{0} registo abandonado",
+    "storage.quarantine.notDiscarded": "{0} registos não puderam ser abandonados",
+    "storage.quarantine.notDiscarded_one": "{0} registo não pôde ser abandonado",
     "storage.quarantine.failed": "A nova tentativa falhou",
     "storage.quarantine.reason.retryBudgetExhausted": "o servidor nunca respondeu",
     "storage.quarantine.reason.notImplementedByServer": "o servidor não conhece esta operação",
     "storage.quarantine.reason.authRequired": "sessão expirada",
-    "storage.quarantine.reason.layerNoLongerWritable": "camada já não é editável",
+    "storage.quarantine.reason.layerNoLongerWritable":
+        "sem servidor para onde a enviar: guardada neste dispositivo",
     "storage.quarantine.reason.dialectNotSupported": "modo de escrita não suportado",
     "storage.quarantine.reason.rejectedByServer": "recusada pelo servidor",
     "storage.quarantine.reason.deletedOnServer": "eliminada no servidor",
@@ -187,6 +198,7 @@ const langStoragePt: StorageLangDict = {
     "storage.export.title": "Exportar as capturas locais",
     "storage.export.hint": "Exporta para um ficheiro JSON os POI adicionados localmente.",
     "storage.export.pending": "POI a aguardar sincronização",
+    "storage.export.unread": "Não foi possível ler os registos pendentes: não se sabe quantos são.",
     "storage.export.json": "Transferir como JSON",
     "storage.export.copy": "Copiar para a área de transferência",
     "storage.update.message": "Uma nova versão está pronta.",
@@ -200,6 +212,8 @@ const langStoragePt: StorageLangDict = {
         "Armazenamento persistente concedido pelo navegador",
     "storage.preflight.persistence.bestEffort":
         "Armazenamento não garantido: o navegador pode apagar os dados",
+    "storage.preflight.persistence.refused":
+        "O navegador recusa o armazenamento: nada pode ser guardado neste dispositivo",
     "storage.preflight.persistence.unsupported": "Persistência do armazenamento desconhecida",
     "storage.simple.selection": "Camadas a preparar: {0} de {1}",
     "storage.simple.prepareAll": "Preparar todas",
@@ -214,7 +228,8 @@ const langStoragePt: StorageLangDict = {
     "storage.preflight.layer.pulled": "no dispositivo",
     "storage.preflight.tiles.skipped": "Níveis de zoom não preparados: {0}",
     "storage.preflight.tiles.capped": "Preparação interrompida no limite de mosaicos",
-    "storage.preflight.failed": "{0} recurso(s) não descarregado(s)",
+    "storage.preflight.failed": "{0} recursos não descarregados",
+    "storage.preflight.failed_one": "{0} recurso não descarregado",
     "storage.preflight.notPrepared":
         "Perfil nunca preparado neste dispositivo: a aplicação não iniciará offline",
     "storage.preflight.session.valid": "Sessão de escrita válida até {0}",

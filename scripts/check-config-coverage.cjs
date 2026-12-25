@@ -254,7 +254,7 @@ const FAMILIES = {
             "label.offset.distancePx",
             // label.font.{family,weight,bold,italic} and label.buffer.{noFill,opacity} left the
             // schema with their rows: no renderer ever read them.
-            // label.background.* stays removed from the schema (archi B.5 — dead). label.offset.*
+            // label.background.* stays removed from the schema (dead). label.offset.*
             // came BACK: the keys are declared again and are now rendered (text-anchor +
             // text-radial-offset). ⚠️ These two entries are what makes the gate ask for their
             // inventory rows at all — `label` sits in excludeTop, so flattenLeaves never reaches

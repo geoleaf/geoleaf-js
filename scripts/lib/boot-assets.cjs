@@ -377,6 +377,34 @@ function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
 }
 
 /**
+ * The path, relative to the variant, of the data file a layer reads from its own profile.
+ *
+ * Two keys name such a file: `data.file` (with `data.directory`), under the layer's folder,
+ * and a `data.url` RELATIVE to the profile — how a FlatGeobuf file is declared. The second
+ * was not read: those layers were counted with the third-party sources and weighed nothing.
+ *
+ * ⚠️ A file read by byte ranges is weighed WHOLE: what the first screen takes of it depends
+ * on the view, and a gate cannot know the view. The figure is an upper bound for those.
+ *
+ * @param {string} profileId Active profile.
+ * @param {string} layerId Layer the data block belongs to.
+ * @param {{ file?: unknown, directory?: unknown, url?: unknown } | undefined} data
+ * @returns {string | null} `null` for a third-party address, a block naming no file, or an
+ *   address that leaves the profile.
+ */
+function localDataPath(profileId, layerId, data) {
+    const profileDir = path.posix.join("profiles", profileId);
+    if (typeof data?.file === "string" && data.file) {
+        const directory = typeof data.directory === "string" ? data.directory : "";
+        return path.posix.join(profileDir, "layers", layerId, directory, data.file);
+    }
+    const url = typeof data?.url === "string" ? data.url.split(/[?#]/)[0] : "";
+    if (!url || /^([a-z][a-z0-9+.-]*:|\/)/i.test(url)) return null;
+    const rel = path.posix.join(profileDir, url);
+    return rel.startsWith(`${profileDir}/`) ? rel : null;
+}
+
+/**
  * Derives the data files the FIRST SCREEN requests, for a deployed variant.
  *
  * ⚠️ These files are NOT in `STATIC_ASSETS` and have no business there — they are not
@@ -390,6 +418,8 @@ function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
  *     profile-bundle.json  → themes.config.defautTheme
  *                          → themes.themes[id === defautTheme].layers[].visible === true
  *                          → layerConfigs[layerId].data.{directory,file}
+ *
+ *                          → layerConfigs[layerId].data.url, when relative to the profile
  *
  * A layer whose data is remote (realtime, third-party API) has no local file: it is
  * counted as such and does not enter the same-origin weight.
@@ -484,16 +514,8 @@ function deriveFirstScreenData(variantDir) {
             }
         }
 
-        const data = layerCfg?.data;
-        if (!data?.file) {
-            remote.push(layer.id);
-            continue;
-        }
-        const rel = path
-            .join("profiles", profileId, "layers", layer.id, data.directory ?? "", data.file)
-            .split(path.sep)
-            .join("/");
-        if (fs.existsSync(path.join(variantDir, rel))) {
+        const rel = localDataPath(profileId, layer.id, layerCfg?.data);
+        if (rel !== null && fs.existsSync(path.join(variantDir, rel))) {
             files.push(rel);
         } else {
             remote.push(layer.id);

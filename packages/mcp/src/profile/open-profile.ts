@@ -20,10 +20,12 @@ import {
     type Descriptor,
     type JsonObject,
     type ProfileDraft,
+    type ReadEntry,
     type SetAside,
     type Validators,
     addModule,
     createEmptyDraft,
+    PROFILE_FILE,
     draftFromFiles,
     layerConfigPath,
     materialize,
@@ -34,9 +36,12 @@ import {
     readCollection,
     sortEntries,
     summarize,
+    summarizeFlatGeobuf,
 } from "@geoleaf/profile-kit";
 
-import { RootError, readProfile } from "../profile-root.js";
+import { nestedTooDeep } from "../data/data-table.js";
+import { RootError, isSetAside, readProfile } from "../profile-root.js";
+import { activeSvg } from "./svg-check.js";
 
 /** A profile of the folder, opened. */
 export interface OpenedProfile {
@@ -62,16 +67,46 @@ function sha256Hex(bytes: Uint8Array): string {
 }
 
 /**
+ * The files of a profile folder. One that is not there but that a stopped write set aside is said
+ * so: a tool that only reads does not hold the folder's lock, so it moves nothing.
+ */
+async function entriesOf(root: string, id: string): Promise<readonly ReadEntry[]> {
+    const { entries } = await readProfile(root, id).catch((err: unknown) => {
+        if (err instanceof RootError && err.code === "no-profile") return { entries: [] };
+        throw err;
+    });
+    if (entries.length > 0) return entries;
+    // A folder that exists and holds nothing is not a profile yet: one may be created there.
+    throw new RootError(
+        "no-profile",
+        (await isSetAside(root, id))
+            ? "A write stopped midway set this profile aside, whole: the next change to it (add_layer, set_map…) puts it back, then this tool reads it."
+            : "No profile of that name in the folder.",
+        id
+    );
+}
+
+/**
  * Opens a profile of the folder.
  *
  * @param root - The launch root.
  * @param id - The profile identifier — its folder name.
  * @returns The draft, the bytes of its data files, and the files set aside. Rejects with the
- *   `RootError` of the folder: unknown profile, link, too large.
+ *   `RootError` of the folder: unknown profile — the message says when a stopped write set it
+ *   aside —, link, too large.
  */
 export async function openProfile(root: string, id: string): Promise<OpenedProfile> {
-    const { entries } = await readProfile(root, id);
+    const entries = await entriesOf(root, id);
     const sorted = sortEntries(entries);
+    // Before anything is read into a draft, and so before any write: a folder that holds files
+    // without a `profile.json` that reads as a JSON object is somebody else's.
+    if (!sorted.json.has(PROFILE_FILE)) {
+        throw new RootError(
+            "not-a-profile",
+            "The folder holds files but no readable profile.json: it is not a GeoLeaf profile, and the server neither reads nor writes it. Choose another profile name, or an empty folder.",
+            id
+        );
+    }
     const bytes = new Map<string, Uint8Array>();
     const assets: DataAsset[] = sorted.bytes.map((entry) => {
         bytes.set(entry.path, entry.bytes);
@@ -122,17 +157,38 @@ export async function openOrCreate(root: string, id: string): Promise<OpenedProf
  *
  * @param path - Its profile-relative path.
  * @param bytes - Its content.
- * @returns The asset, with a summary when the file is a feature collection.
+ * @returns The asset, with a summary when the file is a feature collection, and where it lies when it is a
+ *   FlatGeobuf. Throws a `RootError`:
+ *   `too-deep` for a JSON file nested deeper than a map's data, `active-svg` for an SVG that
+ *   holds a script, an event handler, an embedded document or a link outside the file.
  */
 export function assetOf(path: string, bytes: Uint8Array): DataAsset {
-    const collection =
-        path.endsWith(".geojson") || path.endsWith(".json") ? readCollection(bytes) : null;
+    const isJson = path.endsWith(".geojson") || path.endsWith(".json");
+    // Before it is parsed: the kit's reader has no bound of its own.
+    if (isJson && nestedTooDeep(new TextDecoder().decode(bytes))) {
+        throw new RootError(
+            "too-deep",
+            "A data file nests arrays and objects deeper than a map's data does.",
+            path
+        );
+    }
+    // Before it is recorded: an SVG is served again from the origin that publishes the profile.
+    const active = path.endsWith(".svg") ? activeSvg(new TextDecoder().decode(bytes)) : null;
+    if (active !== null) {
+        throw new RootError(
+            "active-svg",
+            `An SVG file holds ${active}: active content is not part of a profile. Remove the file, or clean it (the studio does when it imports one).`,
+            path
+        );
+    }
+    const collection = isJson ? readCollection(bytes) : null;
+    const summary = collection !== null ? summarize(collection) : summarizeFlatGeobuf(bytes);
     return {
         path,
         key: sha256Hex(bytes),
         size: bytes.byteLength,
         mediaType: mediaTypeOf(path),
-        ...(collection !== null ? { summary: summarize(collection) } : {}),
+        ...(summary !== null ? { summary } : {}),
     };
 }
 

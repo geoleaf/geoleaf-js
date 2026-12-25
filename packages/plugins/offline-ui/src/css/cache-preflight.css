@@ -64,6 +64,7 @@ body.gl-theme-dark .gl-cache-preflight {
 }
 
 .gl-cache-preflight__persistence[data-persistence="bestEffort"],
+.gl-cache-preflight__persistence[data-persistence="refused"],
 .gl-cache-preflight__persistence[data-persistence="unsupported"] {
     color: var(--gl-cache-preflight-warning);
 }

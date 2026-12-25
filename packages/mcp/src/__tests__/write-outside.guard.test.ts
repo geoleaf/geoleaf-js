@@ -10,9 +10,9 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { ToolDef } from "../tool.js";
 import { ALL_TOOLS } from "../tools/registry.js";
 import { contextOn, fakeFetcher, tempRoot } from "./helpers.js";
+import { CASES, POINTS, tool } from "./write-cases.js";
 
 /** Paths an argument could carry to leave the root. */
 const HOSTILE = [
@@ -26,14 +26,6 @@ const HOSTILE = [
     "%2e%2e",
     "./x",
 ];
-
-const POINTS = JSON.stringify({
-    type: "FeatureCollection",
-    features: [
-        { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [1, 2] } },
-    ],
-});
-const CREDIT = { licence: "ODbL-1.0", attribution: "© OpenStreetMap contributors" };
 
 let base: string;
 let root: string;
@@ -52,12 +44,6 @@ beforeEach(async () => {
 });
 afterEach(() => cleanup());
 
-function tool(name: string): ToolDef {
-    const found = ALL_TOOLS.find((t) => t.name === name);
-    if (found === undefined) throw new Error(`no tool ${name}`);
-    return found;
-}
-
 /** A copy of `args` with the value at `path` replaced. */
 function withValue(args: Record<string, unknown>, path: string[], value: string): unknown {
     const [head, ...rest] = path;
@@ -65,65 +51,6 @@ function withValue(args: Record<string, unknown>, path: string[], value: string)
     const inner = (args[head] ?? {}) as Record<string, unknown>;
     return { ...args, [head]: rest.length === 0 ? value : withValue(inner, rest, value) };
 }
-
-/** Each write tool, arguments it accepts, and the arguments that name a path. */
-const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]> = [
-    [
-        "add_layer",
-        {
-            profile: "kourou",
-            layer: "a",
-            label: "A",
-            ...CREDIT,
-            source: { kind: "prepared", file: "a.geojson" },
-        },
-        [["profile"], ["layer"], ["source", "file"]],
-    ],
-    [
-        "add_join",
-        {
-            profile: "kourou",
-            layer: "a",
-            table: { kind: "prepared", file: "t.csv", profilesBase: "profiles" },
-            on: { feature: "code", table: "code" },
-            fields: { n: { column: "n", type: "number" } },
-            licence: "Licence Ouverte 2.0",
-            attribution: "Insee",
-        },
-        [["profile"], ["layer"], ["table", "file"]],
-    ],
-    [
-        "set_style",
-        { profile: "kourou", layer: "a", style: { mode: "simple" } },
-        [["profile"], ["layer"]],
-    ],
-    ["set_view", { profile: "kourou" }, [["profile"]]],
-    ["set_map", { profile: "kourou", title: "Kourou" }, [["profile"]]],
-    [
-        "set_basemap",
-        {
-            profile: "kourou",
-            source: { kind: "xyz", url: "https://tiles.example.org/{z}/{x}/{y}.png" },
-            label: "Plan",
-            attribution: "© Example",
-        },
-        [["profile"]],
-    ],
-    ["set_itinerary", { profile: "kourou" }, [["profile"]]],
-    ["set_circuits", { profile: "kourou", layer: "a", title: "name" }, [["profile"], ["layer"]]],
-    [
-        "set_fields",
-        { profile: "kourou", layer: "a", title: "name" },
-        [["profile"], ["layer"], ["title"]],
-    ],
-    ["remove_layer", { profile: "kourou", layer: "a" }, [["profile"], ["layer"]]],
-    ["export_profile", { profile: "kourou" }, [["profile"]]],
-    [
-        "prepare_data",
-        { url: "https://data.test/a.geojson", steps: [], output: "b.geojson" },
-        [["output"]],
-    ],
-];
 
 describe("the tools this guard runs", () => {
     it("🔴 are every tool that writes: one added and left out would pass unseen", () => {
@@ -139,7 +66,7 @@ describe("a path in a tool's argument", () => {
             const def = tool(name);
             const ctx = contextOn(
                 root,
-                fakeFetcher({ "https://data.test/a.geojson": { body: POINTS } })
+                fakeFetcher({ "https://data.example.org/a.geojson": { body: POINTS } })
             );
             expect(def.input.safeParse(args).success, `${name} accepts its base arguments`).toBe(
                 true
@@ -196,7 +123,7 @@ describe("a link in the folder", () => {
         const add = tool("add_layer");
         const ctx = contextOn(
             root,
-            fakeFetcher({ "https://data.test/a.geojson": { body: POINTS } })
+            fakeFetcher({ "https://data.example.org/a.geojson": { body: POINTS } })
         );
         expect((await add.run(add.input.parse(CASES[0]?.[1]), ctx)).ok).toBe(true);
         await rm(join(root, folder), { recursive: true, force: true });

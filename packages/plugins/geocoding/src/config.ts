@@ -53,6 +53,6 @@ export function withDefaults(raw: GeocodingConfig): ResolvedGeocodingConfig {
  * and merges it over the built-in defaults — see {@link withDefaults} for a `null` key.
  */
 export function getPluginConfig(): ResolvedGeocodingConfig {
-    const raw = coreConfigGet<GeocodingConfig>("modules.geocoding", {}) ?? {};
+    const raw = coreConfigGet<GeocodingConfig>("modules.geocoding", {});
     return withDefaults(raw);
 }

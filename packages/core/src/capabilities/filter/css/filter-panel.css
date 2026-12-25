@@ -224,14 +224,17 @@
         gap: 0.35rem;
     }
 
+    /* With enlarged text the slider goes under its bound's name: beside it, it was left no
+       width at all. */
     .gl-filter-panel__range-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
     }
 
     .gl-filter-panel__range-row .gl-filter-panel__range {
-        flex: 1;
+        flex: 1 1 5rem;
         min-width: 0;
     }
 
@@ -283,7 +286,9 @@
         padding-top: 0.4rem;
         padding-bottom: 0.75rem;
 
+        /* Wraps: at a text size of 200 %, the two buttons side by side ran out of the panel. */
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 0.5rem;
 
@@ -527,10 +532,13 @@
     }
 
     .gl-proximity-bar__slider {
+        /* The instruction gives way first: at 320 px the slider was left 28 px, for a thumb of 16.
+           24 px high to be grabbed; the track is drawn by the browser, and stays thin. */
         flex: 1 1 0;
-        min-width: 0;
+        min-width: 4rem;
+        margin-block: 0;
         accent-color: var(--gl-color-accent, #2563eb);
-        height: 4px;
+        height: 24px;
         cursor: pointer;
         touch-action: manipulation;
     }

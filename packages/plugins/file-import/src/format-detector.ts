@@ -26,7 +26,8 @@ const _registry = new Map<string, IFileConverter>([
 
 /**
  * Register a custom converter for a file extension.
- * @param ext - The file extension including dot (e.g. ".shp").
+ * @param ext - The file extension including dot (e.g. ".geojsonl"). Every extension but `.kmz`
+ *   receives the file as decoded text.
  * @param converter - The converter implementing IFileConverter.
  */
 export function registerConverter(ext: string, converter: IFileConverter): void {

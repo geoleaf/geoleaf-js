@@ -168,8 +168,9 @@ function _secondStepOf(
  *
  * @param url - `auth.endpoint`.
  * @param login - The identifier typed.
- * @param password - The password typed — overwritten before the function returns, and never
- *   sent again: the second step carries the challenge instead.
+ * @param password - The password typed — the function drops its reference to it before it
+ *   returns (the string itself cannot be erased), and it is never sent again: the second step
+ *   carries the challenge instead.
  * @param readRefusal - `auth.readRefusal`, when the host declared it.
  * @param secondFactor - `auth.secondFactor`, when the host declared it.
  * @returns The pair issued, or the challenge of the second step.
@@ -202,8 +203,8 @@ async function loginPair(
         }
         return { kind: "signed-in", session: await _pairOf(response, deadline) };
     } finally {
-        // Memory hygiene, as in `AuthClient.login`: nothing reads `pwd` afterwards, which is
-        // exactly what the rule detects. Directive must stay glued to the statement below.
+        // As in `AuthClient.login`: the reference is dropped — the string is not erased —, and
+        // nothing reads `pwd` afterwards, which is exactly what the rule detects. Directive must stay glued to the statement below.
         // eslint-disable-next-line no-useless-assignment
         pwd = "";
     }
@@ -219,7 +220,7 @@ async function loginPair(
  *
  * @param url - `auth.endpoint`.
  * @param challenge - The challenge the first step received.
- * @param code - The code typed — overwritten before the function returns.
+ * @param code - The code typed — its reference is dropped before the function returns.
  * @param secondFactor - `auth.secondFactor`.
  * @param readRefusal - `auth.readRefusal`, when the host declared it.
  * @returns The pair issued.

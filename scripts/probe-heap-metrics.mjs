@@ -3,7 +3,7 @@
  * INSTRUCTION PROBE (throwaway, not gated): WHICH heap instrument sees 10,000
  * features in THIS environment, and with what dispersion?
  *
- * The question commands everything else: `06-performance-baseline.spec.js` §6.2.4
+ * The question commands everything else: `06-performance-baseline.spec.ts` §6.2.4
  * reads `performance.memory.usedJSHeapSize` before and after adding 10k points, and
  * renders `delta = 0` in all six known runs. Until it is established that a quantity
  * MOVES with its object, any threshold laid on it is decorative (an unverifiable
@@ -19,7 +19,7 @@
  *   4. `performance.measureUserAgentSpecificMemory()` — candidate named in the brief
  * Pass 2: the same + `--enable-precise-memory-info`, to EVALUATE that flag (it would
  * lift `performance.memory`'s quantization, but it would change the measurement
- * regime of the WHOLE suite — cf. `e2e/helpers/launch-options.js`).
+ * regime of the WHOLE suite — cf. `e2e/helpers/launch-options.ts`).
  *
  * ── "bande" MODE (PROBE_MODE=bande) ────────────────────────────────────────────
  * Dispersion of the RETAINED delta (GC forced on both sides), fresh page per line,
@@ -43,8 +43,8 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL, hostResolverArgs } from "../e2e/helpers/base-url.ts";
 
 const URL = process.env.GEOLEAF_PROBE_URL || `${baseURL("core")}/`;
 const MODE = process.env.PROBE_MODE || "instruments";
@@ -398,7 +398,7 @@ const CHURN_FIN = async ([churn, leak]) => {
 };
 
 async function modeFuite() {
-    // By default the spec's DOSE (`e2e/06-performance-baseline.spec.js` §6.2.6), so
+    // By default the spec's DOSE (`e2e/06-performance-baseline.spec.ts` §6.2.6), so
     // the band is measured where it is applied — the `heapDeltaBandMb` lesson, which
     // throws rather than let itself be reused at another dose.
     const CYCLES = Number(process.env.PROBE_CYCLES || 14);

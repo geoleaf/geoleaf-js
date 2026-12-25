@@ -26,6 +26,7 @@
             "decoder": "json",
             "updateMode": "merge",
             "idField": "code_station",
+            "timeField": "date_obs",
             "fallbackUrl": "layers/hydrometrie/data/stations-hydro-973.geojson"
         }
     },
@@ -61,9 +62,9 @@
             },
             {
                 "field": "properties.date_obs",
-                "label": "Relevé du (heure universelle)",
+                "label": "Relevé du",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {

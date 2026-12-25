@@ -100,6 +100,8 @@ function makeMockMap() {
         getSource: vi.fn((id: string) => (id === BASEMAP_SOURCE_ID ? {} : null)),
         getStyle: vi.fn(() => ({ layers: [] })),
         setStyle: vi.fn(),
+        on: vi.fn(),
+        off: vi.fn(),
         once: vi.fn(),
         loaded: vi.fn(() => true),
     };

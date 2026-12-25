@@ -15,6 +15,7 @@
  */
 
 import { validateUrl } from "../../kernel/security/index.js";
+import { ownFolderAddress } from "../../utils/general/own-folder-address.js";
 import type { LegendData } from "./types.js";
 
 /** The members of a layer definition's `data.raster` block the legend reads. */
@@ -31,7 +32,7 @@ const _DEFAULT_WMS_VERSION = "1.3.0";
 
 function _rasterOf(layerConfig: unknown): RasterLegendSource | null {
     const raster = (layerConfig as { data?: { raster?: unknown } } | null)?.data?.raster;
-    return raster && typeof raster === "object" ? (raster as RasterLegendSource) : null;
+    return raster && typeof raster === "object" ? raster : null;
 }
 
 /**
@@ -59,6 +60,7 @@ function wmsLegendUrl(source: RasterLegendSource): string | null {
 
 /**
  * The URL of a raster layer's legend image: the declared one, or the WMS server's for `"auto"`.
+ * An image of the profile's own folder is read from where the profile is served.
  *
  * @param source - The layer's `data.raster` block.
  * @returns The checked absolute URL, or `null` when the layer declares no legend, or one whose
@@ -71,7 +73,7 @@ function rasterLegendUrl(source: RasterLegendSource): string | null {
         declared === "auto" ? (source.kind === "wms" ? wmsLegendUrl(source) : null) : declared;
     if (!raw) return null;
     try {
-        return validateUrl(raw);
+        return validateUrl(ownFolderAddress(raw));
     } catch {
         return null;
     }

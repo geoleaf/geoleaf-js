@@ -13,7 +13,7 @@
  *   node scripts/generate-vector-tiles.cjs [options]
  *
  * Options:
- *   --profile <id>    Profile to process (default: tourism)
+ *   --profile <id>    Profile to process (required)
  *   --layer <id>      Single layer to process (default: all VT-enabled layers)
  *   --backend <name>  'tippecanoe' or 'node' (default: auto-detect)
  *   --min-zoom <n>    Min zoom level (default: 0)
@@ -27,7 +27,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 
 // ────────────────────────────────────────────────────────────────
 //  CLI ARGS
@@ -43,13 +43,22 @@ function getArg(name, defaultValue) {
 
 const hasFlag = (name) => args.includes(`--${name}`);
 
-const PROFILE_ID = getArg("profile", "tourism");
+const PROFILE_ID = getArg("profile", null);
 const SINGLE_LAYER = getArg("layer", null);
 const BACKEND = getArg("backend", "auto");
 const MIN_ZOOM = parseInt(getArg("min-zoom", "0"), 10);
 const MAX_ZOOM = parseInt(getArg("max-zoom", "14"), 10);
 const DRY_RUN = hasFlag("dry-run");
 const FORCE = hasFlag("force");
+
+// No default profile: which profile receives tiles is the caller's decision.
+if (!PROFILE_ID || PROFILE_ID.startsWith("--")) {
+    console.error(
+        "[VTGen] ✖ --profile <id> is required, e.g.\n" +
+            "  node scripts/generate-vector-tiles.cjs --profile <id> --dry-run"
+    );
+    process.exit(1);
+}
 
 const PROFILES_DIR = path.resolve(__dirname, "..", "profiles");
 const PROFILE_DIR = path.join(PROFILES_DIR, PROFILE_ID);
@@ -167,13 +176,13 @@ function discoverVTLayers() {
  */
 function detectTippecanoe() {
     try {
-        execSync("tippecanoe --version 2>&1", { stdio: "pipe" });
+        execFileSync("tippecanoe", ["--version"], { stdio: "pipe" });
         return "native";
     } catch {
         // Try WSL on Windows
         if (process.platform === "win32") {
             try {
-                execSync("wsl tippecanoe --version 2>&1", { stdio: "pipe" });
+                execFileSync("wsl", ["tippecanoe", "--version"], { stdio: "pipe" });
                 return "wsl";
             } catch {
                 return null;
@@ -192,7 +201,10 @@ function detectTippecanoe() {
  * Produces an mbtiles file then extracts to directory structure.
  */
 function generateWithTippecanoe(layer, tippecanoeMode) {
-    const prefix = tippecanoeMode === "wsl" ? "wsl " : "";
+    // Under WSL the program is `wsl` and the tool its first argument. One array element per
+    // argument either way: no shell reads a layer name or a path taken from a profile.
+    const launch = (tool, args) =>
+        tippecanoeMode === "wsl" ? ["wsl", [tool, ...args]] : [tool, args];
 
     // Convert Windows paths for WSL
     const geojsonPath =
@@ -221,40 +233,35 @@ function generateWithTippecanoe(layer, tippecanoeMode) {
     fs.mkdirSync(layer.tilesOutputDir, { recursive: true });
 
     // Generate mbtiles
-    const cmd = [
-        `${prefix}tippecanoe`,
-        `-o "${mbtilesPath}"`,
+    const [tileProgram, tileArgs] = launch("tippecanoe", [
+        "-o",
+        mbtilesPath,
         `--minimum-zoom=${layer.minZoom}`,
         `--maximum-zoom=${layer.maxZoom}`,
-        `--simplification=10`,
-        `--drop-densest-as-needed`,
-        `--layer="${layer.layerName}"`,
-        `--no-tile-compression`,
-        FORCE ? "--force" : "",
-        `"${geojsonPath}"`,
-    ]
-        .filter(Boolean)
-        .join(" ");
+        "--simplification=10",
+        "--drop-densest-as-needed",
+        `--layer=${layer.layerName}`,
+        "--no-tile-compression",
+        ...(FORCE ? ["--force"] : []),
+        geojsonPath,
+    ]);
 
-    log(`  Running: ${cmd}`);
+    log(`  Running: ${tileProgram} ${tileArgs.join(" ")}`);
     if (!DRY_RUN) {
-        execSync(cmd, { stdio: "inherit" });
+        execFileSync(tileProgram, tileArgs, { stdio: "inherit" });
     }
 
     // Extract mbtiles to directory structure using tile-join
-    const extractCmd = [
-        `${prefix}tile-join`,
-        `--output-to-directory="${tilesOutDir}"`,
-        `--no-tile-compression`,
-        FORCE ? "--force" : "",
-        `"${mbtilesPath}"`,
-    ]
-        .filter(Boolean)
-        .join(" ");
+    const [joinProgram, joinArgs] = launch("tile-join", [
+        `--output-to-directory=${tilesOutDir}`,
+        "--no-tile-compression",
+        ...(FORCE ? ["--force"] : []),
+        mbtilesPath,
+    ]);
 
-    log(`  Extracting: ${extractCmd}`);
+    log(`  Extracting: ${joinProgram} ${joinArgs.join(" ")}`);
     if (!DRY_RUN) {
-        execSync(extractCmd, { stdio: "inherit" });
+        execFileSync(joinProgram, joinArgs, { stdio: "inherit" });
 
         // Clean up mbtiles file
         const mbtilesLocal = path.join(layer.tilesOutputDir, `${layer.id}.mbtiles`);

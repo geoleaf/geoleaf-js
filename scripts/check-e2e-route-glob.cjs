@@ -9,8 +9,8 @@
  * Playwright compiles a string glob into an ANCHORED regexp — it appends `$`
  * (`playwright-core`, `globToRegexPattern`). So:
  *
- *     page.route("**\/tourism/profile-bundle.json", handler)
- *     → /^(.*\/)tourism\/profile-bundle\.json$/
+ *     page.route("**\/monde/profile-bundle.json", handler)
+ *     → /^(.*\/)monde\/profile-bundle\.json$/
  *
  * matches `.../profile-bundle.json` and NOT `.../profile-bundle.json?t=a1b2c3d`.
  * The handler is then never invoked. Nothing throws, nothing warns: the real
@@ -18,7 +18,7 @@
  *
  * ⚠️ THIS IS NOT THEORETICAL, AND THE SYMPTOM DOES NOT NAME ITS CAUSE. Measured on
  * the public repo's nightly cron, runs 34202626883 and 34327527370:
- * `e2e/08-realtime.spec.js` asserted `getStatus().source === "sse"` and received
+ * `e2e/08-realtime.spec.ts` asserted `getStatus().source === "sse"` and received
  * `"polling"` — three attempts, three times. `"polling"` is the profile's OWN value:
  * the SSE block the test believed it had injected had never reached the bundle,
  * because `profile-loader.ts` had started requesting `profile-bundle.json?t=<print>`
@@ -36,13 +36,13 @@
  *
  * ⚠️ The repo already knew, ON ONE SITE. `e2e/32-routing-plugin.spec.js` writes
  * `"**\/geoleaf-routing.plugin.js*"` — trailing star, deliberate. Two other specs
- * route the bundle as `"**\/profiles/tourism/profile-bundle.json**"`. The lesson had
+ * route the bundle as `"**\/profiles/<id>/profile-bundle.json**"`. The lesson had
  * been learned three times and never generalised: that is exactly what a gate
  * prevents and what a comment cannot.
  *
  * ## What a function predicate does, and why it is not flagged
  *
- * `page.route((u) => u.href.includes("/profiles/tourism/profile-bundle.json"), …)`
+ * `page.route((u) => u.href.includes("/profiles/monde/profile-bundle.json"), …)`
  * is immune by construction — `routeGtfsFixture` in that very same spec uses it,
  * which is why ITS tests kept passing while the one below it fell. This gate reads
  * the first argument and only judges STRING LITERALS; a predicate is not its
@@ -50,7 +50,7 @@
  *
  * ## Seeing it red
  *
- *     printf '\nawait page.route("**\/some-fixture.json", (r) => r.abort());\n' >> e2e/07-boot-sequence.spec.js
+ *     printf '\nawait page.route("**\/some-fixture.json", (r) => r.abort());\n' >> e2e/07-boot-sequence.spec.ts
  *     node scripts/check-e2e-route-glob.cjs   # → E2E-ROUTE-GLOB, exit 1
  *
  * Usage : node scripts/check-e2e-route-glob.cjs
@@ -65,7 +65,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIRS = ["e2e", "e2e/helpers"];
 
 /**
- * ⚠️ Witness floor, on the same pattern as E2E-WAIT-SIG. A gate finding NO literal
+ * ⚠️ Witness floor. A gate finding NO literal
  * glob to inspect would come out green having read nothing — the failure mode this
  * repo hunts everywhere. Deliberately below the day's measurement (14 literals on
  * 2026-09-09): it detects a corpus collapse, not a unit.

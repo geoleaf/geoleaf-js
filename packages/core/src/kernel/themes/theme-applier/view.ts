@@ -50,7 +50,7 @@ export function frameThemeView(view: ThemeViewDeclaration | undefined): boolean 
         }
         return true;
     } catch (error) {
-        Log?.warn("[ThemeApplier] The theme view could not be applied:", error);
+        Log.warn("[ThemeApplier] The theme view could not be applied:", error);
         return false;
     }
 }

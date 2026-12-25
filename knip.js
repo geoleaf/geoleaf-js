@@ -321,6 +321,9 @@ const workspaces = {
             "*.config.{cjs,mjs,js,ts}",
         ],
         project: ["scripts/**/*.{cjs,mjs,js}", "e2e/**/*.{js,cjs,mjs,ts}"],
+        // `openssl`: an end-to-end spec mints a self-signed certificate at run time for the
+        // real server it mounts — a key is never committed. A system command, not a package.
+        ignoreBinaries: ["openssl"],
         ignoreDependencies: [
             "gtfs-realtime-bindings",
             "axe-core",
@@ -337,7 +340,6 @@ const workspaces = {
             "fflate",
             // `http-server` removed at the knip 6.56 bump: the exemption no longer matched anything.
             // `lint-staged` removed at the knip 6 bump: the exemption no longer matched anything.
-            "madge",
             // ⚠️ `typedoc` is `unlisted` like `sharp` below, for the inverse
             // reason: it IS declared, but at the right owner — a devDependency of
             // `packages/core`, which `gen-api-surface.cjs` resolves explicitly

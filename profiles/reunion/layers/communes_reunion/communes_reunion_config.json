@@ -6,7 +6,9 @@
     "interactiveShape": true,
     "data": {
         "dataUrl": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=ADMINEXPRESS-COG.LATEST:commune&outputFormat=application/json&count=50&srsName=EPSG:4326&bbox=55.2,-21.5,55.9,-20.8,EPSG:4326",
-        "format": "geojson"
+        "format": "geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — ADMIN EXPRESS"
     },
     "styles": {
         "directory": "styles",

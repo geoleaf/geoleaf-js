@@ -64,7 +64,9 @@ const langTemplateEs = {
     "isochrone.error.noMap": "No se muestra ningún mapa",
     "isochrone.error.busy": "Ya hay un cálculo en curso",
     "isochrone.error.tooLong": "Duración limitada a {limit} minutos por este motor",
+    "isochrone.error.tooLong_one": "Duración limitada a 1 minuto por este motor",
     "isochrone.error.capReached": "Límite de {limit} capas alcanzado",
+    "isochrone.error.capReached_one": "Límite de 1 capa alcanzado",
     "isochrone.error.invalid":
         "La solicitud es ilegible: compruebe el punto, el modo y las duraciones",
     "isochrone.error.noDuration": "Marque al menos una duración",

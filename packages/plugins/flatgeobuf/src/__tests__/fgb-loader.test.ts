@@ -45,12 +45,63 @@ describe("loadFgb", () => {
         const controller = new AbortController();
         serve(fgbOf([pointFeature(1)]));
 
-        await loadFgb(URL_OK, { signal: controller.signal });
+        const answers = loadFgb(URL_OK, { signal: controller.signal });
+        controller.abort();
+        await answers.catch(() => undefined);
 
-        expect(mockFetch).toHaveBeenCalledWith(
-            URL_OK,
-            expect.objectContaining({ signal: controller.signal })
-        );
+        const handed = mockFetch.mock.calls[0]?.[1] as { signal: AbortSignal };
+        expect(handed.signal.aborted).toBe(true);
+    });
+
+    /** A server that takes the request; `fetch` fails as the browser's does, when given up on. */
+    const untilAborted = (signal: AbortSignal): Promise<never> =>
+        new Promise((_, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason as Error));
+        });
+
+    it("gives up on a server that answers nothing, and names it", async () => {
+        vi.useFakeTimers();
+        try {
+            mockFetch.mockImplementation((_url: string, init: { signal: AbortSignal }) =>
+                untilAborted(init.signal)
+            );
+            const outcome = loadFgb(URL_OK).catch((e: unknown) => String(e));
+            await vi.advanceTimersByTimeAsync(15_000);
+            expect(await outcome).toContain(`Nothing received from "${URL_OK}" for 15 s`);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("waits for a slow file as long as its bytes come", async () => {
+        vi.useFakeTimers();
+        try {
+            const bytes = fgbOf([pointFeature(1), pointFeature(2)]);
+            const third = Math.ceil(bytes.length / 3);
+            let sent = 0;
+            // As in a browser: giving up on the request fails the body being read.
+            const slow = (signal: AbortSignal) =>
+                new ReadableStream<Uint8Array>({
+                    start(controller) {
+                        signal.addEventListener("abort", () => controller.error(signal.reason));
+                    },
+                    async pull(controller) {
+                        await new Promise((resolve) => setTimeout(resolve, 10_000));
+                        controller.enqueue(bytes.slice(sent, sent + third));
+                        sent += third;
+                        if (sent >= bytes.length) controller.close();
+                    },
+                });
+            mockFetch.mockImplementation((_url: string, init: { signal: AbortSignal }) =>
+                Promise.resolve(fileResponse(slow(init.signal), {}))
+            );
+            const outcome = loadFgb(URL_OK);
+            await vi.advanceTimersByTimeAsync(40_000);
+            expect((await outcome).featureCount).toBe(2);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("rejects invalid URLs", async () => {

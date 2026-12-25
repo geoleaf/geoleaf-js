@@ -50,8 +50,8 @@ interface AttributeFieldLike {
  * a distinct subject, out of this projection's scope. Neither migrated profile
  * carries any.
  *
- * ⚠️ Addressing is NOT uniform across profiles — `properties.title` on
- * `tourism`'s side, `name` on `_reference`'s. One rule covers both: without a
+ * ⚠️ Addressing is NOT uniform across profiles — `properties.titre` on
+ * `monde`'s side, `name` on `_reference`'s. One rule covers both: without a
  * prefix, the strip is a no-op.
  */
 function stripPropertiesPrefix(path: string): string {

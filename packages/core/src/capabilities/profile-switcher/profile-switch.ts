@@ -15,6 +15,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { PROFILE_STORAGE_KEY, SELECTED_PROFILE_STORAGE_KEY } from "../../kernel/shared/index.js";
 
 /** Same guard the boot applies — a forged id must never reach a fetch path. */
 const PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,50}$/;
@@ -25,7 +26,6 @@ const PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,50}$/;
  * this module's consumers already import it from this path.
  */
 export { PROFILE_STORAGE_KEY } from "../../kernel/shared/index.js";
-import { PROFILE_STORAGE_KEY, SELECTED_PROFILE_STORAGE_KEY } from "../../kernel/shared/index.js";
 
 /**
  * Asks the service worker to drop its caches, so the reload refetches the new
@@ -41,7 +41,7 @@ function _clearServiceWorkerCache(): void {
         const channel = new MessageChannel();
         sw.controller.postMessage({ type: "CLEAR_CACHE" }, [channel.port2]);
     } catch (e) {
-        Log?.warn?.("[ProfileSwitcher] Service worker cache purge failed:", e);
+        Log.warn("[ProfileSwitcher] Service worker cache purge failed:", e);
     }
 }
 
@@ -59,14 +59,14 @@ function _clearServiceWorkerCache(): void {
  */
 export function switchToProfile(profileId: string): void {
     if (!PROFILE_ID_RE.test(profileId)) {
-        Log?.warn?.("[ProfileSwitcher] Refusing invalid profile id:", profileId);
+        Log.warn("[ProfileSwitcher] Refusing invalid profile id:", profileId);
         return;
     }
 
     try {
         sessionStorage.setItem(SELECTED_PROFILE_STORAGE_KEY, profileId);
     } catch (e) {
-        Log?.warn?.("[ProfileSwitcher] Unable to write sessionStorage:", e);
+        Log.warn("[ProfileSwitcher] Unable to write sessionStorage:", e);
     }
 
     try {
@@ -74,7 +74,7 @@ export function switchToProfile(profileId: string): void {
     } catch (e) {
         // Private browsing: the switch still works for this load (sessionStorage), it
         // just will not be remembered on the next visit.
-        Log?.warn?.("[ProfileSwitcher] Unable to persist profile choice:", e);
+        Log.warn("[ProfileSwitcher] Unable to persist profile choice:", e);
     }
 
     _clearServiceWorkerCache();
@@ -90,6 +90,6 @@ export function switchToProfile(profileId: string): void {
         url.hash = "";
         window.location.href = url.href;
     } catch (e) {
-        Log?.error?.("[ProfileSwitcher] Profile switch failed:", e);
+        Log.error("[ProfileSwitcher] Profile switch failed:", e);
     }
 }

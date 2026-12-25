@@ -1,0 +1,140 @@
+{
+    "layers": [
+        {
+            "id": "regions",
+            "configFile": "layers/regions/regions_config.json",
+            "layerManagerId": "data-reference"
+        },
+        {
+            "id": "borders",
+            "configFile": "layers/borders/borders_config.json",
+            "layerManagerId": "data-reference"
+        }
+    ],
+    "layerTemplates": [
+        {
+            "templateId": "rainfall",
+            "layerManagerId": "data-climate",
+            "template": {
+                "zIndex": 93,
+                "geometry": "polygon",
+                "data": {
+                    "directory": "data"
+                },
+                "styles": {
+                    "directory": "styles",
+                    "default": "defaut.json",
+                    "available": [
+                        {
+                            "id": "defaut",
+                            "label": "defaut",
+                            "file": "defaut.json"
+                        }
+                    ]
+                },
+                "table": {
+                    "enabled": false
+                }
+            },
+            "instances": [
+                {
+                    "id": "rainfall_01",
+                    "label": "Rainfall - month 01",
+                    "dataFile": "rainfall_01.geojson"
+                },
+                {
+                    "id": "rainfall_02",
+                    "label": "Rainfall - month 02",
+                    "dataFile": "rainfall_02.geojson"
+                },
+                {
+                    "id": "rainfall_03",
+                    "label": "Rainfall - month 03",
+                    "dataFile": "rainfall_03.geojson"
+                },
+                {
+                    "id": "rainfall_04",
+                    "label": "Rainfall - month 04",
+                    "dataFile": "rainfall_04.geojson"
+                },
+                {
+                    "id": "rainfall_05",
+                    "label": "Rainfall - month 05",
+                    "dataFile": "rainfall_05.geojson"
+                },
+                {
+                    "id": "rainfall_06",
+                    "label": "Rainfall - month 06",
+                    "dataFile": "rainfall_06.geojson"
+                },
+                {
+                    "id": "rainfall_07",
+                    "label": "Rainfall - month 07",
+                    "dataFile": "rainfall_07.geojson"
+                },
+                {
+                    "id": "rainfall_08",
+                    "label": "Rainfall - month 08",
+                    "dataFile": "rainfall_08.geojson"
+                },
+                {
+                    "id": "rainfall_09",
+                    "label": "Rainfall - month 09",
+                    "dataFile": "rainfall_09.geojson"
+                },
+                {
+                    "id": "rainfall_10",
+                    "label": "Rainfall - month 10",
+                    "dataFile": "rainfall_10.geojson"
+                },
+                {
+                    "id": "rainfall_11",
+                    "label": "Rainfall - month 11",
+                    "dataFile": "rainfall_11.geojson"
+                },
+                {
+                    "id": "rainfall_12",
+                    "label": "Rainfall - month 12",
+                    "dataFile": "rainfall_12.geojson"
+                }
+            ]
+        },
+        {
+            "templateId": "temperature",
+            "layerManagerId": "data-climate",
+            "template": {
+                "zIndex": 74,
+                "geometry": "polygon",
+                "data": {
+                    "directory": "data"
+                },
+                "styles": {
+                    "directory": "styles",
+                    "default": "defaut.json",
+                    "available": [
+                        {
+                            "id": "defaut",
+                            "label": "defaut",
+                            "file": "defaut.json"
+                        }
+                    ]
+                },
+                "table": {
+                    "enabled": false
+                }
+            },
+            "instances": [
+                {
+                    "id": "temperature_01",
+                    "label": "Temperature - month 01",
+                    "dataFile": "temperature_01.geojson"
+                },
+                {
+                    "id": "temperature_02",
+                    "label": "Temperature - month 02",
+                    "dataFile": "temperature_02.geojson"
+                }
+            ]
+        }
+    ]
+}

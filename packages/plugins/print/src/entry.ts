@@ -7,6 +7,7 @@ import "./css/geoleaf-print.css";
 import { buildPublicApi } from "./public-api.js";
 import { getPrintConfig } from "./config.js";
 import { closePrintFlows } from "./flow.js";
+import { preloadOverlays } from "./layout-composer.js";
 import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
@@ -109,6 +110,10 @@ if (getPrintConfig().enabled !== false) {
             },
         },
     });
+
+    // While the network is there: the map may be printed away from it. A failure here is retried
+    // when a flow opens.
+    (globalThis.requestIdleCallback ?? setTimeout)(() => preloadOverlays());
 
     onToolbarAction("print", () => {
         (getGeoLeaf()?.Print as { openPrintFlow?(): void } | undefined)?.openPrintFlow?.();

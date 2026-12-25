@@ -134,7 +134,7 @@ export function buildStarRadios(spec: StarRadiosSpec): HTMLFieldSetElement {
 }
 
 function formRender(
-    value: number,
+    value: number | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: number) => void,
     ctx: RenderCtx
@@ -163,7 +163,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: number, fieldConfig: FieldConfig): string | null {
+function validator(value: number | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

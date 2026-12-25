@@ -133,8 +133,8 @@ function _resolveDefaultStyleId(styles: NonNullable<LayerDefLike["styles"]>): st
  * @example
  * ```js
  * // With data.profilesBasePath = "https://cdn.example.org/geoleaf/":
- * GeoLeaf._GeoJSONLayerConfig?.resolveDataFilePath("data/sites.geojson", { id: "tourism" }, "layers/sites");
- * // → "https://cdn.example.org/geoleaf/tourism/layers/sites/data/sites.geojson"
+ * GeoLeaf._GeoJSONLayerConfig?.resolveDataFilePath("data/sites.geojson", { id: "monde" }, "layers/sites");
+ * // → "https://cdn.example.org/geoleaf/monde/layers/sites/data/sites.geojson"
  * ```
  */
 LayerConfigManager.resolveDataFilePath = function (
@@ -161,9 +161,13 @@ LayerConfigManager.inferGeometryType = function (
     const declared = layerGeometry(def);
     if (declared) return declared;
     const features = geojsonData && Array.isArray(geojsonData.features) ? geojsonData.features : [];
-    const first = features.find((f) => f && f.geometry && f.geometry.type);
-    if (!first) return "unknown";
-    const geometryType = first.geometry.type.toLowerCase();
+    // A feature may carry no geometry (`null`, RFC 7946 §3.2): the first one that has a
+    // type decides, not the first one.
+    const firstType = features
+        .map((f) => f?.geometry?.type)
+        .find((type) => typeof type === "string" && type.length > 0);
+    if (!firstType) return "unknown";
+    const geometryType = firstType.toLowerCase();
     if (geometryType.includes("point")) return "point";
     if (geometryType.includes("line")) return "line";
     if (geometryType.includes("polygon")) return "polygon";
@@ -222,16 +226,13 @@ function _invokeLegendModule(
     if (Legend && typeof Legend.loadLayerLegend === "function") {
         try {
             Legend.loadLayerLegend(layerDef.id, activeStyle, layerDef);
-            if (Log)
-                Log.info(
-                    `[GeoLeaf.GeoJSON] Legend shown for ${layerDef.id} (style: ${activeStyle})`
-                );
+            Log.info(`[GeoLeaf.GeoJSON] Legend shown for ${layerDef.id} (style: ${activeStyle})`);
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
-            if (Log) Log.warn(`[GeoLeaf.GeoJSON] Error loading legend: ${message}`);
+            Log.warn(`[GeoLeaf.GeoJSON] Error loading legend: ${message}`);
         }
     } else {
-        if (Log) Log.warn("[GeoLeaf.GeoJSON] Legend module not available");
+        Log.warn("[GeoLeaf.GeoJSON] Legend module not available");
     }
 }
 
@@ -248,7 +249,7 @@ function _invokeLegendModule(
  * @example
  * ```js
  * GeoLeaf._GeoJSONLayerConfig?.loadLayerLegend(
- *     { id: "tourism", basePath: "../profiles/tourism" },
+ *     { id: "monde", basePath: "../profiles/monde" },
  *     { id: "poi_all", style: "par_categorie", legends: { directory: "legends" } }
  * );
  * ```
@@ -260,22 +261,21 @@ LayerConfigManager.loadLayerLegend = function (
     const Log = getLog();
 
     if (!layerDef) {
-        if (Log) Log.debug("[GeoLeaf.GeoJSON] No layer definition");
+        Log.debug("[GeoLeaf.GeoJSON] No layer definition");
         return;
     }
 
     const layerConfig = layerDef.legends ? layerDef : null;
 
     if (!layerConfig || !layerConfig.legends) {
-        if (Log) Log.debug("[GeoLeaf.GeoJSON] No legend config for this layer");
+        Log.debug("[GeoLeaf.GeoJSON] No legend config for this layer");
         return;
     }
 
     const activeStyle = layerDef.style || "default";
     const legendPath = _buildLegendPath(profile, layerDef, layerConfig.legends, activeStyle);
 
-    if (Log)
-        Log.debug(`[GeoLeaf.GeoJSON] Loading legend for style "${activeStyle}": ${legendPath}`);
+    Log.debug(`[GeoLeaf.GeoJSON] Loading legend for style "${activeStyle}": ${legendPath}`);
 
     _invokeLegendModule(layerDef, activeStyle, Log);
 };
@@ -309,8 +309,8 @@ LayerConfigManager.loadLayerLegend = function (
  *   the file does not match the GeoLeaf style schema.
  * @example
  * const style = await GeoLeaf._GeoJSONLayerConfig?.loadDefaultStyle(
- *   'provincia_ar',
- *   { id: 'provincia_ar', styles: { default: 'default.json' }, _profileId: 'tourism', _layerDirectory: 'layers/provincia_ar' }
+ *   'regions',
+ *   { id: 'regions', styles: { default: 'default.json' }, _profileId: 'monde', _layerDirectory: 'layers/regions' }
  * );
  */
 LayerConfigManager.loadDefaultStyle = async function (layerId: string, layerDef: LayerDefLike) {

@@ -79,7 +79,7 @@
  * | `geoleaf:app:ready`           | App fully initialized                   | `version`, `timestamp`                    |
  * | `geoleaf:map:ready`           | Map can draw — once per map             | —                                         |
  * | `geoleaf:basemap:change`      | Base tile layer switched                | `key`, `previousKey`                      |
- * | `geoleaf:theme:applied`       | Theme applied (layers loaded)           | `themeName`, `layerCount`                 |
+ * | `geoleaf:theme:applied`       | Theme applied (layers loaded)           | `themeName`, `layerCount`, `failuresSaid` |
  * | `geoleaf:poi:click`           | 🛑 **DECLARED, NEVER EMITTED** (see below) | `poiId`, `layerId`, `source` (no referent) |
  * | `geoleaf:poi:panel:open`      | Side panel opened for a POI             | `poiId`, `poiName`                        |
  * | `geoleaf:poi:panel:close`     | Side panel closed                       | `poiId`                                   |
@@ -221,7 +221,7 @@ export const Events = {
         handler: GeoLeafEventHandler<K>
     ): () => void {
         if (typeof document === "undefined") return () => {};
-        _warnIfOutOfDomain(event as string);
+        _warnIfOutOfDomain(event);
         document.addEventListener(event, handler as EventListener);
         return () => document.removeEventListener(event, handler as EventListener);
     },
@@ -251,7 +251,7 @@ export const Events = {
         handler: GeoLeafEventHandler<K>
     ): void {
         if (typeof document === "undefined") return;
-        _warnIfOutOfDomain(event as string);
+        _warnIfOutOfDomain(event);
         document.removeEventListener(event, handler as EventListener);
     },
 
@@ -277,7 +277,7 @@ export const Events = {
         handler: GeoLeafEventHandler<K>
     ): () => void {
         if (typeof document === "undefined") return () => {};
-        _warnIfOutOfDomain(event as string);
+        _warnIfOutOfDomain(event);
         document.addEventListener(event, handler as EventListener, { once: true });
         // `removeEventListener` matches on type, handler and capture — `once` is not part of
         // the key, so this removes the pending listener registered just above.

@@ -7,13 +7,18 @@
    ========================================================================== */
 .gl-sw-update {
     position: fixed;
-    top: calc(12px + env(safe-area-inset-top, 0px));
+    /* Under the bar of themes, which floats over the panels on a phone: 0.65rem + a bar of
+       37 px + 0.75rem, and a gap. The sync strip pushes that bar down by its measured height
+       (`--gl-map-top-inset`, read from `.gl-main`): 77 or 96 px, as its text wraps. */
+    top: calc(41px + 1.75rem + var(--gl-map-top-inset, 0px) + env(safe-area-inset-top, 0px));
     /* Centred by its margins between two insets, NOT by `left: 50%` and a transform: a fixed
        box set at half the viewport shrinks to fit the half that is left, and on a phone the
        banner wrapped into a column 195 px wide. */
     right: 12px;
     left: 12px;
-    z-index: calc(var(--gl-z-signal, 1090) + 9);
+    /* Over the map's controls, UNDER the panels, the sheets and the windows, like the core's
+       install banners: it asks, it does not hide what someone is using. */
+    z-index: calc(var(--gl-z-panel, 1040) - 1);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -22,8 +27,8 @@
     width: fit-content;
     margin: 0 auto;
     padding: 10px 14px;
-    /* The application's own stack, by its token: the banner is on `document.body`, outside
-       the application's root, and `inherit` gave it the page's default — a serif. */
+    /* The application's own stack, by its token: with no `.gl-main` the banner is on
+       `document.body`, and `inherit` gave it the page's default — a serif. */
     font-family: var(--gl-font-family, system-ui, sans-serif);
     font-size: 14px;
     line-height: 20px;
@@ -71,8 +76,7 @@
 }
 
 /* 🛑 AT THE DESKTOP, UNDER THE TOP ROW OF CONTROLS. Centred at the top, the banner covered the
-   theme bar, which lives exactly there; with the sync strip shown, that bar spans 53 to 91 px.
-   On a phone the bar of themes sits lower and the banner keeps the top. */
+   theme bar, which lives exactly there; with the sync strip shown, that bar spans 53 to 91 px. */
 @media (min-width: 769px) {
     .gl-sw-update {
         top: calc(104px + env(safe-area-inset-top, 0px));

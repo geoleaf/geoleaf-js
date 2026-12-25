@@ -34,7 +34,12 @@ const langPrintFr = {
     "print.btn.ok": "OK",
     "print.error.tainted":
         "Impossible d'exporter : une source de tuiles ne supporte pas CORS. Configurez un endpoint serveur ou utilisez des sources CORS-compatibles.",
+    // Printed on the sheet, not shown in the window.
+    "print.legend.incomplete":
+        "Légende incomplète, entrées sans place sur cette page : {count}. Choisissez un format plus grand ou masquez des couches.",
     "print.error.render": "Erreur lors du rendu de la carte.",
+    "print.error.pdfWriter":
+        "Le PDF n'a pas pu être créé : le module qui l'écrit n'est pas sur cet appareil. Réessayez avec du réseau, ou exportez en JPG.",
     "print.error.noMap": "Aucune carte disponible.",
     "print.error.serverEndpoint": "L'URL du serveur de rendu est invalide.",
     "print.error.serverFailed": "Le serveur de rendu a renvoyé une erreur.",

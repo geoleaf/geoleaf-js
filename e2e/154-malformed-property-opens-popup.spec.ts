@@ -24,9 +24,12 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
+import { positionInExtent } from "./helpers/reference-profile.js";
 
-/** The title the clicked feature carries. */
-const NAME = "Saint-Denis";
+/** The title the clicked feature carries: a name no feature of a profile has. */
+const NAME = "Repère mal formé";
+/** Where the click is said to land: the middle of the reference profile's extent. */
+const CLICKED_AT = positionInExtent(0.5, 0.5);
 
 /** The three fields added to the layer: a widget each, on the popup and the panel. */
 const ADDED_FIELDS = [
@@ -117,7 +120,7 @@ async function declareFields(context: BrowserContext): Promise<{ target: Target 
  * Sends the click through the kernel seam until the popup is in the page.
  *
  * The listeners of the seam are attached after `geoleaf:app:ready`, so a single dispatch can be
- * dropped; a bounded poll is the pattern of `22-feature-info.spec.js`. A popup that never comes
+ * dropped; a bounded poll is the pattern of `22-feature-info.spec.ts`. A popup that never comes
  * fails the wait.
  */
 async function clickFeature(page: Page, target: Target): Promise<void> {
@@ -131,7 +134,7 @@ async function clickFeature(page: Page, target: Target): Promise<void> {
             featureId: "malformed-1",
             properties: { ...MALFORMED, [target.titleProperty]: NAME },
             geometry: null,
-            lngLat: { lat: -20.88, lng: 55.45 },
+            lngLat: CLICKED_AT,
             point: { x: 300, y: 300 },
         },
         { timeout: 15_000, polling: 250 }

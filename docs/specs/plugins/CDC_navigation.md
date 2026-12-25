@@ -1,17 +1,27 @@
 ---
 type: spec-plugin
-title: navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
+title: navigation — le guidage temps réel, et les quatre adaptateurs qui le rendent portable
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 895497ace
-date: 23 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
-# navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
+# navigation — le guidage temps réel, et les quatre adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Corrigé ici aussi : quatre adaptateurs, non trois. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (4aecf4e67).** Les kilomètres du bandeau s'écrivent dans la langue de l'interface, plus dans celle du navigateur. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
 
@@ -117,16 +127,16 @@ suppression. La faire taire par une baseline aurait été un `update-baseline` d
 
 ---
 
-## Les trois adaptateurs — la seule propriété qui compte structurellement
+## Les quatre adaptateurs — la seule propriété qui compte structurellement
 
 Le plugin ne touche `navigator.geolocation`, `speechSynthesis` et `navigator.wakeLock` **que depuis
 `src/platform/`**. Partout ailleurs, il consomme un adaptateur.
 
-**Ce que cela achète** : un portage natif ultérieur devient un remplacement de trois fichiers, et
+**Ce que cela achète** : un portage natif ultérieur devient un remplacement de quatre fichiers, et
 non une relecture du plugin entier. C'est la seule raison de cette contrainte — elle n'est pas une
 préférence de style.
 
-Livrés le 21/08/2026.
+Les trois de la table sont livrés le 21/08/2026 ; le quatrième écoute l'événement `online` (§Une quatrième API de plateforme).
 
 | Adaptateur     | Ce qu'il rend                                                             | Le piège qu'il porte                                                                                      |
 | -------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -295,7 +305,7 @@ augmenter, sans arrivée. Faire demi-tour loin du bout d'un aller-retour n'est p
 restant remonte.
 
 Gardes : `src/__tests__/circuit-runtime.test.ts`, `ui-circuit-banner.test.ts`,
-`e2e/143-circuit-guidance.spec.js`.
+`e2e/143-circuit-guidance.spec.ts`.
 
 ---
 
@@ -651,8 +661,8 @@ tient. Les comportements propres au lecteur d'écran sont décrits dans la sous-
   bloque pas le guidage (§L'avertissement de début de session).
 - **Langue.** Chaque libellé vient du dictionnaire du paquet ; la phrase de manœuvre est composée
   localement, jamais reprise du fournisseur (§La phrase est composée LOCALEMENT).
-- **Gardes.** `e2e/112-a11y-surfaces.spec.js` (bandeau ouvert, scanné par axe),
-  `e2e/118-reflow-and-spacing.spec.js` ; `src/__tests__/ui-announcer.test.ts`,
+- **Gardes.** `e2e/112-a11y-surfaces.spec.ts` (bandeau ouvert, scanné par axe),
+  `e2e/118-reflow-and-spacing.spec.ts` ; `src/__tests__/ui-announcer.test.ts`,
   `ui-session-controls.test.ts`, `ui-banner-camera.test.ts`.
 
 ### Ce que le lecteur d'écran entend — la manœuvre, une fois (05/12/2026)
@@ -721,7 +731,7 @@ existe pour éviter, et précisément là où la couverture est la pire.
 
 `window.addEventListener("online")` vit dans **`src/platform/`**, avec les trois autres, bien que
 `PLATFORM-ISO` ne la garde pas nommément. La propriété que cette gate protège n'est pas sa liste :
-c'est « un portage natif remplace trois fichiers ». Une quatrième API touchée ailleurs la casserait
+c'est « un portage natif remplace ces fichiers et rien d'autre ». Une API touchée ailleurs la casserait
 sans qu'aucune gate ne le dise — et la gate resterait **verte**, ce qui est pire que si elle
 n'existait pas.
 
@@ -751,7 +761,7 @@ carte qui n'existait plus. `registerPluginModule` (`@geoleaf/host-runtime`) insc
 quand aucune session ne tourne — sur les deux chemins de chargement ; sur le chemin tardif, qui est
 celui de l'application livrée, il faut un core ≥ 3.14.2. Le montage suivant **ne reprend pas** la
 session : un guidage se relance par le geste qui l'a lancé. Gardé par
-`src/__tests__/entry-lifecycle.test.ts` et `e2e/75-remount-plugins.spec.js`.
+`src/__tests__/entry-lifecycle.test.ts` et `e2e/75-remount-plugins.spec.ts`.
 
 ⚠️ **La disponibilité se teste par `isLazyAvailable`, JAMAIS par `isLoaded` seul** (`isLoaded`
 ne fait qu'admettre en plus un plugin déjà chargé). Un plugin paresseux n'entre au registre qu'après
@@ -882,7 +892,7 @@ nom l'annonce à un lecteur d'écran dans l'ordre du document et laisse la carte
 Le cœur affiche ses messages au bas de l'écran, par-dessus tout. Relevé par un crédit de deux lignes,
 l'avertissement tombait dans leur place et son bouton, focalisable, disparaissait dessous (WCAG 2.4.11).
 Sa position a donc un plancher (`.gl-nav-notice`, `geoleaf-navigation.css`) : un message tient sous lui.
-Gardé par `e2e/145-guidance-credits-and-buildings.spec.js`, à toutes les hauteurs de crédit.
+Gardé par `e2e/145-guidance-credits-and-buildings.spec.ts`, à toutes les hauteurs de crédit.
 
 ### 📱 Au téléphone, les commandes se posent AU-DESSUS de l'avertissement (05/12/2026)
 

@@ -14,8 +14,10 @@ import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
 // that made it necessary (three of nine emitters escaped typing).
 import { dispatchEditorEvent } from "./editor-events.js";
 import type { GeoJSONStoreGeometries } from "terra-draw";
-import type { TerraDrawAdapterInstance } from "./drawing/terra-draw-adapter.js";
-import type { TerraDrawAdapterCallbacks } from "./drawing/terra-draw-adapter.js";
+import type {
+    TerraDrawAdapterInstance,
+    TerraDrawAdapterCallbacks,
+} from "./drawing/terra-draw-adapter.js";
 import type { ModalOpenOptions } from "./modal/editor-form-modal.js";
 import { getEditorConfig } from "./config.js";
 import { _notify, _getLabel } from "./internal.js";
@@ -34,6 +36,7 @@ import {
     type OperationType,
 } from "./history/undo-stack.js";
 import { beginDraft } from "./draft-state.js";
+import { trackLocalDraft, type LocalDraft } from "./local-draft.js";
 import { submitFeature, type SubmitContext, type SubmitOutcome } from "./persistence/submit.js";
 import type { ConflictStrategy } from "./persistence/conflict-resolution.js";
 import type {
@@ -121,6 +124,8 @@ type OpenForm = (options: ModalOpenOptions) => (() => void) | undefined;
 // Persistence wiring + per-selection dirty flag (set when a host feature's
 // geometry is edited; drives commit-vs-restore on deselect).
 let _wiring: EditorWiringContext | null = null;
+/** The form opener of the current bridge — what a resumed shape opens its form with. */
+let _openForm: OpenForm | null = null;
 let _editDirty = false;
 
 // ---------------------------------------------------------------------------
@@ -144,6 +149,7 @@ export function initEventsBridge(
     wiring?: EditorWiringContext
 ): void {
     _wiring = wiring ?? null;
+    _openForm = openForm;
     adapterCallbacks.onFinish = (id, geometryType, action) =>
         _handleFinish(adapter, openForm, id, geometryType, action);
     // Undo is finish-driven (see EDIT_ACTION_OP): the "change" event carries no
@@ -188,7 +194,8 @@ function _handleCreate(
     adapter: TerraDrawAdapterInstance,
     openForm: OpenForm,
     id: string,
-    geometryType: string
+    geometryType: string,
+    restore?: ModalOpenOptions["restore"]
 ): void {
     const feature = adapter.getFeature(id);
     if (!feature || !feature.geometry) return;
@@ -201,7 +208,20 @@ function _handleCreate(
 
     // The shape is a draft until its form saves or cancels. Begun BEFORE the host is told,
     // so a host that abandons it from its listener finds it — and the form then never opens.
-    const draft = beginDraft(id, () => _discardDrawn(adapter, id));
+    // Kept across a reload while its form is open: read by its CURRENT id and geometry, since
+    // an undo and a redo while the form is open give the shape a new id.
+    const forgetKept = trackLocalDraft(() => {
+        const now = adapter.getFeature(currentTerradrawId(id));
+        return now?.geometry
+            ? {
+                  kind: "shape",
+                  geometryType,
+                  geometry: now.geometry,
+                  properties: { ...now.properties },
+              }
+            : null;
+    });
+    const draft = beginDraft(id, () => _discardDrawn(adapter, id), forgetKept);
 
     // Notify host-page listeners.
     // ⚠️ `id` is inserted CONDITIONALLY rather than passed as-is. The drawing
@@ -229,8 +249,9 @@ function _handleCreate(
             // The schema is resolved per target layer inside the modal, so the ids of
             // the `computed` fields are not knowable here — the modal calls back with
             // the resolved schema instead, on open and on every layer change.
-            computeValues: (schema) =>
-                applyComputedFields(schema, feature.geometry as unknown as Geometry),
+            computeValues: (schema) => applyComputedFields(schema, feature.geometry),
+            // An entry found again after a reload: its layer chosen, its values put back.
+            ...(restore && { restore }),
             // Returns the persistence promise so the modal stays open (spinner) until
             // it settles: closes on success, stays open on error for a retry.
             onSave: (values, layerId) => {
@@ -249,6 +270,31 @@ function _handleCreate(
             onCancel: draft.abandon,
         })
     );
+}
+
+/**
+ * Opens the creation form of a shape the drawing engine was just given back, with the layer and
+ * the values of the entry it comes from. From there it is a draft like any other: Cancel removes
+ * it, Save submits it.
+ *
+ * @param adapter - The drawing engine, started.
+ * @param id - The shape's id in the drawing engine.
+ * @param kept - The entry the shape comes from.
+ * @returns `false` when no bridge is wired: nothing was opened.
+ * @example
+ * if (!resumeCreate(adapter, id, kept)) adapter.removeFeatures([id]);
+ */
+export function resumeCreate(
+    adapter: TerraDrawAdapterInstance,
+    id: string,
+    kept: Pick<LocalDraft, "geometryType" | "layerId" | "values">
+): boolean {
+    if (!_openForm) return false;
+    _handleCreate(adapter, _openForm, id, kept.geometryType, {
+        layerId: kept.layerId,
+        values: kept.values,
+    });
+    return true;
 }
 
 /**
@@ -279,10 +325,7 @@ function _settleCreated(
         if (getSelection()?.terradrawId === id) clearSelection();
         if (adapter.getFeature(id)) adapter.removeFeatures([id]);
     } catch (err) {
-        Log?.warn?.(
-            "[GeoLeaf.Editor] The layer holds the new feature, but its drawing stayed:",
-            err
-        );
+        Log.warn("[GeoLeaf.Editor] The layer holds the new feature, but its drawing stayed:", err);
     }
 }
 
@@ -330,7 +373,7 @@ function _handleDeselect(adapter: TerraDrawAdapterInstance): void {
     if (snap && snap.featureId && _wiring) {
         const feature = adapter.getFeature(snap.terradrawId);
         if (_editDirty && feature?.geometry) {
-            _commitEditedHost(adapter, snap, feature.geometry as unknown as Geometry);
+            _commitEditedHost(adapter, snap, feature.geometry);
         } else {
             adapter.removeFeatures([snap.terradrawId]);
             _wiring.showHost(snap.layerId);
@@ -519,7 +562,7 @@ function _layerProps(layerId: string, featureId: string): Record<string, unknown
             { properties?: Record<string, unknown> | null } | null | undefined;
         return held?.properties ?? null;
     } catch (e) {
-        Log?.debug?.("[editor/events] Layer unreadable, attributes taken from the copy:", e);
+        Log.debug("[editor/events] Layer unreadable, attributes taken from the copy:", e);
         return null;
     }
 }

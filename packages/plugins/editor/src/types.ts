@@ -5,7 +5,7 @@
  */
 
 /**
- * Public type surface of the editor plugin: the shape of `editorConfig` as an integrator writes
+ * Public type surface of the editor plugin: the shape of `modules.editor` as an integrator writes
  * it, plus the vocabularies the sub-menu and the floating menu accept.
  *
  * ⚠️ **Pure types — no runtime export, and that constraint is load-bearing.** It is why the
@@ -29,7 +29,7 @@ export type MenuPosition =
 
 /**
  * Configuration object for `@geoleaf-plugins/editor`.
- * Set under the `editorConfig` key in the integrator's GeoLeaf profile JSON.
+ * Read from `modules.editor` of the integrator's GeoLeaf profile.
  * All fields are optional; unset fields fall back to {@link EDITOR_CONFIG_DEFAULTS}.
  * @public
  */
@@ -64,7 +64,10 @@ export interface EditorConfig {
      * placement mode when it is not. Absorbed from `modules.addpoi.defaultPosition`.
      */
     poiAddDefaultPosition?: "placement-mode" | "geolocation";
-    /** Initial anchor position of the floating sub-menu. Default: `"top-left"`. */
+    /**
+     * Initial anchor of the floating sub-menu, when it opens without a toolbar button to sit
+     * beside. Default: `"top-right"`.
+     */
     menuPosition?: MenuPosition;
     /** Subset of tools to display in the sub-menu. Default: all 8 tools. */
     enabledTools?: EditorTool[];
@@ -80,9 +83,9 @@ export interface EditorConfig {
      * `drawing/poi-snap.ts`.
      */
     poiSnapMeters?: number;
-    /** Diameter in pixels of draggable vertex handles. Clamped to [4, 24]. Default: `8`. */
+    /** Radius in pixels of draggable vertex handles. Clamped to [4, 24]. Default: `8`. */
     vertexHandleSize?: number;
-    /** Diameter in pixels of midpoint handles. Clamped to [3, 20]. Default: `5`. */
+    /** Radius in pixels of midpoint handles. Clamped to [3, 20]. Default: `5`. */
     midpointHandleSize?: number;
     /** Minimum vertex count for a LineString — vertex deletion blocked below. Default: `2`. */
     minVerticesLineString?: number;
@@ -90,11 +93,18 @@ export interface EditorConfig {
     minVerticesPolygon?: number;
     /** REST API settings for online persistence. */
     api?: {
-        /** Base URL for `POST /features`, `PUT /features/:id`, `DELETE /features/:id`. Default: `""`. */
+        /**
+         * Base URL of a direct write (`POST/PUT/DELETE {baseUrl}/features…`). No default:
+         * absent, a direct write is refused (`no-target`); an explicit `""` is the page's own
+         * origin.
+         */
         baseUrl?: string;
         /** Optional `Authorization` header value (Bearer token, API key, …). Default: `null`. */
         authHeader?: string | null;
-        /** Network timeout in ms before falling back to the offline queue. Default: `8000`. */
+        /**
+         * Network timeout in ms of a direct write, which then fails and is reported; it is
+         * never queued. Default: `8000`.
+         */
         timeoutMs?: number;
         /**
          * Property key under which the geometry is sent in the `"collection"` dialect
@@ -105,8 +115,9 @@ export interface EditorConfig {
     /** Persistence strategy. */
     persistence?: {
         /**
-         * Adapter mode: `"auto"` detects online/offline status, `"online"` always uses REST,
-         * `"offline"` always uses the sync queue. Default: `"auto"`.
+         * Adapter mode. `"auto"`: the outbox whenever this device can hold the layer's writes,
+         * online or not, the direct adapter otherwise; `"online"`: always the direct adapter;
+         * `"offline"`: always the outbox. Default: `"auto"`.
          */
         mode?: "online" | "offline" | "auto";
         /**
@@ -117,7 +128,7 @@ export interface EditorConfig {
          */
         dialect?: "rest" | "collection";
         /**
-         * Conflict resolution when the server returns HTTP 409. Default: `"prompt"`.
+         * Conflict resolution when the server answers a direct write with HTTP 409. Default: `"prompt"`.
          *
          * ⚠️ The vocabulary was RE-SPELLED here until 19/08/2026, identical to
          * two other places. It now derives from its single source — a TYPE
@@ -138,9 +149,15 @@ export interface EditorConfig {
     confirmDelete?: boolean;
     /** Ask for confirmation if the user closes a modified form without saving. Default: `true`. */
     confirmCancelOnDirty?: boolean;
-    /** Pre-selected layer ID in the target-layer dropdown. `null` = first compatible layer. Default: `null`. */
+    /**
+     * Pre-selected layer ID in the target-layer dropdown. `null`: the only compatible layer when
+     * there is one, otherwise the user picks it. Default: `null`.
+     */
     defaultLayer?: string | null;
-    /** Prefix for public DOM events emitted by the plugin (e.g. `"editor:feature:created"`). Default: `"editor"`. */
+    /**
+     * Without effect: declared and validated, read by no code; the event names are fixed.
+     * Default: `"editor"`.
+     */
     eventNamespace?: string;
 }
 

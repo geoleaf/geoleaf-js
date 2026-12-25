@@ -56,10 +56,15 @@ GRANT geoleaf_anon, geoleaf_editor TO geoleaf_auth;
 
 -- ── The layer table ──────────────────────────────────────────────────────────
 --
--- Mirrors `profiles/tourism/layers/sites_rosario/sites_rosario_config.json` -- the one
--- test layer that grants `edition.create`/`edition.update` AND carries a `formSchema`. Column
--- names are the `formSchema` field ids, because the `collection` dialect sends
--- properties FLAT under their own names (`buildCollectionBody`, collection-rest-adapter.ts).
+-- Mirrors `profiles/monde/layers/carnet/carnet_config.json` -- the editable point layer of
+-- the profile the end-to-end suite runs on, and the one layer that declares a pull source AND
+-- a write block. Column names are the layer's attribute names, because the `collection`
+-- dialect sends properties FLAT under their own names (`buildCollectionBody`,
+-- collection-rest-adapter.ts).
+--
+-- ⚠️ `"categoryId"` and `"subCategoryId"` are QUOTED on purpose: those two are the names the
+-- profile's taxonomy reads. An unquoted column would fold to lower case and PostgREST
+-- would refuse the body.
 --
 -- Three columns exist for the contract rather than for the business model:
 --
@@ -71,29 +76,35 @@ GRANT geoleaf_anon, geoleaf_editor TO geoleaf_auth;
 --   * `updated_at` -- the `VersionMarker` of kind `timestamp`. Read at pull, sent back at
 --                     push so a conflict becomes DETECTABLE (4.6). Without it
 --                     `lastWriteWins` could not be a declared policy, only an accident.
+--
+-- A fourth, `deleted_at`, is the delta's: see "Declared freshness and deletions" below.
 
-CREATE TABLE IF NOT EXISTS api.sites_rosario (
+CREATE TABLE IF NOT EXISTS api.carnet (
     id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     local_id           text UNIQUE,
-    title              text NOT NULL,
+    titre              text NOT NULL,
+    "categoryId"       text,
+    "subCategoryId"    text,
+    statut             text,
+    note               numeric,
     description        text,
     description_longue text,
-    adresse            text,
-    statut             text,
-    mots_cles          jsonb,
     services           jsonb,
+    mots_cles          jsonb,
     horaires           jsonb,
     site_web           text,
-    photo_principale   text,
+    vue_satellite      text,
     galerie            jsonb,
-    category_id        text,
-    subcategory_id     text,
+    photo              text,
+    photos             jsonb,
     geom               geometry(Point, 4326) NOT NULL,
-    updated_at         timestamptz NOT NULL DEFAULT now()
+    updated_at         timestamptz NOT NULL DEFAULT now(),
+    deleted_at         timestamptz
 );
 
-CREATE INDEX IF NOT EXISTS sites_rosario_geom_idx ON api.sites_rosario USING GIST (geom);
-CREATE INDEX IF NOT EXISTS sites_rosario_updated_at_idx ON api.sites_rosario (updated_at);
+CREATE INDEX IF NOT EXISTS carnet_geom_idx ON api.carnet USING GIST (geom);
+CREATE INDEX IF NOT EXISTS carnet_updated_at_idx ON api.carnet (updated_at);
+CREATE INDEX IF NOT EXISTS carnet_deleted_at_idx ON api.carnet (deleted_at);
 
 -- The version marker must move on every UPDATE, and it must NOT be writable by the
 -- client: a freshness marker the writer controls detects nothing.
@@ -104,17 +115,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS sites_rosario_touch ON api.sites_rosario;
-CREATE TRIGGER sites_rosario_touch
-    BEFORE INSERT OR UPDATE ON api.sites_rosario
+DROP TRIGGER IF EXISTS carnet_touch ON api.carnet;
+CREATE TRIGGER carnet_touch
+    BEFORE INSERT OR UPDATE ON api.carnet
     FOR EACH ROW EXECUTE FUNCTION api.touch_updated_at();
 
 -- ── Privileges ───────────────────────────────────────────────────────────────
 
 GRANT USAGE ON SCHEMA api TO geoleaf_anon, geoleaf_editor;
 
-GRANT SELECT ON api.sites_rosario TO geoleaf_anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON api.sites_rosario TO geoleaf_editor;
+GRANT SELECT ON api.carnet TO geoleaf_anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON api.carnet TO geoleaf_editor;
 
 -- `GENERATED ALWAYS AS IDENTITY` needs no sequence grant, and deliberately so: the
 -- client cannot choose a server id, which is the whole point of reconciliation.
@@ -147,7 +158,7 @@ EXCEPTION WHEN duplicate_object THEN
 END $$;
 
 GRANT USAGE ON SCHEMA api TO geoleaf_ogc;
-GRANT SELECT ON api.sites_rosario TO geoleaf_ogc;
+GRANT SELECT ON api.carnet TO geoleaf_ogc;
 
 -- ── Declared freshness and deletions: the delta (SERVER_CONTRACT.md §1.3) ────
 --
@@ -165,24 +176,14 @@ GRANT SELECT ON api.sites_rosario TO geoleaf_ogc;
 --
 -- ⚠️ `deleted_at` is not a business column. It is the contract's `deletedProperty`, and
 -- the marker carries the instant of the deletion because the soft delete is an UPDATE,
--- which fires `touch_updated_at`. Guarantee 2 of §1.3, held by construction.
-
-ALTER TABLE api.sites_rosario ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
-
-CREATE INDEX IF NOT EXISTS sites_rosario_deleted_at_idx ON api.sites_rosario (deleted_at);
-
--- ⚠️ A BEFORE DELETE trigger on the TABLE lived here for one afternoon, on the way to
--- the measurement written below. It is dropped by name rather than left to rot: this
--- file is re-run on live databases, and a stale trigger from an earlier version of it
--- would keep soft-deleting through the write endpoint while nothing in the file said so.
-DROP TRIGGER IF EXISTS sites_rosario_soft_delete ON api.sites_rosario;
-DROP FUNCTION IF EXISTS api.soft_delete_sites_rosario();
+-- which fires `touch_updated_at`. Guarantee 2 of §1.3, held by construction. The column and
+-- its index are created with the table, above.
 
 -- The face that serves COMPLETE pulls: live rows only, so the existing collection keeps
 -- its meaning exactly. Repointed in pygeoapi.config.yml.
-DROP VIEW IF EXISTS api.sites_rosario_live;
-CREATE VIEW api.sites_rosario_live AS
-    SELECT * FROM api.sites_rosario WHERE deleted_at IS NULL;
+DROP VIEW IF EXISTS api.carnet_live;
+CREATE VIEW api.carnet_live AS
+    SELECT * FROM api.carnet WHERE deleted_at IS NULL;
 
 -- The face that serves DELTAS: every row, tombstones included. It is WRITABLE, and the
 -- layer declaring the delta both reads and writes it -- `{baseUrl}/{layerId}` makes the
@@ -202,20 +203,20 @@ CREATE VIEW api.sites_rosario_live AS
 -- ⚠️ The contract does not say this anywhere, and the difference is invisible to any
 -- fake: it takes one real server wired both ways to see it. A soft-delete server that
 -- returns nothing is not refused by the contract, it is silently mis-read by it.
-DROP VIEW IF EXISTS api.sites_rosario_delta CASCADE;
-CREATE VIEW api.sites_rosario_delta AS
-    SELECT * FROM api.sites_rosario;
+DROP VIEW IF EXISTS api.carnet_delta CASCADE;
+CREATE VIEW api.carnet_delta AS
+    SELECT * FROM api.carnet;
 
-CREATE OR REPLACE FUNCTION api.sites_rosario_delta_delete() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION api.carnet_delta_delete() RETURNS trigger AS $$
 BEGIN
-    UPDATE api.sites_rosario SET deleted_at = now() WHERE id = OLD.id;
+    UPDATE api.carnet SET deleted_at = now() WHERE id = OLD.id;
     RETURN OLD;
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER sites_rosario_delta_del INSTEAD OF DELETE ON api.sites_rosario_delta
-    FOR EACH ROW EXECUTE FUNCTION api.sites_rosario_delta_delete();
+CREATE TRIGGER carnet_delta_del INSTEAD OF DELETE ON api.carnet_delta
+    FOR EACH ROW EXECUTE FUNCTION api.carnet_delta_delete();
 
-GRANT SELECT ON api.sites_rosario_live TO geoleaf_ogc, geoleaf_anon, geoleaf_editor;
-GRANT SELECT ON api.sites_rosario_delta TO geoleaf_ogc, geoleaf_anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON api.sites_rosario_delta TO geoleaf_editor;
+GRANT SELECT ON api.carnet_live TO geoleaf_ogc, geoleaf_anon, geoleaf_editor;
+GRANT SELECT ON api.carnet_delta TO geoleaf_ogc, geoleaf_anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON api.carnet_delta TO geoleaf_editor;

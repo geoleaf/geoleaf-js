@@ -1,6 +1,6 @@
 /// <reference path="../../types/fake-indexeddb-auto.d.ts" />
 /**
- * Integration tests — eviction must see EVERY record in the "layers" store (CAPACITÉS B.9).
+ * Integration tests — eviction must see EVERY record in the "layers" store.
  *
  * `_collectEntries` walked `objectStore("layers").index("profileId").openCursor()`.
  * An IndexedDB index only contains records whose indexed key is a VALID key, and

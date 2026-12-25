@@ -32,7 +32,7 @@
             "severity": null,
             "description": "Le thème sur lequel démarre un profil — un résolveur pour les trois lecteurs (chargeur GeoJSON, dévoilement, chargeur de thèmes)",
             "confidence": "haute",
-            "rationale": "Trois lecteurs répondaient différemment ; un `themes` sans défaut montrait 19 à 21 couches pour un thème de 7, mesuré sur tourism. Dans `kernel/config/`, à côté de `layer-geometry.ts` (même patron de résolveur unique), et sans import : `kernel/themes` importe déjà `kernel/geojson`, un résolveur logé dans l'un fermerait un cycle. Tenu par `__tests__/config/default-theme.test.ts`"
+            "rationale": "Trois lecteurs répondaient différemment ; un `themes` sans défaut montrait 19 à 21 couches pour un thème de 7, mesuré sur l'ancien profil de banc. Dans `kernel/config/`, à côté de `layer-geometry.ts` (même patron de résolveur unique), et sans import : `kernel/themes` importe déjà `kernel/geojson`, un résolveur logé dans l'un fermerait un cycle. Tenu par `__tests__/config/default-theme.test.ts`"
         }
     }
 }

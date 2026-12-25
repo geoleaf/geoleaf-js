@@ -55,7 +55,7 @@ describe("modules/table/table-api", () => {
             create: vi.fn(() => document.createElement("div")),
             refreshLayerSelector: vi.fn(),
         };
-        _TableRenderer = { render: vi.fn(), updateSelection: vi.fn() };
+        _TableRenderer = { render: vi.fn(), rerender: vi.fn(), updateSelection: vi.fn() };
         vi.doMock("../panel.js", () => ({ TablePanel: _TablePanel }));
         vi.doMock("../renderer.js", () => ({ TableRenderer: _TableRenderer }));
         const api = await import("../table-api.js");

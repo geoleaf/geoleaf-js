@@ -34,12 +34,20 @@
  *    blind partition. Each was seen biting the day it was set; this test is
  *    what guarantees it still bites.
  *
+ * ④ **The first-level names.** The patterns are refusals: a workshop file
+ *    added at the root under a name none of them knows would ship. The
+ *    module freezes the names admitted to the public; this test holds the
+ *    refusal, and holds the frozen list against the tracked tree — a name
+ *    nobody admitted reddens here, before any port, and so does a name
+ *    the tree no longer has.
+ *
  * ## A guard never seen red guards nothing
  *
  * Anti-empty-guard assertion: the declared patterns must all be
  * exercised by at least one case. Without it, removing a pattern from the
  * module would make this guard green testing nothing any more.
  */
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,7 +56,9 @@ import { describe, expect, it } from "vitest";
 /** The shape of the CommonJS module under test, described here because it emits no types. */
 interface PublicPartition {
     INTERNAL_PATTERNS: ReadonlyArray<{ pattern: string; dir: boolean; why: string }>;
+    PUBLIC_TOP_LEVEL: readonly string[];
     MIN_PUBLIC_FILES: number;
+    unknownTopLevel(publicFiles: string[]): string[];
     classify(relPath: string): { internal: boolean; pattern?: string };
     isInternal(relPath: string): boolean;
     split(files: string[]): {
@@ -157,6 +167,34 @@ describe("public-partition — la frontière atelier/public", () => {
         expect(() => partition.assertPartitionSane(partition.split(rienDInterne))).toThrow(
             `${partition.INTERNAL_PATTERNS.length} motif(s)`
         );
+    });
+
+    it("REFUSE un nom de premier niveau que personne n'a admis", () => {
+        const lot = [...plausibleLot(), "notes-perso/idees.md", "EXPORT_CLIENTS.csv"];
+        expect(partition.unknownTopLevel(partition.split(lot).publicFiles)).toEqual([
+            "EXPORT_CLIENTS.csv",
+            "notes-perso",
+        ]);
+        expect(() => partition.assertPartitionSane(partition.split(lot))).toThrow(
+            /premier niveau.*"EXPORT_CLIENTS\.csv", "notes-perso"/
+        );
+    });
+
+    it("l'arbre suivi ne porte que des noms de premier niveau admis, et tous y sont", () => {
+        const tracked = execFileSync("git", ["ls-files"], {
+            cwd: REPO_ROOT,
+            encoding: "utf8",
+            maxBuffer: 1 << 26,
+        })
+            .split("\n")
+            .filter(Boolean);
+        const { publicFiles } = partition.split(tracked);
+        expect(publicFiles.length).toBeGreaterThan(partition.MIN_PUBLIC_FILES);
+        expect(partition.unknownTopLevel(publicFiles)).toEqual([]);
+        // The other way: a name kept in the list after its file left is a door left open
+        // for whatever takes the name next.
+        const present = new Set(publicFiles.map((file) => file.split("/")[0]));
+        expect(partition.PUBLIC_TOP_LEVEL.filter((name) => !present.has(name))).toEqual([]);
     });
 
     it("le fragment `.gitignore` porte tous les motifs", () => {

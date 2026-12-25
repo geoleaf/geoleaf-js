@@ -25,6 +25,7 @@ vi.mock("../cog-renderer.js", () => ({
 
 import { addLayer } from "../public-api.js";
 import { loadDeclaredLayer } from "../cog-api.js";
+import { getCogInfo } from "../cog-loader.js";
 import { rastersToCanvas } from "../cog-renderer.js";
 
 const native = { addSource: vi.fn(), addLayer: vi.fn() };
@@ -231,6 +232,77 @@ describe("a layer a profile declares", () => {
         await expect(load).rejects.toThrow(message);
         await expect(load).rejects.toThrow(/Layer "ortho"/);
         expect(rastersToCanvas).not.toHaveBeenCalled();
+    });
+
+    // A host that takes the connection and never answers: nothing failed, so nothing was said, and
+    // the map waited for the layer as long as the page was open.
+    it("rejects when the header does not come in time, and draws nothing of a late answer", async () => {
+        mountHost(true);
+        vi.useFakeTimers();
+        try {
+            let answer: (info: never) => void = () => {};
+            vi.mocked(getCogInfo).mockReturnValueOnce(new Promise((r) => (answer = r)));
+            // A server of its own: it is held for silent afterwards.
+            const data = { url: "https://late.example.com/ortho.tif" };
+            const outcome = loadDeclaredLayer({ ...DECLARED, data }).then(
+                () => "loaded",
+                (err: Error) => err.message
+            );
+            await vi.advanceTimersByTimeAsync(9_900);
+            expect(await Promise.race([outcome, Promise.resolve("waiting")])).toBe("waiting");
+            await vi.advanceTimersByTimeAsync(200);
+            const message = await outcome;
+            expect(message).toMatch(/Layer "ortho"/);
+            expect(message).not.toContain("example.com");
+            answer({ nodata: null } as never);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(create).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("cancels the request it gave up on, and does not wait for that server again at once", async () => {
+        mountHost(true);
+        vi.useFakeTimers();
+        try {
+            vi.mocked(getCogInfo).mockClear();
+            vi.mocked(getCogInfo).mockReturnValue(new Promise(() => {}));
+            const ask = (file: string, host = "mute") =>
+                loadDeclaredLayer({
+                    ...DECLARED,
+                    data: { url: `https://${host}.example.com/${file}.tif` },
+                }).then(
+                    () => "loaded",
+                    () => "refused"
+                );
+            const first = ask("a");
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(await first).toBe("refused");
+            expect(vi.mocked(getCogInfo).mock.lastCall?.[1]?.signal?.aborted).toBe(true);
+            expect(await Promise.race([ask("b"), vi.advanceTimersByTimeAsync(1)])).toBe("refused");
+            expect(getCogInfo).toHaveBeenCalledTimes(1);
+            // Another server is asked, and so is this one a minute later.
+            void ask("a", "other");
+            await vi.advanceTimersByTimeAsync(60_000);
+            void ask("a");
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(getCogInfo).toHaveBeenCalledTimes(3);
+        } finally {
+            vi.mocked(getCogInfo).mockResolvedValue({ nodata: null } as never);
+            vi.useRealTimers();
+        }
+    });
+
+    it("leaves no timer behind once the header came", async () => {
+        mountHost(true);
+        vi.useFakeTimers();
+        try {
+            await loadDeclaredLayer({ ...DECLARED });
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("rejects when no GeoLeaf map exists", async () => {

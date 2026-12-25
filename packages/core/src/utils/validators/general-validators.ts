@@ -17,6 +17,7 @@ import {
     extractDataUrlMimeType as _secExtractDataUrlMimeType,
     resolveBaseUrl as _secResolveBaseUrl,
 } from "../../kernel/security/index.js";
+import { errorMessage } from "../errors/error-message.js";
 
 // ── Types ──
 
@@ -122,7 +123,7 @@ function validateCoordinates(
         _secValidateCoordinates(lat, lng);
         return { valid: true, error: null };
     } catch (err) {
-        const error = new Errors.ValidationError((err as Error).message, { lat, lng });
+        const error = new Errors.ValidationError(errorMessage(err), { lat, lng });
         if (throwOnError) throw error;
         return { valid: false, error: error.message };
     }
@@ -220,7 +221,7 @@ function validateUrl(
         return { valid: true, error: null, url: parsed.href };
     } catch (err) {
         if (throwOnError) throw err;
-        return { valid: false, error: (err as Error).message, url: null };
+        return { valid: false, error: errorMessage(err), url: null };
     }
 }
 
@@ -560,7 +561,7 @@ function validateGeoJSON(
  * so in its error message; GeoJSON *feature properties* (`geojson/feature-validator.ts`)
  * accept both and say so in theirs. Collapsing them into one predicate would silently
  * either loosen the style contract or reject feature data that validates today — so the
- * option is explicit rather than the divergence being re-implemented twice (S5 backlog B.2).
+ * option is explicit rather than the divergence being re-implemented twice.
  *
  * Distinct from `validateColor()` below, which also accepts `rgb()`/`rgba()` and defers to
  * `CSS.supports` — a much wider surface, and public API.

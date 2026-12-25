@@ -11,6 +11,7 @@
  */
 
 import { ConfigStore } from "./storage.js";
+import { asArray, asObject } from "../../utils/general/type-guards.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
 import { layerDataPath } from "../../utils/general/layer-data-path.js";
 import { hasDrawableBasemapShape } from "../../utils/general/basemap-shape.js";
@@ -260,12 +261,11 @@ export function validateMapCenter(map: Record<string, unknown>, warn: (msg: stri
 }
 
 /** Returns the raw layers array from a layers file payload, or null. */
-export function extractRawLayers(layersFileData: Record<string, unknown> | null): unknown[] | null {
-    if (!layersFileData) return null;
-    if (Array.isArray((layersFileData as { layers?: unknown[] }).layers)) {
-        return (layersFileData as { layers: unknown[] }).layers;
-    }
-    return Array.isArray(layersFileData) ? (layersFileData as unknown[]) : null;
+export function extractRawLayers(layersFileData: unknown): unknown[] | null {
+    const layers: unknown = Array.isArray(layersFileData)
+        ? layersFileData
+        : asObject(layersFileData)?.layers;
+    return asArray(layers);
 }
 
 /**
@@ -307,7 +307,7 @@ export function expandLayerTemplates(
                     // `resolveProfileLayers` and may import no core source (PCB
                     // baseline at `[]`) — therefore could NOT compute it: its three
                     // selector sites fell back to `configFile`, absent here, and 24
-                    // of `tourism`'s 42 layers displayed with no label, no geometry
+                    // of the former test-bench profile's 42 layers displayed with no label, no geometry
                     // and no cache state.
                     //
                     // ⚠️ The two other outcomes were set aside, for the same motive:

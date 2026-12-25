@@ -93,6 +93,18 @@ describe("the select tool", () => {
         });
     });
 
+    it("🛑 an entity shown without an identity is not opened under a made-up one", () => {
+        // The panel can show an entity that carries no id: `String(undefined)` then asked the
+        // editor for the entity "undefined", and an empty id for the entity "".
+        const d = deps();
+        for (const featureId of ["", undefined, null]) {
+            _shown = { layerId: "parcels", featureId: featureId as unknown as string };
+            expect(runKeyboardTool(adapter, "select", opener, d)).toBe(false);
+        }
+        expect(d.editExisting).not.toHaveBeenCalled();
+        expect(_notify).toHaveBeenCalledWith("info", "editor.keyboard.noOpenFeature");
+    });
+
     it("says what to do first when no entity is shown", () => {
         const d = deps();
         expect(runKeyboardTool(adapter, "select", opener, d)).toBe(false);

@@ -22,14 +22,17 @@
  */
 "use strict";
 
-const { execSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 const ROADMAPS_REL = "_docs_projet/travail/roadmaps";
 
-/** @param {string} cmd @returns {string} */
-function sh(cmd) {
-    return execSync(cmd, { encoding: "utf8", maxBuffer: 1e9 });
+/**
+ * @param {string[]} args arguments of `git`, passed as they are — no shell reads them
+ * @returns {string}
+ */
+function git(args) {
+    return execFileSync("git", args, { encoding: "utf8", maxBuffer: 1e9 });
 }
 
 /**
@@ -43,7 +46,7 @@ function versionAt(sha, relPath) {
     if (!sha) return null;
     let text;
     try {
-        text = sh(`git show ${sha}:${JSON.stringify(relPath)}`);
+        text = git(["show", `${sha}:${relPath}`]);
     } catch {
         return null;
     }
@@ -62,9 +65,15 @@ function versionAt(sha, relPath) {
  *            versionInGit: string|null}[]} Newest first.
  */
 function closedRoadmaps() {
-    const raw = sh(
-        `git log --diff-filter=D --name-only --format='%H|%ad' --date=short -- '${ROADMAPS_REL}/*.md'`
-    );
+    const raw = git([
+        "log",
+        "--diff-filter=D",
+        "--name-only",
+        "--format=%H|%ad",
+        "--date=short",
+        "--",
+        `${ROADMAPS_REL}/*.md`,
+    ]);
     const out = [];
     let date = null;
     let sha = null;
@@ -76,7 +85,7 @@ function closedRoadmaps() {
         const relPath = line.trim();
         if (!relPath.startsWith(`${ROADMAPS_REL}/`)) continue;
 
-        const commits = sh(`git log --format=%h -- ${JSON.stringify(relPath)}`)
+        const commits = git(["log", "--format=%h", "--", relPath])
             .trim()
             .split("\n")
             .filter(Boolean);
@@ -85,7 +94,7 @@ function closedRoadmaps() {
 
         let movedTo = null;
         try {
-            const names = sh(`git show -M --name-status --format='' ${sha}`);
+            const names = git(["show", "-M", "--name-status", "--format=", sha]);
             const hit = names
                 .split("\n")
                 .find((l) => /^R\d*\t/.test(l) && l.includes(`\t${relPath}\t`));

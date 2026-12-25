@@ -4,14 +4,18 @@ title: cluster — la politique de regroupement des points
 capability_id: cluster
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c8e2e0cef
-date: 19 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # cluster — la politique de regroupement des points
 
 **Type :** capacité in-core (**de politique**) · **Code :** `packages/core/src/capabilities/cluster/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (core 3.30.0).** `714389d57` : le dessin se règle par `style`, au profil et à la couche (§Le style, CL-16 à CL-18) ; la capacité remplit le relais des couches créées par l'adaptateur. Le reste n'a pas été re-mesuré. `c8e2e0cef` ne fait que renommer un module, sans changer de comportement.
 
@@ -79,7 +83,7 @@ type supercluster.
 | ID    | Fonctionnalité                        | Entrée                                                                   | Sortie observable                                                                                                                                                                                                                                          | Code                                                              |
 | ----- | ------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | CL-01 | Gate de capacité                      | `modules.cluster.enabled: false`                                         | `{ shouldCluster: false }` — sortie immédiate, plus aucune décision                                                                                                                                                                                        | `strategy.ts` → `getClusteringStrategy`                           |
-| CL-02 | Refus explicite par couche            | `def.clustering.enabled === false`                                       | Aucun regroupement, même si le défaut global l'active                                                                                                                                                                                                      | `strategy.ts` → `_resolveClusteringConfig`                        |
+| CL-02 | Refus explicite par couche            | `def.clustering.enabled === false`                                       | Aucun regroupement, même si le défaut global l'active ; une couche qui écrit `clustering: null` ne déclare rien et suit le réglage global                                                                                                                  | `strategy.ts` → `_resolveClusteringConfig`                        |
 | CL-03 | Double gate global / par couche       | `clustering: false` et aucun opt-in de couche                            | Aucun regroupement. Un `def.clustering.enabled: true` suffit à passer outre                                                                                                                                                                                | `strategy.ts` → `getClusteringStrategy`                           |
 | CL-04 | Sonde de géométrie                    | Données qui montrent des entités, dont aucune `Point` ; ou données vides | Aucun regroupement. Vides (ou sans `features`), la couche est regroupée si elle déclare une géométrie de la famille point (`geometry` / `geometryType`) : une source se décide à la création, et une couche née vide puis remplie n'était jamais regroupée | `strategy.ts` → `_mayHoldPoints`                                  |
 | CL-05 | Réglage propre à la couche            | `maxClusterRadius` ou `disableClusteringAtZoom`                          | Ne décide **pas** du regroupement : il façonne les grappes de cette couche (CL-11, CL-12)                                                                                                                                                                  | `options.ts` → `applyGeoJSONClusterOptions`                       |
@@ -98,7 +102,7 @@ type supercluster.
 | CL-18 | Couche créée sans le chargeur         | greffon qui appelle `addGeoJSONLayer(…, { cluster: true })`              | Dessinée dans le style du profil, par le relais de `kernel/shared/cluster-style-slot.ts` ; sans la capacité, dans le style par défaut                                                                                                                      | `install.ts`                                                      |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/cluster/` — déclaration,
-stratégie, options, style. En navigateur : `e2e/144-cluster-style-from-profile.spec.js`, sur la peinture
+stratégie, options, style. En navigateur : `e2e/144-cluster-style-from-profile.spec.ts`, sur la peinture
 évaluée par le moteur, bascule de fond et changement de thème compris.
 
 ---

@@ -33,7 +33,6 @@ import type {
     MaplibreLayerSpec,
     MaplibreMap,
     MaplibreSourceDiff,
-    MaplibreSourceSpec,
 } from "./maplibre-adapter-types.js";
 import { toSourceId, toSubLayerId, type MaplibreLayerRegistry } from "./maplibre-layer-registry.js";
 import {
@@ -46,9 +45,14 @@ type InteriorPoint = (geometry: unknown) => LngLat | null;
 
 let _loading: Promise<InteriorPoint> | null = null;
 
-/** Loads `interiorPoint` once, on the first layer that needs it. */
+/** Loads `interiorPoint` once, on the first layer that needs it. A failed load is forgotten. */
 function _loadInteriorPoint(): Promise<InteriorPoint> {
-    _loading ??= import("../../utils/geo/interior-point.js").then((m) => m.interiorPoint);
+    _loading ??= import("../../utils/geo/interior-point.js")
+        .then((m) => m.interiorPoint)
+        .catch((err: unknown) => {
+            _loading = null;
+            throw err;
+        });
     return _loading;
 }
 
@@ -237,7 +241,7 @@ export class ProportionalSymbols {
             type: "geojson",
             data: { type: "FeatureCollection", features: [] },
             promoteId: "id",
-        } as MaplibreSourceSpec);
+        });
         // Zoom range of the layer's own sub-layers, which all share it.
         const sibling = entry?.subLayerIds.map((s) => map.getLayer(s)).find(Boolean);
         const beforeId = registry.getInsertBeforeId(entry?.zIndex ?? 0, id, map.getLayersOrder());

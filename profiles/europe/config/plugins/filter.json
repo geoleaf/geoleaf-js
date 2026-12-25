@@ -1,6 +1,5 @@
 {
     "enabled": true,
-    "title": "Filtrer",
     "fields": [
         {
             "id": "nom",
@@ -40,9 +39,5 @@
             "field": "filiere",
             "layers": ["centrales"]
         }
-    ],
-    "actions": {
-        "applyLabel": "Appliquer",
-        "resetLabel": "Réinitialiser"
-    }
+    ]
 }

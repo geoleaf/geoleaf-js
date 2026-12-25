@@ -33,7 +33,7 @@
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { dispatchGeoLeafEvent } from "../events/event-bus.js";
 import { GeoJSONShared } from "./shared.js";
-import { GeoJSONCore, applyLayerDiff, tagLayerIcons } from "./core.js";
+import { GeoJSONCore, applyLayerDiff } from "./core.js";
 import { loadLayerDefinition } from "./loader/profile.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import { readFeaturePropId } from "./geojson-filter.js";
@@ -41,6 +41,7 @@ import { searchLayers } from "./layer-search.js";
 import { focusFeature } from "./layer-focus.js";
 import { joinOnWrite } from "./layers-join.js";
 import { restyleLayer } from "./layer-restyle.js";
+import { readThroughDeclaredSeam, type DeclaredReadOptions } from "./declared-layer-seam.js";
 import type { LayerDataDiff } from "../../contracts/map-adapter.contract.js";
 import type { GeoLeafLayerUpdatedDetail } from "../../contracts/event-bus.contract.js";
 import type {
@@ -324,8 +325,6 @@ function diffId(feature: StoreFeature): string | number | null {
 
 function addFeatureImpl(layerId: string, feature: GeoJSON.Feature): void {
     const added = feature as unknown as StoreFeature;
-    // Before the diff is built: the engine and the store must both receive the icon.
-    tagLayerIcons(layerId, [feature]);
     writeDiff(layerId, { add: [feature] }, (features) => {
         features.push(added);
     });
@@ -409,9 +408,6 @@ function patchFeatureImpl(
 
 function mergeFeaturesImpl(layerId: string, features: readonly GeoJSON.Feature[]): boolean {
     const incoming = features as unknown as readonly StoreFeature[];
-    // The incoming features only: those the store already holds went through here, or
-    // through the loader, when they entered it.
-    tagLayerIcons(layerId, features);
     const idIndex = new Map<string, number>();
     const result: StoreFeature[] = [];
     const upsert = (f: StoreFeature): void => {
@@ -450,6 +446,12 @@ function mergeFeaturesImpl(layerId: string, features: readonly GeoJSON.Feature[]
     return true;
 }
 
+/** A copy of what the last filter pass kept in a layer, or `null` when it shows everything. */
+function visibleSubsetImpl(layerId: string): GeoJSON.Feature[] | null {
+    const kept = GeoJSONShared.state.layers.get(layerId)?._visibleSubset;
+    return kept ? kept.map(toContractFeature) : null;
+}
+
 /** The filter slot `hideFeatures` writes — never the panel's (`setLayerFilter`, `owner`). */
 const HIDDEN_FILTER_OWNER = "hidden";
 
@@ -471,6 +473,20 @@ function hiddenFilter(ids: readonly (string | number)[], vectorTile: boolean): u
     return ["all", byProperty, ["match", ["to-string", ["id"]], listed, false, true]];
 }
 
+/** `getFeatures`: the features a loaded layer holds. */
+function getFeatures(layerId: string): GeoJSON.Feature[] {
+    return GeoJSONCore.getFeatures({ layerIds: [layerId] }) as unknown as GeoJSON.Feature[];
+}
+
+/** `readDeclared`: a layer the map holds is read where it is, any other through the seam. */
+function readDeclaredImpl(
+    layerId: string,
+    options?: DeclaredReadOptions
+): Promise<GeoJSON.Feature[]> {
+    if (GeoJSONShared.state.layers.has(layerId)) return Promise.resolve(getFeatures(layerId));
+    return readThroughDeclaredSeam(layerId, options ?? {});
+}
+
 // ─── Public API ─────────────────────────────────────────────────────────────
 
 /** Builds the object mounted on `GeoLeaf.Layers`. */
@@ -478,9 +494,7 @@ export function buildLayersPublicApi(): LayerDataApi {
     return {
         // ── read (GeoJSONCore promotion) ──
 
-        getFeatures(layerId: string): GeoJSON.Feature[] {
-            return GeoJSONCore.getFeatures({ layerIds: [layerId] }) as unknown as GeoJSON.Feature[];
-        },
+        getFeatures,
 
         getFeatureById(layerId: string, id: string | number): GeoJSON.Feature | null {
             const found = rawFeatures(layerId).find((f) => matchId(f, id));
@@ -598,6 +612,10 @@ export function buildLayersPublicApi(): LayerDataApi {
         clearVisibleSubset(layerId: string): void {
             GeoJSONCore.clearFeatureFilter({ layerIds: layerId });
         },
+
+        getVisibleSubset: visibleSubsetImpl,
+
+        readDeclared: readDeclaredImpl,
 
         hideFeatures(layerId: string, ids: readonly (string | number)[] | null): void {
             const adapter = GeoJSONShared.state.adapter;

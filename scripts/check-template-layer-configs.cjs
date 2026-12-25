@@ -9,7 +9,7 @@
  * by the loader, nor by the deployed bundle (`profile-bundle.json` carries only
  * the `layers[]` layers).
  *
- * Measured on 2026-08-06: `tourism` carried **24** of them, i.e. **16,104
+ * Measured on 2026-08-06: the then test-bench profile carried **24** of them, i.e. **16,104
  * bytes** of ghost configuration copying word for word their template's five
  * blocks (`zIndex`, `geometry`, `styles`, `table`, `clustering`). No gate saw
  * them, and `validate:profiles` validated them conscientiously — which made them

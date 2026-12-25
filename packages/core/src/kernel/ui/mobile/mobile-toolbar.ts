@@ -152,9 +152,7 @@ function _handleProximity(target: HTMLElement): void {
 }
 
 function _handleGeoloc(): void {
-    const geolocLink = document.querySelector(
-        ".geoleaf-ctrl-geolocation a"
-    ) as HTMLAnchorElement | null;
+    const geolocLink = document.querySelector<HTMLAnchorElement>(".geoleaf-ctrl-geolocation a");
     if (geolocLink) geolocLink.click();
 }
 
@@ -218,13 +216,13 @@ function onToolbarClick(e: Event): void {
 
 function _onFullscreenChange(): void {
     const isFullscreen = !!document.fullscreenElement;
-    const fsBtn = domState.toolbar?.querySelector(
+    const fsBtn = domState.toolbar?.querySelector<HTMLElement>(
         '[data-gl-toolbar-action="fullscreen"]'
-    ) as HTMLElement | null;
+    );
     if (fsBtn) {
         fsBtn.classList.toggle("gl-map-toolbar__btn--active", isFullscreen);
         fsBtn.setAttribute("aria-pressed", String(isFullscreen));
-        fsBtn.innerHTML = ""; // SAFE: empty string — clears before SVG append via DOM API
+        fsBtn.replaceChildren();
         const exitPath =
             "M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3";
         const enterPath = "M4 4h6M4 4v6M20 4h-6M20 4v6M4 20h6M4 20v-6M20 20h-6M20 20v-6";
@@ -354,10 +352,7 @@ export function initMobileToolbar(options: MobileToolbarOptions): void {
     // Clear any prior interval before (re)creating it — idempotent re-init. The
     // lifecycle teardown also clears it on destroy so it never leaks on recreate.
     clearFilterCheckInterval();
-    domState.filterCheckInterval = window.setInterval(
-        () => refreshFilterButtonState(),
-        2000
-    ) as unknown as number;
+    domState.filterCheckInterval = window.setInterval(() => refreshFilterButtonState(), 2000);
 }
 
 /**

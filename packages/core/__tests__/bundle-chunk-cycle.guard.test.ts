@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  *
- * B.12 — no chunk of the shipped bundle may import a chunk that imports it back.
+ * No chunk of the shipped bundle may import a chunk that imports it back.
  *
  * A circular chunk is not a style issue. ES modules evaluate a cycle by running one side's body
  * before the other has finished initialising, so any call made at IMPORT TIME across the cycle
@@ -38,7 +38,7 @@ function staticImportsOf(file) {
     return [...specs];
 }
 
-describe("bundle — aucun cycle entre chunks (B.12)", () => {
+describe("bundle — aucun cycle entre chunks", () => {
     /** @type {Map<string, string[]>} basename → basenames it statically imports */
     let graph;
 

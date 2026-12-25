@@ -29,6 +29,7 @@ import { TimerManager } from "../../utils/general/timer-manager.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { announce } from "../../kernel/shared/index.js";
 import { getToastRendererConfig } from "./config.js";
+import { keepClearOfDialogs } from "./toast-dialog-clearance.js";
 import type {
     NotifyType,
     NotifyOptions,
@@ -70,6 +71,8 @@ class NotificationSystem {
     container: HTMLElement | null;
     maxVisible: number;
     maxPersistent: number;
+    /** Ends the watch that keeps the stack off an open dialog; `null` before the first toast. */
+    _stopClearing: (() => void) | null = null;
     durations: Record<NotifyType, number>;
     config: { enabled: boolean; position: string; animations: boolean };
     _eventManager: EventListenerManager | null;
@@ -102,7 +105,7 @@ class NotificationSystem {
     /**
      * (Re-)initialises the notification system against a container element.
      *
-     * **`init()` is a full re-initialisation, not a merge** (B.19). Every option is
+     * **`init()` is a full re-initialisation, not a merge**. Every option is
      * resolved from `config` alone, falling back to its built-in default when omitted,
      * and the renderer always comes back **enabled**. Calling `init(x)` therefore lands
      * on the same state whatever ran before it — including after a `destroy()`.
@@ -545,6 +548,9 @@ class NotificationSystem {
         if (dismissible) this._appendCloseButton(toast);
 
         this.container!.appendChild(toast);
+        // Off the buttons of the form that may be open — and of the one that may open under it.
+        this._stopClearing?.();
+        this._stopClearing = keepClearOfDialogs(this.container!);
 
         // Enter animation — double rAF so the browser paints the initial state first.
         if (this.config.animations) {
@@ -804,7 +810,7 @@ class NotificationSystem {
      * Tears the system down: releases every timer and listener, detaches all toasts,
      * empties the queue and marks the renderer disabled.
      *
-     * A subsequent {@link init} brings it back enabled on its own (B.19) — the recreate
+     * A subsequent {@link init} brings it back enabled on its own — the recreate
      * path needs no `enable()` of its own.
      */
     destroy() {
@@ -817,6 +823,9 @@ class NotificationSystem {
             this._eventManager.destroy();
             this._eventManager = null;
         }
+
+        this._stopClearing?.();
+        this._stopClearing = null;
 
         if (this.container) {
             const toasts = this.container.querySelectorAll<HTMLElement>(".gl-toast");

@@ -41,7 +41,7 @@ const _LayerManagerRenderer = {
         // Find every layer item in the DOM
         const layerItems = document.querySelectorAll("[data-layer-id]");
 
-        if (Log) Log.debug(`[LayerManager Renderer] Synchronizing ${layerItems.length} toggles`);
+        Log.debug(`[LayerManager Renderer] Synchronizing ${layerItems.length} toggles`);
 
         layerItems.forEach((itemEl) => {
             const layerId = itemEl.getAttribute("data-layer-id");
@@ -51,21 +51,20 @@ const _LayerManagerRenderer = {
             const layerData = GeoJSONCore?.getLayerById(layerId);
             const isVisible = checkLayerVisibility(layerId);
 
-            if (Log)
-                Log.debug(`[LayerManager Renderer] Layer ${layerId}:`, {
-                    isVisible,
-                    hasLayerData: !!layerData,
-                    hasVisibility: !!(layerData && layerData._visibility),
-                    currentValue: layerData?._visibility?.current,
-                    onMap:
-                        layerData?.layer && GeoJSONShared.state.map
-                            ? (
-                                  GeoJSONShared.state.map as {
-                                      hasLayer?: (l: unknown) => boolean;
-                                  }
-                              ).hasLayer?.(layerData.layer)
-                            : false,
-                });
+            Log.debug(`[LayerManager Renderer] Layer ${layerId}:`, {
+                isVisible,
+                hasLayerData: !!layerData,
+                hasVisibility: !!(layerData && layerData._visibility),
+                currentValue: layerData?._visibility?.current,
+                onMap:
+                    layerData?.layer && GeoJSONShared.state.map
+                        ? (
+                              GeoJSONShared.state.map as {
+                                  hasLayer?: (l: unknown) => boolean;
+                              }
+                          ).hasLayer?.(layerData.layer)
+                        : false,
+            });
 
             // Update the gl-layer--hidden class
             if (isVisible) {
@@ -88,7 +87,7 @@ const _LayerManagerRenderer = {
             }
         });
 
-        if (Log) Log.debug("[LayerManager Renderer] Toggle states synchronized");
+        Log.debug("[LayerManager Renderer] Toggle states synchronized");
     },
 };
 

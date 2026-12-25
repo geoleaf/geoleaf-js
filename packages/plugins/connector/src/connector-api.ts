@@ -329,6 +329,43 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // `auth.endpoint`: the page's renewal is this function's alone to install and to remove.
     _pageRenewal = _renewalFor(config);
     TokenStore._setRefreshFn(_pageRenewal);
+    _armBeforeSessionRead(config);
+
+    // Warm up RAM cache from IDB (required before the MapLibre bridge and the worker hook,
+    // which read it synchronously) — and learn what the session is.
+    const session = config.auth?.endpoint ? await TokenStore.resolveSession(config.baseUrl) : null;
+    // A later `configure()` is in force: what this one would install is no longer asked for.
+    if (turn !== _turn) return;
+    concludeStanding(config.baseUrl, _holdsOrMayHold(session));
+
+    _installTransports(config);
+
+    await _declareRefusedAtStartup(config, session);
+    // ⚠️ AFTER that declaration: what opens a window at startup is `_settleSession` below, which
+    // knows whether the host asked for none.
+    _wireGuidedReconnect(config);
+    // The end of a `"pair"` session is said before it comes, with a way to extend it.
+    armSessionWarning(config);
+
+    if (config.getToken) await config.getToken();
+    else if (session) await _settleSession(config, session);
+    if (turn !== _turn) return;
+
+    _currentInstance = createConnector(config);
+}
+
+/** What `TokenStore.resolveSession` hands back. */
+type ResolvedSession = Awaited<ReturnType<typeof TokenStore.resolveSession>>;
+
+/** Whether the session read at startup holds a token, or could not be judged. */
+const _holdsOrMayHold = (session: ResolvedSession | null): boolean =>
+    session !== null && (session.token !== null || session.verdict === "unavailable");
+
+/**
+ * Arms what must listen BEFORE the session is read: the other tabs' sessions and sign-outs, the
+ * queue a dead session set aside, the pre-departure check, the forget step.
+ */
+function _armBeforeSessionRead(config: ConnectorConfig): void {
     // Whether this tab takes the session another one opens — settled before the first message.
     startStanding(config.baseUrl, config.auth?.sharedSession === "notify");
     // The pairs other tabs renew reach this one — before the first read below, which may wait
@@ -351,17 +388,13 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // The pre-departure check learns the session from this plugin when it holds it.
     registerSessionReader(() => _currentConfig);
     _registerForgetStep();
+}
 
-    // Warm up RAM cache from IDB (required before the MapLibre bridge and the worker hook,
-    // which read it synchronously) — and learn what the session is.
-    const session = config.auth?.endpoint ? await TokenStore.resolveSession(config.baseUrl) : null;
-    // A later `configure()` is in force: what this one would install is no longer asked for.
-    if (turn !== _turn) return;
-    concludeStanding(
-        config.baseUrl,
-        session !== null && (session.token !== null || session.verdict === "unavailable")
-    );
-
+/**
+ * Installs what carries the token: the fetch interceptor, the worker hook, the MapLibre bridge —
+ * and the credential button.
+ */
+function _installTransports(config: ConnectorConfig): void {
     // Install fetch monkey-patch
     installFetchInterceptor(config);
 
@@ -385,7 +418,13 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // credential button is part of it: it is what reopens the window the user closed.
     // Idempotent, no-op if not enabled.
     installCredentialButton(config);
+}
 
+/** Ends, and says, a stored session the server refused at startup. */
+async function _declareRefusedAtStartup(
+    config: ConnectorConfig,
+    session: ResolvedSession | null
+): Promise<void> {
     // 🛑 A SESSION REFUSED AT STARTUP IS OVER, AND IT IS SAID. It used to stay stored — presented
     // again at every load, which under `"pair"` is the replay a server takes for a theft — and no
     // event told the host. (`"pair"` ended it during the read: nothing is left to declare.)
@@ -396,17 +435,6 @@ export async function configure(config: ConnectorConfig): Promise<void> {
             "Authentication failed — the stored session was refused at startup."
         );
     }
-    // ⚠️ AFTER that declaration: what opens a window at startup is `_settleSession` below, which
-    // knows whether the host asked for none.
-    _wireGuidedReconnect(config);
-    // The end of a `"pair"` session is said before it comes, with a way to extend it.
-    armSessionWarning(config);
-
-    if (config.getToken) await config.getToken();
-    else if (session) await _settleSession(config, session);
-    if (turn !== _turn) return;
-
-    _currentInstance = createConnector(config);
 }
 
 /**

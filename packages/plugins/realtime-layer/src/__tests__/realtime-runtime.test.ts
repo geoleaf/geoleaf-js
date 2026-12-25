@@ -236,6 +236,48 @@ describe("registerDecoder", () => {
         expect(() => registerDecoder("my-format", new NoOpDecoder())).not.toThrow();
     });
 
+    it("a decoder that throws on a frame is said to be one — not reported as a network error", async () => {
+        const decode = vi
+            .fn<(data: unknown) => DecodedUpdate[]>()
+            .mockImplementationOnce(() => {
+                throw new SyntaxError("unreadable frame");
+            })
+            .mockReturnValue([]);
+        registerDecoder("brittle", { decode });
+        _layers["brittle-layer"] = {
+            id: "brittle-layer",
+            config: pollingLayerConfig({ decoder: "brittle" }),
+        };
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+        process.on("unhandledRejection", onUnhandled);
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) })
+        );
+        vi.useFakeTimers();
+        try {
+            start("brittle-layer");
+            for (let i = 0; i < 10; i++) await Promise.resolve();
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(decode.mock.calls.length).toBeGreaterThan(1);
+            expect(getStatus("brittle-layer").active).toBe(true);
+            expect(unhandled).toEqual([]);
+            // The source's own `catch` used to take it, and said « fetch error » for an
+            // answer that had arrived whole.
+            const said = warn.mock.calls.map((call) => call.map(String).join(" ")).join("\n");
+            expect(said).toContain("could not be decoded");
+            expect(said).not.toContain("fetch error");
+        } finally {
+            stop("brittle-layer");
+            process.off("unhandledRejection", onUnhandled);
+            vi.useRealTimers();
+            vi.unstubAllGlobals();
+            warn.mockRestore();
+        }
+    });
+
     it("uses a custom decoder when starting a layer", () => {
         registerDecoder("custom", new NoOpDecoder());
         _layers["custom-layer"] = {
@@ -556,5 +598,109 @@ describe("a layer switched off does not query", () => {
         _layers["a"].visible = true;
         syncLayer("a");
         expect(getStatus("a").active).toBe(true);
+    });
+});
+
+describe("what counts as an answer of the live source", () => {
+    const LIVE = "https://example.com/data";
+    const feature = (id: string) => ({
+        type: "Feature",
+        id,
+        properties: { mag: 9.1 },
+        geometry: { type: "Point", coordinates: [0, 0] },
+    });
+    const ok = (body: unknown) => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => body,
+    });
+    const set = (...ids: string[]) => ({ type: "FeatureCollection", features: ids.map(feature) });
+    let live: () => unknown;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => (url === LIVE ? live() : ok(set("old"))))
+        );
+    });
+    afterEach(() => {
+        delete _layers["eq"];
+        syncLoadedLayers();
+        stopAll();
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+    const refused = () => ({ ok: false, status: 503 });
+    const load = (overrides: Record<string, unknown> = {}) => {
+        _layers["eq"] = {
+            id: "eq",
+            features: [],
+            config: pollingLayerConfig({
+                fallbackUrl: "/snap.geojson",
+                idField: "id",
+                ...overrides,
+            }),
+        };
+    };
+
+    it("🛑 a fallback snapshot is shown for want of better, and is not an answer", async () => {
+        live = refused;
+        load();
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mockGeoJSON.updateLayerData).toHaveBeenCalledTimes(1);
+        expect(getStatus("eq").lastUpdateAt).toBeNull();
+    });
+
+    it("🛑 a feed resumed on a refusal keeps what the layer received before", async () => {
+        live = () => ok(set("recent"));
+        load();
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mockGeoJSON.updateLayerData).toHaveBeenCalledTimes(1);
+        stop("eq");
+        live = refused;
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mockGeoJSON.updateLayerData).toHaveBeenCalledTimes(1);
+    });
+
+    it("a layer loaded anew can start from the snapshot again", async () => {
+        live = () => ok(set("recent"));
+        load();
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        delete _layers["eq"];
+        syncLoadedLayers();
+        live = refused;
+        load();
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mockGeoJSON.updateLayerData).toHaveBeenCalledTimes(2);
+    });
+
+    it("🛑 the last entity leaves with the window: an empty answer empties a `replace` layer", async () => {
+        live = () => ok(set("a"));
+        load({ updateMode: "replace" });
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        live = () => ok(set());
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(mockGeoJSON.updateLayerData).toHaveBeenLastCalledWith("eq", {
+            type: "FeatureCollection",
+            features: [],
+        });
+        expect(getStatus("eq").lastUpdateAt).toBe(Date.now());
+    });
+
+    it("an answer the decoder makes nothing of empties nothing, and is not an update", async () => {
+        live = () => ok({ error: "maintenance" });
+        load({ updateMode: "replace" });
+        start("eq");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mockGeoJSON.updateLayerData).not.toHaveBeenCalled();
+        expect(getStatus("eq").lastUpdateAt).toBeNull();
     });
 });

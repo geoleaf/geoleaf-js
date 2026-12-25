@@ -12,10 +12,8 @@
  * @version 3.0.0
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import { Log, createFocusTrap, resolveRovingIndex, tLabel as t } from "@geoleaf/host-runtime";
 import { $create, events } from "../../utils/core-utils.js";
-import { createFocusTrap, resolveRovingIndex } from "@geoleaf/host-runtime";
-import { tLabel as t } from "@geoleaf/host-runtime";
 
 /** How the offline window opens — see {@link ModalManager.openModal}. */
 export interface OpenModalOptions {
@@ -76,12 +74,10 @@ const ModalManager = {
      *   one. An unknown mode is warned about and opens the full window.
      */
     openModal(options?: OpenModalOptions) {
-        if (Log) Log.info("[CacheButton.ModalManager] Opening the cache modal");
+        Log.info("[CacheButton.ModalManager] Opening the cache modal");
         const requested = options?.mode;
         if (requested !== undefined && requested !== "simple" && requested !== "full") {
-            Log?.warn(
-                `[CacheButton] openModal: unknown mode "${String(requested)}" — full window.`
-            );
+            Log.warn(`[CacheButton] openModal: unknown mode "${String(requested)}" — full window.`);
         }
         const mode = requested === "simple" ? "simple" : "full";
 
@@ -281,10 +277,9 @@ const ModalManager = {
             if (typeof cleanup === "function") this._eventCleanups.push(cleanup);
         } else {
             // Fallback sans cleanup
-            if (Log)
-                Log.warn(
-                    "[ModalManager] EventListenerManager not available - listener will not be cleaned up"
-                );
+            Log.warn(
+                "[ModalManager] EventListenerManager not available - listener will not be cleaned up"
+            );
             document.addEventListener("keydown", (e) => {
                 if (e.key === "Escape" && modal.style.display === "flex") {
                     this.closeModal();
@@ -305,7 +300,7 @@ const ModalManager = {
         if (modal) {
             modal.style.display = "none";
         }
-        if (Log) Log.info("[CacheButton.ModalManager] Modal closed");
+        Log.info("[CacheButton.ModalManager] Modal closed");
     },
 
     /**
@@ -321,7 +316,7 @@ const ModalManager = {
                 if (typeof cleanup === "function") cleanup();
             });
             this._eventCleanups = [];
-            if (Log) Log.info("[ModalManager] Event listeners cleaned up");
+            Log.info("[ModalManager] Event listeners cleaned up");
         }
 
         // Remove modal from DOM
@@ -336,13 +331,13 @@ const ModalManager = {
      * @param tabName - Tab name ('import' or 'export')
      */
     switchTab(tabName: string) {
-        if (Log) Log.info("[CacheButton.ModalManager] Tab change:", tabName);
+        Log.info("[CacheButton.ModalManager] Tab change:", tabName);
 
         this._markActiveTab(tabName);
 
         // Update content (delegate to ExportLogic)
         if (!_ExportLogic) {
-            if (Log) Log.error("[CacheButton.ModalManager] ExportLogic unavailable");
+            Log.error("[CacheButton.ModalManager] ExportLogic unavailable");
             return;
         }
 
@@ -358,4 +353,4 @@ const ModalManager = {
 // ── ESM Export ──
 export { ModalManager };
 
-if (Log) Log.info("[CacheButton.ModalManager] Module loaded");
+Log.info("[CacheButton.ModalManager] Module loaded");

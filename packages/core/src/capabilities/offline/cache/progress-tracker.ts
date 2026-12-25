@@ -202,7 +202,7 @@ const ProgressTracker = {
 
         // Progress percentage.
         //
-        // ⚠️ Clamped, and that is not defensive dressing (B.12). `completed` is incremented
+        // ⚠️ Clamped, and that is not defensive dressing. `completed` is incremented
         // unconditionally by both `recordSuccess` and `recordFailure`, so anything counted
         // twice — a retry recorded as both, an enumeration yielding duplicates — pushes the
         // ratio past 1. Measured before the clamp: 150 % and 200 % out of `emitProgress`,

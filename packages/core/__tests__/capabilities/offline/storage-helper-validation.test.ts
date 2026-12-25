@@ -1,5 +1,5 @@
 /**
- * StorageHelper — validation seam (CAPACITÉS B.7)
+ * StorageHelper — validation seam
  *
  * `capabilities/offline/db/storage-helper.ts` is the validated-storage façade of the
  * whole offline capability, and until this file NOTHING in the core suite called it: the

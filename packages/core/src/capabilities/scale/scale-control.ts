@@ -39,7 +39,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
-import { getLabel } from "../../utils/i18n/i18n.js";
+import { getActiveLang, getLabel } from "../../utils/i18n/i18n.js";
 import { blockMapPropagation } from "../../utils/controls/propagation-blocker.js";
 import { haversineDistance } from "../../utils/geo/haversine.js";
 import { scaleAtZoom, zoomAtScale } from "../../utils/general/scale-utils.js";
@@ -413,7 +413,13 @@ const ScaleControl: ScaleControlModule = {
 
         // Update zoom level
         if (this._zoomElement) {
-            this._zoomElement.textContent = getLabel("ui.scale.zoom", Number(zoom).toFixed(2));
+            this._zoomElement.textContent = getLabel(
+                "ui.scale.zoom",
+                Number(zoom).toLocaleString(getActiveLang(), {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })
+            );
         }
     },
 
@@ -448,7 +454,7 @@ const ScaleControl: ScaleControlModule = {
      * boundaries (0, 999, 1000, 10⁶, 591 657 528, 1 234 567 890), 0 divergence.
      *
      * ⚠️ The ASCII space is a SETTLED CHOICE, not a pending localisation — do not "fix" it.
-     * Backlog B.26 proposed `Intl.NumberFormat`; it was measured across the six supported
+     * `Intl.NumberFormat` was proposed here; it was measured across the six supported
      * languages and CLOSED (CAPACITÉS S12, arbitrage Mattieu). Two reasons, in order:
      *
      *  1. The space is the ISO 31-0 / SI thousands separator: unambiguous everywhere. Four
@@ -463,7 +469,7 @@ const ScaleControl: ScaleControlModule = {
      *
      * Localising this field therefore requires deriving the group separator from
      * `formatToParts` AND rewriting the parse in the same move — for a worse readout. The
-     * remaining `toLocaleString("fr-FR")` sites of B.26 live in the plugins, out of scope.
+     * remaining `toLocaleString("fr-FR")` sites live in the plugins.
      *
      * @param num - The scale denominator (a non-negative integer).
      * @returns The denominator with a space every three digits.

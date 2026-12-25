@@ -149,7 +149,8 @@ The host may also list, in its code, the origins the page writes to:
 `GeoLeaf.Sync.setWriteOrigins(["https://api.example.org"])`. With a list, a layer whose endpoint is
 on another origin is not writable (the page's own origin is always accepted); without one, every
 origin is written to and the first write leaving the page's origin is said once in the log. A
-profile cannot set this list.
+profile cannot set this list. The photos of a capture follow it too (core 3.33.0): an
+`uploadEndpoint` outside it receives nothing, and the photo stays on the device.
 
 ### Editable fields — `attributes.fields[].edit`
 
@@ -364,11 +365,19 @@ its own mark can read it; it should not set it — the write cycle owns it.
 
 ### Reading the state
 
-| Member                            | Returns                                                                                                                                                                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GeoLeaf.Storage.getSyncStatus()` | `{ online, owed, quarantined, lastSyncAt }` — `owed` counts the entries waiting, failed or on their way; `lastSyncAt` is the last time the server accepted one, or `null`                                                |
-| `GeoLeaf.Storage.getSyncReport()` | one report per layer declaring a pull source                                                                                                                                                                             |
-| `GeoLeaf.Storage.preflight()`     | "can I leave?" in one read — storage persistence and quota, the per-layer report, the queue, the last preparation and the write session — with a `verdict`: `ready`, `degraded` or `notReady`. `null` without the engine |
+| Member                            | Returns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GeoLeaf.Storage.getSyncStatus()` | `{ online, owed, quarantined, lastSyncAt }` — `owed` counts the entries waiting, failed or on their way; `lastSyncAt` is the last time the server accepted one, or `null`; `unread: true` is added when the queue could not be read, and its zeros are then unknown values; `refused` counts, among the `owed`, those the server last answered with a refusal; `kept` counts the captures of a layer the profile gives no server, which wait for nothing and are left out of `quarantined`; both are absent when zero |
+| `GeoLeaf.Storage.getSyncReport()` | one report per layer declaring a pull source                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `GeoLeaf.Storage.preflight()`     | "can I leave?" in one read — storage persistence and quota, the per-layer report, the queue, the last preparation and the write session — with a `verdict`: `ready`, `degraded` or `notReady`. `null` without the engine                                                                                                                                                                                                                                                                                              |
+
+`GeoLeaf.Storage.getWriteAddressRefusal(layerId)` answers before anything is captured: `null`
+when the layer's `write.endpoint` is sound or absent, else why the drain will refuse it —
+`"unreadable"`, `"query"`, `"fragment"` or `"origin"`. The editor asks when a layer is chosen in
+its form, and warns there.
+
+A pass walks past the captures another session made (`heldForOwner` of `outbox-drained`): the
+core's strip and the cache panel then say how many wait for that session.
 
 The write session is whatever `GeoLeaf.Sync.registerSessionReader(reader)` reports. The connector
 registers a reader in `auth.endpoint` mode — under `contract: "pair"`, the expiry it reports is the

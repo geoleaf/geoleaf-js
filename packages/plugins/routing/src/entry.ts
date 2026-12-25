@@ -18,6 +18,20 @@ import { destroyPanel, ensurePanel, openPanel, PANE_ID } from "./itinerary.js";
 import { wireCircuitEntry, wireEntryPoint } from "./entry-point.js";
 import { startCircuit } from "./circuit-guidance.js";
 import { registerPane } from "./ui-seam.js";
+// Reaching the namespace: `getGeoLeaf()` replaces the
+// `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
+// way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
+// invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
+// (placeholder tokens are not valid TS) and outside the `workspaces` globs that
+// `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
+// `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
+import { getGeoLeaf, Log, onToolbarAction } from "@geoleaf/host-runtime";
+import langFr from "./lang/lang-fr.js";
+import langEn from "./lang/lang-en.js";
+import langEs from "./lang/lang-es.js";
+import langDe from "./lang/lang-de.js";
+import langIt from "./lang/lang-it.js";
+import langPt from "./lang/lang-pt.js";
 
 // The route model IS the public contract of this package, and a consumer that only wants to
 // TYPE against it must be able to reach it without importing the plugin's side effects.
@@ -40,22 +54,6 @@ export type {
     ProviderOptions,
     EngineSettings,
 } from "./model.js";
-
-// Reaching the namespace: `getGeoLeaf()` replaces the
-// `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
-// way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
-// invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
-// (placeholder tokens are not valid TS) and outside the `workspaces` globs that
-// `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
-// `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, Log, onToolbarAction } from "@geoleaf/host-runtime";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";

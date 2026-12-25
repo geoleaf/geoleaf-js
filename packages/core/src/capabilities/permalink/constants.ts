@@ -32,12 +32,13 @@ type PermalinkField = NonNullable<PermalinkConfig["fields"]>[number];
 
 /**
  * Default set of optional facets serialized into the permalink when `config.fields` is
- * unset (layer visibility + taxonomy/tag/rating facets + text filter + theme).
+ * unset (layer visibility + taxonomy/tag/rating facets + text filter + theme + basemap).
  *
  * It doubles as the **exhaustive** list of whitelistable facets: `permalink-url` iterates
  * it to prune a state down to `config.fields` (compact path included). The view triple
  * (`lat` / `lng` / `zoom`) is deliberately absent — it is always serialized and always
- * required on parse.
+ * required on parse —, and so is the angle of the view (`bearing` / `pitch`), written with it
+ * whenever the map is turned or tilted.
  */
 export const DEFAULT_PERMALINK_FIELDS: readonly PermalinkField[] = [
     "layers",
@@ -47,6 +48,7 @@ export const DEFAULT_PERMALINK_FIELDS: readonly PermalinkField[] = [
     "tags",
     "rating",
     "theme",
+    "basemap",
 ];
 
 /**

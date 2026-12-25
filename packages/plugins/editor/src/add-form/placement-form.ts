@@ -61,6 +61,7 @@ import { buildPlacementApi } from "../drawing/placement-api.js";
 import { getEditorConfig, accuracyFieldOf } from "../config.js";
 import { _getLabel, _notify } from "../internal.js";
 import { beginDraft } from "../draft-state.js";
+import { trackLocalDraft } from "../local-draft.js";
 
 /** A geographic position, in the shape both the core and the placement mode use. */
 export interface LatLng {
@@ -155,6 +156,18 @@ function _endCapture(): void {
  * ```
  */
 export function openAddForm(latlng: LatLng): void {
+    openCaptureForm(latlng);
+}
+
+/**
+ * {@link openAddForm}, with the values of an entry found again when there are some.
+ *
+ * @param latlng - Where the new feature sits.
+ * @param restore - The layer and the values to put back.
+ * @example
+ * openCaptureForm({ lat: -21.11, lng: 55.53 }, { layerId: "bancs", values: { nom: "Banc" } });
+ */
+export function openCaptureForm(latlng: LatLng, restore?: ModalOpenOptions["restore"]): void {
     const wasCapturing = _pending !== null;
     _pending = {
         lat: latlng.lat,
@@ -173,7 +186,18 @@ export function openAddForm(latlng: LatLng): void {
 
     // A capture is a draft until its form saves or cancels — one with no id, since nothing
     // was drawn: the host abandons it with `discardDraft()` and no argument.
-    const draft = beginDraft(null, _endCapture);
+    // Kept across a reload while its form is open — at the position the marker has THEN.
+    const forgetKept = trackLocalDraft(() =>
+        _pending
+            ? {
+                  kind: "capture",
+                  geometryType: "Point",
+                  geometry: _pendingGeometry(),
+                  ...(_pending.accuracy !== undefined && { accuracy: _pending.accuracy }),
+              }
+            : null
+    );
+    const draft = beginDraft(null, _endCapture, forgetKept);
     draft.opened(
         deps.openForm({
             // The title names the gesture — the dialog had no accessible name, its `h2` empty.
@@ -184,6 +208,7 @@ export function openAddForm(latlng: LatLng): void {
             geometryType: "Point",
             initialValues: {},
             computeValues: (schema) => applyComputedFields(schema, _pendingGeometry()),
+            ...(restore && { restore }),
             onSave: (values, layerId) => {
                 const wiring = deps.getWiring();
                 if (!wiring) {

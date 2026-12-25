@@ -12,7 +12,7 @@
 import type * as MaplibreGL from "maplibre-gl";
 import { downloadBlob, getGeoLeaf } from "@geoleaf/host-runtime";
 import { createComposedCanvas } from "./layout-composer.js";
-import { tryServerFallback, buildServerPayload } from "./server-fallback.js";
+import { exportFilename } from "./export-filename.js";
 import type { PrintConfig } from "./config.js";
 import type { ModalDom } from "./modal-dom.js";
 import type { ComposeArgs } from "./modal-compose.js";
@@ -33,21 +33,24 @@ export interface ExportState {
 
 /** Signature of a format exporter registered on `GeoLeaf.Print._getExporter`. */
 type CanvasExporter = (canvas: HTMLCanvasElement, opts: ComposedExportOpts) => Promise<Blob | null>;
+
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
 
 /**
- * Calls the exporter registered for the given format.
+ * Calls the exporter registered for the format of `opts`.
  * Returns null when no exporter is found or when the exporter fails with a
- * non-security error. Re-throws DOMException (SecurityError) so the caller can
- * detect a tainted canvas and activate the server fallback.
+ * non-security error — `state.failure` then holds the label the error names, if any. Re-throws
+ * DOMException (SecurityError) so the caller can detect a tainted canvas and activate the
+ * server fallback.
  */
 async function _tryExport(
-    format: string,
+    state: ExportState,
     canvas: HTMLCanvasElement,
     opts: ComposedExportOpts
 ): Promise<Blob | null> {
+    const { format } = opts;
     const exporter = (
         getGeoLeaf()?.Print as
             { _getExporter?(format: string): CanvasExporter | undefined } | undefined
@@ -62,6 +65,9 @@ async function _tryExport(
         // Re-throw SecurityError so the caller can try the server fallback.
         if (err instanceof DOMException) throw err;
         console.warn(`[GeoLeaf.Print] Exporter "${format}" failed:`, err);
+        if (err instanceof Error && "labelKey" in err && typeof err.labelKey === "string") {
+            state.failure = err.labelKey;
+        }
         return null;
     }
 }
@@ -82,7 +88,16 @@ async function _serverFallback(
         console.warn("[GeoLeaf.Print]", msg);
         return null;
     }
-    const payload = buildServerPayload(
+    // Loaded here and not at start: few hosts declare an endpoint, and it needs the network anyway.
+    const server = await import("./server-fallback.js").catch((err: unknown) => {
+        console.warn("[GeoLeaf.Print] The server fallback could not be loaded:", err);
+        return null;
+    });
+    if (!server) {
+        state.failure = "print.error.serverFailed";
+        return null;
+    }
+    const payload = server.buildServerPayload(
         nativeMap,
         args.bbox,
         {
@@ -100,7 +115,7 @@ async function _serverFallback(
         },
         format
     );
-    const blob = await tryServerFallback(payload, config);
+    const blob = await server.tryServerFallback(payload, config);
     if (!blob) state.failure = "print.error.serverFailed";
     return blob;
 }
@@ -131,7 +146,7 @@ export async function runExport(
         quality: state.config.jpgQuality,
     };
     try {
-        return await _tryExport(format, composed, exportOpts);
+        return await _tryExport(state, composed, exportOpts);
     } catch {
         // DOMException (SecurityError) = tainted canvas.
         return _serverFallback(state, args, format, nativeMap);
@@ -145,18 +160,16 @@ export function showFailure(state: ExportState, key: string | null): void {
     status.textContent = key === null ? "" : (getGeoLeaf()?.I18n?.getLabel?.(key) ?? key);
 }
 
-/** Downloads the exported blob under a filename derived from the title. */
+/** Downloads the exported blob, named after the title (see `exportFilename`). */
 export async function downloadExport(
     state: ExportState,
     blob: Blob,
     format: string
 ): Promise<void> {
-    const slug = (state.dom.titleInput.value.trim() || "carte")
-        .replace(/[^a-zA-Z0-9À-ɏ_-]/g, "_")
-        .slice(0, 80);
     // The extension the exporter DECLARED: everything that was not PDF was named `.jpg`.
     const declared = (
         getGeoLeaf()?.Print as { _getExporterMeta?(f: string): { extension?: string } } | undefined
     )?._getExporterMeta?.(format)?.extension;
-    await downloadBlob(blob, `${slug}.${declared ?? (format === "pdf" ? "pdf" : "jpg")}`);
+    const extension = declared ?? (format === "pdf" ? "pdf" : "jpg");
+    await downloadBlob(blob, exportFilename(state.dom.titleInput.value, extension));
 }

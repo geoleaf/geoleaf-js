@@ -121,6 +121,8 @@ function _buildCloseButton(): HTMLButtonElement {
             "font-family:inherit",
             "font-size:16px",
             "padding:0 4px",
+            "min-width:24px",
+            "min-height:24px",
             "line-height:1",
             "flex-shrink:0",
         ].join(";")
@@ -153,7 +155,8 @@ function _createBanner(appName: string): HTMLElement {
             "display:flex",
             "align-items:center",
             "gap:12px",
-            "z-index:calc(var(--gl-z-signal,1090) + 9)",
+            // Under the panels, like the iOS sheet (`ios-banner.ts`).
+            "z-index:calc(var(--gl-z-panel,1040) - 1)",
             "max-width:calc(100vw - 32px)",
             // On `document.body`, outside the application's root: `inherit` gave the banner
             // the host page's default font. The stack is repeated as the fallback — an inline

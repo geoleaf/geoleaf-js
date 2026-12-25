@@ -69,6 +69,7 @@ const SERVED: Record<string, string> = {
     "layers/zones/data/zones.fgb": "fgb",
     "icons/sprite.svg": '<svg xmlns="http://www.w3.org/2000/svg"><symbol id="a"/></svg>',
     "profile-bundle.0123456789abcdef.json": json({ _bundleVersion: "1.0" }),
+    "LICENSE-DATA.md": "# Licences",
 };
 
 let requested: string[];
@@ -139,6 +140,8 @@ describe("readServedProfile", () => {
             "layers/sites/data/sites.geojson",
             "layers/zones/data/zones.fgb",
             "icons/sprite.svg",
+            // Named by nothing, asked for by its name: an export must keep the credits it owes.
+            "LICENSE-DATA.md",
         ]);
         // The remote address stays an address: never asked for, under any form.
         expect(requested.some((url) => url.includes("open.example.org"))).toBe(false);
@@ -154,13 +157,28 @@ describe("readServedProfile", () => {
         expect(result.bundle).toEqual({ _bundleVersion: "1.0" });
     });
 
+    it("takes a page the server gives for a missing file for no licence", async () => {
+        configure({ "data.profilesBasePath": "../profiles" });
+        serveAt(`${location.origin}/profiles/demo/`);
+        const plain = fetch;
+        vi.stubGlobal("fetch", (input: string) =>
+            input.endsWith("/LICENSE-DATA.md")
+                ? Promise.resolve(new Response("<!DOCTYPE html><title>App</title>"))
+                : plain(input)
+        );
+        const result = await readServedProfile("demo", deps());
+        expect(result.kind === "opened" && result.draft.assets.has("LICENSE-DATA.md")).toBe(false);
+    });
+
     it("reads from another server when the base is absolute", async () => {
         configure({ "data.profilesBasePath": "https://profiles.example.org/p" });
         serveAt("https://profiles.example.org/p/demo/");
         const result = await readServedProfile("demo", deps());
         expect(result.kind).toBe("opened");
-        // The sprite is named relative to the application, not to that server: not read.
-        expect(requested.some((url) => url.endsWith("/icons/sprite.svg"))).toBe(false);
+        // Written from the page, the sprite's address names this very profile: its file is there.
+        expect(requested.filter((url) => url.endsWith("/icons/sprite.svg"))).toEqual([
+            "https://profiles.example.org/p/demo/icons/sprite.svg",
+        ]);
     });
 
     it("refuses a profile past the byte limits by its true reason", async () => {
@@ -184,6 +202,147 @@ describe("readServedProfile", () => {
             kind: "refused",
             reason: "no-profile",
         });
+    });
+
+    it("reads the table a joined layer names, placed in the profile or written from the page, and none off the profile", async () => {
+        const original = { ...SERVED };
+        const collection = json({ type: "FeatureCollection", features: [] });
+        Object.assign(SERVED, {
+            "config/core/layers.json": json({
+                layers: [
+                    { id: "joined", configFile: "layers/joined/joined_config.json" },
+                    { id: "abroad", configFile: "layers/abroad/abroad_config.json" },
+                    { id: "sibling", configFile: "layers/sibling/sibling_config.json" },
+                    { id: "placed", configFile: "layers/placed/placed_config.json" },
+                ],
+            }),
+            // A relative address is read from the profile folder: it is the file's path.
+            "layers/placed/placed_config.json": json({
+                id: "placed",
+                data: { file: "placed.geojson" },
+                join: { table: { url: "layers/placed/data/rates.csv", format: "csv" } },
+            }),
+            "layers/placed/data/placed.geojson": collection,
+            "layers/placed/data/rates.csv": "code,rate\nA,2\n",
+            // The writing of before is the one the core fetches relative to the page.
+            "layers/joined/joined_config.json": json({
+                id: "joined",
+                data: { file: "joined.geojson" },
+                join: {
+                    table: { url: "profiles/demo/layers/joined/data/figures.csv", format: "csv" },
+                    on: { feature: "code", table: "code" },
+                },
+            }),
+            "layers/joined/data/joined.geojson": collection,
+            "layers/joined/data/figures.csv": "code,value\nA,1\n",
+            // A table on another server stays an address.
+            "layers/abroad/abroad_config.json": json({
+                id: "abroad",
+                data: { file: "abroad.geojson" },
+                join: { table: { url: "https://open.example.org/figures.csv" } },
+            }),
+            "layers/abroad/data/abroad.geojson": collection,
+            // A table of another profile is not this profile's file.
+            "layers/sibling/sibling_config.json": json({
+                id: "sibling",
+                data: { file: "sibling.geojson" },
+                join: { table: { url: "profiles/other/layers/sibling/data/figures.csv" } },
+            }),
+            "layers/sibling/data/sibling.geojson": collection,
+        });
+        try {
+            configure({});
+            serveAt(`${location.origin}/app/profiles/demo/`);
+            const result = await readServedProfile("demo", deps());
+            expect(result.kind).toBe("opened");
+            if (result.kind !== "opened") return;
+            expect([...result.draft.assets.keys()]).toEqual([
+                "layers/joined/data/joined.geojson",
+                "layers/joined/data/figures.csv",
+                "layers/abroad/data/abroad.geojson",
+                "layers/sibling/data/sibling.geojson",
+                "layers/placed/data/placed.geojson",
+                "layers/placed/data/rates.csv",
+                // Written `../profiles/demo/…`: this very profile's sheet, wherever it is served.
+                "icons/sprite.svg",
+                "LICENSE-DATA.md",
+            ]);
+            expect(requested.filter((url) => url.endsWith("rates.csv"))).toEqual([
+                `${location.origin}/app/profiles/demo/layers/placed/data/rates.csv`,
+            ]);
+            expect(requested.filter((url) => url.endsWith("figures.csv"))).toEqual([
+                `${location.origin}/app/profiles/demo/layers/joined/data/figures.csv`,
+            ]);
+        } finally {
+            for (const key of Object.keys(SERVED)) delete SERVED[key];
+            Object.assign(SERVED, original);
+        }
+    });
+
+    it("🛑 brings a layer's correspondence table, its legend image, and the tables of a template", async () => {
+        const original = { ...SERVED };
+        const collection = json({ type: "FeatureCollection", features: [] });
+        Object.assign(SERVED, {
+            "config/core/layers.json": json({
+                layers: [{ id: "merged", configFile: "layers/merged/merged_config.json" }],
+                layerTemplates: [
+                    {
+                        template: {
+                            data: { directory: "data" },
+                            join: { table: { url: "layers/jan/data/shared.csv" } },
+                        },
+                        instances: [
+                            { id: "jan", dataFile: "jan.geojson" },
+                            {
+                                id: "feb",
+                                dataFile: "feb.geojson",
+                                join: { table: { url: "layers/feb/data/own.csv" } },
+                            },
+                        ],
+                    },
+                ],
+            }),
+            "layers/merged/merged_config.json": json({
+                id: "merged",
+                data: {
+                    file: "merged.geojson",
+                    raster: { legendUrl: "../profiles/demo/layers/merged/legend.svg" },
+                },
+                join: {
+                    table: { url: "layers/merged/data/t.csv" },
+                    recode: { table: { url: "profiles/demo/layers/merged/data/codes.csv" } },
+                },
+            }),
+            "layers/merged/data/merged.geojson": collection,
+            "layers/merged/data/t.csv": "code,rate\nA,2\n",
+            "layers/merged/data/codes.csv": "old,new\nA,B\n",
+            "layers/merged/legend.svg": '<svg xmlns="http://www.w3.org/2000/svg"/>',
+            "layers/jan/data/jan.geojson": collection,
+            "layers/jan/data/shared.csv": "code,v\nA,1\n",
+            "layers/feb/data/feb.geojson": collection,
+            "layers/feb/data/own.csv": "code,v\nA,1\n",
+        });
+        try {
+            configure({ "data.profilesBasePath": "https://profiles.example.org/p" });
+            serveAt("https://profiles.example.org/p/demo/");
+            const result = await readServedProfile("demo", deps());
+            expect(result.kind).toBe("opened");
+            const read = requested.map((url) =>
+                url.replace("https://profiles.example.org/p/demo/", "")
+            );
+            expect(read).toEqual(
+                expect.arrayContaining([
+                    "layers/merged/data/t.csv",
+                    "layers/merged/data/codes.csv",
+                    "layers/merged/legend.svg",
+                    "layers/jan/data/shared.csv",
+                    "layers/feb/data/own.csv",
+                ])
+            );
+        } finally {
+            for (const key of Object.keys(SERVED)) delete SERVED[key];
+            Object.assign(SERVED, original);
+        }
     });
 
     it("follows a layer's data where the core looks for it, and never off the profile", async () => {

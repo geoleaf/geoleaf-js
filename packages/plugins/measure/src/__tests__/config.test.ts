@@ -195,3 +195,22 @@ describe("getMeasureConfig — validation & clamping", () => {
         expect(cfg.defaultAreaUnit).toBe("auto");
     });
 });
+
+describe("getMeasureConfig — decimals", () => {
+    it("fixes none by default: the precision follows the magnitude", () => {
+        installMockGeoLeaf({ measureConfig: {} });
+        expect(getMeasureConfig().decimals).toEqual({});
+    });
+
+    it("keeps what a profile declares, zero included, one kind at a time", () => {
+        installMockGeoLeaf({ measureConfig: { decimals: { distance: 0, area: 3 } } });
+        expect(getMeasureConfig().decimals).toEqual({ distance: 0, area: 3 });
+        installMockGeoLeaf({ measureConfig: { decimals: { area: 1 } } });
+        expect(getMeasureConfig().decimals).toEqual({ area: 1 });
+    });
+
+    it("drops a value no number can be written with", () => {
+        installMockGeoLeaf({ measureConfig: { decimals: { distance: -1, area: "2" } } });
+        expect(getMeasureConfig().decimals).toEqual({});
+    });
+});

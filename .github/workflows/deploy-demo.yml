@@ -114,11 +114,23 @@ jobs:
                   if grep -rho '"enableTileCache": *true' profiles/ 2>/dev/null | grep -q .; then
                       echo "✗ téléchargement de tuiles ACTIF — aspiration de tuiles tierces ouverte"; fail=1
                   fi
+                  # Tous les bundles de profil du livrable, pas un profil nommé : aucune couche ne
+                  # garde `write.enabled: true`. Zéro bundle lu est un échec, pas un vert.
                   if node -e "
-                    const fs=require('fs');const j=JSON.parse(fs.readFileSync('profiles/tourism/profile-bundle.json','utf8'));
-                    const w=j.layerConfigs?.sites_rosario?.write;
-                    process.exit(w && w.enabled === true ? 1 : 0);"; then :; else
-                      echo "✗ écriture ACTIVE dans le profil servi"; fail=1
+                    const fs=require('fs');
+                    const ids=fs.readdirSync('profiles',{withFileTypes:true}).filter((e)=>e.isDirectory()).map((e)=>e.name);
+                    const bundles=ids.filter((id)=>fs.existsSync('profiles/'+id+'/profile-bundle.json'));
+                    if(bundles.length===0){console.log('aucun profile-bundle.json sous profiles/');process.exit(1);}
+                    const open=[];
+                    for(const id of bundles){
+                      const j=JSON.parse(fs.readFileSync('profiles/'+id+'/profile-bundle.json','utf8'));
+                      for(const [layer,cfg] of Object.entries(j.layerConfigs||{})){
+                        if(cfg&&cfg.write&&cfg.write.enabled===true)open.push(id+'/'+layer);
+                      }
+                    }
+                    if(open.length>0){console.log('write.enabled: true -> '+open.join(', '));process.exit(1);}
+                    console.log(bundles.length+' bundle(s) de profil lus, aucune écriture active');"; then :; else
+                      echo "✗ écriture ACTIVE dans un profil servi, ou aucun bundle de profil lu"; fail=1
                   fi
                   [ "$fail" -eq 0 ] && echo "✓ livrable conforme" || exit 1
 
@@ -152,7 +164,7 @@ jobs:
                     const tags = [
                       `<meta name="twitter:card" content="summary_large_image" />`,
                       `<meta property="og:image" content="${origin}/og-image.jpg" />`,
-                      `<meta property="og:image:alt" content="Démo GeoLeaf : carte en relief de l’Amérique du Sud, thèmes, couches et points d’intérêt" />`,
+                      `<meta property="og:image:alt" content="Démo GeoLeaf : l’île de La Réunion en relief, thèmes, couches et points d’intérêt" />`,
                       `<meta property="og:image:width" content="1200" />`,
                       `<meta property="og:image:height" content="630" />`,
                     ].join("\n        ");

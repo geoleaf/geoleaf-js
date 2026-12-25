@@ -8,7 +8,7 @@
 #          https://demo.geoleaf.local.test            (core)
 #          https://demo.full.geoleaf.local.test       (storage + cog + editor — édition + hors-ligne)
 #          https://demo.coverage.geoleaf.local.test   (instrumented core — `node scripts/build-deploy-coverage.cjs`)
-# These three hosts are the `nginx` target of e2e/helpers/base-url.js: with
+# These three hosts are the `nginx` target of e2e/helpers/base-url.ts: with
 # E2E_TARGET=nginx the Playwright suite runs against them and starts NO server.
 #          https://demo.local.geoleaf.local.test      (POSTE DE TRAVAIL — `npm run build:deploy:local`)
 # ⚠️ Le 4ᵉ hôte n'est PAS une cible E2E, délibérément : c'est la seule variante qui embarque le
@@ -16,7 +16,7 @@
 # éprouve l'authentification contre le backend. Les variantes livrables n'ont NI le fichier NI
 # la moindre référence à lui : sa balise `<script>` est encadrée par des marqueurs et retirée
 # par le build — invariant tenu par `scripts/verify-deploy-no-secrets.cjs`. Ne jamais livrer
-# `deploy/deploy-local/`, et ne pas l'ajouter à `e2e/helpers/base-url.js` (motif écrit là-bas).
+# `deploy/deploy-local/`, et ne pas l'ajouter à `e2e/helpers/base-url.ts` (motif écrit là-bas).
 # ⚠️ Cette phrase a dit « reçoivent un TALON INERTE » jusqu'au 19/08/2026, et elle nommait sa
 # gate pour se justifier — alors que le talon a été supprimé le 09/08/2026 et que la gate écrit
 # elle-même qu'il n'existe plus. Une prose qui cite son vérificateur est crue davantage qu'une
@@ -101,7 +101,7 @@ services:
     # RAPATRIÉE → rechargement → push → l'entité porte son identifiant serveur. Every
     # verb in it needs a server. Until 4.H there was none: the backend host resolved
     # to 127.0.0.1 with no router behind it (404), no PostgREST/pg_featureserv container
-    # ran, and `11-connector.spec.js` -- the only authenticated E2E -- mocked every
+    # ran, and `11-connector.spec.ts` -- the only authenticated E2E -- mocked every
     # response via `page.route()`. The repository had never talked to a real backend.
     #
     # TWO services, because the cycle has two ends and they speak different protocols:

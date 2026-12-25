@@ -12,7 +12,7 @@
 
 import { getGeoLeaf } from "@geoleaf/host-runtime";
 
-import type { DroppedFile, ImportDeps } from "../services/import.js";
+import type { Converted, DroppedFile, ImportDeps } from "../services/import.js";
 
 /** The plugin that converts GPX, KML, KMZ, CSV, TSV and TopoJSON. */
 const FILE_IMPORT = "file-import";
@@ -32,12 +32,12 @@ type SvgSanitizer = (svg: string) => SVGElement | null;
 
 /** The plugin registry, typed for what this file calls. */
 function registry(): LazyRegistry | undefined {
-    return getGeoLeaf()?.plugins as LazyRegistry | undefined;
+    return getGeoLeaf()?.plugins;
 }
 
 /** `GeoLeaf.FileImport`, as far as the studio calls it. */
 interface FileImportApi {
-    convert(file: File): Promise<{ data: unknown; warnings: string[] }>;
+    convert(file: File): Promise<Converted>;
 }
 
 /**

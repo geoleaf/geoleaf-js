@@ -80,6 +80,18 @@ function shown(p: HTMLElement): string[] {
 }
 
 describe("a range filter that declares both bounds", () => {
+    it("🛑 names each slider by the texts seen beside it: the title, then the bound", () => {
+        const p = panel();
+        for (const [bound, input] of Object.entries(sliders(p))) {
+            const texts = (input?.getAttribute("aria-labelledby") ?? "")
+                .split(" ")
+                .map((id) => document.getElementById(id)?.textContent);
+            const caption = input?.parentElement?.querySelector(".gl-filter-panel__range-bound");
+            expect(texts, bound).toEqual(["Altitude", caption?.textContent]);
+            expect(input?.hasAttribute("aria-label"), bound).toBe(false);
+        }
+    });
+
     it("🛑 renders two sliders — the lower at the domain's minimum, the upper at its maximum", () => {
         const { min, max } = sliders(panel());
         expect(min?.value).toBe("0");
@@ -89,9 +101,8 @@ describe("a range filter that declares both bounds", () => {
             expect(input?.max).toBe("3000");
             expect(input?.step).toBe("50");
             // Two sliders in one group: each must say which bound it sets.
-            expect(input?.getAttribute("aria-label")).toBeTruthy();
         }
-        expect(min?.getAttribute("aria-label")).not.toBe(max?.getAttribute("aria-label"));
+        expect(min?.getAttribute("aria-labelledby")).not.toBe(max?.getAttribute("aria-labelledby"));
     });
 
     it("untouched, it constrains nothing", () => {

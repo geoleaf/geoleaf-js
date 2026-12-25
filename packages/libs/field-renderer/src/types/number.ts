@@ -18,12 +18,15 @@ export function _applyNumberAttrs(input: HTMLInputElement, fieldConfig: FieldCon
 }
 
 /** Shared by `number` and `metric`: leaves the input blank for a nullish value. */
-export function _setNumberValue(input: HTMLInputElement, value: number): void {
+export function _setNumberValue(input: HTMLInputElement, value: number | null | undefined): void {
     if (value !== undefined && value !== null) input.value = String(value);
 }
 
 /** Shared by `number` and `metric`: range check honouring optional bounds. */
-export function _validateNumberRange(value: number, fieldConfig: FieldConfig): string | null {
+export function _validateNumberRange(
+    value: number | null | undefined,
+    fieldConfig: FieldConfig
+): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

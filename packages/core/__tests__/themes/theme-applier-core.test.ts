@@ -22,6 +22,11 @@ vi.mock("../../src/api/geoleaf.layer-manager.js", () => ({
 }));
 vi.mock("../../src/kernel/geojson/core.js", () => ({ GeoJSONCore: {} }));
 
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("../../src/utils/notify/notify.primitive.js", () => ({ notifyPrimitive: { notify } }));
+
+import { GeoJSONShared } from "../../src/kernel/shared/geojson-state.js";
+import { recordLayerLoad } from "../../src/kernel/geojson/loader/load-failures.js";
 import { ThemeApplierCore } from "../../src/kernel/themes/theme-applier/core.js";
 
 describe("theme-applier/core", () => {
@@ -79,6 +84,43 @@ describe("theme-applier/core", () => {
             expect(applied).toHaveBeenCalled();
             document.removeEventListener("geoleaf:theme:applying", applying);
             document.removeEventListener("geoleaf:theme:applied", applied);
+        });
+
+        it("does not count a layer that holds nothing to draw yet", async () => {
+            const applied = vi.fn();
+            const listen = (event: Event) => applied((event as CustomEvent).detail);
+            document.addEventListener("geoleaf:theme:applied", listen);
+            const hold = (id: string, entry: object) =>
+                GeoJSONShared.state.layers.set(id, { config: {}, ...entry } as never);
+            hold("sites", { features: [{}] });
+            hold("computed", { features: [] });
+            hold("tiles", { features: [], isVectorTile: true });
+            hold("drawn-by-a-plugin", { features: [], config: { plugin: "x" } });
+            const layers = [...GeoJSONShared.state.layers.keys()].map((id) => ({ id }));
+            await ThemeApplierCore.applyTheme({ id: "t", layers });
+            document.removeEventListener("geoleaf:theme:applied", listen);
+            GeoJSONShared.state.layers.clear();
+            expect(applied.mock.calls[0]?.[0]).toMatchObject({
+                layerCount: 3,
+                totalLayersInTheme: 4,
+            });
+        });
+
+        it("counts the layers it shows, and tells when it has just named the others", async () => {
+            const applied = vi.fn();
+            const listen = (event: Event) => applied((event as CustomEvent).detail);
+            document.addEventListener("geoleaf:theme:applied", listen);
+            recordLayerLoad("lost", "Lost", false);
+            const theme = { id: "t", layers: [{ id: "kept" }, { id: "lost" }] };
+            await ThemeApplierCore.applyTheme(theme);
+            await ThemeApplierCore.applyTheme(theme);
+            document.removeEventListener("geoleaf:theme:applied", listen);
+            recordLayerLoad("lost", "Lost", true);
+            expect(notify).toHaveBeenCalledTimes(1);
+            expect(applied.mock.calls.map(([detail]) => detail)).toMatchObject([
+                { layerCount: 1, failuresSaid: true },
+                { layerCount: 1, failuresSaid: false },
+            ]);
         });
     });
 });

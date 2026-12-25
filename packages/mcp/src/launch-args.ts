@@ -17,6 +17,8 @@
  */
 
 import { realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { parse, sep } from "node:path";
 
 /** How the server talks to its client. */
 export type TransportChoice =
@@ -52,12 +54,27 @@ const MIN_HTTP_TOKEN_LENGTH = 32;
 const MIN_HTTP_TOKEN_VARIETY = 12;
 
 /**
+ * The fewest distinct pairs of neighbouring characters accepted: a short pattern repeated
+ * (`abcdefghijkl` three times) has many characters and few pairs; a drawn token of the shortest
+ * length has about thirty.
+ */
+const MIN_HTTP_TOKEN_PAIRS = 20;
+
+/** How many distinct pairs of neighbouring characters a text holds. */
+function distinctPairs(text: string): number {
+    const pairs = new Set<string>();
+    for (let i = 0; i + 1 < text.length; i++) pairs.add(text.slice(i, i + 2));
+    return pairs.size;
+}
+
+/**
  * Checks a token given for the HTTP endpoint.
  *
  * @param token - The token, as set in `GEOLEAF_MCP_TOKEN`.
  * @returns The token.
  * @throws {LaunchError} When it is shorter than {@link MIN_HTTP_TOKEN_LENGTH} characters, has
- *   fewer than {@link MIN_HTTP_TOKEN_VARIETY} distinct ones (`aaaa…` is not a secret), or holds a
+ *   fewer than {@link MIN_HTTP_TOKEN_VARIETY} distinct ones (`aaaa…` is not a secret), repeats a
+ *   short pattern (fewer than {@link MIN_HTTP_TOKEN_PAIRS} distinct pairs of neighbours), or holds a
  *   character a header cannot carry (a space, a control character, non-ASCII). The error never
  *   quotes the token.
  */
@@ -70,6 +87,11 @@ export function checkHttpToken(token: string): string {
     if (new Set(token).size < MIN_HTTP_TOKEN_VARIETY) {
         throw new LaunchError(
             `${HTTP_TOKEN_ENV} repeats too few characters: at least ${MIN_HTTP_TOKEN_VARIETY} distinct ones, as a drawn token has`
+        );
+    }
+    if (distinctPairs(token) < MIN_HTTP_TOKEN_PAIRS) {
+        throw new LaunchError(
+            `${HTTP_TOKEN_ENV} repeats a short pattern: draw it at random, as the server does when none is set`
         );
     }
     if (!/^[\x21-\x7e]+$/.test(token)) {
@@ -120,7 +142,7 @@ export function parseLaunchArgs(
         throw new LaunchError("--root is required: the folder the server may write in");
     const token = env[HTTP_TOKEN_ENV];
     if (transport.kind === "http" && token !== undefined && token !== "") checkHttpToken(token);
-    return { root: resolveRoot(root), transport, tools };
+    return { root: resolveRoot(root, env), transport, tools };
 }
 
 /** @throws {LaunchError} When the option has no value. */
@@ -151,7 +173,7 @@ function parseToolList(raw: string): string[] {
 }
 
 /** @throws {LaunchError} When the path does not exist or is not a folder. */
-function resolveRoot(path: string): string {
+function resolveRoot(path: string, env: Record<string, string | undefined>): string {
     let real: string;
     try {
         real = realpathSync(path);
@@ -159,5 +181,68 @@ function resolveRoot(path: string): string {
         throw new LaunchError(`--root "${path}" does not exist`);
     }
     if (!statSync(real).isDirectory()) throw new LaunchError(`--root "${path}" is not a folder`);
+    const why = unfitRoot(real, env);
+    if (why !== null) {
+        throw new LaunchError(
+            `--root "${path}" is ${why}: the server writes and removes files under its root. Give it a folder made for the maps, such as ~/GeoLeaf`
+        );
+    }
     return real;
+}
+
+/** Folders of the system: a root is neither one of them nor under one. */
+const SYSTEM_FOLDERS: readonly string[] = [
+    "/bin",
+    "/boot",
+    "/dev",
+    "/etc",
+    "/lib",
+    "/lib64",
+    "/proc",
+    "/sbin",
+    "/sys",
+    "/usr",
+    "/System",
+    "/Library",
+];
+
+/** Folders that hold everybody's files: a root is not one of them, though it may sit under one. */
+const SHARED_FOLDERS: readonly string[] = ["/home", "/Users", "/var", "/opt", "/root", "/tmp"];
+
+/** Whether `path` is `folder` or sits under it. */
+const within = (path: string, folder: string): boolean =>
+    path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+
+/** A path resolved when it exists, as given otherwise. */
+function resolved(path: string): string {
+    try {
+        return realpathSync(path);
+    } catch {
+        return path;
+    }
+}
+
+/**
+ * Why a folder is not one the server may be given as its root: the root of a disk, the home
+ * folder or a folder above it, a folder of the system. Every sub-folder of the root is a profile
+ * the tools may write; in such a folder, they would be somebody's files.
+ *
+ * @param real - The root, resolved.
+ * @param env - The environment the Windows folders are read from (`SystemRoot`, `ProgramFiles`).
+ * @returns What the folder is, to end the sentence "--root is …"; `null` for a folder that fits.
+ */
+function unfitRoot(real: string, env: Record<string, string | undefined>): string | null {
+    if (real === parse(real).root) return "the root of a disk";
+    const home = resolved(homedir());
+    if (real === home) return "your home folder";
+    if (within(home, real)) return "a folder above your home folder";
+    const system = [
+        ...SYSTEM_FOLDERS,
+        ...[env["SystemRoot"], env["ProgramFiles"], env["ProgramFiles(x86)"]].filter(
+            (folder): folder is string => folder !== undefined && folder !== ""
+        ),
+    ].map(resolved);
+    if (system.some((folder) => within(real, folder))) return "a folder of the system";
+    if (SHARED_FOLDERS.map(resolved).includes(real)) return "a folder everybody's files are in";
+    return null;
 }

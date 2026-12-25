@@ -18,6 +18,7 @@ import { LS } from "../cache/layer-selector/core.js";
 import "../cache/layer-selector/data-fetching.js";
 import "../cache/layer-selector/row-rendering.js";
 import "../cache/layer-selector/selection-cache.js";
+import { DownloadHandler } from "../cache/download-handler.js";
 import { renderCacheCell } from "../cache/layer-selector/cache-cell.js";
 
 // The plugin's global, viewed loosely: the tests plant doubles, not the core's facades.
@@ -685,6 +686,31 @@ describe("updateWarning", () => {
         expect(downloadBtn.style.cursor).toBe("not-allowed");
     });
 
+    test("🛑 une case cochée pendant un téléchargement ne rend pas le bouton", async () => {
+        withSelection(10 * 1024 * 1024);
+        const bar = document.createElement("div");
+        DownloadHandler.init({}, {
+            progressEl: bar,
+            progressFill: bar,
+            progressText: bar,
+            downloadBtn,
+            clearBtn: null,
+        } as unknown as Parameters<typeof DownloadHandler.init>[1]);
+        DownloadHandler._announceStart(`prof-${seq}`, 0);
+        try {
+            await LS.updateWarning();
+            expect(downloadBtn.disabled).toBe(true);
+        } finally {
+            // The end of the download hands it back, on what the selection became meanwhile.
+            withSelection(5 * 1024 * 1024 * 1024);
+            nav.storage = { estimate: vi.fn(async () => ({ quota: 1024, usage: 0 })) };
+            DownloadHandler._restoreDownloadButton();
+        }
+        expect(LS._isDownloading).toBe(false);
+        await vi.waitFor(() => expect(downloadBtn.style.cursor).toBe("not-allowed"));
+        expect(downloadBtn.disabled).toBe(true);
+    });
+
     test("sans les éléments DOM, sort proprement", async () => {
         warningEl.remove();
         downloadBtn.remove();
@@ -792,6 +818,35 @@ describe("refreshCacheIcons", () => {
         await flush();
 
         expect(cell.querySelector(".gl-cache-layers__status")).toBeTruthy();
+    });
+
+    test("🛑 la ligne d'un fond suit le manifeste, elle aussi", async () => {
+        const clear = (node: HTMLElement): void => node.replaceChildren();
+        must(G.GeoLeaf).Utils = {
+            DOMSecurity: { clearElement: clear, clearElementFast: clear },
+        };
+        const satellite = {
+            id: "sat",
+            url: "https://tiles.example.com/{z}/{x}/{y}.png",
+            offline: true,
+        };
+        setConfig({ "data.activeProfile": `prof-${seq}`, basemaps: { satellite } });
+        installFetch({ profile: { layers: [] } });
+        installStorage({ cacheResources: [] });
+        await LS.populate();
+        const mark = (): string | undefined =>
+            $(".gl-cache-layers__td-cache", container).textContent ?? undefined;
+        const before = mark();
+
+        installStorage({
+            cacheResources: [{ url: "https://tiles.example.com/3/4/5.png" }],
+        });
+        await LS.refreshCacheIcons();
+        expect(mark()).not.toBe(before);
+
+        installStorage({ cacheResources: [] });
+        await LS.refreshCacheIcons();
+        expect(mark()).toBe(before);
     });
 
     test("sans conteneur, sort proprement", async () => {
@@ -964,6 +1019,28 @@ describe("config-cache", () => {
         // the null entry was purged → a second call redoes the fetch
         ok = true;
         expect(await getLayerConfig(layer)).toEqual({ label: "B" });
+    });
+
+    test("une config qui n'est pas un objet est une config non chargée", async () => {
+        setConfig({ "data.activeProfile": `prof-${seq}` });
+        installFetch({ profile: {}, layerConfig: ["label"] });
+        expect(await getLayerConfig({ id: "c", configFile: "layers/c.json" })).toBeNull();
+    });
+
+    test("chaque membre est lu dans son type, le reste est laissé de côté", async () => {
+        setConfig({ "data.activeProfile": `prof-${seq}` });
+        installFetch({
+            profile: {},
+            layerConfig: {
+                label: 7,
+                geometryType: "point",
+                styles: { default: "a.json", available: [null, { id: "a", label: 3 }, "b"] },
+            },
+        });
+        expect(await getLayerConfig({ id: "d", configFile: "layers/d.json" })).toEqual({
+            geometryType: "point",
+            styles: { default: "a.json", available: [{ id: "a" }] },
+        });
     });
 
     test("getCacheStatusOnce mémorise par passe, beginCacheStatusPass ré-arme", async () => {

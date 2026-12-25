@@ -10,7 +10,7 @@
  * from the interface — and the only existing signal was a
  * `build-deploy.cjs` `log.warn` one had to be reading.
  *
- * 🛑 **The only gate that saw anything was `e2e/24-profile-switcher.spec.js`,
+ * 🛑 **The only gate that saw anything was `e2e/24-profile-switcher.spec.ts`,
  * and it is on no default path**: `ci-local.cjs` reserves E2E for `--e2e`,
  * and `ci.yml`'s E2E steps carry `if: github.event_name ==
  * 'workflow_dispatch'`. A green `ci:local` and a green push were thus
@@ -37,7 +37,7 @@
  *
  * ⚠️ Nor does it cover the WRITE of `data.availableProfiles` into the shipped
  * variant — `build-deploy.cjs` does that, and verifying it would need a
- * `deploy/` on disk, absent from a fresh clone. `e2e/24-profile-switcher.spec.js`
+ * `deploy/` on disk, absent from a fresh clone. `e2e/24-profile-switcher.spec.ts`
  * exercises it, when run. The split is deliberate and written here so this
  * guard is not believed wider than it is.
  *

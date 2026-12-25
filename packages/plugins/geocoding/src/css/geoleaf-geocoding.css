@@ -211,16 +211,15 @@ body.gl-poi-sidepanel-open:has(.gl-map-access) .gl-geocoding-ctrl {
 
 /* From 769 to 1439 px the pill, top left, shares the top row with what the core centres there.
    - The theme bar (about 484 px) ran under it up to about 1235 px, a focused theme entirely
-     hidden at 900 px and below. The pill declares the row it holds, `--gl-map-search-band`
-     (its 0.75rem top + its 40 px + a gap); the theme bar, and what is laid out under it, start
-     below that row.
+     hidden at 900 px and below. The pill declares the row it holds, `--gl-map-search-band`;
+     the theme bar, and what is laid out under it, start below that row.
    - The proximity bar opens in that row: it starts after the pill instead of under it.
    From 1440 px the core lays both out around the pill itself. Unlayered, these rules outrank
    the core's layered ones; the `.gl-is-visible` pair is restated because the core's visible
    state sets `transform` too. */
 @media (min-width: 769px) and (max-width: 1439px) {
     :root:has(.gl-geocoding-ctrl--top-left) {
-        --gl-map-search-band: 50px;
+        --gl-map-search-band: var(--gl-map-search-row);
     }
     :root:has(.gl-geocoding-ctrl--top-left) .gl-proximity-bar {
         left: calc(3rem + 320px + 0.5rem);
@@ -237,8 +236,12 @@ body.gl-poi-sidepanel-open:has(.gl-map-access) .gl-geocoding-ctrl {
    320 px): the core keeps a centred bar that far, plus a gap, from both edges. A bar of five themes
    (719 px) ran 8 px under the pill at 1440 px. Declared at every width, outside any media
    query: the core reads it from 1440 px only, and the plugin's boot budget had no room for the
-   wrapper. */
+   wrapper.
+   `--gl-map-search-row` is the height of the pill's row — its 0.75rem top, its field, a gap — and
+   grows with the reader's text: 50 px alone left the pill over the theme bar with the text at
+   200 %. A floating tool that opens at the top of the map starts under it, at any width. */
 :root:has(.gl-geocoding-ctrl--top-left) {
+    --gl-map-search-row: max(50px, 3.125rem);
     --gl-map-search-reach: calc(3rem + 320px);
 }
 

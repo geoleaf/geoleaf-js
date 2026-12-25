@@ -13,8 +13,8 @@
  * An error blocks the export and the publication; a warning is shown and lets them through.
  */
 
-import type { DataAsset } from "./assets.js";
-import { readSummary } from "./inspect.js";
+import { type DataAsset, layerDataDir } from "./assets.js";
+import { isOffGlobe, readPlace, readSummary, summarize } from "./inspect.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
 import { formatPointer } from "./json-pointer.js";
 import {
@@ -26,7 +26,7 @@ import {
 } from "./paths.js";
 import { armedVectorTiles, flatgeobufPath, pluginsRequiredBy } from "./source.js";
 import { dataExtents, startMissesData } from "./start-view.js";
-import { hasKeyParam, maskUrl } from "./url-policy.js";
+import { carriesKey, maskUrl } from "./url-policy.js";
 
 /** How serious a finding is. */
 type Severity = "error" | "warning";
@@ -120,8 +120,9 @@ function* strings(
 }
 
 /**
- * Checks the addresses written anywhere in the profile: an active scheme is an error, `http:` and
- * an access key in a query are warnings — the address shown masked.
+ * Checks the addresses written anywhere in the profile: an active scheme is an error; `http:` and
+ * an access key — in the query, in a fragment written as one, in the path, or known by its form —
+ * are warnings, the address shown masked.
  *
  * @param files - The documents as they will be written, by path.
  * @returns The findings.
@@ -135,7 +136,7 @@ export function checkAddresses(files: ReadonlyMap<string, JsonObject>): Finding[
                 out.push(find("error", "studio.check.scheme", path, keys));
             else if (/^http:\/\//i.test(text)) {
                 out.push(find("warning", "studio.check.http", path, keys, maskUrl(text.trim())));
-            } else if (/^(?:https|wss):\/\//i.test(text) && hasKeyParam(text.trim())) {
+            } else if (/^(?:https|wss):\/\//i.test(text) && carriesKey(text.trim())) {
                 out.push(find("warning", "studio.check.key", path, keys, maskUrl(text.trim())));
             }
         }
@@ -354,6 +355,42 @@ export function checkStartView(
     const profile = files.get(PROFILE_FILE);
     if (!profile || !startMissesData(profile, dataExtents(assets.values()))) return [];
     return [find("warning", "studio.check.start-view", PROFILE_FILE, ["map", "bounds"])];
+}
+
+/**
+ * Checks that the data is in longitudes and latitudes. The map converts no coordinates: data in a
+ * projected system draws nothing, and a view made of its extent stops the map from starting.
+ *
+ * @param layers - The layer identifiers.
+ * @param files - The documents as they will be written, by path.
+ * @param assets - The data files, by path.
+ * @returns One error per layer whose data leaves the globe, on the key that holds it. Its detail
+ *   gives the coordinate system the file names, or its south-west corner when it names none.
+ */
+export function checkExtents(
+    layers: readonly string[],
+    files: ReadonlyMap<string, JsonObject>,
+    assets: ReadonlyMap<string, DataAsset>
+): Finding[] {
+    const out: Finding[] = [];
+    for (const id of layers) {
+        const path = layerConfigPath(id);
+        const config = files.get(path);
+        if (!config) continue;
+        const inline = config["inlineData"];
+        const folder = `${layerDataDir(id)}/`;
+        const read: Array<[(string | number)[], JsonObject | undefined]> = [...assets.values()]
+            .filter((asset) => asset.path.startsWith(folder))
+            .map((asset) => [["data", "file"], asset.summary]);
+        if (isJsonObject(inline)) read.push([["inlineData"], summarize(inline)]);
+        for (const [keys, stored] of read) {
+            const { bbox, crs } = readPlace(stored);
+            if (!bbox || !isOffGlobe(bbox)) continue;
+            const corner = `${Math.round(bbox[0])}, ${Math.round(bbox[1])}`;
+            out.push(find("error", "studio.check.projected", path, keys, crs ?? corner));
+        }
+    }
+    return out;
 }
 
 /**

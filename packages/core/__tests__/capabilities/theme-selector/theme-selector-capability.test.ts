@@ -69,7 +69,7 @@ describe("THEME_SELECTOR_CAPABILITY declaration", () => {
         expect(THEME_SELECTOR_CAPABILITY.gate?.enableWhenAbsent).toBe(true);
     });
 
-    it("configSchema announces the EFFECTIVE default, not the gate's (B.23)", () => {
+    it("configSchema announces the EFFECTIVE default, not the gate's", () => {
         // The schema is what the integrator and the no-code studio read
         // through `getCapabilitySchema('theme-selector')`. It must announce
         // what the runtime DOES, not what the boot gate is worth.
@@ -86,7 +86,7 @@ describe("THEME_SELECTOR_CAPABILITY declaration", () => {
         expect(THEME_SELECTOR_CAPABILITY.configSchema?.enabled?.default).toBe(false);
     });
 
-    it("annonce le même contrat que theme-toggle, qui a le même besoin (B.23)", () => {
+    it("annonce le même contrat que theme-toggle, qui a le même besoin", () => {
         // Alignment guard: both capabilities are profile-level, opt-out gate
         // to survive the pre-merge, late opt-in decision. If one drifts, this one turns red.
         expect(THEME_SELECTOR_CAPABILITY.gate?.enableWhenAbsent).toBe(

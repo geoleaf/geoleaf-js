@@ -156,53 +156,58 @@ export function bboxPolygon(p1: [number, number], p2: [number, number]): [number
 /**
  * Formats a distance in metres to a human-readable string.
  * `"auto"` chooses m below 1 000 m, km above.
+ *
+ * @param m - The distance, in metres.
+ * @param unit - The unit to write it in.
+ * @param decimals - Decimals at most. Omitted, the precision follows the magnitude: `4.31 km`,
+ *   `43.1 km`, `431 km`.
+ * @returns The number in the active language, with its unit.
  */
-export function formatDistance(m: number, unit: DistanceUnit, decimals: number): string {
-    switch (unit) {
-        case "km":
-            return `${_round(m / 1000, decimals)} km`;
-        case "m":
-            return `${_round(m, decimals)} m`;
-        case "auto":
-        default:
-            return m < 1000 ? `${_round(m, decimals)} m` : `${_round(m / 1000, decimals)} km`;
-    }
+export function formatDistance(m: number, unit: DistanceUnit, decimals?: number): string {
+    const isKm = unit === "km" || (unit !== "m" && m >= 1000);
+    return isKm ? `${_written(m / 1000, decimals)} km` : `${_written(m, decimals)} m`;
 }
 
 /**
  * Formats an area in square metres to a human-readable string.
  * `"auto"` chooses m² below 1 ha, ha below 1 km², km² above.
+ *
+ * @param m2 - The area, in square metres.
+ * @param unit - The unit to write it in.
+ * @param decimals - Decimals at most. Omitted, the precision follows the magnitude, as in
+ *   {@link formatDistance}.
+ * @returns The number in the active language, with its unit.
  */
-export function formatArea(m2: number, unit: AreaUnit, decimals: number): string {
-    switch (unit) {
-        case "ha":
-            return `${_round(m2 / 1e4, decimals)} ha`;
-        case "km2":
-            return `${_round(m2 / 1e6, decimals)} km²`;
-        case "m2":
-            return `${_round(m2, decimals)} m²`;
-        case "auto":
-        default:
-            if (m2 < 1e4) return `${_round(m2, decimals)} m²`;
-            if (m2 < 1e6) return `${_round(m2 / 1e4, decimals)} ha`;
-            return `${_round(m2 / 1e6, decimals)} km²`;
+export function formatArea(m2: number, unit: AreaUnit, decimals?: number): string {
+    if (unit === "km2" || (unit === "auto" && m2 >= 1e6)) {
+        return `${_written(m2 / 1e6, decimals)} km²`;
     }
+    if (unit === "ha" || (unit === "auto" && m2 >= 1e4))
+        return `${_written(m2 / 1e4, decimals)} ha`;
+    return `${_written(m2, decimals)} m²`;
 }
 
 // ---------------------------------------------------------------------------
 // Internal
 // ---------------------------------------------------------------------------
 
-function _round(value: number, decimals: number): string {
-    const factor = Math.pow(10, decimals);
-    const rounded = Math.round(value * factor) / factor;
+/**
+ * How many decimals leave three significant digits: `4.31`, `43.1`, `431` — whole from a hundred
+ * up, and four at most: a click is not placed any finer.
+ */
+function _decimalsFor(value: number): number {
+    return Math.min(4, Math.max(0, 2 - Math.floor(Math.log10(value || 1))));
+}
+
+/** A value as it is written: with the decimals asked, else those its magnitude deserves. */
+function _written(value: number, decimals = _decimalsFor(value)): string {
     // Grouped in the active language: « 311708308915 m² » could not be read at a glance.
     try {
         return new Intl.NumberFormat(getActiveLang() || undefined, {
             maximumFractionDigits: decimals,
-        }).format(rounded);
+        }).format(value);
     } catch {
-        return String(rounded);
+        return value.toFixed(decimals);
     }
 }
 

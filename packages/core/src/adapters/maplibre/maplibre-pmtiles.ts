@@ -45,7 +45,10 @@ let _registered = false;
 /** The handler shape MapLibre expects — derived from `addProtocol` itself, never re-declared. */
 type ProtocolHandler = Parameters<typeof maplibregl.addProtocol>[1];
 
-/** Memoised delegate: the pmtiles module is imported once, on the first tile request. */
+/**
+ * Memoised delegate: the pmtiles module is imported once, on the first tile request. A failed
+ * import is forgotten — a network cut must not blank the layer until the page is reloaded.
+ */
 let _delegate: Promise<ProtocolHandler> | null = null;
 
 /**
@@ -64,10 +67,15 @@ export function registerPmtilesProtocol(): void {
     _registered = true;
 
     maplibregl.addProtocol("pmtiles", (params, controller) => {
-        _delegate ??= import("pmtiles").then((m) => {
-            const protocol = new m.Protocol();
-            return protocol.tile.bind(protocol);
-        });
+        _delegate ??= import("pmtiles")
+            .then((m) => {
+                const protocol = new m.Protocol();
+                return protocol.tile.bind(protocol);
+            })
+            .catch((err: unknown) => {
+                _delegate = null;
+                throw err;
+            });
         return _delegate.then((tile) => tile(params, controller));
     });
 }

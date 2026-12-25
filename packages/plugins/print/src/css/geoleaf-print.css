@@ -18,31 +18,24 @@
     touch-action: none;
 }
 
-/* The block at the top of the overlay: the hint, and under it the keyboard's way in. */
+/* What the overlay says, at the top of the part of the map that can be seen: the script measures
+   where that is. The hint and, under it, the keyboard's way in; beside them, the way out. */
 .gl-emprise-top {
     position: absolute;
-    /* BELOW the primary theme bar (10 px + its 38 px), which covered it on a phone. */
-    /* `--gl-map-search-band`: a top row held by another control, the theme bar moved under it. */
-    top: calc(56px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px));
-    left: 50%;
-    transform: translateX(-50%);
-    /* Clear of the ✕ button (44 px at 12 px from the right edge) on both sides. */
-    max-width: calc(100% - 128px);
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    justify-content: center;
+    align-items: flex-start;
     gap: 8px;
     pointer-events: none;
     z-index: 10;
 }
 
-/* From 769 to 1079 px the secondary theme bar drops to a second row, centred under the
-   primary one (top 60 px, 38 px high): measured, it covered the hint over 215 × 26 px.
-   Below both rows here. (Phone: the secondary bar is not shown over the map.) */
-@media (min-width: 769px) and (max-width: 1079px) {
-    .gl-emprise-top {
-        top: calc(106px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px));
-    }
+.gl-emprise-ways {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
 }
 
 /* Floating hint bar */
@@ -155,11 +148,9 @@
     outline-offset: 2px;
 }
 
-/* The way out for a finger (no Escape on a phone): top-right, under the top band, 44 px. */
+/* The way out for a finger (no Escape on a phone), 44 px. */
 .gl-emprise-cancel {
-    position: absolute;
-    top: calc(56px + var(--gl-map-top-inset, 0px));
-    right: 12px;
+    flex: none;
     width: 44px;
     height: 44px;
     display: flex;
@@ -372,7 +363,7 @@ body.gl-print-modal-open {
 .gl-print-spinner {
     position: absolute;
     inset: 0;
-    background: var(--gl-color-overlay-strong, rgba(255, 255, 255, 0.7));
+    background: color-mix(in srgb, var(--gl-color-bg-surface, #fff) 70%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -490,10 +481,19 @@ body.gl-print-modal-open {
     font-family: inherit;
 }
 
-/* The format selector's colours, under the modal for the reason given at the form fields. */
+/* The format selector's colours, under the modal for the reason given at the form fields.
+   No native appearance: WebKit keeps the system's white ground under it, whatever the theme,
+   and the dark theme's pale text could not be read. The arrow is drawn, the options follow the
+   theme's colour scheme. */
 .gl-print-modal .gl-print-format-select {
+    padding-right: 24px;
     color: var(--gl-color-text-main);
-    background: var(--gl-color-bg-surface-muted);
+    color-scheme: var(--gl-color-scheme, light);
+    background: var(--gl-color-bg-surface-muted)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 8px center;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .gl-print-footer-right {
@@ -534,6 +534,13 @@ body.gl-print-modal-open {
 
 .gl-print-btn--jpg:hover {
     filter: brightness(0.94);
+}
+
+/* Until the map of the page is drawn, there is nothing to export. */
+.gl-print-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: none;
 }
 
 .gl-print-btn:focus-visible {

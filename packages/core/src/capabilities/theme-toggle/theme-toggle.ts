@@ -126,7 +126,7 @@ function _buildThemeToggleOnAdd(cleanups: (() => void)[]): HTMLElement {
  */
 function initThemeToggleControl(map: IMapAdapter, position = "topleft"): (() => void) | undefined {
     if (!map) {
-        if (Log) Log.warn("[ThemeToggle] initThemeToggleControl: map missing");
+        Log.warn("[ThemeToggle] initThemeToggleControl: map missing");
         return;
     }
 
@@ -137,7 +137,7 @@ function initThemeToggleControl(map: IMapAdapter, position = "topleft"): (() => 
     const container = _buildThemeToggleOnAdd(_cleanups);
     _controlHandle = map.addControl(container, position as GeoLeafControlPosition);
 
-    if (Log) Log.info("[ThemeToggle] Theme toggle control added to map");
+    Log.info("[ThemeToggle] Theme toggle control added to map");
 
     return _destroyThemeToggleControl;
 }

@@ -106,7 +106,7 @@ if (
     };
 }
 
-// ── vi.mock() interception for require() calls — REMOVED (COUVERTURE S4, B.11) ──
+// ── vi.mock() interception for require() calls — REMOVED (COUVERTURE S4) ──
 // This block patched Module._load to serve vi.mock() factories to require() calls.
 // Its last consumers were the S3/S4 test files loading sources via require(); once they
 // moved to import/await import(), a probe over the full suite recorded ZERO mocks served
@@ -434,11 +434,11 @@ afterEach(() => {
 // to keep it — but re-verified at Q2.3: zero test files require() a `.ts` source
 // today (storage-helper-validation.test.ts, the file the comment pointed at, has
 // used ESM `import` since before this sprint — its own header says so explicitly).
-// The former vi.isolateModules shim it replaced (COUVERTURE S4, B.11) was already
+// The former vi.isolateModules shim it replaced (COUVERTURE S4) was already
 // removed on the same kind of proof: a probe over the full suite recording zero
 // consumers.
 //
-// The former vi.isolateModules shim (COUVERTURE S4, B.11) is GONE. Vitest has no such API;
+// The former vi.isolateModules shim (COUVERTURE S4) is GONE. Vitest has no such API;
 // this file defined one, and its "use Jest's native isolateModules" branch was dead code
 // (setup.js aliases globalThis.jest = vi above, so jest.isolateModules WAS this shim). A
 // probe over the full suite recorded ZERO calls — every call site moved to

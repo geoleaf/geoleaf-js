@@ -6,6 +6,8 @@
 
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
+import { asObject } from "../../../utils/general/type-guards.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /**
  * Icon/sprite config block, as found at the root of `config/plugins/taxonomy.json`.
@@ -17,6 +19,14 @@ import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 interface IconsLike {
     spriteUrl?: string;
     [key: string]: unknown;
+}
+
+/** The `icons` block of a taxonomy file, or `null` when it is not a keyed object. */
+function _readIcons(raw: unknown): IconsLike | null {
+    const icons = asObject(raw);
+    if (!icons) return null;
+    const { spriteUrl, ...rest } = icons;
+    return typeof spriteUrl === "string" ? { ...rest, spriteUrl } : rest;
 }
 
 /** Minimal profile shape needed to locate the taxonomy config file. */
@@ -81,11 +91,13 @@ export async function resolveProfileIcons(
             Log.warn(`[ProfileIcons] Failed to load ${url}: ${response.status}`);
             return null;
         }
-        const json = (await response.json()) as { enabled?: unknown; icons?: IconsLike };
-        if (json.enabled === false) return null;
-        return json.icons && typeof json.icons === "object" ? json.icons : null;
+        // A body that is not an object, or an `icons` that is a list, declares no sprite:
+        // both are read as « no icons », where a list used to be handed on as the sprite.
+        const json = asObject(await response.json());
+        if (!json || json.enabled === false) return null;
+        return _readIcons(json.icons);
     } catch (error) {
-        Log.warn(`[ProfileIcons] Error loading ${url}: ${(error as Error).message}`);
+        Log.warn(`[ProfileIcons] Error loading ${url}: ${errorMessage(error)}`);
         return null;
     }
 }

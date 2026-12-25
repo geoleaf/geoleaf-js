@@ -2,14 +2,16 @@
  * The assembly of a profile bundle, through an injected reader.
  *
  * Fixtures pin each rule; the demo profiles of the repository prove the assembly against real
- * sources — template instances above all, which carry no `configFile` and are the half a naive
- * walk of the layers misses while looking right.
+ * sources. Template instances — which carry no `configFile` and are the half a naive walk of the
+ * layers misses while looking right — are proven on disk by a profile written for the test: no
+ * shipped profile is bound to carry one, and a loop that judges none proves nothing.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
     assembleBundle,
@@ -233,6 +235,36 @@ describe("assembleBundle — keys read from a profile", () => {
     });
 });
 
+/**
+ * Assembles the profile in `dir` and holds that every styled layer and every template instance
+ * that has a folder got its style documents.
+ *
+ * @returns How many template instances were judged — `0` for a profile without templates.
+ */
+function expectStylesOnDisk(dir: string, id: string): number {
+    const read = diskReader(dir);
+    const profile = read("profile.json") as JsonRecord;
+    const bundle = assembleBundle(profile, id, read);
+    expect(bundle).not.toBeNull();
+    const layers = (bundle?.layersFile ?? {}) as JsonRecord;
+    const instances = (Array.isArray(layers["layerTemplates"]) ? layers["layerTemplates"] : [])
+        .flatMap((t: JsonRecord) => (Array.isArray(t["instances"]) ? t["instances"] : []))
+        .map((i: JsonRecord) => i["id"])
+        // An instance with no folder on disk has no style file to read: `_reference` declares
+        // fixtures of that shape on purpose.
+        .filter(
+            (instanceId): instanceId is string =>
+                typeof instanceId === "string" &&
+                fs.existsSync(path.join(dir, "layers", instanceId))
+        );
+    const withStyles = Object.keys(bundle?.layerStyleDocuments ?? {});
+    for (const instance of instances) expect(withStyles).toContain(instance);
+    for (const [layerId, config] of Object.entries(bundle?.layerConfigs ?? {})) {
+        if ((config as JsonRecord)["styles"]) expect(withStyles).toContain(layerId);
+    }
+    return instances.length;
+}
+
 describe("assembleBundle — the demo profiles of the repository", () => {
     const profilesDir = path.join(REPO, "profiles");
     const ids = fs
@@ -244,27 +276,64 @@ describe("assembleBundle — the demo profiles of the repository", () => {
         expect(ids.length).toBeGreaterThan(0);
     });
 
-    it.each(ids)("%s: every styled layer and every template instance gets its styles", (id) => {
-        const dir = path.join(profilesDir, id);
-        const read = diskReader(dir);
-        const profile = read("profile.json") as JsonRecord;
-        const bundle = assembleBundle(profile, id, read);
-        expect(bundle).not.toBeNull();
-        const layers = (bundle?.layersFile ?? {}) as JsonRecord;
-        const instances = (Array.isArray(layers["layerTemplates"]) ? layers["layerTemplates"] : [])
-            .flatMap((t: JsonRecord) => (Array.isArray(t["instances"]) ? t["instances"] : []))
-            .map((i: JsonRecord) => i["id"])
-            // An instance with no folder on disk has no style file to read: `_reference` declares
-            // fixtures of that shape on purpose.
-            .filter(
-                (instanceId): instanceId is string =>
-                    typeof instanceId === "string" &&
-                    fs.existsSync(path.join(dir, "layers", instanceId))
-            );
-        const withStyles = Object.keys(bundle?.layerStyleDocuments ?? {});
-        for (const instance of instances) expect(withStyles).toContain(instance);
-        for (const [layerId, config] of Object.entries(bundle?.layerConfigs ?? {})) {
-            if ((config as JsonRecord)["styles"]) expect(withStyles).toContain(layerId);
+    it.each(ids)("%s: every styled layer gets its styles", (id) => {
+        expectStylesOnDisk(path.join(profilesDir, id), id);
+    });
+});
+
+describe("assembleBundle — template instances read from a directory", () => {
+    let dir = "";
+
+    /** Writes one JSON file of the profile, creating its folders. */
+    function write(rel: string, value: unknown): void {
+        const file = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(value), "utf-8");
+    }
+
+    beforeAll(() => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), "profile-bundle-templates-"));
+        const styles = {
+            directory: "styles",
+            default: "default.json",
+            available: [{ id: "default", label: "Default", file: "default.json" }],
+        };
+        write("profile.json", {
+            id: "templated",
+            version: "1.2.0",
+            Files: { layersFile: "config/core/layers.json" },
+        });
+        write("config/core/layers.json", {
+            layers: [{ id: "regions", configFile: "layers/regions/regions_config.json" }],
+            layerTemplates: [
+                {
+                    templateId: "rainfall",
+                    template: { geometry: "polygon", styles },
+                    instances: [{ id: "rainfall_01" }, { id: "rainfall_02" }],
+                },
+            ],
+        });
+        write("layers/regions/regions_config.json", { id: "regions", styles });
+        for (const layerId of ["regions", "rainfall_01", "rainfall_02"]) {
+            write(`layers/${layerId}/styles/default.json`, { id: "default", layer: layerId });
         }
+    });
+
+    afterAll(() => {
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("gives every instance its styles, and judges both instances", () => {
+        expect(expectStylesOnDisk(dir, "templated")).toBe(2);
+        const bundle = assembleBundle(
+            diskReader(dir)("profile.json") as JsonRecord,
+            "templated",
+            diskReader(dir)
+        );
+        expect(bundle?.layerStyleDocuments).toMatchObject({
+            rainfall_01: { default: { layer: "rainfall_01" } },
+            rainfall_02: { default: { layer: "rainfall_02" } },
+            regions: { default: { layer: "regions" } },
+        });
     });
 });

@@ -11,7 +11,9 @@
  * `profile.ts` and `profile-loader.ts`.
  */
 
+import { asObject } from "../../utils/general/type-guards.js";
 import { extractRawLayers, expandLayerTemplates } from "./profile-loader-helpers.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /**
  * Minimal layer descriptor (structural). Mirrors the plugin UI's `LayerLike` so the
@@ -106,7 +108,7 @@ export async function resolveProfileLayers(
         }
         // 🛑 THIS BLOCK DID `json.layers` AND IGNORED `layerTemplates`.
         //
-        // Measured consequence: `tourism` declares **18 direct layers and 24
+        // Measured consequence: that profile declared **18 direct layers and 24
         // templated ones**; the 24 did NOT appear in the "Download for offline"
         // selector and cached nothing — **57% of the demo profile**, in the very
         // capability this work exists to prove. And the defect was silent: a layer
@@ -117,11 +119,13 @@ export async function resolveProfileLayers(
         // the defect: two resolution paths, one of which had forgotten the
         // templates. `extractRawLayers` brings bare-array tolerance along, which
         // this path lacked.
-        const json = (await response.json()) as Record<string, unknown>;
+        // The file is an object carrying `layers`, or a bare list of layers: both are
+        // read by the helpers below, and nothing else is.
+        const json: unknown = await response.json();
         const regular = extractRawLayers(json) ?? [];
-        return expandLayerTemplates(regular, json) as LayerLike[];
+        return expandLayerTemplates(regular, asObject(json)) as LayerLike[];
     } catch (error) {
-        opts.onWarn?.(`[ProfileLayers] Error loading ${url}: ${(error as Error).message}`);
+        opts.onWarn?.(`[ProfileLayers] Error loading ${url}: ${errorMessage(error)}`);
         return [];
     }
 }

@@ -252,11 +252,11 @@ function _buildFeatureApi(
 > {
     return {
         getFeature(id: string) {
-            return draw.getSnapshotFeature(id as unknown as number | string);
+            return draw.getSnapshotFeature(id);
         },
 
         removeFeatures(ids: string[]): void {
-            draw.removeFeatures(ids as unknown as (number | string)[]);
+            draw.removeFeatures(ids);
         },
 
         addFeature(feature: GeoJSONStoreFeatures): string | null {
@@ -278,15 +278,15 @@ function _buildFeatureApi(
         },
 
         selectFeature(id: string): void {
-            draw.selectFeature(id as unknown as number | string, MODE_SELECT);
+            draw.selectFeature(id, MODE_SELECT);
         },
 
         deselectFeature(id: string): void {
-            draw.deselectFeature(id as unknown as number | string);
+            draw.deselectFeature(id);
         },
 
         updateFeatureGeometry(id: string, geometry: GeoJSONStoreGeometries): void {
-            draw.updateFeatureGeometry(id as unknown as number | string, geometry);
+            draw.updateFeatureGeometry(id, geometry);
         },
     };
 }

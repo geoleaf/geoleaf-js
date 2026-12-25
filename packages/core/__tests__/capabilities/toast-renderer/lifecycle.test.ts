@@ -75,6 +75,35 @@ describe("toast-renderer capability — lifecycle", () => {
         expect(notifySpy).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        [0, "(aucune couche visible)"],
+        [1, "(1 couche visible)"],
+        [3, "(3 couches visibles)"],
+    ])("words the count of layers: %i", (layerCount, words) => {
+        ToastRendererLifecycle.init();
+        const notifySpy = vi.spyOn(notifyPrimitive, "notify");
+        document.dispatchEvent(
+            new CustomEvent("geoleaf:theme:applied", { detail: { themeName: "t", layerCount } })
+        );
+        expect(String(notifySpy.mock.calls[0]?.[0])).toContain(words);
+    });
+
+    it("does not announce it beside the message that names the layers that did not load", () => {
+        const loading = document.createElement("div");
+        vi.spyOn(_UINotifications, "info").mockReturnValue(loading);
+        const dismissSpy = vi.spyOn(_UINotifications, "dismiss");
+        ToastRendererLifecycle.init();
+        const notifySpy = vi.spyOn(notifyPrimitive, "notify");
+        document.dispatchEvent(new CustomEvent("geoleaf:theme:applying"));
+        document.dispatchEvent(
+            new CustomEvent("geoleaf:theme:applied", {
+                detail: { themeName: "t", layerCount: 1, failuresSaid: true },
+            })
+        );
+        expect(notifySpy).not.toHaveBeenCalled();
+        expect(dismissSpy).toHaveBeenCalledWith(loading);
+    });
+
     it("🛑 showThemeApplied: false — no notice, the loading toast closed, an error still shown", () => {
         const loading = document.createElement("div");
         vi.spyOn(_UINotifications, "info").mockReturnValue(loading);

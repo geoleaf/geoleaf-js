@@ -4,14 +4,28 @@ title: connector — l'authentification et l'injection de jeton
 plugin_id: connector
 package: "@geoleaf-plugins/connector"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2280c7d93
-date: 22 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # connector — l'authentification et l'injection de jeton
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/connector` ·
 **Code :** `packages/plugins/connector/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (commentaires du mot de passe).** `a56f65e00` : aucun comportement ne change ; les commentaires et le TSDoc de `auth-client.ts` et `auth-pair-client.ts` disent que la référence au mot de passe est abandonnée, non que la chaîne est écrasée. La phrase « effacé de la mémoire » de §Ce que le plugin ne fait pas est réécrite dans le même sens, CN-17 le disait déjà. Relu et inchangé : le reste.
+>
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (clôture du couloir core).** `configure()` est découpée en étapes nommées (session résolue, réarmement avant la lecture de session, pose des transports, refus déclarés au démarrage) ; aucun changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** connector 1.8.1. `169b4d0de` : une paire reçue d'un autre onglet n'est tenue que si son jeton est un texte non vide et ses deux instants des nombres finis, sinon l'onglet renouvelle de son côté ; une fin de session reçue est annoncée avec les seuls membres de leur type, une cause inconnue étant lue comme `refused` (`readSessionEnd`). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — connector 1.7.3. `5d41a770c` ne touche aucun code : la suite qui garde la présentation unique du jeton de rafraîchissement (`src/__tests__/pair-presented-once.test.ts`) fige l'horloge qu'elle lit — un recul de l'horloge de l'hôte pendant un échange rendait négatif l'âge d'une trace, et un cas dans la tolérance de rejeu voyait sa session finir. La version monte parce que le tarball publie `src/`, tests compris. Le reste n'a pas été re-mesuré.
 
@@ -51,7 +65,7 @@ date: 22 décembre 2026
 > `c1b68413a` : une suite qui ne se chargeait plus depuis `20a23a7da`, et que le compte de tests ne
 > montrait pas. `8817467f2` : README et guide. `3e1343c8b` : un membre inconnu est absent, jamais `undefined`. Assertion commune à toutes les suites du contrat
 > `"pair"` : **aucun rejeu compté par le faux serveur**. Prouvé sur le bundle livré par
-> `e2e/107-connector-pair-session.spec.js`, rouge avant le lot, témoin vert. Les messages de
+> `e2e/107-connector-pair-session.spec.ts`, rouge avant le lot, témoin vert. Les messages de
 > `13bfe26b1` sont en anglais. Tables de configuration, d'événements et de stockage reprises ; relu
 > et inchangé : le reste.
 >
@@ -160,8 +174,9 @@ de connexion et un bouton d'accès dans l'interface.
 ### Ce qu'il ne fait pas
 
 - **Il ne charge aucune donnée.** Il ne fait qu'ajouter un en-tête à ce que d'autres demandent.
-- **Il ne stocke jamais d'identifiants.** Seul le jeton est conservé ; le mot de passe est effacé
-  de la mémoire immédiatement après usage.
+- **Il ne stocke jamais d'identifiants.** Seul le jeton est conservé ; le champ du mot de passe
+  est vidé au départ de la requête et le plugin cesse de tenir la valeur en fin d'échange (CN-17) —
+  une chaîne JavaScript ne s'efface pas de la mémoire.
 - **Il n'implémente aucun protocole d'autorisation normalisé** — ni OAuth, ni OIDC, ni
   redirection, ni PKCE. Il parle deux contrats de jetons, tous deux par identifiant et mot de
   passe : le contrat par défaut, minimal — `POST { login, password }` → `{ token, expiresIn }` — et
@@ -241,7 +256,7 @@ document ne tient donc qu'une fois, quel que soit le nombre de `configure()`.
 fait une fois pour la page — il n'appartient pas à l'application que le boot démarre. Rendre
 `fetch` à `unmount()` laisserait l'application suivante sans jeton tant que l'hôte n'aurait pas
 reconfiguré. Cohérent avec `logout()`, qui ne le restaure pas davantage. Asserté par
-`e2e/75-remount-plugins.spec.js`.
+`e2e/75-remount-plugins.spec.ts`.
 
 ⚠️ **L'attente des barres est UN observateur, borné, et son délai lui appartient.** Le délai de dix
 secondes relisait l'observateur dans la variable du module : il coupait celui d'une installation
@@ -350,7 +365,7 @@ rien. ⚠️ **En mode `getToken`, rien n'est inscrit** : l'hôte seul connaît 
 lui-même ; une configuration `getToken` ne remplace jamais son lecteur par un qui en sait moins. Le
 lecteur lit la configuration à chaque appel, comme le crochet d'ouvrier : resté en place après un
 passage en `getToken`, il répond `null`. Prouvé sur le bundle livré par
-`e2e/66-preflight-reports-write-session.spec.js`.
+`e2e/66-preflight-reports-write-session.spec.ts`.
 
 🛑 **CN-38 : une session peut revenir AVANT le moteur hors ligne.** `GeoLeaf.Storage` existe dès
 l'import du cœur, mais son moteur n'est câblé qu'au chargement de la capacité hors ligne, pendant
@@ -359,7 +374,7 @@ renouvelle une session expirée à cet instant, et les deux gestes répondent `e
 passe d'armement du cœur ne rattrape pas ce manque : elle rejoue `pending` et `failed`, jamais une
 quarantaine. La reprise attend donc `Storage.whenReady()`, rejoint d'abord la passe que le cœur
 lance à cet instant — elle a lu la file avant toute remise en file —, puis rejoue. Prouvé sur le
-bundle livré par `e2e/49-connector-resume-before-engine.spec.js`, dont le témoin est
+bundle livré par `e2e/49-connector-resume-before-engine.spec.ts`, dont le témoin est
 l'avertissement « offline engine not wired ».
 
 ⚠️ **Les deux appels au point d'accès d'authentification sont BORNÉS DANS LE TEMPS**, et cela ne se
@@ -421,7 +436,7 @@ authentifié » et ouvre la fenêtre si on le touche, et la fenêtre des opérat
 l'éditeur montre le motif « session expirée ».
 
 Les tests qui couvrent ces lignes : `packages/plugins/connector/src/__tests__/` — l'emplacement
-canonique imposé par le contrat de plugin —, plus `e2e/11-connector.spec.js` côté navigateur.
+canonique imposé par le contrat de plugin —, plus `e2e/11-connector.spec.ts` côté navigateur.
 
 ---
 
@@ -547,8 +562,8 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
   (avertissement de fin de session) et `announce` (`@geoleaf/host-runtime`).
 - **Reflow.** Dans une fenêtre basse, la fenêtre de connexion défile dans son voile au lieu d'en
   déborder (`login-styles.ts`).
-- **Gardes.** `e2e/115-form-plugins-keyboard.spec.js` (se connecter au clavier seul),
-  `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
+- **Gardes.** `e2e/115-form-plugins-keyboard.spec.ts` (se connecter au clavier seul),
+  `e2e/112-a11y-surfaces.spec.ts`, `e2e/118-reflow-and-spacing.spec.ts` ;
   `src/__tests__/connector-a11y.test.ts`, `login-ui.test.ts`, `login-mounted.test.ts`.
 
 ---
@@ -717,7 +732,7 @@ Jusqu'au 18/09/2026, elle installait la sienne **à la place** de celle de la pa
 singleton se renouvelait alors auprès du point de renouvellement de l'instance — et `destroy()` la
 retirait **quel qu'en soit l'auteur** : le 401 suivant du singleton ne trouvait plus rien pour
 renouveler, et la session prenait fin sans qu'aucun serveur l'ait refusée. Prouvé sur le bundle
-livré par `e2e/51-connector-instance-renewal.spec.js`, rouge avant le correctif.
+livré par `e2e/51-connector-instance-renewal.spec.ts`, rouge avant le correctif.
 
 ⚠️ **Une session reste celle d'une `baseUrl`.** Une instance et le singleton sur la même API
 partagent le jeton stocké, et un renouvellement en vol, lancé par l'un, est rejoint par l'autre.

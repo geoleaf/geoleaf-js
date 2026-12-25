@@ -33,7 +33,12 @@ const langPrintPt = {
     "print.btn.ok": "OK",
     "print.error.tainted":
         "Não é possível exportar: uma fonte de tiles não suporta CORS. Configure um endpoint de servidor ou utilize fontes compatíveis com CORS.",
+    // Printed on the sheet, not shown in the window.
+    "print.legend.incomplete":
+        "Legenda incompleta, entradas sem espaço nesta página: {count}. Escolha um formato maior ou oculte camadas.",
     "print.error.render": "Erro ao renderizar o mapa.",
+    "print.error.pdfWriter":
+        "Não foi possível criar o PDF: o módulo que o escreve não está neste dispositivo. Tente novamente com rede ou exporte em JPG.",
     "print.error.noMap": "Nenhum mapa disponível.",
     "print.error.serverEndpoint": "O URL do servidor de renderização é inválido.",
     "print.error.serverFailed": "O servidor de renderização retornou um erro.",

@@ -24,6 +24,28 @@ import {
     type EnrichableLayerData,
     type LayerDataReason,
 } from "../../shared/layer-data-enricher-slot.js";
+import { recordMissingValues } from "../../shared/missing-values.js";
+import { asObject } from "../../../utils/general/type-guards.js";
+import { recordLayerValues } from "./load-failures.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
+
+/** What this module reads of a layer's definition. */
+interface JoinedDef {
+    join?: unknown;
+    label?: unknown;
+}
+
+/** The fields a layer's `join` declares, under the names its style reads. */
+function _joinedFields(def: JoinedDef): string[] {
+    return Object.keys(asObject(asObject(def.join)?.["fields"]) ?? {});
+}
+
+/** Records whether a layer holds its joined values: its style, its legend and the message follow. */
+function _recordValues(def: JoinedDef, layerId: string, isRead: boolean): void {
+    recordMissingValues(layerId, isRead ? [] : _joinedFields(def));
+    const label = typeof def.label === "string" && def.label ? def.label : layerId;
+    recordLayerValues(layerId, label, isRead);
+}
 
 /**
  * Enriches a layer's prepared data in place, when its definition asks for it.
@@ -32,7 +54,9 @@ import {
  * @param def - The layer's definition.
  * @param layerId - The layer's id.
  * @param reason - Which way the data came.
- * @returns Once the enrichment is done; never rejects.
+ * @returns Once the enrichment is done; never rejects. Values that could not be read are
+ *   recorded, for the style and for the message — except those of a `merge`, whose features are
+ *   only the ones added.
  * @example
  * const prepared = _prepareLayerData(raw, def, layerId, Log);
  * await enrichLayerData(prepared, def, layerId, "load");
@@ -52,14 +76,13 @@ export async function enrichLayerData(
         );
         return;
     }
+    let isRead = false;
     try {
-        await enricher.enrich(data, def, layerId, reason);
+        isRead = (await enricher.enrich(data, def, layerId, reason)) !== false;
     } catch (err) {
-        getLog().warn(
-            `[GeoLeaf.GeoJSON] Join of layer "${layerId}" failed:`,
-            (err as Error).message
-        );
+        getLog().warn(`[GeoLeaf.GeoJSON] Join of layer "${layerId}" failed:`, errorMessage(err));
     }
+    if (reason !== "merge") _recordValues(def, layerId, isRead);
 }
 
 /**
@@ -91,10 +114,7 @@ export function enrichLayerDataNow(
     try {
         return enricher.enrichNow?.(data, def, layerId, reason) ?? false;
     } catch (err) {
-        getLog().warn(
-            `[GeoLeaf.GeoJSON] Join of layer "${layerId}" failed:`,
-            (err as Error).message
-        );
+        getLog().warn(`[GeoLeaf.GeoJSON] Join of layer "${layerId}" failed:`, errorMessage(err));
         return true;
     }
 }

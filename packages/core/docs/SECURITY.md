@@ -27,6 +27,8 @@ Content-Security-Policy:
 
 ::: info
 
+`connect-src` takes `wss:` as soon as a realtime layer or the `websocket` plugin opens a socket, and `img-src` takes `blob:` when a photo held on the device is shown before it is sent — the field renderer displays it from an object URL. The block above is the core alone, with no plugin.
+
 `font-src` is `'self'` because the core loads no external font — the typeface is a system stack. The authoritative value is the one in [security/SECURITY_CONTRACT.md](security/SECURITY_CONTRACT.md) §4; both tables describe the same object.
 
 :::
@@ -37,7 +39,7 @@ This table is the minimum required by the **core**, not the policy of the deploy
 
 :::
 
-> **Strict `style-src` (no `'unsafe-inline'`)**: since v2.2.1, GeoLeaf no longer requires `'unsafe-inline'`. Dynamic styles are applied through the CSSOM property by property (`element.style.setProperty`, public helpers `GeoLeaf.Helpers.applyCssText` / `applyDeferredStyles`) or through CSS classes — forms that are **not** subject to `style-src`, unlike `element.style.cssText`, `setAttribute('style', …)` and `style` attributes (now eliminated from rendering: markers, panels, sprite). For the full inventory and CSP matrix, see [security/SECURITY_CONTRACT.md](security/SECURITY_CONTRACT.md) §4.
+> **Strict `style-src` (no `'unsafe-inline'`)**: since v2.2.1, GeoLeaf no longer requires `'unsafe-inline'`. Dynamic styles are applied through the CSSOM property by property (`element.style.setProperty`, public helper `GeoLeaf.Helpers.applyCssText`) or through CSS classes — forms that are **not** subject to `style-src`, unlike `element.style.cssText`, `setAttribute('style', …)` and `style` attributes (now eliminated from rendering: markers, panels, sprite). For the full inventory and CSP matrix, see [security/SECURITY_CONTRACT.md](security/SECURITY_CONTRACT.md) §4.
 
 > **`worker-src 'self' blob:`** — `'self'` is what the workers need: the MapLibre worker is a same-origin `.mjs` module loaded by its URL, and so is GeoLeaf's GeoJSON worker. `blob:` covers the engine's fallback, taken only when MapLibre itself is loaded from another origin than the page (a CDN): it then starts its worker from a blob URL.
 
@@ -53,7 +55,9 @@ Content-Security-Policy:
 
 - **What the policy covers.** Every `DOMParser` parse of the core: stripping markup to text, the HTML and SVG sanitisers, the profile's icon sprite, WMTS capabilities, the map credit. These parses are inert — a document built by `DOMParser` runs nothing — and the core rebuilds through an allowlist, or reduces to text, whatever it keeps. The policy object is never exposed. The engine's own credit control, which handed each credit to `DOMParser` as a string, is not used: the core renders the credit itself, with the same markup and display rules. The plugins of this repository parse through the core's `GeoLeaf.Security.parseXml` and `GeoLeaf.Security.stripHtml`.
 - **When the name is not listed.** Creating the policy fails, silently: no exception, nothing logged. The core then parses plain strings, as it always did, and the page's `default` policy decides whether they pass.
-- **What it does not cover.** A few other sinks are still reached with plain values: `innerHTML` assignments in some interface components and in the engine's popup, and the URL a worker is started from. A page enforcing Trusted Types keeps a `default` policy for those; with `geoleaf-core` listed, that policy no longer needs to accept the `DOMParser parseFromString` sink.
+- **`Element innerHTML`.** No source of the core, of the plugins of this repository or of its shared libraries assigns a string to `innerHTML`: interface components build nodes, the hover tooltip writes escaped markup through one sink of the core that parses it under `geoleaf-core`, and a popup opened from a string is handed to the engine as nodes rather than through `Popup.setHTML`. A page's `default` policy may refuse both `DOMParser parseFromString` and `Element innerHTML`: the map boots, tooltips and popups open. The markup of such a popup is the caller's, as written — it is not sanitised by the core.
+- **The core's worker.** The address the core's GeoJSON worker is started from is created by `geoleaf-core` too — for an `http(s)` address of the page's own origin, and nothing else: the rule throws on any other. A page's `default` policy may refuse that address in `createScriptURL`.
+- **What it does not cover.** The map engine starts its own worker: hand MapLibre a policy through its `setTrustedTypesPolicy`, or its worker address reaches the page's `default` policy (`createScriptURL`). So does anything the engine or a plugin from outside this repository assigns on its own.
 
 ---
 
@@ -61,20 +65,22 @@ Content-Security-Policy:
 
 GeoLeaf implements several independent layers of protection:
 
-| Layer              | Module                               | Key functions                                                                                                                              |
-| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| XSS protection     | `kernel/security/`                   | `escapeHtml()`, `escapeAttribute()`, `sanitizeHTML()`, `sanitizeSvgContent()`                                                              |
-| DOM security       | `kernel/security/dom-security.ts`    | `DOMSecurity.setTextContent()`, `DOMSecurity.setSafeHTML()` — no direct `innerHTML`                                                        |
-| Input validation   | `kernel/security/validators.ts`      | URL protocol allowlist (`https:`, `http:`, `data:image/*`), coordinate bounds, GeoJSON structure                                           |
-| Fetch security     | `utils/general/fetch-helper.ts`      | URL validation + rate limiting (50 requests / 10 s / domain)                                                                               |
-| Error sanitisation | `utils/errors/errors.ts`             | `sanitizeErrorMessage()` — escapes HTML in error messages                                                                                  |
-| Prototype guard    | `utils/general/object-path-guard.ts` | `isUnsafeKey()` / `hasUnsafeSegment()` — **single canonical** blocklist (`__proto__`, `constructor`, `prototype`), applied by 7 sink files |
+| Layer              | Module                               | Key functions                                                                                                                                                                       |
+| ------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| XSS protection     | `kernel/security/`                   | `escapeHtml()`, `escapeAttribute()`, `sanitizeHTML()`, `sanitizeSvgContent()`                                                                                                       |
+| DOM security       | `kernel/security/dom-security.ts`    | `DOMSecurity.setTextContent()`, `DOMSecurity.setSafeHTML()` — no direct `innerHTML`                                                                                                 |
+| Input validation   | `kernel/security/validators.ts`      | URL protocol allowlist (`https:`, `http:`, `data:image/*`), coordinate bounds, GeoJSON structure                                                                                    |
+| Fetch security     | `utils/general/fetch-helper.ts`      | URL validation + rate limiting (50 requests / 10 s / domain)                                                                                                                        |
+| Error sanitisation | `utils/errors/errors.ts`             | `sanitizeErrorMessage()` — escapes HTML in error messages                                                                                                                           |
+| Prototype guard    | `utils/general/object-path-guard.ts` | `isUnsafeKey()` / `hasUnsafeSegment()` — **single canonical** blocklist (`__proto__`, `constructor`, `prototype`), imported by every sink that writes under a key it did not choose |
 
 ### Covered vectors (summary)
 
-- **DOM injection**: 12 identified vectors (POI popup, tooltip, labels, search results, etc.) — all sanitised through `escapeHtml()` or `DOMSecurity.*`
-- **URL injection**: 7 vectors (`url`, `website`, `image` fields, permalink lat/lng/zoom) — validated through `validateUrl()` + `validateCoordinates()`
-- **Prototype pollution**: 5 vectors (JSON profile config, **a profile's `modules` bag**, POI properties, GeoJSON styles, a permalink — its compact payload, and the names of its per-field `gl_f.*` parameters) — blocked by a **single canonical** blocklist, `isUnsafeKey()` / `hasUnsafeSegment()` (`utils/general/object-path-guard.ts`), applied by the 7 sink files; the permalink additionally goes through a type revalidation
+- **DOM injection** — feature popup and side panel built as DOM nodes, hover tooltip written as escaped text through a sink that accepts nothing else, icons, markers and the profile sprite passed through an allowlist, the map credit rebuilt node by node. No shipped source assigns a string to `innerHTML`; a new site is refused at lint.
+- **URL injection** — links, images and data addresses (`url`, `website`, `image` fields, tile and data sources) validated by `validateUrl()`; permalink coordinates by `validateCoordinates()` and `validateNumber()`.
+- **Prototype pollution** — JSON profile config, **a profile's `modules` bag**, POI properties, GeoJSON styles, a permalink (its compact payload, and the names of its per-field `gl_f.*` parameters): blocked by the **single canonical** blocklist above; the permalink additionally goes through a type revalidation. A new unguarded write under a dynamic key fails `npm run check:dynamic-key-writes`.
+
+No count of vectors is written here: the inventory is the contract's, and a number copied beside it drifts.
 
 For the full inventory with source files and tests, see [security/SECURITY_CONTRACT.md](security/SECURITY_CONTRACT.md).
 
@@ -203,13 +209,13 @@ server sent it, without a renewal and without `geoleaf:connector:auth-error`.
 
 **Security constraints enforced by the code:**
 
-| Constraint                   | Behaviour                                                                                                                                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTPS required in production | `ConfigError` thrown if `baseUrl` or `auth.endpoint` uses HTTP toward a host that is not a development host — `localhost`, `*.localhost`, loopback, `*.test`. The destination is judged, not the page |
-| Token in the header only     | `Authorization: Bearer {token}` — never in a query string                                                                                                                                             |
-| Password wiped after use     | String overwritten in memory post-login (OWASP A02)                                                                                                                                                   |
-| Non-JWT token                | `console.warn` if the token contains no `.` — **only in `getToken` callback mode** (not in `auth.endpoint` mode)                                                                                      |
-| Modal XSS                    | `textContent` only in the login modal — no `innerHTML` with user data                                                                                                                                 |
+| Constraint                   | Behaviour                                                                                                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTPS required in production | `ConfigError` thrown if `baseUrl` or `auth.endpoint` uses HTTP toward a host that is not a development host — `localhost`, `*.localhost`, loopback, `*.test`. The destination is judged, not the page                                                   |
+| Token in the header only     | `Authorization: Bearer {token}` — never in a query string                                                                                                                                                                                               |
+| Password not kept            | Sent once, in the sign-in request; the field is emptied as the request leaves and the plugin drops its reference when the exchange ends (OWASP A02). A JavaScript string cannot be overwritten: the value stays in the browser's memory until collected |
+| Non-JWT token                | `console.warn` if the token contains no `.` — **only in `getToken` callback mode** (not in `auth.endpoint` mode)                                                                                                                                        |
+| Modal XSS                    | `textContent` only in the login modal — no `innerHTML` with user data                                                                                                                                                                                   |
 
 ---
 

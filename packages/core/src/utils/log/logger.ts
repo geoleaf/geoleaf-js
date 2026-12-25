@@ -101,7 +101,7 @@ const isRepetitiveMessage = (message: string): boolean => {
 // ⚠️ Read that scope before reasoning about wording. `warn` and `error` consult NO predicate:
 // they print whenever the level allows, whatever the text says. So `/Error/` below does NOT
 // mean "any message containing Error is force-shown" — it means "an INFO carrying that word
-// survives quiet mode". Backlog B.38 mis-stated its own trap on exactly this point: it held
+// survives quiet mode". This was once mis-stated on exactly this point: it was held
 // that translating `"Erreur loading style"` → `"Error loading style"` would flip that log to
 // always-shown, when the site is a `Log.warn` and nothing there is consulted.
 //
@@ -472,7 +472,7 @@ const _g: GeoLeafGlobal =
     typeof globalThis !== "undefined"
         ? (globalThis as unknown as GeoLeafGlobal)
         : typeof window !== "undefined"
-          ? (window as unknown as GeoLeafGlobal)
+          ? window
           : {};
 
 /**

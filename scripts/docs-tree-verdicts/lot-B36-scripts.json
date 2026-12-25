@@ -7,7 +7,6 @@
         "scripts/check-dist-integrity.cjs",
         "scripts/check-doc-ceilings.cjs",
         "scripts/check-doc-config-examples.cjs",
-        "scripts/check-e2e-wait-signature.cjs",
         "scripts/check-exact-optional-debt.cjs",
         "scripts/check-js-test-debt.cjs",
         "scripts/check-license-headers.cjs",
@@ -34,6 +33,7 @@
         "scripts/lib/npm-registry.cjs",
         "scripts/lib/profile-fingerprint.cjs",
         "scripts/lib/public-partition.cjs",
+        "scripts/lib/readable-parts.cjs",
         "scripts/lib/server-contract.cjs",
         "scripts/lib/ts-decl-read.cjs",
         "scripts/port-to-public.cjs",
@@ -202,6 +202,20 @@
             "confidence": "haute",
             "rationale": "Câblage MESURÉ, pas affirmé : requis par `scripts/port-to-public.cjs`. La description est celle de l'en-tête du fichier lui-même, dérivée par le générateur d'arbre — elle décrit donc ce que le module dit de lui, pas une supposition. Verdict « justifié » par défaut de la RUBRIC §0 : l'artefact est un instrument vivant du dépôt, atteint par au moins un runner ou un consommateur nommé ; la charge de la preuve pèserait sur un verdict actionnable, et rien dans le nom, l'emplacement ou le câblage ne la porte."
         },
+        "scripts/lib/readable-parts.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "(en-tête absent — fichier de données ou baril)",
+            "confidence": "haute",
+            "rationale": "Câblage MESURÉ, pas affirmé : requis par `scripts/verify-deploy-no-secrets.cjs`. La description est celle de l'en-tête du fichier lui-même, dérivée par le générateur d'arbre — elle décrit donc ce que le module dit de lui, pas une supposition. Verdict « justifié » par défaut de la RUBRIC §0 : l'artefact est un instrument vivant du dépôt, atteint par au moins un runner ou un consommateur nommé ; la charge de la preuve pèserait sur un verdict actionnable, et rien dans le nom, l'emplacement ou le câblage ne la porte."
+        },
         "scripts/lib/server-contract.cjs": {
             "kind": "file",
             "name": "ok",
@@ -285,20 +299,6 @@
             "description": "Pré-vol de publication du site : épingles CDN exactes et release annoncée nomment la version que le registre SERT",
             "confidence": "haute",
             "rationale": "145 LOC, 1 consommateur — `scripts/deploy-docs.cjs`, en Step 0. Posé le 19/09/2026 sur une classe mesurée : 28 URL du site sont restées épinglées à `3.0.0` quatre mineures durant, et l'invariant n'est PAS « égal à `package.json` » — le bump précède la publication, donc une épingle tirée du manifeste rend 404 sur le CDN pendant l'intervalle (mesuré : 2 min 25 s le 19/09, mais des jours si la publication glisse). La classe est d'abord fermée sans gate — les 23 épingles des tutoriels passent à la majeure `@3`, comme le README racine —, et cette gate ne tient que les 6 restantes, celles de la page de référence CDN où l'épingle exacte est le SUJET. ⚠️ Hors `ci:local` délibérément : entre une publication et la mise à jour des pages, elle serait rouge à chaque commit pour un défaut qu'aucun changement de produit ne corrige — la forme qui fait désarmer une gate dans la semaine. Ses trois règles ont été vues mordre : PIN-01 (une épingle en 3.4.0), PIN-00 (corpus vidé), PIN-02 (registre muet). ⚠️ PIN-03 ajoutée le 20/09/2026, même classe sous une autre forme : la page d'accueil annonçait « Release v3.4.0 » le jour où la 3.5.0 partait, et la sortie attendue de `USER_GUIDE` figeait « 3.4.0 » — cette dernière ne cite plus de numéro. La règle refuse aussi une page qui ne porte plus le titre, un motif qui ne mord plus n'étant pas un vert ; les trois chemins ont été vus rouges."
-        },
-        "scripts/check-e2e-wait-signature.cjs": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "(en-tête absent — fichier de données ou baril)",
-            "confidence": "haute",
-            "rationale": "Câblage MESURÉ, pas affirmé : cité par `ci:local`, `ci.yml`. La description est celle de l'en-tête du fichier lui-même, dérivée par le générateur d'arbre — elle décrit donc ce que le module dit de lui, pas une supposition. Verdict « justifié » par défaut de la RUBRIC §0 : l'artefact est un instrument vivant du dépôt, atteint par au moins un runner ou un consommateur nommé ; la charge de la preuve pèserait sur un verdict actionnable, et rien dans le nom, l'emplacement ou le câblage ne la porte."
         },
         "scripts/check-exact-optional-debt.cjs": {
             "kind": "file",
@@ -900,7 +900,7 @@
             "severity": null,
             "description": "(en-tête absent — fichier de données ou baril)",
             "confidence": "haute",
-            "rationale": "Câblage MESURÉ : requis par `check-e2e-wait-signature.cjs` et `check-e2e-route-glob.cjs`, et inscrit au registre des modules de `scripts/` (`verify-repo-hygiene.cjs`). Extraction déclenchée par le SECOND lecteur, règle du dépôt dont le motif est écrit dans le fichier — deux copies d'un lecteur divergent, et la dérive reste invisible tant que les deux gates sortent vertes. Refactor à zéro comportement, prouvé et non supposé : E2E-WAIT-SIG rend les mêmes nombres avant et après (67 fichiers, 121 appels)."
+            "rationale": "Câblage MESURÉ : requis par `check-e2e-route-glob.cjs`, et inscrit au registre des modules de `scripts/` (`verify-repo-hygiene.cjs`). Extraction déclenchée par le SECOND lecteur, règle du dépôt dont le motif est écrit dans le fichier — deux copies d'un lecteur divergent, et la dérive reste invisible tant que les deux gates sortent vertes. Refactor à zéro comportement, prouvé et non supposé : E2E-WAIT-SIG rend les mêmes nombres avant et après (67 fichiers, 121 appels)."
         },
         "scripts/check-published-docs-parity.cjs": {
             "kind": "file",

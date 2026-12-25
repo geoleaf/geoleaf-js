@@ -63,11 +63,11 @@ if (GeoLeaf.Storage?.isAvailable?.()) {
 const cache = GeoLeaf.Storage?.CacheManager;
 
 // What it would weigh, and what the browser grants
-const estimate = await cache?.estimateProfileSize("tourism");
+const estimate = await cache?.estimateProfileSize("reunion");
 const quota = await cache?.getStorageQuota();
 console.log(`About ${estimate?.totalSizeFormatted}, ${quota?.usage} of ${quota?.quota} bytes used`);
 
-const result = await cache?.cacheProfile("tourism");
+const result = await cache?.cacheProfile("reunion");
 console.log("Downloaded:", result);
 ```
 
@@ -107,7 +107,7 @@ To stop one: `GeoLeaf.Storage?.CacheManager?.cancelDownload()`. The window then 
 ```javascript
 const cache = GeoLeaf.Storage?.CacheManager;
 
-if (await cache?.isProfileCached("tourism")) {
+if (await cache?.isProfileCached("reunion")) {
     console.log("Profile is available offline");
 }
 
@@ -119,7 +119,7 @@ console.log("Cached profiles:", await cache?.listCachedProfiles());
 ## Delete a profile's cache
 
 ```javascript
-const removed = await GeoLeaf.Storage?.CacheManager?.clearProfile("tourism");
+const removed = await GeoLeaf.Storage?.CacheManager?.clearProfile("reunion");
 console.log(`Removed ${removed} cached resources`);
 ```
 
@@ -144,11 +144,13 @@ console.log(`Currently online: ${stats?.online}`);
 
 ## Read the state of the write queue
 
-The four facts the window shows at its top, in one read:
+What the window shows at its top, in one read:
 
 ```javascript
 const status = await GeoLeaf.Storage?.getSyncStatus?.();
 if (status) {
+    // `unread` (core 3.33.0): the queue could not be read, and the counts are not known.
+    if (status.unread) console.warn("the write queue could not be read");
     const { online, owed, quarantined, lastSyncAt } = status;
     console.log({ online, owed, quarantined, lastSyncAt });
 }
@@ -207,10 +209,11 @@ if (verdict && !verdict.allowed) {
 
 ## Export the edits still owed to the server
 
-What survives an origin purge is a file written out of the browser:
+What survives an origin purge is a file written out of the browser. Every profile's edits: without
+`allProfiles`, only the active one's.
 
 ```javascript
-const pending = (await GeoLeaf.Storage?.DB?.listPendingEdits?.()) ?? [];
+const pending = (await GeoLeaf.Storage?.DB?.listPendingEdits?.({ allProfiles: true })) ?? [];
 
 const blob = new Blob([JSON.stringify(pending, null, 2)], { type: "application/json" });
 const url = URL.createObjectURL(blob);

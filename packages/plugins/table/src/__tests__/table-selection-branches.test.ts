@@ -21,6 +21,7 @@ vi.mock("../table-state.js", () => ({
         _container: null,
         _map: null,
     },
+    _g: { GeoLeaf: { notify: vi.fn() } },
     fireEvent: vi.fn(),
     getSelectedFeatures: vi.fn(() => []),
     getSelectedEntries: vi.fn(() => ({ ids: [], features: [] })),

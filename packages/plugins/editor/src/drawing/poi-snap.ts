@@ -72,7 +72,7 @@ function _snapCandidateLayers(): SnapCandidateLayer[] {
     // meaning, and even making the right to DELETE a selector widener. The
     // per-operation decision was executed: the criterion reads
     // `edition.create || edition.update`, never `edition.delete`.
-    return getEditableLayers("Point").filter((l) => !!l.id) as SnapCandidateLayer[];
+    return getEditableLayers("Point").filter((l) => !!l.id);
 }
 
 /**
@@ -111,7 +111,7 @@ export function findNearbyFeature(
         } catch (e) {
             // A layer declared in the profile but never loaded throws rather than
             // returning []. One unloaded layer must not blind the guard on the others.
-            Log?.debug?.("[editor/poi-snap] Layer unreadable, skipped:", layerId, e);
+            Log.debug("[editor/poi-snap] Layer unreadable, skipped:", layerId, e);
             continue;
         }
 

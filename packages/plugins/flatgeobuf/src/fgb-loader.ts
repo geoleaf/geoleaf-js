@@ -20,6 +20,7 @@ import { fromFeature } from "flatgeobuf/lib/mjs/geojson/feature.js";
 import type { Feature } from "geojson";
 import type { FgbLoadOptions, FgbLoadResult } from "./types.js";
 import { validateLoadPreconditions, collectFeatures } from "./internal.js";
+import { watchSilence } from "./silence.js";
 import { assertAnnouncedLength, DEFAULT_MAX_BYTES, guardFgbStream } from "./fgb-guards.js";
 
 /**
@@ -32,32 +33,43 @@ import { assertAnnouncedLength, DEFAULT_MAX_BYTES, guardFgbStream } from "./fgb-
  * @param url - Remote URL of the .fgb file.
  * @param options - Load options (maxFeatures, maxBytes, signal, onHeader).
  * @returns The deserialized FeatureCollection with header metadata.
- * @throws Error if the URL is invalid, aborted, or the fetch fails.
+ * @throws Error if the URL is invalid, aborted, the fetch fails, or the server sends nothing for
+ *   fifteen seconds.
  * @throws {FgbRefusedError} If the header is one no reader survives, or the file carries more
  *   than `maxBytes`.
  */
 export async function loadFgb(url: string, options: FgbLoadOptions = {}): Promise<FgbLoadResult> {
     const safeUrl = validateLoadPreconditions(url, options.signal);
 
-    const response = await fetch(safeUrl, { signal: options.signal ?? null });
-    if (!response.ok) {
-        throw new Error(`[GeoLeaf.FlatGeobuf] HTTP ${response.status} from "${safeUrl}"`);
+    const watch = watchSilence(safeUrl, options.signal);
+    try {
+        const response = await fetch(safeUrl, { signal: watch.signal });
+        watch.heard();
+        if (!response.ok) {
+            throw new Error(`[GeoLeaf.FlatGeobuf] HTTP ${response.status} from "${safeUrl}"`);
+        }
+
+        const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
+        assertAnnouncedLength(response, maxBytes);
+        const body = guardFgbStream(
+            response.body as ReadableStream<Uint8Array>,
+            maxBytes,
+            watch.heard
+        );
+
+        // The signal is not handed to the library: `fetch` already fails the body on abort, and the
+        // collecting loop stops by itself, keeping what was read.
+        // 🛑 The header comes through the library's callback: it sets no `header` on the iterator, so
+        // reading it there always found nothing, and `onHeader` received `{}`.
+        let header: Record<string, unknown> | undefined;
+        const iter = deserializeStream(body, {
+            fromFeature,
+            headerMetaFn: (meta) => {
+                header = { ...meta };
+            },
+        }) as AsyncIterable<Feature>;
+        return await collectFeatures(iter, options, () => header);
+    } finally {
+        watch.end();
     }
-
-    const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
-    assertAnnouncedLength(response, maxBytes);
-    const body = guardFgbStream(response.body as ReadableStream<Uint8Array>, maxBytes);
-
-    // The signal is not handed to the library: `fetch` already fails the body on abort, and the
-    // collecting loop stops by itself, keeping what was read.
-    // 🛑 The header comes through the library's callback: it sets no `header` on the iterator, so
-    // reading it there always found nothing, and `onHeader` received `{}`.
-    let header: Record<string, unknown> | undefined;
-    const iter = deserializeStream(body, {
-        fromFeature,
-        headerMetaFn: (meta) => {
-            header = { ...meta };
-        },
-    }) as AsyncIterable<Feature>;
-    return collectFeatures(iter, options, () => header);
 }

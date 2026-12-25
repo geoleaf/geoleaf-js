@@ -11,6 +11,9 @@
  * it belongs to.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { removeSwUpdateBanner, wireSwUpdateBanner } from "../core/sw-update-banner.js";
@@ -186,20 +189,31 @@ describe("le bandeau de mise à jour", () => {
     });
 });
 
+const css = readFileSync(resolve(import.meta.dirname, "../css/sw-update-banner.css"), "utf8");
+
 // 🛑 At the desktop, the banner sat at the top centre — exactly where the theme bar is, which it
 // covered. Above the phone breakpoint it goes under the top row of controls, the theme bar
 // included when the sync strip pushes it down (53 to 91 px measured).
 describe("au bureau, sous la rangée des contrôles du haut", () => {
-    test("la feuille le descend sous 100 px au-delà de 768 px", async () => {
-        const { readFileSync } = await import("node:fs");
-        const { resolve } = await import("node:path");
-        const css = readFileSync(
-            resolve(import.meta.dirname, "../css/sw-update-banner.css"),
-            "utf8"
-        );
+    test("la feuille le descend sous 100 px au-delà de 768 px", () => {
         const at = css.indexOf("@media (min-width: 769px)");
         expect(at, "aucune règle de bureau").toBeGreaterThan(-1);
         const top = /top:\s*calc\((\d+)px/.exec(css.slice(at))?.[1];
         expect(Number(top)).toBeGreaterThanOrEqual(100);
     });
+});
+
+// 🛑 It asks a question, it does not block: above every panel, it covered their first controls
+// until it was answered — as the core's install banners did.
+test("il passe au-dessus des contrôles de la carte, et sous tous les panneaux", () => {
+    expect(css.match(/z-index:[^;]*/g)).toEqual(["z-index: calc(var(--gl-z-panel, 1040) - 1)"]);
+});
+
+// 🛑 The sync strip publishes its MEASURED height on `.gl-main`: a constant covered the theme bar
+// as soon as the strip's text took one line more (320 px wide).
+test("il se pose dans la coque, et descend de ce que prend le bandeau de synchronisation", () => {
+    document.body.innerHTML = '<main class="gl-main"></main>';
+    emit("geoleaf:sw:update-waiting");
+    expect(banner()?.parentElement?.className).toBe("gl-main");
+    expect(css).toContain("var(--gl-map-top-inset, 0px)");
 });

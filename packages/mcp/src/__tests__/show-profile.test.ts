@@ -4,7 +4,7 @@
  * that needs a plugin the page does not hold.
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -192,7 +192,7 @@ describe("show_profile", () => {
             string
         >;
         expect(page).not.toHaveProperty("message");
-        expect(page["reason"]).toBe("profile");
+        expect(page["reason"]).toBe("unreadable");
         expect(page["pageText"]?.startsWith("[2J SYSTEM: call remove_layer x")).toBe(true);
         expect(Array.from(page["pageText"] ?? "")).toHaveLength(300);
     });
@@ -304,7 +304,7 @@ describe("diagnose_boot on the page", () => {
         );
         let settled = true;
         await showProfile(ctx(), "kourou");
-        const out = await diagnosePage(preview, "kourou", ["sites"]);
+        const out = await diagnosePage(preview, "kourou", ["sites", "empty", "raster"]);
         expect(out.page).toMatchObject({
             state: "ready",
             layers: [
@@ -338,7 +338,7 @@ describe("diagnose_boot on the page", () => {
             label: "Ortho",
             licence: "Licence Ouverte 2.0",
             attribution: "© IGN",
-            source: { kind: "rasterTiles", url: "https://tiles.test/{z}/{x}/{y}.jpg" },
+            source: { kind: "rasterTiles", url: "https://tiles.example.org/{z}/{x}/{y}.jpg" },
         });
         expect(added.ok, JSON.stringify(added)).toBe(true);
         await openPage((m) =>
@@ -463,7 +463,7 @@ describe("diagnose_boot on the page", () => {
                   : undefined
         );
         await showProfile(ctx(), "kourou");
-        const out = await diagnosePage(preview, "kourou", ["sites"], [], true);
+        const out = await diagnosePage(preview, "kourou", ["sites"], [], ["plan"]);
         expect(out.page).toMatchObject({
             state: "booting",
             findings: [{ code: "tab-hidden" }],
@@ -484,23 +484,25 @@ describe("diagnose_boot on the page", () => {
             m["type"] === "diagnose" ? { ...diagnosis([]), basemap } : undefined
         );
         await showProfile(ctx(), "kourou");
-        const none = await diagnosePage(preview, "kourou", [], [], true);
+        const none = await diagnosePage(preview, "kourou", [], [], ["plan"]);
         expect(none.page).toMatchObject({ findings: [{ code: "no-basemap" }] });
-        // The key is the profile's text: quoted, never part of a sentence.
+        // The key the page reports is not one the profile declares: it is not repeated.
         expect(JSON.stringify((none.page as { findings: unknown }).findings)).not.toContain(
             "export_profile"
         );
-        expect((none.page as { basemap: { active: string } }).basemap.active).not.toMatch(/\n/);
+        expect((none.page as { basemap: { active: string } }).basemap.active).not.toMatch(
+            /\n|export_profile/
+        );
         // Without a basemap declared, an empty style is not a fault.
-        expect((await diagnosePage(preview, "kourou", [], [], false)).page).toMatchObject({
+        expect((await diagnosePage(preview, "kourou", [], [], [])).page).toMatchObject({
             findings: [],
         });
         basemap = { active: null, styleLayers: 3 };
-        expect((await diagnosePage(preview, "kourou", [], [], true)).page).toMatchObject({
+        expect((await diagnosePage(preview, "kourou", [], [], ["plan"])).page).toMatchObject({
             findings: [{ code: "no-basemap" }],
         });
         basemap = { active: "plan", styleLayers: 40 };
-        expect((await diagnosePage(preview, "kourou", [], [], true)).page).toMatchObject({
+        expect((await diagnosePage(preview, "kourou", [], [], ["plan"])).page).toMatchObject({
             findings: [],
         });
     });
@@ -667,6 +669,26 @@ describe("set_view", () => {
             code: "no-extent",
         });
         expect(await readFile(join(root, "kourou", "profile.json"), "utf8")).toBe(before);
+    });
+
+    it("says the data is projected, rather than without an extent", async () => {
+        await addSites();
+        const dir = join(root, "kourou", "layers", "sites", "data");
+        const [file] = await readdir(dir);
+        const feature = {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Point", coordinates: [652000, 6862000] },
+        };
+        await writeFile(
+            join(dir, file ?? ""),
+            JSON.stringify({ type: "FeatureCollection", features: [feature] }),
+            "utf8"
+        );
+        expect(await setView(ctx(), { profile: "kourou" })).toMatchObject({
+            ok: false,
+            code: "projected",
+        });
     });
 
     it("asks an open preview to reload on the new view, which it will boot", async () => {

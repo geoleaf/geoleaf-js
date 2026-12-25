@@ -10,7 +10,9 @@
  * Pure export helpers: GeoJSON (existing), CSV, KML, GPX, Excel (lazy).
  */
 
-import { mintFeatureIds, resolveFeatureId, _str } from "./feature-id.js";
+import { mintFeatureIds, resolveFeatureId, syntheticRank, _str } from "./feature-id.js";
+import { _g } from "./table-state.js";
+import { readField } from "./view-model.js";
 import { DEFAULTS } from "./config.js";
 
 // Re-exported so `import { resolveFeatureId } from "./export.js"` keeps working
@@ -168,8 +170,8 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
     return "\uFEFF" + rows.join("\r\n");
 }
 
-/** Escapes XML special chars (incl. quotes) for KML text/attribute content. */
-function _escKmlXml(s: string): string {
+/** Escapes XML special chars (incl. quotes) for text and attribute content. */
+function _escXml(s: string): string {
     return s
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
@@ -235,15 +237,11 @@ function _kmlCoordStr(ring: unknown): string {
 
 /** Renders a single KML <Polygon> from its rings (outer + optional holes). */
 function _kmlPolygon(rings: unknown[]): string {
-    const outerCoords = _kmlCoordStr(rings[0]);
-    const inner = rings
-        .slice(1)
-        .map((r) => {
-            const innerCoords = _kmlCoordStr(r);
-            return `<innerBoundaryIs><LinearRing><coordinates>${innerCoords}</coordinates></LinearRing></innerBoundaryIs>`;
-        })
-        .join("");
-    return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${outerCoords}</coordinates></LinearRing></outerBoundaryIs>${inner}</Polygon>`;
+    const [outer, ...holes] = rings.map(
+        (ring) => `<LinearRing><coordinates>${_kmlCoordStr(ring)}</coordinates></LinearRing>`
+    );
+    const inner = holes.map((hole) => `<innerBoundaryIs>${hole}</innerBoundaryIs>`).join("");
+    return `<Polygon><outerBoundaryIs>${outer ?? ""}</outerBoundaryIs>${inner}</Polygon>`;
 }
 
 /** A KML <Point>, or nothing when the position is not a pair of numbers. */
@@ -276,10 +274,7 @@ function _geomToKml(geom: ExportGeometry | null | undefined): string {
     }
     if (type === "MultiPolygon") {
         const polys = _parts(coordinates)
-            .map((poly) => {
-                const outerCoords = _kmlCoordStr(_parts(poly)[0]);
-                return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${outerCoords}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
-            })
+            .map((poly) => _kmlPolygon(_parts(poly)))
             .join("");
         return `<MultiGeometry>${polys}</MultiGeometry>`;
     }
@@ -307,7 +302,7 @@ export function buildKML(
 ): string {
     const placemarks = features
         .map((f, i) => {
-            const name = _escKmlXml(ids[i] ?? "");
+            const name = _escXml(ids[i] ?? "");
             const desc = _cdata(
                 Object.entries(f.properties || {})
                     .map(([k, v]) => `${k}: ${_str(v)}`)
@@ -317,12 +312,7 @@ export function buildKML(
         })
         .join("\n");
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>${_escKmlXml(layerId || "GeoLeaf Export")}</name>\n${placemarks}\n</Document>\n</kml>`;
-}
-
-/** Escapes XML special chars for GPX text content. */
-function _escGpxXml(s: string): string {
-    return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>${_escXml(layerId || "GeoLeaf Export")}</name>\n${placemarks}\n</Document>\n</kml>`;
 }
 
 /** Serializes a position to a GPX <trkpt>. */
@@ -343,32 +333,25 @@ function _gpxTrkseg(line: unknown): string {
  */
 function _gpxElementForFeature(geom: ExportGeometry, name: string, desc: string): string {
     const { type, coordinates } = geom;
+    const element = (tag: string, attributes: string, content: string): string =>
+        `  <${tag}${attributes}>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${content}  </${tag}>`;
 
     if (type === "Point") {
         const p = _position(coordinates);
-        if (!p) return "";
-        return `  <wpt lat="${p.lat}" lon="${p.lon}">\n    <name>${name}</name>\n    <desc>${desc}</desc>\n  </wpt>`;
+        return p ? element("wpt", ` lat="${p.lat}" lon="${p.lon}"`, "") : "";
     }
-    if (type === "LineString") {
-        return `  <trk>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${_gpxTrkseg(coordinates)}\n  </trk>`;
-    }
+    if (type === "LineString") return element("trk", "", `${_gpxTrkseg(coordinates)}\n`);
     if (type === "MultiLineString") {
-        const segs = _parts(coordinates).map(_gpxTrkseg).join("\n");
-        return `  <trk>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${segs}\n  </trk>`;
+        return element("trk", "", `${_parts(coordinates).map(_gpxTrkseg).join("\n")}\n`);
     }
 
-    let ring: unknown;
-    if (type === "MultiPolygon") {
-        ring = _parts(_parts(coordinates)[0])[0];
-    } else if (type === "Polygon") {
-        ring = _parts(coordinates)[0];
-    } else {
-        ring = coordinates;
-    }
+    let ring: unknown = coordinates;
+    if (type === "MultiPolygon") ring = _parts(_parts(coordinates)[0])[0];
+    else if (type === "Polygon") ring = _parts(coordinates)[0];
     const rtepts = _positions(ring)
         .map((p) => `    <rtept lat="${p.lat}" lon="${p.lon}"></rtept>`)
         .join("\n");
-    return `  <rte>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${rtepts}\n  </rte>`;
+    return element("rte", "", `${rtepts}\n`);
 }
 
 /**
@@ -391,28 +374,72 @@ export function buildGPX(
     for (const [i, f] of features.entries()) {
         const geom = f.geometry as ExportGeometry | null | undefined;
         if (!geom) continue;
-        const name = _escGpxXml(ids[i] ?? "");
-        const desc = _escGpxXml(JSON.stringify(f.properties || {}));
+        const name = _escXml(ids[i] ?? "");
+        const desc = _escXml(JSON.stringify(f.properties || {}));
         const element = _gpxElementForFeature(geom, name, desc);
         if (element !== "") elements.push(element);
     }
 
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GeoLeaf" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${_escGpxXml(layerId || "GeoLeaf Export")}</name></metadata>\n${elements.join("\n")}\n</gpx>`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GeoLeaf" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${_escXml(layerId || "GeoLeaf Export")}</name></metadata>\n${elements.join("\n")}\n</gpx>`;
+}
+
+/** What GeoLeaf writes INTO the features to draw them: no attribute of the source. */
+const INTERNAL_PROP = /^(symbolId|_syncStatus|_topoObjectName|_realtime.*)$/;
+
+/** The features as the source gave them, without what GeoLeaf added to draw them. */
+function _sourceFeatures(features: GeoJSONFeature[]): GeoJSONFeature[] {
+    return features.map((f) => ({
+        ...f,
+        properties: Object.fromEntries(
+            Object.entries(f.properties ?? {}).filter(([key]) => !INTERNAL_PROP.test(key))
+        ),
+    }));
+}
+
+/**
+ * Names each entity of a KML or GPX file: the value of the layer's title field, else the
+ * identifier the source gave it, else its rank behind the layer's name — never the internal
+ * identifier the table gives a row without one, which meant nothing in another tool.
+ */
+function _entityNames(
+    features: GeoJSONFeature[],
+    layerId: string,
+    ids: readonly string[]
+): string[] {
+    const layer = _g.GeoLeaf.GeoJSON?.getLayerById?.(layerId);
+    const { attributes, capabilities, title } = layer?.config ?? {};
+    const field = attributes?.titleField ?? capabilities?.["feature-info"]?.titleField;
+    return features.map((feature, i) => {
+        const named = field ? _str(readField(feature, field)).trim() : "";
+        const id = ids[i] ?? "";
+        const rank = syntheticRank(id);
+        return named || (rank ? `${layer?.label || title || layerId} ${rank}` : id);
+    });
 }
 
 /**
  * Orchestrates download for all formats.
  * Excel is loaded lazily from the export-excel chunk.
+ *
+ * @param all - The features to export. What GeoLeaf added to them to draw them is left out.
+ * @param format - The file's format.
+ * @param layerId - The layer they come from; it names the file, and a KML or GPX document.
+ * @param suffix - What of the layer is exported, at the end of the file's name.
+ * @param options - Options of the tabular formats.
+ * @param ids - The identifiers of the features, aligned with them. Required for a SUBSET of the
+ *   layer; omitted, the features are numbered as a whole layer.
  */
 export async function downloadFeatures(
-    features: GeoJSONFeature[],
+    all: GeoJSONFeature[],
     format: ExportFormat,
     layerId: string,
     suffix: string,
     options?: ExportOptions,
-    ids?: readonly string[]
+    ids: readonly string[] = mintFeatureIds(all)
 ): Promise<void> {
     const base = (layerId || "export") + "_" + suffix;
+    const features = _sourceFeatures(all);
+    const names = _entityNames(features, layerId, ids);
     switch (format) {
         case "geojson":
             downloadFile(
@@ -426,13 +453,13 @@ export async function downloadFeatures(
             break;
         case "kml":
             downloadFile(
-                buildKML(features, layerId, ids),
+                buildKML(features, layerId, names),
                 base + ".kml",
                 "application/vnd.google-earth.kml+xml"
             );
             break;
         case "gpx":
-            downloadFile(buildGPX(features, layerId, ids), base + ".gpx", "application/gpx+xml");
+            downloadFile(buildGPX(features, layerId, names), base + ".gpx", "application/gpx+xml");
             break;
         case "excel": {
             const mod = await import("./lazy/export-excel.js");

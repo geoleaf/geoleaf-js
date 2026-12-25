@@ -53,7 +53,7 @@ export function createSheetDom(): HTMLElement {
     const overlay = document.createElement("div");
     overlay.className = "gl-sheet-overlay";
     overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
+    // `aria-modal` comes with the opening (`_syncModality`): a closed sheet blocks nothing.
     overlay.setAttribute("aria-labelledby", "gl-sheet-panel-title");
     overlay.setAttribute("aria-describedby", "gl-sheet-panel-body");
 
@@ -125,13 +125,13 @@ function injectSheetContent(sheetId: string): void {
             moveNodeToSheetBody(panel);
         }
     } else if (sheetId === "layers") {
-        const lm = document.querySelector(".gl-layer-manager") as HTMLElement | null;
+        const lm = document.querySelector<HTMLElement>(".gl-layer-manager");
         if (lm) {
             lm.classList.remove("gl-layer-manager--collapsed");
             moveNodeToSheetBody(lm);
         }
     } else if (sheetId === "legend") {
-        const legendEl = document.querySelector(".gl-map-legend") as HTMLElement | null;
+        const legendEl = document.querySelector<HTMLElement>(".gl-map-legend");
         if (legendEl) moveNodeToSheetBody(legendEl);
     } else {
         // A pane registered from outside the kernel. Same gesture as the three above — the
@@ -178,13 +178,14 @@ export function openSheet(sheetId: string): void {
     // the pane resolves its own i18n key otherwise, and only then do we fall back to the id.
     const title = titles[sheetId] ?? (registered ? getLabel(registered.labelKey) : sheetId);
     if (domState.panelTitle) domState.panelTitle.textContent = title;
-    if (domState.panelBody) domState.panelBody.innerHTML = ""; // SAFE: empty string — clears element, no user data
+    if (domState.panelBody) domState.panelBody.replaceChildren();
     domState.activeSheetId = sheetId;
     domState.lastFocusedElement =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Every opening is a full one: a height lowered for a previous content is not this one's.
     _applySize("full");
     domState.overlay?.classList.add("open");
+    if (domState.overlay) _syncModality(domState.overlay);
     domState.overlay?.setAttribute("aria-labelledby", "gl-sheet-panel-title");
     const openedBtn = domState.toolbar?.querySelector(`[data-gl-sheet="${sheetId}"]`);
     if (openedBtn instanceof HTMLElement) openedBtn.setAttribute("aria-expanded", "true");
@@ -231,8 +232,8 @@ registerPaneHost({
 /** Closes the sheet overlay and restores any moved nodes. */
 export function closeSheet(): void {
     restoreMovedNodes();
-    _applySize("full");
     domState.overlay?.classList.remove("open");
+    _applySize("full");
     domState.activeSheetId = null;
     domState.toolbar
         ?.querySelectorAll("[aria-expanded]")
@@ -266,6 +267,16 @@ function _attachPeekHeader(header: HTMLElement): void {
     });
 }
 
+/** Says the sheet is modal while it is open at its full height, and only then. */
+function _syncModality(overlay: HTMLElement): void {
+    const list = overlay.classList;
+    if (list.contains("open") && !list.contains(PEEK_CLASS)) {
+        overlay.setAttribute("aria-modal", "true");
+    } else {
+        overlay.removeAttribute("aria-modal");
+    }
+}
+
 /**
  * Puts the overlay in `size`, synchronously, whether or not the sheet is open.
  *
@@ -294,8 +305,7 @@ function _applySize(size: PaneSize): HTMLElement | null {
     if (clearance > 0) host?.style.setProperty(PEEK_CLEARANCE_VAR, `${clearance}px`);
     else host?.style.removeProperty(PEEK_CLEARANCE_VAR);
     overlay.classList.toggle(PEEK_CLASS, peek);
-    if (peek) overlay.removeAttribute("aria-modal");
-    else overlay.setAttribute("aria-modal", "true");
+    _syncModality(overlay);
     // The lowered body is off screen: out of the tab order, and out of the accessibility tree.
     body?.toggleAttribute("inert", peek);
     if (header) {

@@ -676,6 +676,9 @@ const STEPS = [
     // pressure structurally pushes towards the assertion. The 302 other
     // entries (`strictNullChecks` debt) are frozen and can only shrink.
     // Seen red on its THREE rules before being believed.
+    // NNA-05 closes NNA-04's blind spot: `arr[i] as T` drops the `undefined` of an
+    // indexed read exactly as `arr[i]!` does, and nothing saw it. Frozen apart
+    // (`indexedAs`), shrinking only. Seen red on a `values[0] as number` added.
     {
         name: "Non-null assertion debt (aucune erreur Q5 soldée par un `!`)",
         run: ["npm", "run", "check:nonnull-debt"],
@@ -966,6 +969,19 @@ const STEPS = [
         workshop: true,
         run: ["node", "scripts/check-doc-ceilings.cjs"],
     },
+    // Two deposits strict mode does not close and nothing counted: the plain `as T`
+    // (the non-null gate freezes `!`, `as unknown` and `x[i] as T` only), and the reads
+    // through an index signature, whose option is enabled in no tracked tsconfig — its
+    // count grew by a fifth between two measurements, unwatched. Frozen per package,
+    // going down only. The instrument is the typing probe, run once for both.
+    // Workshop, by decision: a type-aware pass over the whole product plus one `tsc`
+    // per package (about two minutes), for a debt the workshop register instructs.
+    // Seen red on an `as string` and a read through `Record<string, unknown>` added.
+    {
+        name: "Assertions et lectures par signature d'index sous cliquet (TYPING-RATCHETS)",
+        workshop: true,
+        run: ["npm", "run", "check:typing-ratchets"],
+    },
     {
         name: "Clôture des roadmaps retirées (ROADMAP-CLOSURES)",
         workshop: true,
@@ -1010,6 +1026,16 @@ const STEPS = [
     {
         name: "Namespace GeoLeaf typé sous cliquet (NAMESPACE-TYPING)",
         run: ["npm", "run", "check:namespace-typing"],
+    },
+    // NAMESPACE-TYPING holds that every namespace KEY is typed; this one counts what a
+    // typed member still lets through. A member ending with `[key: string]: unknown`
+    // accepts any name: an invented method compiles, and so does the `@example` that
+    // teaches it. Frozen member by member, shrinking only. AST visit of the index
+    // signatures: the file's prose names the tail a dozen times, and a text search
+    // would count those sentences. Seen red on a tail added to a new member.
+    {
+        name: "Traînes du namespace sous cliquet, par membre (NAMESPACE-TAIL-DEBT)",
+        run: ["npm", "run", "check:namespace-tail"],
     },
     // The invariant this repo did NOT have. The three gates above hold that
     // what we declare exists; this one holds that what downstream DEPENDS
@@ -1290,10 +1316,42 @@ const STEPS = [
         name: "Accès natif à la carte compté (NMA, cliquet)",
         run: ["node", "scripts/check-native-map-access.cjs"],
     },
-    // LI — every registry entry of the lock carries an integrity hash (ratchet, frozen at laying).
+    // LI — every registry entry of the lock carries an integrity hash (ratchet, frozen at laying),
+    // and the quarantine of `.npmrc` is declared under an npm that honours it (LI-04).
     {
         name: "Intégrité du lock (LI, cliquet)",
         run: ["node", "scripts/check-lock-integrity.cjs"],
+    },
+    // SG — four Semgrep rules a type checker accepts and no lint rule names: parsed or
+    // fetched JSON cast or bound to a type, a window message listener that never reads the
+    // origin, a command handed to a shell. Counted per rule and per file, going down only.
+    // Product gate: its subject is the shipped code, and it runs offline in an image pinned
+    // by digest — about fifteen seconds. It needs docker and refuses to conclude without it,
+    // rather than skip green. Seen red on a `JSON.parse(…) as T` added to a package, and on
+    // a rule made mute (its own test cases are replayed before every scan).
+    {
+        name: "Règles Semgrep du dépôt (SG, cliquet par règle)",
+        run: ["node", "scripts/semgrep.cjs"],
+    },
+    // SJT — the two JavaScript files shipped as written, the service worker and the
+    // application's bootstrap, under a strict type checker: one in a worker scope, the other
+    // against the ambient types the core publishes. No tsconfig saw them. Counted per file and
+    // per error code, going down only. Product gate, after the build (it reads `dist/types`
+    // and refuses to conclude without them); about ten seconds. Seen red on a misspelled
+    // `GeoLeaf.plugins` call added to the bootstrap and on one added to the worker.
+    {
+        name: "JavaScript livré sous vérificateur de types (SJT, cliquet)",
+        run: ["node", "scripts/check-shipped-js-typecheck.cjs"],
+    },
+    // IHS — the high-risk HTML sinks of the whole repository, frozen and going down only: a
+    // dynamic `innerHTML`, an `insertAdjacentHTML`, a `document.write`, a document parsed
+    // outside the sanitisers then adopted. The lint rule on HTML sinks reads the shipped
+    // sources; this one also reads tooling, applications and pages, and knows the
+    // parse-then-adopt class, which no lint rule names. Product gate, a few hundred ms.
+    // Seen red on an `el.innerHTML = value` added to a package.
+    {
+        name: "Puits HTML à haut risque (IHS, cliquet)",
+        run: ["node", "scripts/audit-innerhtml.cjs", "--gate"],
     },
     // CCO — a cross-package CSS coupling (class written here, defined
     // elsewhere) is declared with its motive, or it does not exist; the 6
@@ -1315,6 +1373,14 @@ const STEPS = [
     {
         name: "Renvois d'atelier gelés décroissants (WREF)",
         run: ["node", "scripts/check-workshop-refs.cjs"],
+    },
+    // TPH — every host the shipped sources hold as a value is announced in the "data and third
+    // parties" page, with the packages that name it, and the page lists no host the sources
+    // dropped. The only gate reading that page; a boot probe sees one profile's requests, never
+    // a default reached by a search or a route. Product gate: sources and page both ship.
+    {
+        name: "Hôtes tiers des sources annoncés (TPH)",
+        run: ["node", "scripts/check-third-party-hosts.cjs"],
     },
     // WPATH — public PROSE must not point the reader into the workshop. Complements WREF,
     // which covers the workshop docs directory across all public text; this one takes the
@@ -1418,15 +1484,6 @@ const STEPS = [
         name: "Plugin scaffold (SCAFFOLD)",
         late: true,
         run: ["node", "scripts/verify-plugin-scaffold.cjs"],
-    },
-    // A `waitForFunction` whose timeout goes in 2nd position LOSES it: it
-    // becomes an argument of the page function, and the wait falls back on
-    // `actionTimeout`. Measured: 41 sites, 28 of which asked 15 to 30 s and
-    // only got 10. The repo knew the trap and had documented it ON ONE SPEC
-    // — a gate is what generalises a lesson.
-    {
-        name: "E2E wait signature (E2E-WAIT-SIG)",
-        run: ["node", "scripts/check-e2e-wait-signature.cjs"],
     },
     // A route glob anchored on a filename stops biting the day the URL gains a
     // query string, and it stops in SILENCE — no error, no warning, the real

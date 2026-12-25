@@ -31,7 +31,7 @@ import { DOMSecurity } from "../../kernel/security/index.js";
  * interfaces carried an index signature — so a substitution type-checked and silently did
  * nothing. That divergence is why the other factory was deleted rather than aligned.
  */
-export interface CreateElementProps {
+interface CreateElementProps {
     className?: string;
     id?: string;
     style?: Partial<CSSStyleDeclaration> | Record<string, string>;
@@ -245,7 +245,7 @@ export function domCreate(tag: string, className?: string, parent?: HTMLElement)
  * CSSOM (`style.setProperty`). Unlike `el.style.cssText = …`, the `style`
  * attribute, or `setAttribute("style", …)`, per-property CSSOM writes are NOT
  * subject to the CSP `style-src` directive — so this is the strict-CSP-safe way
- * to set dynamic inline styles (security roadmap B.5).
+ * to set dynamic inline styles.
  *
  * Intended for simple, code-owned declaration strings (no data: URIs); values
  * are split on the first `:` and trailing `!important` is forwarded as priority.
@@ -270,12 +270,12 @@ export function applyCssText(el: HTMLElement, css: string): void {
     }
 }
 
-// The `$create` alias of `createElement` was removed at CAPACITÉS B.18, once its last
+// The `$create` alias of `createElement` was removed once its last
 // consumer left `capabilities/`. It looked load-bearing for the plugins and was not:
 // every `$create` under `packages/plugins/` resolves to a plugin-LOCAL factory
 // (`plugins/table/src/utils/dom-helpers.ts`) or to a runtime wrapper over
 // `GeoLeaf.Utils.createElement` (`plugins/offline-ui/src/utils/core-utils.ts`) — not one
 // imported this symbol. It was never re-exported from `kernel-exports.ts` or the bundle
 // entry either, so it was internal, and two names for one factory is exactly the
-// discoverability problem B.18 set out to remove. Use `createElement` (props bag) or
+// discoverability problem its removal solved. Use `createElement` (props bag) or
 // `domCreate` (canonical, ADR-10).

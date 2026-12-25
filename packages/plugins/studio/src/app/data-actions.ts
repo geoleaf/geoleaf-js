@@ -32,7 +32,6 @@ import {
     setRealtime,
     setValue,
     type SourceDecl,
-    summarize,
     totalAssetBytes,
     useSprite,
 } from "@geoleaf/profile-kit";
@@ -105,7 +104,7 @@ export function createDataActions(host: DataHost): DataActions {
             importDeps()
         );
         if (!result.ok) {
-            host.report(route, [result.reason], true);
+            host.report(route, [result.reason, ...(result.notices ?? [])], true);
             return { result };
         }
         const key = await digestHex(result.bytes);
@@ -116,7 +115,7 @@ export function createDataActions(host: DataHost): DataActions {
             size: result.bytes.byteLength,
             mediaType: result.mediaType,
             ...(result.convertedFrom ? { convertedFrom: result.convertedFrom } : {}),
-            ...(result.collection ? { summary: summarize(result.collection) } : {}),
+            ...(result.summary ? { summary: result.summary } : {}),
         };
         return { result, asset };
     };
@@ -276,8 +275,8 @@ async function readService(
         );
         return null;
     }
-    const n = String(read.layers.length);
-    host.report(route, [{ key: "studio.caps.read", params: { n } }], false);
+    const count = read.layers.length;
+    host.report(route, [{ key: layersReadKey(count), params: { n: String(count) } }], false);
     return { url, capabilitiesUrl: got.requested, kind, read };
 }
 
@@ -300,6 +299,12 @@ function declare(
             ? [{ key: "studio.source.rasterDrops", params: { list: drops.join(", ") } }]
             : [];
     host.report(route, [{ key }, ...dropped, ...warnings], false);
+}
+
+/** The form of « service read » that agrees with how many layers it offers. */
+function layersReadKey(count: number): string {
+    if (count === 0) return "studio.caps.read_zero";
+    return count === 1 ? "studio.caps.read_one" : "studio.caps.read";
 }
 
 function probeEnv(): ProbeEnv {

@@ -21,6 +21,31 @@ import type {
     MaplibreFilter,
     LngLatBounds,
 } from "./maplibre-adapter-types.js";
+import { toSubLayerId } from "./maplibre-layer-registry.js";
+import type { SubLayerType } from "./maplibre-layer-registry.js";
+import {
+    toFillPaint,
+    toFillExtrusionPaint,
+    toLinePaint,
+    toCirclePaint,
+    toCasingPaint,
+    toCasingLayout,
+    toLineLayout,
+    toHitPaint,
+    HIT_LAYOUT,
+    collectHatchPatterns,
+    styleRulesToPaint,
+    hideProportionalPoints,
+    type CasingConfig,
+    type LineLayout,
+} from "./maplibre-style-converter.js";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
+import { applyPendingBadgePaint, applyPendingLineBadgePaint } from "./maplibre-sync-badge.js";
+import { applyCircleSelectionPaint, applyLineSelectionPaint } from "./maplibre-selection-paint.js";
+import { applyTaxonomyMarkerPaint, resolveIconSize } from "./maplibre-taxonomy-paint.js";
+import { registerHatchPattern } from "./maplibre-hatch-patterns.js";
+import type { GeoJSONStyleRule } from "../../kernel/geojson/geojson-types.js";
+import { geometryKindToGeoJSONTypes } from "../../kernel/config/layer-geometry.js";
 
 // ─── Paint helpers ────────────────────────────────────────────────────────────
 
@@ -155,33 +180,6 @@ export const SVG_ALLOWED_TAGS = [
 ];
 
 // ─── GeoJSON helpers ──────────────────────────────────────────────────────────
-
-import { toSubLayerId } from "./maplibre-layer-registry.js";
-import type { SubLayerType } from "./maplibre-layer-registry.js";
-
-import {
-    toFillPaint,
-    toFillExtrusionPaint,
-    toLinePaint,
-    toCirclePaint,
-    toCasingPaint,
-    toCasingLayout,
-    toLineLayout,
-    toHitPaint,
-    HIT_LAYOUT,
-    collectHatchPatterns,
-    styleRulesToPaint,
-    hideProportionalPoints,
-    type CasingConfig,
-    type LineLayout,
-} from "./maplibre-style-converter.js";
-import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
-import { applyPendingBadgePaint, applyPendingLineBadgePaint } from "./maplibre-sync-badge.js";
-import { applyCircleSelectionPaint, applyLineSelectionPaint } from "./maplibre-selection-paint.js";
-import { applyTaxonomyMarkerPaint, resolveIconSize } from "./maplibre-taxonomy-paint.js";
-import { registerHatchPattern } from "./maplibre-hatch-patterns.js";
-import type { GeoJSONStyleRule } from "../../kernel/geojson/geojson-types.js";
-import { geometryKindToGeoJSONTypes } from "../../kernel/config/layer-geometry.js";
 
 /**
  * What a source of unknown content is assumed to hold.
@@ -554,11 +552,9 @@ function _addLineSubLayers(ctx: SubLayerCtx): SubLayerType[] {
     // they are added, so the band must come before the line to be drawn under it.
     if (ctx.lines) created.push(..._addHitSubLayer(ctx));
 
-    const linePaint = (
-        options?.styleRules?.length
-            ? styleRulesToPaint(options.styleRules, flat, "line")
-            : toLinePaint(flat)
-    ) as Record<string, unknown>;
+    const linePaint = options?.styleRules?.length
+        ? styleRulesToPaint(options.styleRules, flat, "line")
+        : toLinePaint(flat);
     // The pending-sync badge first, then the selection around it — the order of the circle.
     applyPendingLineBadgePaint(linePaint);
     // The `selected` feature-state, set by `GeoLeaf.Layers.focus` (maplibre-selection-paint.ts).
@@ -607,7 +603,7 @@ function _addHitSubLayer(ctx: SubLayerCtx): SubLayerType[] {
 /**
  * Adds the circle (and optional icon symbol) sub-layers for point geometries.
  *
- * ⚠️ **Points are circles, and `style.shape` does not change that** (backlog B.20).
+ * ⚠️ **Points are circles, and `style.shape` does not change that**.
  * The key exists in the style schema but is **inert — nothing reads it here** — and is
  * now restricted to `"circle"` by the schema, because it used to advertise `"square"`
  * while the engine never rendered one. MapLibre's `circle` layer draws circles only;
@@ -646,7 +642,7 @@ function _addPointSubLayers(ctx: SubLayerCtx): SubLayerType[] {
     //    it while it lasts, and the badge comes back as its fallback.
     applyCircleSelectionPaint(circlePaint);
     // 4. Last: where a proportional circle stands, it is the point's symbol.
-    hideProportionalPoints(circlePaint as Record<string, unknown>, options?.proportional);
+    hideProportionalPoints(circlePaint, options?.proportional);
 
     const placedCircle = _place(ctx, "circle", {
         id: toSubLayerId(id, "circle"),

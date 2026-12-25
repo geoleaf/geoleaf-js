@@ -199,6 +199,17 @@ describe("fenêtre simple — l'état en une phrase", () => {
         expect(shown(".gl-cache-simple__warning")).toBe(false);
     });
 
+    test("🛑 stockage refusé par le navigateur : la fenêtre simple le dit aussi", async () => {
+        plant({ status: null, persistence: "persistent" });
+        G.GeoLeaf.Storage.DB = { init: () => Promise.resolve({ _isStub: true }) };
+        const self = mount({ mode: "simple" });
+        await self._refreshPreflight();
+        expect(shown(".gl-cache-simple__warning")).toBe(true);
+        expect(document.querySelector(".gl-cache-simple__warning")?.textContent).toBe(
+            "The browser refuses storage: nothing can be kept on this device"
+        );
+    });
+
     test("zone prête : la phrase dit l'heure, et un stockage non garanti se dit en une ligne", async () => {
         const at = new Date();
         at.setHours(9, 5, 0, 0);

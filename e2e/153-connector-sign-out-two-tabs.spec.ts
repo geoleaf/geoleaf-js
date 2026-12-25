@@ -27,6 +27,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { askForConnector } from "./helpers/reference-profile.js";
 import {
     bootWithoutServiceWorker,
     readConnectorToken,
@@ -67,6 +68,7 @@ interface ServerState {
 async function fakeServer(context: BrowserContext): Promise<ServerState> {
     const state: ServerState = { accepts: STORED, renewals: 0, bearers: [] };
     // Whatever lies on the workstation must not configure the connector before the test does.
+    await askForConnector(context);
     await context.route("**/connector.local.js*", (route) =>
         route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
     );

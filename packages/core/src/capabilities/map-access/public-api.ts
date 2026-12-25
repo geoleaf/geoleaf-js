@@ -38,7 +38,8 @@ export interface MapAccessPublicApi {
      *   entity by `feature.id` or `properties.id` only).
      * @returns `true` when the entity was found (or given) and opened; `false` when it does
      *   not exist, has no position, its layer is not loaded (a layer shown on demand that was
-     *   never shown), or the `feature-info` capability is not active.
+     *   never shown), declares nothing to show for this entity, or the `feature-info`
+     *   capability is not active.
      * @example
      * ```ts
      * // An application's own list of results, one button per entity.

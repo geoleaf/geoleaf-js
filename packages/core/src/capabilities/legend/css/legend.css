@@ -206,13 +206,21 @@
 
     /* Circle */
     .gl-legend__circle {
+        /* Its border is the outline the map draws, set by the symbol: a white disc shows by it.
+           Around the disc, as on the map: inside, it would cover the smallest ones. */
+        box-sizing: content-box;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-        border: none !important;
     }
 
     /* Line */
     .gl-legend__line {
         margin: 4px 0;
+    }
+
+    /* A line drawn dark for a light map sank into the dark panel: a light edge above and below
+       brings it out, its own colour untouched — the legend must show the colour of the map. */
+    .gl-theme-dark .gl-legend__dark-line {
+        filter: drop-shadow(0 1px 0 #9ca3af) drop-shadow(0 -1px 0 #9ca3af);
     }
 
     /* Polygon */
@@ -404,7 +412,7 @@
     /* ------------------------------------------------------------
    Loading overlay spinner keyframe — static (CSP-safe).
    Replaces the dynamic <style> injection (_ensureSpinnerStyles),
-   which is a style-src violation under strict CSP (roadmap B.5).
+   which is a style-src violation under strict CSP.
    ------------------------------------------------------------ */
     @keyframes gl-legend-spin {
         from {

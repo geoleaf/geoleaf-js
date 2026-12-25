@@ -110,20 +110,20 @@ export class PerformanceProfiler {
         this._initPerformanceObserver();
         this._loadBaseline();
         if (this.config.monitoring.enabled) this._startMonitoring();
-        if (Log) Log.info("[GeoLeaf.Utils.PerformanceProfiler] Performance profiler initialized");
+        Log.info("[GeoLeaf.Utils.PerformanceProfiler] Performance profiler initialized");
     }
 
     startMonitoring(): void {
         if (this.monitoringInterval) this.stopMonitoring();
         this._startMonitoring();
-        if (Log) Log.info("[PerformanceProfiler] Monitoring started");
+        Log.info("[PerformanceProfiler] Monitoring started");
     }
 
     stopMonitoring(): void {
         if (this.monitoringInterval) {
             clearInterval(this.monitoringInterval);
             this.monitoringInterval = null;
-            if (Log) Log.info("[PerformanceProfiler] Monitoring stopped");
+            Log.info("[PerformanceProfiler] Monitoring stopped");
         }
     }
 
@@ -133,9 +133,9 @@ export class PerformanceProfiler {
         try {
             performance.mark(name);
             performanceData.marks.set(name, timestamp);
-            if (Log) Log.debug(`[PerformanceProfiler] Mark: ${name} at ${timestamp.toFixed(2)}ms`);
+            Log.debug(`[PerformanceProfiler] Mark: ${name} at ${timestamp.toFixed(2)}ms`);
         } catch (error) {
-            if (Log) Log.warn(`[PerformanceProfiler] Failed to create mark ${name}:`, error);
+            Log.warn(`[PerformanceProfiler] Failed to create mark ${name}:`, error);
         }
     }
 
@@ -146,10 +146,10 @@ export class PerformanceProfiler {
             const latestEntry = entries[entries.length - 1];
             const duration = latestEntry ? latestEntry.duration : 0;
             performanceData.measures.set(name, duration);
-            if (Log) Log.debug(`[PerformanceProfiler] Measure: ${name} = ${duration.toFixed(2)}ms`);
+            Log.debug(`[PerformanceProfiler] Measure: ${name} = ${duration.toFixed(2)}ms`);
             return duration;
         } catch (error) {
-            if (Log) Log.warn(`[PerformanceProfiler] Failed to create measure ${name}:`, error);
+            Log.warn(`[PerformanceProfiler] Failed to create measure ${name}:`, error);
             return 0;
         }
     }
@@ -347,7 +347,7 @@ export class PerformanceProfiler {
         performanceData.baseline = baseline;
         this.baselineEstablished = true;
         if (this.config.baseline.enabled) this._saveBaseline(baseline);
-        if (Log) Log.info("[PerformanceProfiler] Performance baseline established");
+        Log.info("[PerformanceProfiler] Performance baseline established");
         return baseline;
     }
 
@@ -365,8 +365,7 @@ export class PerformanceProfiler {
                 entryTypes: ["navigation", "paint", "measure", "mark", "longtask"],
             });
         } catch (error) {
-            if (Log)
-                Log.warn("[PerformanceProfiler] PerformanceObserver initialization failed:", error);
+            Log.warn("[PerformanceProfiler] PerformanceObserver initialization failed:", error);
         }
     }
 
@@ -374,10 +373,9 @@ export class PerformanceProfiler {
         entries.forEach((entry) => {
             switch (entry.entryType) {
                 case "longtask":
-                    if (Log)
-                        Log.warn(
-                            `[PerformanceProfiler] Long task detected: ${(entry as PerformanceEntry & { duration: number }).duration?.toFixed(2)}ms`
-                        );
+                    Log.warn(
+                        `[PerformanceProfiler] Long task detected: ${(entry as PerformanceEntry & { duration: number }).duration?.toFixed(2)}ms`
+                    );
                     break;
                 case "measure":
                     performanceData.measures.set(
@@ -407,10 +405,9 @@ export class PerformanceProfiler {
         if (performanceData.memory.length > this.config.monitoring.maxDataPoints)
             performanceData.memory.shift();
         if (this.config.memory.enabled && memory.used > this.config.memory.threshold) {
-            if (Log)
-                Log.warn(
-                    `[PerformanceProfiler] Memory usage high: ${(memory.used / 1024 / 1024).toFixed(2)}MB`
-                );
+            Log.warn(
+                `[PerformanceProfiler] Memory usage high: ${(memory.used / 1024 / 1024).toFixed(2)}MB`
+            );
         }
     }
 

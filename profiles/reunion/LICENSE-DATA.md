@@ -78,6 +78,7 @@ Transformation : installations en service, puissance maximale installée et nomb
 | **Attribution** | NOAA NCEI — IBTrACS v04r01 (citation recommandée : Knapp et al., 2010)                                                                                 |
 
 Transformation : bassin SI, points entre 50 et 60° E, 26 et 16° S, reliés par tempête dans l'ordre du temps.
+`ISO_TIME`, en temps universel à la source, est écrit à la forme ISO 8601 (`2023-02-20T03:00:00Z`).
 
 ## 7. Géorisques — arrêtés de catastrophe naturelle (GASPAR)
 
@@ -120,6 +121,9 @@ Transformation : cumul des pluies de 2025 par station ; seules les stations mesu
 | **Attribution** | Région Réunion — Car Jaune ; CINOR — Citalis, via transport.data.gouv.fr                                                  |
 
 Transformation : tracés (`shapes.txt`) simplifiés à 10 m ; la ligne du téléphérique relie ses cinq stations.
+Chaque tracé de Car Jaune garde son `shape_id` et porte `nom` (`route_short_name` de `routes.txt` et
+`trip_headsign` de `trips.txt`, relus dans le même fichier GTFS le 24/12/2026) et `ligne`
+(`route_long_name`) ; chacun des 40 tracés ne sert qu'une ligne et une direction.
 
 ## 11. Éclairage public — données synthétiques
 

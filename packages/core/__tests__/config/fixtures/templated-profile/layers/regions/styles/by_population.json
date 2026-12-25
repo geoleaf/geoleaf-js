@@ -1,0 +1,12 @@
+{
+    "id": "by_population",
+    "label": "by_population",
+    "style": {
+        "color": "#aa3300",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Regions by population"
+    }
+}

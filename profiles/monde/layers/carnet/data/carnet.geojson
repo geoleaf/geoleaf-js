@@ -35,7 +35,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/146/89.jpeg"
         ],
         "categoryId": "nature",
-        "subCategoryId": "cascade"
+        "subCategoryId": "cascade",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -82,7 +84,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/101/226.jpeg"
         ],
         "categoryId": "nature",
-        "subCategoryId": "volcan"
+        "subCategoryId": "volcan",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -125,7 +129,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/132/155.jpeg"
         ],
         "categoryId": "culture",
-        "subCategoryId": "ville"
+        "subCategoryId": "ville",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -168,7 +174,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/146/221.jpeg"
         ],
         "categoryId": "nature",
-        "subCategoryId": "desert"
+        "subCategoryId": "desert",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -215,7 +223,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/105/153.jpeg"
         ],
         "categoryId": "culture",
-        "subCategoryId": "site"
+        "subCategoryId": "site",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -258,7 +268,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/71/133.jpeg"
         ],
         "categoryId": "nature",
-        "subCategoryId": "fjord"
+        "subCategoryId": "fjord",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -295,7 +307,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/115/125.jpeg"
         ],
         "categoryId": "culture",
-        "subCategoryId": "ville"
+        "subCategoryId": "ville",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",
@@ -343,7 +357,9 @@
           "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/92/49.jpeg"
         ],
         "categoryId": "nature",
-        "subCategoryId": "volcan"
+        "subCategoryId": "volcan",
+        "photo": null,
+        "photos": []
       },
       "geometry": {
         "type": "Point",

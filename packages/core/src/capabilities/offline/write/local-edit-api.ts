@@ -63,6 +63,8 @@
 import { Log } from "../../../utils/log/index.js";
 import { StorageContract, grantsEdition } from "../../../kernel/shared/index.js";
 import { coreProfileLayerConfig } from "../config-seam.js";
+import { asObject } from "../../../utils/general/type-guards.js";
+import { judgeWriteAddress, type WriteAddressRefusal } from "./write-address.js";
 import type {
     // ⚠️ `LayerEditionPermissions` is no longer imported here: the type is interpreted
     // by `grantsEdition` (`kernel/shared/edition-permissions.ts`), now the only place
@@ -204,6 +206,30 @@ export function canHoldWrites(layerId: string): boolean {
 }
 
 /**
+ * Why the address a layer declares for its writes is refused, or `null`.
+ *
+ * The drain judges that address when it sends ({@link judgeWriteAddress}); a capture on a layer
+ * whose address is refused is held, then set aside at the first pass. This asks the same
+ * question BEFORE anything is captured, so a form can say it when the layer is chosen.
+ *
+ * `null` as well for a layer the profile does not know, and for one that declares no write
+ * address at all or whose `write.enabled` is not `true`: there is nothing to judge, and such a layer is held on purpose
+ * ({@link canHoldWrites}).
+ *
+ * @param layerId - The layer about to be written to.
+ * @returns The reason of the refusal, or `null` when the address is sound or absent.
+ * @example
+ * writeAddressRefusal("carnet"); // null — or "fragment", "query", "origin", "unreadable"
+ */
+export function writeAddressRefusal(layerId: string): WriteAddressRefusal | null {
+    const write = asObject(coreProfileLayerConfig(layerId)?.["write"]);
+    const endpoint = write?.["endpoint"];
+    if (write?.["enabled"] !== true || typeof endpoint !== "string" || endpoint === "") return null;
+    const address = judgeWriteAddress(endpoint);
+    return address.ok ? null : address.reason;
+}
+
+/**
  * Writes the edit to the local store, and answers `null` when the store fails.
  *
  * 🛑 `applyEdit` NEVER THROWS, and the store can: a full quota, a closed connection, a private
@@ -247,7 +273,7 @@ async function _writeLocally(
  * @returns The report of what was done.
  * @example
  * const report = await GeoLeaf?.Storage?.applyEdit?.({
- *     layerId: "sites_rosario", kind: "update", localId: "loc:abc", feature
+ *     layerId: "carnet", kind: "update", localId: "loc:abc", feature
  * });
  * if (report?.refused) console.warn("édition refusée :", report.refused);
  */
@@ -278,7 +304,8 @@ export async function applyEdit(input: EditInput): Promise<EditReport> {
         // makes unreachable: the form carries a `latlng` field, fed by the placement
         // click. The guard is thus set on an impossible state — it is a guard, not a
         // loss, which is what distinguishes it from an enqueueing refusal.
-        const geometry = (input.feature as { geometry?: unknown } | null)?.geometry;
+        const feature: { geometry?: unknown } | null = input.feature;
+        const geometry = feature?.geometry;
         if (geometry === undefined || geometry === null) {
             return { ...nothing, refused: "geometryRequired" };
         }

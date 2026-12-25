@@ -162,13 +162,14 @@ const DOMAIN_EXEMPTIONS = [
     {
         file: "docker/backend/02-seed.sql",
         token: "patrimoine",
-        witness: "profiles/tourism/layers/sites_rosario/data/sites_rosario.geojson",
-        needle: '"patrimoine"',
+        witness: "profiles/monde/layers/carnet/data/carnet.geojson",
+        needle: "patrimoine mondial",
         why:
             "The seed of the dev proof backend is a COPY of that demonstration layer's rows " +
-            "— its header says so — and the term is one of a row's keyword tags. Same content " +
-            "as `isDemoData`, living outside `profiles/` because a database reads it. The " +
-            "witness is the layer: the day its data drops the tag, the copy has no reason.",
+            "— its header says so — and the term belongs to the rows' descriptions (a World " +
+            "Heritage listing). Same content as `isDemoData`, living outside `profiles/` " +
+            "because a database reads it. The witness is the layer: the day its data drops " +
+            "the wording, the copy has no reason.",
     },
 ];
 

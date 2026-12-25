@@ -9,7 +9,7 @@
 export interface GeoJSONFeature {
     type: "Feature";
     id?: string | number;
-    geometry: GeoJSONGeometry;
+    geometry: GeoJSONGeometry | null;
     properties?: Record<string, unknown> | null;
 }
 

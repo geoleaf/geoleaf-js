@@ -132,7 +132,7 @@ run("npm", ["run", "build:deploy"], {});
 // the default path it would overwrite the suite's timeline, which the CI uploads after this
 // step — the two specs below would then stand for the whole night.
 //
-// 🛑 `GEOLEAF_E2E_WORKERS=1` is not a tuning knob: `e2e/helpers/worker-budget.js` REFUSES
+// 🛑 `GEOLEAF_E2E_WORKERS=1` is not a tuning knob: `e2e/helpers/worker-budget.ts` REFUSES
 // to start beyond one worker while `GEOLEAF_BACKEND_BASE_URL` is set, because the three
 // specs that write to the bench would write the same rows concurrently — an intermittent
 // red that would be blamed on whichever commit is under test.
@@ -141,14 +141,14 @@ run(
     [
         "playwright",
         "test",
-        "e2e/30-sync-cycle.spec.js",
-        "e2e/31-delta-contract.spec.js",
+        "e2e/30-sync-cycle.spec.ts",
+        "e2e/31-delta-contract.spec.ts",
         "--project=chromium",
     ],
     {
         env: {
             GEOLEAF_E2E_TIMELINE: "artifacts/playwright/timeline-backend-contract.json",
-            // Read by `e2e/helpers/dev-connector.js`.
+            // Read by `e2e/helpers/dev-connector.ts`.
             GEOLEAF_BENCH_TOKEN: signBenchToken(),
         },
     }

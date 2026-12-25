@@ -71,7 +71,7 @@ function makeIDB() {
      *
      * This matters: a record whose indexed field holds an invalid key still lands in the
      * store but NEVER enters the index. Modelling that is the difference between a mock
-     * that validates code and one that validates a fiction (CAPACITÉS B.6, then B.9).
+     * that validates code and one that validates a fiction (then B.9).
      */
     function isValidKey(value: unknown) {
         return (
@@ -841,7 +841,7 @@ describe("DBImages", () => {
         expect(img).not.toBeNull();
         expect(present(img).id).toBe("img1");
         // 0, not false: booleans are not valid IndexedDB keys, so the flag is stored as
-        // 0/1 to reach the `uploaded` index (CAPACITÉS S1 / B.6). The PUBLIC surface stays
+        // 0/1 to reach the `uploaded` index. The PUBLIC surface stays
         // boolean — see updateImageUploadStatus below. Real-engine coverage of this lives
         // in images-idb-keys.test.ts; the mock here compares keys with `===` and cannot
         // see the class of bug that motivated the change.

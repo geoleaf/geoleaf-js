@@ -3,7 +3,7 @@
  * The v5 → v6 migration, proven against a REAL v5 database.
  *
  * 🛑 **THE REPOSITORY HAD NO UNIT MIGRATION TEST AT ALL** — measured 17/09/2026. The only
- * migration ever exercised is the browser one (`e2e/27-offline-idb.spec.js`, from the v3
+ * migration ever exercised is the browser one (`e2e/27-offline-idb.spec.ts`, from the v3
  * dump), which proves the upgrade runs but says nothing about what it PRESERVES, and says it
  * only on the shipped bundle. The v6 store is the first schema change made while field data
  * could exist, so the question "does the upgrade keep what is already there" needed an

@@ -13,6 +13,7 @@ import { Log } from "../../utils/log/index.js";
 import { ConfigLoader } from "./loader.js";
 import { seedStyleDocuments } from "../../utils/loaders/style-cache.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
+import { asObject } from "../../utils/general/type-guards.js";
 import { layerDataPath } from "../../utils/general/layer-data-path.js";
 import { recordProfileFailure } from "./profile-load-report.js";
 import { confineProfileFiles, isConfinedProfilePath } from "./profile-authority.js";
@@ -36,6 +37,77 @@ import type { LoadUrlOptions } from "./geoleaf-config/config-types.js";
  * Resolves layer configs for a bundled profile using the bundle's pre-fetched
  * config map: inline template configs win; static layers read the map by id.
  */
+/**
+ * One section of a profile bundle, read as a JSON object.
+ *
+ * @returns The section, or `null` when it is absent — or present and not an object, in which
+ *   case a warning names it.
+ */
+function _bundleSection(
+    bundle: Record<string, unknown>,
+    name: string,
+    profileId: string
+): Record<string, unknown> | null {
+    const value = bundle[name];
+    if (value === undefined || value === null) return null;
+    const section = asObject(value);
+    if (!section) {
+        Log.warn(
+            `[ProfileLoader] ${profileId} — bundle section "${name}" is not a JSON object ` +
+                `(${Array.isArray(value) ? "array" : typeof value}): ignored.`
+        );
+    }
+    return section;
+}
+
+/** The bundled layer configurations, keeping only the entries that are JSON objects. */
+function _bundleLayerConfigs(
+    section: Record<string, unknown> | null,
+    profileId: string
+): Record<string, Record<string, unknown>> {
+    const configs: Record<string, Record<string, unknown>> = {};
+    for (const [layerId, value] of Object.entries(section ?? {})) {
+        if (isUnsafeKey(layerId)) continue;
+        const config = asObject(value);
+        if (config) configs[layerId] = config;
+        else {
+            Log.warn(
+                `[ProfileLoader] ${profileId} — bundled configuration of layer "${layerId}" ` +
+                    `is not a JSON object: ignored.`
+            );
+        }
+    }
+    return configs;
+}
+
+/** `{ [key]: section }` when the section is there, nothing otherwise — never a key set to `null`. */
+function _present<K extends string>(
+    key: K,
+    section: Record<string, unknown> | null
+): Partial<Record<K, Record<string, unknown>>> {
+    if (!section) return {};
+    return { [key]: section } as Partial<Record<K, Record<string, unknown>>>;
+}
+
+/**
+ * The layer entries that are JSON objects. A `null`, a string or a number in `layers` is not
+ * a layer: it is dropped here, once, so that no reader downstream meets it.
+ */
+function _keepLayerEntries(layers: LayerRef[], profileId: string): LayerRef[] {
+    if (!Array.isArray(layers)) {
+        Log.warn(`[ProfileLoader] ${profileId} — "layers" is not an array: ignored.`);
+        return [];
+    }
+    const kept = layers.filter((entry: unknown) => asObject(entry) !== null);
+    if (kept.length !== layers.length) {
+        Log.warn(
+            `[ProfileLoader] ${profileId} — ${layers.length - kept.length} entry(ies) of ` +
+                `"layers" are not JSON objects: ignored.`
+        );
+    }
+    return kept;
+}
+
 function _resolveBundledLayerConfigs(
     expandedLayers: LayerRef[],
     layerConfigsMap: Record<string, Record<string, unknown>>
@@ -120,7 +192,7 @@ const ProfileLoader = {
         // Every path the profile declares is bounded to its own directory before anything is
         // requested: the two load paths below read `Files` and `bundleFile` from this copy.
         profile = confineProfileFiles(profile);
-        // B.1 — If a pre-built bundle is declared, use it instead of the request cascade
+        // If a pre-built bundle is declared, use it instead of the request cascade
         const bundleFile = (profile as ProfileWithFiles & { bundleFile?: string }).bundleFile;
         if (bundleFile && skipBundle) {
             Log.info(`[ProfileLoader] ${profileId} — debug mode, bundle ignored (cascade)`);
@@ -534,9 +606,19 @@ const ProfileLoader = {
             );
         }
 
-        const layersFileData = (bundle.layersFile as Record<string, unknown>) ?? null;
-        const layerConfigsMap =
-            (bundle.layerConfigs as Record<string, Record<string, unknown>>) ?? {};
+        // Every section is READ, not asserted: the bundle is a file a server hands over, and
+        // the profile schema that refuses a malformed section runs at build time, not here.
+        // A section that is not a JSON object is dropped with a warning — the profile then
+        // loads without it, as it does for a section its files never declared.
+        const section = (name: string): Record<string, unknown> | null =>
+            _bundleSection(bundle, name, profileId);
+        // `layersFile` alone may be an array: a bare list of layers is a valid layers file,
+        // read as the `layers` of one.
+        const rawLayersFile: unknown = bundle.layersFile;
+        const layersFileData = Array.isArray(rawLayersFile)
+            ? { layers: rawLayersFile as unknown[] }
+            : section("layersFile");
+        const layerConfigsMap = _bundleLayerConfigs(section("layerConfigs"), profileId);
 
         // Style documents travel with the bundle since S3: seeding them here is what turns
         // "the bundle collapses 32 requests into one" into a statement that also covers the
@@ -552,16 +634,10 @@ const ProfileLoader = {
         // only place where it bears on the configuration delivered to the
         // integrator.
         const { mergedProfile, expandedLayers } = this._mergeAndExpand(profile, profileId, {
-            ...(bundle.basemaps !== undefined && {
-                basemaps: bundle.basemaps as Record<string, unknown>,
-            }),
-            ...(bundle.ui !== undefined && { ui: bundle.ui as Record<string, unknown> }),
-            ...(bundle.features !== undefined && {
-                features: bundle.features as Record<string, unknown>,
-            }),
-            ...(bundle.modules !== undefined && {
-                modulesBag: bundle.modules as Record<string, unknown>,
-            }),
+            ..._present("basemaps", section("basemaps")),
+            ..._present("ui", section("ui")),
+            ..._present("features", section("features")),
+            ..._present("modulesBag", section("modules")),
             layersFileData,
         });
 
@@ -572,8 +648,8 @@ const ProfileLoader = {
             profile: mergedProfile,
             baseUrl,
             profileId,
-            themes: (bundle.themes as Record<string, unknown>) ?? null,
-            mapping: (bundle.mapping as Record<string, unknown>) ?? null,
+            themes: section("themes"),
+            mapping: section("mapping"),
             layersSource: expandedLayers,
             layersConfigs,
         });
@@ -664,9 +740,12 @@ const ProfileLoader = {
         // Plugin config bag: files first, inline modules block overrides per module.
         const mergedModules = _mergeModuleBags(parts.modulesBag, profile.modules);
         if (mergedModules) mergedProfile.modules = mergedModules;
-        this._validateProfile(mergedProfile as Record<string, unknown>, profileId);
+        this._validateProfile(mergedProfile, profileId);
         const layersSource = _extractRawLayers(parts.layersFileData) || mergedProfile.layers || [];
-        const expandedLayers = _expandLayerTemplates(layersSource, parts.layersFileData);
+        const expandedLayers = _keepLayerEntries(
+            _expandLayerTemplates(layersSource, parts.layersFileData),
+            profileId
+        );
         return { mergedProfile, expandedLayers };
     },
 
@@ -715,7 +794,7 @@ const ProfileLoader = {
                         _profileId: profileId,
                         layerManagerId:
                             layerData.layerManagerId ||
-                            (layerData.config.layerManagerId as string) ||
+                            layerData.config.layerManagerId ||
                             "geojson-default",
                     } as Record<string, unknown>;
                     // ⚠️ The derivation lives in `layerDataPath`, no longer here:
@@ -723,9 +802,7 @@ const ProfileLoader = {
                     // would have made two places free to diverge. The helper returns
                     // `dataFile` as-is when already set, so the old
                     // `!normalized.dataFile` guard is carried by it.
-                    const derived = layerDataPath(
-                        normalized as { dataFile?: unknown; data?: unknown }
-                    );
+                    const derived = layerDataPath(normalized);
                     if (derived) normalized.dataFile = derived;
                     return normalized;
                 }

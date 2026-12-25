@@ -63,9 +63,11 @@ paths = [
     '''^scripts/lib/dev-backend\.cjs$''',
     # LA CIBLE de ce filtre — la repointer la ferait SORTIR du filtre, donc partir dans
     # `deploy-core` et `deploy-full`, les deux livrables client.
-    '''^profiles/tourism/layers/sites_rosario/sites_rosario_config\.json$''',
+    '''^profiles/monde/layers/carnet/carnet_config\.json$''',
+    # The origin that layer's bindings need declared: removed or repointed with them.
+    '''^profiles/monde/config/plugins/offline\.json$''',
     # Les suites qui visent ce backend DÉLIBÉRÉMENT.
-    '''^e2e/.*\.spec\.js$''',
+    '''^e2e/.*\.spec\.(js|ts)$''',
     '''^packages/core/__tests__/storage/sw-core-data-origins\.test\.ts$''',
     # Les scripts qui documentent ou vérifient le retrait — ils doivent nommer ce qu'ils
     # retirent pour être lisibles.

@@ -19,12 +19,15 @@
  * destroys.
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import {
+    Log,
+    errorMessage,
+    getUINotifications,
+    confirmDialog,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../utils/core-utils.js";
 import { getPoiSyncHandler } from "../core/sync-seam.js";
-import { getUINotifications } from "@geoleaf/host-runtime";
-import { confirmDialog } from "@geoleaf/host-runtime";
-import { tLabel as t } from "@geoleaf/host-runtime";
 import { setGlyphText } from "../ui/glyph-text.js";
 
 interface SyncManagerControl {
@@ -49,6 +52,12 @@ interface SyncManagerState {
     _syncToggleBtn: HTMLButtonElement | null;
 }
 
+/** The POI sync handler, as the seam returns it. */
+type PoiSyncHandler = NonNullable<ReturnType<typeof getPoiSyncHandler>>;
+
+/** What a replay of the queue reports; `skipped` is not on every handler's result. */
+type SyncQueueResults = { synced?: number; failed?: number; skipped?: number };
+
 interface SyncManagerThis extends SyncManagerState {
     /** Set by `mount()`: re-renders the host view after a successful sync. */
     _onSynced: (() => void) | null;
@@ -58,6 +67,40 @@ interface SyncManagerThis extends SyncManagerState {
     _renderSyncStatus(): Promise<void>;
     handleToggle(): void;
     handleSync(): Promise<void>;
+    _confirmSync(handler: PoiSyncHandler): Promise<boolean>;
+    _setSyncBusy(busy: boolean): void;
+    _announceSyncResults(results: SyncQueueResults | undefined): void;
+}
+
+/**
+ * The three counts of a replay, zero where the handler gave none.
+ *
+ * @param results - What the handler resolved with.
+ * @returns Operations sent, refused and left aside.
+ */
+function _syncCounts(results: SyncQueueResults | undefined): Required<SyncQueueResults> {
+    return {
+        synced: results?.synced ?? 0,
+        failed: results?.failed ?? 0,
+        skipped: results?.skipped ?? 0,
+    };
+}
+
+/**
+ * The notice of a replay where some operations failed.
+ *
+ * In words: a notification is read out, and « check mark 3, cross mark 1, fast-forward 0 »
+ * left the user to guess what was counted. The word comes before its number, so that it agrees
+ * with none: « 1 synchronisées » read as a mistake.
+ *
+ * @param counts - The three counts of the replay.
+ * @returns The sentence to notify.
+ */
+function _partialSyncMessage(counts: Required<SyncQueueResults>): string {
+    return (
+        `${t("storage.notif.sync.done")} — ${t("storage.notif.sync.synced")} : ${counts.synced}, ` +
+        `${t("storage.notif.sync.failed")} : ${counts.failed}, ${t("storage.notif.sync.skipped")} : ${counts.skipped}`
+    );
 }
 
 const SyncManager = {
@@ -107,7 +150,7 @@ const SyncManager = {
         });
 
         void this.updateStatus().catch((error: unknown) => {
-            if (Log) Log.error("[SyncManager] Initial status render failed:", error);
+            Log.error("[SyncManager] Initial status render failed:", error);
         });
     },
 
@@ -125,7 +168,7 @@ const SyncManager = {
             this._syncToggleBtn = control._syncToggleBtn;
         }
 
-        if (Log) Log.debug("[SyncManager] Module initialized");
+        Log.debug("[SyncManager] Module initialized");
     },
 
     buildSection(this: SyncManagerThis, parentEl: HTMLElement): SyncSectionElements {
@@ -326,7 +369,7 @@ const SyncManager = {
                     setGlyphText(
                         warningP,
                         "⚠️",
-                        `${t("storage.sync.warn.intro")} ${clauses.join(", ")} ` +
+                        `${t("storage.sync.warn.intro")} ${clauses.join(", ")}. ` +
                             t("storage.sync.warn.outro")
                     );
                     this._syncMessageEl.appendChild(warningP);
@@ -335,7 +378,7 @@ const SyncManager = {
                 if (this._syncBtn) this._syncBtn.disabled = false;
             }
         } catch (error) {
-            if (Log) Log.error("[SyncManager] Failed to update sync status:", error);
+            Log.error("[SyncManager] Failed to update sync status:", error);
             if (this._syncStatusEl) {
                 DOMSecurity.clearElementFast(this._syncStatusEl);
                 const errorP = document.createElement("p");
@@ -361,53 +404,14 @@ const SyncManager = {
             getUINotifications()?.error(t("storage.notif.sync.unavailable"), 5000);
             return;
         }
-
-        if (!navigator.onLine) {
-            getUINotifications()?.warning(t("storage.notif.sync.offline"), 4000);
-            return;
-        }
-
-        const summary = await POISyncHandler.getSyncSummary?.();
-        if (!summary || summary.total === 0) {
-            getUINotifications()?.info?.(t("storage.notif.sync.empty"), 3000);
-            return;
-        }
-
-        const ok = await confirmDialog({
-            message: t("storage.confirm.sync.message"),
-            confirmLabel: t("storage.btn.confirm"),
-            cancelLabel: t("storage.btn.cancel"),
-            destructive: false,
-        });
-        if (!ok) return;
-
-        const notif = getUINotifications();
-
         try {
-            if (this._syncBtn) {
-                this._syncBtn.disabled = true;
-                const textEl = this._syncBtn.querySelector(".gl-btn__text");
-                if (textEl) textEl.textContent = t("storage.sync.btn.running");
-            }
+            // Inside the `try`: this read fails too, and a press that says nothing reads as sent.
+            if (!(await this._confirmSync(POISyncHandler))) return;
+            this._setSyncBusy(true);
 
             const results = await POISyncHandler.processSyncQueue?.();
-            if (Log) Log.info("[SyncManager] Sync completed:", results);
-
-            const synced = results?.synced ?? 0;
-            const failed = results?.failed ?? 0;
-            const skipped = (results as { skipped?: number } | undefined)?.skipped ?? 0;
-
-            if (failed > 0) {
-                notif?.warning?.(
-                    // In words: a notification is read out, and « check mark 3, cross mark 1,
-                    // fast-forward 0 » left the user to guess what was counted.
-                    `${t("storage.notif.sync.done")} — ${synced} ${t("storage.notif.sync.synced")}, ` +
-                        `${failed} ${t("storage.notif.sync.failed")}, ${skipped} ${t("storage.notif.sync.skipped")}`,
-                    6000
-                );
-            } else {
-                notif?.success?.(`${t("storage.notif.sync.done")} (${synced})`, 4000);
-            }
+            Log.info("[SyncManager] Sync completed:", results);
+            this._announceSyncResults(results);
 
             await this.updateStatus();
             document.dispatchEvent(new CustomEvent("geoleaf:poi:synced", { detail: results }));
@@ -417,18 +421,68 @@ const SyncManager = {
             // re-renders us does so against an already-settled queue.
             this._onSynced?.();
         } catch (error) {
-            if (Log) Log.error("[SyncManager] Sync failed:", error);
-            notif?.error?.(`${t("storage.notif.sync.error")} : ${(error as Error).message}`, 5000);
+            Log.error("[SyncManager] Sync failed:", error);
+            getUINotifications()?.error?.(
+                `${t("storage.notif.sync.error")} : ${errorMessage(error)}`,
+                5000
+            );
         } finally {
-            if (this._syncBtn) {
-                this._syncBtn.disabled = false;
-                const textEl = this._syncBtn.querySelector(".gl-btn__text");
-                if (textEl) textEl.textContent = t("storage.sync.btn");
-            }
+            this._setSyncBusy(false);
         }
+    },
+
+    /**
+     * Says why a synchronisation cannot start, or asks for the go-ahead.
+     *
+     * @param handler - The POI sync handler the seam returned.
+     * @returns `true` when the device is online, the queue holds something and the user agreed.
+     */
+    async _confirmSync(handler: PoiSyncHandler): Promise<boolean> {
+        if (!navigator.onLine) {
+            getUINotifications()?.warning(t("storage.notif.sync.offline"), 4000);
+            return false;
+        }
+
+        const summary = await handler.getSyncSummary?.();
+        // Nothing counted is not « nothing to send »: the replay is asked for all the same.
+        if (summary?.total === 0) {
+            getUINotifications()?.info?.(t("storage.notif.sync.empty"), 3000);
+            return false;
+        }
+
+        return confirmDialog({
+            message: t("storage.confirm.sync.message"),
+            confirmLabel: t("storage.btn.confirm"),
+            cancelLabel: t("storage.btn.cancel"),
+            destructive: false,
+        });
+    },
+
+    /**
+     * Puts the sync button in its running state, or hands it back.
+     *
+     * @param busy - `true` while the queue is being replayed.
+     */
+    _setSyncBusy(busy: boolean): void {
+        if (!this._syncBtn) return;
+        this._syncBtn.disabled = busy;
+        const textEl = this._syncBtn.querySelector(".gl-btn__text");
+        if (textEl) textEl.textContent = t(busy ? "storage.sync.btn.running" : "storage.sync.btn");
+    },
+
+    /**
+     * Notifies what a replay of the queue did: a success, or the counts when some failed.
+     *
+     * @param results - What the handler resolved with.
+     */
+    _announceSyncResults(results: SyncQueueResults | undefined): void {
+        const notif = getUINotifications();
+        const counts = _syncCounts(results);
+        if (counts.failed > 0) notif?.warning?.(_partialSyncMessage(counts), 6000);
+        else notif?.success?.(`${t("storage.notif.sync.done")} (${counts.synced})`, 4000);
     },
 };
 
-if (Log) Log.debug("[SyncManager] Module loaded");
+Log.debug("[SyncManager] Module loaded");
 
 export { SyncManager };

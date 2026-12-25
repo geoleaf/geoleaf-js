@@ -196,6 +196,18 @@
                 }
             },
             {
+                "field": "properties.import_2024",
+                "label": "Électricité importée en 2024 (GWh)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
                 "field": "properties.nb_centrales",
                 "label": "Centrales de 50 MW et plus",
                 "primitive": "number",

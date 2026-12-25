@@ -25,7 +25,8 @@ reference for what the package exports.
 - `getGeoLeaf(): GeoLeafHost | undefined` — the namespace, or `undefined` before boot.
 - `ensureGeoLeaf(): GeoLeafHost` — the namespace, creating an empty one if absent
   (to mount a plugin façade, e.g. `ensureGeoLeaf().Measure = …`).
-- `coreConfigGet<T>(key, fallback?): T` — read `GeoLeaf.Config.get(key)`, else `fallback`
+- `coreConfigGet<T>(key, fallback): T` / `coreConfigGet<T>(key): T | undefined` — read
+  `GeoLeaf.Config.get(key)`; an absent or `null` value gives `fallback`
   (consolidates the per-plugin `utils/core-config.ts` copies).
 - `getUINotifications(): UINotificationsSeam | undefined` — the live toast renderer off
   `GeoLeaf._UINotifications`, or `undefined` when the capability is absent. A **runtime

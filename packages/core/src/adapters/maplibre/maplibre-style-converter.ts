@@ -280,7 +280,7 @@ export function toFillPaint(style: FlatStyle, layerId?: string): FillPaint {
             paint["fill-opacity"] = 1;
         }
     }
-    _applyNativePaintOverrides(paint as Record<string, unknown>, style);
+    _applyNativePaintOverrides(paint, style);
     return paint;
 }
 
@@ -294,7 +294,7 @@ export function toLinePaint(style: FlatStyle): LinePaint {
     if (typeof style.opacity === "number") paint["line-opacity"] = style.opacity;
     const dash = parseDashArray(style.dashArray);
     if (dash) paint["line-dasharray"] = dash;
-    _applyNativePaintOverrides(paint as Record<string, unknown>, style);
+    _applyNativePaintOverrides(paint, style);
     return paint;
 }
 
@@ -403,7 +403,7 @@ export function toCirclePaint(style: FlatStyle): CirclePaint {
     if (typeof style.radius === "number") paint["circle-radius"] = style.radius;
     if (style.color) paint["circle-stroke-color"] = style.color;
     if (typeof style.weight === "number") paint["circle-stroke-width"] = style.weight;
-    _applyNativePaintOverrides(paint as Record<string, unknown>, style);
+    _applyNativePaintOverrides(paint, style);
     return paint;
 }
 
@@ -425,7 +425,7 @@ export function toFillExtrusionPaint(style: FlatStyle): FillExtrusionPaint {
         typeof style.fillExtrusionOpacity === "number" ? style.fillExtrusionOpacity : 1.0;
     paint["fill-extrusion-height"] = _resolveExtrusionValue(style.fillExtrusionHeight, 0);
     paint["fill-extrusion-base"] = _resolveExtrusionValue(style.fillExtrusionBase, 0);
-    _applyNativePaintOverrides(paint as Record<string, unknown>, style);
+    _applyNativePaintOverrides(paint, style);
     return paint;
 }
 
@@ -465,7 +465,7 @@ export function collectHatchPatterns(
     if (styleRules?.length) {
         for (const rule of styleRules) {
             if (!rule.style) continue;
-            const ruleFlat = normalizeToFlat(rule.style as Record<string, unknown>);
+            const ruleFlat = normalizeToFlat(rule.style);
             const h = ruleFlat.hatch as HatchConfig | undefined;
             if (h?.enabled) {
                 patterns.set(buildHatchPatternId(layerId, h), h);
@@ -705,7 +705,7 @@ export function styleRulesToPaint(
         if (!expr) continue;
         // _resolveRuleStyle strips the "extends": "base" marker; the merge below
         // provides full inheritance from defaultStyle, so the marker is only syntactic.
-        const ruleFlat = normalizeToFlat(_resolveRuleStyle(rule.style as Record<string, unknown>));
+        const ruleFlat = normalizeToFlat(_resolveRuleStyle(rule.style));
         const mergedFlat: FlatStyle = { ...defaultStyle, ...ruleFlat };
         ruleEntries.push({
             expression: expr,
@@ -745,13 +745,13 @@ function _getBasePaint(
 ): Record<string, unknown> {
     switch (geometryType) {
         case "fill":
-            return toFillPaint(style, layerId) as Record<string, unknown>;
+            return toFillPaint(style, layerId);
         case "fill-extrusion":
-            return toFillExtrusionPaint(style) as Record<string, unknown>;
+            return toFillExtrusionPaint(style);
         case "line":
-            return toLinePaint(style) as Record<string, unknown>;
+            return toLinePaint(style);
         case "circle":
-            return toCirclePaint(style) as Record<string, unknown>;
+            return toCirclePaint(style);
     }
 }
 
@@ -903,7 +903,7 @@ export function proportionalCirclePaint(p: ResolvedProportional): CirclePaint {
         "circle-opacity": p.fillOpacity ?? 0.6,
         "circle-stroke-color": p.strokeColor ?? "#ffffff",
         "circle-stroke-width": p.strokeWidth ?? 1,
-    } as CirclePaint;
+    };
 }
 
 /**

@@ -17,6 +17,7 @@ const {
     openSidePanelFn,
     closeSidePanel,
     getLayerBinding,
+    wouldOpen,
 } = vi.hoisted(() => ({
     getFeatureInfoConfig: vi.fn(),
     closePopup: vi.fn(),
@@ -24,12 +25,14 @@ const {
     openSidePanelFn: vi.fn(),
     closeSidePanel: vi.fn(),
     getLayerBinding: vi.fn(() => ({ layerId: "x" })),
+    wouldOpen: vi.fn(() => true),
 }));
 
 vi.mock("../../../src/capabilities/feature-info/config.js", () => ({ getFeatureInfoConfig }));
 vi.mock("../../../src/capabilities/feature-info/surfaces/popup.js", () => ({
     closePopup,
     handleClick,
+    wouldOpen,
 }));
 vi.mock("../../../src/capabilities/feature-info/surfaces/sidepanel.js", () => ({
     openSidePanel: openSidePanelFn,
@@ -83,4 +86,11 @@ test("openSidePanel délègue quand activé, no-op sinon", () => {
 test("getConfig délègue à getLayerBinding", () => {
     expect(api.getConfig("roads")).toEqual({ layerId: "x" });
     expect(getLayerBinding).toHaveBeenCalledWith("roads");
+});
+
+test("canOpen délègue quand activé, et rend false sinon", () => {
+    expect(api.canOpen("x", { a: 1 })).toBe(true);
+    expect(wouldOpen).toHaveBeenCalledWith("x", { a: 1 });
+    getFeatureInfoConfig.mockReturnValue({ enabled: false });
+    expect(api.canOpen("x", { a: 1 })).toBe(false);
 });

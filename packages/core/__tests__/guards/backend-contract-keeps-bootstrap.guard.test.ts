@@ -48,7 +48,7 @@ function play(exit: number): { status: number | null; seen: unknown } {
         PATH: path.join(root, "bin") + path.delimiter + process.env.PATH,
         // Skips the workstation's browser queue: nothing here opens a browser.
         FILE_TESTS_TENUE: "1",
-        WITNESS_HELPER: pathToFileURL(path.join(REPO_ROOT, "e2e/helpers/dev-connector.js")).href,
+        WITNESS_HELPER: pathToFileURL(path.join(REPO_ROOT, "e2e/helpers/dev-connector.ts")).href,
         WITNESS_OUT: out,
         WITNESS_EXIT: String(exit),
     };

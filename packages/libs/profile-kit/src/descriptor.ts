@@ -28,6 +28,8 @@ export interface Param {
     readonly widget: string;
     readonly default?: JsonValue;
     readonly enum?: readonly JsonValue[];
+    /** For a list of values: those it admits. */
+    readonly choices?: readonly JsonValue[];
     readonly min?: number;
     readonly max?: number;
     /** For a collection: an ordered `list`, or a `map` keyed by id. */

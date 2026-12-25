@@ -9,6 +9,7 @@
  * restore logic in `poi-restore.ts` so that logic stays side-effect-free and
  * unit-testable, while this module owns the DOM event lifecycle.
  */
+import { StorageContract } from "../../../kernel/shared/index.js";
 import {
     layerIdentityOf,
     markPendingStatus,
@@ -40,8 +41,10 @@ function _layersOf(deps: PoiRestoreDeps): RestoreLayers | undefined {
  * Attaches the listeners that push offline entities onto their host layers.
  *
  * Listens on `geoleaf:layers:initial-loaded` (earliest — phase-1 host sources
- * exist) and replays on `geoleaf:app:ready` (net for deferred layers). Both
- * passes are idempotent.
+ * exist) and replays on `geoleaf:app:ready` (net for deferred layers). A third
+ * pass runs once the storage engine is ready: its file can arrive after both
+ * events — a slow network — and the queued entities then stayed off the map, counted
+ * by the banner and drawn by nothing until the next reload. The passes are idempotent.
  *
  * A layer loaded LATER — a theme change, a layer switched on — is restored when it loads: each
  * `geoleaf:layer:added` is answered by one pass limited to that layer, run once the layer store
@@ -79,6 +82,7 @@ export function registerPoiRestore(deps: PoiRestoreDeps = {}): () => void {
             hasLayer: (id) => scope.has(id) && layers.hasLayer(id),
             mergeFeatures: (id, features) => layers.mergeFeatures(id, features),
             removeFeature: (id, featureId) => layers.removeFeature(id, featureId),
+            getFeatureById: (id, featureId) => layers.getFeatureById?.(id, featureId) ?? null,
         };
         void restorePendingPois({ ...deps, layers: scoped });
     };
@@ -113,6 +117,9 @@ export function registerPoiRestore(deps: PoiRestoreDeps = {}): () => void {
     document.addEventListener("geoleaf:layers:initial-loaded", run);
     document.addEventListener("geoleaf:app:ready", run);
     document.addEventListener("geoleaf:layer:added", onLayerAdded);
+    void StorageContract.whenReady().then(() => {
+        if (!detached) run();
+    });
     return () => {
         document.removeEventListener("geoleaf:layers:initial-loaded", run);
         document.removeEventListener("geoleaf:app:ready", run);

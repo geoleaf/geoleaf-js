@@ -39,7 +39,7 @@ let _spriteDetected = false;
  */
 async function ensureSpriteLoaded(callback?: (loaded: boolean) => void): Promise<void> {
     if (!_alreadyLogged) {
-        Log?.debug("[Legend] Loading SVG sprite for icons...");
+        Log.debug("[Legend] Loading SVG sprite for icons...");
         _alreadyLogged = true;
     }
 
@@ -47,7 +47,7 @@ async function ensureSpriteLoaded(callback?: (loaded: boolean) => void): Promise
 
     if (isProfileSpriteReady()) {
         if (!_spriteDetected) {
-            Log?.info("[Legend] SVG sprite detected and ready for use");
+            Log.info("[Legend] SVG sprite detected and ready for use");
             _spriteDetected = true;
         }
         if (typeof callback === "function") callback(true);
@@ -55,7 +55,7 @@ async function ensureSpriteLoaded(callback?: (loaded: boolean) => void): Promise
     }
 
     // No sprite found after injection attempt — proceed without sprite icons
-    Log?.debug("[Legend] No SVG sprite found — profile uses non-sprite icons");
+    Log.debug("[Legend] No SVG sprite found — profile uses non-sprite icons");
     if (typeof callback === "function") callback(false);
 }
 
@@ -116,10 +116,10 @@ function _buildLegendHeader(
 function _renderLegendContent(bodyEl: HTMLElement, opts: LegendControlOptions): void {
     DOMSecurity.clearElementFast(bodyEl);
     if (!LegendRenderer) {
-        if (Log) Log.error("[Legend] LegendRenderer not available");
+        Log.error("[Legend] LegendRenderer not available");
         return;
     }
-    ensureSpriteLoaded().catch((e: unknown) => Log?.error("[Legend] Sprite preload failed:", e));
+    ensureSpriteLoaded().catch((e: unknown) => Log.error("[Legend] Sprite preload failed:", e));
     if (Array.isArray(opts.sections))
         opts.sections.forEach((section) => LegendRenderer.renderSection(bodyEl, section));
     if (opts.footer) LegendRenderer.renderFooter(bodyEl, opts.footer);
@@ -136,12 +136,12 @@ function _updateMultiLayerLegendContent(
     _clearSpriteRetry(gh);
     DOMSecurity.clearElementFast(instance._bodyEl);
     if (!LegendRenderer || typeof LegendRenderer.renderAccordion !== "function") {
-        if (Log) Log.error("[Legend] Renderer.renderAccordion not available");
+        Log.error("[Legend] Renderer.renderAccordion not available");
         return;
     }
     ensureSpriteLoaded(function (spriteLoaded) {
         if (gh._renderGen !== gen) return;
-        if (Log) Log.debug("[Legend] Sprite loaded:", spriteLoaded, "- Rendering accordions");
+        Log.debug("[Legend] Sprite loaded:", spriteLoaded, "- Rendering accordions");
         if (Array.isArray(legendsArray))
             legendsArray.forEach((accordionData) =>
                 LegendRenderer.renderAccordion(instance._bodyEl, accordionData)
@@ -154,11 +154,11 @@ function _updateMultiLayerLegendContent(
                 gh._spriteRetryTimer = null;
                 if (gh._renderGen !== gen || !instance._container) return;
                 if (!isProfileSpriteReady()) return;
-                Log?.info("[Legend] Sprite loaded late - Re-rendering accordions");
+                Log.info("[Legend] Sprite loaded late - Re-rendering accordions");
                 instance.updateMultiLayerContent(legendsArray);
             }, 1000);
         }
-    }).catch((e: unknown) => Log?.error("[Legend] Sprite preload failed:", e));
+    }).catch((e: unknown) => Log.error("[Legend] Sprite preload failed:", e));
 }
 
 /** Cancels the pending late-sprite retry of a control, if any. */

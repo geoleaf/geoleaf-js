@@ -223,13 +223,19 @@ export class NativeWsTransport implements IWsTransport {
     }
 
     private _handleMessage(ev: MessageEvent): void {
-        let raw: RawMessage;
+        const data: unknown = ev.data;
+        if (typeof data !== "string") return;
+        let parsed: unknown;
         try {
-            raw = JSON.parse(ev.data as string) as RawMessage;
+            parsed = JSON.parse(data);
         } catch {
             // Non-JSON message — silently ignore
             return;
         }
+        // JSON that is not an object (`null`, a number, a list) routes nowhere: ignored like
+        // a message without a channel, where reading `type` off `null` used to throw.
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
+        const raw: RawMessage = parsed;
 
         // Pong response to our ping
         if (raw.type === "pong" && this._pingResolve) {

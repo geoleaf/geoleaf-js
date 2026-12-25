@@ -1,51 +1,78 @@
 /**
- * The pending badge listens to what actually fires — and lets go of all of it.
+ * The pending badge follows every signal that moves the queue — and lets go of all of them.
  *
- * 🛑 **THE BADGE HANGS ON EVENTS THIS PLUGIN DOES NOT OWN.** It counted the whole
- * outbox but only ever heard about drains that went through this plugin's own replay
- * module (`geoleaf:editor:feature-sync-flushed`). The drain itself is the CORE's
- * (`Storage.pushOutbox`), and the core now announces every pass on
- * `geoleaf:offline:outbox-drained`. A drain fired by the core with this plugin merely
- * loaded would otherwise leave the badge frozen on a stale count — a number that looks
- * right and is wrong, which is worse than no badge.
- *
- * ⚠️ **Asserted on the SOURCE, and both directions.** A listener test that mounted the
- * plugin would prove the wiring of the day; this proves the pair. The subject is read
- * from disk, so an event added to the badge's diet enters the perimeter without anyone
- * registering it here — and its missing `removeEventListener` shows up at once. That
- * asymmetry is the leak class: a destroyed editor still refreshing a badge that no
- * longer exists.
+ * 🛑 **THE BADGE HANGS ON EVENTS THIS PLUGIN DOES NOT OWN.** The drain is the CORE's
+ * (`Storage.pushOutbox`): one fired by the core, or by another tab of the same origin, would
+ * otherwise leave the badge frozen on a stale count — a number that looks right and is wrong,
+ * which is worse than no badge. And a destroyed editor must not refresh a badge that is gone.
  */
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { BroadcastChannel } from "node:worker_threads";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ENTRY = resolve(__dirname, "../entry.ts");
+const probe = vi.hoisted(() => ({ reads: 0, shown: vi.fn() }));
+vi.mock("../persistence/editor-sync-replay.js", () => ({
+    getPendingCount: async () => {
+        probe.reads += 1;
+        return 3;
+    },
+}));
+vi.mock("../sub-menu/queue-window.js", () => ({ showQueueCount: probe.shown }));
 
-/** Event names bound to `_onQueueChanged`, per direction. */
-function boundTo(source: string, verb: "addEventListener" | "removeEventListener"): string[] {
-    const re = new RegExp(`${verb}\\(\\s*"([^"]+)"\\s*,\\s*_onQueueChanged\\s*\\)`, "g");
-    return [...source.matchAll(re)].map((m) => m[1]!).sort();
-}
+import { startQueueBadge, stopQueueBadge } from "../sub-menu/queue-badge.js";
 
-describe("pending badge — the events it follows", () => {
-    const source = readFileSync(ENTRY, "utf8");
+const EVENTS = [
+    "geoleaf:editor:feature-sync-queued",
+    "geoleaf:editor:feature-sync-flushed",
+    "geoleaf:offline:outbox-drained",
+    "geoleaf:offline:quarantine-exited",
+];
+const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 60));
 
-    it("écoute l'annonce de drain DU CORE, pas seulement celle du plugin", () => {
-        expect(boundTo(source, "addEventListener")).toContain("geoleaf:offline:outbox-drained");
+describe("pending badge — the signals it follows", () => {
+    let other: BroadcastChannel;
+
+    beforeEach(() => {
+        probe.reads = 0;
+        // The test environment has none; Node's own is the same contract.
+        vi.stubGlobal("BroadcastChannel", BroadcastChannel);
+        other = new BroadcastChannel("geoleaf-outbox");
+        startQueueBadge();
+    });
+    afterEach(() => {
+        stopQueueBadge();
+        other.close();
+        vi.unstubAllGlobals();
     });
 
-    it("garde l'événement du plugin — il reste émis sur le chemin du geste manuel", () => {
-        expect(boundTo(source, "addEventListener")).toContain(
-            "geoleaf:editor:feature-sync-flushed"
-        );
+    it("montre le compte dès le départ", async () => {
+        await wait();
+        expect(probe.reads).toBe(1);
+        expect(probe.shown).toHaveBeenCalledWith(3);
     });
 
-    it("🛑 tout ce qui est écouté est relâché — l'asymétrie est la fuite", () => {
-        const added = boundTo(source, "addEventListener");
-        expect(added.length).toBeGreaterThan(0);
-        expect(boundTo(source, "removeEventListener")).toEqual(added);
+    it.each(EVENTS)("relit la file sur %s", (name) => {
+        document.dispatchEvent(new CustomEvent(name));
+        expect(probe.reads).toBe(2);
+    });
+
+    it("🛑 relit la file quand un autre onglet l'a changée", async () => {
+        other.postMessage(null);
+        await wait();
+        expect(probe.reads).toBe(2);
+    });
+
+    it("🛑 tout ce qui est écouté est relâché — l'asymétrie est la fuite", async () => {
+        stopQueueBadge();
+        for (const name of EVENTS) document.dispatchEvent(new CustomEvent(name));
+        other.postMessage(null);
+        await wait();
+        expect(probe.reads).toBe(1);
+    });
+
+    it("deux départs n'écoutent qu'une fois", () => {
+        startQueueBadge();
+        const before = probe.reads;
+        document.dispatchEvent(new CustomEvent(EVENTS[2] as string));
+        expect(probe.reads).toBe(before + 1);
     });
 });

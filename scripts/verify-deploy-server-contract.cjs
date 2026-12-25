@@ -38,12 +38,25 @@
  *            gate would keep requiring — while going green — a recipe grown
  *            pointless. A guard that can no longer redden guards nothing
  *            (cf. `probe-gate-visibility.cjs`).
- *   SC-04  the 2 server recipes declare the security-header triad
- *          (X-Content-Type-Options / X-Frame-Options / CSP `frame-ancestors`).
+ *   SC-04  the 2 server recipes declare the security headers of the shared contract
+ *          (type sniffing, framing, content policy, referrer, device features, window and
+ *          resource isolation), and what they declare HOLDS TOGETHER:
  *          → SC-02 proved the recipe travels and boots; nothing proved it still
  *            carried the headers it ships FOR, so a silent removal went green.
  *            HSTS is excluded on purpose — a cautious integrator may hold it back
  *            until their HTTPS is stable (see the recipe's own note).
+ *          → the two framing headers say ONE rule. The recipes shipped
+ *            `X-Frame-Options: DENY` beside `frame-ancestors 'self'`: one answer per
+ *            browser, and a gate asking for both to be present asked for exactly that.
+ *          → the content policy sent as a header is the one of the page SHIPPED in the
+ *            same folder, plus `frame-ancestors`. A header narrower than the page breaks
+ *            the application with no change in the page; a wider one promises the workers
+ *            a policy the page does not have. Both sides are read from the disk.
+ *          → in nginx, every `location` setting a header of its own carries them all:
+ *            `add_header` is not inherited, and a header written at the `server` level
+ *            only is one most blocks never send.
+ *   SC-10  the Apache recipe, which engages the host into HTTPS, redirects plain HTTP on
+ *          an ACTIVE line. Commented out, a first visit over `http://` stayed there.
  *   SC-05  the 2 server recipes declare `no-cache` on `profiles/geoleaf.config.json`.
  *          → that file carries `data.profileVersion`, the fingerprint invalidating
  *            every other profile resource, and A TOKEN CANNOT INVALIDATE THE FILE
@@ -124,6 +137,18 @@
  *     folder blocks removed: SC-08 red on 212 headers, SC-07 red on the 15 stable-named files
  *     it had never looked at (5 engine, 8 icons, 2 sprites). An icons block of the emitted
  *     `.htaccess` set to an hour: SC-08 red on its 8 files, in that recipe only.
+ *
+ * ## And for the widened SC-04, and SC-10 (2026-12-24)
+ *
+ *   • on the deliverables AS THEY WERE — `DENY` beside `frame-ancestors 'self'`, four headers
+ *     absent, the Apache redirection commented out: SC-04 red in both recipes of both
+ *     variants (the contradiction, and the four names), SC-10 red on both `.htaccess`.
+ *   • by mutation of the EMITTED recipes, once rewritten: `SAMEORIGIN` set back to `DENY` in
+ *     one nginx block → SC-04 red (two values, and the contradiction) ; `connect-src` narrowed
+ *     in the emitted `.htaccess` → SC-04 red (the header no longer says the page's policy) ;
+ *     one `add_header Referrer-Policy` removed from one `location` → SC-04 red, naming the
+ *     block, while the file-wide check stayed green ; the `RewriteRule` to `https://`
+ *     commented out → SC-10 red.
  */
 
 const crypto = require("node:crypto");
@@ -139,6 +164,12 @@ const {
     declaredCacheControl,
     effectiveCacheControl,
     missingSecurityHeaders,
+    sentHeaderValues,
+    frameContradictions,
+    nginxLocationsMissingHeaders,
+    redirectsToHttps,
+    pagePolicy,
+    policyDirectives,
     carriesServerContract,
 } = require("./lib/server-contract.cjs");
 
@@ -237,6 +268,7 @@ const stats = {
     compared: 0,
     pinned: 0,
     byContent: 0,
+    policies: 0,
 };
 
 /**
@@ -317,14 +349,74 @@ for (const variant of variantDirs) {
             );
         }
 
-        // ── SC-04 — the recipes carry the security-header triad ──────────────
+        // ── SC-04 — the recipes carry the security headers, and they hold together ──
         const missing = missingSecurityHeaders(body);
         if (missing.length) {
             errors.push(
                 `SC-04 ${variant}/${name} — en-tête(s) de sécurité de la recette absent(s) : ` +
-                    `${missing.join(", ")}. La triade X-Content-Type-Options / X-Frame-Options / ` +
-                    `CSP \`frame-ancestors\` voyage avec le livrable pour son serveur ; sans cette ` +
-                    `gate, un retrait sortait vert — SC-02 ne juge que le type MIME. Émission : ` +
+                    `${missing.join(", ")}. Les en-têtes du contrat partagé voyagent avec le ` +
+                    `livrable pour son serveur ; sans cette gate, un retrait sortait vert — SC-02 ` +
+                    `ne juge que le type MIME. Émission : scripts/lib/server-contract.cjs.`
+            );
+        }
+        for (const contradiction of frameContradictions(body)) {
+            errors.push(
+                `SC-04 ${variant}/${name} — les deux en-têtes de cadre se contredisent : ` +
+                    `${contradiction}. Un navigateur récent suit \`frame-ancestors\`, un ancien ne ` +
+                    `connaît que \`X-Frame-Options\` : le même dossier a alors une règle par ` +
+                    `navigateur. Les deux se changent ensemble (fichier de faits partagé du ` +
+                    `serveur MCP, lu par scripts/lib/server-contract.cjs).`
+            );
+        }
+        if (name === "nginx.conf.example") {
+            for (const { location, missing: absent } of nginxLocationsMissingHeaders(body)) {
+                errors.push(
+                    `SC-04 ${variant}/${name} — le bloc \`location ${location}\` pose un en-tête ` +
+                        `et n'envoie pas : ${absent.join(", ")}. nginx n'hérite pas \`add_header\` : ` +
+                        `un bloc qui déclare le sien perd tous ceux du parent, sans rien dire.`
+                );
+            }
+        }
+        // The page SHIPPED in this folder, not the template the generator read: both sides of
+        // the comparison come from the disk.
+        const shippedPage = path.join(dir, "index.html");
+        const page = fs.existsSync(shippedPage)
+            ? pagePolicy(fs.readFileSync(shippedPage, "utf-8"))
+            : null;
+        if (page === null) {
+            errors.push(
+                `SC-04 ${variant} — la page livrée n'a pas de politique de contenu lisible : ` +
+                    `l'en-tête de ${name} n'a rien à quoi être comparé, et un vert ne dirait rien.`
+            );
+        } else {
+            for (const sent of new Set(sentHeaderValues(body, "Content-Security-Policy"))) {
+                stats.policies += 1;
+                const header = policyDirectives(sent);
+                header.delete("frame-ancestors");
+                const names = new Set([...page.keys(), ...header.keys()]);
+                const drift = [...names].filter(
+                    (directive) =>
+                        [...(page.get(directive) ?? ["(absente)"])].sort().join(" ") !==
+                        [...(header.get(directive) ?? ["(absente)"])].sort().join(" ")
+                );
+                if (drift.length === 0) continue;
+                errors.push(
+                    `SC-04 ${variant}/${name} — la politique de contenu envoyée en en-tête n'est ` +
+                        `plus celle de la page livrée (${drift.join(", ")}). Plus étroite, elle casse ` +
+                        `l'application sans que la page ait changé ; plus large, elle promet aux ` +
+                        `workers une politique que la page n'a pas. Le resserrement est un geste de ` +
+                        `l'intégrateur, sur le gabarit en commentaire — pas un état du livrable.`
+                );
+            }
+        }
+
+        // ── SC-10 — Apache sends plain HTTP to HTTPS, on an active line ──────
+        if (name === ".htaccess" && !redirectsToHttps(body)) {
+            errors.push(
+                `SC-10 ${variant}/${name} — aucune règle ACTIVE ne redirige vers \`https://\`, alors ` +
+                    `que la recette pose \`Strict-Transport-Security\`. HSTS est ignoré sur une ` +
+                    `réponse en HTTP : une première visite en \`http://\` y reste, et la page y ` +
+                    `réécrit toutes ses sous-ressources en HTTPS. Émission : ` +
                     `scripts/lib/server-contract.cjs.`
             );
         }
@@ -517,12 +609,17 @@ if (stats.covered === 0) {
 // ── SC-06 / SC-07 — neither rule may go green on nothing ────────────────────
 if (
     stats.covered > 0 &&
-    (stats.noCache === 0 || stats.compared === 0 || stats.pinned === 0 || stats.byContent === 0)
+    (stats.noCache === 0 ||
+        stats.compared === 0 ||
+        stats.pinned === 0 ||
+        stats.byContent === 0 ||
+        stats.policies === 0)
 ) {
     errors.push(
         `SC-03 — ${stats.noCache} en-tête(s) no-cache jugé(s), ${stats.compared} en-tête(s) comparé(s) ` +
             `à la table, ${stats.pinned} fichier(s) épinglé(s), ` +
-            `${stats.byContent} demandé(s) par contenu : l'une des règles de cache n'a rien eu à ` +
+            `${stats.byContent} demandé(s) par contenu, ${stats.policies} politique(s) de contenu ` +
+            `comparée(s) à la page : l'une des règles n'a rien eu à ` +
             `juger. Un livrable sans recette lue, sans dist/ ou sans une seule référence à jeton ` +
             `n'est pas un livrable conforme — c'est un scan vide.`
     );
@@ -535,7 +632,8 @@ const scanned =
     `${stats.files} fichier(s) de contrat, ${stats.mjs} module(s) .mjs couvert(s), ` +
     `${stats.noCache} en-tête(s) no-cache jugé(s), ${stats.compared} en-tête(s) comparé(s) à la ` +
     `table, ${stats.pinned} fichier(s) épinglé(s) dont ` +
-    `${stats.byContent} au nom stable demandé(s) par contenu`;
+    `${stats.byContent} au nom stable demandé(s) par contenu, ${stats.policies} politique(s) de ` +
+    `contenu comparée(s) à la page livrée`;
 
 if (errors.length) {
     console.error(
@@ -551,7 +649,11 @@ if (errors.length) {
 const HELD = [
     "présence",
     "type MIME .mjs déclaré",
-    "triade d'en-têtes de sécurité",
+    "en-têtes de sécurité du contrat partagé",
+    "en-têtes de cadre d'accord entre eux",
+    "politique d'en-tête égale à celle de la page livrée",
+    "aucun bloc nginx sans ses en-têtes",
+    "redirection HTTPS active sous Apache",
     "scan non vide",
     "racine des profils en no-cache",
     "no-cache délivré selon la préséance de chaque serveur",

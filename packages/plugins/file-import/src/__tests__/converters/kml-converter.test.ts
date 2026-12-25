@@ -210,3 +210,79 @@ describe("kml-converter", () => {
         expect(result.data.features).toHaveLength(0);
     });
 });
+
+describe("kml-converter — a placemark located nowhere", () => {
+    it("is skipped with a warning, and its neighbours keep their own properties", () => {
+        const { data, warnings } = kmlConverter.convert(
+            kmlWrap(`
+                <Placemark><name>Nowhere</name></Placemark>
+                <Placemark><name>Somewhere</name><Point><coordinates>2,48</coordinates></Point></Placemark>
+            `)
+        );
+        expect(data.features).toHaveLength(1);
+        expect(data.features.every((f) => f.geometry !== null)).toBe(true);
+        expect(data.features[0]?.properties?.name).toBe("Somewhere");
+        expect(warnings).toContain("1 placemark(s) without geometry were skipped");
+    });
+});
+
+describe("kml-converter — nested folders", () => {
+    const POINT = "<Point><coordinates>0,0</coordinates></Point>";
+
+    /** `depth` nested folders, `count` placemarks in the innermost one. */
+    const nested = (depth: number, count: number): string =>
+        kmlWrap(
+            "<Folder><name>f</name>".repeat(depth) +
+                `<Placemark>${POINT}</Placemark>`.repeat(count) +
+                "</Folder>".repeat(depth)
+        );
+
+    it("reads each folder once, whatever the number of placemarks", () => {
+        let owner: object | null = Element.prototype;
+        while (owner && !Object.getOwnPropertyDescriptor(owner, "parentElement")) {
+            owner = Object.getPrototypeOf(owner) as object | null;
+        }
+        const native = Object.getOwnPropertyDescriptor(owner, "parentElement");
+        if (!owner || !native?.get) throw new Error("parentElement is not an accessor here");
+        const read = native.get;
+        let climbs = 0;
+        Object.defineProperty(owner, "parentElement", {
+            ...native,
+            get(this: Element) {
+                climbs += 1;
+                return read.call(this) as unknown;
+            },
+        });
+        try {
+            const { data } = kmlConverter.convert(nested(100, 400));
+            expect(data.features).toHaveLength(400);
+        } finally {
+            Object.defineProperty(owner, "parentElement", native);
+        }
+        // One climb per placemark and per folder; every placemark to the root is 40 000.
+        expect(climbs).toBeLessThan(2000);
+    });
+
+    it("names thirty-two levels at most, and the placemarks below keep that path", () => {
+        const { data } = kmlConverter.convert(nested(40, 1));
+        expect(String(data.features[0]?.properties?.folder).split("/")).toHaveLength(32);
+    });
+
+    it("leaves out a name that would make the path longer than a thousand characters", () => {
+        const { data } = kmlConverter.convert(
+            kmlWrap(
+                `<Folder><name>a</name><Folder><name>${"b".repeat(2000)}</name><Folder><name>c</name><Placemark>${POINT}</Placemark></Folder></Folder></Folder>`
+            )
+        );
+        expect(data.features[0]?.properties?.folder).toBe("a");
+    });
+
+    it("gives an unnamed folder no name of its own, not the one of what it holds", () => {
+        const { data } = kmlConverter.convert(
+            kmlWrap(
+                `<Folder><name>a</name><Folder><Placemark><name>p</name>${POINT}</Placemark></Folder></Folder>`
+            )
+        );
+        expect(data.features[0]?.properties?.folder).toBe("a");
+    });
+});

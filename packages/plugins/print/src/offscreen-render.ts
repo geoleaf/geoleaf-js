@@ -1,8 +1,9 @@
 /*!
  * @geoleaf-plugins/print — Off-screen map renderer
  *
- * Creates a hidden MapLibre instance sized in print pixels (mm × DPI),
- * waits for the 'idle' event, copies the canvas, and cleans up.
+ * Creates a hidden MapLibre instance the size of the printed map in CSS pixels, drawn at the
+ * print density (`offscreen-map.ts`), waits for the 'idle' event, copies the canvas, and
+ * cleans up.
  *
  * One-shot instances for captureExtent() / captureViewport(), plus a session mode
  * (single instance reused during the modal lifecycle).
@@ -12,25 +13,26 @@
  */
 
 import type * as MaplibreGL from "maplibre-gl";
-import type { CaptureOptions, CaptureResult, EmpriseBbox } from "./types.js";
-import { _getNativeMap, _liveTransformRequest } from "./internal.js";
+import type { CaptureOptions, CaptureResult, EmpriseBbox, PageOrientation } from "./types.js";
+import { _getNativeMap, canvasCeiling } from "./internal.js";
 import { getPrintConfig } from "./config.js";
+import { copyPrintedMap, createOffscreenMap, reframe, type OffscreenMap } from "./offscreen-map.js";
 import {
     METERS_PER_PIXEL_AT_ZOOM_0,
     R_EARTH,
+    SCREEN_DPI,
     ZONE_OPTS_MAP_ONLY,
-    calcZoom,
     computeBbox,
-    computeTargetPixels,
     computeZones,
+    mapViewport,
+    mercatorStretch,
+    orientationOf,
+    type MapViewport,
 } from "./page-format.js";
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-/** Screen DPI used by calculateMapScale (scale-utils.ts) to derive the scale denominator. */
-const SCREEN_DPI = 96;
 
 /**
  * Default off-screen render timeout (ms) — the backstop for a MapLibre `idle` that never comes.
@@ -54,9 +56,8 @@ const SCREEN_DPI = 96;
  * figure and proved marginal in turn: the first switch cleared it by a hair, with no timeout
  * logged. 180 s is picked against the COLD case plus margin, not against the warm one.
  *
- * ⚠️ Read this as a PER-CALL budget: `_waitForIdle` is awaited at four sites (initial render,
- * `waitReady`, `resize`, `jumpTo`), each getting the full amount. A single user action spans at
- * most one of them, so this is not a 4×180 s ceiling on one interaction.
+ * ⚠️ Read this as a PER-CALL budget: `_waitForIdle` is awaited in one place, `_render`,
+ * which `waitReady` and `resize` call, each getting the full amount.
  *
  * ⚠️ Whoever changes this must also raise the E2E wait in `e2e/14-print.spec.js`
  * (`withRenderSettled`): the two are IN SERIES. `geoleaf:print:render:end` is emitted from a `finally`,
@@ -75,7 +76,7 @@ const IDLE_TIMEOUT_MS = 180_000;
 
 /**
  * Derives the scale denominator from a MapLibre zoom + latitude.
- * Mirrors calculateMapScale (scale-utils.ts) using screenDpi=96.
+ * Mirrors calculateMapScale (scale-utils.ts), whose screen has {@link SCREEN_DPI}.
  */
 function _scaleFromZoom(zoom: number, lat: number): number {
     const metersPerPixel =
@@ -84,10 +85,10 @@ function _scaleFromZoom(zoom: number, lat: number): number {
 }
 
 /**
- * Converts a geographic bbox to ground dimensions in Web Mercator metres.
+ * Converts a geographic bbox to dimensions in Web Mercator metres — not metres of ground.
  * Used to infer the scale denominator from a user-provided bbox.
  */
-function _bboxGroundMeters(bbox: EmpriseBbox): { widthM: number; heightM: number } {
+function _bboxMercatorMeters(bbox: EmpriseBbox): { widthM: number; heightM: number } {
     const R = R_EARTH;
     const xMin = R * ((bbox.minLng * Math.PI) / 180);
     const xMax = R * ((bbox.maxLng * Math.PI) / 180);
@@ -97,69 +98,20 @@ function _bboxGroundMeters(bbox: EmpriseBbox): { widthM: number; heightM: number
 }
 
 /**
- * Infers the scale denominator from a bbox + map zone dimensions.
- * Chooses the scale that makes the entire bbox fit in the zone (larger of the two scales).
+ * Infers the scale denominator from a bbox + map zone dimensions, at the latitude the sheet is
+ * centred on. Chooses the scale that makes the entire bbox fit in the zone (larger of the two
+ * scales).
  */
 function _inferScaleDenominator(
     bbox: EmpriseBbox,
     mapZoneWidthMm: number,
-    mapZoneHeightMm: number
+    mapZoneHeightMm: number,
+    lat: number
 ): number {
-    const { widthM, heightM } = _bboxGroundMeters(bbox);
+    const { widthM, heightM } = _bboxMercatorMeters(bbox);
     const scaleW = (widthM * 1000) / mapZoneWidthMm;
     const scaleH = (heightM * 1000) / mapZoneHeightMm;
-    return Math.round(Math.max(scaleW, scaleH));
-}
-
-/**
- * Reduces the DPI so that widthPx × heightPx ≤ maxPx (iOS/Android canvas limit).
- * Returns the original DPI if within the limit.
- */
-function _boundedDpi(
-    mapZoneWidthMm: number,
-    mapZoneHeightMm: number,
-    dpi: number,
-    maxPx: number
-): number {
-    const w = (mapZoneWidthMm / 25.4) * dpi;
-    const h = (mapZoneHeightMm / 25.4) * dpi;
-    if (w * h <= maxPx) return dpi;
-    const scale = Math.sqrt(maxPx / (w * h));
-    return Math.floor(dpi * scale);
-}
-
-/**
- * Scales up symbol layer text-sizes for print resolution.
- * At 300 DPI, a fixed text-size:12 is ~3× smaller than on screen — multiply by dpi/96.
- * Only applies when scaleFactor > 1 (i.e. print DPI > screen DPI).
- */
-async function _scaleSymbolTextSizes(map: MaplibreGL.Map, dpi: number): Promise<void> {
-    const scaleFactor = dpi / SCREEN_DPI;
-    if (scaleFactor <= 1) return;
-    const style = map.getStyle?.() as
-        | { layers?: Array<{ id: string; type: string; layout?: Record<string, unknown> }> }
-        | undefined;
-    let changed = false;
-    for (const layer of style?.layers ?? []) {
-        if (layer.type === "symbol") {
-            const ts = layer.layout?.["text-size"];
-            if (typeof ts === "number" && ts > 0) {
-                map.setLayoutProperty(layer.id, "text-size", ts * scaleFactor);
-                changed = true;
-            }
-        }
-    }
-    if (changed) {
-        await new Promise<void>((resolve) => {
-            // `once(type, listener)` returns the map, not a promise — MapLibre unions
-            // both in one signature. And the listener RECEIVES the event: passing
-            // `resolve` directly typed until maplibre-gl 6.5, whose types now refuse a
-            // `void`-parameter callback where an event is handed over. The wrapper drops
-            // the event on purpose — resolving with it would leak it into the promise.
-            void map.once("idle", () => resolve());
-            setTimeout(resolve, 200);
-        });
-    }
+    return Math.round(Math.max(scaleW, scaleH) / mercatorStretch(lat));
 }
 
 /**
@@ -170,90 +122,37 @@ async function _scaleSymbolTextSizes(map: MaplibreGL.Map, dpi: number): Promise<
  * map is loaded and no `idle` comes: the composition waited for the backstop. On an `error` that
  * leaves the map loaded, a repaint is asked for, and its render ends with the `idle` awaited
  * here — the canvas is painted before it is copied.
+ *
+ * A device short of memory takes the drawing context back: nothing will ever be painted, and it
+ * is said at once rather than after the backstop.
  */
 function _waitForIdle(map: MaplibreGL.Map, timeoutMs = IDLE_TIMEOUT_MS): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+        const settle = (error?: Error): void => {
+            clearTimeout(timer);
+            map.off("error", repaintIfLoaded);
+            map.off("webglcontextlost", contextLost);
+            if (error) reject(error);
+            else resolve();
+        };
         const repaintIfLoaded = (): void => {
             if (map.loaded()) map.triggerRepaint();
         };
-        const timer = setTimeout(() => {
-            map.off("error", repaintIfLoaded);
-            reject(new Error("[GeoLeaf.Print] Off-screen render timed out."));
-        }, timeoutMs);
+        const contextLost = (): void =>
+            settle(new Error("[GeoLeaf.Print] The device lost the off-screen drawing context."));
+        const timer = setTimeout(
+            () => settle(new Error("[GeoLeaf.Print] Off-screen render timed out.")),
+            timeoutMs
+        );
         map.on("error", repaintIfLoaded);
-        void map.once("idle", () => {
-            clearTimeout(timer);
-            map.off("error", repaintIfLoaded);
-            resolve();
-        });
+        map.on("webglcontextlost", contextLost);
+        void map.once("idle", () => settle());
     });
-}
-
-/** Copies a canvas to a detached 2D canvas (avoids tainted-canvas propagation). */
-function _copyCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
-    const dest = document.createElement("canvas");
-    dest.width = src.width;
-    dest.height = src.height;
-    const ctx = dest.getContext("2d");
-    if (!ctx) throw new Error("[GeoLeaf.Print] Cannot get 2D context for canvas copy.");
-    ctx.drawImage(src, 0, 0);
-    return dest;
 }
 
 /** Dispatches a CustomEvent on document (drives the modal spinner). */
 function _emit(name: "geoleaf:print:render:start" | "geoleaf:print:render:end"): void {
     document.dispatchEvent(new CustomEvent(name));
-}
-
-/**
- * Creates and appends a hidden off-screen MapLibre instance.
- * The container is a fixed-positioned div placed far off-screen.
- */
-function _createOffscreenInstance(
-    style: unknown,
-    widthPx: number,
-    heightPx: number,
-    center: [number, number],
-    zoom: number,
-    transformRequest: MaplibreGL.RequestTransformFunction | undefined
-): { map: MaplibreGL.Map; container: HTMLElement } {
-    const container = document.createElement("div");
-    Object.assign(container.style, {
-        position: "fixed",
-        left: "-99999px",
-        top: "0",
-        width: `${widthPx}px`,
-        height: `${heightPx}px`,
-        visibility: "hidden",
-        pointerEvents: "none",
-    });
-    document.body.appendChild(container);
-
-    const mapOpts: Record<string, unknown> = {
-        container,
-        style,
-        center,
-        zoom,
-        bearing: 0,
-        pitch: 0,
-        pixelRatio: 1,
-        // MapLibre reads the WebGL context attributes from `canvasContextAttributes` only:
-        // a top-level `preserveDrawingBuffer` is silently ignored and the context is created
-        // with the default, `false` — the canvas could then be read back empty.
-        canvasContextAttributes: { preserveDrawingBuffer: true },
-        attributionControl: false,
-        interactive: false,
-    };
-    if (transformRequest) {
-        mapOpts.transformRequest = transformRequest;
-    }
-
-    // maplibre-gl is loaded as a UMD global by the host page — access via globalThis.
-    const maplibre = (globalThis as unknown as { maplibregl?: typeof MaplibreGL }).maplibregl;
-    if (!maplibre) throw new Error("[GeoLeaf.Print] maplibre-gl global not found.");
-    // MapOptions shape varies across maplibre-gl versions; the structural cast avoids drift.
-    const map = new maplibre.Map(mapOpts as MaplibreGL.MapOptions);
-    return { map, container };
 }
 
 // ---------------------------------------------------------------------------
@@ -276,116 +175,66 @@ export async function captureExtent(
     if (!nativeMap) throw new Error("[GeoLeaf.Print] captureExtent: map not initialised.");
 
     const config = getPrintConfig();
-    const {
-        widthPx,
-        heightPx,
-        centerLng,
-        centerLat,
-        scaleDenominator,
-        renderedBbox,
-        effectiveDpi,
-        zoom,
-    } = _resolveRenderParams(bbox, opts, config);
+    const { view, scaleDenominator, renderedBbox } = _resolveRenderParams(bbox, opts, config);
 
-    _emit("geoleaf:print:render:start");
-
-    let mapInst: MaplibreGL.Map | null = null;
-    let containerEl: HTMLElement | null = null;
-
+    const session = new OffscreenSession(nativeMap, view);
     try {
-        // Clone the map style, and delegate tile requests to the live map's transform (auth).
-        // Inside try so geoleaf:print:render:end fires even if getStyle() throws.
-        const style: unknown = nativeMap.getStyle?.() ?? {};
-        const transformRequest = _liveTransformRequest(nativeMap);
-
-        const { map, container } = _createOffscreenInstance(
-            style,
-            widthPx,
-            heightPx,
-            [centerLng, centerLat],
-            zoom,
-            transformRequest
-        );
-        mapInst = map;
-        containerEl = container;
-
-        await _waitForIdle(map);
-        await _scaleSymbolTextSizes(map, effectiveDpi);
-
-        const srcCanvas: HTMLCanvasElement = map.getCanvas();
-        const destCanvas = _copyCanvas(srcCanvas);
-        const dataUrl = destCanvas.toDataURL("image/jpeg", config.jpgQuality);
-
+        await session.waitReady();
+        const canvas = session.getCanvas();
         return {
-            canvas: destCanvas,
-            dataUrl,
-            widthPx,
-            heightPx,
+            canvas,
+            dataUrl: canvas.toDataURL("image/jpeg", config.jpgQuality),
+            widthPx: canvas.width,
+            heightPx: canvas.height,
             bbox: renderedBbox,
             scaleDenominator,
         };
     } finally {
-        _emit("geoleaf:print:render:end");
-        mapInst?.remove?.();
-        containerEl?.remove?.();
+        session.destroy();
     }
 }
 
 /**
- * Computes the render parameters for {@link captureExtent}: zones, effective DPI
- * (mobile-clamped), centre, locked/inferred scale, rendered bbox and zoom.
+ * Computes the render parameters for {@link captureExtent}: size, density and camera of the
+ * off-screen map, locked/inferred scale, rendered bbox.
  */
 function _resolveRenderParams(
     bbox: EmpriseBbox,
     opts: CaptureOptions,
     config: ReturnType<typeof getPrintConfig>
-) {
+): { view: MapViewport; scaleDenominator: number; renderedBbox: EmpriseBbox } {
     const formatName = opts.format ?? config.defaultFormat;
 
-    // Derive orientation from bbox aspect ratio if not provided
-    const bboxW = bbox.maxLng - bbox.minLng;
-    const bboxH = bbox.maxLat - bbox.minLat;
-    const orientation = opts.orientation ?? (bboxW >= bboxH ? "landscape" : "portrait");
+    const orientation: PageOrientation = opts.orientation ?? orientationOf(bbox);
 
-    const requestedDpi = opts.dpi ?? config.dpi;
+    // No overlays at this stage — the composition adds them.
+    const mapZone = computeZones(formatName, orientation, ZONE_OPTS_MAP_ONLY).map;
 
-    // Compute zones (no overlays at this stage — the modal configures them)
-    const zones = computeZones(formatName, orientation, ZONE_OPTS_MAP_ONLY);
-    const mapZone = zones.map;
-
-    // Clamp DPI to mobile canvas limit
-    const isMobile = typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent);
-    const effectiveDpi = isMobile
-        ? _boundedDpi(mapZone.width, mapZone.height, requestedDpi, config.maxCanvasPxMobile)
-        : requestedDpi;
-
-    const { widthPx, heightPx } = computeTargetPixels(zones, effectiveDpi).map;
-
-    // Centre from opts, bbox midpoint, or current map
-    const centerLng = opts.center?.[0] ?? (bbox.minLng + bbox.maxLng) / 2;
-    const centerLat = opts.center?.[1] ?? (bbox.minLat + bbox.maxLat) / 2;
+    // Centre from opts, or bbox midpoint
+    const center = {
+        lng: opts.center?.[0] ?? (bbox.minLng + bbox.maxLng) / 2,
+        lat: opts.center?.[1] ?? (bbox.minLat + bbox.maxLat) / 2,
+    };
 
     // Scale denominator: locked (from modal) or inferred from the provided bbox
     const scaleDenominator =
-        opts.scaleDenominator ?? _inferScaleDenominator(bbox, mapZone.width, mapZone.height);
+        opts.scaleDenominator ??
+        _inferScaleDenominator(bbox, mapZone.width, mapZone.height, center.lat);
 
-    // Recompute the precise rendered bbox from the locked scale + format
-    const renderedBbox = computeBbox(formatName, scaleDenominator, orientation, {
-        lng: centerLng,
-        lat: centerLat,
-    });
-
-    const zoom = calcZoom(scaleDenominator, centerLat, effectiveDpi);
+    const view = mapViewport(
+        formatName,
+        orientation,
+        scaleDenominator,
+        center,
+        opts.dpi ?? config.dpi,
+        canvasCeiling(config)
+    );
+    if (!view) throw new Error(`[GeoLeaf.Print] Unknown paper format: ${formatName}`);
 
     return {
-        widthPx,
-        heightPx,
-        centerLng,
-        centerLat,
+        view,
         scaleDenominator,
-        renderedBbox,
-        effectiveDpi,
-        zoom,
+        renderedBbox: computeBbox(formatName, scaleDenominator, orientation, center),
     };
 }
 
@@ -399,95 +248,60 @@ function _resolveRenderParams(
  * Avoids repeated map construction (expensive) on every format/DPI change.
  */
 export class OffscreenSession {
-    private _map: MaplibreGL.Map | null = null;
-    private _container: HTMLElement | null = null;
-    private _dpi: number;
+    private _offscreen: OffscreenMap | null = null;
+    private _isDestroyed = false;
 
+    /**
+     * @param liveMap - The map on screen: its style, its images, its request transform.
+     * @param _view - Size, resolution and camera of the first render.
+     */
     constructor(
-        style: unknown,
-        transformRequest: MaplibreGL.RequestTransformFunction | undefined,
-        widthPx: number,
-        heightPx: number,
-        center: [number, number],
-        zoom: number,
-        dpi: number = 300
-    ) {
-        this._dpi = dpi;
-        const { map, container } = _createOffscreenInstance(
-            style,
-            widthPx,
-            heightPx,
-            center,
-            zoom,
-            transformRequest
-        );
-        this._map = map;
-        this._container = container;
-    }
+        private readonly liveMap: MaplibreGL.Map | null,
+        private _view: MapViewport
+    ) {}
 
-    /** Waits for initial tiles to load after construction. Call once after new. */
+    /** Creates the map and waits for its first tiles. Call once after new. */
     async waitReady(): Promise<void> {
-        const map = this._map;
-        if (!map) return;
-        _emit("geoleaf:print:render:start");
-        try {
-            await _waitForIdle(map);
-            await _scaleSymbolTextSizes(map, this._dpi);
-        } finally {
-            _emit("geoleaf:print:render:end");
-        }
+        await this._render(() => {
+            this._offscreen = createOffscreenMap(this.liveMap, this._view);
+        });
     }
 
     /**
-     * Resizes the container then repositions the camera. Waits for idle.
-     * Use when the paper format or DPI changes.
+     * Gives the map another size, resolution or camera, and waits for idle.
+     * Use when the paper format changes.
      */
-    async resize(
-        widthPx: number,
-        heightPx: number,
-        center: [number, number],
-        zoom: number
-    ): Promise<void> {
-        if (!this._map || !this._container) return;
+    async resize(view: MapViewport): Promise<void> {
+        await this._render(() => {
+            this._view = view;
+            if (this._offscreen) reframe(this._offscreen, view);
+        });
+    }
+
+    /** Applies `change`, then waits for the render that follows. */
+    private async _render(change: () => void): Promise<void> {
+        if (this._isDestroyed) return;
         _emit("geoleaf:print:render:start");
         try {
-            Object.assign(this._container.style, {
-                width: `${widthPx}px`,
-                height: `${heightPx}px`,
-            });
-            this._map.resize();
-            this._map.jumpTo({ center, zoom, bearing: 0, pitch: 0 });
-            await _waitForIdle(this._map);
-            await _scaleSymbolTextSizes(this._map, this._dpi);
+            change();
+            if (this._offscreen) await _waitForIdle(this._offscreen.map);
         } finally {
             _emit("geoleaf:print:render:end");
         }
     }
 
-    /** Repositions the camera without resizing. Waits for idle. */
-    async jumpTo(center: [number, number], zoom: number): Promise<void> {
-        if (!this._map) return;
-        _emit("geoleaf:print:render:start");
-        try {
-            this._map.jumpTo({ center, zoom, bearing: 0, pitch: 0 });
-            await _waitForIdle(this._map);
-        } finally {
-            _emit("geoleaf:print:render:end");
-        }
-    }
-
-    /** Returns a copy of the current off-screen canvas (safe for 2D composition). */
+    /** Returns a copy of the printed map (safe for 2D composition). */
     getCanvas(): HTMLCanvasElement {
-        if (!this._map) throw new Error("[GeoLeaf.Print] OffscreenSession: map not ready.");
-        return _copyCanvas(this._map.getCanvas());
+        if (!this._offscreen) throw new Error("[GeoLeaf.Print] OffscreenSession: map not ready.");
+        return copyPrintedMap(this._offscreen, this._view);
     }
 
     /** Destroys the map instance and removes the container. Call on modal close. */
     destroy(): void {
-        this._map?.remove?.();
-        this._container?.remove?.();
-        this._map = null;
-        this._container = null;
+        this._isDestroyed = true;
+        this._offscreen?.map.remove?.();
+        this._offscreen?.container.remove?.();
+        this._offscreen = null;
     }
 }
 
@@ -511,7 +325,9 @@ function _bboxFromBounds(bounds: MaplibreGL.LngLatBounds): EmpriseBbox {
 }
 
 /**
- * Captures the current viewport extent (format from config, A4 by default).
+ * Captures the current viewport extent (format from config, A4 by default), centred on what the
+ * screen is centred on, the page turned as the screen is: on a tilted view, the bounds reach
+ * toward the horizon — their middle is far beyond the view, and they are taller than it is.
  * The scale denominator is read from the live map at capture time.
  */
 export async function captureViewport(opts: CaptureOptions = {}): Promise<CaptureResult> {
@@ -530,5 +346,13 @@ export async function captureViewport(opts: CaptureOptions = {}): Promise<Captur
     const lat: number = center?.lat ?? 0;
     const lockedScale = _scaleFromZoom(zoom, lat);
 
-    return captureExtent(bbox, { ...opts, scaleDenominator: lockedScale });
+    const screen = nativeMap.getContainer?.();
+    const isTall = !!screen && screen.clientHeight > screen.clientWidth;
+
+    return captureExtent(bbox, {
+        ...(screen?.clientWidth && { orientation: isTall ? "portrait" : "landscape" }),
+        ...(center && { center: [center.lng, center.lat] }),
+        ...opts,
+        scaleDenominator: lockedScale,
+    });
 }

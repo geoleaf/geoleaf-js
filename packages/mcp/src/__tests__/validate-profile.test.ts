@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,7 +10,9 @@ import {
     validateProfile,
     validateProfileTool,
 } from "../tools/validate-profile.js";
-import { tempRoot, writeEmptyProfile } from "./helpers.js";
+import { addLayerTo } from "../tools/add-layer.js";
+import { showProfile } from "../tools/show-profile.js";
+import { contextOn, tempRoot, writeEmptyProfile } from "./helpers.js";
 
 describe("validate_profile", () => {
     let root: string;
@@ -24,6 +26,37 @@ describe("validate_profile", () => {
             ok: true,
             data: { profile: "demo", valid: true, errors: [] },
         });
+    });
+
+    it("takes an http address for an error: the profile is neither valid nor shown", async () => {
+        // A profile left in the folder names a service of the machine in clear.
+        await addLayerTo(root, {
+            profile: "demo",
+            layer: "points",
+            label: "Points",
+            licence: "ODbL-1.0",
+            attribution: "© Someone",
+            source: { kind: "geojson", url: "https://data.example.org/points.geojson" },
+        });
+        const config = join(root, "demo", "layers", "points", "points_config.json");
+        const text = await readFile(config, "utf8");
+        expect(text).toContain("https://data.example.org/points.geojson");
+        await writeFile(
+            config,
+            text.replace("https://data.example.org/", "http://127.0.0.1:8080/"),
+            "utf8"
+        );
+        const out = await validateProfile(root, "demo");
+        expect(out).toMatchObject({ ok: true, data: { valid: false } });
+        const { errors, warnings } = (out.ok ? out.data : {}) as Record<string, Array<object>>;
+        expect(errors).toContainEqual(expect.objectContaining({ code: "check.http" }));
+        expect(warnings).not.toContainEqual(expect.objectContaining({ code: "check.http" }));
+        const ctx = contextOn(root);
+        expect(await showProfile(ctx, "demo")).toMatchObject({
+            ok: false,
+            code: "invalid-profile",
+        });
+        expect(ctx.preview.shown).toBeNull();
     });
 
     it("validates THAT profile only, not the others of the folder", async () => {

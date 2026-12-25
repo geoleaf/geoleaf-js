@@ -21,7 +21,7 @@ import {
     formatArea,
     withClosingVertex,
 } from "./compute.js";
-import type { MeasureFeature, Units } from "./types.js";
+import type { MeasureDecimals, MeasureFeature, Units } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -168,7 +168,7 @@ export function renderRecapFromSession(
     vertices: [number, number][],
     closed: boolean,
     units: Units,
-    decimals: { distance: number; area: number }
+    decimals: MeasureDecimals
 ): void {
     if (vertices.length === 0) {
         clearRecap();
@@ -208,12 +208,12 @@ const _SAID = new Set(["distance", "polygon", "rect", "circle", "gps"]);
  *
  * @param feature - The measure just added to the collection.
  * @param units - The units in force.
- * @param decimals - The configured decimals.
+ * @param decimals - The decimals the profile fixes, if any.
  */
 export function announceMeasureResult(
     feature: MeasureFeature,
     units: Units,
-    decimals: { distance: number; area: number }
+    decimals: MeasureDecimals
 ): void {
     const p = feature.properties;
     if (!_SAID.has(p.measureType)) return;

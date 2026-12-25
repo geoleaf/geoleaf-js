@@ -196,6 +196,132 @@ describe("a join's run", () => {
     });
 });
 
+describe("points of a layer the map has not loaded", () => {
+    const declared = [point(1, 1), point(2, 2), point(3, 3), point(15, 5)];
+    const readDeclared = vi.fn(
+        async (_id: string, _options?: { signal?: AbortSignal }): Promise<FeatureLike[]> => declared
+    );
+    const withReader = (): void => {
+        const geoleaf = host.GeoLeaf as { Layers: Record<string, unknown> };
+        geoleaf.Layers["readDeclared"] = readDeclared;
+    };
+
+    beforeEach(() => {
+        readDeclared.mockClear();
+        store.delete("pts");
+    });
+
+    it("🛑 reads them through the core, without the layer being shown", async () => {
+        withReader();
+        appReady();
+        await settle();
+        expect(readDeclared).toHaveBeenCalledWith("pts", { signal: expect.any(AbortSignal) });
+        expect(counts()).toEqual([3, 1]);
+        expect(buildPublicApi().getReport("par-zone")).toMatchObject({ status: "ok", points: 4 });
+    });
+
+    it("waits, naming why, when the core refuses the read", async () => {
+        withReader();
+        readDeclared.mockRejectedValueOnce(
+            new Error("cannot be read without being shown (plugin)")
+        );
+        appReady();
+        await settle();
+        expect(setData).not.toHaveBeenCalled();
+        expect(buildPublicApi().getReport("par-zone")).toMatchObject({
+            status: "waiting",
+            reason: expect.stringContaining("(plugin)"),
+        });
+    });
+
+    it("never reads the contours that way: they are written, so they must be on the map", async () => {
+        withReader();
+        store.set("pts", declared);
+        store.delete("zones");
+        appReady();
+        await settle();
+        expect(readDeclared).not.toHaveBeenCalled();
+        expect(buildPublicApi().getReport("par-zone")).toMatchObject({ status: "waiting" });
+    });
+
+    it("🛑 reads them once for the runs that follow: writing the contours does not move them", async () => {
+        withReader();
+        appReady();
+        await settle();
+        for (let i = 0; i < 3; i++) {
+            updated("zones");
+            await settle();
+        }
+        expect(reports).toHaveLength(4);
+        expect(readDeclared).toHaveBeenCalledTimes(1);
+    });
+
+    it("🛑 two joins over the same points share the read in progress", async () => {
+        store.set("autres", [square(0, 0, 10, 10)]);
+        install({
+            joins: [JOIN, { ...JOIN, id: "autre", contours: "autres" }],
+            worker: false,
+            debounceMs: 0,
+        });
+        withReader();
+        appReady();
+        await settle();
+        expect(reports.map((r) => r.status)).toEqual(["ok", "ok"]);
+        expect(readDeclared).toHaveBeenCalledTimes(1);
+    });
+
+    it("🛑 asks the source again once the points changed on the map, or on demand", async () => {
+        withReader();
+        appReady();
+        await settle();
+        // Shown, written, then taken off by a theme: what was read before is out of date.
+        store.set("pts", [point(1, 1)]);
+        updated("pts", "geoleaf:layer:added");
+        await settle();
+        expect(counts()).toEqual([1, 0]);
+        store.delete("pts");
+        updated("zones");
+        await settle();
+        expect(readDeclared).toHaveBeenCalledTimes(2);
+        expect(counts()).toEqual([3, 1]);
+        await buildPublicApi().refresh("par-zone");
+        expect(readDeclared).toHaveBeenCalledTimes(3);
+    });
+
+    it("🛑 asks again after five minutes, and after a read that failed", async () => {
+        vi.useFakeTimers();
+        try {
+            withReader();
+            readDeclared.mockRejectedValueOnce(new Error("HTTP 503"));
+            appReady();
+            await vi.advanceTimersByTimeAsync(30);
+            updated("zones");
+            await vi.advanceTimersByTimeAsync(30);
+            expect(readDeclared).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(5 * 60_000);
+            updated("zones");
+            await vi.advanceTimersByTimeAsync(30);
+            expect(readDeclared).toHaveBeenCalledTimes(3);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("🛑 aborts the read when the plugin stops", async () => {
+        withReader();
+        let seen: AbortSignal | undefined;
+        readDeclared.mockImplementationOnce((_id, options) => {
+            seen = options?.signal;
+            return new Promise<FeatureLike[]>(() => undefined);
+        });
+        appReady();
+        await settle();
+        expect(seen?.aborted).toBe(false);
+        stopSpatialJoin();
+        expect(seen?.aborted).toBe(true);
+    });
+});
+
 describe("the plugin's lifecycle", () => {
     it("stays off when the profile switches it off", async () => {
         // Same delay and thread as the other tests: a run would have had time to write.

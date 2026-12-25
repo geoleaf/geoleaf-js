@@ -10,13 +10,13 @@
  *
  * Engine-agnostic description of a vector-tile layer, consumed by
  * `IMapAdapter.addVectorTileLayer` / `updateVectorTileLayerStyle`. Split out of
- * `map-adapter.contract.ts` (socle B.1) to keep that file under the 700-line budget.
+ * `map-adapter.contract.ts` to keep that file under the 700-line budget.
  * Pure type surface — no runtime value (see `scripts/check-contracts-pure.cjs`).
  */
 
 /**
  * Raw GeoLeaf style inputs for a vector-tile layer — the adapter normalises these to
- * engine paint (no MapLibre paint object ever crosses this boundary). Socle B.1.
+ * engine paint (no MapLibre paint object ever crosses this boundary).
  */
 export interface VectorTileStyleInput {
     /** Profile-level default style (e.g. `state.options.defaultStyle`). */
@@ -29,7 +29,7 @@ export interface VectorTileStyleInput {
 
 /**
  * Engine-agnostic description of a vector-tile layer to add via
- * `IMapAdapter.addVectorTileLayer`. Socle B.1 — lets the `vector-tiles` capability
+ * `IMapAdapter.addVectorTileLayer`. Lets the `vector-tiles` capability
  * describe *what* to render without importing MapLibre builders.
  */
 export interface VectorTileLayerSpec {

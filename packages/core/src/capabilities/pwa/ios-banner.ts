@@ -17,6 +17,7 @@
  */
 
 import { applyCssText } from "../../utils/general/dom-helpers.js";
+import { DOMSecurity, type SvgShape } from "../../kernel/security/index.js";
 import { isIOSInstallable } from "./platform.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 
@@ -29,12 +30,22 @@ let _banner: HTMLElement | null = null;
 
 // iOS share icon — simplified Apple share symbol (SVG inline, no external resource).
 // No inline `style` attribute (CSP style-src): layout comes from the wrapper.
-const SHARE_ICON_SVG =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="20" viewBox="0 0 16 20" ' +
-    'fill="currentColor" aria-hidden="true">' +
-    '<path d="M8 0L4 4h3v9h2V4h3L8 0z"/>' +
-    '<path d="M0 7v11a1 1 0 001 1h14a1 1 0 001-1V7a1 1 0 00-1-1h-3v2h2v8H2V8h2V6H1a1 1 0 00-1 1z"/>' +
-    "</svg>";
+/** The iOS share glyph, as drawing primitives: built in DOM, never parsed from a string. */
+const SHARE_ICON_PATHS: readonly SvgShape[] = [
+    ["path", { d: "M8 0L4 4h3v9h2V4h3L8 0z" }],
+    [
+        "path",
+        { d: "M0 7v11a1 1 0 001 1h14a1 1 0 001-1V7a1 1 0 00-1-1h-3v2h2v8H2V8h2V6H1a1 1 0 00-1 1z" },
+    ],
+];
+
+function _shareIcon(): SVGElement {
+    return DOMSecurity.createShapesIcon(16, 20, SHARE_ICON_PATHS, {
+        viewBox: "0 0 16 20",
+        fill: "currentColor",
+        stroke: "none",
+    });
+}
 
 function _isDismissed(): boolean {
     try {
@@ -78,6 +89,8 @@ function _buildBannerHeader(banner: HTMLElement, appName: string): HTMLElement {
             "cursor:pointer",
             "font-size:20px",
             "padding:0",
+            "min-width:24px",
+            "min-height:24px",
             "line-height:1",
         ].join(";")
     );
@@ -88,33 +101,24 @@ function _buildBannerHeader(banner: HTMLElement, appName: string): HTMLElement {
     return header;
 }
 
-/** Builds the instruction body (share icon + "Add to Home Screen" text). */
+/** Builds the instruction body: the "Add to Home Screen" text, the share icon where it is named. */
 function _buildBannerBody(): HTMLElement {
-    const body = document.createElement("div");
-    applyCssText(body, "display:flex;align-items:flex-start;gap:10px;line-height:1.6;");
-
-    const iconWrap = document.createElement("span");
-    applyCssText(iconWrap, "color:#2d6a4f;flex-shrink:0;margin-top:2px;");
-    iconWrap.innerHTML = SHARE_ICON_SVG; // SAFE: hardcoded SVG constant — no user data
-
     // Build the instruction line via DOM (no inline `style` attribute — CSP).
-    const instructions = document.createElement("span");
+    const instructions = document.createElement("div");
+    applyCssText(instructions, "line-height:1.6;");
     instructions.appendChild(document.createTextNode(getLabel("pwa.ios.instructions_pre")));
     const iconInline = document.createElement("span");
     applyCssText(
         iconInline,
-        "color:#2d6a4f;display:inline-flex;align-items:center;vertical-align:middle;"
+        "display:inline-flex;align-items:center;margin:0 4px;vertical-align:middle;"
     );
-    iconInline.innerHTML = SHARE_ICON_SVG; // SAFE: hardcoded SVG constant — no user data
+    iconInline.appendChild(_shareIcon());
     instructions.appendChild(iconInline);
     instructions.appendChild(document.createTextNode(getLabel("pwa.ios.instructions_mid")));
     const strong = document.createElement("strong");
     strong.textContent = getLabel("pwa.ios.home_screen");
     instructions.appendChild(strong);
-
-    body.appendChild(iconWrap);
-    body.appendChild(instructions);
-    return body;
+    return instructions;
 }
 
 function _createBanner(appName: string): HTMLElement {
@@ -133,7 +137,9 @@ function _createBanner(appName: string): HTMLElement {
             "color:#fff",
             "padding:16px 16px 20px",
             "box-shadow:0 -2px 16px rgba(0,0,0,0.4)",
-            "z-index:calc(var(--gl-z-signal,1090) + 9)",
+            // Over the map's controls, UNDER the panels, the sheets and the windows: an invitation
+            // does not stand between a reader and the button of the panel they opened.
+            "z-index:calc(var(--gl-z-panel,1040) - 1)",
             // On `document.body`, outside the application's root: `inherit` gave the banner
             // the host page's default font. The stack is repeated as the fallback — an inline
             // style is read by no gate, and the banner may show before the theme sheet.

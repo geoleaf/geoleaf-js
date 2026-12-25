@@ -17,7 +17,7 @@
  * `feature-info` may be switched off by the profile.
  */
 
-import type { GeoLeafFeatureClickDetail, FeatureInfoPublicApi } from "../feature-info/types.js";
+import type { GeoLeafFeatureClickDetail } from "../feature-info/types.js";
 import type { GeoLeafLatLng, IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { getMapAdapter } from "./map-ref.js";
@@ -125,8 +125,16 @@ function _bringIntoView(at: GeoLeafLatLng): boolean {
 }
 
 /**
- * Builds the click-shaped detail for an entity, or `null` when it cannot be found, and says
- * whether its anchor is in view once the map has been brought to it.
+ * Whether a surface would show anything for the entity. Asked before the view moves: the map
+ * would otherwise be carried to an entity nothing opens for, and the caller told it had been.
+ */
+function _hasSomethingToShow(layerId: string, properties: Record<string, unknown>): boolean {
+    return getGeoLeaf()?.FeatureInfo?.canOpen?.(layerId, properties) !== false;
+}
+
+/**
+ * Builds the click-shaped detail for an entity, or `null` when it cannot be found or no surface
+ * would show anything for it, and says whether its anchor is in view once the map has been brought to it.
  */
 function _buildDetail(
     layerId: string,
@@ -141,7 +149,7 @@ function _buildDetail(
     const properties =
         (feature?.properties as Record<string, unknown> | null | undefined) ??
         options.fallbackProperties;
-    if (!properties) return null;
+    if (!properties || !_hasSomethingToShow(layerId, properties)) return null;
     const geometry = feature?.geometry ?? null;
     const lngLat = options.lngLat ?? _anchorOf(geometry);
     if (!lngLat) return null;
@@ -159,15 +167,15 @@ function _buildDetail(
  * the map's limits keep out of view opens in the side panel, the view left as it was.
  *
  * @returns `true` when the entity was found and handed to the info surface; `false` when
- *   it does not exist, has no position, its layer is not loaded, or `feature-info` is not
- *   loaded.
+ *   it does not exist, has no position, its layer is not loaded, `feature-info` is not
+ *   loaded, or it has nothing to show for this entity — the view is then left as it was.
  */
 export function openFeature(
     layerId: string,
     featureId: string | number | null,
     options: OpenFeatureInternalOptions = {}
 ): boolean {
-    const fi = getGeoLeaf()?.FeatureInfo as FeatureInfoPublicApi | undefined;
+    const fi = getGeoLeaf()?.FeatureInfo;
     if (typeof fi?.openPopup !== "function") return false;
     // A layer that is not loaded has no reading declaration for the surface to paint: given
     // the entity itself, the opening went through and showed nothing, and the caller was told

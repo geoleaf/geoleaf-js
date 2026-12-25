@@ -14,11 +14,12 @@ import {
     wireDrag,
     wireFloatingPanel,
     wireTooltips,
+    followTooltip,
     wireTouchDrag,
     positionMenuNear,
     refreshTooltip,
 } from "@geoleaf/host-runtime";
-import type { FloatingPanel } from "@geoleaf/host-runtime";
+import { createSVGIcon, type FloatingPanel } from "@geoleaf/host-runtime";
 import { initRecapBox, setRecapMenuOpen, destroyRecapBox } from "./recap-box.js";
 import { nextUnit, unitButtonName, unitButtonText, type UnitButtonType } from "./unit-labels.js";
 
@@ -69,33 +70,27 @@ interface MenuCallbacks {
 // SVG icon constants
 // ---------------------------------------------------------------------------
 
-const _SVG_GRIP =
-    '<line x1="5" y1="8" x2="19" y2="8"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="16" x2="19" y2="16"/>';
-const _SVG_DISTANCE =
-    '<line x1="4" y1="20" x2="20" y2="4"/><line x1="7.5" y1="18.5" x2="9.5" y2="16.5"/><line x1="11" y1="15" x2="13" y2="13"/><line x1="14.5" y1="11.5" x2="16.5" y2="9.5"/>';
+const _SVG_GRIP = "M5 8H19M5 12H19M5 16H19";
+const _SVG_DISTANCE = "M4 20L20 4M7.5 18.5L9.5 16.5M11 15L13 13M14.5 11.5L16.5 9.5";
 const _SVG_GPS =
-    '<path d="M12 2C8.69 2 6 4.69 6 8c0 4.5 6 14 6 14s6-9.5 6-14c0-3.31-2.69-6-6-6z"/><circle cx="12" cy="8" r="2"/>';
-const _SVG_RECT = '<rect x="3" y="6" width="18" height="12" rx="1.5"/>';
-const _SVG_CIRCLE = '<circle cx="12" cy="12" r="9"/>';
-const _SVG_POLYGON = '<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/>';
-const _SVG_ANNOT_TOOLTIP = '<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>';
-const _SVG_CLEAR =
-    '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4h6v2"/>';
-const _SVG_EXPORT =
-    '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>';
-const _SVG_CHEVRON_UP = '<path d="M18 15l-6-6-6 6"/>';
-const _SVG_CHEVRON_DOWN = '<path d="M6 9l6 6 6-6"/>';
+    "M12 2C8.69 2 6 4.69 6 8c0 4.5 6 14 6 14s6-9.5 6-14c0-3.31-2.69-6-6-6zM10 8a2 2 0 104 0a2 2 0 10-4 0";
+const _SVG_RECT =
+    "M4.5 6h15a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5h-15a1.5 1.5 0 01-1.5-1.5v-9a1.5 1.5 0 011.5-1.5z";
+const _SVG_CIRCLE = "M3 12a9 9 0 1018 0a9 9 0 10-18 0";
+const _SVG_POLYGON = "M12 3L20 7.5L20 16.5L12 21L4 16.5L4 7.5z";
+const _SVG_ANNOT_TOOLTIP = "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z";
+const _SVG_CLEAR = "M3 6L5 6L21 6M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4h6v2";
+const _SVG_EXPORT = "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10L12 15L17 10M12 15V3";
+const _SVG_CHEVRON_UP = "M18 15l-6-6-6 6";
+const _SVG_CHEVRON_DOWN = "M6 9l6 6 6-6";
 
 // ---------------------------------------------------------------------------
 // SVG helper — static source paths only, never user input
 // ---------------------------------------------------------------------------
 
-function _makeIcon(paths: string): DocumentFragment {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = // SAFE: `paths` is always a static _SVG_* literal constant, never user input.
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"` +
-        ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-    return tpl.content.cloneNode(true) as DocumentFragment;
+function _makeIcon(pathData: string): SVGElement {
+    // Sized by the menu's stylesheet, hence no `width`/`height` attribute.
+    return createSVGIcon(null, null, pathData);
 }
 
 // ---------------------------------------------------------------------------
@@ -221,11 +216,15 @@ export function getCurrentUnits(): Units {
     return { ..._units };
 }
 
-/** Overrides the floating menu position (viewport-absolute pixels). */
+/**
+ * Overrides the floating menu position (viewport-absolute pixels). The tooltip shown for the
+ * focused button moves with it.
+ */
 export function setMenuPosition(top: number, left: number): void {
     if (!_root) return;
     _root.style.setProperty("--gl-measure-top", `${top}px`);
     _root.style.setProperty("--gl-measure-left", `${left}px`);
+    followTooltip();
 }
 
 /** Returns the rendered height of the menu element (0 if hidden or not built). */
@@ -247,6 +246,9 @@ export function getMenuHeight(): number {
  * @param mapEl - The map container the result is clamped to.
  */
 export function positionMeasureMenuNear(pillEl: Element, mapEl: HTMLElement): void {
+    // The menu is placed in the window: what is measured from the map's edge needs that edge.
+    const mapTop = Math.max(0, mapEl.getBoundingClientRect().top);
+    _root?.style.setProperty("--gl-measure-map-top", `${mapTop}px`);
     positionMenuNear(pillEl, mapEl, {
         menuHeight: getMenuHeight(),
         setPosition: setMenuPosition,

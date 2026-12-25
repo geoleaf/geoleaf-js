@@ -184,12 +184,14 @@ interface ZipEntry {
 /**
  * Packages entries into a STORED (uncompressed) ZIP. No deflate is used, so the
  * writer carries no compression dependency; xlsx readers accept stored members.
+ *
+ * ⚠️ Only the fields that are not zero are written — a fresh buffer is zeros. Left at zero:
+ * flags, method (stored), time, extra and comment lengths, disk numbers, attributes.
  */
 function zipStored(files: ZipEntry[]): Uint8Array {
     const localChunks: Uint8Array[] = [];
     const centralChunks: Uint8Array[] = [];
     let offset = 0;
-    const DOS_TIME = 0;
     const DOS_DATE = 0x0021; // 1980-01-01, the ZIP epoch
 
     for (const file of files) {
@@ -201,15 +203,11 @@ function zipStored(files: ZipEntry[]): Uint8Array {
         const lv = new DataView(local.buffer);
         lv.setUint32(0, 0x04034b50, true); // local file header signature
         lv.setUint16(4, 20, true); // version needed
-        lv.setUint16(6, 0, true); // flags
-        lv.setUint16(8, 0, true); // method = stored
-        lv.setUint16(10, DOS_TIME, true);
         lv.setUint16(12, DOS_DATE, true);
         lv.setUint32(14, crc, true);
         lv.setUint32(18, size, true); // compressed size
         lv.setUint32(22, size, true); // uncompressed size
         lv.setUint16(26, nameBytes.length, true);
-        lv.setUint16(28, 0, true); // extra length
         local.set(nameBytes, 30);
         localChunks.push(local, file.data);
 
@@ -218,19 +216,11 @@ function zipStored(files: ZipEntry[]): Uint8Array {
         cv.setUint32(0, 0x02014b50, true); // central directory signature
         cv.setUint16(4, 20, true); // version made by
         cv.setUint16(6, 20, true); // version needed
-        cv.setUint16(8, 0, true); // flags
-        cv.setUint16(10, 0, true); // method
-        cv.setUint16(12, DOS_TIME, true);
         cv.setUint16(14, DOS_DATE, true);
         cv.setUint32(16, crc, true);
         cv.setUint32(20, size, true);
         cv.setUint32(24, size, true);
         cv.setUint16(28, nameBytes.length, true);
-        cv.setUint16(30, 0, true); // extra length
-        cv.setUint16(32, 0, true); // comment length
-        cv.setUint16(34, 0, true); // disk number start
-        cv.setUint16(36, 0, true); // internal attributes
-        cv.setUint32(38, 0, true); // external attributes
         cv.setUint32(42, offset, true); // local header offset
         central.set(nameBytes, 46);
         centralChunks.push(central);
@@ -244,13 +234,10 @@ function zipStored(files: ZipEntry[]): Uint8Array {
     const end = new Uint8Array(22);
     const ev = new DataView(end.buffer);
     ev.setUint32(0, 0x06054b50, true); // end of central directory signature
-    ev.setUint16(4, 0, true); // disk number
-    ev.setUint16(6, 0, true); // disk with central directory
     ev.setUint16(8, files.length, true); // entries on this disk
     ev.setUint16(10, files.length, true); // total entries
     ev.setUint32(12, centralSize, true);
     ev.setUint32(16, centralOffset, true);
-    ev.setUint16(20, 0, true); // comment length
 
     return concatBytes([...localChunks, ...centralChunks, end]);
 }

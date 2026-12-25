@@ -11,7 +11,7 @@
  * and rect were simply unusable on a phone, and the type (`originalEvent?: MouseEvent`)
  * said so without anybody reading it that way.
  *
- * The browser-side proof is `e2e/33-measure-drag.touch.spec.js` (project `chromium-touch`,
+ * The browser-side proof is `e2e/33-measure-drag.touch.spec.ts` (project `chromium-touch`,
  * drag through CDP). These tests hold the branches happy-dom CAN reach: the single-finger
  * guard, the anchor lifecycle, and the cancel path.
  */

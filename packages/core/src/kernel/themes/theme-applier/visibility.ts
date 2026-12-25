@@ -38,7 +38,7 @@ import type { ActiveProfile, ThemeApplierModule, ThemeLayerConfig } from "./core
 import { GeoJSONShared } from "../../shared/geojson-state.js";
 import { LayerVisibilityManager } from "../../shared/layer-visibility-state.js";
 import { LayerManagerStyle } from "../../geojson/layers/style.js";
-import { reconcileStyleFields } from "../../geojson/field-reconciliation.js";
+import { judgeStyledLayer } from "../../geojson/field-verdict-schedule.js";
 import { syncLayerZoomRange } from "../../geojson/layers/zoom-range-sync.js";
 import { withLoadedResultClasses } from "../../geojson/loader/style-classes.js";
 import { StyleLoader } from "../../../utils/loaders/style-loader.js";
@@ -180,7 +180,10 @@ TA._applyLayerConfig = function (layerConfig: ThemeLayerConfig) {
     if (!layerData) {
         _result = TA._loadLayerFromProfile(layerId).then((loadedLayer: unknown) => {
             if (loadedLayer) {
-                return TA._setLayerVisibilityAndStyle(layerId, visible, styleId);
+                // Late, the layer may land after another theme was applied, which hid only what
+                // the map held then.
+                const isWanted = TA._wantedLayerIds?.has(layerId) ?? true;
+                return TA._setLayerVisibilityAndStyle(layerId, visible && isWanted, styleId);
             } else {
                 return TA._scheduleLayerConfig(layerId, visible, styleId);
             }
@@ -267,7 +270,7 @@ function _onStyleLoaded(
     TA._updateStyleSelector(layerId, styleId);
     TA._loadLegendForStyle(layerId, styleId);
     // The theme's style may test fields the load-time diagnostic never saw.
-    reconcileStyleFields(layerId, styleConfig);
+    judgeStyledLayer(layerId, styleConfig);
 }
 
 function _applyLayerVisible(
@@ -291,7 +294,7 @@ function _applyLayerVisible(
     const layerDirectory = layerData._layerDirectory || layerId;
     const localStyleLoader = StyleLoader;
     if (!localStyleLoader) {
-        Log?.error(`[ThemeApplier] StyleLoader unavailable`);
+        Log.error(`[ThemeApplier] StyleLoader unavailable`);
         return Promise.resolve();
     }
     return (
@@ -331,7 +334,7 @@ TA._setLayerVisibilityAndStyle = function (
     const layerData = GeoJSONShared.state.layers?.get(layerId);
     if (!layerData) return Promise.resolve();
     if (!LayerVisibilityManager) return Promise.resolve();
-    if (visible) return _applyLayerVisible(layerId, styleId, layerData as LayerDataLike);
+    if (visible) return _applyLayerVisible(layerId, styleId, layerData);
     _applyLayerHidden(layerId);
     return Promise.resolve();
 };

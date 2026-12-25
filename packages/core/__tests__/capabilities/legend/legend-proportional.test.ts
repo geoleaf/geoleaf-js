@@ -69,6 +69,33 @@ describe("the legend generator", () => {
         expect(lines?.sections).toHaveLength(1);
     });
 
+    // One label for a layer drawn by its measure: it titles the circles, and stood again beside a
+    // plain area, which measures nothing.
+    it.each(["polygon", "point"])(
+        "🛑 does not name a plain %s after the measure its circles say",
+        (geometry) => {
+            const doc = {
+                id: "s",
+                style: { fillColor: "#eee" },
+                legend: { label: "Population en 2025" },
+                legendProportionalLabel: "Population en 2025",
+                proportional: SCALE,
+            };
+            const titles = (more: object): (string | undefined)[] | undefined =>
+                LegendGenerator.generateLegendFromStyle(
+                    { ...doc, ...more },
+                    geometry,
+                    null
+                )?.sections.map((s) => `${s.title}|${s.items.map((i) => i.symbol.type).join()}`);
+            expect(titles({})).toEqual([expect.stringMatching(/2025.*\|proportional$/)]);
+            expect(titles({ isProportionalMissing: true })).toEqual([
+                expect.stringMatching(/2025.*\|$/),
+            ]);
+            // Without circles, the label is all there is to say of the layer.
+            expect(titles({ proportional: undefined })).toHaveLength(1);
+        }
+    );
+
     it("draws no circle for a block whose scale is not known", () => {
         const doc = { id: "s", style: {}, proportional: { field: "pop", maxRadius: 30 } };
         const legend = LegendGenerator.generateLegendFromStyle(doc, "polygon", null);

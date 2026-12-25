@@ -16,7 +16,7 @@
  * from the dictionaries is left out of the option, so the engine keeps its own text rather than
  * showing a raw key.
  *
- * The map's name carries the profile's title when there is one: "Map — Tourism" says which map
+ * The map's name carries the profile's title when there is one: "Map — World" says which map
  * a screen-reader user landed on; "Map" alone does not.
  */
 

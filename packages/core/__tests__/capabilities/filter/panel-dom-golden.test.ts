@@ -200,7 +200,7 @@ const GOLDEN = [
     '    button.gl-filter-panel__action.gl-filter-panel__action--reset type="button" data:glAction="filter-reset" text="Réinitialiser"',
 ];
 
-describe("renderFilterPanel — golden DOM (B.18)", () => {
+describe("renderFilterPanel — golden DOM", () => {
     afterEach(() => {
         delete (globalThis as { GeoLeaf?: unknown }).GeoLeaf;
     });

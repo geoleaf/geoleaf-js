@@ -249,7 +249,7 @@ La configuration propre à un plugin **DOIT** être isolée sous une clé `modul
 ```jsonc
 // profiles/<profil>/profile.json
 {
-    "id": "tourism",
+    "id": "monde",
     "map": {/* … cœur … */},
     "ui": {/* … cœur … */},
 

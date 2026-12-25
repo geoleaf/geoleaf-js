@@ -33,6 +33,7 @@
 
 import { Log, confirmDialog, getUINotifications, tLabel as t } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
+import { counted } from "../utils/count-label.js";
 
 import type { CacheControlState } from "./cache-control-types.js";
 
@@ -85,12 +86,6 @@ function _facade(): QuarantineFacade | null {
     return (globalThis as { GeoLeaf?: { Storage?: QuarantineFacade } }).GeoLeaf?.Storage ?? null;
 }
 
-/** A label with its one number in place — appended when a language misses the key. */
-function _counted(key: string, count: number): string {
-    const label = t(key);
-    return label.includes("{0}") ? label.replace("{0}", String(count)) : `${label} : ${count}`;
-}
-
 /** What a motive is called. A motive this version has no words for is named as it is. */
 function _reasonLabel(reason: string): string {
     const key = REASON_LABELS[reason];
@@ -120,18 +115,18 @@ async function _requeue(reason: string): Promise<void> {
         return;
     }
     if (out.requeued > 0) {
-        notify?.success(_counted("storage.quarantine.requeued", out.requeued), 4000);
+        notify?.success(counted("storage.quarantine.requeued", out.requeued), 4000);
     }
     // The core left these: their cause is still there. Said, not hidden behind the success.
     if (out.skipped > 0) {
-        notify?.warning(_counted("storage.quarantine.notRequeued", out.skipped), 6000);
+        notify?.warning(counted("storage.quarantine.notRequeued", out.skipped), 6000);
     }
 }
 
 /** Discards the entries of one motive, on confirmation, each under the identity listed. */
 async function _discard(entries: readonly AsideEntry[]): Promise<void> {
     const confirmed = await confirmDialog({
-        message: _counted("storage.quarantine.discard.confirm", entries.length),
+        message: counted("storage.quarantine.discard.confirm", entries.length),
         confirmLabel: t("storage.quarantine.discard.yes"),
         cancelLabel: t("storage.btn.cancel"),
         destructive: true,
@@ -146,8 +141,8 @@ async function _discard(entries: readonly AsideEntry[]): Promise<void> {
         else kept += 1;
     }
     const notify = getUINotifications();
-    if (gone > 0) notify?.success(_counted("storage.quarantine.discarded", gone), 4000);
-    if (kept > 0) notify?.error(_counted("storage.quarantine.notDiscarded", kept), 6000);
+    if (gone > 0) notify?.success(counted("storage.quarantine.discarded", gone), 4000);
+    if (kept > 0) notify?.error(counted("storage.quarantine.notDiscarded", kept), 6000);
 }
 
 /** One motive's row: its count and name, and the exits it has. */
@@ -169,7 +164,7 @@ function _paintGroup(
             button.disabled = true;
             gesture()
                 .catch((error: unknown) => {
-                    if (Log) Log.warn("[CacheControl] leaving quarantine failed:", error);
+                    Log.warn("[CacheControl] leaving quarantine failed:", error);
                 })
                 // Repainted from the queue, whatever the gesture believes it did.
                 .finally(() => void refresh());
@@ -200,7 +195,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
             _paintGroup(list, reason, entries, requeueable, () => _refresh(root));
         }
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] the quarantine could not be read:", error);
+        Log.warn("[CacheControl] the quarantine could not be read:", error);
     }
 }
 

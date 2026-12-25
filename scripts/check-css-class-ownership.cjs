@@ -53,16 +53,15 @@ const ASSUMED = {
     // editor BUNDLES field-renderer (declared devDependency, inlined at build): writing the
     // form system's classes is using the library it embeds.
     "gl-form-field :: editor": "field-renderer form system — editor bundles it",
-    "gl-form-input :: editor": "field-renderer form system — editor bundles it",
     "gl-form-input :: studio":
         "field-renderer form system — studio bundles it; its JSON field looks like the others",
     "gl-form-label :: editor": "field-renderer form system — editor bundles it",
     "gl-form-modal__btn :: editor":
         "modal system of host-runtime, extended by field-renderer — editor bundles both",
+    "gl-form-modal__btn-cancel :: editor": "host-runtime dialog system — editor bundles it",
+    "gl-form-modal__btn-delete :: editor": "host-runtime dialog system — editor bundles it",
     "gl-form-modal__delete-body :: editor": "host-runtime dialog system — editor bundles it",
     "gl-form-modal__delete-title :: editor": "host-runtime dialog system — editor bundles it",
-    "gl-form-modal__footer :: editor": "host-runtime dialog system — editor bundles it",
-    "gl-form-modal__layer :: editor": "field-renderer modal system — editor bundles it",
     // field-renderer BUILDS ITS MODAL OUT OF host-runtime's dialog classes, and adopts the
     // sheets that define them (`src/ui/host-sheets.ts`) instead of carrying a copy — the
     // direction of the dependency it already declares (`createFocusTrap`, `confirmDialog`).

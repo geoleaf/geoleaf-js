@@ -1,5 +1,5 @@
 /**
- * @fileoverview Filter panel — accessible name and localisation (B.38).
+ * @fileoverview Filter panel — accessible name and localisation.
  *
  * Two defects of the same origin: `panel/render.ts` hardcodes its chrome instead of asking
  * i18n, even though a complete `ui.filter_panel.*` namespace exists and is TRANSLATED IN ALL
@@ -44,7 +44,7 @@ beforeEach(() => {
     getLabel.mockImplementation(dictionary());
 });
 
-describe("filter panel — accessible name matches the visible label (B.38)", () => {
+describe("filter panel — accessible name matches the visible label", () => {
     it("uses ONE source for the region's accessible name and its heading", () => {
         const panel = renderFilterPanel({ fields: [] } as never);
 
@@ -73,7 +73,7 @@ describe("filter panel — accessible name matches the visible label (B.38)", ()
     });
 });
 
-describe("filter panel — chrome comes from the dictionary, not from literals (B.38)", () => {
+describe("filter panel — chrome comes from the dictionary, not from literals", () => {
     it("asks i18n for the panel title when the profile does not set one", () => {
         renderFilterPanel({ fields: [] } as never);
         expect(getLabel).toHaveBeenCalledWith("ui.filter_panel.title");

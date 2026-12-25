@@ -219,7 +219,7 @@ describe("GeoLeaf.Core", () => {
             });
 
             // `false` = applied, not persisted — the boot never overwrites the user's
-            // stored theme choice (backlog B.18).
+            // stored theme choice.
             expect(ns().UI.applyTheme).toHaveBeenCalledWith("dark", false);
         });
 
@@ -289,7 +289,7 @@ describe("GeoLeaf.Core", () => {
 
             // One argument = `persist` keeps its default `true`. `Core.setTheme()` is the
             // EXPLICIT public entry point — an integrator or user choosing a theme — so it
-            // must persist. That is precisely what the boot must NOT do (backlog B.18).
+            // must persist. That is precisely what the boot must NOT do.
             expect(ns().UI.applyTheme).toHaveBeenCalledWith("dark");
         });
 

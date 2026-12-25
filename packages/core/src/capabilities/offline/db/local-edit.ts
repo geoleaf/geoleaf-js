@@ -47,6 +47,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
 import { belongsToActiveProfile, coreActiveProfileId } from "../config-seam.js";
+import { editedMark } from "./device-record.js";
 import type {
     FeatureRecord,
     OutboxEntry,
@@ -155,7 +156,8 @@ function mintEntryId(input: LocalEditInput, now: number): string {
  * edit used to keep the `attempts` its previous failures had spent: an operator who
  * corrected their capture saw it set aside one attempt later, for failures that PREDATE
  * the correction — and that the correction may well have fixed. The deferral goes with
- * it, for the same reason: the delay belonged to the failure, not to the entry.
+ * it, for the same reason: the delay belonged to the failure, not to the entry. So does the refusal a server
+ * gave the former payload.
  *
  * ⚠️ **The SAME `seq` is rewritten** (the object comes from the index, key included), so
  * the replay order does not move because a state changed — the invariant `updateState`
@@ -168,7 +170,8 @@ function mintEntryId(input: LocalEditInput, now: number): string {
 function _rearmAbsorber(outbox: IDBObjectStore, absorber: OutboxEntry & { seq: number }): void {
     const spent = absorber.state !== "pending" || (absorber.attempts ?? 0) > 0;
     if (!spent && !absorber.nextAttemptAt) return;
-    outbox.put({ ...absorber, state: "pending", attempts: 0, nextAttemptAt: 0 });
+    const { quarantineStatus: _refusal, ...kept } = absorber;
+    outbox.put({ ...kept, state: "pending", attempts: 0, nextAttemptAt: 0 });
 }
 
 /** Key prefix the pull gives a record known only by its server identity (`pull/layer-pull.ts`). */
@@ -316,7 +319,7 @@ function withoutClientKey(incoming: unknown, key: string): unknown {
  * @returns The merged entity — `current` when the edit brings nothing, `incoming` when there is
  *   nothing to merge it over.
  */
-function mergeEdit(current: unknown, incoming: unknown): unknown {
+export function mergeEdit(current: unknown, incoming: unknown): unknown {
     if (incoming === undefined) return current;
     if (!isRecord(current) || !isRecord(incoming)) return incoming;
     const merged: Record<string, unknown> = { ...current, ...incoming };
@@ -382,6 +385,7 @@ function landEdit(
     // The entity record. A `delete` KEEPS its own: it is the only place the `serverId`
     // lives, and the push needs it to know WHAT to delete — the outbox entry carries only
     // the `localId`.
+    const device = editedMark(input.layerId, current);
     const record: FeatureRecord = {
         layerId: input.layerId,
         localId: input.localId,
@@ -401,6 +405,8 @@ function landEdit(
         // reconciliation sends one attribute and nothing else. Both are merged over the
         // stored entity rather than written in its place (`mergeEdit`).
         feature: mergeEdit(current?.feature, withoutClientKey(input.feature, input.localId)),
+        // Nothing served this entity to the store: the record says so (`device-record.ts`).
+        ...(device ? { device } : {}),
     };
     features.put(record);
 

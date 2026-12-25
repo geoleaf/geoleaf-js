@@ -1,6 +1,7 @@
 {
     "id": "energie_consommation",
     "label": "Électricité consommée par ménage (2024)",
+    "zIndex": 20,
     "styles": {
         "directory": "styles",
         "default": "default.json",

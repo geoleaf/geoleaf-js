@@ -157,6 +157,23 @@ describe("a map destroyed during the boot ends the boot, it does not fail it", (
         expect(aborted).toHaveLength(1);
     });
 
+    it("a registry that rejects on the destroyed map, no module named, aborts too", async () => {
+        // The registry's own rejection is the only road here: nothing went through
+        // `onModuleError`, so the catch of the registry step is what reads the destroyed map.
+        const aborted = listen("geoleaf:boot:aborted");
+        const failed = listen("geoleaf:boot:failed");
+        const ctx = makeCtx(async (adapter) => {
+            registerBootMap(adapter, "boot-destroyed-4");
+            Core.destroy("boot-destroyed-4");
+            throw new Error("map is not ready");
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(failed).toHaveLength(0);
+        expect(aborted).toEqual([{ reason: "destroyed" }]);
+    });
+
     it("control — the same failure on a map still alive FAILS the boot, as before", async () => {
         const aborted = listen("geoleaf:boot:aborted");
         const failed = listen("geoleaf:boot:failed");

@@ -68,7 +68,7 @@ function _sanitizePayload<T>(payload: T): T {
     } catch (_e) {
         // Fallback: shallow copy, dropping non-serializable values
         const safe: Record<string, unknown> = {};
-        for (const key of Object.keys(payload as object)) {
+        for (const key of Object.keys(payload)) {
             const value = (payload as Record<string, unknown>)[key];
             if (value !== null && (typeof value === "function" || value instanceof Node)) continue;
             try {
@@ -105,7 +105,7 @@ export function dispatchGeoLeafEvent<K extends keyof GeoLeafEventMap>(
             })
         );
     } catch (err) {
-        Log?.warn(`[GeoLeaf.Events] Failed to dispatch "${name}":`, err);
+        Log.warn(`[GeoLeaf.Events] Failed to dispatch "${name}":`, err);
     }
 }
 
@@ -136,7 +136,7 @@ export function dispatchCancelableGeoLeafEvent<K extends keyof GeoLeafEventMap>(
             })
         );
     } catch (err) {
-        Log?.warn(`[GeoLeaf.Events] Failed to dispatch "${name}":`, err);
+        Log.warn(`[GeoLeaf.Events] Failed to dispatch "${name}":`, err);
         return true;
     }
 }

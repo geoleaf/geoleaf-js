@@ -116,8 +116,10 @@
         border: 0;
         background: none;
         font-family: inherit;
-        width: 16px;
-        height: 16px;
+        /* 24 px to be hit, 16 px in the row: the margin takes the difference back. */
+        width: 24px;
+        height: 24px;
+        margin: -4px;
         display: flex;
         align-items: center;
         justify-content: center;

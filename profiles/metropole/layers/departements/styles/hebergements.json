@@ -10,7 +10,8 @@
         "field": "hebergements_10000_hab",
         "method": "quantile",
         "count": 5,
-        "colors": ["#f7f7f7", "#d9d9d9", "#bdbdbd", "#969696", "#636363"]
+        "colors": ["#fff3d6", "#fbd38d", "#d9a05b", "#a86a32", "#6b3a12"],
+        "noDataColor": "#8f8f8f"
     },
     "legend": {
         "label": "Hébergements déclarés à DATAtourisme pour 10 000 habitants"

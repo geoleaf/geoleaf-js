@@ -80,6 +80,28 @@ describe("the compiled schemas", () => {
         expect(bad?.errors?.[0]?.instancePath).toBe("/id");
     });
 
+    it("refuse a starting view outside the globe", async () => {
+        const profile = (await loadValidators())["profile"];
+        const on = (map: JsonObject) => profile?.({ id: "p", label: "P", map });
+        expect(
+            on({
+                bounds: [
+                    [48, 2],
+                    [49, 190],
+                ],
+            })
+        ).toBe(true);
+        expect(
+            on({
+                bounds: [
+                    [6861999, 651999],
+                    [85, 180],
+                ],
+            })
+        ).toBe(false);
+        expect(on({ center: [6861999, 651999], zoom: 6 })).toBe(false);
+    });
+
     it("leave the root configuration out: it is not a file of a profile", async () => {
         const compiled = Object.keys(await import("virtual:profile-kit-validators"));
         expect(compiled).not.toContain("geoleafConfig");

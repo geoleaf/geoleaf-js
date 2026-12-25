@@ -23,7 +23,7 @@
  * - `"info"` — Neutral informational message
  * - `"success"` — Confirmation of a successful action
  * - `"warning"` — Non-blocking alert requiring user attention
- * - `"error"` — Error requiring immediate attention (longest default duration)
+ * - `"error"` — Error requiring immediate attention (stays until closed by default)
  */
 export type NotifyType = "info" | "success" | "warning" | "error";
 

@@ -98,17 +98,17 @@ const auth: JwtAuth = {
 
 ## API — `GeoLeaf.Ws`
 
-| Method / property  | Signature                                                  | Description                                                                     |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `init`             | `(config: WsPluginConfig) => Promise<void>`                | Initialises and connects. Resolves once the connection is ready.                |
-| `destroy`          | `() => void`                                               | Disconnects, drops subscriptions and resets metrics. Idempotent.                |
-| `reconnect`        | `() => void`                                               | Forces a reconnection and resets the retry counter. No-op if already connected. |
-| `state`            | `readonly TransportState`                                  | Current connection state. See [Connection states](#connection-states).          |
-| `subscribe`        | `(channel: string, handler: MessageHandler) => () => void` | Subscribes to a channel. Returns an idempotent unsubscribe function.            |
-| `unsubscribe`      | `(channel: string) => void`                                | Unsubscribes from a channel by name. No-op if not subscribed.                   |
-| `send`             | `(channel: string, payload: unknown) => void`              | Sends a message. Buffered when disconnected and `queueOnDisconnect: true`.      |
-| `getSubscriptions` | `() => string[]`                                           | Names of the active channels.                                                   |
-| `getMetrics`       | `() => WsMetrics`                                          | Metrics snapshot. Usable before `init()`.                                       |
+| Method / property  | Signature                                                  | Description                                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `init`             | `(config: WsPluginConfig) => Promise<void>`                | Initialises and connects. Resolves once the first attempt has ended, connected or not: read `state`, or listen to `geoleaf:ws:connected`. Rejects on an invalid configuration or an unknown transport. |
+| `destroy`          | `() => void`                                               | Disconnects, drops subscriptions and resets metrics. Idempotent.                                                                                                                                       |
+| `reconnect`        | `() => void`                                               | Forces a reconnection and resets the retry counter. No-op if already connected.                                                                                                                        |
+| `state`            | `readonly TransportState`                                  | Current connection state. See [Connection states](#connection-states).                                                                                                                                 |
+| `subscribe`        | `(channel: string, handler: MessageHandler) => () => void` | Subscribes to a channel. Returns an idempotent unsubscribe function.                                                                                                                                   |
+| `unsubscribe`      | `(channel: string) => void`                                | Unsubscribes from a channel by name. No-op if not subscribed.                                                                                                                                          |
+| `send`             | `(channel: string, payload: unknown) => void`              | Sends a message. Buffered when disconnected and `queueOnDisconnect: true`.                                                                                                                             |
+| `getSubscriptions` | `() => string[]`                                           | Names of the active channels.                                                                                                                                                                          |
+| `getMetrics`       | `() => WsMetrics`                                          | Metrics snapshot. Usable before `init()`.                                                                                                                                                              |
 
 ### Connection states
 
@@ -141,9 +141,9 @@ Connection lost
   → send() → message placed in the buffer (geoleaf:ws:send-queued)
 
 Reconnection succeeds
+  → state: connected
   → resubscribeAll() — every channel is reactivated
   → SendQueue.flush() — buffered messages are replayed in FIFO order
-  → state: connected
 ```
 
 ### Buffer overflow
@@ -360,16 +360,19 @@ expect(mock.sentMessages).toContainEqual({
 
 ## Error handling
 
-Unrecoverable errors emit `geoleaf:ws:failed` with a `WsError` object:
+`geoleaf:ws:failed` carries a `WsError` whose code is `AUTH_FAILED`, `AUTH_EXPIRED` or
+`MAX_RETRIES_EXCEEDED`. An invalid configuration (`CONNECTION_REFUSED`) or an unknown transport
+(`INVALID_TRANSPORT`) rejects `init()` instead; an unreachable server is retried. An overflow is
+only announced by `geoleaf:ws:send-queued-overflow`.
 
-| Code                   | Description                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `CONNECTION_REFUSED`   | Backend unreachable, invalid URL, or `ws://` used in production.             |
-| `AUTH_FAILED`          | Handshake refused (for example close code 1008).                             |
-| `AUTH_EXPIRED`         | The session or token expired while connected.                                |
-| `MAX_RETRIES_EXCEEDED` | All reconnection attempts were exhausted.                                    |
-| `INVALID_TRANSPORT`    | Unknown transport key in `WsPluginConfig.transport`.                         |
-| `SEND_QUEUE_OVERFLOW`  | `maxQueueSize` exceeded (informational — emitted as `send-queued-overflow`). |
+| Code                   | Description                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `CONNECTION_REFUSED`   | Invalid configuration (`ws://` in production, heartbeat longer than its interval), or backend unreachable: retried. |
+| `AUTH_FAILED`          | Handshake refused (for example close code 1008).                                                                    |
+| `AUTH_EXPIRED`         | The session or token expired while connected.                                                                       |
+| `MAX_RETRIES_EXCEEDED` | All reconnection attempts were exhausted.                                                                           |
+| `INVALID_TRANSPORT`    | Unknown transport key in `WsPluginConfig.transport`.                                                                |
+| `SEND_QUEUE_OVERFLOW`  | Declared, never carried by an error: see `geoleaf:ws:send-queued-overflow`.                                         |
 
 ```js
 document.addEventListener("geoleaf:ws:failed", (e) => {

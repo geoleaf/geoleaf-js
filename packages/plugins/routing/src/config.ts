@@ -116,7 +116,7 @@ export interface PluginConfig {
      *
      * A LIST is accepted, and it is what a profile with more than one layer needs: the button
      * is declared per layer, but this setting is global to the plugin, and layers do not agree
-     * on the name of their label. Measured on the tourism profile — `Name`, `title`, `name`,
+     * on the name of their label. Measured on a demonstration profile — `Name`, `title`, `name`,
      * `ville`, `place`, `vernacularName`, six layers, six spellings. The first property that
      * is present and non-empty wins.
      *
@@ -198,6 +198,6 @@ export function travelProfile(config: PluginConfig = getPluginConfig()): TravelP
  * @returns The merged configuration — built-in defaults under any profile override.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = coreConfigGet<Partial<PluginConfig>>("modules.routing", {}) ?? {};
-    return { ...DEFAULTS, ...raw } as PluginConfig;
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.routing", {});
+    return { ...DEFAULTS, ...raw };
 }

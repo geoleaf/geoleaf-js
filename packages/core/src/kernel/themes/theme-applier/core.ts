@@ -10,6 +10,9 @@
  * Module state, init/cleanup, applyTheme orchestration, getCurrentThemeId
  */
 
+import { isLayerEmpty } from "../../shared/geojson-state.js";
+import { countLateLoads, settleWithin } from "../../geojson/loader/pending-loads.js";
+import { announceLayerFailures, countLayerFailures } from "../../geojson/loader/load-failures.js";
 import { Config } from "../../config/config-primitives.js";
 import { Legend } from "../../../api/geoleaf.legend.js";
 import { LayerManager } from "../../../api/geoleaf.layer-manager.js";
@@ -68,8 +71,17 @@ interface PendingLayerConfig {
 export interface ThemeApplierModule {
     // ── State ──
     _currentThemeId: string | null;
-    _pendingLayerConfigs: Map<string, PendingLayerConfig>;
+    /**
+     * `undefined` until `_init()` has run — the module object is built without it, and a
+     * theme may be applied, or a layer scheduled, before anything initialised the applier.
+     */
+    _pendingLayerConfigs: Map<string, PendingLayerConfig> | undefined;
     _pendingCheckTimer: ReturnType<typeof setTimeout> | null;
+    /**
+     * The layers the last applied theme shows: a layer landing after the user moved on to another
+     * theme is judged on that one. `undefined` until a theme is applied.
+     */
+    _wantedLayerIds?: ReadonlySet<string>;
 
     // ── core.ts ──
     _init(): void;
@@ -213,6 +225,13 @@ function _reapplyZoomVisibility() {
     }
 }
 
+/** Brings the layer list, the zoom windows and the legend up to the layers now on the map. */
+function _syncAfterLayers(applier: ThemeApplierModule): void {
+    _refreshLayerManager();
+    _reapplyZoomVisibility();
+    applier._syncLegendVisibility();
+}
+
 /** Window members assigned at runtime by the loading screen / perf tooling. */
 interface LoadingWindow {
     _glLoadingScreen?: { updateProgress?: (p: number) => void };
@@ -237,7 +256,8 @@ function _updateLoadingProgress(p: number): void {
 async function _loadLayersInBatches(
     visibleLayers: ThemeLayerConfig[],
     batchSize: number,
-    applyFn: (cfg: ThemeLayerConfig) => Promise<unknown>
+    applyFn: (cfg: ThemeLayerConfig) => Promise<unknown>,
+    onLate: (layerId?: string) => void
 ): Promise<void> {
     // R-perf S1 — measure per-batch duration (active only when __GEOLEAF_PERF__).
     const _perf =
@@ -250,7 +270,10 @@ async function _loadLayersInBatches(
     for (let i = 0; i < visibleLayers.length; i += batchSize) {
         const batch = visibleLayers.slice(i, i + batchSize);
         const _tBatch = _perf ? performance.now() : 0;
-        await Promise.all(batch.map((layerConfig: ThemeLayerConfig) => applyFn(layerConfig)));
+        await settleWithin(
+            batch.map((cfg) => ({ id: cfg.id, load: applyFn(cfg) })),
+            onLate
+        );
         if (_perf) {
             getLog().info(
                 `[Perf][batch] #${i / batchSize} taille=${batch.length} dur=${(
@@ -354,7 +377,18 @@ const _ThemeApplier = {
         const BATCH_SIZE = perfConfig.themeBatchSize || 6;
         const self = this;
 
-        return _loadLayersInBatches(visibleLayers, BATCH_SIZE, (cfg) => this._applyLayerConfig(cfg))
+        this._wantedLayerIds = new Set(visibleLayers.flatMap((cfg) => cfg.id ?? []));
+        const onLate = (layerId?: string): void => {
+            _syncAfterLayers(this);
+            if (layerId !== undefined) announceLayerFailures([layerId]);
+        };
+
+        return _loadLayersInBatches(
+            visibleLayers,
+            BATCH_SIZE,
+            (cfg) => this._applyLayerConfig(cfg),
+            onLate
+        )
             .then(() => {
                 _updateLoadingProgress(98);
                 return Promise.resolve();
@@ -362,18 +396,22 @@ const _ThemeApplier = {
             .then(() => {
                 _updateLoadingProgress(99);
                 self._currentThemeId = theme.id;
-                _refreshLayerManager();
-                _reapplyZoomVisibility();
-                self._syncLegendVisibility();
+                _syncAfterLayers(self);
+                const asked = visibleLayers.flatMap((cfg) => cfg.id ?? []);
+                const didSayFailures = announceLayerFailures(asked);
                 _dispatchCustomEvent("geoleaf:theme:applied", {
                     themeId: theme.id,
                     themeName: theme.name || theme.label || theme.id,
-                    layerCount: visibleLayers.length,
+                    layerCount:
+                        asked.filter((id) => !isLayerEmpty(id)).length -
+                        countLayerFailures(asked) -
+                        countLateLoads(asked),
+                    failuresSaid: didSayFailures,
                     totalLayersInTheme: layerConfigs.length,
                     timestamp: new Date().toISOString(),
                 });
             })
-            .catch((err) => {
+            .catch((err: unknown) => {
                 throw err;
             })
             .finally(() => {

@@ -91,8 +91,8 @@ qu'un profil neuf gagne à tenir :
   source sous ODbL ou CC BY-SA est publiée sous la même licence.
 - **Aucune donnée personnelle** n'entre dans un profil.
 - **Masquer un profil** : `listed: false` dans son `profile.json` le garde déployé et démarrable,
-  hors de la liste du sélecteur. Le profil actif doit rester listé. `tourism`, le profil du banc de
-  test, est dans ce cas.
+  hors de la liste du sélecteur. Le profil actif doit rester listé. Aucun des profils livrés
+  n'est masqué.
 
 Ce que ces profils n'embarquent pas, par choix : la production électrique en direct de la Réunion
 et de la Guyane, le prix au m² à la Réunion, la perte de couvert forestier en Guyane (le fichier

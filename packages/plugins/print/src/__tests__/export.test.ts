@@ -187,4 +187,13 @@ describe("pdfExporterFn", () => {
 
         expect(jsPDF).toHaveBeenCalledWith(expect.objectContaining({ orientation: "p" }));
     });
+
+    // A canvas past what the device holds gives an empty address, and no error: the file came
+    // out, and its page was blank.
+    it("rejects a canvas that gives no picture", async () => {
+        const canvas = makeCanvas();
+        canvas.toDataURL = vi.fn(() => "data:,");
+        await expect(pdfExporterFn(canvas, makeExportOpts("pdf"))).rejects.toThrow("empty page");
+        expect(mockJsPDFInstance.addImage).not.toHaveBeenCalled();
+    });
 });

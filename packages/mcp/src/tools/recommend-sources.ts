@@ -14,7 +14,7 @@
  *
  * The tool reads the guide shipped with the package and nothing else: no network, no web search.
  * When nothing fits, its answer tells the model to search the web only if its client can, and to
- * run `inspect_source` on what it finds.
+ * run `inspect_source` on the address it means to use.
  */
 
 import { z } from "zod";
@@ -29,7 +29,7 @@ import { defineTool, ok, type Outcome, type ToolJson } from "../tool.js";
 
 /** The search order, stated in every answer. */
 const SEARCH_ORDER =
-    "Use recommended sources first, then official, then listed. If none fits and your client can search the web, search there; run inspect_source on any address found before add_layer. This server never searches the web.";
+    "Use recommended sources first, then official, then listed. If none fits and your client can search the web, search there, choose, then run inspect_source on the address you mean to use, before add_layer. This server never searches the web.";
 
 /** What every answer listing an MCP server says about plugging it in. */
 const MCP_SERVERS =

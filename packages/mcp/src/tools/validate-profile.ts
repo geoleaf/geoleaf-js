@@ -16,18 +16,21 @@ import { z } from "zod";
 
 import {
     type ProfileDraft,
-    compileProfile,
+    hasUserInfo,
     isIdentifier,
     layerConfigPath,
     layerIds,
+    writeOut,
 } from "@geoleaf/profile-kit";
 
 import { creditOf } from "../export/licences.js";
+import { addressesIn } from "../net/published-address.js";
 import { MAX_PATH, boundedText, safeText } from "../net/sniff.js";
 import { RootError, rootRefusal } from "../profile-root.js";
 import { cardFindings } from "../profile/attribute-fields.js";
 import { MAX_FINDINGS, validationJson } from "../profile/findings.js";
-import { compileDeps, layerConfig, openProfile } from "../profile/open-profile.js";
+import { compileChecked } from "../profile/compile.js";
+import { layerConfig, openProfile } from "../profile/open-profile.js";
 import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { defineTool, ok, type Outcome, type ToolJson } from "../tool.js";
 
@@ -79,24 +82,43 @@ function creditWarnings(draft: ProfileDraft): ToolJson[] {
 }
 
 /**
+ * The files of a profile that write a user name or a password into an address: the map would
+ * publish them, and no tool of this server writes one — a profile written elsewhere can.
+ */
+function credentialErrors(draft: ProfileDraft): ToolJson[] {
+    const files = writeOut(draft, () => () => undefined);
+    return [...files]
+        .filter(([, json]) => addressesIn(json).some(hasUserInfo))
+        .slice(0, MAX_FINDINGS)
+        .map(([path]) => ({
+            code: "address.credentials",
+            file: boundedText(path, MAX_PATH),
+            note: "an address of this file carries a user name or a password, which the map would publish: remove them — export_profile refuses the profile",
+        }));
+}
+
+/**
  * Validates a profile of the folder.
  *
  * @param root - The launch root.
  * @param id - The profile identifier.
- * @returns `{ valid, errors, warnings, setAside }`; a refusal when the profile cannot be read.
+ * @returns `{ valid, errors, warnings, setAside }` — `valid` is false on any error of the kit
+ *   (schemas, references, addresses), on a plain `http:` address, and on an address that carries a
+ *   user name or a password; a refusal when the profile cannot be read.
  */
 export async function validateProfile(root: string, id: string): Promise<Outcome> {
     try {
         const opened = await openProfile(root, id);
-        const result = await compileProfile(opened.draft, await compileDeps());
+        const result = await compileChecked(opened.draft);
         const validation =
             result.kind === "compiled" ? result.profile.validation : result.validation;
         const { errors, warnings, omitted } = validationJson(validation);
+        const credentials = credentialErrors(opened.draft);
         const setAside = opened.setAside.slice(0, MAX_SET_ASIDE);
         return ok({
             profile: id,
-            valid: result.kind === "compiled",
-            errors,
+            valid: result.kind === "compiled" && credentials.length === 0,
+            errors: [...errors, ...credentials],
             warnings: [
                 ...warnings,
                 ...[...creditWarnings(opened.draft), ...cardFindings(opened.draft)].slice(

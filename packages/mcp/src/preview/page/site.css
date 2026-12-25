@@ -1,0 +1,33 @@
+/*!
+ * @geoleaf/mcp — the page of an exported site
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* A short line over the map: a map that did not start. */
+#gl-site-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    z-index: 10000;
+    max-width: min(36rem, calc(100% - 2rem));
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font:
+        15px/1.4 system-ui,
+        sans-serif;
+    color: #1b1b1b;
+    background: #fff;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
+    border-left: 4px solid #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+    #gl-site-banner {
+        color: #ececec;
+        background: #242424;
+        border-left-color: #f2b8b5;
+    }
+}

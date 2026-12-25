@@ -20,6 +20,7 @@ import {
     type JsonObject,
     maskUrl,
     pluginsRequiredBy,
+    readSummary,
     sourceKindOf,
 } from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
@@ -116,7 +117,8 @@ export function renderDataTab(
     });
     // What was imported is read right under where it was dropped, before the remote forms.
     for (const asset of view.assets) {
-        if (asset.summary) panel.append(renderInspector(asset.summary));
+        if (asset.summary && readSummary(asset.summary))
+            panel.append(renderInspector(asset.summary));
     }
     renderSourceForm(
         panel,

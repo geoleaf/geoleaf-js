@@ -7,7 +7,9 @@
     "showIconsOnMap": false,
     "data": {
         "directory": "data",
-        "file": "armoires.geojson"
+        "file": "armoires.geojson",
+        "licence": "Jeu de démonstration rédigé pour le profil",
+        "attribution": "GeoLeaf (démonstration)"
     },
     "styles": {
         "directory": "styles",

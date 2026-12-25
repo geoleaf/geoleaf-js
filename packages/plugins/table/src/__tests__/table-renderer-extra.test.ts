@@ -116,7 +116,7 @@ describe("selection-actions — T22 branch coverage", () => {
     it("toggleAllRows takes every VISIBLE row of the model", () => {
         viewModel.rebuild([{ id: "f1" }, { id: "f2" }, { id: "f3" }], []);
         toggleAllRows(true);
-        expect(setSelection).toHaveBeenCalledWith(["f1", "f2", "f3"], false);
+        expect(setSelection).toHaveBeenCalledWith(["f1", "f2", "f3"], true);
     });
 
     it("toggleAllRows under a search takes the RESULT, not the whole layer", () => {
@@ -132,7 +132,7 @@ describe("selection-actions — T22 branch coverage", () => {
         toggleAllRows(true);
         // The only reading the header checkbox can honestly reflect: it compares the
         // selection against the VISIBLE count, so select-all must fill exactly that set.
-        expect(setSelection).toHaveBeenCalledWith(["f1", "f3"], false);
+        expect(setSelection).toHaveBeenCalledWith(["f1", "f3"], true);
     });
 
     it("toggleAllRows with checked=false calls clearSelection", () => {

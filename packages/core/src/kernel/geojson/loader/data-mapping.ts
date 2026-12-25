@@ -1,5 +1,5 @@
 /*!
- * GeoLeaf Core — GeoJSON loader: per-source data mapping (ANO-083 / B.6).
+ * GeoLeaf Core — GeoJSON loader: per-source data mapping.
  * © 2026 Mattieu Pottier — MIT License — https://geoleaf.dev
  */
 

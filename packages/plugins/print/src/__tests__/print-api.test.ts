@@ -8,7 +8,7 @@
  * composed ones. Splitting the facade made this measurable; these tests close the gap.
  *
  * The zone invariant is pinned explicitly below: the flags and zones handed to
- * `computeZones` must be the same ones handed to `createComposedCanvas`.
+ * `layOutPage` must be the same ones handed to `createComposedCanvas`.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -21,12 +21,15 @@ interface ZoneFlags {
     includeFooter: boolean;
 }
 interface ComposeOpts {
-    includeLegend: boolean;
+    legend: unknown;
     includeScale: boolean;
     includeNorthArrow: boolean;
     scaleDenominator: number;
     dpi: number;
+    mapDpi: number;
     pageSizeMm: { widthMm: number; heightMm: number };
+    includeAnnotations?: boolean;
+    bbox?: { minLng: number; minLat: number; maxLng: number; maxLat: number };
 }
 interface PrintCfg {
     dpi: number;
@@ -35,6 +38,7 @@ interface PrintCfg {
     includeLegend?: boolean;
     includeScale?: boolean;
     includeNorthArrow?: boolean;
+    includeAnnotations?: boolean;
 }
 
 const mocks = vi.hoisted(() => ({
@@ -43,9 +47,10 @@ const mocks = vi.hoisted(() => ({
     captureExtent: vi.fn(),
     captureViewport: vi.fn(),
     registerPageFormat: vi.fn(),
-    computeZones: vi.fn<(format: string, orientation: string, flags: ZoneFlags) => unknown>(() => ({
-        map: { x: 0, y: 0, w: 100, h: 100 },
-    })),
+    layOutPage: vi.fn<
+        (format: string, orientation: string, flags: ZoneFlags, legend: unknown) => unknown
+    >(() => ({ zones: { map: { x: 0, y: 0, w: 100, h: 100 } }, legend: { tag: "plan" } })),
+    prepareLegend: vi.fn<() => Promise<unknown>>(async () => ({ tag: "legend" })),
     computeTargetPixels: vi.fn<(zones: unknown, dpi: number) => unknown>(() => ({
         w: 1000,
         h: 1000,
@@ -57,6 +62,8 @@ const mocks = vi.hoisted(() => ({
     createComposedCanvas: vi.fn<
         (canvas: unknown, zones: unknown, targetPx: unknown, opts: ComposeOpts) => Promise<unknown>
     >(async () => ({ tag: "composed-canvas" })),
+    canvasCeiling: vi.fn<() => number | undefined>(() => undefined),
+    captureDpi: vi.fn<(canvas: unknown, format: string, orientation: string) => number>(() => 288),
     registerSlot: vi.fn(),
     registerExporter: vi.fn(),
     getExporter: vi.fn<(f: string) => unknown>(),
@@ -68,20 +75,29 @@ const mocks = vi.hoisted(() => ({
     })),
 }));
 
-vi.mock("../internal.js", () => ({ _warnNoCore: mocks._warnNoCore }));
+vi.mock("../internal.js", () => ({
+    _warnNoCore: mocks._warnNoCore,
+    canvasCeiling: mocks.canvasCeiling,
+}));
 vi.mock("../flow.js", () => ({ openPrintFlow: mocks.openPrintFlow }));
 vi.mock("../offscreen-render.js", () => ({
     captureExtent: mocks.captureExtent,
     captureViewport: mocks.captureViewport,
 }));
-vi.mock("../page-format.js", () => ({
+vi.mock("../page-format.js", async (importActual) => ({
+    pageBoundedDpi: (await importActual<typeof import("../page-format.js")>()).pageBoundedDpi,
+    computeBbox: (await importActual<typeof import("../page-format.js")>()).computeBbox,
+    mercatorY: (await importActual<typeof import("../page-format.js")>()).mercatorY,
+    orientationOf: (await importActual<typeof import("../page-format.js")>()).orientationOf,
+    captureDpi: mocks.captureDpi,
     registerPageFormat: mocks.registerPageFormat,
-    computeZones: mocks.computeZones,
     computeTargetPixels: mocks.computeTargetPixels,
     resolvePageDimensions: mocks.resolvePageDimensions,
 }));
 vi.mock("../layout-composer.js", () => ({
     createComposedCanvas: mocks.createComposedCanvas,
+    layOutPage: mocks.layOutPage,
+    prepareLegend: mocks.prepareLegend,
     registerSlot: mocks.registerSlot,
 }));
 vi.mock("../format-registry.js", () => ({
@@ -92,7 +108,12 @@ vi.mock("@geoleaf/host-runtime", async (importActual) => ({
     ...(await importActual<typeof import("@geoleaf/host-runtime")>()),
     downloadBlob: mocks.downloadBlob,
 }));
-vi.mock("../config.js", () => ({ getPrintConfig: mocks.getPrintConfig }));
+vi.mock("../config.js", () => ({
+    getPrintConfig: () => ({
+        margins: { top: 10, right: 10, bottom: 10, left: 10 },
+        ...mocks.getPrintConfig(),
+    }),
+}));
 
 import {
     openPrintFlow,
@@ -204,6 +225,19 @@ describe("print-api", () => {
             expect(mocks.resolvePageDimensions).toHaveBeenCalledWith("A4", "portrait");
         });
 
+        // A degree of latitude is drawn 1 / cos(lat) times longer than one of longitude: a sheet
+        // drawn upright over Norway came back wider than tall in degrees, and was laid out lying.
+        it("🛑 compares the sides as the map draws them, not their degrees", async () => {
+            const norway = { minLng: 8, minLat: 59, maxLng: 12, maxLat: 62 };
+            mocks.captureExtent.mockResolvedValue(okCapture(norway));
+            await exportImage({ bbox: norway } as never);
+            expect(mocks.captureExtent).toHaveBeenCalledWith(
+                norway,
+                expect.objectContaining({ orientation: "portrait" })
+            );
+            expect(mocks.resolvePageDimensions).toHaveBeenCalledWith("A4", "portrait");
+        });
+
         it("an explicit orientation wins over the bbox aspect ratio", async () => {
             mocks.captureExtent.mockResolvedValue(okCapture(BBOX_WIDE));
             await exportImage({ bbox: BBOX_WIDE, orientation: "portrait" } as never);
@@ -219,7 +253,7 @@ describe("print-api", () => {
 
     // ── the S6 invariant ─────────────────────────────────────────────────────
     describe("zone invariant (S6 — rendered zones must equal composed zones)", () => {
-        it("passes the SAME include flags to computeZones and createComposedCanvas", async () => {
+        it("passes the SAME include flags to layOutPage and createComposedCanvas", async () => {
             await exportImage({
                 title: "Titre",
                 description: "Pied",
@@ -228,24 +262,72 @@ describe("print-api", () => {
                 includeNorthArrow: false,
             } as never);
 
-            const zoneArgs = mocks.computeZones.mock.calls[0][2];
+            const zoneArgs = mocks.layOutPage.mock.calls[0][2];
             const composeArgs = mocks.createComposedCanvas.mock.calls[0][3];
-            expect(zoneArgs.includeLegend).toBe(composeArgs.includeLegend);
-            expect(zoneArgs.includeScale).toBe(composeArgs.includeScale);
-            expect(zoneArgs.includeNorthArrow).toBe(composeArgs.includeNorthArrow);
+            // The legend drawn is the one the zones were laid out for.
+            expect(composeArgs.legend).toEqual({ tag: "plan" });
+            expect(mocks.layOutPage.mock.calls[0][3]).toEqual({ tag: "legend" });
             // And they are the values the caller asked for, not defaults.
+            expect(composeArgs).toMatchObject({ includeScale: false, includeNorthArrow: false });
             expect(zoneArgs).toMatchObject({
                 includeLegend: true,
-                includeScale: false,
-                includeNorthArrow: false,
                 includeTitle: true,
                 includeFooter: true,
             });
         });
 
+        // 🛑 The page was composed without the extent it covers: the annotations could not be
+        // placed, so they were left out, whatever `includeAnnotations` said.
+        it("composes with the extent of the sheet, centred on what was captured", async () => {
+            const bbox = { minLng: 0, minLat: 40, maxLng: 10, maxLat: 60 };
+            mocks.captureExtent.mockResolvedValue({ ...okCapture(bbox), scaleDenominator: 5e6 });
+            await exportImage({ bbox } as never);
+            const composed = mocks.createComposedCanvas.mock.calls[0]?.[3].bbox;
+            if (!composed) throw new Error("no extent");
+            expect((composed.minLng + composed.maxLng) / 2).toBeCloseTo(5, 6);
+            // The middle of the sheet, on a Mercator map: 51.06°, not the mean of the latitudes.
+            const y = (lat: number) => Math.asinh(Math.tan((lat * Math.PI) / 180));
+            const middle = Math.sinh((y(composed.minLat) + y(composed.maxLat)) / 2);
+            expect((Math.atan(middle) * 180) / Math.PI).toBeCloseTo(51.065, 2);
+        });
+
+        it.each([
+            ["asked for by default", {}, undefined, true],
+            ["left out by the call", { includeAnnotations: false }, undefined, false],
+            ["left out by the profile", {}, false, false],
+            ["the call over the profile", { includeAnnotations: true }, false, true],
+        ])("annotations: %s", async (_case, opts, configured, expected) => {
+            mocks.getPrintConfig.mockReturnValue({
+                dpi: 300,
+                defaultFormat: "A4",
+                jpgQuality: 0.9,
+                ...(configured !== undefined && { includeAnnotations: configured }),
+            });
+            await exportPDF(opts as never);
+            expect(mocks.createComposedCanvas.mock.calls[0]?.[3].includeAnnotations).toBe(expected);
+        });
+
+        it("reads no legend for a page without one", async () => {
+            await exportImage({ includeLegend: false } as never);
+            expect(mocks.prepareLegend).not.toHaveBeenCalled();
+            expect(mocks.layOutPage.mock.calls[0][3]).toBeNull();
+        });
+
+        it("exports nothing, and says why, when the legend asked for does not come", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            mocks.prepareLegend.mockRejectedValueOnce(new Error("chunk not loaded"));
+            await expect(exportPDF({ includeLegend: true } as never)).resolves.toBeNull();
+            expect(mocks.downloadBlob).not.toHaveBeenCalled();
+            expect(warn).toHaveBeenCalledWith(
+                "[GeoLeaf.Print] exportPDF failed:",
+                expect.any(Error)
+            );
+            warn.mockRestore();
+        });
+
         it("treats a blank title/description as absent, so no band is reserved", async () => {
             await exportImage({ title: "   ", description: "" } as never);
-            expect(mocks.computeZones.mock.calls[0][2]).toMatchObject({
+            expect(mocks.layOutPage.mock.calls[0][2]).toMatchObject({
                 includeTitle: false,
                 includeFooter: false,
             });
@@ -264,7 +346,7 @@ describe("print-api", () => {
                 if (before === undefined) delete g.GeoLeaf;
                 else g.GeoLeaf = before;
             }
-            expect(mocks.computeZones.mock.calls[0][2]).toMatchObject({ includeFooter: true });
+            expect(mocks.layOutPage.mock.calls[0][2]).toMatchObject({ includeFooter: true });
         });
 
         it("falls back to config then to built-in defaults for the include flags", async () => {
@@ -275,8 +357,8 @@ describe("print-api", () => {
                 includeLegend: true,
             });
             await exportImage({} as never);
-            expect(mocks.computeZones.mock.calls[0][2]).toMatchObject({
-                includeLegend: true, // from config
+            expect(mocks.layOutPage.mock.calls[0][2]).toMatchObject({ includeLegend: true }); // config
+            expect(mocks.createComposedCanvas.mock.calls[0][3]).toMatchObject({
                 includeScale: true, // built-in default
                 includeNorthArrow: true, // built-in default
             });
@@ -289,6 +371,19 @@ describe("print-api", () => {
                 dpi: 300,
                 pageSizeMm: { widthMm: 297, heightMm: 210 },
             });
+        });
+
+        it("composes at the resolution the map was drawn at", async () => {
+            await exportImage({} as never);
+            expect(mocks.captureDpi).toHaveBeenCalledWith({ tag: "map-canvas" }, "A4", "landscape");
+            expect(mocks.createComposedCanvas.mock.calls[0]?.[3].mapDpi).toBe(288);
+        });
+
+        it("keeps the page under the device's ceiling, as the capture is", async () => {
+            mocks.canvasCeiling.mockReturnValueOnce(1_000_000);
+            await exportImage({} as never);
+            const dpi = mocks.createComposedCanvas.mock.calls[0]?.[3].dpi ?? 0;
+            expect((297 / 25.4) * dpi * (210 / 25.4) * dpi).toBeLessThanOrEqual(1_000_000);
         });
     });
 
@@ -351,14 +446,17 @@ describe("print-api", () => {
             warn.mockRestore();
         });
 
-        it("exportImage downloads as <title>.jpg, slugging a blank title to 'carte'", async () => {
+        it("exportImage downloads as <title>.jpg, naming a blank title 'carte'", async () => {
             await exportImage({ title: "  " } as never);
             expect(mocks.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "carte.jpg");
         });
 
         it("exportPDF downloads as <title>.pdf when a title is given", async () => {
-            await exportPDF({ title: "Mon plan" } as never);
-            expect(mocks.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "Mon plan.pdf");
+            await exportPDF({ title: "Mon plan : l'été" } as never);
+            expect(mocks.downloadBlob).toHaveBeenCalledWith(
+                expect.any(Blob),
+                "Mon plan - l'été.pdf"
+            );
         });
 
         it("an explicit filename wins over the title", async () => {

@@ -141,6 +141,8 @@ const GeoJSONShared = {
         if (fc && Array.isArray(fc.features)) entry.features = fc.features;
         // The layer search keeps an index of what this entry held (`layer-search.ts`).
         entry._searchIndex = undefined;
+        // So does the subset the last filter pass kept (`geojson-filter.ts`).
+        delete entry._visibleSubset;
         // Invalidate, never recompute: see `_isDiffable` (`core.ts`).
         entry._diffable = undefined;
         dispatchGeoLeafEvent("geoleaf:layer:updated", { layerId });

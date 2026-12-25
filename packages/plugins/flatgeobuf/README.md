@@ -89,23 +89,22 @@ const layerId = await GeoLeaf.FlatGeobuf.loadLayerFromConfig(config);
 
 Verify the spatial filtering is active: open DevTools → Network → filter `.fgb` → check that the response has a `Content-Range` header.
 
-### Example 2 — eco_regions_fgb (local file, no bbox)
+### Example 2 — lacs (local file, no bbox)
 
-Profile: `profiles/tourism/layers/eco_regions_fgb/eco_regions_fgb_config.json`
+Profile: `profiles/europe/layers/lacs/lacs_config.json`
 
 ```json
 {
-    "id": "eco_regions_fgb",
-    "label": "Éco-régions (FlatGeobuf)",
+    "id": "lacs",
+    "label": "Grands lacs (FlatGeobuf)",
     "plugin": "flatgeobuf",
-    "zIndex": 51,
+    "zIndex": 55,
     "geometry": "polygon",
     "data": {
-        "url": "layers/eco_regions_fgb/data/eco_regions.fgb",
-        "limit": 50000,
+        "url": "layers/lacs/data/lacs.fgb",
+        "limit": 5000,
         "autoRefresh": false
-    },
-    "defaultVisible": false
+    }
 }
 ```
 

@@ -7,6 +7,8 @@
  * https://geoleaf.dev
  */
 
+import { isUnknownArray, isUnknownRecord } from "@geoleaf/host-runtime";
+
 /**
  * ## 🛑 Why this is a seam and not a dependency
  *
@@ -40,15 +42,8 @@ export interface AddressHit {
 
 /** The slice of the geocoding plugin this reads. */
 interface GeocodingSeam {
-    search(query: string, limit?: number): Promise<readonly RawHit[]>;
-}
-
-/** What the geocoding plugin answers with. */
-interface RawHit {
-    readonly label?: unknown;
-    readonly lat?: unknown;
-    readonly lng?: unknown;
-    readonly detail?: unknown;
+    /** Typed `unknown`: the answer comes from another plugin, and is read entry by entry. */
+    search(query: string, limit?: number): Promise<unknown>;
 }
 
 /** Enough choices to be useful, few enough to read without scrolling a panel. */
@@ -97,19 +92,21 @@ export async function searchAddress(query: string): Promise<readonly AddressHit[
     if (!g) return [];
 
     const raw = await g.search(query, MAX_HITS);
-    if (!Array.isArray(raw)) return [];
+    if (!isUnknownArray(raw)) return [];
 
     const hits: AddressHit[] = [];
     for (const r of raw) {
+        if (!isUnknownRecord(r)) continue;
+        const { lat, lng, label, detail } = r;
         // A match with no usable position is dropped rather than defaulted. `[0, 0]` would be a
         // stop off the coast of Africa that the user did not choose and cannot explain.
-        if (typeof r?.lat !== "number" || typeof r?.lng !== "number") continue;
-        if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) continue;
+        if (typeof lat !== "number" || typeof lng !== "number") continue;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         hits.push({
-            label: typeof r.label === "string" && r.label !== "" ? r.label : `${r.lat}, ${r.lng}`,
-            lat: r.lat,
-            lng: r.lng,
-            ...(typeof r.detail === "string" && r.detail !== "" && { detail: r.detail }),
+            label: typeof label === "string" && label !== "" ? label : `${lat}, ${lng}`,
+            lat,
+            lng,
+            ...(typeof detail === "string" && detail !== "" && { detail }),
         });
     }
     return hits;

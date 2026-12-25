@@ -7,10 +7,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { computeClasses } from "../../../src/capabilities/join/class-breaks.js";
-import {
-    DEFAULT_NO_DATA_COLOR,
-    buildClassRules,
-} from "../../../src/capabilities/join/class-rules.js";
+import { buildClassRules } from "../../../src/capabilities/join/class-rules.js";
+import { NO_DATA_COLOR } from "../../../src/utils/constants/constants.js";
 import { classify, resolveStyleClasses } from "../../../src/capabilities/join/classes-entry.js";
 import { createExpression } from "@maplibre/maplibre-gl-style-spec";
 import {
@@ -58,7 +56,7 @@ describe("buildClassRules", () => {
         const { rules } = buildClassRules(DECL, breaks);
         expect(rules.map((r) => r.when.operator)).toEqual(["==", "between", "between", "between"]);
         expect(rules[0]?.when.value).toBeNull();
-        expect(rules[0]?.style.fillColor).toBe(DEFAULT_NO_DATA_COLOR);
+        expect(rules[0]?.style.fillColor).toBe(NO_DATA_COLOR);
         expect(rules.slice(1).map((r) => r.when.value)).toEqual([
             [1, 2],
             [2, 4],
@@ -171,6 +169,29 @@ describe("resolveStyleClasses", () => {
         const warn = vi.spyOn(Log, "warn").mockImplementation(() => {});
         expect(resolveStyleClasses("l", { field: "rate" }, features(1))).toBeNull();
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('"classes" block is invalid'));
+    });
+
+    it("🛑 leaves a field without a number the time to be computed before saying so", () => {
+        vi.useFakeTimers();
+        try {
+            const warn = vi.spyOn(Log, "warn").mockImplementation(() => {});
+            // Written a few seconds later by a computation over another layer: nothing to say.
+            resolveStyleClasses("computed", DECL, features(null, null));
+            vi.advanceTimersByTime(7_000);
+            resolveStyleClasses("computed", DECL, features(1, 2, 3));
+            vi.advanceTimersByTime(20_000);
+            expect(warn).not.toHaveBeenCalled();
+
+            // Never written: said, once, however often the style was resolved.
+            resolveStyleClasses("empty", DECL, features(null));
+            resolveStyleClasses("empty", DECL, features(null));
+            vi.advanceTimersByTime(10_000);
+            expect(warn).toHaveBeenCalledExactlyOnceWith(
+                expect.stringContaining('no feature has a number in "rate"')
+            );
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("says merged classes", () => {

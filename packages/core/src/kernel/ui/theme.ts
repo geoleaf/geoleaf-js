@@ -104,7 +104,7 @@ function applyTheme(theme: string, persist: boolean = true) {
             localStorage.setItem(THEME_KEY, normalized);
         } catch (_e) {
             // Handle explicitement l'absence de localStorage
-            if (Log) Log.warn("[UI.Theme] localStorage not available, theme not persisted.");
+            Log.warn("[UI.Theme] localStorage not available, theme not persisted.");
         }
     }
 
@@ -192,7 +192,7 @@ function _setupMatchMediaListener() {
  * Precedence, highest first: **stored user choice** → profile `ui.theme` → system
  * `prefers-color-scheme`. None of these paths writes to `localStorage`.
  *
- * ⚠️ **The boot applies a theme, it never chooses one** (backlog B.18). Only an explicit
+ * ⚠️ **The boot applies a theme, it never chooses one**. Only an explicit
  * user action — `toggleTheme()` / `applyTheme(x)` — persists. Two boot paths used to
  * persist: the explicit-profile branch here (documented as "persisted") and
  * `initThemeToggle` below. Together they rewrote `geoleaf_theme` on every load, so the
@@ -328,7 +328,7 @@ function initThemeToggle(options: { buttonSelector?: string; autoInitOnDomReady?
     const doInit = () => {
         const initialTheme = resolveInitialTheme();
         Log.debug("[UI.Theme] initThemeToggle:", initialTheme);
-        // NOT persisted (B.18): `resolveInitialTheme()` returns a stored value — where
+        // NOT persisted: `resolveInitialTheme()` returns a stored value — where
         // re-writing it is a no-op — or a FALLBACK, where writing it would record a
         // choice the user never made. Only `toggleTheme()` persists.
         applyTheme(initialTheme, false);

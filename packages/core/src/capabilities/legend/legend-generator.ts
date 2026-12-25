@@ -17,6 +17,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import { compareByOrder } from "../../utils/general/utils-base.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { DEFAULT_FEATURE_COLOR } from "../../utils/constants/constants.js";
@@ -25,7 +26,7 @@ import { DEFAULT_FEATURE_COLOR } from "../../utils/constants/constants.js";
 // taxonomy resolver — two matchers for one taxonomy. `resolveCategoryKey` is a
 // pure key matcher: it takes no part in the icon id-space, so legend keeps
 // applying the RAW `symbolPrefix + svgId` (DOM `<use>`), never the tinted atlas id.
-// `resolveCategoryEntry` is the same idea one level up (B.36a): the `sub.svgId →
+// `resolveCategoryEntry` is the same idea one level up: the `sub.svgId →
 // cat.svgId` PRIORITY was re-implemented here too. It is id-space neutral as well — it
 // returns the category ENTRIES, leaving the caller to build the id.
 // ⚠ `resolvePoiIcon` is NOT a substitute for either: it returns the TINTED atlas id and
@@ -34,16 +35,24 @@ import { DEFAULT_FEATURE_COLOR } from "../../utils/constants/constants.js";
 import { resolveCategoryEntry, resolveCategoryKey } from "../taxonomy/resolver.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
 import { proportionalLegendSection } from "./legend-proportional.js";
+import {
+    looksOf,
+    restLabel,
+    shareByRule,
+    type DrawnFeature,
+    type DrawnLayer,
+    type DrawnLook,
+} from "./legend-drawn.js";
 import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 import type {
     LegendData,
     LegendItemData,
+    LegendSymbol,
     StyleData,
     StyleLegendMeta,
     StyleRule,
     TaxonomyCategory,
     TaxonomyData,
-    TaxonomyFieldMappings,
 } from "./types.js";
 
 // Re-export the public legend data shapes so existing importers
@@ -59,7 +68,7 @@ function _findSubcategoryIcon(
     // parent category — legend-specific, so the loop stays here (the resolver's
     // resolveCategoryEntry needs the category first). Only the case-insensitive
     // key MATCHING is delegated to the taxonomy resolver.
-    // ⚠ TWIN, NOT DUPLICATE of `_inferCategoryId` (B.36c). Same shape, different stop
+    // ⚠ TWIN, NOT DUPLICATE of `_inferCategoryId`. Same shape, different stop
     // rule: this one scans on until a matching sub-category actually carries an `svgId`
     // (its job is to RETURN an icon); `_inferCategoryId` stops at the first key match
     // (its job is to NAME a parent). On a table where two categories declare the same
@@ -87,14 +96,67 @@ function _findCategoryIcon(
     return null;
 }
 
-function _buildFallbackItem(
-    items: LegendItemData[],
-    styleData: StyleData,
-    geometryType: string,
-    taxonomyData: TaxonomyData | null | undefined,
-    symbolPrefix: string
-): void {
+/** Whether a style draws something: an entry for features it hides would explain nothing. */
+function _isDrawn(style: LegendSymbol): boolean {
+    return style.opacity !== 0 || (style.fillOpacity !== undefined && style.fillOpacity !== 0);
+}
+
+/** Gives a point's symbol the disc and the icon its categories give it on the map. */
+function _wearLook(symbol: LegendSymbol, look: DrawnLook, symbolPrefix: string): void {
+    const { fill, stroke, strokeWidth, opacity } = look.marker;
+    if (fill !== undefined) symbol.fillColor = fill;
+    if (stroke !== undefined) symbol.color = stroke;
+    if (strokeWidth !== undefined) symbol.weight = strokeWidth;
+    if (opacity !== undefined) symbol.fillOpacity = opacity;
+    if (look.icon) {
+        symbol.icon = symbolPrefix ? symbolPrefix + look.icon : "#sprite-" + look.icon;
+        symbol.iconColor = look.iconColor;
+    }
+}
+
+/** The style document a legend is written from, and what its entries are told with. */
+interface LegendSource {
+    styleData: StyleData;
+    geometryType: string;
+    taxonomyData: TaxonomyData | null | undefined;
+    symbolPrefix: string;
+    /** The layer as the map draws it, when it is known. */
+    layer: DrawnLayer | undefined;
+}
+
+/**
+ * The entries of the features the layer's default style draws: one per look the taxonomy gives
+ * them, named after its category, or a single one when the taxonomy says nothing of them.
+ */
+function _defaultStyleItems(
+    { styleData, geometryType, symbolPrefix, layer }: LegendSource,
+    features: readonly DrawnFeature[],
+    label: string
+): LegendItemData[] {
+    const style = styleData.style ?? {};
+    const order = 999;
+    if (geometryType !== "point") {
+        const symbol = _buildSymbolForGeometry(geometryType, style, null, null, symbolPrefix);
+        return [{ label, order, symbol }];
+    }
+    const looks = layer ? looksOf(layer, features) : [];
+    return looks.map((look) => {
+        const symbol = generatePointSymbol(style, null, null, symbolPrefix);
+        _wearLook(symbol, look, symbolPrefix);
+        // A single look needs no category to tell it from another.
+        const name = looks.length > 1 ? look.label : null;
+        return { label: name ?? label, order, symbol };
+    });
+}
+
+function _buildFallbackItem(items: LegendItemData[], source: LegendSource): void {
+    const { styleData, geometryType, taxonomyData, symbolPrefix, layer } = source;
     if (items.length !== 0 || !styleData.style || !styleData.legend) return;
+    if (layer?.entryOf && geometryType === "point" && layer.features.length > 0) {
+        const label = styleData.legend.label || "Sans label";
+        items.push(..._defaultStyleItems(source, layer.features, label));
+        return;
+    }
     const item = generateLegendItem(
         styleData.style,
         styleData.legend,
@@ -105,6 +167,62 @@ function _buildFallbackItem(
         symbolPrefix
     );
     if (item) items.push(item);
+}
+
+/** The one look the taxonomy gives to a rule's points; several, and none of them is the rule's. */
+function _ownLook(
+    { geometryType, layer }: LegendSource,
+    features: readonly DrawnFeature[] | undefined
+): DrawnLook | null {
+    if (geometryType !== "point" || !layer?.entryOf || !features) return null;
+    const [look, ...others] = looksOf(layer, features);
+    return look && others.length === 0 ? look : null;
+}
+
+/** The point colours a rule can set; without any, the taxonomy's disc shows through. */
+const _COLOUR_KEYS = ["fillColor", "color", "fill", "stroke"] as const;
+
+/**
+ * The entries of a style's rules, completed by what the layer's features tell: the disc and the
+ * icon the taxonomy gives to a rule's points, and an entry for the features no rule draws.
+ */
+function _ruleItems(source: LegendSource, rules: readonly StyleRule[]): LegendItemData[] {
+    const { styleData, geometryType, taxonomyData, symbolPrefix, layer } = source;
+    const share = layer ? shareByRule(rules, layer.features) : null;
+    const hasColours = rules.some((rule) => _COLOUR_KEYS.some((key) => rule.style?.[key]));
+    const items = rules.flatMap((rule, rank) => {
+        // Accept rule.legend or fall back to rule.label (backward-compat with older style formats)
+        const legendMeta: StyleLegendMeta | null =
+            rule.legend ?? (rule.label ? { label: rule.label } : null);
+        if (!legendMeta) {
+            Log.debug("[LegendGenerator] Rule without legend property (skipped):", rule);
+            return [];
+        }
+        const item = generateLegendItem(
+            rule.style,
+            legendMeta,
+            geometryType,
+            styleData.style ?? null,
+            rule,
+            taxonomyData,
+            symbolPrefix
+        );
+        if (!item) return [];
+        const look = _ownLook(source, share?.byRule[rank]);
+        if (look) {
+            const symbol = item.symbol;
+            const icon = symbol.icon;
+            _wearLook(symbol, { ...look, marker: hasColours ? {} : look.marker }, symbolPrefix);
+            symbol.icon ??= icon;
+        }
+        return [item];
+    });
+    items.sort(compareByOrder);
+    // No entry at all: the document's own `legend` block stands for the whole layer.
+    if (!layer || !share || share.rest.length === 0 || items.length === 0) return items;
+    if (!_isDrawn(styleData.style ?? {})) return items;
+    const label = restLabel(share.isRestWithoutValue);
+    return [...items, ..._defaultStyleItems(source, share.rest, label)];
 }
 
 function _buildSymbolForGeometry(
@@ -122,7 +240,7 @@ function _buildSymbolForGeometry(
         case "polygon":
             return generatePolygonSymbol(mergedStyle);
         default:
-            Log?.warn("[LegendGenerator] Unrecognized geometry type:", geometryType);
+            Log.warn("[LegendGenerator] Unrecognized geometry type:", geometryType);
             return generatePointSymbol(mergedStyle, rule, taxonomyData, symbolPrefix);
     }
 }
@@ -138,9 +256,27 @@ const _FIELD_CATEGORY_MAP: Record<string, "categoryId" | "subCategoryId"> = {
     subCategory: "subCategoryId",
 };
 
+/** The tests that single out ONE value: only these name a category. */
+const _EQUALITY = /^(={2,3}|eq)$/;
+
+/**
+ * What a tested column holds: what the layer's binding declares first — the markers read nothing
+ * else —, then the spellings every profile may use. `undefined` for a test that is not an equality.
+ */
+function _fieldKind(
+    field: string,
+    operator: string | undefined,
+    taxonomyData: TaxonomyData | null | undefined
+): "categoryId" | "subCategoryId" | undefined {
+    if (operator && !_EQUALITY.test(operator)) return undefined;
+    if (field === taxonomyData?.categoryField) return "categoryId";
+    if (field === taxonomyData?.subCategoryField) return "subCategoryId";
+    return _FIELD_CATEGORY_MAP[field];
+}
+
 function _resolveIdsFromWhen(
     rule: StyleRule,
-    fieldMappings: TaxonomyFieldMappings | null | undefined
+    taxonomyData: TaxonomyData | null | undefined
 ): {
     categoryId: string | null;
     subCategoryId: string | null;
@@ -151,15 +287,15 @@ function _resolveIdsFromWhen(
     const v = rule.when.value;
     // Config-declared attribute → category mapping (e.g. OSM `fclass` → category).
     // Externalized from the core to the profile taxonomy config (RM-P2 #2) — the
-    // core no longer hardcodes any domain (tourism) data.
+    // core no longer hardcodes any domain data.
     const field = f.startsWith("properties.") ? f.slice("properties.".length) : f;
-    const mapping = fieldMappings?.[field]?.[v as string];
+    const mapping = taxonomyData?.fieldMappings?.[field]?.[v as string];
     if (mapping) {
         ids.categoryId = mapping.categoryId;
         ids.subCategoryId = mapping.subCategoryId;
         return ids;
     }
-    const key = _FIELD_CATEGORY_MAP[f];
+    const key = _fieldKind(field, rule.when.operator, taxonomyData);
     if (key) ids[key] = v as string;
     return ids;
 }
@@ -183,7 +319,7 @@ function _inferCategoryId(
     subCategoryId: string | null
 ): string | null {
     if (!subCategoryId) return null;
-    // ⚠ TWIN, NOT DUPLICATE of `_findSubcategoryIcon` (B.36c) — see the note there. This
+    // ⚠ TWIN, NOT DUPLICATE of `_findSubcategoryIcon` — see the note there. This
     // loop stops at the FIRST category declaring the key, icon or not: a sub-category
     // without an icon still has a parent, whose icon `_resolveIconId` falls back to.
     // Requiring an `svgId` here would silently re-parent sub-categories.
@@ -200,7 +336,7 @@ function _resolveIconId(
     subCategoryId: string | null
 ): string | null {
     if (!categoryId) return null;
-    // B.36a — the lookup AND the `sub → cat` priority both come from the resolver now.
+    // The lookup AND the `sub → cat` priority both come from the resolver now.
     // `categoryField` is inert for this call: the resolver reads it only when it has to
     // EXTRACT values off a feature, and the legend arrives with both values already
     // resolved from the style rule (`when` / `condition` / `fieldMappings`).
@@ -250,7 +386,7 @@ function _buildPointSymbolBase(style: Record<string, unknown>): Record<string, u
         fillColor: colors.fillColor,
         fillOpacity: _resolveFirstDefined(style.fillOpacity, fill.opacity, 1),
         color: colors.color,
-        weight: (style.weight as number) || (stroke.widthPx as number) || 2,
+        weight: style.weight || stroke.widthPx || 2,
         opacity: _resolveFirstDefined(style.opacity, stroke.opacity, 1),
     };
 }
@@ -271,7 +407,7 @@ function _applyIconFromRule(
           : "#sprite-" + res.iconId;
     symbol.icon = base;
     symbol.iconColor = "#ffffff";
-    Log?.debug(`[LegendGenerator] Icon resolved from config: ${base}`);
+    Log.debug(`[LegendGenerator] Icon resolved from config: ${base}`);
     return true;
 }
 
@@ -285,10 +421,10 @@ function _applyPointIcon(
     if (style.useIcon && style.iconId) {
         symbol.icon = style.iconId;
         symbol.iconColor = "#ffffff";
-        Log?.debug(`[LegendGenerator] Icon found in style: ${style.iconId}`);
+        Log.debug(`[LegendGenerator] Icon found in style: ${style.iconId}`);
         return;
     }
-    // Two COMPLEMENTARY channels, in priority order (B.36b/c). Channel 1 covers the
+    // Two COMPLEMENTARY channels, in priority order. Channel 1 covers the
     // `properties.*` / bare spellings of `_FIELD_CATEGORY_MAP`, `rule.condition` and the
     // config-declared `fieldMappings`; channel 2 covers the `attributes.*` spellings —
     // undeclared by channel 1 — and the svgId-seeking scan. Both read the same table
@@ -299,7 +435,7 @@ function _applyPointIcon(
         if (icon) {
             symbol.icon = icon;
             symbol.iconColor = "#ffffff";
-            Log?.debug("[LegendGenerator] Taxonomy icon added:", icon);
+            Log.debug("[LegendGenerator] Taxonomy icon added:", icon);
         }
     }
 }
@@ -313,8 +449,8 @@ function _buildLineBase(style: Record<string, unknown>): {
     const casing = (style.casing as Record<string, unknown>) || {};
     const symbol: Record<string, unknown> = {
         type: "line",
-        color: (stroke.color as string) || (style.color as string) || DEFAULT_FEATURE_COLOR,
-        width: (stroke.widthPx as number) || (style.weight as number) || 3,
+        color: stroke.color || style.color || DEFAULT_FEATURE_COLOR,
+        width: stroke.widthPx || style.weight || 3,
         style: "solid",
     };
     return { symbol, stroke, casing };
@@ -350,13 +486,9 @@ function _buildPolygonBase(
 ): Record<string, unknown> {
     return {
         type: "polygon",
-        fillColor:
-            (style.fillColor as string) ||
-            (style.color as string) ||
-            (fill.color as string) ||
-            DEFAULT_FEATURE_COLOR,
-        color: (style.color as string) || (stroke.color as string) || "#333",
-        weight: (style.weight as number) || (stroke.widthPx as number) || 1,
+        fillColor: style.fillColor || style.color || fill.color || DEFAULT_FEATURE_COLOR,
+        color: style.color || stroke.color || "#333",
+        weight: style.weight || stroke.widthPx || 1,
     };
 }
 
@@ -429,7 +561,7 @@ function getIconFromTaxonomy(
     symbolPrefix: string
 ): string | null {
     if (!rule.when || !taxonomyData?.categories) {
-        Log?.debug("[LegendGenerator] Insufficient data to retrieve icon:", {
+        Log.debug("[LegendGenerator] Insufficient data to retrieve icon:", {
             hasRule: !!rule.when,
             hasTaxonomy: !!taxonomyData,
             hasCategories: !!(taxonomyData && taxonomyData.categories),
@@ -440,7 +572,7 @@ function getIconFromTaxonomy(
     const field = rule.when.field;
     const value = rule.when.value ?? "";
     const categories = taxonomyData.categories;
-    Log?.debug(`[LegendGenerator] Looking for icon for ${field}=${value}`);
+    Log.debug(`[LegendGenerator] Looking for icon for ${field}=${value}`);
 
     const isSubCategory = _isSubCategoryField(field);
     const isCategoryId = _isCategoryIdField(field);
@@ -448,23 +580,23 @@ function getIconFromTaxonomy(
     if (isSubCategory) {
         const iconId = _findSubcategoryIcon(categories, value, symbolPrefix);
         if (iconId) {
-            Log?.debug(`[LegendGenerator] Icon found (subcat): ${iconId}`);
+            Log.debug(`[LegendGenerator] Icon found (subcat): ${iconId}`);
             return iconId;
         }
     }
     if (isCategoryId) {
         const iconId = _findCategoryIcon(categories, value, symbolPrefix);
         if (iconId) {
-            Log?.debug(`[LegendGenerator] Icon found (cat): ${iconId}`);
+            Log.debug(`[LegendGenerator] Icon found (cat): ${iconId}`);
             return iconId;
         }
     }
 
     const isKnownTaxonomyField = _isKnownTaxonomyField(field, isSubCategory, isCategoryId);
     if (isKnownTaxonomyField) {
-        Log?.warn(`[LegendGenerator] No icon found for ${field}=${value}`);
+        Log.warn(`[LegendGenerator] No icon found for ${field}=${value}`);
     } else {
-        Log?.debug(
+        Log.debug(
             `[LegendGenerator] Field "${field}" is not a taxonomy field — icon lookup skipped`
         );
     }
@@ -488,16 +620,75 @@ function shouldUseIcons(): boolean {
     }
 }
 
+/** Whether the layer holds a point the proportional circles leave out, for want of a measure. */
+function _hasUnmeasured(field: string, layer: DrawnLayer | undefined): boolean {
+    const key = field.startsWith("properties.") ? field.slice("properties.".length) : field;
+    return (
+        layer?.features.some((feature) => {
+            const value = feature.properties?.[key];
+            return value === null || value === undefined || value === "";
+        }) ?? false
+    );
+}
+
+/**
+ * The section of a style's proportional circles, or `null` when it draws none. `layer` is the one
+ * whose unmeasured points are to be explained; absent when something else does, or when they are
+ * not points. Circles whose measure could not be read are named, with nothing under them.
+ */
+function _proportionalSection(
+    styleData: StyleData,
+    layer: DrawnLayer | undefined
+): LegendData["sections"][number] | null {
+    const proportional = styleData.proportional as ResolvedProportional | undefined;
+    if (proportional && styleData.isProportionalMissing) {
+        const indicator = styleData.legendProportionalLabel || proportional.field;
+        const title = getLabel("legend.proportional.title", indicator);
+        return { title: `${title} — ${restLabel(true)}`, items: [] };
+    }
+    if (typeof proportional?.maxValue !== "number") return null;
+    const section = proportionalLegendSection(
+        proportional,
+        undefined,
+        styleData.legendProportionalLabel
+    );
+    // A point without a measure keeps the layer's own disc: the circles do not explain it.
+    if (section && _hasUnmeasured(proportional.field, layer)) {
+        const symbol = _buildPointSymbolBase(styleData.style ?? {});
+        section.items.push({ label: restLabel(true), order: 1, symbol });
+    }
+    return section;
+}
+
+/**
+ * Whether the style's one label names the measure its circles draw. It titles them, and a plain
+ * area or disc under the same words would claim to show that measure.
+ */
+function _isLabelOfCircles(styleData: StyleData, geometryType: string): boolean {
+    return (
+        geometryType !== "line" &&
+        styleData.legendProportionalLabel === styleData.legend?.label &&
+        _proportionalSection(styleData, undefined) !== null
+    );
+}
+
 /**
  * Generates the legend data from a style file.
+ *
+ * @param styleData - The style document.
+ * @param geometryType - The family of symbol to draw: `point`, `line` or `polygon`.
+ * @param taxonomyData - The categories the layer's icons come from.
+ * @param layer - What the map draws of the layer, once it is loaded: the entries the document
+ *   alone cannot tell are read from it.
  */
 function generateLegendFromStyle(
     styleData: StyleData | null | undefined,
     geometryType: string,
-    taxonomyData: TaxonomyData | null | undefined
+    taxonomyData: TaxonomyData | null | undefined,
+    layer?: DrawnLayer
 ): LegendData | null {
     if (!styleData) {
-        Log?.warn("[LegendGenerator] Missing style data");
+        Log.warn("[LegendGenerator] Missing style data");
         return null;
     }
 
@@ -509,55 +700,27 @@ function generateLegendFromStyle(
         sections: [],
     };
 
-    const items: LegendItemData[] = [];
     // Generic core: no domain-specific default prefix (RM-P2 #2). Profiles declare
     // their own `icons.symbolPrefix` in the taxonomy config.
     const symbolPrefix = taxonomyData?.icons?.symbolPrefix || "";
+    const rules = Array.isArray(styleData.styleRules) ? styleData.styleRules : [];
+    const source = { styleData, geometryType, taxonomyData, symbolPrefix, layer };
+    const items = _ruleItems(source, rules);
+    // The rules' indicator, unit or date: without rules, the same label names the single entry.
+    const rulesTitle = items.length > 0 ? styleData.legend?.label : undefined;
 
-    if (Array.isArray(styleData.styleRules) && styleData.styleRules.length > 0) {
-        styleData.styleRules.forEach((rule) => {
-            // Accept rule.legend or fall back to rule.label (backward-compat with older style formats)
-            const legendMeta: StyleLegendMeta | null =
-                rule.legend ?? (rule.label ? { label: rule.label } : null);
-            if (!legendMeta) {
-                Log?.debug("[LegendGenerator] Rule without legend property (skipped):", rule);
-                return;
-            }
-
-            const item = generateLegendItem(
-                rule.style,
-                legendMeta,
-                geometryType,
-                styleData.style ?? null,
-                rule,
-                taxonomyData,
-                symbolPrefix
-            );
-
-            if (item) {
-                items.push(item);
-            }
-        });
-
-        items.sort(compareByOrder);
-    }
-
-    _buildFallbackItem(items, styleData, geometryType, taxonomyData, symbolPrefix);
+    if (!_isLabelOfCircles(styleData, geometryType)) _buildFallbackItem(items, source);
 
     if (items.length > 0) {
         legendData.sections.push({
-            title: styleData.legendSectionTitle ?? "",
+            title: styleData.legendSectionTitle ?? rulesTitle ?? "",
             items,
         });
     }
     // Proportional symbols get their own section, beside the fill's — lines draw none.
-    const proportional = styleData.proportional as ResolvedProportional | undefined;
-    if (typeof proportional?.maxValue === "number" && geometryType !== "line") {
-        const section = proportionalLegendSection(
-            proportional,
-            undefined,
-            styleData.legendProportionalLabel
-        );
+    if (geometryType !== "line") {
+        const unmeasured = items.length === 0 && geometryType === "point" ? layer : undefined;
+        const section = _proportionalSection(styleData, unmeasured);
         if (section) legendData.sections.push(section);
     }
 
@@ -622,7 +785,7 @@ function applyOpacityProperties(
 /**
  * The category table both icon channels of {@link _applyPointIcon} resolve against.
  *
- * B.36b — there used to be TWO independent ways in: this function read
+ * There used to be TWO independent ways in: this function read
  * `GeoLeaf.Taxonomy.getCategories()` straight from the seam while `getIconFromTaxonomy`
  * read `taxonomyData.categories`, the bag `Legend._loadTaxonomy` builds from that very
  * call. Same table, two doors, nothing keeping them in step.
@@ -655,7 +818,7 @@ function resolveRuleIcons(
     const categoriesConfig = _getCategories(taxonomyData);
     if (!categoriesConfig) return { useIcon: false, iconId: null };
 
-    let { categoryId, subCategoryId } = _resolveIdsFromWhen(rule, taxonomyData?.fieldMappings);
+    let { categoryId, subCategoryId } = _resolveIdsFromWhen(rule, taxonomyData);
     if (!categoryId && !subCategoryId) {
         ({ categoryId, subCategoryId } = _resolveIdsFromCondition(rule));
     }

@@ -62,6 +62,12 @@ export interface FetchRequest {
     readonly headers?: Readonly<Record<string, string>>;
     /** The most bytes of body read; the rest is dropped and `truncated` set. */
     readonly maxBytes: number;
+    /**
+     * A whole dataset is read, not a probe: the fetch is given four times the usual time limit.
+     * A statistical office that builds an export on demand, or tens of megabytes of features,
+     * outlast the limit that suits a header or a first kilobyte.
+     */
+    readonly whole?: boolean;
 }
 
 /** What came back. */

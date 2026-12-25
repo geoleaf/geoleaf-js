@@ -46,7 +46,7 @@ const CacheButton = {
     Modules: { ButtonControl, ModalManager, ExportLogic },
 };
 
-Log?.info?.("[UI.CacheButton] Orchestrator initialized");
+Log.info("[UI.CacheButton] Orchestrator initialized");
 
 // Register with GeoLeaf.UI so core's `app/boot-modules/ui.module.ts` can reach it.
 //

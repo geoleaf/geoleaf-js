@@ -80,8 +80,7 @@ function within(value: unknown, min: number, max: number, fallback: number): num
  * @returns The configuration.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = (coreConfigGet<Partial<PluginConfig>>("modules.elevation-profile", {}) ??
-        {}) as Partial<PluginConfig>;
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.elevation-profile", {});
     const sampling: Partial<PluginConfig["sampling"]> = raw.sampling ?? {};
     return {
         enabled: raw.enabled !== false,

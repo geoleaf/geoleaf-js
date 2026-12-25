@@ -31,7 +31,8 @@ let engine: FakeEngineMap;
 
 function makeEngine(): FakeEngineMap {
     const canvas = { style: { cursor: "" } };
-    const container = { style: { cursor: "" } };
+    // A real element: the adapter looks for the credit in the map container as soon as it is built.
+    const container = document.createElement("div");
     return {
         canvas,
         container,

@@ -43,7 +43,7 @@
             "severity": null,
             "description": "Classe `MaplibreAdapter` implémentant `IMapAdapter` : cycle de vie de la carte, couches, marqueurs, popups, contrôles et événements, avec conversion {lat,lng} ↔ [lng,lat]",
             "confidence": "haute",
-            "rationale": "664 LOC (sous INV-700), 1 seul export — la classe éponyme du fichier. Seul fichier du dossier importé de l'extérieur, par exactement 2 sites légitimes : `app/boot-core.ts` et `kernel/map/index.ts` — la façade de la frontière est unique, aucun déclencheur E1"
+            "rationale": "664 LOC (sous le plafond de 700 lignes), 1 seul export — la classe éponyme du fichier. Seul fichier du dossier importé de l'extérieur, par exactement 2 sites légitimes : `app/boot-core.ts` et `kernel/map/index.ts` — la façade de la frontière est unique, aucun déclencheur E1"
         },
         "packages/core/src/adapters/maplibre/maplibre-pmtiles.ts": {
             "kind": "file",
@@ -183,7 +183,7 @@
             "severity": null,
             "description": "Construction des couches GeoJSON, regroupées ou non : source, sous-couches et liaison d'événements, appelée par l'adaptateur qui lui passe carte et registre",
             "confidence": "haute",
-            "rationale": "2 exports (`buildGeoJSONLayer`, `growGeoJSONLayer`), 1 importeur (`maplibre-adapter.ts`). L'en-tête documente l'extraction (« keeps the adapter under the 700-line budget ; the adapter delegates to these free functions ») ; la limite INV-700 est un motif d'extraction valide et le résultat est mono-responsabilité. Le constructeur de groupe de grappes en est sorti avec le membre de contrat qu'il servait"
+            "rationale": "2 exports (`buildGeoJSONLayer`, `growGeoJSONLayer`), 1 importeur (`maplibre-adapter.ts`). L'en-tête documente l'extraction (« keeps the adapter under the 700-line budget ; the adapter delegates to these free functions ») ; la limite de 700 lignes est un motif d'extraction valide et le résultat est mono-responsabilité. Le constructeur de groupe de grappes en est sorti avec le membre de contrat qu'il servait"
         },
         "packages/core/src/adapters/maplibre/maplibre-layer-registry.ts": {
             "kind": "file",
@@ -225,7 +225,7 @@
             "severity": null,
             "description": "Conversion de chaque `<symbol>` du sprite de profil en `ImageData` rendu au Canvas, puis enregistrement auprès de MapLibre via `map.addImage()`",
             "confidence": "haute",
-            "rationale": "516 LOC (sous INV-700), 3 exports, 1 importeur. Son unique lien vers `capabilities/taxonomy/types.js` est `import type` et l'en-tête explique pourquoi : « Type-only — erased at build time, so it opens no import cycle with the taxonomy capability (which imports this module for ensureSprite) ». Le sens adapters → capabilities n'est donc pas franchi au runtime"
+            "rationale": "516 LOC (sous le plafond de 700 lignes), 3 exports, 1 importeur. Son unique lien vers `capabilities/taxonomy/types.js` est `import type` et l'en-tête explique pourquoi : « Type-only — erased at build time, so it opens no import cycle with the taxonomy capability (which imports this module for ensureSprite) ». Le sens adapters → capabilities n'est donc pas franchi au runtime"
         },
         "packages/core/src/adapters/maplibre/maplibre-style-applier.ts": {
             "kind": "file",
@@ -253,7 +253,7 @@
             "severity": null,
             "description": "Conversion du format de style GeoLeaf aplati vers les propriétés paint et layout de MapLibre, règles conditionnelles comprises, avec passe-plat `expressionPaint`",
             "confidence": "haute",
-            "rationale": "668 LOC — le plus gros du dossier, sous INV-700 (700) ; 15 exports, 7 importeurs tous internes. L'en-tête revendique la propriété qui justifie le fichier séparé : « Pure module — no engine dependency, no side effects, fully testable in isolation ». Les 4 candidats de `check-orphan-exports` qui le concernent (dont `FillExtrusionPaint`) sont classés sous-types structurels par T3 §2.1 — pas un signal d'existence"
+            "rationale": "668 LOC — le plus gros du dossier, sous le plafond de 700 lignes ; 15 exports, 7 importeurs tous internes. L'en-tête revendique la propriété qui justifie le fichier séparé : « Pure module — no engine dependency, no side effects, fully testable in isolation ». Les 4 candidats de `check-orphan-exports` qui le concernent (dont `FillExtrusionPaint`) sont classés sous-types structurels par T3 §2.1 — pas un signal d'existence"
         },
         "packages/core/src/adapters/maplibre/maplibre-style-transform.ts": {
             "kind": "file",

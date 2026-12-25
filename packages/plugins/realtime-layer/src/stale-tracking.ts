@@ -19,7 +19,8 @@
  *  - Custom action: called via handler registered with `registerStaleAction()`.
  *
  * Whatever the action, the features gone stale in a check are SAID, per layer, through the
- * page's polite region: a change seen only on the map reaches no one who cannot see it. One
+ * page's polite region: a change seen only on the map reaches no one who cannot see it. A removal
+ * is also SHOWN, in a notification: a layer that empties itself without a word looks broken. One
  * sentence per layer and per check, and at most one a minute per layer (`stale-announce.ts`, a
  * chunk of its own: nothing to say before a feature goes stale).
  */
@@ -118,26 +119,35 @@ function _runCheck(): void {
         const layer = _lastSeen.get(layerId);
         if (!layer) continue;
 
+        const action = config.staleAction ?? "remove";
         let gone = 0;
         for (const [featureId, ts] of layer.entries()) {
             if (now - ts <= config.staleTimeoutMs) continue;
 
-            const action = config.staleAction ?? "remove";
             _applyAction(layerId, featureId, action, config.idField);
             layer.delete(featureId);
             _staleCounts.set(layerId, (_staleCounts.get(layerId) ?? 0) + 1);
             gone++;
         }
-        if (gone > 0) _sayStale(layerId, gone);
+        if (gone > 0) withAnnouncer((say) => say.sayStale(layerId, gone, action === "remove"));
     }
 }
 
-/** The announcer, loaded with the first stale feature. */
+/** The announcer, loaded with the first thing to say. */
 let _announcer: Promise<typeof import("./stale-announce.js")> | null = null;
 
-/** Says how many features of a layer stopped being updated in this check. */
-function _sayStale(layerId: string, count: number): void {
-    void (_announcer ??= import("./stale-announce.js")).then((m) => m.sayStale(layerId, count));
+/**
+ * Hands the announcer to `say`, loading it the first time. Unsaid when the chunk does not come.
+ *
+ * @param say - What to do with it.
+ */
+export function withAnnouncer(
+    say: (announcer: typeof import("./stale-announce.js")) => void
+): void {
+    void (_announcer ??= import("./stale-announce.js")).then(say).catch(() => {
+        // Forgotten, so that the next check tries again.
+        _announcer = null;
+    });
 }
 
 function _applyAction(

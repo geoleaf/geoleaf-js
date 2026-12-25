@@ -62,7 +62,7 @@
  * illustration of why build-time composition beats a runtime flag: a whole body of MVT machinery
  * that a consumer serving plain GeoJSON can never use, and that no config key could have
  * removed from the file. (⚠️ This sentence carried a line count — « 744 lines » — until
- * 08/08/2026. It had been true at the S5 relevé and was 217 lines off by then: socle B.1 moved
+ * 08/08/2026. It had been true at the S5 relevé and was 217 lines off by then: a later change moved
  * the MapLibre building out. Same doctrine — a number in prose next to code that owns it can only
  * drift, and the argument never needed it.) `cluster`, `toast-renderer` and `geolocation` (S7) prove the same
  * point on smaller edges: each used to be pinned by a single static import from kernel-eager

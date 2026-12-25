@@ -5,15 +5,18 @@
  * https://geoleaf.dev
  */
 
-import { getActiveLang } from "@geoleaf/host-runtime";
+import {
+    getActiveLang,
+    errorMessage,
+    Log,
+    coreConfigGet,
+    getUINotifications,
+    confirmDialog,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
 import { formatSize } from "../utils/size-format.js";
-import { Log } from "@geoleaf/host-runtime";
-import { coreConfigGet } from "@geoleaf/host-runtime";
 import { StorageContract } from "../shared/storage-contract.js";
 import { LayerSelectorCore } from "./layer-selector/core.js";
-import { getUINotifications } from "@geoleaf/host-runtime";
-import { confirmDialog } from "@geoleaf/host-runtime";
-import { tLabel as t } from "@geoleaf/host-runtime";
 
 import { setGlyphText } from "../ui/glyph-text.js";
 import { hideProgressBarLater } from "./progress-bar.js";
@@ -30,7 +33,7 @@ const ConfigGet = { get: coreConfigGet };
 /** Updates cache status from CacheManager. */
 export async function updateStatus(self: CacheControlState): Promise<void> {
     if (!StorageContract.isPluginLoaded() || !StorageContract.CacheManager) {
-        if (Log) Log.warn("[CacheControl] CacheManager not available");
+        Log.warn("[CacheControl] CacheManager not available");
         return;
     }
 
@@ -41,6 +44,7 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
             size: number;
         } | null;
         const quota = await StorageContract.CacheManager.getStorageQuota();
+        const isRefused = await StorageContract.isStorageRefused();
 
         // DOM elements
         const profileEl = document.getElementById("gl-cache-profile");
@@ -74,7 +78,10 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
 
         // A quota of zero bytes is not a reading: the core's reader returns zeros when the
         // browser cannot estimate its storage (WebKit without `navigator.storage.estimate`).
-        if (quotaEl && !(quota.quota > 0)) {
+        // And a refused storage has no room, whatever the browser estimates.
+        if (quotaEl && isRefused) {
+            quotaEl.textContent = t("storage.quota.refused");
+        } else if (quotaEl && !(quota.quota > 0)) {
             quotaEl.textContent = t("storage.quota.unknown");
         } else if (quotaEl) {
             const percentage = new Intl.NumberFormat(getActiveLang() || undefined, {
@@ -83,7 +90,7 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
             quotaEl.textContent = `${formatSize(quota.usage)} / ${formatSize(quota.quota)} (${percentage} %)`;
         }
     } catch (error) {
-        if (Log) Log.error(`[CacheControl] Failed to update status: ${(error as Error).message}`);
+        Log.error(`[CacheControl] Failed to update status: ${errorMessage(error)}`);
     }
 
     // The pre-departure check is re-read HERE, and not on `geoleaf:cache:completed`: until core
@@ -167,7 +174,10 @@ export function updatePullProgress(self: CacheControlState, progress: PullProgre
         self._progressFill.parentElement?.removeAttribute("aria-valuenow");
     }
 
-    self._progressText.textContent = t("storage.download.pullProgress")
+    const isOne = progress.totalIsKnown === true && total === 1;
+    self._progressText.textContent = t(
+        isOne ? "storage.download.pullProgress_one" : "storage.download.pullProgress"
+    )
         .replace("{0}", String(progress.layerId ?? ""))
         .replace("{1}", String(current))
         .replace("{2}", progress.totalIsKnown ? String(total) : "\u2026");
@@ -208,12 +218,12 @@ export function handleStop(self: CacheControlState): void {
     }).then((ok) => {
         if (!ok) return;
         try {
-            StorageContract.CacheManager.cancelDownload();
+            // Read again, not captured above: the dialog was open in between.
+            StorageContract.CacheManager?.cancelDownload();
             if (self._progressText)
                 self._progressText.textContent = `\u23F9\uFE0F ${t("storage.download.stopping")}`;
         } catch (error) {
-            if (Log)
-                Log.error(`[CacheControl] Failed to stop download: ${(error as Error).message}`);
+            Log.error(`[CacheControl] Failed to stop download: ${errorMessage(error)}`);
         }
     });
 }
@@ -235,7 +245,7 @@ export function handleCancelled(self: CacheControlState): void {
     hideProgressBarLater(self._progressEl, self._progressFill, 3000);
 
     self._updateStatus().catch((e: unknown) =>
-        Log?.error("[CacheControl] Error updating status after stop:", e)
+        Log.error("[CacheControl] Error updating status after stop:", e)
     );
     getUINotifications()?.warning?.(t("storage.download.stopped"), 3000);
 }

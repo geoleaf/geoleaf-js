@@ -3,8 +3,8 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * convert(), importAsLayer(), getSupportedFormats(), registerConverter(), plus the
- * converter registry and the KMZ unwrapping they share. Split out of `public-api.ts`
- * (backlog B.12), which held the whole conversion chain rather than delegating it.
+ * converter registry and the KMZ unwrapping they share. Split out of `public-api.ts`,
+ * which held the whole conversion chain rather than delegating it.
  * `public-api.ts` now re-exports from here and carries no logic (INV-FACADE).
  * https://geoleaf.dev
  */
@@ -21,6 +21,9 @@ import {
 } from "./format-detector.js";
 import { extractKmlFromKmz } from "./kmz-extractor.js";
 import { kmlConverter } from "./converters/kml-converter.js";
+import { refused, withIssue } from "./converters/issues.js";
+import { decodeText } from "./decode-text.js";
+import { errorMessage } from "@geoleaf/host-runtime";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -64,18 +67,7 @@ const IMPORT_DEFAULT_STYLE: Readonly<Record<string, unknown>> = {
 /** Auto-increment used to generate unique layer ids when none is supplied. */
 let _layerSeq = 0;
 
-async function _readFileContent(file: File): Promise<{ text: string; buffer: ArrayBuffer }> {
-    const buffer = await file.arrayBuffer();
-    const text = new TextDecoder().decode(buffer);
-    return { text, buffer };
-}
-
 // ─── Public API ───────────────────────────────────────────────────────────────
-
-/** An empty result carrying `warnings`. */
-function _emptyResult(warnings: string[]): ConvertResult {
-    return { data: { type: "FeatureCollection", features: [] }, warnings };
-}
 
 /**
  * The KMZ path. The BUILT-IN `.kmz` entry decompresses the archive and hands the KML inside to
@@ -85,10 +77,14 @@ function _emptyResult(warnings: string[]): ConvertResult {
  */
 async function _convertKmz(converter: IFileConverter, buffer: ArrayBuffer): Promise<ConvertResult> {
     if (converter !== kmlConverter) return converter.convert(buffer);
-    const { kml, warnings: kmzWarnings } = extractKmlFromKmz(new Uint8Array(buffer));
-    if (!kml) return _emptyResult(kmzWarnings);
-    const result = await (detectConverter("a.kml") ?? kmlConverter).convert(kml);
-    return { ...result, warnings: [...kmzWarnings, ...(result.warnings || [])] };
+    const { kml, ...said } = extractKmlFromKmz(new Uint8Array(buffer));
+    if (!kml) return { data: { type: "FeatureCollection", features: [] }, ...said };
+    const { issues, ...result } = await (detectConverter("a.kml") ?? kmlConverter).convert(kml);
+    const warnings = [...said.warnings, ...(result.warnings ?? [])];
+    // One list of issues for one list of warnings, or none: a registered converter may give
+    // warnings alone.
+    const both = [...(said.issues ?? []), ...(issues ?? [])];
+    return { ...result, warnings, ...(both.length === warnings.length ? { issues: both } : {}) };
 }
 
 /**
@@ -99,22 +95,26 @@ async function _convertKmz(converter: IFileConverter, buffer: ArrayBuffer): Prom
  * registered — that throws or rejects, gives an empty collection and the error's message as a
  * warning. A file dropped by a user is ordinary hostile input.
  *
+ * A text file that is neither UTF-8 nor says what it is, is read as Windows-1252 — what a desktop
+ * spreadsheet writes — and a warning says so.
+ *
  * @param file - The File object from an <input> or drag-and-drop.
  * @returns The conversion result with GeoJSON data and any warnings.
  */
 export async function convert(file: File): Promise<ConvertResult> {
-    if (!file || !file.name) return _emptyResult(["No file provided"]);
+    if (!file || !file.name) return refused("noFile");
 
     const converter = detectConverter(file.name);
-    if (!converter) return _emptyResult([`Unsupported file format: ${file.name}`]);
+    if (!converter) return refused("unsupported", { file: file.name });
 
     try {
-        const { text, buffer } = await _readFileContent(file);
+        const buffer = await file.arrayBuffer();
         if (isKmz(file.name)) return await _convertKmz(converter, buffer);
-        return await converter.convert(text);
+        const { text, assumed } = decodeText(buffer);
+        const result = await converter.convert(text);
+        return assumed === null ? result : withIssue(result, "encoding", { encoding: assumed });
     } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return _emptyResult([`Conversion failed for ${file.name}: ${message}`]);
+        return refused("failed", { file: file.name, detail: errorMessage(err) });
     }
 }
 
@@ -183,7 +183,8 @@ export function getSupportedFormats(): string[] {
 
 /**
  * Register a custom file converter for a given extension.
- * @param ext - File extension including dot (e.g. ".shp").
+ * @param ext - File extension including dot (e.g. ".geojsonl"). Every extension but `.kmz`
+ *   receives the file as decoded text.
  * @param converter - Converter implementing IFileConverter.
  */
 export function registerConverter(ext: string, converter: IFileConverter): void {

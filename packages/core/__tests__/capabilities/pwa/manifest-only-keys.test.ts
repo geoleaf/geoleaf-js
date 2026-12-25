@@ -5,7 +5,7 @@
  * members alone (`PWAConfig`, pwa-manager.ts): grep finds no runtime read. They are
  * NOT dead keys — `scripts/build-deploy.cjs` merges each into the deployed
  * `manifest.json` — but a reader of the capability had no way to tell that apart from the
- * "declared and never read" family (B.22), because the declaration said nothing.
+ * "declared and never read" family, because the declaration said nothing.
  *
  * `name` / `short_name` are the contrast that makes the split legible: they are read on
  * BOTH sides. So the guard is not "these three are unused" (they are used, elsewhere) but

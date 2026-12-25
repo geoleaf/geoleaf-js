@@ -64,7 +64,7 @@ const { DEFAULT_PERMALINK_FIELDS } = await import("../../src/capabilities/permal
 const { CacheManager } = await import("../../src/capabilities/offline/cache/cache-manager.ts");
 const { resolveLayerBinding } = await import("../../src/capabilities/route/resolver.ts");
 
-// B.41 — the runtime that APPLIES the taxonomy defaults, so each declared value is
+// The runtime that APPLIES the taxonomy defaults, so each declared value is
 // checked against behaviour rather than against a plausible literal.
 const { resolvePoiIcon, resolveTitleIcon } =
     await import("../../src/capabilities/taxonomy/resolver.ts");
@@ -287,7 +287,7 @@ describe("configSchema coverage — B.34, the four instances", () => {
 });
 
 /**
- * B.41 — the 5th instance, the biggest one: `TAXONOMY_CAPABILITY.configSchema` declared
+ * The 5th instance, the biggest one: `TAXONOMY_CAPABILITY.configSchema` declared
  * `enabled` alone while the runtime consumed ~19 keys across four subtrees. The coverage
  * loop above now proves the four are DECLARED; these tests prove the values declared with
  * them are the ones the runtime APPLIES — each derived from its read site, never guessed.

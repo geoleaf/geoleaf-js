@@ -84,11 +84,11 @@ class APIFactoryManager {
 
             this.getModule = getModule;
 
-            if (Log) Log.info("[APIFactoryManager] Factory manager initialized");
+            Log.info("[APIFactoryManager] Factory manager initialized");
             return true;
         } catch (error) {
             this.stats.errors++;
-            if (Log) Log.error("[APIFactoryManager] Initialization failed:", error);
+            Log.error("[APIFactoryManager] Initialization failed:", error);
             return false;
         }
     }
@@ -126,13 +126,13 @@ class APIFactoryManager {
             const mapInstance = Core.init(mapOptions);
 
             if (mapInstance) {
-                if (Log) Log.info(`[APIFactoryManager] Map created for target: ${targetId}`);
+                Log.info(`[APIFactoryManager] Map created for target: ${targetId}`);
             }
 
             return mapInstance;
         } catch (error) {
             this.stats.errors++;
-            if (Log) Log.error(`[APIFactoryManager] Failed to create map for ${targetId}:`, error);
+            Log.error(`[APIFactoryManager] Failed to create map for ${targetId}:`, error);
             return null;
         }
     }
@@ -177,7 +177,7 @@ class APIFactoryManager {
     removeMapInstance(targetId: string) {
         const registry = this._registry();
         if (!registry || !registry.hasMap(targetId)) {
-            if (Log) Log.warn(`[APIFactoryManager] No map instance found for: ${targetId}`);
+            Log.warn(`[APIFactoryManager] No map instance found for: ${targetId}`);
             return false;
         }
         const removed = registry.destroy(targetId);
@@ -214,7 +214,7 @@ class APIFactoryManager {
             errors: 0,
         };
 
-        if (Log) Log.info("[APIFactoryManager] Manager reset");
+        Log.info("[APIFactoryManager] Manager reset");
     }
 }
 

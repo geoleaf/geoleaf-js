@@ -54,7 +54,6 @@ export interface PluginConfig {
  * @returns The merged configuration — built-in defaults under any profile override.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = (coreConfigGet<Partial<PluginConfig>>("modules.__PLUGIN_NAME__", {}) ??
-        {}) as Partial<PluginConfig>;
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.__PLUGIN_NAME__", {});
     return { ...DEFAULTS, ...raw } as PluginConfig;
 }

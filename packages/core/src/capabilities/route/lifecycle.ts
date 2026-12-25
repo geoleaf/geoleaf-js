@@ -19,11 +19,11 @@
  */
 
 import { getRouteConfig } from "./config.js";
-import { applyToLayer, clearEndpoints, followVisibility } from "./apply.js";
+import { applyToLayer, clearEndpoints, followsFilter, followVisibility } from "./apply.js";
 import type { RouteMapAdapter } from "./types.js";
 import { Core } from "../../api/geoleaf.core.js";
 import { Layers } from "../../api/geoleaf.layers.js";
-import { whenAppReady } from "../../kernel/shared/index.js";
+import { setLayerDecorations, whenAppReady } from "../../kernel/shared/index.js";
 
 /** Detail payload of `geoleaf:layer:added` (mirrors the core contract). */
 interface LayerAddedDetail {
@@ -34,7 +34,7 @@ interface LayerAddedDetail {
 
 /** Reads the active MapLibre adapter via the canonical `Core.getMap()`. */
 function getAdapter(): RouteMapAdapter | null {
-    return (Core.getMap() as unknown as RouteMapAdapter | null) ?? null;
+    return Core.getMap() ?? null;
 }
 
 /** Decorates a single layer when it is added, if bound and route is enabled. */
@@ -86,7 +86,6 @@ function decorateWhenStored(
     setTimeout(() => decorateWhenStored(layerId, geometryTypes, attempt + 1), wait);
 }
 
-/** Re-applies endpoint markers across every currently-registered layer. */
 /** `geoleaf:layer:toggle` — the endpoint markers follow their layer's visibility. */
 function onLayerToggle(e: Event): void {
     const detail = (e as CustomEvent<{ layerId?: string; visible?: boolean }>).detail;
@@ -95,13 +94,24 @@ function onLayerToggle(e: Event): void {
     if (adapter) followVisibility(adapter, detail.layerId, detail.visible === true);
 }
 
+/** Re-applies endpoint markers across every currently-registered layer. */
 function sweep(): void {
+    decorateLayers(() => true);
+}
+
+/** `geoleaf:filters:applied` — a line the filter hides takes its endpoint markers with it. */
+function onFiltersApplied(): void {
+    decorateLayers(followsFilter);
+}
+
+function decorateLayers(concerns: (layerId: string) => boolean): void {
     const config = getRouteConfig();
     if (!config.enabled) return;
     const adapter = getAdapter();
     const registry = adapter?.getLayerRegistry?.();
     if (!adapter || !registry) return;
     for (const layerId of registry.getAllLayerIds()) {
+        if (!concerns(layerId)) continue;
         const geom = registry.getGeometryTypes(layerId);
         applyToLayer(adapter, config, layerId, geom ? Array.from(geom) : []);
     }
@@ -116,6 +126,7 @@ export const RouteLifecycle = {
         _started = true;
         document.addEventListener("geoleaf:layer:added", onLayerAdded);
         document.addEventListener("geoleaf:layer:toggle", onLayerToggle);
+        document.addEventListener("geoleaf:filters:applied", onFiltersApplied);
         document.addEventListener("geoleaf:map:ready", sweep);
         // ⚠️ The sweep that decorates the boot's layers is THIS one. `geoleaf:map:ready` fires on
         // the engine's `load`, before the layers are loaded, and the `layer:added` path runs
@@ -135,13 +146,17 @@ export const RouteLifecycle = {
             if (typeof document !== "undefined") {
                 document.removeEventListener("geoleaf:layer:added", onLayerAdded);
                 document.removeEventListener("geoleaf:layer:toggle", onLayerToggle);
+                document.removeEventListener("geoleaf:filters:applied", onFiltersApplied);
                 document.removeEventListener("geoleaf:map:ready", sweep);
                 document.removeEventListener("geoleaf:app:ready", sweep);
             }
             const adapter = getAdapter();
             const registry = adapter?.getLayerRegistry?.();
             if (adapter && registry) {
-                for (const layerId of registry.getAllLayerIds()) clearEndpoints(adapter, layerId);
+                for (const layerId of registry.getAllLayerIds()) {
+                    clearEndpoints(adapter, layerId);
+                    setLayerDecorations(layerId, []);
+                }
             }
         } finally {
             _started = false;

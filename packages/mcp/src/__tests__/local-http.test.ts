@@ -52,7 +52,9 @@ describe("guardLocalRequest", () => {
         expect(guard("http://127.0.0.1/mcp", { origin: "https://evil.test", ...BEARER })).toBe(403);
         expect(guard("http://127.0.0.1/mcp", { host: "evil.test", ...BEARER })).toBe(403);
         expect(guard("http://127.0.0.1/other", { host: "127.0.0.1", ...BEARER })).toBe(404);
-        expect(guard("http://127.0.0.1/mcp", { host: "localhost:9", ...BEARER })).toBeUndefined();
+        // `localhost` may lead to `::1`, where another program would receive the token.
+        expect(guard("http://127.0.0.1/mcp", { host: "localhost:9", ...BEARER })).toBe(403);
+        expect(guard("http://127.0.0.1/mcp", { host: "127.0.0.1:9", ...BEARER })).toBeUndefined();
     });
 
     it("refuses a request without the token, or with another one", () => {
@@ -69,6 +71,9 @@ describe("guardLocalRequest", () => {
         }
     });
 });
+
+/** A folder the server accepts as its root: this package's own, which exists on every machine. */
+const fit = process.cwd();
 
 describe("the token of the HTTP endpoint", () => {
     it("is drawn at start and announced once, with the client's header", async () => {
@@ -131,19 +136,19 @@ describe("the token of the HTTP endpoint", () => {
         ).rejects.toThrow(/printable ASCII/);
         // Long enough, but one letter repeated: not a secret.
         expect(() =>
-            parseLaunchArgs(["--root", "/", "--http"], { GEOLEAF_MCP_TOKEN: "ab".repeat(20) })
+            parseLaunchArgs(["--root", fit, "--http"], { GEOLEAF_MCP_TOKEN: "ab".repeat(20) })
         ).toThrow(/too few characters/);
         // The launch refuses it before anything starts, without quoting it.
         expect(() =>
-            parseLaunchArgs(["--root", "/", "--http"], { GEOLEAF_MCP_TOKEN: short })
+            parseLaunchArgs(["--root", fit, "--http"], { GEOLEAF_MCP_TOKEN: short })
         ).toThrow(/too short/);
         try {
-            parseLaunchArgs(["--root", "/", "--http"], { GEOLEAF_MCP_TOKEN: short });
+            parseLaunchArgs(["--root", fit, "--http"], { GEOLEAF_MCP_TOKEN: short });
         } catch (err) {
             expect(String(err)).not.toContain(short);
         }
         // Under stdio, the variable is not the server's business.
-        expect(parseLaunchArgs(["--root", "/"], { GEOLEAF_MCP_TOKEN: short }).transport).toEqual({
+        expect(parseLaunchArgs(["--root", fit], { GEOLEAF_MCP_TOKEN: short }).transport).toEqual({
             kind: "stdio",
         });
     });

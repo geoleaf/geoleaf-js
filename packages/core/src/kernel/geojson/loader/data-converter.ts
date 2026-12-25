@@ -135,7 +135,7 @@ function _convertArrayToGeoJSON<T extends ConvertibleInput>(
         return emptyFC();
     }
     const features = (input as T[])
-        .map((item) => {
+        .map((item): GeoJSONFeature | null => {
             if (!item || typeof item !== "object") return null;
             if (!item.id) {
                 Log.warn(`[DataConverter.${spec.label}] ${spec.noun} without ID, skipped`, item);
@@ -157,7 +157,7 @@ function _convertArrayToGeoJSON<T extends ConvertibleInput>(
                     ...(spec.extraProperties?.(item) ?? {}),
                     ...(item.attributes as Record<string, unknown>),
                 },
-            } as GeoJSONFeature;
+            };
         })
         .filter((f): f is GeoJSONFeature => f !== null);
     Log.debug(`[DataConverter.${spec.label}] Converted`, {

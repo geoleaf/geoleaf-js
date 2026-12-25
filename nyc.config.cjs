@@ -58,7 +58,7 @@ module.exports = {
     // ⚠️ WHAT THESE PERCENTAGES MEASURE, and the three things they are NOT.
     //
     // They measure the coverage of ONE SINGLE page load, by ONE SINGLE spec
-    // (`e2e/07-boot-sequence.spec.js`, sole caller of `e2e/helpers/coverage.js`
+    // (`e2e/07-boot-sequence.spec.ts`, sole caller of `e2e/helpers/coverage.ts`
     // — hence the produced file's name, `e2e-boot-sequence.json`), in a real
     // Chromium, against the SHIPPED MINIFIED BUNDLE.
     //

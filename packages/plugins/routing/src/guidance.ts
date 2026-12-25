@@ -51,13 +51,7 @@ function lazyRegistry():
           load?(name: string): Promise<void>;
       }
     | undefined {
-    return getGeoLeaf()?.plugins as
-        | {
-              isLoaded?(name: string): boolean;
-              isLazyAvailable?(name: string): boolean;
-              load?(name: string): Promise<void>;
-          }
-        | undefined;
+    return getGeoLeaf()?.plugins;
 }
 
 /**

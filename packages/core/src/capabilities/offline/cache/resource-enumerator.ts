@@ -14,9 +14,12 @@ import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { layerDataPath } from "../../../utils/general/layer-data-path.js";
+import { asObject } from "../../../utils/general/type-guards.js";
 import {
     isAbsoluteHttpUrl,
     normalizeProfilesBasePath,
+    placeTableInProfile,
+    resolveOwnFolderPath,
     resolveProfileDataPath,
 } from "../../../utils/general/profiles-base-path.js";
 import { coreConfigGet } from "../config-seam.js";
@@ -25,6 +28,7 @@ import { CacheStorage } from "./storage.js";
 import { CacheCalculator } from "./calculator.js";
 import { enumerateRasterLayerTiles } from "./raster-layer-tiles.js";
 import { StyleResolver, type ResolverZone } from "./style-resolver.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 interface CacheResource {
     url: string;
@@ -36,6 +40,8 @@ interface CacheResource {
 }
 interface LayerSelection {
     layers?: string[];
+    /** Layers whose data is not prepared and whose description is: the boot reads it. */
+    describedLayers?: string[];
     basemaps?: string[];
     includeTiles?: boolean;
     vectorZone?: ResolverZone;
@@ -64,7 +70,7 @@ interface ProfileLike {
      * Resolved from `Files.layersFile` by loadProfileConfig — never inlined.
      *
      * ⚠️ `inlineConfig` is carried by `layerTemplates` instances, which have NO
-     * `configFile`. It was missing from this type, which made `tourism`'s 24 templated
+     * `configFile`. It was missing from this type, which made the former test-bench profile's 24 templated
      * layers invisible to this whole file — with no error coming out.
      */
     layers?: Array<{
@@ -282,6 +288,17 @@ function _keepPullable<T extends { url: string }>(
 }
 
 /**
+ * The address a join table is read from: the join engine's own rule. With no configured base,
+ * the engine's default and this module's differ: a path written from the page is then left as it
+ * is, which is the address the engine asks for.
+ */
+function _tableAddress(url: string, profileRoot: string): string {
+    const isPageWritten = url.startsWith("profiles/");
+    if (isPageWritten && !coreConfigGet("data.profilesBasePath", null)) return url;
+    return placeTableInProfile(url, profileRoot);
+}
+
+/**
  * A plugin layer's `data.url` that a plain request reads whole — a FlatGeobuf file. Any other
  * format is left to its plugin: nothing here knows how it is read.
  */
@@ -317,7 +334,7 @@ const ResourceEnumerator = {
 
         // 1. Mandatory resources (config + sprites)
         this._addConfigResources(resources, profile, profileId, profilesBasePath);
-        this._addSpriteResources(resources, profile, trace);
+        this._addSpriteResources(resources, { profile, profileId }, trace);
 
         // 2. Selected layers
         await this._addLayerResources(
@@ -412,27 +429,28 @@ const ResourceEnumerator = {
      * profile object by `CacheStorage.loadProfileConfig`, the same place `layers` is
      * resolved; this method only reads the result.
      *
-     * The URL is taken VERBATIM, exactly as the runtime loader does
-     * (`_getSpriteUrl` → `_fetchAndInjectSprite`, utils/loaders/profile-sprite-loader.ts):
-     * it fetches `spriteUrl` with no base path and no rewriting. Caching must request the
-     * same URL the runtime requests, or the entry is stored under a key nobody looks up —
-     * a cache that never hits. The previous `basePath`/`profileId` prefixing was
-     * unreachable (the early-return above always fired) and would have produced exactly
-     * that mismatch on any profile whose spriteUrl is not `../`-relative.
+     * The address is the one the runtime loader requests (`_getSpriteUrl`,
+     * utils/loaders/profile-sprite-loader.ts), given by the same `resolveOwnFolderPath`:
+     * another one would be stored under a key nobody looks up — a cache that never hits.
      *
-     * Taken verbatim, it can name any host: it is judged on its origin ({@link _keepPullable}).
+     * It can name any host: it is judged on its origin ({@link _keepPullable}).
      * @private
      */
     _addSpriteResources(
         resources: CacheResource[],
-        profile: ProfileLike,
+        { profile, profileId }: { profile: ProfileLike; profileId: string },
         trace?: TilePreparationTrace
     ) {
         const spriteUrl = profile.icons?.spriteUrl;
         if (typeof spriteUrl !== "string" || !spriteUrl) return;
 
+        const url = resolveOwnFolderPath(
+            spriteUrl,
+            coreConfigGet("data.profilesBasePath", null),
+            profileId
+        );
         resources.push(
-            ..._keepPullable([{ url: spriteUrl, type: "icon", priority: 2 }], "icon sprite", trace)
+            ..._keepPullable([{ url, type: "icon", priority: 2 }], "icon sprite", trace)
         );
     },
 
@@ -460,6 +478,9 @@ const ResourceEnumerator = {
             // Filter by selection
             if (selection?.layers && layer.id != null && !selection.layers.includes(layer.id)) {
                 Log.debug(`[ResourceEnumerator] Skipping layer: ${layer.id} (not selected)`);
+                if (selection.describedLayers?.includes(layer.id) && !profile.bundleFile) {
+                    resources.push(...(await this._layerDescription(layer, profileId, basePath)));
+                }
                 continue;
             }
 
@@ -490,7 +511,7 @@ const ResourceEnumerator = {
             // A `layerTemplates` instance carries its config INLINE and therefore has
             // NO `configFile`. The `if` above skipped it, the `else if (layer.url)`
             // too — it crossed the enumerator without producing a single resource. On
-            // `tourism`, that made **24 layers out of 42** cache nothing, silently.
+            // the former test-bench profile, that made **24 layers out of 42** cache nothing, silently.
             //
             // ⚠️ Fixing `resolveProfileLayers` alone would NOT have sufficed: the
             // layers would have appeared in the selector, the user would have checked
@@ -546,6 +567,25 @@ const ResourceEnumerator = {
             }
             await this._addRasterLayerTiles(resources, layerConfig, layer.id, selection, trace);
         }
+    },
+
+    /**
+     * Lists the configuration and the styles of a layer, and none of its data.
+     *
+     * For a layer that is read online only: nothing of it is prepared, but the boot asks for its
+     * configuration once. Without a bundle to answer, a start off the network left the layer
+     * out of the application, and out of it still once the network was back.
+     * @private
+     */
+    async _layerDescription(
+        layer: { id?: string; configFile?: string },
+        profileId: string,
+        basePath: string
+    ): Promise<CacheResource[]> {
+        const all: CacheResource[] = [];
+        const idPart = layer.id === undefined ? {} : { layerId: layer.id };
+        await this._addConfigFileResources(all, layer, profileId, basePath, idPart);
+        return all.filter((resource) => resource.type === "config");
     },
 
     /**
@@ -633,11 +673,10 @@ const ResourceEnumerator = {
         try {
             const response = await fetchBounded(configUrl);
             if (response.ok) {
-                const layerConfig = (await response.json()) as {
-                    dataFile?: unknown;
-                    data?: unknown;
-                    type?: string;
-                };
+                // Not an object → nothing to enumerate from it; the layer is then counted
+                // with the ones whose config did not load, below.
+                const layerConfig = asObject(await response.json());
+                if (!layerConfig) throw new Error("the layer config is not an object");
                 const dataPath = layerDataPath(layerConfig);
                 this._addOptionListResources(resources, layerConfig, layerIdPart, trace);
                 this._addCompanionResources(
@@ -662,7 +701,10 @@ const ResourceEnumerator = {
                     );
                     resources.push({
                         url: dataUrl,
-                        type: layerConfig.type || "geojson",
+                        type:
+                            typeof layerConfig.type === "string" && layerConfig.type
+                                ? layerConfig.type
+                                : "geojson",
                         priority: 3,
                         ...layerIdPart,
                     });
@@ -693,7 +735,7 @@ const ResourceEnumerator = {
             }
         } catch (error) {
             Log.warn(
-                `[ResourceEnumerator] Failed to load config for ${layer.id}: ${(error as Error).message}`
+                `[ResourceEnumerator] Failed to load config for ${layer.id}: ${errorMessage(error)}`
             );
         }
         return undefined;
@@ -759,7 +801,7 @@ const ResourceEnumerator = {
      * `layerTemplates` instance.
      *
      * 🛑 These layers have NO `configFile`, so they crossed `_addLayerResources`
-     * without producing a single resource: on `tourism`, 24 layers out of 42 were
+     * without producing a single resource: on the former test-bench profile, 24 layers out of 42 were
      * checkable in the offline selector and pulled nothing, silently — a layer not
      * enumerated is not a layer in failure.
      *
@@ -872,9 +914,9 @@ const ResourceEnumerator = {
      * network. A file read by byte ranges (a `data.bbox` on the layer, a cloud-optimised image)
      * is left out: a whole copy does not answer a ranged read.
      *
-     * A table's URL is resolved against the page, as the join resolves it; the plugin file
-     * against the profile folder, as `data.url` is documented. Each is judged on its origin
-     * ({@link _keepPullable}).
+     * A table's URL is placed in the profile folder, as the join reads it (a path beginning with
+     * `profiles/` stays relative to the page, unless it names this very profile); the plugin file is resolved against the profile
+     * folder, as `data.url` is documented. Each is judged on its origin ({@link _keepPullable}).
      *
      * 🛑 **Called from BOTH branches**, for the reason `_addStyleResources` is.
      *
@@ -902,7 +944,12 @@ const ResourceEnumerator = {
         const files: CacheResource[] = [];
         for (const url of [config.join?.table?.url, config.join?.recode?.table?.url]) {
             if (typeof url === "string" && url.length > 0) {
-                files.push({ url, type: "data", priority: 3, ...layerIdPart });
+                files.push({
+                    url: _tableAddress(url, profileRoot),
+                    type: "data",
+                    priority: 3,
+                    ...layerIdPart,
+                });
             }
         }
         const file = config.data?.url;
@@ -1041,15 +1088,13 @@ const ResourceEnumerator = {
         trace?: TilePreparationTrace
     ): Promise<CacheResource[]> {
         try {
-            return (await CacheCalculator.enumerateTiles(
+            return await CacheCalculator.enumerateTiles(
                 layerOrBasemap as Parameters<typeof CacheCalculator.enumerateTiles>[0],
                 profileId,
                 trace
-            )) as CacheResource[];
-        } catch (error) {
-            Log.error(
-                `[ResourceEnumerator] Failed to enumerate tiles: ${(error as Error).message}`
             );
+        } catch (error) {
+            Log.error(`[ResourceEnumerator] Failed to enumerate tiles: ${errorMessage(error)}`);
             return [];
         }
     },

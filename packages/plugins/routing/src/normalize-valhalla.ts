@@ -9,6 +9,7 @@
 import { OSM_ATTRIBUTION } from "./providers/http.js";
 import type { RouteResult, RouteLeg, RouteStep, Waypoint } from "./model.js";
 import { decodePolyline, encodePolyline } from "./polyline.js";
+import { objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
 
 /**
  * ## Everything that differs between the two engines is converted HERE
@@ -89,7 +90,7 @@ interface ValhallaManeuver {
 
 /** One raw Valhalla leg. */
 interface ValhallaLeg {
-    maneuvers?: ValhallaManeuver[];
+    maneuvers?: (ValhallaManeuver | null)[] | null;
     summary?: { length?: number; time?: number };
     shape?: string;
 }
@@ -99,9 +100,9 @@ interface ValhallaResponse {
     trip?: {
         status?: number;
         units?: string;
-        legs?: ValhallaLeg[];
+        legs?: (ValhallaLeg | null)[] | null;
         summary?: { length?: number; time?: number };
-        locations?: { lat?: number; lon?: number }[];
+        locations?: ({ lat?: number; lon?: number } | null)[] | null;
     };
 }
 
@@ -109,17 +110,22 @@ interface ValhallaResponse {
  * Normalises a Valhalla response.
  *
  * @param raw The parsed response body.
- * @returns The route, or `null` when the response carries none.
+ * @returns The route, or `null` when the response carries none that can be read whole.
  */
 export function normalizeValhalla(raw: unknown): RouteResult | null {
     const trip = (raw as ValhallaResponse)?.trip;
-    if (!trip || trip.status !== 0) return null;
-    if (!Array.isArray(trip.legs) || trip.legs.length === 0) return null;
+    if (!trip || typeof trip !== "object" || trip.status !== 0) return null;
+    // ⚠️ One unreadable leg, and there is no route — see the OSRM normaliser, same rule.
+    const rawLegs = wholeList(trip.legs);
+    if (!rawLegs) return null;
+    // Legs drawn next to a leg that is not: the line would stop, or jump, at a stop.
+    const drawn = rawLegs.filter((leg) => textOr(leg.shape) !== "").length;
+    if (drawn > 0 && drawn < rawLegs.length) return null;
 
     const toMetres = trip.units === KILOMETRES ? 1000 : METRES_PER_MILE;
 
     const shape: [number, number][] = [];
-    const legs: RouteLeg[] = trip.legs.map((leg) => {
+    const legs: RouteLeg[] = rawLegs.map((leg) => {
         // Valhalla carries one shape per LEG; the model carries one per route. Concatenating is
         // the whole conversion — the legs are contiguous by construction, the last point of one
         // being the first of the next.
@@ -127,19 +133,21 @@ export function normalizeValhalla(raw: unknown): RouteResult | null {
             const points = decodePolyline(leg.shape, 6);
             shape.push(...(shape.length > 0 ? points.slice(1) : points));
         }
+        const summary = objectOr(leg.summary);
         return {
-            distance: num(leg.summary?.length) * toMetres,
-            duration: num(leg.summary?.time),
-            steps: (leg.maneuvers ?? []).map((m) => toStep(m, toMetres)),
+            distance: num(summary.length) * toMetres,
+            duration: num(summary.time),
+            steps: objectEntries(leg.maneuvers).map((m) => toStep(m, toMetres)),
         };
     });
 
+    const total = objectOr(trip.summary);
     return {
-        distance: num(trip.summary?.length) * toMetres,
-        duration: num(trip.summary?.time),
+        distance: num(total.length) * toMetres,
+        duration: num(total.time),
         legs,
         geometry: encodePolyline(shape, 5),
-        waypoints: (trip.locations ?? []).map(toWaypoint),
+        waypoints: objectEntries(trip.locations).map(toWaypoint),
         provider: "valhalla",
         attribution: OSM_ATTRIBUTION,
     };
@@ -159,7 +167,7 @@ function toStep(m: ValhallaManeuver, toMetres: number): RouteStep {
         duration: num(m.time),
         // Valhalla answers an ARRAY of street names — a way can carry several. The first is the
         // primary one; joining them would put "A1 / E15 / Route du Nord" where a name goes.
-        name: m.street_names?.[0] ?? "",
+        name: Array.isArray(m.street_names) ? textOr(m.street_names[0]) : "",
         maneuver,
         // Not carried by Valhalla per-manoeuvre in the shape the model wants; the shape index is
         // an offset into the leg polyline, not a coordinate. Filled by the adapter when it has
@@ -169,7 +177,8 @@ function toStep(m: ValhallaManeuver, toMetres: number): RouteStep {
     const withModifier = modifier ? { ...base, modifier } : base;
     // The narrative is the reason this provider is first rank — but only when the request asked
     // for a language. Absent, the step stays instruction-less rather than carrying `""`.
-    return m.instruction ? { ...withModifier, instruction: m.instruction } : withModifier;
+    const instruction = textOr(m.instruction);
+    return instruction ? { ...withModifier, instruction } : withModifier;
 }
 
 /**

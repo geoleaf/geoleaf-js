@@ -8,6 +8,10 @@ const pkg = readPackageJson(import.meta.url);
 
 export default {
     input: "src/entry.ts",
+    // The server-fallback chunk shares modules with the entry: "strict" puts them in a hashed chunk
+    // that both import, so no chunk imports the entry file — the page loads it with a `?v=`, and a
+    // second URL would run it twice.
+    preserveEntrySignatures: "strict",
     output: {
         // Code-splitting: jsPDF is dynamically imported on the first PDF export,
         // so it lands in a separate lazy chunk (geoleaf-print.jspdf-<hash>.js) and

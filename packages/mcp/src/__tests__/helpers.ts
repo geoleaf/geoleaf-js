@@ -3,13 +3,20 @@
  * the kit itself, and a fake network.
  */
 
+import type { LookupAddress, lookup as dnsLookup } from "node:dns";
 import { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
+import { isIP } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { createEmptyDraft, sourceText, writeOut } from "@geoleaf/profile-kit";
 
-import type { FetchReply, FetchRequest, Fetcher } from "../net/guarded-fetch.js";
+import {
+    guardedFetcher,
+    type FetchReply,
+    type FetchRequest,
+    type Fetcher,
+} from "../net/guarded-fetch.js";
 import { Preview } from "../preview/preview.js";
 import type { ToolContext } from "../tool.js";
 
@@ -71,6 +78,34 @@ export function fakeFetcher(
         };
     };
     return Object.assign(fetcher, { calls });
+}
+
+/** A resolver for which every name is the machine itself, as a local name is. */
+const resolveInside = ((
+    _host: string,
+    _options: unknown,
+    callback: (err: Error | null, addresses: LookupAddress[]) => void
+): void => callback(null, [{ address: "127.0.0.1", family: 4 }])) as unknown as typeof dnsLookup;
+
+/**
+ * The real network guard on a machine where every name leads inside, and no socket: an address it
+ * lets through is recorded in `connected` rather than reached. As in a real socket, a name goes
+ * through the guard's lookup and an address written as an IP does not: that one is stopped before
+ * the exchange, or never.
+ */
+export function insideFetcher(connected: string[]): Fetcher {
+    return guardedFetcher(
+        resolveInside,
+        (url, _req, lookup) =>
+            new Promise((resolve, reject) => {
+                const reached = (): void => {
+                    connected.push(url.hostname);
+                    resolve({ status: 200, headers: {}, body: new Uint8Array(), truncated: false });
+                };
+                if (isIP(url.hostname.replace(/^\[|\]$/g, "")) !== 0) return reached();
+                lookup(url.hostname, { all: false }, (err) => (err ? reject(err) : reached()));
+            })
+    );
 }
 
 /**

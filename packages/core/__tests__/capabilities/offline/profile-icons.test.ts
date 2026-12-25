@@ -167,7 +167,10 @@ describe("_addSpriteResources — requests the same URL as the runtime", () => {
         const resources: Resources = [];
 
         ResourceEnumerator._addSpriteResources(resources, {
-            icons: { spriteUrl: "../profiles/tourism/icons/sprite_tourism.svg" },
+            profile: {
+                icons: { spriteUrl: "../profiles/tourism/icons/sprite_tourism.svg" },
+            },
+            profileId: "tourism",
         });
 
         expect(resources).toEqual([
@@ -179,14 +182,15 @@ describe("_addSpriteResources — requests the same URL as the runtime", () => {
         ]);
     });
 
-    test("takes the URL VERBATIM — no basePath rewriting", () => {
-        // The runtime loader (_getSpriteUrl → _fetchAndInjectSprite) fetches spriteUrl
-        // as-is. france-urbanisme-btp declares a non-"../" path; prefixing it would cache
-        // a key the runtime never requests → a cache that never hits.
+    test("without a configured base, takes the URL verbatim — as the runtime does", () => {
+        // Prefixing it would cache a key the runtime never requests: a cache that never hits.
         const resources: Resources = [];
 
         ResourceEnumerator._addSpriteResources(resources, {
-            icons: { spriteUrl: "profiles/france-urbanisme-btp/icons/sprite_urbanisme.svg" },
+            profile: {
+                icons: { spriteUrl: "profiles/france-urbanisme-btp/icons/sprite_urbanisme.svg" },
+            },
+            profileId: "france-urbanisme-btp",
         });
 
         expect(resources[0]?.url).toBe("profiles/france-urbanisme-btp/icons/sprite_urbanisme.svg");
@@ -195,7 +199,10 @@ describe("_addSpriteResources — requests the same URL as the runtime", () => {
     test("no icons block → no resource (the pre-fix state, now unreachable in prod)", () => {
         const resources: Resources = [];
 
-        ResourceEnumerator._addSpriteResources(resources, { id: "tourism" });
+        ResourceEnumerator._addSpriteResources(resources, {
+            profile: { id: "tourism" },
+            profileId: "tourism",
+        });
 
         expect(resources).toEqual([]);
     });
@@ -203,7 +210,10 @@ describe("_addSpriteResources — requests the same URL as the runtime", () => {
     test("ignores a non-string spriteUrl", () => {
         const resources: Resources = [];
 
-        ResourceEnumerator._addSpriteResources(resources, { icons: { spriteUrl: 42 as never } });
+        ResourceEnumerator._addSpriteResources(resources, {
+            profile: { icons: { spriteUrl: 42 as never } },
+            profileId: "tourism",
+        });
 
         expect(resources).toEqual([]);
     });

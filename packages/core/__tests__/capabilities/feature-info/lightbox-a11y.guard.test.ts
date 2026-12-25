@@ -15,8 +15,8 @@
  *
  * ── WHY NOTHING HAD SEEN IT ─────────────────────────────────────────────────────────────────
  *
- * The lightbox's only a11y test is `e2e/05-accessibility.spec.js`,
- * **`test.skip` since forever**: `deploy-core`'s `tourism` profile carries no
+ * The lightbox's only a11y test is `e2e/05-accessibility.spec.ts`,
+ * **`test.skip` since forever**: `deploy-core`'s then profile carried no
  * POI with an image gallery, so the lightbox cannot be triggered there. 🛑 And
  * the selector it aims at — `[role="dialog"].gl-poi-lightbox-global` —
  * **would have found nothing even with the data**: it looked for an attribute

@@ -14,6 +14,7 @@
 import {
     type Finding,
     checkAddresses,
+    checkExtents,
     checkLayer,
     checkLayers,
     checkStartView,
@@ -145,6 +146,7 @@ export function validate(
         ...checkLayers(files),
         ...layerIds(draft).flatMap((id) => checkLayer(id, files, draft.assets)),
         ...checkClusterStyles(layerIds(draft), files),
+        ...checkExtents(layerIds(draft), files, draft.assets),
         ...checkAddresses(files),
         ...checkWeight(draft.assets),
         ...checkStartView(files, draft.assets),

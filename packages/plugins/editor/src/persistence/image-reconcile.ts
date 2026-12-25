@@ -72,7 +72,7 @@ export async function reconcileDeliveredImage(
     url: string
 ): Promise<void> {
     if (!img.layerId || !img.localId || !img.fieldPath) {
-        Log?.debug?.("[editor/image] Uploaded image has no owning feature to reconcile:", img.id);
+        Log.debug("[editor/image] Uploaded image has no owning feature to reconcile:", img.id);
         return;
     }
     const facade = storageFacade();
@@ -80,7 +80,7 @@ export async function reconcileDeliveredImage(
     const entity = await readStoredEntity(img.layerId, img.localId);
     const value = _withUrl(entity?.feature?.properties?.[img.fieldPath], token, url);
     if (value === undefined) {
-        Log?.debug?.("[editor/image] The owning feature no longer holds this image:", img.id);
+        Log.debug("[editor/image] The owning feature no longer holds this image:", img.id);
         return;
     }
     // ⚠️ Method call on the facade, never detached: it reads `this._modules` to reach the
@@ -92,7 +92,7 @@ export async function reconcileDeliveredImage(
         feature: { type: "Feature", properties: { [img.fieldPath]: value } },
     });
     if (report.refused) {
-        Log?.warn?.("[editor/image] Reconciling edit refused:", img.id, report.refused);
+        Log.warn("[editor/image] Reconciling edit refused:", img.id, report.refused);
         return;
     }
     _accordLayerCopy(

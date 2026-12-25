@@ -116,7 +116,7 @@ function _labelFontStack(map: MeasureMap): string[] {
                 fonts.length > 0 &&
                 fonts.every((f) => typeof f === "string")
             ) {
-                return fonts as string[];
+                return fonts;
             }
         }
     } catch {

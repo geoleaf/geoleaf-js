@@ -155,9 +155,7 @@ function unknownConfigKeys(
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
 
     const known = new Set(Object.keys(decl.configSchema));
-    return Object.keys(value as Record<string, unknown>).filter(
-        (key) => !known.has(key) && !key.startsWith("_")
-    );
+    return Object.keys(value).filter((key) => !known.has(key) && !key.startsWith("_"));
 }
 
 // ─── Private state ────────────────────────────────────────────────────────────

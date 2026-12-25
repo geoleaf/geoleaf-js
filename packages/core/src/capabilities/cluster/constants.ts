@@ -25,7 +25,7 @@
  * layers, so these are the only cluster defaults. ⚠️ Nothing caps `clusterMaxZoom`: a profile
  * may ask for clusters down to the deepest zoom.
  *
- * B.24 widened the same idea from two literals to the WHOLE default set: the schema used to
+ * This file holds the WHOLE default set, not only two literals: the schema used to
  * advertise five defaults (`clustering` / `clusterRadius` / `disableClusteringAtZoom` /
  * `clusterStrategy` / `clusterStrategies`) that `getClusterConfig()` did not materialise —
  * each consumer re-applied its own `?? …` fallback instead. The values agreed, but nothing

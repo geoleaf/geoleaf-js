@@ -80,7 +80,8 @@ clé), qui relève des phases B/C de la roadmap `config-contract`.
 
 ### Modèle de référence
 
-Le contrat est **calqué sur le profil `tourism`** (`profiles/tourism/`), pris comme implémentation de
+Le contrat a été **calqué sur le profil de banc d'alors**, retiré depuis ; le profil `monde`
+(`profiles/monde/`) en est aujourd'hui l'implémentation de
 référence du layout profil v2 (`config/core/*.json` + `config/plugins/<id>.json`), tel qu'établi par la
 convergence **Plugin Contract v1** (commit `ada99ef2`).
 
@@ -189,7 +190,7 @@ Maintenabilité / Évolution).
 
 ## §3 — Anatomie d'un dossier profil
 
-Arborescence de référence (profil `tourism`), **conforme au contrat**. Les éléments **obligatoires** sont
+Arborescence de référence (profil `monde`), **conforme au contrat**. Les éléments **obligatoires** sont
 marqués ⬤, les **recommandés/optionnels** ○.
 
 ```
@@ -236,17 +237,17 @@ Source de vérité du schéma : `profiles/schemas/profile.schema.json`.
 
 ```jsonc
 {
-    "id": "tourism", //                ⬤ unique = nom du dossier (PRF-ID)
-    "label": "Profil tourisme", //     ⬤
-    "version": "1.3.0", //             ⬤ SemVer
+    "id": "monde", //                  ⬤ unique = nom du dossier (PRF-ID)
+    "label": "La planète en direct", // ⬤
+    "version": "1.1.0", //             ⬤ SemVer
     "description": "…", //             ○
     "map": {
         //                              ⬤ vue cartographique (PRF-MANIFEST)
         "bounds": [
-            [-55, -73.5],
-            [-21.78, -53.5],
+            [-56, -170],
+            [75, 180],
         ],
-        "initialMaxZoom": 10, //        plafond du zoom du cadrage initial
+        "initialMaxZoom": 6, //         plafond du zoom du cadrage initial
         "padding": [50, 50],
         "positionFixed": true,
         "boundsMargin": 0.7,
@@ -275,7 +276,7 @@ Source de vérité du schéma : `profiles/schemas/profile.schema.json`.
 >   `find profiles -name taxonomy.json` ne rend que des `config/plugins/taxonomy.json`. La taxonomie est un
 >   **module** — la note de §4 le disait déjà, l'arbre de §3 ne l'avait pas suivi.
 > - **`config/plugins/storage.json` s'appelle `offline.json`**, et la clé `Files.modules` est **`offline`**,
->   pas `storage` (mesuré sur `profiles/tourism/profile.json`). Le plugin est `@geoleaf-plugins/offline-ui`,
+>   pas `storage` (mesuré sur `profiles/monde/profile.json`). Le plugin est `@geoleaf-plugins/offline-ui`,
 >   la capacité in-core est `offline`.
 >
 > 🛑 **Troisième entrée périmée, relevée le 11/08/2026 (relecture 6.11) — `addpoi.json`.** L'arbre

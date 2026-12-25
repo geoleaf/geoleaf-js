@@ -38,7 +38,7 @@
  */
 
 import { getNestedValue } from "@geoleaf/host-runtime";
-import { mintFeatureIds } from "./feature-id.js";
+import { mintFeatureIds, resolveFeatureId } from "./feature-id.js";
 import { formatValue } from "./format-value.js";
 import { sortInPlace } from "./sort.js";
 import type { SortState } from "./sort.js";
@@ -97,12 +97,28 @@ function reindex(): void {
  * have selected — the selection would silently change target. Sorting reorders the rows;
  * it never re-mints them.
  *
+ * 🛑 `features` may be a SUBSET — what a filter keeps. Numbered on its own, it would hand the
+ * second entity of the layer's identity to the second entity kept, and a selection made before
+ * the filter would designate another entity. The identities then come from the whole layer.
+ *
  * @param features - The features, in load order.
+ * @param layerIds - The identity of every feature of the layer; omitted, `features` IS the layer.
  * @returns One row per feature, positionally aligned with `features`.
  */
-function buildRows(features: TableFeature[]): TableRow[] {
-    const ids = mintFeatureIds(features);
-    return features.map((feature, index) => ({ feature, id: ids[index] ?? "" }));
+function buildRows(
+    features: TableFeature[],
+    layerIds?: ReadonlyMap<TableFeature, string>
+): TableRow[] {
+    if (!layerIds) {
+        const ids = mintFeatureIds(features);
+        return features.map((feature, index) => ({ feature, id: ids[index] ?? "" }));
+    }
+    // A feature the layer does not hold — a host's copy — is numbered past the layer's own.
+    let beyond = layerIds.size;
+    return features.map((feature) => ({
+        feature,
+        id: layerIds.get(feature) ?? resolveFeatureId(feature, beyond++),
+    }));
 }
 
 /**
@@ -122,10 +138,26 @@ export function rebuild(
     columns: TableColumnDef[] = [],
     searchFields: string[] | null = null
 ): void {
-    state.rows = buildRows(features);
+    rebuildPart(features, undefined, { columns, searchFields });
+}
+
+/**
+ * {@link rebuild}, for rows that may be a part only of their layer.
+ *
+ * @param features - The rows to show.
+ * @param layerIds - The identity of every feature of the layer (see {@link buildRows}), when
+ *   they are not all of it.
+ * @param view - The columns, and the layer's `table.searchFields`.
+ */
+export function rebuildPart(
+    features: TableFeature[],
+    layerIds: ReadonlyMap<TableFeature, string> | undefined,
+    view: { columns: TableColumnDef[]; searchFields: string[] | null }
+): void {
+    state.rows = buildRows(features, layerIds);
     reindex();
-    state.columns = columns;
-    state.searchFields = searchFields && searchFields.length > 0 ? searchFields : null;
+    state.columns = view.columns;
+    state.searchFields = view.searchFields?.length ? view.searchFields : null;
     state.anchorId = null;
     applySearch(state.searchText);
 }
@@ -305,6 +337,11 @@ export function visibleRows(): TableRow[] {
 /** The ids of every visible row — what "select all" takes. */
 export function visibleIds(): string[] {
     return state.visible.map((index) => (state.rows[index] as TableRow).id);
+}
+
+/** How many VISIBLE rows a selection holds — a selected entity may be hidden by a filter. */
+export function visibleSelectedCount(selectedIds: ReadonlySet<string>): number {
+    return visibleIds().filter((id) => selectedIds.has(id)).length;
 }
 
 /** The position of an id within the VISIBLE sequence, or -1 when it is filtered out. */

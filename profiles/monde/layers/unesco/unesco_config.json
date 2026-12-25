@@ -43,7 +43,7 @@
                 }
             },
             {
-                "field": "properties.etats",
+                "field": "properties.etats_fr",
                 "label": "États",
                 "primitive": "string",
                 "widget": "text",
@@ -139,7 +139,7 @@
                 "width": "45%"
             },
             {
-                "field": "properties.etats",
+                "field": "properties.etats_fr",
                 "label": "États",
                 "sortable": true,
                 "width": "25%"
@@ -158,7 +158,7 @@
                 "type": "string"
             }
         ],
-        "searchFields": ["properties.nom", "properties.etats"],
+        "searchFields": ["properties.nom", "properties.etats_fr", "properties.etats"],
         "defaultSort": {
             "field": "properties.inscription",
             "order": "desc"

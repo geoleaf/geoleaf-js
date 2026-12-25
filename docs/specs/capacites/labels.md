@@ -4,14 +4,20 @@ title: labels — les étiquettes de texte par couche
 capability_id: labels
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fc9fa171e
-date: 23 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # labels — les étiquettes de texte par couche
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/labels/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (d6fef117b).** Le bouton d'étiquettes d'une couche se touche sur 24 px, autour des 20 px dessinés. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : le calque d'étiquettes attend le fond pour lire sa police quand un fond est enregistré (LB-13, LB-28) ; la nouvelle tentative suit `styledata` une fois l'image en cours terminée, jamais dans l'événement. Relu et inchangé : le reste.
 

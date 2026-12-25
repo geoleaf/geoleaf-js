@@ -58,7 +58,7 @@ function _renderMulti(
     ctx: RenderCtx
 ): HTMLElement {
     const options = (fieldConfig.options as CheckboxOption[] | undefined) ?? [];
-    // Degrade, do not throw (backlog B.11). A profile that declares `multiple: true` but
+    // Degrade, do not throw. A profile that declares `multiple: true` but
     // stores a boolean reaches here with `value === true`, and `new Set(true)` throws
     // "is not iterable" — taking the whole form down over one malformed field. Same
     // `Array.isArray` predicate the single-value path already uses above.
@@ -82,23 +82,21 @@ function _renderMulti(
 }
 
 function formRender(
-    value: CheckboxValue,
+    value: CheckboxValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: CheckboxValue) => void,
     ctx: RenderCtx
 ): HTMLElement {
     if (fieldConfig.multiple) {
-        return _renderMulti(
-            (value as string[]) ?? [],
-            fieldConfig,
-            onChange as (v: string[]) => void,
-            ctx
-        );
+        return _renderMulti((value as string[]) ?? [], fieldConfig, onChange, ctx);
     }
-    return _renderSingle(value as boolean, fieldConfig, onChange as (v: boolean) => void, ctx);
+    return _renderSingle(value as boolean, fieldConfig, onChange, ctx);
 }
 
-function validator(value: CheckboxValue, fieldConfig: FieldConfig): string | null {
+function validator(
+    value: CheckboxValue | null | undefined,
+    fieldConfig: FieldConfig
+): string | null {
     if (!fieldConfig.required) return null;
     if (fieldConfig.multiple) {
         const err = vRequired(value);

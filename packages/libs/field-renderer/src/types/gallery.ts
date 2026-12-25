@@ -29,7 +29,7 @@ import {
 import { compressToFit, PRECOMPRESSION_FACTOR } from "./image-compress.js";
 
 function formRender(
-    value: string[],
+    value: string[] | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: string[]) => void,
     ctx: RenderCtx
@@ -54,7 +54,7 @@ function formRender(
     errorEl.hidden = true;
 
     function renderGrid(): void {
-        grid.innerHTML = "";
+        grid.replaceChildren();
         urls.forEach((url, idx) => {
             const item = _el("div", "gl-form-gallery__item");
             item.draggable = !ctx.readOnly;
@@ -254,7 +254,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: string[], fieldConfig: FieldConfig): string | null {
+function validator(value: string[] | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

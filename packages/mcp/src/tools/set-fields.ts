@@ -35,7 +35,7 @@ import {
     unknownNames,
 } from "../profile/attribute-fields.js";
 import { layerConfig, openProfile } from "../profile/open-profile.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { followReload } from "../preview/follow-reload.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
@@ -104,11 +104,11 @@ type FieldsArgs = z.infer<typeof inputSchema>;
 
 /** The facts asked for, their optional keys left out when absent. */
 function factsOf(args: FieldsArgs): Fact[] {
-    return args.fields.map(({ unit, surfaces, showLabel, emptyText, ...fact }) => ({
+    return args.fields.map(({ unit, surfaces, showLabel: isLabelShown, emptyText, ...fact }) => ({
         ...fact,
         ...(unit !== undefined ? { unit } : {}),
         ...(surfaces !== undefined ? { surfaces } : {}),
-        ...(showLabel !== undefined ? { showLabel } : {}),
+        ...(isLabelShown !== undefined ? { showLabel: isLabelShown } : {}),
         ...(emptyText !== undefined ? { emptyText } : {}),
     }));
 }
@@ -148,13 +148,13 @@ function typeWarnings(draft: ProfileDraft, args: FieldsArgs): ToolJson[] {
     return args.fields.flatMap((f) => {
         const held = known.get(f.name);
         const wants = FACT_WIDGETS[f.unit !== undefined ? "metric" : f.widget];
-        const fits =
+        const doesFit =
             held === undefined ||
             held === "computed" ||
             held === "mixed" ||
             held === "null" ||
             (wants === "string[]" ? held === "object" : held === wants);
-        return fits ? [] : [{ field: f.name, widget: f.widget, dataType: held }];
+        return doesFit ? [] : [{ field: f.name, widget: f.widget, dataType: held }];
     });
 }
 
@@ -209,6 +209,7 @@ async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
             layer: args.layer,
             title: args.title,
             facts: args.fields.filter((f) => f.name !== args.title).length,
+            ...removedNote(saved),
             warnings: saved.warnings,
             ...(mismatched.length > 0
                 ? {
@@ -235,7 +236,8 @@ export const setFieldsTool = defineTool({
     name: "set_fields",
     title: "Set what a click on a feature shows",
     description:
-        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel). Without it a click shows nothing. Names are checked against the layer's data: inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. Validated before anything is written.",
+        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel). Without it a click shows nothing. Names are checked against embedded data; those of linked data are not, and the answer says so. inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

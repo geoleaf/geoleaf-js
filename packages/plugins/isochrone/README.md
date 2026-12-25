@@ -12,7 +12,7 @@ It mounts `GeoLeaf.Isochrone` and registers itself with the core at load time.
 npm install @geoleaf-plugins/isochrone
 ```
 
-Its peers are `@geoleaf/core` 3.15.0 or later and `maplibre-gl` 6. It has no runtime dependency.
+Its peers are `@geoleaf/core` 3.17.0 or later and `maplibre-gl` 6. It has no runtime dependency.
 
 Load it **after** `@geoleaf/core`. Loaded **before** `GeoLeaf.boot()`, the plugin declares its
 own toolbar button; a host may instead register it for loading on demand, and declare the button

@@ -13,12 +13,29 @@
  * `./validators.js`, `./sanitizers.js` and `./trusted-parse.js`.
  */
 
-export type { SafeElementOptions } from "./escaping.js";
+import { escapeHtml, escapeAttribute, createSafeElement } from "./escaping.js";
+import { validateUrl, validateCoordinates, validateNumber } from "./validators.js";
+import {
+    containsDangerousHtml,
+    stripHtml,
+    sanitizeSvgContent,
+    parseHtmlSafely,
+    sanitizeHTML,
+} from "./sanitizers.js";
+import { parseXml } from "./trusted-parse.js";
+
+export type { SafeElementOptions, SafeHtml } from "./escaping.js";
 export type { ValidateUrlOptions } from "./validators.js";
 export type { SanitizeHtmlOptions } from "./sanitizers.js";
 export type { SVGIconOptions } from "./dom-security.js";
 
-export { escapeHtml, escapeAttribute, createSafeElement } from "./escaping.js";
+export {
+    escapeHtml,
+    escapeAttribute,
+    createSafeElement,
+    joinSafeHtml,
+    safeHtml,
+} from "./escaping.js";
 export {
     validateUrl,
     validateCoordinates,
@@ -49,17 +66,9 @@ export type { XmlMimeType } from "./trusted-parse.js";
 // `GeoLeaf.Security` (globals.core.ts), not a member of it — folding it in would change the
 // public surface, which this sprint does not do.
 export { DOMSecurity } from "./dom-security.js";
-
-import { escapeHtml, escapeAttribute, createSafeElement } from "./escaping.js";
-import { validateUrl, validateCoordinates, validateNumber } from "./validators.js";
-import {
-    containsDangerousHtml,
-    stripHtml,
-    sanitizeSvgContent,
-    parseHtmlSafely,
-    sanitizeHTML,
-} from "./sanitizers.js";
-import { parseXml } from "./trusted-parse.js";
+export type { SvgShape } from "./dom-security.js";
+// The core's HTML sink: it takes a `SafeHtml`, never a string.
+export { setSafeHtml } from "./trusted-parse.js";
 
 // ── Aggregate export (facade) ──
 

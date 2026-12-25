@@ -126,6 +126,10 @@ describe("formatApproachDistance", () => {
         expect(formatApproachDistance(970, "m", "km")).toBe("950 m");
     });
 
+    it("🛑 écrit les kilomètres dans la langue de l'interface, pas celle du navigateur", () => {
+        expect(formatApproachDistance(1240, "m", "km")).toBe("1,2 km");
+    });
+
     it("arrondit par bandes — un conducteur lit d'un coup d'œil", () => {
         expect(formatApproachDistance(437, "m", "km")).toBe("450 m");
         expect(formatApproachDistance(96, "m", "km")).toBe("100 m");

@@ -31,13 +31,18 @@ import { profileLayerConfig, profileLayers } from "../../kernel/shared/index.js"
  * ⚠️ Not to be confused with `capabilities/feature-info/layer-config-seam.ts`, which
  * exports `coreLayerConfigGet()` — a different function.
  *
+ * A key the profile sets to `null` reads as ABSENT: `defaultValue` is returned, exactly as
+ * for a missing key. Without a default the result is `T | undefined`, never `null`.
+ *
  * @param key Dotted config path (e.g. "data.activeProfile").
- * @param defaultValue Returned when the core/config/value is unavailable.
- * @returns The config value, or `defaultValue` when absent.
+ * @param defaultValue Returned when the core, the config or the value is absent or `null`.
+ * @returns The config value, or `defaultValue` when it is absent or `null`.
  */
-export function coreConfigGet<T = unknown>(key: string, defaultValue?: T): T {
+export function coreConfigGet<T = unknown>(key: string, defaultValue: T): T;
+export function coreConfigGet<T = unknown>(key: string): T | undefined;
+export function coreConfigGet<T = unknown>(key: string, defaultValue?: T): T | undefined {
     const value = getGeoLeaf()?.Config?.get?.(key, defaultValue);
-    return (value === undefined ? defaultValue : value) as T;
+    return value == null ? defaultValue : (value as T);
 }
 
 /**
@@ -71,6 +76,28 @@ export const coreProfileLayerConfig = profileLayerConfig;
  * console.info(`${declarees.length} couche(s) déclarée(s) hors-ligne`);
  */
 export const coreProfileLayers = profileLayers;
+
+/** What a layer's `write` block may say, before anything of it is checked. */
+interface DeclaredWriteBlock {
+    enabled?: boolean;
+    endpoint?: string;
+    dialect?: string;
+    geometryProperty?: string;
+    properties?: string[];
+    auth?: string;
+}
+
+/**
+ * The `write` block a layer declares, as written in the profile.
+ *
+ * @param config - The layer's configuration ({@link coreProfileLayerConfig}).
+ * @returns The block, or `undefined` when the layer declares none.
+ */
+export function declaredWriteBlock(
+    config: Readonly<Record<string, unknown>>
+): DeclaredWriteBlock | undefined {
+    return config.write as DeclaredWriteBlock | undefined;
+}
 
 /**
  * Identifier of the active profile — the one a queued write is stamped with.

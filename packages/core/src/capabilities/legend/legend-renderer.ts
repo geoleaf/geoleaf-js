@@ -118,7 +118,7 @@ function renderSymbol(container: HTMLElement, item: LegendItem): void {
     if (_UIComponents && typeof _UIComponents.renderSymbol === "function") {
         _UIComponents.renderSymbol(container, item);
     } else {
-        if (Log) Log.error("[LegendRenderer] Module _UIComponents not available");
+        Log.error("[LegendRenderer] Module _UIComponents not available");
     }
 }
 
@@ -146,7 +146,7 @@ function renderAccordion(container: HTMLElement, accordionData: LegendAccordionD
     // service-locator was not needed here — the import boundary allows the
     // `kernel/ui/index.js` barrel, which the l.14 import already takes.
     if (!_UIComponents || typeof _UIComponents.createAccordion !== "function") {
-        if (Log) Log.error("[LegendRenderer] Module _UIComponents not available");
+        Log.error("[LegendRenderer] Module _UIComponents not available");
         return;
     }
 

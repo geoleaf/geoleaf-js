@@ -236,3 +236,50 @@ describe("entity list panel", () => {
         }
     });
 });
+
+describe("an entity whose layer answers no click", () => {
+    beforeEach(() => {
+        entities = [
+            {
+                kind: "feature",
+                layerId: "parks",
+                featureId: 1,
+                properties: { name: "Zoo" },
+                lngLat: AT,
+            },
+            {
+                kind: "feature",
+                layerId: "provinces",
+                featureId: 7,
+                properties: { name: "Mendoza" },
+                lngLat: AT,
+            },
+        ];
+        (globalThis as unknown as { GeoLeaf: { GeoJSON: unknown } }).GeoLeaf.GeoJSON = {
+            getLayerConfig: (id: string) =>
+                id === "provinces"
+                    ? { label: "Provinces", interactiveShape: false }
+                    : { label: "Parcs" },
+        };
+    });
+
+    it("is read in the list, and is not a button", () => {
+        openFeatureList(trigger);
+        const root = document.getElementById("gl-map-access")!;
+        const texts = [...root.querySelectorAll("li")].map((li) => li.textContent);
+        expect(texts).toEqual(["Zoo", "Mendoza"]);
+        const buttons = [...root.querySelectorAll("li button")].map((b) => b.textContent);
+        expect(buttons).toEqual(["Zoo"]);
+        const inert = root.querySelector(".gl-map-access__entry--inert")!;
+        expect(inert.tagName).toBe("SPAN");
+        expect(inert.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("opens nothing when clicked", () => {
+        openPopup.mockClear();
+        openFeatureList(trigger);
+        const root = document.getElementById("gl-map-access")!;
+        root.querySelector<HTMLElement>(".gl-map-access__entry--inert")!.click();
+        expect(openPopup).not.toHaveBeenCalled();
+    });
+});

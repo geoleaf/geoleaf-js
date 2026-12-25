@@ -6,7 +6,7 @@
  */
 /**
  * MapLibre cluster sub-layer builders for GeoJSON sources with native
- * Supercluster. Split out of `maplibre-helpers.ts` (socle B.2) so cluster
+ * Supercluster. Split out of `maplibre-helpers.ts` so cluster
  * construction lives in one focused module next to `maplibre-cluster.ts`
  * (the clustered-source fallbacks) — and keeps `maplibre-primitives.ts` comfortably
  * under the 700-line budget as it keeps absorbing helpers.
@@ -69,7 +69,7 @@ export function addClusterSubLayers(
     const clusterCountId = toSubLayerId(id, "cluster-count");
     let style: FontStyleLike | undefined;
     try {
-        style = map.getStyle() as FontStyleLike | undefined;
+        style = map.getStyle();
     } catch {
         style = undefined; // No style loaded yet: the transform corrects it when one lands.
     }
@@ -87,7 +87,7 @@ export function addClusterSubLayers(
             },
             paint: number.paint,
             ...zoomProps,
-        } as MaplibreLayerSpec,
+        },
         // Counts go to the TOP of the ranked band (just under the POI sentinel), not at their
         // layer's rank: each layer clusters on its own, and a higher layer's circle covered a
         // lower layer's count — « 589 » drawn over « 1.xk » on a phone. The circle keeps its

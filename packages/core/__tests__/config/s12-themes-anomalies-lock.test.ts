@@ -4,7 +4,7 @@
  *   ANO-047 config.primaryThemes.compactThreshold — ❌ no-mapping CONTRACT: read
  *     live (theme-selector-primary.ts) but ABSENT from the hardened
  *     primaryThemes block → inconfigurable. Schema-reject is enforced here; the
- *     live read sits behind UI state (it.todo with the file:line).
+ *     live read is asserted in `capabilities/theme-selector/theme-selector.test.ts`.
  *   ANO-046 config.{primary,secondary}Themes.position / showNavigationButtons —
  *     orphans (⚪): declared in the schema (schema-ACCEPTED) but 0 consumer.
  *   ANO-005 config.defautTheme — legacy/typo alias, TOLERATED by the schema; the
@@ -39,9 +39,6 @@ describe("config B4 — themes @anomaly locks", () => {
                 })
             ).toBe(false);
         });
-        it.todo(
-            "live: theme-selector-primary.ts:110 reads _state.config.primaryThemes.compactThreshold ?? 5 (UI-state coupled)"
-        );
     });
 
     // ── ANO-046 position / showNavigationButtons (orphans, schema-accepted) ────
@@ -62,7 +59,9 @@ describe("config B4 — themes @anomaly locks", () => {
                 })
             ).toBe(true);
         });
-        it.todo("ANO-046 position/showNavigationButtons — 0 consumer (grep=0): wire or remove");
+        // `showNavigationButtons` is read (`theme-selector-secondary.ts`); the pending test
+        // that stood here said "0 consumer" for both keys.
+        // `position` has no reader: the schema marks it deprecated (`deprecated-keys.test.ts`).
     });
 
     // ── ANO-005 legacy defautTheme (typo alias, tolerated) ────────────────────
@@ -70,8 +69,8 @@ describe("config B4 — themes @anomaly locks", () => {
         it("config.defautTheme is tolerated by the schema (legacy alias)", () => {
             expect(validate({ config: { defautTheme: "a" }, themes: [{ id: "a" }] })).toBe(true);
         });
-        it.todo(
-            "ANO-005 defautTheme — canonical is root-level defaultTheme; drop the alias in cleanup"
-        );
+        // No pending test here: `config.defautTheme` is not an alias waiting to be dropped. It
+        // is the key the profile bundle carries and the theme engine reads; the build tooling
+        // reads it first. Dropping it would break the boot of every shipped profile.
     });
 });

@@ -4,14 +4,34 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6ca054037
-date: 22 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (97de900f1).** Fusion de deux branches : elle réunit, sans rien y ajouter, les changements décrits aux deux notes suivantes.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (372b41359).** `followTooltip()` replace l'infobulle affichée quand son menu bouge. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a468e01be).** Commentaire seulement : l'adresse citée en exemple nomme un profil livré. Aucun comportement ne change. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `2b0512171` : TSDoc de `createShapesIcon` — les noms d'attributs n'y sont pas vérifiés, à la différence du core. `02ff9f39f` : `GeoLeafHost.Sync` nomme `isWriteOriginAllowed`, type seul. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (f8d520e55).** `f8d520e55` : la bibliothèque sort un fichier par module ; la carte `exports` ne change pas, aucun sous-chemin ne s'ouvre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fusion de main).** `9a94909a1` est une fusion : elle réunit, sans rien y ajouter, les commits des deux branches, chacun déjà couvert par une estampille ci-dessous. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cbdee049d).** La couture utilitaire exporte `createShapesIcon` et le type `SvgShape` ; `createSVGIcon` accepte une taille `null`. Copie du cœur ré-épinglée. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Un export de plus : `errorMessage`, copie du lecteur du core tenue égale par un test de parité. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre — host-runtime 1.4.0.** `db9ec16f4` : deux gardes exportés, `isUnknownArray` et `isUnknownRecord` (§ surface, ligne « Gardes d'inconnu »). `8c2c00c91` : `coreConfigGet` rend son repli pour une clé posée à `null`, comme pour une clé absente, et se déclare en deux surcharges — `T` avec repli, `T | undefined` sans, jamais `null` ; la copie du core (`capabilities/offline/config-seam.ts`) porte le même changement, couture ré-épinglée. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (chargeur de couche) — host-runtime 1.4.0.** `ceac57040`, ramené par la fusion `6ca054037` : le type de `registerLayerLoader` accepte un chargeur qui rend ses entités (`{ data }`) en plus de l'identifiant d'une couche qu'il a dessinée. Relu et inchangé : le reste.
 
@@ -100,7 +120,8 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Seam capacités**        | `capabilityAvailability(id)` · `isCapabilityOn(id)` · `warnCapabilityMissing(plugin, capability)` · type `CapabilityAvailability` — lit `GeoLeaf.Introspection.getCapabilityStatus()` (embarquée ET allumée, dépendances comprises) ; avant le boot, ou sans introspection, la réponse est `"unknown"` et `isCapabilityOn` répond vrai (1.2.0) |
 | **Seam journalisation**   | `Log`                                                                                                                                                                                                                                                                                                                                          |
 | **Seam i18n**             | `tLabel(...)` · `getActiveLang()`                                                                                                                                                                                                                                                                                                              |
-| **Seam utilitaires core** | `getNestedValue(...)` · `createSVGIcon(...)` · `clearElementFast(...)` · type `IconOptions`                                                                                                                                                                                                                                                    |
+| **Seam utilitaires core** | `getNestedValue(...)` · `createSVGIcon(...)` · `createShapesIcon(...)` · `clearElementFast(...)` · types `IconOptions`, `SvgShape`                                                                                                                                                                                                             |
+| **Gardes d'inconnu**      | `errorMessage(error)` (le texte de ce qu'un `catch` a reçu, quelle qu'en soit la forme) · `isUnknownArray(value)` · `isUnknownRecord(value)` — rétrécissent un `unknown` vers `unknown[]` et `Record<string, unknown>`, là où `Array.isArray` rend `any[]` ; chaque entrée reste à vérifier                                                    |
 | **Seam carte**            | `getNativeMap()` · `warnNoCore(...)` · `declareOwnedStyleIds(...)` · `enterExclusiveMode(...)` · `exitExclusiveMode(...)` · `isExclusiveMode(...)`                                                                                                                                                                                             |
 | **Seam cycle de vie**     | `registerPluginModule(...)` · type `PluginModule`                                                                                                                                                                                                                                                                                              |
 | **Seam barre d'outils**   | `onToolbarAction(actions, handler)` · type `ToolbarActionDetail` — l'écoute de l'action de barre d'outils d'un greffon, désabonnement rendu (1.3.0)                                                                                                                                                                                            |
@@ -117,7 +138,7 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 module : la lecture et l'application du décalage. ⚠️ **Elles ne sont PAS « atteignables par
 sous-chemin »**, ce que cette ligne a affirmé : la carte `exports` du `package.json` ne déclare que
 `.` et `./package.json`, la résolution `Bundler` de `packages/build-config/tsconfig.base.json`
-l'honore, et `rollup.config.mjs` n'émet qu'un seul fichier de sortie. Ce ne sont donc pas des exports
+l'honore. `rollup.config.mjs` émet un fichier par module (`preserveModules`), pour que le bundler d'un greffon place chaque module où il sert — ce qui n'ouvre aucun sous-chemin : seule la carte `exports` en décide. Ce ne sont donc pas des exports
 en demi-état mais des helpers **internes au paquet** — leur seul consommateur est `src/ui/touch-drag.ts`,
 qui partage la géométrie avec le chemin souris pour qu'ils ne divergent pas.
 
@@ -357,7 +378,7 @@ en `gl-` serait lu comme un élément GeoLeaf.
 
 **Preuve.** `field-renderer/src/__tests__/modal.test.ts` (cible dans une fenêtre d'hôte : rouge sur
 le piège d'avant ; cibles dans le conteneur, dans le `body` et sur la carte : toujours fermées). Côté
-navigateur, `e2e/60-host-page-coexistence.spec.js`, sur le bundle livré : rouge sur le déployé
+navigateur, `e2e/60-host-page-coexistence.spec.ts`, sur le bundle livré : rouge sur le déployé
 d'avant, avec un formulaire fermé par un Échap pressé dans la sonde d'hôte.
 
 ### Seul le piège du dessus répond (10/12/2026)
@@ -403,7 +424,7 @@ défaut qu'en `:where`, sans spécificité.
   minimum ; une fenêtre réduite laissait l'ancienne valeur.
 - **Le crédit déplié garde son dégagement au-dessus du panneau.** La règle qui soulève le coin gauche
   remplace celle du core : elle reprend `--gl-attrib-clearance`, sans quoi le crédit d'un téléphone, large
-  comme l'écran, couvrait l'échelle. La barre d'outils fait de même (`e2e/148-credit-above-bottom-panel.spec.js`).
+  comme l'écran, couvrait l'échelle. La barre d'outils fait de même (`e2e/148-credit-above-bottom-panel.spec.ts`).
 - **Le marquage est en attributs**, `data-gl-bottom-panel` sur le conteneur et
   `data-gl-bottom-panel-open` sur le `body` : les classes du conteneur sont celles du greffon.
 - **Au clavier.** Région nommée (`label`). Le focus entre sur la **région**, pas sur son premier champ,
@@ -418,7 +439,7 @@ défaut qu'en `:where`, sans spécificité.
   règle, le navigateur prend le glissement vertical pour un défilement et n'émet aucun `pointermove`.
 
 **Preuve.** `src/__tests__/bottom-panel.test.ts`, dont deux copies du module (`vi.resetModules`) ;
-`e2e/21-table.spec.js`, hauteur publiée, clavier et exclusion sur le bundle livré. Consommé par `table` et `elevation-profile`.
+`e2e/21-table.spec.ts`, hauteur publiée, clavier et exclusion sur le bundle livré. Consommé par `table` et `elevation-profile`.
 
 ### La ligne derrière une entité cliquée (20/12/2026)
 
@@ -486,7 +507,8 @@ le lecteur d'écran en attendent est ici.
   que le pointeur est sur l'infobulle, qui prend alors le pointeur ; quitter au clavier la cache
   aussitôt. Un `data-tooltip` changé pendant l'affichage est suivi par `refreshTooltip(btn)`, appelé par
   le code qui change le libellé (unité de mesure qui tourne, annulation qui nomme son opération) :
-  aucun observateur ne survit au menu. Consommé par les menus
+  aucun observateur ne survit au menu. Le menu qui se déplace appelle `followTooltip()` : l'infobulle
+  affichée se replace sur son bouton. Consommé par les menus
   d'editor et de measure.
 
 🛑 **Trois de ces modules sont des COPIES délibérées de modules du core**, qui n'importe pas cette

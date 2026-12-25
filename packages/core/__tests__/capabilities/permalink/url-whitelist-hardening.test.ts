@@ -17,7 +17,7 @@ vi.mock("../../../src/utils/log/index.js", () => ({
 
 // Faithful in-test replica of the real security validators (same contract as the
 // other permalink suites): validateNumber rejects non-finite and out-of-range.
-// B.12 — complet par construction (voir security/permalink-injection.test.ts).
+// Complet par construction (voir security/permalink-injection.test.ts).
 vi.mock("../../../src/kernel/security/index.js", async (importActual) => ({
     ...(await importActual()),
     validateCoordinates(lat: number, lng: number) {
@@ -78,6 +78,7 @@ const RICH_STATE = {
     tags: ["t1"],
     rating: 3,
     theme: "night",
+    basemap: "relief",
 };
 
 /**
@@ -303,7 +304,7 @@ describe("hardening — list elements are capped at MAX_TEXT_LEN", () => {
 // ── B.42 — `lat` / `lng` / `zoom` are mandatory, not whitelistable ────────────
 
 describe("B.42 — the view triple is declared mandatory, not offered as inert enum values", () => {
-    it("DEFAULT_PERMALINK_FIELDS lists only the seven optional facets", () => {
+    it("DEFAULT_PERMALINK_FIELDS lists only the eight optional facets", () => {
         expect([...DEFAULT_PERMALINK_FIELDS]).toEqual([
             "layers",
             "shownLayers",
@@ -312,6 +313,7 @@ describe("B.42 — the view triple is declared mandatory, not offered as inert e
             "tags",
             "rating",
             "theme",
+            "basemap",
         ]);
     });
 

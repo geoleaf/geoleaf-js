@@ -147,7 +147,7 @@
         "packages/plugins/editor/src/persistence/image-store.ts::RetryReport",
         "packages/plugins/editor/src/persistence/image-store.ts::retryPendingImages",
         "packages/plugins/editor/src/persistence/image-store.ts::uploadImage",
-        "packages/plugins/editor/src/persistence/session-export.ts::collectSessionFeatures",
+        "packages/plugins/editor/src/persistence/session-export-file.ts::collectSessionFeatures",
         "packages/plugins/editor/src/persistence/storage-seam.ts::OutboxAccess",
         "packages/plugins/editor/src/persistence/storage-seam.ts::OutboxRow",
         "packages/plugins/editor/src/persistence/storage-seam.ts::StorageWriteFacade",

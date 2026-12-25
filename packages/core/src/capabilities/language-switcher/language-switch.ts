@@ -32,7 +32,7 @@ const LANG_CODE_RE = /^[a-z]{2}$/;
 export function switchToLanguage(code: string): void {
     const lang = String(code).toLowerCase();
     if (!LANG_CODE_RE.test(lang)) {
-        Log?.warn?.("[LanguageSwitcher] Refusing invalid language code:", code);
+        Log.warn("[LanguageSwitcher] Refusing invalid language code:", code);
         return;
     }
 
@@ -41,7 +41,7 @@ export function switchToLanguage(code: string): void {
     } catch (e) {
         // Private browsing: the switch still applies to this load through ?lang=, it
         // just will not be remembered.
-        Log?.warn?.("[LanguageSwitcher] Unable to persist language choice:", e);
+        Log.warn("[LanguageSwitcher] Unable to persist language choice:", e);
     }
 
     try {
@@ -49,6 +49,6 @@ export function switchToLanguage(code: string): void {
         url.searchParams.set("lang", lang);
         window.location.href = url.href;
     } catch (e) {
-        Log?.error?.("[LanguageSwitcher] Language switch failed:", e);
+        Log.error("[LanguageSwitcher] Language switch failed:", e);
     }
 }

@@ -137,6 +137,9 @@ const SOURCEMAP_WARN_GZ_KB = 900; // SOFT — warning only, never fails
 // A key whose chunk is missing from a build FAILS: a renamed chunk must not leave a mute guard.
 //   - `join-engine-entry` — the attribute join (reader, papaparse, normalization, report).
 //     Measured at 11.0 KB gz on 08/12/2026, of which papaparse 6.9; budget decided the same day.
+//     Measured at 12.8 on 23/12/2026 (the correspondence table had entered it), then 12.2 on
+//     24/12/2026 once that table's reader and the kept-table store left for chunks of their own.
+//     Still above the warning: what remains is the reader and the engine every join runs.
 //   - `classes-entry` — class breaks for graduated styles (quantiles, natural breaks, equal
 //     intervals) and their rules; never loads the join engine. Measured at 2.6 KB gz on
 //     08/12/2026; budget decided the same day.
@@ -241,13 +244,14 @@ const PLUGIN_BUDGETS_GZ_KB = {
     print: { boot: { warn: 19, fail: 21 }, total: { warn: 286, fail: 323 } }, // 17.4 / 248.7
     // realtime-layer — protobuf decoding split into lazy chunks. Its old 100/130 budget sat
     // on an 11.6 KB entry: it could not fire either, for the same reason as addpoi.
-    // ⚠️ Boot 5/6 → 6/7 on 2026-12-22, decided by the editor, and meant to come back down.
-    // The plugin's log now strips the keys from every address it writes (+0.4 KB gz), on an
-    // entry that already stood at 5.7: 6.1 against a fail of 6. The weight that should leave is
-    // not that one: the host runtime ships as ONE file, so the live-region announcer — used by a
-    // single lazy chunk — rides in the shared chunk the entry imports (about 0.4 KB gz at boot).
-    // Once the host runtime is split by module, this budget returns to 5/6.
-    "realtime-layer": { boot: { warn: 6, fail: 7 }, total: { warn: 41, fail: 46 } }, // 6.2 / 37.9
+    // Boot 5/6. It stood at 6/7 for two days, while the host runtime shipped as ONE file: the
+    // live-region announcer — used by a single lazy chunk — rode in the shared chunk the entry
+    // imports. The host runtime now ships one file per module and the announcer has a chunk
+    // of its own: 6.5 → 5.9 KB gz at boot.
+    // Then the two pushed transports (server-sent events, WebSocket) left for a chunk of their
+    // own: 5.9 → 5.7. The warning stays raised; what is left at boot is the polling transport,
+    // the updater and the stale tracking, which every live layer runs.
+    "realtime-layer": { boot: { warn: 5, fail: 6 }, total: { warn: 41, fail: 46 } }, // 5.7 / 38.5
     // editor — Terra Draw in a lazy chunk (manualChunks), loaded on first drawing tool.
     // ⚠️ Was 48/55 against 47.9 measured — 0.1 KB from crying wolf, the tightest of the table.
     // A purge removed 337 LOC of dead read surface from `field-renderer`, which `editor`

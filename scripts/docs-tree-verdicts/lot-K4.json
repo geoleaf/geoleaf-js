@@ -75,7 +75,7 @@
             "severity": null,
             "description": "Orchestration du sous-système : enregistrement des fonds, résolution de la carte native, choix de la stratégie d'application et accesseurs de l'actif",
             "confidence": "haute",
-            "rationale": "414 LOC (< 700, INV-700), 12 exports dont `_baseLayers` que son propre en-tête déclare rester ici plutôt qu'en state.ts ; `getInternalMap` compte 160 occurrences dans packages/plugins + packages/libs (T3 §2.3) — surface vivante hors core. Suffixe `-registry` conforme N7 : le registre est l'objet exporté"
+            "rationale": "414 LOC (< 700), 12 exports dont `_baseLayers` que son propre en-tête déclare rester ici plutôt qu'en state.ts ; `getInternalMap` compte 160 occurrences dans packages/plugins + packages/libs (T3 §2.3) — surface vivante hors core. Suffixe `-registry` conforme N7 : le registre est l'objet exporté"
         },
         "packages/core/src/kernel/basemaps/basemaps-state.ts": {
             "kind": "file",
@@ -313,7 +313,7 @@
             "severity": null,
             "description": "Applicateur de thème découpé en quatre tranches qui attachent leurs membres au même objet `_ThemeApplier` : orchestration, chargement différé, visibilité, synchronisation de l'UI",
             "confidence": "haute",
-            "rationale": "4 fichiers / 1 200 LOC — un fichier unique dépasserait de 71 % la limite de 700 lignes (INV-700). Le contrat de la découpe est explicite dans core.ts l.55-59 (« Members are attached across four files… each file casts the shared ThemeApplierCore binding to this interface ») et les 4 `@module themes/theme-applier/<tranche>` sont exacts. Profondeur 4 sous src/, seuil E7 à 5"
+            "rationale": "4 fichiers / 1 200 LOC — un fichier unique dépasserait de 71 % la limite de 700 lignes. Le contrat de la découpe est explicite dans core.ts l.55-59 (« Members are attached across four files… each file casts the shared ThemeApplierCore binding to this interface ») et les 4 `@module themes/theme-applier/<tranche>` sont exacts. Profondeur 4 sous src/, seuil E7 à 5"
         },
         "packages/core/src/kernel/themes/theme-applier/core.ts": {
             "kind": "file",

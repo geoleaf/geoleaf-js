@@ -271,7 +271,7 @@ describe("contrat de profil livré — un profil validé contre ce que le paquet
         }
         expect(failures).toEqual([]);
         // The criterion names a shipped profile; the rest of the corpus widens it.
-        expect(files.some((f) => f.label.startsWith("profiles/tourism/"))).toBe(true);
+        expect(files.some((f) => f.label.startsWith("profiles/reunion/"))).toBe(true);
         // A shipped schema that judges nothing is an orphan: the illusion of a contract.
         for (const name of Object.keys(ROOT_TYPES)) {
             expect(
@@ -285,7 +285,7 @@ describe("contrat de profil livré — un profil validé contre ce que le paquet
         const validate = shippedValidators().profile;
         if (!validate) throw new Error("aucun schéma livré nommé « profile »");
         const profile = JSON.parse(
-            fs.readFileSync(path.join(schemasLib.PROFILES_DIR, "tourism", "profile.json"), "utf8")
+            fs.readFileSync(path.join(schemasLib.PROFILES_DIR, "reunion", "profile.json"), "utf8")
         );
         expect(validate(profile)).toBe(true);
         expect(validate({ ...profile, notAProfileKey: true })).toBe(false);

@@ -118,7 +118,7 @@ export function applyLayerStyle(
     const entry = registry.get(id);
     if (!entry) return;
 
-    const flat = normalizeToFlat(style as Record<string, unknown>);
+    const flat = normalizeToFlat(style);
     const rules = (style as Record<string, unknown>)?.styleRules as GeoJSONStyleRule[] | undefined;
 
     for (const subType of entry.subLayerTypes) {
@@ -131,9 +131,9 @@ export function applyLayerStyle(
                 paint = _buildFillPaint(map, flat, rules, id);
                 break;
             case "line":
-                paint = (
-                    _hasRules(rules) ? styleRulesToPaint(rules, flat, "line") : toLinePaint(flat)
-                ) as Record<string, unknown>;
+                paint = _hasRules(rules)
+                    ? styleRulesToPaint(rules, flat, "line")
+                    : toLinePaint(flat);
                 // Rebuilt from scratch here: without these, a theme switch drops the badge
                 // and the selection — badge first, selection around it.
                 applyPendingLineBadgePaint(paint);
@@ -153,11 +153,9 @@ export function applyLayerStyle(
                 break;
             case "fill-extrusion":
                 // Same paint as the creation's: a restyle keyed on rules recolours the volumes.
-                paint = (
-                    _hasRules(rules)
-                        ? styleRulesToPaint(rules, flat, "fill-extrusion", id)
-                        : toFillExtrusionPaint(flat)
-                ) as Record<string, unknown>;
+                paint = _hasRules(rules)
+                    ? styleRulesToPaint(rules, flat, "fill-extrusion", id)
+                    : toFillExtrusionPaint(flat);
                 break;
             default:
                 continue;

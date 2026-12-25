@@ -111,7 +111,7 @@ describe("config B6 — line leaves → line paint (toLinePaint, fixture alt.jso
     });
 
     // ANO-062 RESOLVED — lineColor/lineOpacity/lineWidth removed from the
-    // schema and migrated to color/opacity/weight (aligned on tourism). The
+    // schema and migrated to color/opacity/weight. The
     // dead keys no longer exist → the old @anomaly lock is deleted; the AJV
     // rejection is locked in s14-styles-anomalies-lock.
     it("canonical color/opacity/weight drive the line paint (no legacy line* aliases remain)", () => {

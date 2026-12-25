@@ -110,7 +110,7 @@ export function declaresPullSource(layer: Record<string, unknown>): boolean {
  * @param signal - Cooperative abort, forwarded to each pull.
  * @returns One report per layer attempted; `[]` when the profile declares no source.
  * @example
- * const pulled = await pullDeclaredLayers("tourism", selection);
+ * const pulled = await pullDeclaredLayers("monde", selection);
  * console.info(`${pulled.filter((p) => !p.refused).length} couche(s) rapatriée(s)`);
  */
 export async function pullDeclaredLayers(

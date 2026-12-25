@@ -50,7 +50,8 @@ layers already there.
 - A point inside two contours goes to the **first** in the layer's order: nothing is counted twice.
 - A join whose points are the contours of another join is **refused**: no chain, so no loop.
 
-A join runs once both its layers are there, then again after any write of either layer (a point
+A join runs once its contours are on the map (its points too, with a core older than 3.33.0 or a
+source it cannot read without showing the layer), then again after any write of either layer (a point
 added, a refresh, a layer built again by a theme): one run per burst of writes, `debounceMs` after
 the last. It writes the contours through `GeoLeaf.Layers.setData`, then asks the core to compute
 their style again, `GeoLeaf.Layers.restyle` (`@geoleaf/core` 3.27.0 and later; with an older core,
@@ -78,27 +79,39 @@ time. The result is the same; the report says where it ran (`mode`).
 
 ## Public API (`GeoLeaf.SpatialJoin`)
 
-| Member          | Description                                                                           |
-| --------------- | ------------------------------------------------------------------------------------- |
-| `getReport(id)` | The last report of a join, or `null` before its first run.                            |
-| `getReports()`  | The last report of every join, refused ones included.                                 |
-| `refresh(id)`   | Runs a join now, without waiting for a write of its layers. Resolves with its report. |
+| Member          | Description                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getReport(id)` | The last report of a join, or `null` before its first run.                                                                                         |
+| `getReports()`  | The last report of every join, refused ones included.                                                                                              |
+| `refresh(id)`   | Runs a join now, its points read again from their source. Resolves with its report, or `null` for an unknown id or when a layer changed meanwhile. |
+
+A join does not wait for its **points** to be shown: with a core that has
+`GeoLeaf.Layers.readDeclared` (3.33.0 and later), the points of a layer the map has not loaded
+are read from where the profile declares them — a GeoJSON file, a remote address or an inline
+payload. A source the core cannot read that way (a plugin's loader, an OGC API, tiles, the
+device's store) leaves the join `waiting`, with the reason, until a theme shows the layer. The
+**contours** must be on the map: the join writes on them.
+
+What was read serves the runs that follow, for five minutes at most: editing the contours does not
+download the points again. The source is asked again as soon as the points layer is shown or
+written on the map, and on every `refresh(id)` — which is how a host that knows the source moved
+gets the new points at once.
 
 Each run also dispatches `geoleaf:spatial-join:report` on `document`, carrying the report:
 
-| Field      | Meaning                                                                               |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `status`   | `ok`, `waiting` (a layer is not loaded yet), `refused` (with `reason`) or `error`     |
-| `points`   | Point features read                                                                   |
-| `contours` | Polygon features read                                                                 |
-| `assigned` | Points inside a polygon                                                               |
-| `outside`  | Points inside no polygon — normal when the points cover more ground than the polygons |
-| `invalid`  | Point features without a usable position, left out                                    |
-| `empty`    | Polygons that hold no point                                                           |
-| `mode`     | `worker` or `main`                                                                    |
-| `ms`       | Duration of the run                                                                   |
-| `written`  | `false` when the polygons already carried these values: nothing was written           |
-| `restyled` | `true` when the polygons' style was computed again                                    |
+| Field      | Meaning                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `status`   | `ok`, `waiting` (a layer is not there yet, see below), `refused` (with `reason`) or `error` |
+| `points`   | Point features read                                                                         |
+| `contours` | Polygon features read                                                                       |
+| `assigned` | Points inside a polygon                                                                     |
+| `outside`  | Points inside no polygon — normal when the points cover more ground than the polygons       |
+| `invalid`  | Point features without a usable position, left out                                          |
+| `empty`    | Polygons that hold no point                                                                 |
+| `mode`     | `worker` or `main`                                                                          |
+| `ms`       | Duration of the run                                                                         |
+| `written`  | `false` when the polygons already carried these values: nothing was written                 |
+| `restyled` | `true` when the polygons' style was computed again                                          |
 
 A join that places none of its points almost always names the wrong layer.
 

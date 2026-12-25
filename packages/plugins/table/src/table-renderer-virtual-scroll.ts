@@ -14,6 +14,8 @@ import { $create } from "./utils/dom-helpers.js";
 import { clearElementFast } from "@geoleaf/host-runtime";
 import { events as _events } from "./utils/events.js";
 import { _eventCleanups } from "./event-cleanups.js";
+import type { TableColumnDef, TableLayerTableConfig } from "./types.js";
+import type { TableRow } from "./view-model.js";
 
 // The 3 virtual-scroll constants lived in `table-renderer-utils.ts`, whose
 // catch-all name covered four subjects. They are here, at their only real
@@ -25,8 +27,6 @@ const VIRTUAL_ROW_HEIGHT = 32;
 const VIRTUAL_BUFFER = 20;
 /** Beyond this row count, rendering switches to virtual scrolling. */
 export const VIRTUAL_THRESHOLD = 150;
-import type { TableColumnDef, TableLayerTableConfig } from "./types.js";
-import type { TableRow } from "./view-model.js";
 
 type CreateRowFn = (
     row: TableRow,
@@ -79,7 +79,7 @@ export function createTableBodyVirtual(
     selectedIds: Set<string>,
     createRowFn: CreateRowFn
 ): HTMLElement {
-    const tbody = $create("tbody") as HTMLElement;
+    const tbody = $create("tbody");
     tbody.setAttribute("data-virtual", "true");
     tbody.style.height = rows.length * VIRTUAL_ROW_HEIGHT + "px";
     updateVirtualRows(tbody, rows, columns, selectedIds, 0, createRowFn);
@@ -209,7 +209,7 @@ export function setupVirtualScroll(container: HTMLElement): void {
     const table = container.querySelector(".gl-table-panel__table");
     if (!wrapper || !table) return;
 
-    const tbody = table.querySelector("tbody[data-virtual=true]") as HTMLElement | null;
+    const tbody = table.querySelector<HTMLElement>("tbody[data-virtual=true]");
     if (!tbody) return;
 
     const onScroll = () => {

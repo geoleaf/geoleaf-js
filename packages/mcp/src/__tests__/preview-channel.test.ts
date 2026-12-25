@@ -176,6 +176,69 @@ describe("the preview server", () => {
         expect((await raw(origin, table, { method: "POST" })).status).toBe(405);
     });
 
+    it.each([
+        "../profiles/demo/icons/s.svg",
+        "/profiles/demo/icons/s.svg",
+        "profiles/demo/icons/s.svg",
+    ])(
+        "serves the icon sprite the profile names %s, read from the page's folder",
+        async (named) => {
+            // The core asks for this address as written, from the page: `/s/<key>/`.
+            const secret = (await openSession(origin, code)) ?? "";
+            await mkdir(join(root, "demo", "icons"), { recursive: true });
+            await writeFile(join(root, "demo", "icons", "s.svg"), "<svg/>", "utf8");
+            const taxonomy = { enabled: true, icons: { spriteUrl: named, showOnMap: true } };
+            const bundle = { modules: { taxonomy, print: { enabled: true } } };
+            await preview.show({ ...PROFILE, bundle });
+            const answer = await raw(origin, "/_preview/profile", { headers: auth(secret) });
+            const shown = JSON.parse(answer.body) as { dataBase: string; bundle: typeof bundle };
+            const { spriteUrl, ...rest } = shown.bundle.modules.taxonomy.icons;
+            const asked = new URL(spriteUrl, `${origin}${shown.dataBase}/`);
+            expect(await raw(origin, asked.pathname)).toMatchObject({
+                status: 200,
+                body: "<svg/>",
+            });
+            expect(rest).toEqual({ showOnMap: true });
+            expect(shown.bundle.modules.print).toEqual({ enabled: true });
+        }
+    );
+
+    it.each([
+        "https://cdn.example.org/profiles/demo/icons/s.svg",
+        "//profiles/demo/icons/s.svg",
+        "../profiles/other/icons/s.svg",
+    ])(
+        "leaves the sprite address %s as written: it names no file of the profile",
+        async (named) => {
+            const secret = (await openSession(origin, code)) ?? "";
+            const bundle = { modules: { taxonomy: { icons: { spriteUrl: named } } } };
+            await preview.show({ ...PROFILE, bundle });
+            const answer = await raw(origin, "/_preview/profile", { headers: auth(secret) });
+            expect(JSON.parse(answer.body)).toMatchObject({ bundle });
+        }
+    );
+
+    it("serves the legend image a raster layer names from a page next to the profiles", async () => {
+        const secret = (await openSession(origin, code)) ?? "";
+        const folder = join(root, "demo", "layers", "relief");
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, "legend.svg"), "<svg/>", "utf8");
+        const layer = (legendUrl: string) => ({ data: { raster: { kind: "wms", legendUrl } } });
+        const other = { a: layer("auto"), b: layer("https://wms.example.org/l.png"), c: {} };
+        const relief = layer("../profiles/demo/layers/relief/legend.svg");
+        await preview.show({ ...PROFILE, bundle: { layerConfigs: { relief, ...other } } });
+        const answer = await raw(origin, "/_preview/profile", { headers: auth(secret) });
+        const shown = JSON.parse(answer.body) as {
+            dataBase: string;
+            bundle: { layerConfigs: { relief: typeof relief } };
+        };
+        const { raster } = shown.bundle.layerConfigs.relief.data;
+        const asked = new URL(raster.legendUrl, `${origin}${shown.dataBase}/`);
+        expect(await raw(origin, asked.pathname)).toMatchObject({ status: 200, body: "<svg/>" });
+        expect(raster.kind).toBe("wms");
+        expect(shown.bundle.layerConfigs).toMatchObject(other);
+    });
+
     it("serves a profile's files as data: a page or a script never runs at the preview's origin", async () => {
         const secret = (await openSession(origin, code)) ?? "";
         await mkdir(join(root, "demo", "layers", "a", "data"), { recursive: true });
@@ -336,7 +399,8 @@ describe("PreviewAccess", () => {
         const at = (headers: Record<string, string>) =>
             new Request("http://127.0.0.1/", { headers });
         expect(fromForeignPage(at({ origin: "http://127.0.0.1:80" }), 80)).toBe(false);
-        expect(fromForeignPage(at({ origin: "http://localhost:80" }), 80)).toBe(false);
+        expect(fromForeignPage(at({ origin: "http://127.0.0.1:80" }), 80)).toBe(false);
+        expect(fromForeignPage(at({ origin: "http://localhost:80" }), 80)).toBe(true);
         expect(fromForeignPage(at({ origin: "http://127.0.0.1:81" }), 80)).toBe(true);
         expect(fromForeignPage(at({ "sec-fetch-site": "same-site" }), 80)).toBe(true);
         expect(fromForeignPage(at({ "sec-fetch-site": "same-origin" }), 80)).toBe(false);

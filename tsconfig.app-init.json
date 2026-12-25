@@ -1,0 +1,29 @@
+{
+    "//": [
+        "Type-checks apps/geoleaf-app/init.js — the bootstrap every deployed variant ships as",
+        "written — against the ambient types the core publishes (dist/types/global.d.ts), so a",
+        "call the namespace does not carry is a compile error here too. Needs a built core.",
+        "Its own file, apart from the service worker's: one reads the DOM, the other a worker",
+        "scope, and the two libraries declare `self` differently.",
+        "Emits nothing. Read by scripts/check-shipped-js-typecheck.cjs."
+    ],
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ES2022",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": [],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": true,
+        "skipLibCheck": true
+    },
+    "files": [
+        "apps/geoleaf-app/init.js",
+        "packages/core/dist/types/global.d.ts",
+        "scripts/types/app-init.d.ts",
+        "scripts/types/plugin-bundles.d.ts"
+    ]
+}

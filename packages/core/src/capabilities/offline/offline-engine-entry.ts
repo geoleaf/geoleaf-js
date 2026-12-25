@@ -39,7 +39,7 @@ import { pullLayer } from "./pull/layer-pull.js";
 import { buildSyncReport } from "./report/sync-report.js";
 import { buildPreflight } from "./report/preflight.js";
 import { readSyncStatus } from "./write/sync-status.js";
-import { applyEdit, canHoldWrites } from "./write/local-edit-api.js";
+import { applyEdit, canHoldWrites, writeAddressRefusal } from "./write/local-edit-api.js";
 import { pushOutbox } from "./write/push-engine.js";
 import {
     requeueQuarantined,
@@ -124,6 +124,7 @@ if (_g.GeoLeaf?.Storage) {
             disarmOutboxDrain,
             requestDrain,
             canHoldWrites,
+            writeAddressRefusal,
             listConflicts,
             clearConflicts,
         },

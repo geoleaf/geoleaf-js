@@ -35,9 +35,13 @@ import { ThemeApplierCore as _TA } from "./core.js";
 import type { ActiveProfile, ProfileLayerConfig, ThemeApplierModule } from "./core.js";
 import { Config } from "../../config/config-primitives.js";
 import { GeoJSONShared } from "../../shared/geojson-state.js";
-import { LoaderSingleLayer } from "../../geojson/loader/single-layer.js";
+import { LoaderSingleLayer, MAP_UNAVAILABLE_ERROR } from "../../geojson/loader/single-layer.js";
+import { recordLayerFailure, recordLayerLoad } from "../../geojson/loader/load-failures.js";
 import { resolveClusteringNormalization } from "../../geojson/loader/clustering-normalize.js";
 import { ThemeCache } from "../theme-cache.js";
+import { setDeclaredLayerReader } from "../../geojson/declared-layer-seam.js";
+import { readDeclaredLayer, takeDeclaredRead } from "./declared-read.js";
+import { errorName } from "../../../utils/errors/error-message.js";
 import { Log } from "../../../utils/log/index.js";
 import { rasterSourceAddress } from "../../../utils/general/layer-data-path.js";
 import {
@@ -105,18 +109,19 @@ TA._schedulePendingCheck = function () {
  * @private
  */
 TA._checkPendingLayerConfigs = function () {
-    if (!TA._pendingLayerConfigs || TA._pendingLayerConfigs.size === 0) {
+    const pending = TA._pendingLayerConfigs;
+    if (!pending || pending.size === 0) {
         return;
     }
 
     const appliedLayers = [];
 
-    for (const [layerId, config] of TA._pendingLayerConfigs) {
+    for (const [layerId, config] of pending) {
         const layerData = GeoJSONShared.state.layers?.get(layerId);
         if (layerData) {
             TA._setLayerVisibilityAndStyle(layerId, config.visible, config.styleId).catch(
                 (e: unknown) =>
-                    Log?.error(`[ThemeApplier] Deferred apply failed for "${layerId}":`, e)
+                    Log.error(`[ThemeApplier] Deferred apply failed for "${layerId}":`, e)
             );
             appliedLayers.push(layerId);
         }
@@ -124,11 +129,11 @@ TA._checkPendingLayerConfigs = function () {
 
     // Removes processed layers
     appliedLayers.forEach((layerId) => {
-        TA._pendingLayerConfigs.delete(layerId);
+        pending.delete(layerId);
     });
 
     // If layers are still pending, schedule another check
-    if (TA._pendingLayerConfigs.size > 0) {
+    if (pending.size > 0) {
         TA._schedulePendingCheck();
     }
 };
@@ -231,10 +236,16 @@ async function _buildAndLoadLayer(
 ): Promise<unknown> {
     const layerLabel = layerConfig.label ? layerConfig.label : layerId;
     // An inline payload is the host's own, current copy: a theme-cache entry must not
-    // stand in for it, and storing it would duplicate what the host already holds.
-    const cachedData = source.inline
+    // stand in for it.
+    // A read made before the layer was shown (`GeoLeaf.Layers.readDeclared`) kept the source's
+    // answer: it is taken here, once, instead of asking the network a second time.
+    const heldData: unknown = source.inline
         ? layerConfig.inlineData
-        : await _getCachedData(layerId, profileId);
+        : takeDeclaredRead(layerId, profileId);
+    // 🛑 Only what the theme cache itself holds goes back to it. An inline payload and an answer
+    // read a moment ago are not cache entries: stored as such, they would be served to later
+    // sessions for days without the source being asked again.
+    const cachedData = source.inline || heldData ? null : await _getCachedData(layerId, profileId);
     const layerDef: DeferredLayerDef = {
         ...layerConfig,
         url: source.dataUrl,
@@ -250,17 +261,22 @@ async function _buildAndLoadLayer(
         // definition never retains a full collection.
         delete layerDef.inlineData;
     }
-    const normalizedDef = _normalizeDeferredLayerDef(layerDef, cachedData);
+    const normalizedDef = _normalizeDeferredLayerDef(layerDef, heldData ?? cachedData);
     try {
-        return await _loadAndCache(
+        const layer = await _loadAndCache(
             loader,
             layerId,
             layerLabel,
             normalizedDef,
             profileId,
-            source.inline ? null : cachedData
+            cachedData
         );
+        recordLayerLoad(layerId, layerLabel, true);
+        return layer;
     } catch (err: unknown) {
+        // A map destroyed under the load interrupts it: the layer did not fail.
+        if (errorName(err) !== MAP_UNAVAILABLE_ERROR)
+            recordLayerFailure({ id: layerId, label: layerLabel, plugin: layerConfig.plugin });
         Log.warn(
             `[ThemeApplier._loadLayerFromProfile] Error loading layer "${layerId}":`,
             err ? (err as { message?: unknown }).message : err
@@ -269,9 +285,15 @@ async function _buildAndLoadLayer(
     }
 }
 
-function _getActiveProfileAndLayers(
-    layerId: string
-): { layerConfig: ProfileLayerConfig; source: DeferredSource; profileId: string | null } | null {
+/** A layer the active profile declares, and where its data comes from. */
+interface DeclaredLayer {
+    layerConfig: ProfileLayerConfig;
+    source: DeferredSource;
+    profileId: string | null;
+}
+
+/** Finds a layer in the active profile. A layer without a resolvable source is still found. */
+function _findDeclaredLayer(layerId: string): DeclaredLayer | null {
     const activeProfile = _Config.getActiveProfile?.();
     if (!activeProfile || typeof activeProfile !== "object") return null;
     const profileLayersConfig = _getProfileLayers(activeProfile);
@@ -288,16 +310,30 @@ function _getActiveProfileAndLayers(
         return { layerConfig, source: { dataUrl: null, inline: true }, profileId };
     }
     const dataUrl = TA._resolveDataFilePath(layerConfig);
-    if (!dataUrl) {
+    return { layerConfig, source: { dataUrl, inline: false }, profileId };
+}
+
+/** The layer a theme shows, or `null` — said out loud — when nothing can load it. */
+function _getActiveProfileAndLayers(layerId: string): DeclaredLayer | null {
+    const found = _findDeclaredLayer(layerId);
+    if (found && !found.source.inline && !found.source.dataUrl) {
         // Declared by the profile, shown by a theme, and loadable by nothing: without this
         // warning its config would wait in the pending map forever, and nothing would say so.
         Log.warn(
             `[ThemeApplier._loadLayerFromProfile] Layer "${layerId}" is shown by a theme but has no resolvable source (an address under data, a dataFile, or inlineData): it cannot be created.`
         );
+        recordLayerLoad(layerId, found.layerConfig.label || layerId, false);
         return null;
     }
-    return { layerConfig, source: { dataUrl, inline: false }, profileId };
+    return found;
 }
+
+// The reader of declared layers, behind `GeoLeaf.Layers.readDeclared`: the declaration and its
+// source are resolved exactly as for a layer a theme shows. The reader receives a layer without
+// a source too: it names why such a layer cannot be read, which "not found" would hide.
+setDeclaredLayerReader((layerId, options) =>
+    readDeclaredLayer(layerId, options, _findDeclaredLayer)
+);
 
 /**
  * Loads a layer from the active profile (with error tolerance)

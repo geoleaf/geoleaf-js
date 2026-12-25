@@ -20,7 +20,7 @@
 /**
  * @typedef {Record<string, any>} SchemaNode
  * @typedef {{ types: string[], enum?: unknown[], min?: number, max?: number,
- *   items?: string[], collection?: "list" | "map" }} Located
+ *   items?: string[], choices?: unknown[], collection?: "list" | "map" }} Located
  */
 
 /**
@@ -173,7 +173,9 @@ function locate(root, segments) {
     if (typeof node.minimum === "number") out.min = node.minimum;
     if (typeof node.maximum === "number") out.max = node.maximum;
     if (out.types.includes("array") && node.items) {
-        out.items = typesOf(root, deref(root, node.items) || {});
+        const item = deref(root, node.items) || {};
+        out.items = typesOf(root, item);
+        if (Array.isArray(item.enum)) out.choices = item.enum;
     }
     // A collection is a list or keyed map of OBJECTS: each element is edited through its own
     // keys. A list of scalars (`center`, `bounds`) is one value, not a collection.

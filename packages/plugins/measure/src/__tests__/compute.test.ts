@@ -226,3 +226,40 @@ describe("formatArea", () => {
         expect(formatArea(15000, "ha", 0)).toBe("2 ha");
     });
 });
+
+// ---------------------------------------------------------------------------
+// Precision without a declared `decimals`
+// ---------------------------------------------------------------------------
+
+describe("precision follows the magnitude when no decimals are given", () => {
+    it.each([
+        [4312, "4,31 km"],
+        [43_120, "43,1 km"],
+        [431_200, "431 km"],
+        [4_312_000, "4\u202f312 km"],
+        [12.34, "12,3 m"],
+        [431.2, "431 m"],
+        [0, "0 m"],
+        [0.000012, "0 m"],
+    ])("a distance of %d m reads « %s »", (m, text) => {
+        expect(formatDistance(m, "auto")).toBe(text);
+    });
+
+    it.each([
+        [1_157_000, "1,16 km²"],
+        [11_570_000, "11,6 km²"],
+        [311_708_308_915, "311\u202f708 km²"],
+        [15_700, "1,57 ha"],
+        [812.4, "812 m²"],
+    ])("an area of %d m² reads « %s »", (m2, text) => {
+        expect(formatArea(m2, "auto")).toBe(text);
+    });
+
+    it("keeps a short distance readable in a unit set by the profile", () => {
+        expect(formatDistance(5, "km")).toBe("0,005 km");
+    });
+
+    it("leaves a declared zero alone", () => {
+        expect(formatArea(1_157_000, "auto", 0)).toBe("1 km²");
+    });
+});

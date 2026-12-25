@@ -102,7 +102,7 @@ export function checkNewStyleId(
  */
 export function addStyle(layerId: string, id: string, label = ""): Command {
     return {
-        ...writeStyle(layerId, id, label, {}),
+        ...writeStyle(layerId, { id, label, content: {} }),
         labelKey: "studio.cmd.addStyle",
         target: ["layers", layerId, "styles", id],
     };
@@ -126,15 +126,18 @@ export function importStyle(
     label: string,
     content: JsonObject
 ): Command {
-    return { ...writeStyle(layerId, id, label, content), labelKey: "studio.cmd.importStyle" };
+    return { ...writeStyle(layerId, { id, label, content }), labelKey: "studio.cmd.importStyle" };
 }
 
-function writeStyle(
-    layerId: string,
-    id: string,
-    label: string,
-    content: JsonObject
-): Omit<Command, "labelKey"> {
+/** A style to write: its id, its name — the id when empty — and its file's keys. */
+interface NewStyle {
+    readonly id: string;
+    readonly label: string;
+    readonly content: JsonObject;
+}
+
+function writeStyle(layerId: string, style: NewStyle): Omit<Command, "labelKey"> {
+    const { id, label, content } = style;
     guard(layerId);
     guard(id);
     const path = layerStylePath(layerId, id);

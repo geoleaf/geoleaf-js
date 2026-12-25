@@ -84,15 +84,15 @@ The permalink is **enabled by default**: it is opt-out, and a profile turns it o
 
 <!-- geoleaf:docs:key-prefix modules.permalink -->
 
-| Option    | Type                                 | Default                                                                        | Description                            |
-| --------- | ------------------------------------ | ------------------------------------------------------------------------------ | -------------------------------------- |
-| `enabled` | `boolean`                            | `true`                                                                         | Enables the permalink.                 |
-| `mode`    | `"hash"` \| `"query"` \| `"compact"` | `"hash"`                                                                       | URL encoding strategy (see below).     |
-| `fields`  | `string[]`                           | `["layers", "shownLayers", "filter", "categories", "tags", "rating", "theme"]` | Optional facets to include in the URL. |
+| Option    | Type                                 | Default                                                                                   | Description                            |
+| --------- | ------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------- |
+| `enabled` | `boolean`                            | `true`                                                                                    | Enables the permalink.                 |
+| `mode`    | `"hash"` \| `"query"` \| `"compact"` | `"hash"`                                                                                  | URL encoding strategy (see below).     |
+| `fields`  | `string[]`                           | `["layers", "shownLayers", "filter", "categories", "tags", "rating", "theme", "basemap"]` | Optional facets to include in the URL. |
 
 **Valid values for `fields`:** `"layers"`, `"shownLayers"`, `"filter"`, `"categories"`, `"tags"`,
-`"rating"`, `"theme"`. The view — latitude, longitude, zoom — is always written and cannot be
-listed: an empty list keeps the view alone.
+`"rating"`, `"theme"`, `"basemap"`. The view — latitude, longitude, zoom, and the rotation and
+tilt of the map when it has any — is always written and cannot be listed: an empty list keeps the view alone.
 
 Four of the names gate the **filter**, by the kind of its fields (`modules.filter.fields[].kind`):
 `"filter"` the `text` fields, `"categories"` the `taxonomy` ones, `"tags"` the `tag` ones,
@@ -119,17 +119,25 @@ the name of its kind is listed.
 
 In `hash` or `query` mode, the following parameters are used. All of them are prefixed with `gl_` to avoid collisions with other fragments in the URL.
 
-| Parameter   | Example         | Description                                                |
-| ----------- | --------------- | ---------------------------------------------------------- |
-| `gl_lat`    | `48.857445`     | Latitude of the map centre (6 decimal places).             |
-| `gl_lng`    | `2.347211`      | Longitude of the centre (6 decimal places).                |
-| `gl_zoom`   | `13`            | Zoom level (integer).                                      |
-| `gl_layers` | `layer1,layer2` | IDs of the layers **hidden** by the user, comma-separated. |
-| `gl_shown`  | `layer3`        | IDs of the layers **shown** by the user beyond the theme.  |
-| `gl_theme`  | `environment`   | ID of the active data theme.                               |
-| `gl_f.<id>` | see below       | One parameter per constrained field of the filter panel.   |
+| Parameter    | Example         | Description                                                |
+| ------------ | --------------- | ---------------------------------------------------------- |
+| `gl_lat`     | `48.857445`     | Latitude of the map centre (6 decimal places).             |
+| `gl_lng`     | `2.347211`      | Longitude of the centre (6 decimal places).                |
+| `gl_zoom`    | `13.25`         | Zoom level (2 decimal places).                             |
+| `gl_bearing` | `-30`           | Rotation of the map in degrees, when it is turned.         |
+| `gl_pitch`   | `45`            | Tilt of the map in degrees, when it is tilted.             |
+| `gl_basemap` | `satellite`     | Key of the basemap shown.                                  |
+| `gl_layers`  | `layer1,layer2` | IDs of the layers **hidden** by the user, comma-separated. |
+| `gl_shown`   | `layer3`        | IDs of the layers **shown** by the user beyond the theme.  |
+| `gl_theme`   | `environment`   | ID of the active data theme.                               |
+| `gl_f.<id>`  | see below       | One parameter per constrained field of the filter panel.   |
 
 In `compact` mode, all of these parameters are replaced by a single `gl` parameter encoded as base64 JSON.
+
+A link that names a basemap was written with the angle of the view: without `gl_bearing` or
+`gl_pitch`, it reopens north up and flat, even over a basemap that tilts the map by itself. A
+basemap the profile no longer declares is ignored, and the default one is shown. **Links shared
+before 3.33.0** carry a whole zoom and neither angle nor basemap: they open as they did.
 
 ### The filter — one parameter per field
 

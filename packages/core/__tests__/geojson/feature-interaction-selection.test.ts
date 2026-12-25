@@ -26,7 +26,7 @@
  * sub-layers under the pointer. The count of `on` calls per gesture type is
  * therefore the count of events a gesture can emit — which is what is asserted
  * here. What the engine really does with the list is read by
- * `e2e/84-empty-born-layer-hears-every-geometry.spec.js`, on real pointer events.
+ * `e2e/84-empty-born-layer-hears-every-geometry.spec.ts`, on real pointer events.
  *
  * The CONVERGENCE assertion (last block but one) is the one with the most value
  * over time: it keeps the gestures from re-diverging, which no comment can do.
@@ -283,6 +283,25 @@ describe("deux couches sous le clic — seule celle du dessus émet", () => {
     test("le moteur ne rend rien : la couche émet, comme une couche seule", () => {
         const { map } = twoLayers(null);
         expect(emitters(map)).toEqual(["BELOW", "ABOVE"]);
+    });
+
+    test("un amas couvre ce qui est dessous : le clic l'ouvre, il n'ouvre pas la fiche du dessous", () => {
+        const subs = ["below-fill", "sites-circle", "sites-clusters", "sites-cluster-count"];
+        const map = Object.assign(fakeMap(subs), {
+            // The engine answers for the sub-layers it is asked about, and only those.
+            queryRenderedFeatures: (_p: unknown, options: { layers: string[] }) =>
+                ["sites-clusters", "below-fill"]
+                    .filter((id) => options.layers.includes(id))
+                    .map((id) => ({ layer: { id } })),
+        });
+        bindFeatureInteractionEvents("BELOW", {}, map as never, ["below-fill"]);
+        bindFeatureInteractionEvents("SITES", {}, map as never, subs.slice(1));
+        map._bound.find((b) => b.type === "click" && b.ids.includes("below-fill"))?.fn(CLICK);
+        expect(
+            vi
+                .mocked(dispatchGeoLeafEvent)
+                .mock.calls.filter((c) => c[0] === "geoleaf:feature:click")
+        ).toEqual([]);
     });
 
     test("une couche détachée ne couvre plus personne", () => {

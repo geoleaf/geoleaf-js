@@ -5,7 +5,7 @@ GeoLeaf plugin for exporting an interactive map at a controlled scale to a paper
 - **MIT License** — public registry (npmjs.org)
 - Requires `@geoleaf/core` loaded before this plugin
 - ESM only — no CommonJS/UMD
-- jsPDF loaded lazily (~100 KB gzip) — only on PDF export
+- jsPDF loaded lazily (~100 KB gzip) — when the print tool opens, never at boot, so that a PDF can be exported once the network is gone
 
 ---
 
@@ -34,8 +34,8 @@ Once the plugin is loaded, a printer icon appears in the left toolbar. The inter
 2. **Click the printer icon** — activates the extent selection mode.
 3. **Draw the extent** — click-drag to draw the print rectangle; release to confirm; adjust corner handles; press **Enter** or click **OK**.
    From the keyboard, when the core's `map-access` capability is in the bundle: the focus lands on **Choose the area with the keyboard** — Enter, then take the current view, or designate two corners with the arrows. **Escape** leaves the selection.
-4. **Configure in the modal** — the scale is locked (padlock indicator); choose the paper format (A4 / A3); tick Legend, Scale bar, North arrow; fill in title and description. The credit of the basemap on screen is printed in the footer, before the description.
-5. **Export** — click **PDF** or **JPG**; the file is downloaded.
+4. **Configure in the modal** — the scale is locked (padlock indicator); choose the paper format (A4 / A3); tick Legend, Scale bar, North arrow; fill in title and description. The credit of the basemap on screen is printed in the footer, before the description. The legend takes the height it needs, every layer under its name; the map gives it up, the scale does not change.
+5. **Export** — click **PDF** or **JPG**; the file is downloaded, named after the title.
 
 ---
 
@@ -53,7 +53,7 @@ interface PrintFlowOptions {
     includeLegend?: boolean;
     includeScale?: boolean;
     includeNorthArrow?: boolean;
-    title?: string; // Pre-filled title
+    title?: string; // Pre-filled title (default: the profile's label)
 }
 ```
 
@@ -107,10 +107,10 @@ function captureViewport(opts?: CaptureOptions): Promise<CaptureResult>;
 
 ### `GeoLeaf.Print.exportImage(opts)`
 
-Composes the full page and exports as JPEG.
+Composes the full page and exports as JPEG. Resolves `null`, with a warning in the console, when the capture or the export fails.
 
 ```typescript
-function exportImage(opts: ExportOptions): Promise<Blob>;
+function exportImage(opts: ExportOptions): Promise<Blob | null>;
 
 interface ExportOptions {
     bbox?: EmpriseBbox; // explicit extent; omit to use current viewport
@@ -122,7 +122,8 @@ interface ExportOptions {
     includeLegend?: boolean;
     includeScale?: boolean;
     includeNorthArrow?: boolean;
-    quality?: number; // JPEG quality 0–1 (default 0.92)
+    includeAnnotations?: boolean; // notes of @geoleaf-plugins/measure; default true
+    quality?: number; // JPEG quality 0–1 (default: `modules.print.jpgQuality`)
     filename?: string;
 }
 ```
@@ -131,27 +132,35 @@ interface ExportOptions {
 
 ### `GeoLeaf.Print.exportPDF(opts)`
 
-Same as `exportImage` but produces a PDF. Loads jsPDF lazily on first call.
+Same as `exportImage` but produces a PDF. Loads jsPDF on first call, unless the print tool was opened before.
 
 ```typescript
-function exportPDF(opts: ExportOptions): Promise<Blob>;
+function exportPDF(opts: ExportOptions): Promise<Blob | null>;
 ```
 
 ---
 
-### `GeoLeaf.Print.registerExporter(format, fn)`
+### `GeoLeaf.Print.registerExporter(format, fn, meta?)`
 
-Adds a custom export format (e.g. PNG). The format name appears as a button in the modal if listed in `modules.print.exportFormats`.
+Adds a custom export format (e.g. PNG). The format name appears as a button in the modal if listed in `modules.print.exportFormats`. Without `meta.extension`, the file is saved as `.jpg`.
 
 ```typescript
-function registerExporter(format: string, fn: ExporterFn): void;
+function registerExporter(
+    format: string,
+    fn: ExporterFn,
+    meta?: { extension?: string; label?: string }
+): void;
 
 type ExporterFn = (canvas: HTMLCanvasElement, opts: ComposedExportOpts) => Promise<Blob>;
 
 // Example: add PNG export
-GeoLeaf.Print.registerExporter("png", async (canvas) => {
-    return new Promise((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
-});
+GeoLeaf.Print.registerExporter(
+    "png",
+    async (canvas) => {
+        return new Promise((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+    },
+    { extension: "png", label: "PNG" }
+);
 ```
 
 ---
@@ -211,27 +220,27 @@ Add a `modules.print` block to your GeoLeaf profile JSON. All fields are optiona
 }
 ```
 
-| Field                         | Type     | Default                                                | Description                                                                                                                                                                 |
-| ----------------------------- | -------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                     | boolean  | `true`                                                 | Enables / disables the plugin entirely. When `false`, the toolbar button and event listener are not registered; the programmatic API (`GeoLeaf.Print.*`) remains available. |
-| `showButton` / `ui.showPrint` | boolean  | `true`                                                 | Shows / hides the printer button in the left toolbar. `ui.showPrint` is the legacy fallback and only speaks when `modules.print.showButton` is absent.                      |
-| `position`                    | string   | `"left"`                                               | Toolbar position (future use).                                                                                                                                              |
-| `defaultFormat`               | string   | `"A4"`                                                 | Paper format pre-selected in the modal.                                                                                                                                     |
-| `availableFormats`            | string[] | `["A4","A3"]`                                          | Formats shown in the modal drop-down. Add custom formats via `registerPageFormat`.                                                                                          |
-| `dpi`                         | number   | `300`                                                  | Print resolution in dots per inch.                                                                                                                                          |
-| `availableDpi`                | number[] | `[300]`                                                | List of selectable DPI values. A single value hides the DPI selector.                                                                                                       |
-| `margins`                     | object   | `{ "top": 10, "right": 10, "bottom": 10, "left": 10 }` | Page margins, in millimetres.                                                                                                                                               |
-| `includeLegend`               | boolean  | `false`                                                | Default state of the Legend checkbox.                                                                                                                                       |
-| `includeScale`                | boolean  | `true`                                                 | Default state of the Scale bar checkbox.                                                                                                                                    |
-| `includeNorthArrow`           | boolean  | `true`                                                 | Default state of the North arrow checkbox.                                                                                                                                  |
-| `includeAnnotations`          | boolean  | `true`                                                 | Default state of the Annotations checkbox (only shown when `@geoleaf-plugins/measure` is loaded).                                                                           |
-| `title`                       | string   | `""`                                                   | Pre-filled title in the modal.                                                                                                                                              |
-| `exportFormats`               | string[] | `["pdf","jpg"]`                                        | Export buttons shown in the modal, in order. Add custom formats via `registerExporter`.                                                                                     |
-| `jpgQuality`                  | number   | `0.92`                                                 | JPEG quality passed to `canvas.toBlob` (0–1).                                                                                                                               |
-| `serverEndpoint`              | string   | —                                                      | URL of the optional server-side render fallback. Disabled by default.                                                                                                       |
-| `serverHeaders`               | object   | `{}`                                                   | Static HTTP headers added to server fallback requests (e.g. API keys).                                                                                                      |
-| `forceServer`                 | boolean  | `false`                                                | Always use the server fallback, bypassing client-side capture.                                                                                                              |
-| `maxCanvasPxMobile`           | number   | `16 000 000`                                           | Maximum canvas pixel count on mobile. The DPI is automatically reduced to stay within this limit.                                                                           |
+| Field                         | Type     | Default                                                | Description                                                                                                                                                                                                                        |
+| ----------------------------- | -------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                     | boolean  | `true`                                                 | Enables / disables the plugin entirely. When `false`, the toolbar button and event listener are not registered; the programmatic API (`GeoLeaf.Print.*`) remains available.                                                        |
+| `showButton` / `ui.showPrint` | boolean  | `true`                                                 | Shows / hides the printer button in the left toolbar. `ui.showPrint` is the legacy fallback and only speaks when `modules.print.showButton` is absent.                                                                             |
+| `position`                    | string   | `"left"`                                               | Read by nothing: kept for compatibility, without effect.                                                                                                                                                                           |
+| `defaultFormat`               | string   | `"A4"`                                                 | Paper format pre-selected in the modal.                                                                                                                                                                                            |
+| `availableFormats`            | string[] | `["A4","A3"]`                                          | Formats shown in the modal drop-down. Add custom formats via `registerPageFormat`.                                                                                                                                                 |
+| `dpi`                         | number   | `300`                                                  | Print resolution in dots per inch.                                                                                                                                                                                                 |
+| `availableDpi`                | number[] | `[300]`                                                | Read by nothing: the window has no resolution selector. Set `dpi`, or pass `dpi` to an export.                                                                                                                                     |
+| `margins`                     | object   | `{ "top": 10, "right": 10, "bottom": 10, "left": 10 }` | Page margins, in millimetres.                                                                                                                                                                                                      |
+| `includeLegend`               | boolean  | `false`                                                | Default state of the Legend checkbox.                                                                                                                                                                                              |
+| `includeScale`                | boolean  | `true`                                                 | Default state of the Scale bar checkbox.                                                                                                                                                                                           |
+| `includeNorthArrow`           | boolean  | `true`                                                 | Default state of the North arrow checkbox.                                                                                                                                                                                         |
+| `includeAnnotations`          | boolean  | `true`                                                 | Default state of the Annotations checkbox (only shown when `@geoleaf-plugins/measure` is loaded), and of `exportImage` and `exportPDF`.                                                                                            |
+| `title`                       | string   | `""`                                                   | Pre-filled title in the modal. Empty, the field opens on the active profile's `label`.                                                                                                                                             |
+| `exportFormats`               | string[] | `["pdf","jpg"]`                                        | Export buttons shown in the modal, in order. Add custom formats via `registerExporter`.                                                                                                                                            |
+| `jpgQuality`                  | number   | `0.92`                                                 | JPEG quality passed to `canvas.toBlob` (0–1).                                                                                                                                                                                      |
+| `serverEndpoint`              | string   | —                                                      | URL of the optional server-side render fallback. Disabled by default. It receives the whole map style, its source addresses included; outside the origins listed by `GeoLeaf.Sync.setWriteOrigins` (core 3.33.0) it is not called. |
+| `serverHeaders`               | object   | `{}`                                                   | Static HTTP headers added to server fallback requests (e.g. API keys).                                                                                                                                                             |
+| `forceServer`                 | boolean  | `false`                                                | Read by nothing: the server fallback only runs when the client canvas is tainted.                                                                                                                                                  |
+| `maxCanvasPxMobile`           | number   | `16 000 000`                                           | Maximum canvas pixel count on mobile. The DPI is automatically reduced to stay within this limit.                                                                                                                                  |
 
 ---
 
@@ -248,7 +257,9 @@ Add A2, A1, A0 or custom sizes via `GeoLeaf.Print.registerPageFormat(name, def)`
 
 ## DPI
 
-The default is **300 DPI** (print-quality standard). Other values (150 draft, 600 poster) can be added via `availableDpi`. On mobile, the DPI is automatically capped to keep canvas area below `maxCanvasPxMobile`.
+The default is **300 DPI** (print-quality standard). Set another one (150 for a draft, 600 for a poster) with `modules.print.dpi`, or for one export with its `dpi` option; the window offers no choice of resolution. On mobile, the DPI is automatically capped to keep canvas area below `maxCanvasPxMobile`. A graphics card that does not hold a canvas this large lowers the resolution of the map too, never its proportions nor its scale.
+
+The DPI only sets how sharp the sheet is: circles, strokes, icons and labels keep the size they have on screen, one CSS pixel being 1/96 inch on paper. A raster basemap is asked for one zoom level finer than on screen: its imagery is sharper, and the names drawn in it come out half as large.
 
 ---
 
@@ -272,7 +283,7 @@ If your tile source does not support CORS, configure `serverEndpoint` or switch 
 
 ## Server-side render fallback (optional)
 
-The plugin automatically falls back to the server if the client canvas is tainted (CORS issue) or if `forceServer: true`.
+An export started from the window falls back to the server when the client canvas is tainted (CORS issue). `exportImage()` and `exportPDF()` have no fallback: they resolve `null`.
 
 ### Client-side protocol
 
@@ -342,12 +353,14 @@ The plugin targets **desktop-first**. Mobile is best-effort:
 
 ## Bundle budget
 
-| Part         | Size (gzip)                                       |
-| ------------ | ------------------------------------------------- |
-| Plugin core  | ~20 KB                                            |
-| jsPDF (lazy) | ~100 KB — loaded only when the user exports a PDF |
+| Part                                                                 | Size (gzip)                                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Plugin core                                                          | ~20 KB                                                                         |
+| Legend, scale bar, north arrow, annotations, title and footer (lazy) | ~7 KB — fetched ahead of any print, so that a sheet printed offline keeps them |
+| jsPDF (lazy)                                                         | ~100 KB — loaded in the background when the print tool opens                   |
 
-jsPDF is never loaded if the user only exports JPG or uses the server fallback.
+jsPDF is never loaded at boot, nor by `exportImage()` or `captureExtent()`. When it could not be
+brought before the network was lost, the window says so and offers the JPG.
 
 ---
 

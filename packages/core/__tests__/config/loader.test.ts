@@ -7,7 +7,7 @@ vi.mock("../../src/utils/log/index.js", () => ({
     Log: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
-// B.12 — complet par construction (voir coverage-modules-config.test.ts).
+// Complet par construction (voir coverage-modules-config.test.ts).
 vi.mock("../../src/kernel/security/index.js", async (importActual) => ({
     ...(await importActual()),
     Security: {

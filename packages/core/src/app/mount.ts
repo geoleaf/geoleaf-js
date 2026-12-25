@@ -544,7 +544,7 @@ class MountLifecycle implements MountController {
                 session.unmounting = this._enqueue(() => this._teardown(session));
                 return session.unmounting;
             },
-            on: (event, handler) => _subscribe(session, event as string, handler as never),
+            on: (event, handler) => _subscribe(session, event, handler),
             getMap: (): IMapAdapter | null => {
                 // Inert from the moment it is unmounted — or taken over — not from the end of
                 // the teardown: its map is going away.

@@ -79,7 +79,11 @@ export interface JoinRecodeDeclaration {
 
 /** The table of a join: an URL, a format, and the reading options of that format. */
 export interface JoinTableSource {
-    /** `https:` URL, or a path relative to the page's origin. */
+    /**
+     * `https:` URL, or a relative path read from the active profile's folder. A path beginning
+     * with `profiles/<active profile>/` names that same folder; one beginning with `profiles/`
+     * that names another folder is read from the page.
+     */
     url: string;
     format: "csv" | "json";
     /** CSV only — the field separator. Defaults to `","`. */

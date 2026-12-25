@@ -41,22 +41,19 @@ function validateCogUrl(url: string): void {
 async function openCog(url: string, signal?: AbortSignal): Promise<GeoTIFF> {
     validateCogUrl(url);
     installBoundedDecoders();
-    // geotiff.fromUrl uses fetch internally; wrap abort via a race
-    const tiffPromise = fromUrl(url, { allowFullFile: false });
-    if (!signal) return tiffPromise;
+    // The signal goes down to the request itself: an abandoned read holds no connection.
+    return orAborted(fromUrl(url, { allowFullFile: false }, signal), signal);
+}
 
+/** The work, or a rejection as soon as the signal aborts — whatever step the work is at. */
+function orAborted<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (!signal) return work;
     return Promise.race([
-        tiffPromise,
+        work,
         new Promise<never>((_, reject) => {
-            if (signal.aborted) {
-                reject(new DOMException("COG fetch aborted", "AbortError"));
-                return;
-            }
-            signal.addEventListener(
-                "abort",
-                () => reject(new DOMException("COG fetch aborted", "AbortError")),
-                { once: true }
-            );
+            const abort = (): void => reject(new DOMException("COG fetch aborted", "AbortError"));
+            if (signal.aborted) abort();
+            else signal.addEventListener("abort", abort, { once: true });
         }),
     ]);
 }
@@ -176,6 +173,10 @@ function unsupportedCrsError(epsg: number | null): Error {
  * file may hold.
  */
 export async function getCogInfo(url: string, opts: CogLoadOptions = {}): Promise<CogInfo> {
+    return orAborted(readCogInfo(url, opts), opts.signal);
+}
+
+async function readCogInfo(url: string, opts: CogLoadOptions): Promise<CogInfo> {
     validateCogUrl(url);
     const tiff = await openCog(url, opts.signal);
     const image = await tiff.getImage();
@@ -221,12 +222,10 @@ export function selectOverview(info: CogInfo, targetPixelWidth: number): number 
 }
 
 /**
- * Fetches raster pixel data for the given overview index.
  * Reads the pixels of the given overview.
  *
  * `maxBytes` bounds the read three ways: the pixels the dimensions announce, the compressed
- * blocks the file announces, and what each Deflate, LZW or PackBits block inflates to. Blocks in
- * another compression are bounded by the first two only.
+ * blocks the file announces, and what those blocks decode to.
  *
  * The returned `bounds` is in WGS 84 degrees, read on the full-resolution image: an overview
  * carries no georeferencing of its own.
@@ -272,7 +271,10 @@ export async function loadViewportRasters(
     // The estimate above trusts the dimensions; the blocks are what is actually fetched.
     await assertBlocksFit(image, maxBytes);
 
-    const rasters = (await image.readRasters({ interleave: false })) as Array<
+    const rasters = (await image.readRasters({
+        interleave: false,
+        ...(opts.signal && { signal: opts.signal }),
+    })) as Array<
         | Int8Array
         | Uint8Array
         | Int16Array

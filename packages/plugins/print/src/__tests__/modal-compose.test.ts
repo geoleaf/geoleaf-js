@@ -8,10 +8,15 @@
 
 import { beforeEach, afterEach, describe, expect, it } from "vitest";
 import { installMockGeoLeaf, uninstallMockGeoLeaf } from "./setup.js";
-import { buildComposeArgs, mapViewport, type ComposeInputs } from "../modal-compose.js";
-import { calcZoom } from "../page-format.js";
+import { buildComposeArgs } from "../modal-compose.js";
+import { mapViewport } from "../page-format.js";
+
+type ComposeInputs = Parameters<typeof buildComposeArgs>[0];
 
 const CENTER = { lng: 2.35, lat: 48.875 };
+
+/** A legend that asks for `heightMm`, whatever the page. */
+const legendOf = (heightMm: number) => ({ plan: () => ({ heightMm, draw: () => {} }) });
 
 function makeInputs(overrides: Partial<ComposeInputs> = {}): ComposeInputs {
     return {
@@ -20,9 +25,11 @@ function makeInputs(overrides: Partial<ComposeInputs> = {}): ComposeInputs {
         lockedScale: 25_000,
         center: CENTER,
         dpi: 300,
+        // The A4 portrait map zone, 190 mm wide, drawn at 300 dpi.
+        capture: { width: Math.round((190 / 25.4) * 300) },
         title: "",
         description: "",
-        includeLegend: false,
+        legend: null,
         includeScale: false,
         includeNorthArrow: false,
         includeAnnotations: false,
@@ -72,11 +79,23 @@ describe("buildComposeArgs", () => {
         ).toBeGreaterThan(0);
     });
 
-    it("opens the legend band when the legend is checked", () => {
-        expect(buildComposeArgs(makeInputs({ includeLegend: false }))!.zones.legend.height).toBe(0);
-        expect(
-            buildComposeArgs(makeInputs({ includeLegend: true }))!.zones.legend.height
-        ).toBeGreaterThan(0);
+    it("opens the legend band at the height the legend asks for", () => {
+        const band = (legend: ComposeInputs["legend"]) =>
+            buildComposeArgs(makeInputs({ legend }))!.zones.legend.height;
+        expect([band(null), band(legendOf(0)), band(legendOf(57))]).toEqual([0, 0, 57]);
+    });
+
+    // The map gives height up to the legend: it is cut, and never drawn at another scale.
+    it("covers less ground under a taller legend, and the same ground to the millimetre", () => {
+        const perMm = (heightMm: number) => {
+            const { bbox, zones } = buildComposeArgs(makeInputs({ legend: legendOf(heightMm) }))!;
+            return {
+                x: (bbox.maxLng - bbox.minLng) / zones.map.width,
+                y: (bbox.maxLat - bbox.minLat) / zones.map.height,
+            };
+        };
+        expect(perMm(80).x).toBeCloseTo(perMm(20).x, 10);
+        expect(perMm(80).y).toBeCloseTo(perMm(20).y, 7);
     });
 
     it("does NOT shrink the map zone for the scale bar or north arrow", () => {
@@ -95,7 +114,7 @@ describe("buildComposeArgs", () => {
                 description: "Note",
                 includeScale: true,
                 includeNorthArrow: true,
-                includeLegend: true,
+                legend: legendOf(30),
                 includeAnnotations: true,
             })
         )!;
@@ -107,7 +126,7 @@ describe("buildComposeArgs", () => {
             dpi: 300,
             includeScale: true,
             includeNorthArrow: true,
-            includeLegend: true,
+            legend: { heightMm: 30 },
             includeAnnotations: true,
             pageSizeMm: { widthMm: 210, heightMm: 297 },
         });
@@ -117,7 +136,7 @@ describe("buildComposeArgs", () => {
     it("keeps the bbox consistent with the map zone the bands leave", () => {
         // The H1 invariant: ground covered must follow the zone, not the whole page.
         const plain = buildComposeArgs(makeInputs())!;
-        const banded = buildComposeArgs(makeInputs({ title: "Carte", includeLegend: true }))!;
+        const banded = buildComposeArgs(makeInputs({ title: "Carte", legend: legendOf(24) }))!;
 
         const hPlain = plain.bbox.maxLat - plain.bbox.minLat;
         const hBanded = banded.bbox.maxLat - banded.bbox.minLat;
@@ -142,16 +161,16 @@ describe("mapViewport", () => {
         expect(mapViewport("NOPE", "portrait", 25_000, CENTER, 300)).toBeNull();
     });
 
-    it("aims the camera with calcZoom and centres it on the emprise", () => {
+    it("centres the camera on the emprise and keeps the resolution asked for", () => {
         const view = mapViewport("A4", "portrait", 25_000, CENTER, 300)!;
         expect(view.center).toEqual([CENTER.lng, CENTER.lat]);
-        expect(view.zoom).toBe(calcZoom(25_000, CENTER.lat, 300));
+        expect(view.dpi).toBe(300);
     });
 
     it("sizes larger for A3 than A4 at the same scale", () => {
         const a4 = mapViewport("A4", "portrait", 25_000, CENTER, 300)!;
         const a3 = mapViewport("A3", "portrait", 25_000, CENTER, 300)!;
-        expect(a3.heightPx).toBeGreaterThan(a4.heightPx);
+        expect(a3.heightMm).toBeGreaterThan(a4.heightMm);
     });
 
     // ------------------------------------------------------------------
@@ -165,14 +184,14 @@ describe("mapViewport", () => {
             {},
             { title: "Carte" },
             { description: "Note" },
-            { includeLegend: true },
-            { title: "Carte", description: "Note", includeLegend: true },
+            { legend: legendOf(24) },
+            { title: "Carte", description: "Note", legend: legendOf(24) },
         ];
 
         for (const overrides of banded) {
             const args = buildComposeArgs(makeInputs(overrides))!;
-            expect(view.widthPx).toBeGreaterThanOrEqual(args.targetPx.map.widthPx);
-            expect(view.heightPx).toBeGreaterThanOrEqual(args.targetPx.map.heightPx);
+            expect(view.widthMm).toBeGreaterThanOrEqual(args.zones.map.width);
+            expect(view.heightMm).toBeGreaterThanOrEqual(args.zones.map.height);
         }
     });
 });
@@ -191,6 +210,21 @@ describe("the composition stays under the phone's canvas ceiling", () => {
             0
         );
         expect(total).toBeLessThanOrEqual(16_000_000);
+    });
+
+    // The off-screen map kept the resolution asked for while the page lowered its own.
+    it("lowers the resolution of the off-screen map as much as the page's", () => {
+        const capped = { format: "A3", dpi: 400, maxCanvasPx: 16_000_000 };
+        const view = mapViewport("A3", "portrait", 25_000, CENTER, 400, 16_000_000)!;
+        expect(view.dpi).toBeLessThan(400);
+        expect(view.dpi).toBe(buildComposeArgs(makeInputs(capped))!.composeOpts.dpi);
+    });
+
+    it("reads the resolution the map was drawn at from the capture, not from the wish", () => {
+        const lowered = { width: Math.round((190 / 25.4) * 150) };
+        const args = buildComposeArgs(makeInputs({ capture: lowered }))!;
+        expect(args.composeOpts.dpi).toBe(300);
+        expect(args.composeOpts.mapDpi).toBeCloseTo(150, 0);
     });
 
     it("leaves the DPI alone without a ceiling", () => {

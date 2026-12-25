@@ -47,6 +47,7 @@ export type {
     ResponsiveModal,
     ResponsiveModalOptions,
     ModalOpenOptions,
+    ModalFormState,
     HeaderSlot,
 } from "./ui/responsive-modal.js";
 // ── `createFocusTrap` and `confirmDialog` are GONE ──

@@ -3,7 +3,7 @@
  * Covers: _fallbackResourceSize, _fetchHeadContentLengths, getStorageQuota,
  *         estimateProfileSize, formatBytes.
  *
- * B.12 — seven describes left with their methods (`hasEnoughSpace`,
+ * Seven describes left with their methods (`hasEnoughSpace`,
  * `getCachedResourcesSize`, `getCacheStatistics`, `calculateProgress`, `calculateSpeed`,
  * `formatSpeed`, `estimateRemainingTime`): zero production consumers, and for the last four
  * a DIVERGENT reimplementation had superseded them inside
@@ -12,7 +12,7 @@
  * ⚠️ One assertion did NOT leave with them: "caps at 100 when downloaded > total". It
  * carried the only thing the dead code still knew and the live path did not — the live
  * percentage was unclamped and reached 150 % / 200 % under a double count. It now lives on
- * the wired path, in `progress-tracker.test.ts` → "percentage stays within [0, 100] (B.12)".
+ * the wired path, in `progress-tracker.test.ts` → "percentage stays within [0, 100]".
  * Purging on the "no caller" signal alone would have destroyed it.
  */
 
@@ -278,7 +278,7 @@ describe("CacheMetrics", () => {
             const result = await CacheMetrics.estimateProfileSize("p1", tiles);
             // sampleCount=0 → avgTileSize=AVG_TILE_SIZE_BYTES → total = 25600 * 1.
             // Was 15000: a second, undocumented guess for the same quantity the
-            // >100k-tiles branch already guessed at 25 KB (CAPACITÉS B.16, unified).
+            // >100k-tiles branch already guessed at 25 KB (unified).
             expect(result.totalSize).toBe(25 * 1024);
         });
     });

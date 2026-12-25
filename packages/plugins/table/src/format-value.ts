@@ -15,22 +15,44 @@
 
 import { getActiveLang } from "@geoleaf/host-runtime";
 
-/** An ISO date without a time: `2025-01-09`. */
-const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+/** An ISO date without a time, known to the day, to the month or to the year. */
+const NO_TIME = /^\d{4}(-\d\d)?(-\d\d)?$/;
 
 /**
- * Formats a value according to its column type. A `date` is shown in the profile's language; one
- * given without a time is shown as the day it names, whatever the reader's time zone.
+ * How much of a date a value says, as the core's feature sheets read it (`formatDate`,
+ * `feature-info/render/widget-dispatch.ts`): the value decides, not the column. The time is shown
+ * when it carries one; a midnight without a time zone is what a source writes for a day whose time
+ * it does not know. A date without a time names a day, not an instant: the engine reads it as
+ * midnight UTC, so it is shown in UTC too — in local time it read as the day before west of
+ * Greenwich.
+ */
+function dateFormatOf(value: unknown): Intl.DateTimeFormatOptions {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (NO_TIME.test(text)) {
+        return {
+            timeZone: "UTC",
+            year: text[8] ? undefined : "numeric",
+            month: text[8] || !text[5] ? undefined : "long",
+        };
+    }
+    return text && (!/\d[T ]\d+:\d/.test(text) || /[T ]00:00[:0.]*$/.test(text))
+        ? {}
+        : { hour: "2-digit", minute: "2-digit" };
+}
+
+/**
+ * Formats a value according to its column type. A `date` is shown in the profile's language, with
+ * its time when it carries one, in the reader's time zone; one given without a time is shown as
+ * the day, the month or the year it names, whatever that time zone.
  * @param {*} value - Value to format
  * @param {string} type - Data type (string, number, date)
  * @returns {string}
  */
 export function formatValue(value: unknown, type: string | undefined): string {
     if (value == null || value === "") return "—";
-    // Locale comes from the PROFILE, not from a hard-coded "fr-FR" (CAPACITÉS B.26
-    // remainder). These are data cells: a quantity or a date shown to an English user
+    // Locale comes from the PROFILE, not from a hard-coded "fr-FR". These are data cells: a quantity or a date shown to an English user
     // must read in English. That is the opposite call from the SCALE DENOMINATOR of
-    // `scale-control`/`plugin-print`, where B.26 settled on a locale-independent space —
+    // `scale-control`/`plugin-print`, which settled on a locale-independent space —
     // there, `1:250.000` would read as a decimal. Different field, different answer.
     if (type === "number") {
         const num = Number(value);
@@ -40,11 +62,7 @@ export function formatValue(value: unknown, type: string | undefined): string {
     if (type === "date") {
         const date = new Date(value as string | number | Date);
         if (isNaN(date.getTime())) return String(value);
-        // A date without a time names a day, not an instant: the engine reads it as midnight
-        // UTC, so it is shown in UTC too. In local time it read as the day before anywhere west
-        // of Greenwich.
-        const dayOnly = typeof value === "string" && DAY_ONLY.test(value.trim());
-        return date.toLocaleDateString(getActiveLang(), dayOnly ? { timeZone: "UTC" } : undefined);
+        return date.toLocaleDateString(getActiveLang(), dateFormatOf(value));
     }
     return String(value);
 }

@@ -31,6 +31,8 @@
  * | `setData` / `clear` / `addFeature` / `removeFeature` | Base-dataset writes |
  * | `updateFeatureId` / `patchFeature` | Unit feature mutations |
  * | `setVisibleSubset` / `clearVisibleSubset` | Filtered display (base untouched) |
+ * | `getVisibleSubset` | The features the last filter pass kept, or `null` |
+ * | `readDeclared` | The features of a declared layer, loaded or not, without showing it |
  * | `setFeatureState` | Ephemeral reactive paint (sync badge, hover/select) |
  * | `mergeFeatures` | Offline replay merge (dedup by id) |
  */

@@ -8,10 +8,12 @@
  * Reads the files of a profile from where the application reads it: the base of
  * `data.profilesBasePath` — this origin or another server — then `profile.json` and every file it
  * leads to. A server lists no folder, so the walk follows the references the core follows:
- * `Files.*` and its modules, each layer's configuration and style files, its data file, the
- * template instances, the icon sprite. A file the profile names and the server does not give is
- * absent from the draft, and validation names the gap. Companion files (notes, licences, QGIS
- * styles) are named by nothing: they are not read from a server.
+ * `Files.*` and its modules, each layer's configuration and style files, its data file, the table
+ * its `join` reads and the correspondence table beside it, its legend image, the template
+ * instances, the icon sprite. A file the profile names and the server does not give is absent
+ * from the draft, and validation names the gap. Companion files (notes, QGIS styles) are named by
+ * nothing: they are not read from a server — but for the licences of the data, asked for by their
+ * name, because a profile sent on without them would lose the credits it owes.
  *
  * The compiled bundle is read too, for comparison only — never as a source.
  */
@@ -41,6 +43,9 @@ import { type OpenDeps, type OpenResult, openProfile } from "../services/open.js
 
 /** Longest wait for one file, in milliseconds — a data file can weigh tens of megabytes. */
 const READ_TIMEOUT_MS = 60_000;
+
+/** Where a profile says the licences of the data it holds. */
+const LICENCES_FILE = "LICENSE-DATA.md";
 
 /** The data folder of a layer when its configuration names none — the core's default. */
 const DEFAULT_DATA_DIRECTORY = "data";
@@ -90,16 +95,59 @@ function stylePathsOf(layerDir: string, styles: JsonObject): string[] {
         .map((f) => `${layerDir}/${dir}/${f}`);
 }
 
-/** The icon sprite, when the taxonomy module names one under the profile's folder. */
-function spritePathOf(taxonomy: JsonObject | undefined, root: URL): string | null {
-    const url = str(obj(taxonomy?.["icons"])["spriteUrl"]);
+/** An address written from the page that names a profile folder: `profiles/<id>/…`. */
+const WRITTEN_PROFILE_PATH = /^profiles\/([^/]+)\/(.+)$/;
+/** The climb such an address may begin with. */
+const CLIMB = /^\.[./]*/;
+
+/**
+ * Where an address the core resolves against the page sits in the profile's folder, or `null`
+ * when it points anywhere else — another origin, another folder. An address that names this very
+ * profile is a file of its folder wherever the profile is served from: the core's own rule.
+ */
+function pagePathOf(url: string | null, root: URL): string | null {
     if (!url) return null;
+    const written = WRITTEN_PROFILE_PATH.exec(url.replace(CLIMB, ""));
+    if (written?.[1] && root.pathname.endsWith(`/${written[1]}/`)) return written[2] ?? null;
     // Relative to the application, not to the profile: resolved against the page first.
     const resolved = new URL(url, document.baseURI);
     if (resolved.origin !== root.origin || !resolved.pathname.startsWith(root.pathname)) {
         return null;
     }
     return decodeURIComponent(resolved.pathname.slice(root.pathname.length));
+}
+
+/** The icon sprite, when the taxonomy module names one under the profile's folder. */
+function spritePathOf(taxonomy: JsonObject | undefined, root: URL): string | null {
+    return pagePathOf(str(obj(taxonomy?.["icons"])["spriteUrl"]), root);
+}
+
+/** An address the core does not place in the profile folder: a scheme, a root, the page's `profiles/`. */
+const NOT_PROFILE_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|\/|profiles\/)/i;
+
+/**
+ * A table a layer's `join` reads, when its address names a file under the profile's folder. A
+ * relative address is read from that folder, and is the path itself; the writing of before
+ * (`profiles/…`) is resolved against the page, as the sprite's address is.
+ */
+function tablePathOf(table: unknown, root: URL): string | null {
+    const url = str(obj(table)["url"]);
+    if (url && !NOT_PROFILE_RELATIVE.test(url)) return url;
+    return pagePathOf(url, root);
+}
+
+/**
+ * The files a layer reads beside its data, when they are the profile's: the table of its `join`,
+ * the correspondence table of `join.recode`, the image of its legend.
+ */
+function companionPathsOf(config: JsonObject, root: URL): (string | null)[] {
+    const join = obj(config["join"]);
+    const legend = str(obj(obj(config["data"])["raster"])["legendUrl"]);
+    return [
+        tablePathOf(join["table"], root),
+        tablePathOf(obj(join["recode"])["table"], root),
+        legend === "auto" ? null : pagePathOf(legend, root),
+    ];
 }
 
 /** Reads the files of a profile's folder one at a time, within the byte limits of a draft. */
@@ -168,7 +216,8 @@ function walker(fetchFile: (path: string) => Promise<Uint8Array | null>) {
 /** Reads the layers: static ones through their configuration, template instances through theirs. */
 async function readLayers(
     layers: JsonObject | undefined,
-    take: (path: string | null) => Promise<JsonObject | undefined>
+    take: (path: string | null) => Promise<JsonObject | undefined>,
+    root: URL
 ): Promise<void> {
     for (const layer of arr(layers?.["layers"])) {
         const configFile = str(obj(layer)["configFile"]);
@@ -178,6 +227,7 @@ async function readLayers(
         const layerDir = configFile.replace(/\/[^/]+$/, "");
         for (const path of stylePathsOf(layerDir, obj(config["styles"]))) await take(path);
         await take(dataPathOf(layerDir, config));
+        for (const path of companionPathsOf(config, root)) await take(path);
     }
     for (const tpl of arr(layers?.["layerTemplates"])) {
         const template = obj(obj(tpl)["template"]);
@@ -188,6 +238,10 @@ async function readLayers(
             for (const path of stylePathsOf(layerDir, obj(template["styles"]))) await take(path);
             const data = { ...obj(template["data"]), file: obj(inst)["dataFile"] ?? null };
             await take(dataPathOf(layerDir, { data }));
+            // As the core expands it: an instance's own key wins over its template's, and its
+            // `data` names a file, never a raster source.
+            const merged = { ...template, ...obj(inst), data: null };
+            for (const path of companionPathsOf(merged, root)) await take(path);
         }
     }
 }
@@ -208,6 +262,12 @@ export async function readServedProfile(profileId: string, deps: OpenDeps): Prom
     }
 }
 
+/** `false` for a page a server gives in place of a missing file, with a status that says found. */
+function isNotErrorPage({ path, bytes }: ReadEntry): boolean {
+    if (path !== LICENCES_FILE) return true;
+    return !/^\s*<(?:!doctype|html)/i.test(new TextDecoder().decode(bytes.subarray(0, 100)));
+}
+
 async function readServedFolder(profileId: string, deps: OpenDeps): Promise<OpenResult> {
     const base = `${readProfilesBasePath()}/${encodeURIComponent(profileId)}/`;
     const root = new URL(base, document.baseURI);
@@ -222,8 +282,13 @@ async function readServedFolder(profileId: string, deps: OpenDeps): Promise<Open
     for (const [id, path] of Object.entries(obj(files["modules"]))) {
         modules.set(id, await take(str(path)));
     }
-    await readLayers(await take(str(files["layersFile"])), take);
+    await readLayers(await take(str(files["layersFile"])), take, root);
     await take(spritePathOf(modules.get("taxonomy"), root));
     await take(str(profile["bundleFile"]));
-    return openProfile(entries, isIdentifier(profileId) ? profileId : "profil", deps);
+    await take(LICENCES_FILE);
+    return openProfile(
+        entries.filter(isNotErrorPage),
+        isIdentifier(profileId) ? profileId : "profil",
+        deps
+    );
 }

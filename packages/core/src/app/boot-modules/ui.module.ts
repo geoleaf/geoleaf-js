@@ -51,6 +51,51 @@ function readStartFraming(app: AppNamespace): {
     };
 }
 
+/** What the steps of the UI boot share: the namespace, the configuration, the map, the log. */
+interface UiWiring {
+    GeoLeaf: ReturnType<typeof ensureGeoLeaf>;
+    cfg: ReturnType<typeof asGeoLeafConfig>;
+    map: IMapAdapter;
+    AppLog: AppNamespace["AppLog"];
+}
+
+/** Builds the UI subsystem in the page's main container, or in the map's own target. */
+function _initUiSubsystem({ GeoLeaf, cfg, map, AppLog }: UiWiring): void {
+    const uiInit = asFn(member(GeoLeaf.UI, "init"));
+    if (!uiInit) return;
+    // `cfg.ui.theme` is read by `UI.init()` → `_initThemeControl()`, not here — see #11.
+    const mapTarget = (cfg.map && (cfg.map.target || cfg.map.id)) || "geoleaf-map";
+    try {
+        const mapContainer =
+            document.querySelector(".gl-main") || document.getElementById(mapTarget);
+        uiInit.call(GeoLeaf.UI, { map, mapContainer, config: cfg });
+    } catch (e) {
+        AppLog.warn("GeoLeaf.UI.init() threw an error:", e);
+    }
+}
+
+/** Hides the host page's filter toggle and panel when the filter cannot serve them. */
+function _hideUnservedFilter(cfg: UiWiring["cfg"]): void {
+    if (isCapabilityServed("filter", cfg)) return;
+    for (const id of ["gl-filter-toggle", "gl-filter-panel"]) {
+        const element = document.getElementById(id);
+        if (element) element.style.display = "none";
+    }
+}
+
+/** Initialises the offline cache button, when the storage plugin posted one. */
+function _initCacheButton({ GeoLeaf, cfg, map, AppLog }: UiWiring): void {
+    const cacheButtonTarget = member(GeoLeaf.UI, "CacheButton");
+    const cacheButtonInit = asFn(member(cacheButtonTarget, "init"));
+    if (!cacheButtonInit) return;
+    try {
+        cacheButtonInit.call(cacheButtonTarget, map, cfg);
+        AppLog.log("Cache button initialized.");
+    } catch (e) {
+        AppLog.warn("Error during cache button initialization:", e);
+    }
+}
+
 /**
  * Represents the GeoLeaf UI subsystem plus all feature module orchestration.
  * Runs after `config`, `core-map` (map available), `shared` (i18n ready) and `geojson`
@@ -84,11 +129,9 @@ export class UIModule implements ILifecycleModule {
             AppLog.error("[UIModule] Map not available — skipping UI init.");
             return;
         }
+        const wiring: UiWiring = { GeoLeaf, cfg, map, AppLog };
         const { startBounds, profilePadding, startMaxZoom } = readStartFraming(_app);
         const _permalinkCfg = (_app._permalinkCfg ?? {}) as PermalinkRuntimeConfig;
-
-        const mapTarget = (cfg.map && (cfg.map.target || cfg.map.id)) || "geoleaf-map";
-        // `cfg.ui.theme` is read by `UI.init()` → `_initThemeControl()`, not here — see #11.
 
         // #10 — Notification system: relocated to the in-core `toast-renderer`
         //        capability (S7). Its lifecycle (container + registerRenderer + boot
@@ -97,7 +140,7 @@ export class UIModule implements ILifecycleModule {
         // #11 — Theme: nothing to do here.
         //
         // This step used to call `GeoLeaf.setTheme(cfg.ui.theme)`. That was BOTH redundant
-        // and destructive (backlog B.18):
+        // and destructive:
         //  · redundant — `UI.init()` at #12 runs `_initThemeControl()`, which applies the
         //    theme with the right precedence (stored user choice → profile `ui.theme` →
         //    system `prefers-color-scheme`);
@@ -110,56 +153,33 @@ export class UIModule implements ILifecycleModule {
         // persisting — that is correct for an explicit integrator/user call.
 
         // #12 — UI subsystem init.
-        const uiInit = asFn(member(GeoLeaf.UI, "init"));
-        if (uiInit) {
-            try {
-                const mapContainer =
-                    document.querySelector(".gl-main") || document.getElementById(mapTarget);
-                uiInit.call(GeoLeaf.UI, { map, mapContainer, config: cfg });
-            } catch (e) {
-                AppLog.warn("GeoLeaf.UI.init() threw an error:", e);
-            }
-        }
+        _initUiSubsystem(wiring);
 
         // #13 — Filter panel. Owned by the in-core `filter` capability, which mounts
         // and wires the panel on `geoleaf:app:ready` (capabilities/filter/lifecycle.ts).
         // Here we only hide the structural toggle/panel when the filter cannot serve them —
         // switched off, or not in the bundle at all: the toggle is written by the host page,
         // and only the filter's stylesheet styles it.
-        if (!isCapabilityServed("filter", cfg)) {
-            const _toggleBtn = document.getElementById("gl-filter-toggle");
-            if (_toggleBtn) _toggleBtn.style.display = "none";
-            const _filterPanel = document.getElementById("gl-filter-panel");
-            if (_filterPanel) _filterPanel.style.display = "none";
-        }
+        _hideUnservedFilter(cfg);
 
         // #14 — Mobile toolbar + desktop side-panel.
-        initUIPanels({ GeoLeaf, cfg, map, AppLog });
+        initUIPanels(wiring);
 
         // #15 — (removed, S5) Await of the secondary-module chunks. See CoreMapModule #6:
         // the chunk it waited on was EMPTY, so this awaited nothing at every boot.
 
         // #16 — Offline cache button (Storage plugin).
-        const cacheButtonTarget = member(GeoLeaf.UI, "CacheButton");
-        const cacheButtonInit = asFn(member(cacheButtonTarget, "init"));
-        if (cacheButtonInit) {
-            try {
-                cacheButtonInit.call(cacheButtonTarget, map, cfg);
-                AppLog.log("Cache button initialized.");
-            } catch (e) {
-                AppLog.warn("Error during cache button initialization:", e);
-            }
-        }
+        _initCacheButton(wiring);
 
         // #17 — Basemaps.
         _pm("geoleaf:init:basemaps:start");
-        initBasemaps({ GeoLeaf, cfg, map, AppLog });
+        initBasemaps(wiring);
         _pm("geoleaf:init:basemaps:end");
 
         // #20 — GeoJSON layers + ThemeSelector.
         // Kept in UIModule — same ordering constraint as #18.
         _pm("geoleaf:init:geojson:start");
-        this._keep(initGeoJSON({ GeoLeaf, cfg, map, AppLog, _app }));
+        this._keep(initGeoJSON({ ...wiring, _app }));
         _pm("geoleaf:init:geojson:end");
 
         // #21 — Branding overlay: relocated to the in-core `branding` capability
@@ -167,7 +187,7 @@ export class UIModule implements ILifecycleModule {
         //        mounts the overlay via the registry with the boot-created map adapter.
 
         // #22 — Non-critical panels deferred to post-reveal.
-        this._keep(setupDeferredUIPanels({ GeoLeaf, cfg, map, AppLog, _pm }));
+        this._keep(setupDeferredUIPanels({ ...wiring, _pm }));
 
         // #23 — Loader reveal + permalink apply. Wires the reveal, it does not reveal:
         // `geoleaf:app:ready` fires after every module's init() — from theme-engine's

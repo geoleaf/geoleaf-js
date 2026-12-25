@@ -25,7 +25,11 @@ document.createElement = (tagName: string, options?: ElementCreationOptions): HT
             translate: vi.fn(),
             fillText: vi.fn(),
             strokeText: vi.fn(),
-            measureText: vi.fn(() => ({ width: 0 }) as TextMetrics),
+            // Half its size per character: enough for what wraps to wrap.
+            measureText: vi.fn((text: string) => {
+                const px = Number(/([\d.]+)px/.exec(mockCtx.font ?? "")?.[1] ?? 0);
+                return { width: text.length * px * 0.5 } as TextMetrics;
+            }),
             beginPath: vi.fn(),
             closePath: vi.fn(),
             moveTo: vi.fn(),
@@ -36,6 +40,8 @@ document.createElement = (tagName: string, options?: ElementCreationOptions): HT
             strokeRect: vi.fn(),
             rect: vi.fn(),
             clip: vi.fn(),
+            setLineDash: vi.fn(),
+            roundRect: vi.fn(),
         };
         canvas.getContext = vi.fn((id: string) =>
             id === "2d" ? (mockCtx as unknown as CanvasRenderingContext2D) : null

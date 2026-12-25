@@ -369,7 +369,7 @@ export interface GeoLeafMarkerOptions {
     /**
      * CSS class(es) applied to the marker element (space-separated). Use this
      * instead of inline styles so the marker can be themed via a stylesheet
-     * under a strict CSP (`style-src` without `'unsafe-inline'`, roadmap B.5).
+     * under a strict CSP (`style-src` without `'unsafe-inline'`).
      */
     className?: string;
     /**

@@ -31,8 +31,10 @@ const _CLUSTER_NONE: ClusterStrategyResult = { shouldCluster: false };
 const _CLUSTER_ALL: ClusterStrategyResult = { shouldCluster: true };
 
 function _resolveClusteringConfig(def: ClusterLayerDef): LayerClusteringConfig {
+    // `typeof null === "object"`: a layer that writes `clustering: null` declares nothing.
+    if (def.clustering === null || def.clustering === undefined) return {};
     if (typeof def.clustering === "object") return def.clustering;
-    return { enabled: def.clustering as boolean };
+    return { enabled: def.clustering === true };
 }
 
 function _resolveStrategyResult(
@@ -55,7 +57,7 @@ function _resolveStrategyResult(
             return { shouldCluster: jsonOnlyConfig.geojsonClustering === true };
         }
         default:
-            Log.warn?.(
+            Log.warn(
                 "[GeoLeaf.Cluster] Unknown clustering strategy: " +
                     strategy +
                     ". Defaulting to 'unified'."

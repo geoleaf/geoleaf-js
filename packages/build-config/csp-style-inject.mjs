@@ -14,8 +14,7 @@
  * A `<style>` element's content is subject to the CSP `style-src` directive
  * and is therefore blocked under a strict `style-src 'self'` (no
  * `'unsafe-inline'`). Constructable stylesheets are NOT subject to
- * `style-src`, so plugin CSS loads cleanly under the strict policy
- * (security roadmap B.7).
+ * `style-src`, so plugin CSS loads cleanly under the strict policy.
  *
  * No `<style>` fallback is emitted: under a strict CSP it would be blocked
  * anyway, and constructable stylesheets ship in every modern evergreen

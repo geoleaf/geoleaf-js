@@ -58,7 +58,7 @@ let _pluginFr: LangDict = {};
  *
  * Exposed on `GeoLeaf.I18n` because the code was computed internally and never published:
  * consumers that need to format a number or a date in the profile's language had no way
- * to ask, and hard-coded `"fr-FR"` instead (CAPACITÉS B.26 named this gap).
+ * to ask, and hard-coded `"fr-FR"` instead.
  */
 export function getActiveLang(): string {
     if (!_initialized) _resolve();
@@ -115,7 +115,10 @@ function _resolve(): void {
         typeof location === "undefined"
             ? null
             : (new URLSearchParams(location.search).get("lang")?.toLowerCase() ?? null);
-    const configCode = ConfigGet.get?.<string>("ui.language", "fr")?.toLowerCase() ?? "fr";
+    // `ui.language` is a profile's: a number or an object there has no `toLowerCase`.
+    const declared: unknown = ConfigGet.get?.("ui.language", "fr");
+    const configCode =
+        typeof declared === "string" && declared !== "" ? declared.toLowerCase() : "fr";
     // The URL parameter stays on TOP on purpose: a shared link must render the same for
     // its recipient as for its author. Were the stored preference to win, the same URL
     // would show a different language per visitor — the link would stop being a
@@ -236,6 +239,35 @@ export function getLabel(key: string, ...args: string[]): string {
         label = label.replace(`{${i}}`, arg);
     }
     return label;
+}
+
+/** The key of a counted label's form, or `null` when the count takes the label itself. */
+function _countForm(key: string, count: number): string | null {
+    if (count !== 0 && count !== 1) return null;
+    const form = `${key}${count === 0 ? "_zero" : "_one"}`;
+    if (_overrides[form] !== undefined) return form;
+    // Reworded by the profile, the label holds for every count: a form the profile does not
+    // know of must not bring the built-in wording back.
+    if (_overrides[key] !== undefined) return null;
+    return _active[form] !== undefined ? form : null;
+}
+
+/**
+ * The label of a count, in the form that agrees with it: `<key>_zero` for none, `<key>_one` for
+ * one, `key` for the rest — and `key` too when the form does not exist. Every form takes the
+ * same positional arguments.
+ *
+ * A profile that rewords `key` through `labels` rewords every count; it may reword one form alone.
+ *
+ * @param key - The label, worded for several.
+ * @param count - How many: picks the form, and is not interpolated.
+ * @param args - The positional values, the written count included.
+ * @returns The localised label.
+ * @example getCountLabel("toast.theme.applied", 1, "Relief", "1")
+ */
+export function getCountLabel(key: string, count: number, ...args: string[]): string {
+    if (!_initialized) _resolve();
+    return getLabel(_countForm(key, count) ?? key, ...args);
 }
 
 /**

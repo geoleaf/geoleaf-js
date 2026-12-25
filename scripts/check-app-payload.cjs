@@ -285,6 +285,16 @@ const DETAIL = process.argv.includes("--detail");
 // geometric deviation reaching 11 m, i.e. ~21 px at zoom 18. The full record is in
 // `build-deploy.cjs`, at the `GEOJSON_TOLERANCE_DEG` comment. Do not "reclaim" those
 // 25 KB without re-reading that record.
+// 🔺 **24/12/2026 — THE MEASUREMENT GREW BY 551 KB gz, THE PAGE BY NOTHING.** The derivation
+// only knew `data.file`: a layer declared by a `data.url` relative to its profile — how a
+// FlatGeobuf file is declared — was counted "remote" and weighed nothing. The default theme of
+// the default profile has five such files. Read: 766.9 → 1,318.4 and 815.6 → 1,367.1.
+//
+// The budgets below were NOT touched. They had been anchored on a profile whose first screen
+// was weighed whole; when the default profile changed, the measurement fell to half of them
+// and nobody was asked why — "a drop is a symptom", written above, and it was one. They mean
+// something again: 174 / 173 KB gz before the warning.
+// ⚠️ A FlatGeobuf file is read by byte ranges and is weighed WHOLE here: an upper bound.
 const BUDGETS = {
     "deploy-core": { warn: 1492, fail: 1535 },
     "deploy-full": { warn: 1540, fail: 1585 },

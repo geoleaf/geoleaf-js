@@ -173,16 +173,13 @@ const _configCore: ConfigCoreShape & ThisType<ConfigFacade> = {
             cfg = {};
         }
 
-        this._validateConfig?.(cfg as GeoLeafConfig);
+        this._validateConfig?.(cfg);
 
         const Storage = ConfigStore;
         if (Storage?.deepMerge) {
-            this._config = Storage.deepMerge(
-                this._config as Record<string, unknown>,
-                cfg
-            ) as GeoLeafConfig;
+            this._config = Storage.deepMerge(this._config as Record<string, unknown>, cfg);
         } else {
-            this._config = Object.assign({}, this._config, cfg) as GeoLeafConfig;
+            this._config = Object.assign({}, this._config, cfg);
         }
 
         this._isLoaded = true;

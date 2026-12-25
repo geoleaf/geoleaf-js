@@ -12,6 +12,7 @@
 
 import { Log } from "../log/index.js";
 import { Security } from "../../kernel/security/index.js";
+import { errorMessage, errorName } from "../errors/error-message.js";
 
 const FETCH_DEFAULTS = {
     timeout: 10000,
@@ -87,10 +88,14 @@ const _rateLimiter = {
 };
 
 /**
- * Error carrying the HTTP response that caused it.
+ * What {@link FetchHelper} throws when a request did not give a usable answer.
  *
- * Distinct from a network failure: a `FetchError` means the request completed and the server
- * answered with a status the caller rejected, so `status` and the response are available.
+ * `type` says why: `"validation_error"` (the address was refused, nothing was sent),
+ * `"rate_limit_error"` (too many requests to this domain, nothing was sent),
+ * `"network_error"` (every attempt failed, whatever the way), `"unknown"` otherwise. `cause` is the
+ * last underlying error — a network failure, a rejected HTTP status, whose code is in its message,
+ * or a timeout, whose message is `Request timed out after …ms`. The response itself is not kept:
+ * there is no `status` to read.
  */
 export class FetchError extends Error {
     url?: string;
@@ -127,7 +132,7 @@ function _validateAndResolveUrl(url: string, config: FetchHelperOptions): string
         try {
             return Security.validateUrl(url);
         } catch (error) {
-            throw new FetchError(`URL validation failed: ${(error as Error).message}`, {
+            throw new FetchError(`URL validation failed: ${errorMessage(error)}`, {
                 url,
                 cause: error,
                 type: "validation_error",
@@ -144,12 +149,12 @@ function _throwFinalRetryError(
     attempt: number
 ): never {
     throw new FetchError(
-        `Request failed after ${(config.retries ?? FETCH_DEFAULTS.retries) + 1} attempts: ${(error as Error).message}`,
+        `Request failed after ${(config.retries ?? FETCH_DEFAULTS.retries) + 1} attempts: ${errorMessage(error)}`,
         {
             url,
             attempts: attempt,
             cause: error,
-            type: (error as Error).name === "AbortError" ? "timeout" : "network_error",
+            type: "network_error",
         }
     );
 }
@@ -174,10 +179,9 @@ async function _handleRetry(
         }
     }
     const retries = config.retries ?? FETCH_DEFAULTS.retries;
-    if (Log)
-        Log.warn(
-            `[FetchHelper] Retry ${attempt}/${retries} for ${url} in ${delay}ms (${(error as Error).message})`
-        );
+    Log.warn(
+        `[FetchHelper] Retry ${attempt}/${retries} for ${url} in ${delay}ms (${errorMessage(error)})`
+    );
     await new Promise<void>((resolve) => setTimeout(resolve, delay));
 }
 
@@ -258,7 +262,7 @@ export const FetchHelper = {
             return response;
         } catch (error) {
             clearTimeout(timeoutId);
-            if ((error as Error).name === "AbortError") {
+            if (errorName(error) === "AbortError") {
                 throw new Error(`Request timed out after ${timeoutMs}ms`, { cause: error });
             }
             throw error;
@@ -309,7 +313,7 @@ export const FetchHelper = {
             const response = await this.head(url, { ...options, throwOnError: false });
             return response.ok;
         } catch (error) {
-            Log.debug(`[FetchHelper] exists() failed for ${url}:`, (error as Error).message);
+            Log.debug(`[FetchHelper] exists() failed for ${url}:`, errorMessage(error));
             return false;
         }
     },

@@ -122,7 +122,7 @@ export const PluginRegistry = {
      * layers declared with `"plugin": "<id>"` in a profile config — without the
      * core referencing any plugin by name.
      * @param {string} pluginId - Plugin identifier matching the layer config `plugin` field.
-     * @param {Function} loader - Async loader (def) => Promise<layerId>.
+     * @param {Function} loader - Async loader: resolves to the layer id, or to `{ data }` for the core to draw.
      */
     registerLayerLoader(pluginId: string, loader: PluginLayerLoader) {
         if (typeof loader === "function") _layerLoaders.set(String(pluginId), loader);
@@ -284,7 +284,7 @@ export const PluginRegistry = {
     },
 
     /**
-     * Returns the list of all availabthe modules (loaded + lazy available).
+     * Returns the list of all available modules (loaded + lazy available).
      * @returns {string[]}
      */
     getAvailableModules() {

@@ -35,6 +35,21 @@ describe("rasterLegendData", () => {
         });
     });
 
+    it("🛑 reads an image of the profile's own folder where the profile is served", () => {
+        const g = globalThis as { GeoLeaf?: unknown };
+        const before = g.GeoLeaf;
+        const data = { activeProfile: "monde", profilesBasePath: "https://cdn.example.org/p/" };
+        g.GeoLeaf = { Config: { get: (key: string) => (key === "data" ? data : undefined) } };
+        try {
+            const own = "profiles/monde/layers/relief/legend.svg";
+            expect(urlOf({ ...WMS, legendUrl: own })).toBe(
+                "https://cdn.example.org/p/monde/layers/relief/legend.svg"
+            );
+        } finally {
+            g.GeoLeaf = before;
+        }
+    });
+
     it("asks a WMS server for the legend of its first layer, with the source's version", () => {
         const url = new URL(urlOf({ ...WMS, version: "1.1.1", legendUrl: "auto" }) as string);
         expect(url.origin + url.pathname).toBe("https://wms.example.org/wms");

@@ -4,8 +4,8 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ae21ccafa
-date: 22 décembre 2026
+verifie_contre: cff12675d
+date: 25 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
@@ -13,6 +13,50 @@ date: 22 décembre 2026
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
 
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fb464b840).** `prepare_data` contrôle les coordonnées géométrie par géométrie, assainies avant la mesure ; le refus est le même. Relu : « Coordonnées projetées ». Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3cc1b1258).** Depuis `734a4cd10`, une garde de test range ses dossiers par compteur. Aucun outil ne change.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (734a4cd10).** Refus `projected`, rang de dessin et argument `zIndex` d'`add_layer`, valeurs permises dans `describe_params`, limite `cog` de l'aperçu. Relu : §Préparer une donnée, sur ces points, et le premier point de §Aperçu. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a8df73120).** `withPreviewAddresses` passe le bundle par `sanitizeJson` au lieu de l'affirmer, et la préparation de l'export prend trois paramètres. La réponse servie est la même.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (97de900f1).** Fusion de deux branches : elle réunit, sans rien y ajouter, les changements décrits aux deux notes suivantes.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e6c767098, 3386681d8).** Le diagnostic juge une adresse `profiles/<ce profil>/…` comme le cœur la lit. `3386681d8` : réécriture de typage, sans effet sur le comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (1d0d6793c).** L'aperçu nomme le sprite et les légendes à image du profil depuis sa page, et un site exporté fait de même pour ses légendes. Relu : §Aperçu (premiers points) et §Site exporté. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (db33625d7).** Un site exporté nomme son sprite d'icônes depuis sa page, et dit qu'il ne se rouvre pas sans réseau. Relu : §Site exporté. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (`b616a895a`).** Un dossier qu'une écriture arrêtée avait mis de côté est remis en place avant toute lecture, et la réponse le dit ; un `.old` qui peut être la seule copie n'est jamais supprimé. Relu : §Modèle de menace. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (de `c3da15a91` à `7f49067e5`).** Dossiers de travail au nom tiré au sort, seuls dossiers que le serveur retire ; export interrompu repris par l'empreinte de ce qu'il écrivait ; verrou retiré quand il ne peut pas s'écrire ; point d'une surface toujours dedans ; clés et noms d'hôte refusés élargis ; moyenne et rapport à l'unité au-delà du million ; `diagnose_boot` ne nomme que les tables lues depuis la page. Relu : §Modèle de menace et §Limites. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (dc1f67c0a).** Le verrou de dossier reçoit sa cible en un objet ; aucun comportement ne change. Relu : §Limites, sur le verrou.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (10b696608, 59640768e, b9eba1f14).** `b9eba1f14` : deux serveurs sur une même racine s'attendent (`profile/folder-lock.ts`, refus `busy`), et une clé se reconnaît aussi dans le chemin et à sa forme ; §Modèle de menace et §Limites le disent. `10b696608` : une session hostile entière en garde (`hostile-session.guard.test.ts`). `59640768e` : le paquet passe sous la gate typée d'ESLint, sans changement de comportement. Relu : ces deux sections, §Modules et §Tests. Non relu : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (recettes, versions exactes).** `233c7b07a` : les faits du contrat serveur d'un site exporté portent la politique de la page en en-tête et une seule règle de cadre (`SAMEORIGIN` avec `frame-ancestors 'self'`), §Site exporté le dit. `aa948bc6a` : quatre dépendances en version exacte et leur garde, TSDoc de `servedListing` réécrit, lanceur du plugin pour Claude (dossier en `0700`, refus d'un lien), sans changement d'outil. Relu et inchangé : le reste.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (mcp 0.5.0).** `09831ab0c` : version 0.5.0, sonde du site étendue (clic, PDF, téléphone émulé, hôte réel), recette du dossier sous nginx, `.txt` laissé au serveur.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : sécurité).** `f23bcf78e` : gardes de ce qui ne part pas avec un site, politique de la page envoyée en en-tête par les recettes, types des fichiers du profil, refus d'écraser un fichier de l'utilisateur, greffon d'édition laissé hors du site, contrôle des SVG resserré.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : contrat, licences, poids).** `3b4468f11` : contrat serveur écrit dans le site depuis un fichier de faits partagé avec `scripts/lib/server-contract.cjs`, licences du code copié jointes, poids dans la réponse et le README, refus de l'export rejoués avec `site`.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : assemblage).** `9759a9898` : option `site` de `export_profile`, liste fermée des fichiers copiés partagée avec l'aperçu, clôture des modules qui refuse l'export, page d'entrée écrite à chaque export (§Site exporté).
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (frictions de la préparation).** `1a7bc4f51` : `aggregate` étendu, étapes `recode` et `centroid`, nombres typés à l'écriture d'un fichier d'entités, filtres de tête appliqués à la lecture d'un CSV, délai quadruplé pour un jeu lu en entier, CSV écrit sans formule exécutable, crédit d'une jointure remplacée retiré, note d'un export Opendatasoft (§Préparer une donnée, §Ce qui ne se devine pas). Relu et inchangé : le reste.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (texte tiers, clés, licences).** `02c2b27c6` : nettoyeur commun qui désarme balises et cibles Markdown, garde générée sur chaque argument texte de chaque outil, schéma unique de texte affiché, noms de la page validés contre le profil, liste unique de noms de clés, identifiants d'une adresse refusés pour un profil sur disque, licences tenues par leur nom entier et confirmation explicite, SVG actif refusé (§Modèle de menace, §Ce qui ne se devine pas). Relu et inchangé : le reste.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (racine et fichiers).** `73a9feb24` : profil reconnu avant toute lecture, création dans un dossier absent ou vide, restauration d'une écriture qui échoue, `removed` rendu, racines refusées au lancement, manifeste de l'export, archive zip ouverte en flux (§Outils et ressources, §Modèle de menace, §Ce qui ne se devine pas). Relu et inchangé : le reste.
+>
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (réseau et aperçu).** `861d2628f` : politique de contenu sur toute réponse de l'aperçu et bornée aux hôtes du profil, constat `host-not-declared`, `http:` en erreur, un seul contrôle d'adresse pour les cinq outils qui en écrivent une, `localhost` retiré du transport HTTP, annotations des outils (§Protocole et transports, §Aperçu, §Modèle de menace). Relu et inchangé : le reste.
+>
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (FlatGeobuf 4.8.0, mcp 0.4.0).** `b243c5972` : le paquet demande `flatgeobuf` ^4.8.0, dont la lecture prend ses options dans un objet ; `flatGeobufColumns` suit. Aucun outil ne change de contrat. Relu et inchangé : le reste.
@@ -81,18 +125,18 @@ pas recodée ici : elle vient de la bibliothèque privée `@geoleaf/profile-kit`
 
 ## Exigences
 
-| Exigence                                                                                                                               | Où elle se tient                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Tout client MCP (stdio, HTTP local) décrit, écrit, valide et exporte un profil                                                         | `packages/mcp/src/tools/registry.ts`, `packages/mcp/src/server.ts` |
-| Aucun profil invalide n'atteint le disque ni la carte : chaque écriture compile le profil entier d'abord, un refus nomme sa cause      | `packages/mcp/src/profile/save-profile.ts`                         |
-| Une seule logique de profil, partagée avec le studio                                                                                   | `@geoleaf/profile-kit`                                             |
-| Une couche qui ne s'affiche pas a une cause nommée (schéma, greffon absent, CORS, CSP, type MIME, table de jointure, couche vide)      | `packages/mcp/src/tools/diagnose-boot.ts`, `boot-checks.ts`        |
-| Un guide des sources généré, daté, à trois niveaux, gardé contre la péremption                                                         | `packages/mcp/guide/`, `scripts/gen-sources-guide.cjs`             |
-| Licence et crédit portés par chaque couche (`data.licence`, `data.attribution`), exigés à l'export, récapitulés au README généré       | `packages/mcp/src/export/`                                         |
-| Lier ou embarquer, couche par couche ; l'embarqué borné en taille, refusé pour une licence qui interdit la redistribution              | `packages/mcp/src/export/embed.ts`, `licences.ts`                  |
-| Un aperçu local en même origine ; profil appliqué par rechargement, style retouché à chaud                                             | `packages/mcp/src/preview/`                                        |
-| Écritures sous la racine désignée seulement ; aucune commande, aucune écriture vers un serveur distant                                 | `packages/mcp/src/profile-root.ts`                                 |
-| Utilisable par un modèle local : surface d'outils filtrable (`--tools`), schémas typés jusqu'aux éléments, réponses courtes plafonnées | `packages/mcp/src/launch-args.ts`, `server.ts`                     |
+| Exigence                                                                                                                                                                | Où elle se tient                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Tout client MCP (stdio, HTTP local) décrit, écrit, valide et exporte un profil                                                                                          | `packages/mcp/src/tools/registry.ts`, `packages/mcp/src/server.ts` |
+| Aucun profil invalide n'atteint le disque ni la carte : chaque écriture compile le profil entier d'abord, un refus nomme sa cause                                       | `packages/mcp/src/profile/save-profile.ts`                         |
+| Une seule logique de profil, partagée avec le studio                                                                                                                    | `@geoleaf/profile-kit`                                             |
+| Une couche qui ne s'affiche pas a une cause nommée (schéma, greffon absent, CORS, CSP, type MIME, table de jointure, couche vide)                                       | `packages/mcp/src/tools/diagnose-boot.ts`, `boot-checks.ts`        |
+| Un guide des sources généré, daté, à trois niveaux, gardé contre la péremption                                                                                          | `packages/mcp/guide/`, `scripts/gen-sources-guide.cjs`             |
+| Licence et crédit portés par chaque couche (`data.licence`, `data.attribution`), exigés à l'export, récapitulés au README généré                                        | `packages/mcp/src/export/`                                         |
+| Lier ou embarquer, couche par couche ; l'embarqué borné en taille, réservé aux licences ouvertes de la liste ou à la confirmation de l'utilisateur (`licenceConfirmed`) | `packages/mcp/src/export/embed.ts`, `licences.ts`                  |
+| Un aperçu local en même origine ; profil appliqué par rechargement, style retouché à chaud                                                                              | `packages/mcp/src/preview/`                                        |
+| Écritures sous la racine désignée seulement ; aucune commande, aucune écriture vers un serveur distant                                                                  | `packages/mcp/src/profile-root.ts`                                 |
+| Utilisable par un modèle local : surface d'outils filtrable (`--tools`), schémas typés jusqu'aux éléments, réponses courtes plafonnées                                  | `packages/mcp/src/launch-args.ts`, `server.ts`                     |
 
 ## Outils et ressources
 
@@ -140,8 +184,13 @@ carte entière ne démarrait pas. Le README d'un export donne le même ordre.
 
 `prepare_data` ne transforme une donnée que par des **étapes typées d'une liste fermée**
 (`packages/mcp/src/data/steps.ts`) : jamais de code fourni par le client. Les étapes sur les lignes
-(`filter`, `extract`, `pivot`) sont dans `steps-rows.ts`, celles sur la géométrie (`simplify`, `clip`,
-`track`) dans `steps-geometry.ts`. Elle lit un CSV, un GeoJSON, le JSON d'une API
+(`filter`, `extract`, `recode`, `pivot`) sont dans `steps-rows.ts`, le regroupement (`aggregate` :
+somme, maximum, minimum, moyenne, première, dernière, compte) dans `steps-groups.ts`, celles sur la
+géométrie (`simplify`, `clip`, `track`, `centroid`) dans `steps-geometry.ts`. Pour un CSV, les
+filtres qui ouvrent la liste s'appliquent à la lecture : le plafond de lignes compte ce qu'ils
+gardent. Un fichier d'entités a ses colonnes de nombres typées à l'écriture
+(`packages/mcp/src/data/typed-columns.ts`), un CSV écrit n'a aucune cellule qu'un tableur
+exécuterait. Elle lit un CSV, un GeoJSON, le JSON d'une API
 (`packages/mcp/src/data/api-json.ts` : une liste d'enregistrements à la racine, en `[page, lignes]`
 ou sous `results`, `records`, `data`, `lines`, `observations`, `items`, les objets imbriqués aplatis
 en colonnes pointées) et un jeu JSON-stat, lu en table longue (`json-stat.ts`). Un GTFS se lit par
@@ -160,7 +209,8 @@ une entité qui touche l'emprise : la découper casserait la topologie.
 de `flatgeobuf`, épinglée en 4.4.0 : le sérialiseur public type les colonnes sur la première
 entité, et une valeur nulle en tête donnait une colonne texte. Les types sont calculés sur toutes
 les lignes. `add_layer` embarque un `.fgb` préparé en couche `flatgeobuf` locale et lit ses colonnes
-dans l'en-tête. Mesuré le 21/12/2026 sur les communes des Pyrénées-Atlantiques (ADMIN EXPRESS,
+dans l'en-tête. Le sérialiseur n'écrit pas l'emprise du fichier dans cet en-tête : une projection
+oubliée se refuse à la préparation, pas à la relecture du `.fgb`. Mesuré le 21/12/2026 sur les communes des Pyrénées-Atlantiques (ADMIN EXPRESS,
 tolérance 30 m) : 12,1 Mo bruts, 1,75 Mo en GeoJSON, 1,30 Mo en FlatGeobuf.
 
 **Ce que dit `inspect_source`.** Le fetcher garde chaque saut de redirection (`hops` de
@@ -175,6 +225,16 @@ un autre système, ou dont les coordonnées sortent de ±180 / ±90, est signal�
 d'un GeoTIFF est lu dans les octets déjà reçus (`packages/mcp/src/net/tiff.ts`) : dimensions,
 système EPSG, emprise, tuiles, aperçus, COG ou non. Un document coupé à la lecture est dit trop
 gros, plus illisible.
+
+**Coordonnées projetées.** `prepare_data`, `add_layer` et `set_view` refusent une donnée hors des
+degrés avec `projected`, et disent quoi faire (demander `EPSG:4326` au service, ou convertir le
+fichier) ; `validate_profile` rend le même constat sur un profil écrit ailleurs. Rien n'est reprojeté.
+Une étape `points` écarte la ligne fautive et la compte.
+
+**Ordre de dessin.** `add_layer` range une couche selon ce qu'elle dessine : images, surfaces, lignes,
+points, quel que soit l'ordre des appels. Pour une source liée, il lit les 64 premiers Ko du fichier.
+L'argument `zIndex` prime, et la réponse rend le rang écrit. Une couche écrite avant cette règle, sans
+`zIndex`, reste au rang 0.
 
 **Encodage des sources.** Le GeoJSON est en UTF-8 par définition, mais des portails servent encore
 des fichiers en Windows-1252 sans le déclarer (Lannion-Trégor sur datarmor, mesuré le 21/12/2026).
@@ -197,27 +257,38 @@ consignes.
 
 ## Modules
 
-| Famille   | Où                                                              | Ce qui s'y tient                                                                                                                                                      |
-| --------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entrée    | `packages/mcp/src/index.ts`, `cli.ts`, `launch-args.ts`         | `startServer`, la commande, les arguments de lancement                                                                                                                |
-| Protocole | `packages/mcp/src/server.ts`, `tool.ts`, `local-http.ts`        | le serveur du SDK, la forme commune d'un outil, le transport HTTP local et son jeton                                                                                  |
-| Racine    | `packages/mcp/src/profile-root.ts`, `packages/mcp/src/profile/` | lecture et écriture sous la racine, file d'écriture par dossier, constats                                                                                             |
-| Données   | `packages/mcp/src/data/`                                        | analyse des tables (CSV, GeoJSON, JSON d'API, JSON-stat) sous plafonds, étapes de préparation (lignes, géométrie), écriture FlatGeobuf, couverture d'une jointure     |
-| Réseau    | `packages/mcp/src/net/`                                         | le seul accès au réseau (`guarded-fetch.ts`, son contrat dans `fetch-contract.ts`), les plages d'adresses refusées, le reniflage d'une source, l'en-tête d'un GeoTIFF |
-| Export    | `packages/mcp/src/export/`                                      | embarqué, licences, README généré, préparation hors ligne                                                                                                             |
-| Aperçu    | `packages/mcp/src/preview/`                                     | serveur `127.0.0.1`, accès, canal, messages, page                                                                                                                     |
-| Guide     | `packages/mcp/src/guide/`, `packages/mcp/guide/`                | lecture du guide des sources généré et de son schéma                                                                                                                  |
+| Famille   | Où                                                                | Ce qui s'y tient                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrée    | `packages/mcp/src/index.ts`, `cli.ts`, `launch-args.ts`           | `startServer`, la commande, les arguments de lancement                                                                                                                |
+| Protocole | `packages/mcp/src/server.ts`, `tool.ts`, `local-http.ts`          | le serveur du SDK, la forme commune d'un outil, le transport HTTP local et son jeton                                                                                  |
+| Racine    | `packages/mcp/src/profile-root.ts`, `packages/mcp/src/profile/`   | lecture et écriture sous la racine, file d'écriture par dossier et verrou entre serveurs, constats                                                                    |
+| Données   | `packages/mcp/src/data/`                                          | analyse des tables (CSV, GeoJSON, JSON d'API, JSON-stat) sous plafonds, étapes de préparation (lignes, géométrie), écriture FlatGeobuf, couverture d'une jointure     |
+| Réseau    | `packages/mcp/src/net/`                                           | le seul accès au réseau (`guarded-fetch.ts`, son contrat dans `fetch-contract.ts`), les plages d'adresses refusées, le reniflage d'une source, l'en-tête d'un GeoTIFF |
+| Export    | `packages/mcp/src/export/`                                        | embarqué, licences, README généré, préparation hors ligne                                                                                                             |
+| Aperçu    | `packages/mcp/src/preview/`                                       | serveur `127.0.0.1`, accès, canal, messages, page                                                                                                                     |
+| Site      | `packages/mcp/src/site/`, `packages/mcp/src/preview/page/site.ts` | assemblage du dossier d'un site exporté, clôture de ses modules, page d'entrée et son script, adresses lues par la page                                               |
+| Guide     | `packages/mcp/src/guide/`, `packages/mcp/guide/`                  | lecture du guide des sources généré et de son schéma                                                                                                                  |
 
 ## Protocole et transports
 
-- **SDK** : `@modelcontextprotocol/server`, ligne 2 (`zod` 4). Le serveur répond à la révision
+- **SDK** : `@modelcontextprotocol/server`, ligne 2 (`zod` 4). Le manifeste nomme **une version
+  exacte** du SDK, de `zod`, de `papaparse` et de `fflate`, celle du verrou du dépôt : une
+  installation par `npx` résout ce que le paquet a éprouvé (`runtime-dependencies.guard.test.ts`).
+  Le serveur répond à la révision
   courante du protocole **et** aux révisions 2025, celle que demande le client.
 - **stdio** par défaut : le client lance `geoleaf-mcp --root <dossier>`.
 - **HTTP local** (`--http [port]`) : Streamable HTTP lié à `127.0.0.1` seulement. Une requête qui
-  porte un `Origin`, ou un `Host` autre que `127.0.0.1` ou `localhost`, est refusée ; chaque requête
+  porte un `Origin`, ou un `Host` autre que `127.0.0.1`, est refusée (`localhost` peut résoudre
+  vers `::1`, qu'un autre programme du poste peut tenir) ; une connexion qui n'envoie rien est
+  coupée (`SILENT_TIMEOUT_MS` de `packages/mcp/src/net/loopback.ts`) ; chaque requête
   porte le jeton du serveur en `Authorization: Bearer`. Le jeton est lu dans `GEOLEAF_MCP_TOKEN`,
   sinon tiré au lancement et écrit **une fois** sur la sortie d'erreur, jamais rendu par un outil ni
-  journalisé ; les règles qui refusent un jeton faible sont dans `packages/mcp/src/launch-args.ts`.
+  journalisé ; les règles qui refusent un jeton faible, motif court répété compris, sont dans
+  `packages/mcp/src/launch-args.ts`.
+- **Annotations** : `readOnly`, `destructive` et `openWorld` de chaque outil disent ce qu'il fait
+  vraiment (`packages/mcp/src/tool.ts`). `show_profile` n'est pas en lecture seule : il ouvre un
+  serveur et change ce que la page montre ; `remove_layer` et `export_profile` suppriment. Ce sont
+  des indications pour le client, jamais une parade.
 - Aucun transport hébergé : le serveur est un paquet local.
 
 ## Aperçu
@@ -225,9 +296,22 @@ consignes.
 - `show_profile` ouvre, au premier appel, un serveur sur `127.0.0.1`, port éphémère. Il sert une
   page, une **liste fermée** de fichiers des `dist/` du core, du moteur et des greffons dont le
   paquet dépend (`SERVED_PLUGINS` de `packages/mcp/src/preview/assets.ts`, un test gardant l'égalité
-  avec les dépendances), et les données du profil affiché, sous CSP `sandbox`. **La version de
+  avec les dépendances), et les fichiers du profil affiché — eux seuls sous CSP `sandbox` ; la page porte
+  la politique du point suivant. **La version de
   l'aperçu est celle des dépendances du paquet** ; un profil qui exige un greffon que la page ne
-  détient pas est refusé avant l'envoi, motif nommé.
+  détient pas est refusé avant l'envoi, motif nommé. C'est le cas de `cog` (`plugin-missing`) : une
+  couche GeoTIFF écrite hors du serveur se valide et s'exporte, mais ne se montre pas ici. Le README
+  le dit.
+- **Adresses lues par la page** : elle vit sous `/s/<clé>/`, au-dessus de `profiles/`, et reçoit le
+  sprite et les légendes à image du profil nommés `profiles/<id>/…` (`withPreviewAddresses`, la
+  règle d'un site exporté) ; les fichiers du profil sur le disque ne changent pas.
+- **Politique de contenu** : toute réponse du serveur d'aperçu la porte, scripts compris — un
+  worker chargé par adresse prend la politique de **sa propre** réponse, pas celle de la page qui
+  le lance. `connect-src` et `img-src` nomment les hôtes que le profil déclare, ceux des styles
+  MapLibre qu'il cite (lus par le fetcher gardé, `packages/mcp/src/preview/style-hosts.ts`) et les
+  fonds intégrés du core ; jamais un schéma seul (`packages/mcp/src/preview/page-policy.ts`). Un
+  hôte refusé à la page est rendu par `diagnose_boot` : constat `host-not-declared`, l'hôte cité.
+  Une réponse qui n'est pas un fichier de la page porte `default-src 'none'`.
 - **Canal** : flux d'événements du serveur vers la page, lu par `fetch`, et `POST` de la page vers
   le serveur ; même origine, aucune dépendance de plus. Un profil s'applique par rechargement
   (`data.profileBundle` dans la configuration de `GeoLeaf.boot`) ; un style écrit par `set_style`
@@ -236,7 +320,8 @@ consignes.
   courte durée ; la page l'échange contre un secret de session gardé **en mémoire** et envoyé en
   en-tête. **Aucun cookie** : un navigateur enverrait ceux de `127.0.0.1` à tout autre serveur local.
   La session la plus récente tient la page ; un rechargement à la main délie la page, et
-  `show_profile` rend un lien neuf.
+  `show_profile` rend un lien neuf. Une réponse de la page n'est acceptée que du rang attaché au
+  flux : une session plus ancienne encore ouverte ne répond pas à sa place.
 - **Messages** : un schéma par type aux deux bouts, plafonds de taille et de profondeur, clés
   `__proto__`, `constructor`, `prototype` refusées (`packages/mcp/src/preview/messages.ts`). Le texte
   de la page rendu au client est **cité** (`pageText`, `pageErrors`), nettoyé et borné, jamais sous
@@ -251,6 +336,107 @@ consignes.
   (`rasterTiles`) ne porte aucune entité : elle est rendue `image: true`, sans compte, et aucun
   constat n'en est tiré — son 0 se lisait comme un échec (0.3.1).
 - Safari n'est pas visé.
+
+## Site exporté
+
+`export_profile` avec `site: true` écrit sous `_export/<id>/` un dossier qui ouvre la carte une fois
+déposé chez n'importe quel hébergeur statique, sans application GeoLeaf déjà en place :
+
+```
+index.html  site.js  site.css     la page d'entrée
+engine/  core/  plugins/<id>/     le code de la carte, tel qu'installé à côté du serveur
+profiles/<id>/                    le profil, comme l'export sans site l'écrit
+SERVER.md  nginx.conf.example  .htaccess    ce que le dossier demande à son serveur
+THIRD_PARTY_LICENSES.txt          les licences du code copié
+README.md  .geoleaf-export.json
+```
+
+- **Liste fermée, partagée avec l'aperçu.** `servedListing` (`packages/mcp/src/preview/assets.ts`)
+  énumère les fichiers du moteur, du core et des greffons par les motifs mêmes que `servedFile`
+  applique à une requête de l'aperçu : un site tient ce que l'aperçu a montré, et rien qu'il ne
+  servirait pas — ni carte de source, ni type, ni build de développement. Les greffons copiés sont
+  ceux que le profil demande (`requiredPlugins`), aucun autre ; aucun chemin n'est construit depuis
+  un nom venu du profil.
+- **Clôture vérifiée avant d'écrire.** `missingImports` (`packages/mcp/src/site/closure.ts`) lit
+  chaque script et chaque feuille du dossier à écrire : un import relatif (statique, dynamique,
+  ré-export) dont la cible manque, un import nu, le worker que le moteur nomme par une chaîne, un
+  `url()` de feuille absent — l'export est refusé (`site-incomplete`) et rien n'est écrit. Un
+  greffon demandé et non installé est refusé de même (`plugin-missing`). ⚠️ Un spécificateur bâti
+  à l'exécution n'est pas vu : c'est la sonde au navigateur qui dit que la carte démarre.
+- **Versions.** Celles des paquets **installés**, lues dans le manifeste à côté de chaque `dist/`
+  copié ; la réponse (`site.packages`) et le README les nomment.
+- **Page d'entrée.** `sitePage` (`packages/mcp/src/site/site-page.ts`) l'écrit à chaque export :
+  squelette de la page de l'aperçu, adresses toutes relatives, politique de contenu en `<meta>`
+  (`metaPolicy` : celle de l'aperçu, bornée aux hôtes que le profil et ses styles déclarent, moins
+  `frame-ancestors` qu'un navigateur ignore dans une page), langue du profil (`ui.language`,
+  sinon `en`), titre du profil nettoyé, borné et échappé — seul texte du profil que la page porte.
+- **Script sans canal.** `packages/mcp/src/preview/page/site.ts` est bâti à part de la page de
+  l'aperçu et n'en importe rien : ni session, ni flux, ni réponse. Il lit sur l'élément de la carte
+  le profil et les greffons (identifiants vérifiés), résout toute adresse contre la sienne, et
+  nomme lui-même le dossier des profils : laissé au core, celui-ci le devinerait au chemin de la
+  page (`../profiles/` dès que le chemin contient `/demo/`).
+- **Contrat serveur, une source pour deux recettes.** `siteContract`
+  (`packages/mcp/src/site/server-contract.ts`) écrit le fichier d'exigences du dossier (SERVER, en Markdown) et deux recettes, nginx et
+  Apache. Les faits — type de `.mjs` et de `.geojson`, en-têtes que seul un serveur pose
+  (`X-Content-Type-Options`, `X-Frame-Options` et `frame-ancestors` qui disent la même règle — le
+  même site seulement —, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+  `Cross-Origin-Resource-Policy`) — sont dans `packages/mcp/src/site/server-contract.json`, que
+  `scripts/lib/server-contract.cjs` lit aussi pour les livrables de l'atelier : un fichier de
+  données est la seule forme qu'un serveur bâti et un script CommonJS lisent sans rien construire.
+  Les recettes du site sont jugées par les contrôleurs de l'atelier (`declaresMjsType`,
+  `missingSecurityHeaders`). Le fichier d'exigences dit aussi qu'une page ouverte en `file://` reste vide, et
+  comment la regarder sur son poste.
+- **La politique de la page part aussi en en-tête.** Un worker prend la politique de la réponse de
+  son propre fichier, jamais celle de sa page : écrite dans la page seule, elle laisserait libres
+  le worker du moteur et celui du core. Les deux recettes envoient donc, sur tous les fichiers, la
+  politique de la page suivie de `frame-ancestors`. Elles typent aussi les fichiers du profil
+  qu'aucun serveur ne connaît (`.qml`, `.md` en texte, `.fgb` en octets ; `.txt` est connu de tout serveur) : un navigateur
+  laissé à deviner y lirait du balisage.
+- **Ce qui ne part pas avec un site**, gardé sur les fichiers écrits
+  (`packages/mcp/src/__tests__/export-site.guard.test.ts`) : rien du canal de l'aperçu (secret,
+  code d'ouverture, adresse du serveur local, chemin du poste), pas la page de l'aperçu, aucun mot
+  du canal dans le script du site ; un titre hostile reste du texte ; aucune source `'unsafe-*'`.
+  Le greffon d'édition (`studio`) n'entre pas dans un site, même configuré par le profil : la
+  réponse le nomme dans `site.leftOut`.
+- **Un fichier de l'utilisateur n'est jamais remplacé.** Un fichier que le serveur n'a pas écrit, à
+  un chemin où l'export écrit le sien, arrête l'export (`unknown-files`) ; le manifeste ne fait
+  retirer aucun fichier caché ; un lien parmi les fichiers exportés est refusé avant tout
+  déplacement.
+- **Le sprite et les légendes à image se nomment depuis la page.** Le module `taxonomy` d'un profil
+  (`icons.spriteUrl`) et une couche raster (`data.raster.legendUrl`) portent une adresse que la page
+  lit telle quelle, écrite pour une page voisine de `profiles/` ; celle d'un site est au-dessus : à la
+  racine d'un hôte les deux adresses se valent, dans un sous-dossier l'image était cherchée un étage
+  trop haut. `withSiteAddresses` (`packages/mcp/src/site/page-address.ts`) écrit `profiles/<id>/…`
+  dans un site ; un profil exporté seul garde ses adresses, une image d'un autre hôte aussi.
+- **Pas de service worker, donc pas de réouverture hors ligne.** Un site ne contient que le code de
+  la carte. Avec l'option `offline`, ses couches se téléchargent, mais la page ne se rouvre pas sans
+  réseau : le README et les avertissements de la réponse le disent, et renvoient à l'application
+  GeoLeaf, qui porte un service worker.
+- **Éprouvé sous de vrais serveurs, avec les recettes du dossier.**
+  `scripts/probe-server-recipes-browser.mjs` dépose un site exporté dans un nginx et dans un Apache
+  jetables, en HTTPS, à la racine et sous un chemin, puis l'ouvre dans Chromium : carte dessinée,
+  aucun refus de politique, en-têtes et types relevés sur les réponses, cadre refusé à un autre site
+  et accepté au même. Elle joue aussi la variante `deploy-full`.
+- **Éprouvé au navigateur et sous nginx.** `scripts/probe-mcp-site.mjs` exporte une carte par les
+  outils, ferme le serveur, puis ouvre le dossier à la racine d'un hôte et sous un sous-chemin :
+  démarrage, clic sur une entité, export PDF, téléphone émulé, avec les en-têtes de la recette du
+  dossier. Avec `--folder` et `--host`, elle vise un dossier déposé sur un hôte réel : joué le
+  23/12 sous nginx, configuré par la recette du dossier. Première visite sur téléphone : 17
+  fichiers, 2,6 Mo stockés, 0,7 Mo une fois compressés.
+- **Licences du code copié.** `THIRD_PARTY_LICENSES.txt` joint, paquet par paquet, les fichiers de
+  licence que chaque paquet installé porte à côté de son `dist/` (la sienne, puis celles de ce
+  qu'il embarque). Un paquet sans fichier de licence fait refuser l'export (`site-incomplete`) :
+  son code ne pourrait pas être redistribué. Les crédits des **données** restent au README.
+- **Poids.** `site.bytes` et `site.files` dans la réponse, et au README : le dossier sans son
+  README ni son manifeste. Mesuré le 23/12 : 3,8 Mo pour une couche et le greffon `print`.
+- **Mêmes refus, par construction.** Le site s'assemble à partir des fichiers que l'export allait
+  écrire, après le dernier de ses refus : crédit manquant, licence, clé, identifiants, adresse
+  qu'aucun visiteur ne joint, profil invalide rendent la même réponse avec et sans `site`, et les
+  paquets installés ne sont alors pas même résolus.
+- **Passer d'un export à l'autre.** Le manifeste `.geoleaf-export.json` liste les fichiers écrits :
+  un export en site sur un export du profil seul, ou l'inverse, retire ce que l'autre avait posé.
+- **Sonde.** `node scripts/probe-mcp-site.mjs` : le dossier écrit par l'outil, serveur arrêté,
+  servi depuis le disque par une route de Chromium, sous la racine d'un hôte et sous un sous-chemin.
 
 ## Guide des sources
 
@@ -282,27 +468,45 @@ page d'aperçu, le profil produit, le secret du canal, la confiance de l'utilisa
 l'IA lui montre. Chaque parade a un test **vu rouge** ; les tests ne citent pas de numéro de
 menace, ils se nomment par ce qu'ils refusent.
 
-| Menace                                                                               | Parade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Tests                                                                                         |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Injection de consignes par un texte tiers (source, colonne, nom de fichier, page)    | Un texte tiers n'entre jamais dans une phrase du serveur : il va dans un champ de donnée, nettoyé (contrôles, invisibles, bidi) et borné ; réponse d'outil plafonnée (`MAX_RESULT_BYTES`) ; exception inattendue rendue en refus fixe. Vaut pour les noms de propriétés que rendent `add_layer`, `set_fields` et `set_style`, pour les erreurs que la page relaie du journal du core, pour une valeur que `pivot` ferait nom de colonne, pour les clés d'une API et pour l'adresse d'un saut de redirection | `injection.guard.test.ts`, `preview-attacks.test.ts`                                          |
-| Nom de propriété employé comme chemin ou comme clé                                   | Schéma d'entrée : ni point, ni `__proto__`, `constructor`, `prototype`, ni caractère de contrôle ou invisible ; aucun pointeur JSON bâti d'un nom tiers                                                                                                                                                                                                                                                                                                                                                     | `set-fields.test.ts`, `set-style-label.test.ts`                                               |
-| Texte du profil exécuté dans la page (libellé, titre, valeur, lien, crédit)          | Rendu en texte par le core ; un lien `javascript:` ne devient pas un lien ; crédit d'un fond en texte seul, balise refusée au schéma ; libellés et titres sans caractère de contrôle                                                                                                                                                                                                                                                                                                                        | `scripts/probe-mcp-preview.mjs` (popup, panneau, feuille d'impression), `set-basemap.test.ts` |
-| Fond de carte qui lit le poste du visiteur ou publie une clé                         | Adresse contrôlée à l'écriture, jamais lue : `https:` seul, ni nom local (point final compris) ni nom sans domaine ni IP interne, aucun gabarit dans l'hôte hors `{s}.` en tête (`127.0.0.{z}` vaut 127.0.0.1 une fois rempli), ni identifiant ni clé dans la requête ; refus qui rend l'adresse sans identifiant ni clé (`shownAddress`)                                                                                                                                                                   | `set-basemap.test.ts`                                                                         |
-| Écriture ou lecture hors de la racine (traversée, lien symbolique ou physique, FIFO) | Chemins construits depuis l'arbre du profil ; fichier jugé sur ce qui est ouvert ; écriture dans un temporaire renommé ; aucune suppression récursive ; noms de périphériques Windows refusés. Les deux gardes échouent si un outil qui écrit n'est pas dans leur liste                                                                                                                                                                                                                                     | `write-outside.guard.test.ts`, `root-files.guard.test.ts`, `root-integrity.guard.test.ts`     |
-| Commande ou code exécuté par le serveur                                              | Aucun outil n'exécute de commande ; ni `eval` ni `new Function` ; validateurs précompilés au build                                                                                                                                                                                                                                                                                                                                                                                                          | `no-command.guard.test.ts`                                                                    |
-| Profil invalide qui atteint la carte                                                 | Toute écriture et tout envoi à la page passent par la validation complète                                                                                                                                                                                                                                                                                                                                                                                                                                   | `write-tools.test.ts`, `show-profile.test.ts`                                                 |
-| Page étrangère ou autre programme du poste qui pilote le serveur ou l'aperçu         | Liaison à `127.0.0.1`, `Host` vérifié, `Origin` refusé, secret en en-tête, jeton sur HTTP ; refus avant lecture du corps                                                                                                                                                                                                                                                                                                                                                                                    | `preview-attacks.test.ts`, `local-http.test.ts`                                               |
-| Fuite du secret du canal ou du jeton                                                 | Jamais dans un cookie, une adresse, un journal, un profil, un export ni une réponse d'outil                                                                                                                                                                                                                                                                                                                                                                                                                 | `token-leak.guard.test.ts`                                                                    |
-| Le serveur comme relais vers le réseau de l'utilisateur, ou comme sonde              | `https:` seul, ports 443 et 8443, sans identifiants ; adresse vérifiée après résolution et à chaque redirection (privée, bouclage, lien local, IPv4 portée par IPv6) ; proxy d'environnement ignoré ; budgets par hôte ; erreur réseau uniforme                                                                                                                                                                                                                                                             | `guarded-fetch.test.ts`, `guarded-fetch-proxy.test.ts`                                        |
-| Donnée redistribuée hors de sa licence, clé publiée                                  | Licence lue par mots entiers ; embarqué refusé sans licence ouverte ; adresse à clé refusée à l'export et masquée dans toute réponse                                                                                                                                                                                                                                                                                                                                                                        | `write-paths.test.ts`, `write-tools.test.ts`                                                  |
-| Déni de service par une donnée tierce (bombe de décompression, JSON géant, ReDoS)    | Décompression et téléchargement plafonnés ; table et JSON mesurés avant analyse (`MAX_ROWS`, `MAX_CELLS`, `MAX_DEPTH` de `packages/mcp/src/data/data-table.ts`) ; cube JSON-stat, colonnes d'un `pivot` et sommets d'une géométrie comptés avant d'être construits ; en-tête TIFF lu dans le tampon seul, chaîne de répertoires bornée et sans retour ; une écriture à la fois par dossier                                                                                                                  | `parsers.fuzz.test.ts`, `prepare-data.test.ts`                                                |
-| Chaîne d'approvisionnement                                                           | `npm run audit:ci` ; licences tierces dérivées des source maps (`THIRD_PARTY_LICENSES.txt`) ; liste fermée des fichiers servis                                                                                                                                                                                                                                                                                                                                                                              | `preview-assets.test.ts`                                                                      |
+| Menace                                                                                                                                            | Parade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Tests                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Injection de consignes par un texte tiers (source, colonne, nom de fichier, page)                                                                 | Un texte tiers n'entre jamais dans une phrase du serveur : il va dans un champ de donnée, nettoyé (contrôles, invisibles, bidi ; `<` d'ouverture de balise écrit `‹`, cible Markdown `](` écrite `] (`) et borné ; un refus d'arguments du protocole cite la clé fautive nettoyée et bornée elle aussi (`quietSchema` de `packages/mcp/src/server.ts`) ; ce que la page d'aperçu nomme (couche, jointure, fond) n'est répété que si le profil le déclare, un code qu'elle rapporte est un mot ou `unreadable` ; la description de chaque outil qui peut rendre un texte tiers le dit ; réponse d'outil plafonnée (`MAX_RESULT_BYTES`) ; exception inattendue rendue en refus fixe. Vaut pour les noms de propriétés que rendent `add_layer`, `set_fields` et `set_style`, pour les erreurs que la page relaie du journal du core, pour une valeur que `pivot` ferait nom de colonne, pour les clés d'une API et pour l'adresse d'un saut de redirection                                                                                                                          | `third-party-text.guard.test.ts` (générée : chaque outil du registre × chaque argument texte de son schéma, même oracle), `injection.guard.test.ts`, `preview-attacks.test.ts` |
+| Nom de propriété employé comme chemin ou comme clé                                                                                                | Schéma d'entrée : ni point, ni `__proto__`, `constructor`, `prototype`, ni caractère de contrôle ou invisible ; aucun pointeur JSON bâti d'un nom tiers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `set-fields.test.ts`, `set-style-label.test.ts`                                                                                                                                |
+| Texte du profil exécuté dans la page (libellé, titre, valeur, lien, crédit)                                                                       | Rendu en texte par le core ; un lien `javascript:` ne devient pas un lien ; crédit d'un fond en texte seul, balise refusée au schéma ; libellés et titres sans caractère de contrôle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `scripts/probe-mcp-preview.mjs` (popup, panneau, feuille d'impression), `set-basemap.test.ts`                                                                                  |
+| Adresse écrite dans un profil qui lit le poste du visiteur ou publie une clé (couche, table jointe, fond, moteur d'itinéraire, tuiles d'altitude) | Un seul contrôle (`packages/mcp/src/net/published-address.ts`), avant toute lecture et toute écriture ; un profil venu d'ailleurs qui lit une adresse `http:` est en erreur, jamais montré. Adresse contrôlée à l'écriture, jamais lue : `https:` seul, ni nom local (quels que soient ses points finaux, `.test` compris) ni nom sans domaine ni IP interne ni nom de `nip.io`, `sslip.io` ou `localtest.me`, aucun gabarit dans l'hôte hors `{s}.` en tête (`127.0.0.{z}` vaut 127.0.0.1 une fois rempli), ni identifiant ni clé (requête, fragment, chemin) ; refus qui rend l'adresse sans identifiant ni clé (`shownAddress`)                                                                                                                                                                                                                                                                                                                                                                                                                                               | `set-basemap.test.ts`, `local-address.guard.test.ts` (table outil × adresse, dérivée du registre)                                                                              |
+| Page d'aperçu employée comme relais vers un service du poste ou de l'intranet                                                                     | Politique de contenu sur toute réponse, workers compris, bornée aux hôtes déclarés ; profil à adresse `http:` refusé avant l'envoi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `preview-assets.test.ts`, `preview-policy.test.ts`, `scripts/probe-mcp-preview.mjs`                                                                                            |
+| Écriture ou lecture hors de la racine (traversée, lien symbolique ou physique, FIFO)                                                              | Chemins construits depuis l'arbre du profil ; fichier jugé sur ce qui est ouvert ; écriture dans un temporaire renommé ; un dossier de travail ou un export précédent se retire entrée par entrée, jamais d'un `rm` récursif, et le serveur ne retire que les dossiers qui portent le nom tiré au sort qu'il donne aux siens (`.geoleaf-<id>-<hex>.next`, `.old`), ceux d'un arrêt brutal compris — un `.old` seulement s'il est vide de fichiers ou si des fichiers se trouvaient à sa place au début de l'écriture ; noms de périphériques Windows refusés. Les deux gardes échouent si un outil qui écrit n'est pas dans leur liste                                                                                                                                                                                                                                                                                                                                                                                                                                           | `write-outside.guard.test.ts`, `root-files.guard.test.ts`, `root-integrity.guard.test.ts`, `left-folders.guard.test.ts`                                                        |
+| Dossier de la racine qui n'est pas un profil, réécrit ou vidé par un outil                                                                        | Un dossier n'est un profil que s'il porte un `profile.json` lisible (`packages/mcp/src/profile/open-profile.ts`) : sinon refus `not-a-profile`, sans lecture ni liste de ses fichiers ; création dans un dossier absent ou vide seulement, écrite à côté puis renommée ; une modification qui échoue remet les fichiers touchés ; `removed` rendu par tout outil qui supprime ; racine d'un disque, dossier personnel et dossiers du système refusés au lancement ; un export ne retire que ce que le manifeste de l'export précédent liste (`packages/mcp/src/export/export-folder.ts`) — interrompu en route, il a inscrit d'avance ce qu'il écrivait, avec l'empreinte de chaque fichier : le suivant ne prend pour sien qu'un fichier de cette empreinte ; une copie gardée à la main (`<id>.old`, `<id>.next`) reste ; un dossier qu'une écriture arrêtée entre ses deux renommages avait mis de côté est remis en place sous le verrou, avant toute lecture (`restoreFolder`), et la réponse le dit (`restored`) ; un outil de lecture seule le signale sans rien déplacer | `foreign-folder.guard.test.ts`, `save-profile.guard.test.ts`, `left-folders.guard.test.ts`, `launch-args.test.ts`, `write-tools.test.ts`                                       |
+| Commande ou code exécuté par le serveur                                                                                                           | Aucun outil n'exécute de commande ; ni `eval` ni `new Function` ; validateurs précompilés au build                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `no-command.guard.test.ts`                                                                                                                                                     |
+| Profil invalide qui atteint la carte                                                                                                              | Toute écriture et tout envoi à la page passent par la validation complète                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `write-tools.test.ts`, `show-profile.test.ts`                                                                                                                                  |
+| Page étrangère ou autre programme du poste qui pilote le serveur ou l'aperçu                                                                      | Liaison à `127.0.0.1`, `Host` vérifié, `Origin` refusé, secret en en-tête, jeton sur HTTP ; refus avant lecture du corps                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `preview-attacks.test.ts`, `local-http.test.ts`                                                                                                                                |
+| Fuite du secret du canal ou du jeton                                                                                                              | Jamais dans un cookie, une adresse, un journal, un profil, un export ni une réponse d'outil                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `token-leak.guard.test.ts`                                                                                                                                                     |
+| Le serveur comme relais vers le réseau de l'utilisateur, ou comme sonde                                                                           | `https:` seul, ports 443 et 8443, sans identifiants ; adresse vérifiée après résolution et à chaque redirection (privée, bouclage, lien local, IPv4 portée par IPv6) ; proxy d'environnement ignoré ; budgets par hôte ; erreur réseau uniforme                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `guarded-fetch.test.ts`, `guarded-fetch-proxy.test.ts`                                                                                                                         |
+| Donnée redistribuée hors de sa licence, clé ou identifiant publié                                                                                 | Licence reconnue par son nom entier (`packages/mcp/src/export/licences.ts`) : un nom allongé n'est pas sur la liste ; hors liste, une couche n'est copiée que nommée dans `licenceConfirmed`, et le README le dit ; adresse à clé refusée à l'écriture et à l'export, masquée dans toute réponse, par une seule règle, celle du kit (nom dans la requête, le fragment ou le chemin, forme publiée) ; adresse à nom d'utilisateur ou mot de passe : profil invalide (`address.credentials`), export refusé (`credentials-in-address`), jamais répétée                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `write-paths.test.ts`, `write-tools.test.ts`                                                                                                                                   |
+| Contenu actif servi depuis l'origine de publication (SVG d'un profil)                                                                             | Un SVG est lu comme un texte avant l'ouverture du profil (`packages/mcp/src/profile/svg-check.ts`) : script, gestionnaire d'évènement, document embarqué, lien hors du fichier, déclaration de type ⇒ refus `active-svg` de tous les outils, export compris. Le serveur n'a pas d'analyseur de document : il refuse, il ne nettoie pas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `svg-check.test.ts`                                                                                                                                                            |
+| Texte affiché qui change ce que le lecteur voit, ou crédit porteur d'un lien                                                                      | Un seul schéma pour libellé, titre, légende, unité, licence et crédit de tous les outils (`shownTextSchema`, `creditTextSchema` de `packages/mcp/src/profile/attribute-fields.ts`) : une ligne, ni contrôle, ni inversion de sens, ni balise ; aucun chevron dans un crédit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `shown-text.guard.test.ts`                                                                                                                                                     |
+| Déni de service par une donnée tierce (bombe de décompression, JSON géant, ReDoS)                                                                 | Décompression et téléchargement plafonnés ; table et JSON mesurés avant analyse (`MAX_ROWS`, `MAX_CELLS`, `MAX_DEPTH` de `packages/mcp/src/data/data-table.ts`) ; cube JSON-stat, colonnes d'un `pivot` et sommets d'une géométrie comptés avant d'être construits ; en-tête TIFF lu dans le tampon seul, chaîne de répertoires bornée et sans retour ; une écriture à la fois par dossier, entre serveurs compris                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `parsers.fuzz.test.ts`, `prepare-data.test.ts`                                                                                                                                 |
+| Chaîne d'approvisionnement                                                                                                                        | `npm run audit:ci` ; licences tierces dérivées des source maps (`THIRD_PARTY_LICENSES.txt`) ; liste fermée des fichiers servis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `preview-assets.test.ts`                                                                                                                                                       |
 
 Les tests sont sous `packages/mcp/src/__tests__/`.
 
-**Limites connues.** Une clé portée dans le **chemin** d'une adresse ne se voit pas. L'export juge
-les noms de clé par la liste du kit (`hasKeyParam` de `@geoleaf/profile-kit`) ; `set_basemap`
-refuse en plus `app_code`, `app_id`, `client_id`, `subscription_key` et `access_key`. Un style
+**Limites connues.** Un **nom public qui résout vers une adresse interne** n'est pas vu à
+l'écriture : l'adresse d'un profil est jugée sur son nom, jamais résolue (le serveur ne la lit
+pas), et c'est le navigateur du visiteur qui la résoudra. Tout nom de `nip.io`, de `sslip.io` et de
+`localtest.me`, un nom qui épelle ailleurs une adresse IPv4 interne en décimal, et les suffixes
+locaux courants sont refusés ; un enregistrement DNS choisi par un tiers ne l'est pas, ni un autre
+service du même genre sous une autre écriture (hexadécimale, IPv6). Le fetcher gardé, lui, juge
+l'adresse **après** résolution.
+`inspect_source` et `prepare_data` lisent une adresse que le modèle choisit : un modèle détourné
+par une consigne cachée peut y coder ce qu'il a lu, dans le chemin ou la requête. Le serveur ne le
+voit pas ; ces outils sont annoncés `openWorld`, et c'est au client de demander l'accord de
+l'utilisateur. Les descriptions d'outils et leurs annotations sont du texte que le client lit :
+elles n'empêchent rien. Les outils qui écrivent une adresse et
+l'export jugent une clé par la même fonction du kit (`carriesKey` de `@geoleaf/profile-kit`) : le nom
+d'un paramètre ou sa terminaison (`…token`, `…signature`, `…credential`, `…apikey`), le segment de
+chemin qui suit un nom de clé, la place où NASA FIRMS, seul fournisseur du guide dans ce cas, met la
+sienne, ou la forme publiée des clés d'un fournisseur ; une autre clé sans nom ni forme connue ne se
+voit pas. Un style
 MapLibre nomme ses propres tuiles, que le serveur ne lit pas : la réponse le dit.
 
 **Relecture adverse du 20/12/2026** (mcp 0.3.0) : faite par un agent sans les conclusions de
@@ -321,6 +525,43 @@ la fermer : **la racine ne doit être écrite par personne d'autre pendant que l
 - **La version de l'aperçu est celle des dépendances du paquet.** Publier une version du core ou
   d'un greffon servi sans republier le serveur ne change pas l'aperçu d'une installation existante ;
   un profil qui exige une version plus récente se voit refusé, motif nommé.
+- **Le crédit d'une table jointe est noté dans le bloc `join`**, sous une clé de commentaire
+  (`_comment_tableCredit`) que le schéma admet et que la carte ne lit pas : c'est ce que le
+  prochain `add_join` retire du crédit de la couche. Une jointure écrite avant, ou à la main, n'a
+  pas cette note : son crédit reste, et se corrige à la main.
+- **Une colonne de codes sans zéro de tête est typée en nombres** (`75001`) dans un fichier
+  d'entités, sauf nommée dans `text`. La jointure du core compare ses clés comme du texte : elle
+  n'en souffre pas ; un style par catégorie lit alors des nombres.
+- **Un CSV écrit n'est plus octet pour octet la source** : une cellule qui commence par `=`, `@`,
+  une tabulation, ou un `+`/`-` qui n'est pas un nombre, reçoit une apostrophe.
+- **Les deux délais** : 15 s pour une sonde, 60 s pour un jeu lu en entier. Un téléchargement
+  lent occupe une des quatre places d'échange pendant ce temps.
+- **Une valeur rendue nettoyée n'est plus la valeur de la donnée.** `‹5 ans` s'écrit `<5 ans` dans
+  le fichier, et une valeur longue est coupée : ce que `set_style` liste sous `uncoloured`, ce
+  qu'`inspect_source` montre, se lit, et ne se recopie pas tel quel comme valeur de catégorie quand
+  la coupe ou la réécriture l'a touché.
+- **Une clé sans nom ni forme connue n'est pas vue.** Dans le chemin, le segment qui suit `key`,
+  `token`, `secret`, `signature`, `api-key` ou `access-token` est jugé s'il a l'air tiré au sort
+  (seize caractères, un chiffre et une lettre, sans point) ; partout, les formes publiées le sont
+  (JWT, Mapbox, Google, AWS, ArcGIS). L'heuristique d'entropie sur les valeurs est écartée, sur
+  mesure (24/12/2026) : elle refuserait 32 des 1 526 adresses des profils livrés et du guide, dont
+  les jeux de data.gouv.fr et d'EDF, quand la règle retenue n'en refuse aucune
+  (`packages/libs/profile-kit/src/__tests__/key-shapes.test.ts`).
+- **Le contrôle des SVG refuse plus qu'il ne faudrait** : toute référence qui n'est ni un fragment
+  du fichier ni une image en ligne, un `<a>` de documentation compris.
+- **Un export d'avant le manifeste est refusé une fois.** `_export/<id>/` écrit par une version qui
+  ne posait pas `.geoleaf-export.json` tient des fichiers que rien ne dit être ceux du serveur :
+  le refus `unknown-files` demande de déplacer ou retirer le dossier. Le manifeste est lu comme un
+  texte tiers : un chemin qu'il liste n'est retiré que si la structure d'un profil pouvait le nommer.
+- **La taille qu'une archive déclare est sa parole.** `prepare_data` ouvre un zip en flux et compte
+  ce qui sort (`packages/mcp/src/data/unzip-bounded.ts`) ; un lecteur qui se fie à la déclaration
+  parcourt tout le flux avant de couper sa sortie.
+- **Deux serveurs lancés sur la même racine s'attendent par un fichier**
+  (`packages/mcp/src/profile/folder-lock.ts`) : `.geoleaf-mcp-<empreinte>.lock`, posé dans la racine
+  le temps d'une écriture, un par dossier. La file d'écriture reste celle d'un processus. Un appel qui
+  attend plus de 30 s rend `busy` sans rien écrire. Le verrou d'un serveur arrêté net est écarté
+  15 s après son dernier signe si son processus a disparu, 2 min après sinon. Il n'ordonne que des
+  serveurs : un fichier enregistré à la main pendant un appel n'est pas vu.
 - **Un nom lu dans un fichier est une donnée tierce**, même dans la racine de l'utilisateur : un
   champ `plugin`, un nom de fichier ou un `_comment` d'un profil sur disque n'entre jamais dans une
   phrase du serveur.
@@ -364,7 +605,8 @@ sans attendre cet annuaire.
   Windows le 19/12/2026 : 17 s par `npx`, 0,4 s par le fichier ; et une session fermée pendant cette
   réinstallation a laissé un cache qui ne démarrait plus.
 - **Les cartes vont dans `GeoLeaf`, dans le dossier personnel**, créé au premier lancement par
-  `server.mjs`. L'annuaire refuse toute variable autre que la racine du plugin dans une commande, donc
+  `server.mjs` : lisible par son seul propriétaire (`0700`, à la création seulement), et refusé si un
+  lien ou autre chose qu'un dossier occupe sa place (`maps-folder.mjs`, depuis le plugin 0.1.6). L'annuaire refuse toute variable autre que la racine du plugin dans une commande, donc
   la configuration ne peut pas nommer ce dossier. Le serveur, lui, garde `--root` obligatoire.
 - **Portée** : Claude Code et Cowork sur l'ordinateur. Le chat web et mobile ignore un serveur local.
 - **Un connecteur de données n'est jamais branché par le plugin** : la compétence utilise ceux que

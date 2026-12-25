@@ -104,7 +104,7 @@ describe("JSON pointers", () => {
 });
 
 describe("opening then writing without a gesture", () => {
-    it.each(["_reference", "tourism"])("gives back every file of %s byte for byte", (id) => {
+    it.each(["_reference", "reunion"])("gives back every file of %s byte for byte", (id) => {
         const files = profileFiles(id);
         expect(files.size).toBeGreaterThan(3);
         // The harshest lookup: every key the file holds is "at its default". The file must

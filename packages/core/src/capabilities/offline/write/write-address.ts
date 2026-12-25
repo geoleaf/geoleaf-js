@@ -38,7 +38,7 @@ import { WriteOriginsContract } from "../../../kernel/shared/write-origins-seam.
  * - `fragment` — it carries a `#`;
  * - `origin` — the host listed the origins it writes to, and this one is not among them.
  */
-type WriteAddressRefusal = "unreadable" | "query" | "fragment" | "origin";
+export type WriteAddressRefusal = "unreadable" | "query" | "fragment" | "origin";
 
 /** What judging an endpoint gives: the absolute address to build requests on, or the refusal. */
 type WriteAddress =

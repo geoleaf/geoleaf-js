@@ -17,6 +17,10 @@ const state = vi.hoisted(() => ({ layers: new Map() }));
 vi.mock("../../src/kernel/geojson/shared.js", () => ({ GeoJSONShared: { state } }));
 
 import {
+    judgeLoadedLayer,
+    judgeStyledLayer,
+} from "../../src/kernel/geojson/field-verdict-schedule.js";
+import {
     reconcileLayerFields,
     reconcileStyleFields,
 } from "../../src/kernel/geojson/field-reconciliation.js";
@@ -278,6 +282,27 @@ describe("a layer written after its first load", () => {
         vi.runOnlyPendingTimers();
 
         expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("🛑 a theme styling a layer that just loaded leaves its fields the time to be computed", () => {
+        taxonomy = GOOD;
+        const entry = { config: DEF, currentStyle: null, features: stripped() };
+        state.layers.set("candelabres", entry);
+
+        judgeLoadedLayer("candelabres", null);
+        judgeStyledLayer("candelabres", null);
+        expect(warn).not.toHaveBeenCalled();
+
+        // Computed meanwhile over another layer: nothing to say, then or later.
+        vi.advanceTimersByTime(5_000);
+        entry.features = features();
+        vi.advanceTimersByTime(10_000);
+        expect(warn).not.toHaveBeenCalled();
+
+        // Judged: a style given from now on speaks at once.
+        entry.features = stripped();
+        judgeStyledLayer("candelabres", null);
+        expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it("ignores an announcement that names no layer", () => {

@@ -30,7 +30,7 @@ import { createEl, getActiveLang, tLabel } from "@geoleaf/host-runtime";
 
 import type { JsonValue, Param } from "@geoleaf/profile-kit";
 
-import { textEl } from "./dom.js";
+import { labelWith, textEl } from "./dom.js";
 import { renderJsonField } from "./param-json.js";
 
 /** Statuses the inventory gives a key the map no longer reads, or reads under another name. */
@@ -134,6 +134,11 @@ export function keySwitch(
     return toggle;
 }
 
+/** What a field offers while typing: the names the caller gives, else the key's known values. */
+function suggestionsOf(param: Param, options: ParamOptions): readonly string[] | null {
+    return options.suggestions ?? param.choices?.map(String) ?? null;
+}
+
 /**
  * Renders one parameter row.
  *
@@ -174,7 +179,7 @@ export function renderParam(
                   id,
                   label,
                   readOnly: readOnly || !state.on,
-                  suggestions: options.suggestions ?? null,
+                  suggestions: suggestionsOf(param, options),
               });
 
     row.append(toggle, field, metaLine(param, id));
@@ -268,7 +273,7 @@ function fromComponentValue(param: Param, value: unknown): JsonValue | undefined
     if (param.widget === "dropdown") return param.enum?.find((v) => String(v) === value);
     if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
     if (typeof value === "string" || typeof value === "boolean") return value;
-    if (Array.isArray(value) && value.every((v) => typeof v === "string")) return value as string[];
+    if (Array.isArray(value) && value.every((v) => typeof v === "string")) return value;
     return undefined;
 }
 
@@ -345,6 +350,10 @@ function helpBlock(param: Param, id: string): HTMLElement {
     const help = createEl("div", "gl-studio-param__help", { id: `${id}-help` });
     help.hidden = true;
     if (param.help) help.append(withCode(param.help));
+    if (param.choices) {
+        const values = param.choices.map((value) => `\`${String(value)}\``).join(", ");
+        help.append(withCode(labelWith("studio.param.choices", { values })));
+    }
     const facts = createEl("p", "gl-studio-param__facts");
     facts.append(textEl("span", undefined, tLabel("studio.param.default")), " ");
     facts.append(

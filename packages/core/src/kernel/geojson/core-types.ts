@@ -196,8 +196,16 @@ export interface GeoJSONLayerEntry {
     currentStyle?: GeoJSONCurrentStyle | null;
     clusterGroup?: unknown;
     isVectorTile?: boolean;
+    /** Drawn from an image or from raster tiles: no features. */
+    isRaster?: boolean;
     _visibility?: { logicalState?: boolean; current?: boolean; [key: string]: unknown };
     _maplibreSubLayerIds?: string[];
+    /**
+     * The features the last filter pass kept, when it left some out; absent while the layer
+     * shows everything it holds. Dropped by every write of `features`: it described the data
+     * as it was.
+     */
+    _visibleSubset?: GeoJSONFeature[];
     [key: string]: unknown;
 }
 

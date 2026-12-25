@@ -1,7 +1,6 @@
 {
     "_comment": "Filtres : recherche de texte sur les noms des couches de points et de lignes, proximité, et catégories des sites (taxonomie `sites-cat`).",
     "enabled": true,
-    "title": "Filtrer",
     "fields": [
         {
             "id": "searchText",
@@ -24,9 +23,7 @@
             "radiusMin": 1,
             "radiusMax": 100,
             "radiusStep": 1,
-            "radiusDefault": 10,
-            "buttonLabel": "Activer",
-            "instructionText": "Cliquez sur la carte pour définir le point central"
+            "radiusDefault": 10
         },
         {
             "id": "categories",
@@ -37,9 +34,5 @@
             "subField": "nature",
             "layers": ["sites"]
         }
-    ],
-    "actions": {
-        "applyLabel": "Appliquer",
-        "resetLabel": "Réinitialiser"
-    }
+    ]
 }

@@ -30,7 +30,7 @@ const _Config = Config as ConfigLike;
 /**
  * Reads `modules.cluster.*` from the running core config and merges it over the
  * built-in defaults (`clusterConfigDefaults()`, the same source
- * `CLUSTER_CAPABILITY.configSchema` advertises — B.24). `enabled` is `true`:
+ * `CLUSTER_CAPABILITY.configSchema` advertises). `enabled` is `true`:
  * clustering is opt-out (active unless a profile sets `modules.cluster.enabled:
  * false`), preserving the pre-migration behaviour where point clustering was on by
  * default.

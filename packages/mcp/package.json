@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/mcp",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf MCP server — lets any MCP client (an AI assistant) describe, write, validate and export a GeoLeaf profile, inside one folder chosen at launch.",
@@ -63,7 +63,7 @@
     "scripts": {
         "clean": "rimraf dist",
         "build": "rimraf dist && rollup -c",
-        "typecheck": "tsc --noEmit && tsc -p tsconfig.page.json --noEmit",
+        "typecheck": "tsc --noEmit && tsc -p src/preview/page/tsconfig.json --noEmit",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
         "test:guards": "vitest run guard.test"
@@ -85,15 +85,15 @@
         "@geoleaf-plugins/table": "^1.2.8",
         "@geoleaf-plugins/websocket": "^1.0.4",
         "@geoleaf/core": "^3.32.0",
-        "@modelcontextprotocol/server": "^2.6.0",
-        "fflate": "^0.8.4",
+        "@modelcontextprotocol/server": "2.6.0",
+        "fflate": "0.8.4",
         "flatgeobuf": "^4.8.0",
         "maplibre-gl": "^6.23.0",
-        "papaparse": "^5.7.1",
+        "papaparse": "5.7.2",
         "topojson-client": "^3.1.0",
         "topojson-server": "^3.0.1",
         "topojson-simplify": "^3.0.3",
-        "zod": "^4.2.0"
+        "zod": "4.6.7"
     },
     "devDependencies": {
         "@geoleaf/build-config": "*",

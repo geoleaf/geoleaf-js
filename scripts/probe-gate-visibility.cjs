@@ -1736,35 +1736,30 @@ try {
         };
     });
 
-    assertThat("cliquet anti-any : les globs des DEUX cliquets matchent des fichiers réels", () => {
-        // A ratchet glob that matches nothing does not fail — it releases the lock
-        // in silence. This is the single cheapest guard against that.
+    assertThat("gate typée : un paquet né aujourd'hui y est sans geste", () => {
+        // The typed gate used to hold on two hand-maintained lists, and the scaffold did
+        // not extend them: a package was born outside it. It is now derived from the
+        // workspace registry, and this is what holds that true — the planted package is
+        // in no list, so the only way its entry point can carry these rules is by
+        // existing. The config is COMPUTED for that file in a child process (the config
+        // is ESM, this script is CJS): a list can drift, a computed config cannot.
         //
-        // Two defects fixed here at once, both of the same shape:
-        //
-        //  1. This check used to re-list the 14 plugin NAMES by hand, a copy of
-        //     ANY_HARDENED_PLUGIN_PACKAGES. A package added to the ratchet was therefore
-        //     invisible to the probe — the guard against hand-maintained lists was itself
-        //     a hand-maintained list.
-        //  2. It never looked at the CORE ratchet (ANY_HARDENED, 12 globs) at all. That is
-        //     precisely how 4 of those globs came to match zero files unnoticed
-        //     (`utils/renderers`, `built-in/poi`, `built-in/filters`, `modules/optional` —
-        //     directories emptied by the KERNEL sprints).
-        //
-        // Both are closed by reading the globs from the RESOLVED config module instead of
-        // restating them: `eslint.config.mjs` is imported in a child process (it is ESM,
-        // this script is CJS), and every block that elevates `no-explicit-any` to "error"
-        // yields its `files`. The plugin globs come out already resolved through pkgGlob(),
-        // so a package rename surfaces here too.
-        const { globSync } = require("glob");
+        // A test file of the same package is read too. The gate excludes tests by
+        // decision; an exclusion that stopped matching would silently lint them typed.
         const extract = `
-            const cfg = (await import("./eslint.config.mjs")).default;
-            const globs = [];
-            for (const b of cfg) {
-                if (b?.rules?.["@typescript-eslint/no-explicit-any"] !== "error") continue;
-                for (const f of b.files ?? []) if (f.startsWith("packages/")) globs.push(f);
-            }
-            console.log(JSON.stringify(globs));
+            import { createRequire } from "node:module";
+            const { ESLint } = createRequire(process.cwd() + "/x.js")("eslint");
+            const eslint = new ESLint({ cwd: process.cwd() });
+            const read = async (rel) => {
+                const cfg = await eslint.calculateConfigForFile(rel);
+                const out = {};
+                for (const [k, v] of Object.entries(cfg?.rules ?? {})) out[k] = Array.isArray(v) ? v[0] : v;
+                return out;
+            };
+            console.log(JSON.stringify({
+                source: await read(${JSON.stringify(`${PROBE_REL}/src/entry.ts`)}),
+                test: await read(${JSON.stringify(`${PROBE_REL}/src/__tests__/entry.test.ts`)}),
+            }));
         `;
         const res = spawnSync("node", ["--input-type=module", "-e", extract], {
             cwd: ROOT,
@@ -1776,19 +1771,28 @@ try {
                 detail: `eslint.config.mjs illisible : ${(res.stderr || "").trim()}`,
             };
         }
-        /** @type {string[]} */
-        const globs = JSON.parse(res.stdout);
-        // A ratchet that yields no glob at all is the worst outcome, and JSON.parse would
-        // happily return [] for it — so the emptiness of the LIST is checked, not just of
-        // each entry.
-        if (globs.length === 0) return { ok: false, detail: "aucun glob de cliquet extrait" };
-        const empty = globs.filter((g) => globSync(g, { cwd: ROOT }).length === 0);
-        return {
-            ok: empty.length === 0,
-            detail: empty.length
-                ? `verrous relâchés (${empty.length}/${globs.length}) : ${empty.join(", ")}`
-                : `${globs.length}/${globs.length} armés`,
-        };
+        /** @type {{source: Record<string, unknown>, test: Record<string, unknown>}} */
+        const { source, test } = JSON.parse(res.stdout);
+        const gate = [
+            "@typescript-eslint/no-explicit-any",
+            "@typescript-eslint/no-unsafe-assignment",
+            "@typescript-eslint/no-unsafe-member-access",
+            "@typescript-eslint/no-unsafe-call",
+            "@typescript-eslint/no-unsafe-argument",
+            "@typescript-eslint/no-unsafe-return",
+            "@typescript-eslint/no-floating-promises",
+            "@typescript-eslint/no-misused-promises",
+            "@typescript-eslint/await-thenable",
+            "@typescript-eslint/use-unknown-in-catch-callback-variable",
+        ];
+        const isError = (/** @type {unknown} */ v) => v === 2 || v === "error";
+        const missing = gate.filter((rule) => !isError(source[rule]));
+        const leaked = gate.slice(1).filter((rule) => isError(test[rule]));
+        if (missing.length)
+            return { ok: false, detail: `hors gate sur un paquet neuf : ${missing.join(", ")}` };
+        if (leaked.length)
+            return { ok: false, detail: `gate typée appliquée à un test : ${leaked.join(", ")}` };
+        return { ok: true, detail: `${gate.length}/${gate.length} règles en erreur, tests exclus` };
     });
 
     assertThat("lint-staged : ses globs couvrent un package imbriqué", () => {

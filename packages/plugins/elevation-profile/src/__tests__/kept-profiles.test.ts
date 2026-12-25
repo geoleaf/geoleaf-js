@@ -254,6 +254,13 @@ describe("après une préparation hors ligne", () => {
         expect(await read(line(0.03))).toBe(false);
     });
 
+    it("un fichier troué (`features: [null]`) garde ses circuits lisibles, sans lever", async () => {
+        page([layer("holed")], { holed: collection(null as unknown as Json, line(0.01)) });
+        await prepare({ cached: stored("holed") });
+
+        expect(success).toHaveBeenCalledExactlyOnceWith("elevation-profile.kept.all 1/{1}");
+    });
+
     it("une couche non préparée n'est ni lue ni gardée, et rien n'est annoncé", async () => {
         const asked = page([layer("a")], { a: collection(line(0)) });
         await prepare({ cached: stored("b") });

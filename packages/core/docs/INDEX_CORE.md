@@ -92,7 +92,7 @@ Documentation for the **GeoLeaf Core** library (MIT only). This index covers the
 | Taxonomy (symbols)    | [API_REFERENCE.md](API_REFERENCE.md#taxonomy--the-point-symbol)                              | v3.0.0  |
 | Config Scale          | [config/SCALE_CONFIG.md](config/SCALE_CONFIG.md)                                             | v3.0.0  |
 | Data Normalizer       | [config/data-normalizer.md](config/data-normalizer.md)                                       | v3.0.0  |
-| POI Fields Tourism    | [config/poi-fields-tourism.md](config/poi-fields-tourism.md)                                 | v3.0.0  |
+| Rich side panel       | [config/rich-side-panel.md](config/rich-side-panel.md)                                       | v3.0.0  |
 | Helpers               | [helpers/GeoLeaf_Helpers_README.md](helpers/GeoLeaf_Helpers_README.md)                       | v3.0.0  |
 | Validators            | [validators/GeoLeaf_Validators_README.md](validators/GeoLeaf_Validators_README.md)           | v3.0.0  |
 | Errors                | [errors/GeoLeaf_Errors_README.md](errors/GeoLeaf_Errors_README.md)                           | v3.0.0  |

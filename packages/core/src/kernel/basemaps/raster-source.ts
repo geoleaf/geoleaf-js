@@ -81,7 +81,7 @@ function _xyzTiles(cfg: RasterSourceConfig): string[] | null {
         ...(cfg.url !== undefined && { url: cfg.url }),
         ...(cfg.tiles !== undefined && { tiles: cfg.tiles }),
         ...(cfg.subdomains !== undefined && { subdomains: cfg.subdomains }),
-    } as BasemapDefinition);
+    });
     return tiles.length > 0 ? tiles : null;
 }
 
@@ -98,7 +98,7 @@ function _wmsTiles(cfg: RasterSourceConfig): string[] | null {
             ...(cfg.styles !== undefined && { styles: cfg.styles }),
             ...(cfg.tileSize !== undefined && { tileSize: cfg.tileSize }),
         },
-    } as BasemapDefinition);
+    });
     return url ? [url] : null;
 }
 
@@ -112,7 +112,7 @@ async function _wmtsTiles(cfg: RasterSourceConfig, signal?: AbortSignal): Promis
                 ...(cfg.tileMatrixSet !== undefined && { tileMatrixSet: cfg.tileMatrixSet }),
                 ...(cfg.format !== undefined && { format: cfg.format }),
             },
-        } as BasemapDefinition,
+        },
         signal
     );
     return url ? [url] : null;

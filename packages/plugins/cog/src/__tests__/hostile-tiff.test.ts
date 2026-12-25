@@ -113,6 +113,9 @@ describe("a block that inflates far past its pixels", () => {
                 hasTag: (tag: string) => tag === "TileByteCounts",
                 loadValue: async () => new Uint32Array(16).fill(100_000),
             },
+            getWidth: () => 256,
+            getHeight: () => 256,
+            getSamplesPerPixel: () => 4,
             getTileWidth: () => 256,
             getTileHeight: () => 256,
             getBytesPerPixel: () => 4,
@@ -123,8 +126,48 @@ describe("a block that inflates far past its pixels", () => {
     });
 });
 
+describe("maxBytes", () => {
+    const tile = 1024;
+    const strip = deflateSync(pixels(tile * tile));
+    const file = tiffOf({ width: 16, height: 16, compression: 8, strip, tile });
+
+    it("is the caller's, and is checked before any block is fetched", async () => {
+        const requests = serve(file);
+        expect(await refusalOf(loadViewportRasters(URL_OK, { maxBytes: tile * tile - 1 }))).toBe(
+            "too-large"
+        );
+        const before = requests();
+        serve(file);
+        const read = await loadViewportRasters(URL_OK, { maxBytes: tile * tile });
+        expect(read.rasters[0]).toHaveLength(256);
+        expect(before).toBeLessThan(10);
+    });
+
+    it("counts every block the image is read from", async () => {
+        const image = {
+            fileDirectory: { hasTag: () => false },
+            getWidth: () => 1000,
+            getHeight: () => 500,
+            getSamplesPerPixel: () => 3,
+            getTileWidth: () => 512,
+            getTileHeight: () => 512,
+            getBytesPerPixel: () => 3,
+        } as unknown as Parameters<typeof assertBlocksFit>[0];
+        const decoded = 2 * 512 * 512 * 3;
+        await expect(assertBlocksFit(image, decoded)).resolves.toBeUndefined();
+        expect(await refusalOf(assertBlocksFit(image, decoded - 1))).toBe("too-large");
+    });
+});
+
 describe("well-formed images still read, pixel for pixel", () => {
     const source = pixels(64 * 64);
+
+    it("a single strip whose rows are written as « all of them »", async () => {
+        const strip = deflateSync(source);
+        serve(tiffOf({ width: 64, height: 64, compression: 8, strip, rowsPerStrip: 0xffffffff }));
+        const result = await loadViewportRasters(URL_OK);
+        expect(Array.from(result.rasters[0] ?? [])).toEqual(Array.from(source));
+    });
 
     it.each([
         ["uncompressed", 1, source],

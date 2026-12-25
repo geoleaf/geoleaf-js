@@ -27,13 +27,20 @@ function _isEditableTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * True while a modal dialog is in the document — the feature form, a confirmation.
+ * True while a modal dialog is on screen — the feature form, a confirmation.
+ *
+ * ⚠️ On SCREEN, not merely in the document: the core's mobile sheet stays there closed, with
+ * `aria-modal="true"`, from the first second on — desktop included — and its presence alone left
+ * both shortcuts dead.
  *
  * Asked of the DOCUMENT and not of the event target: after a click on the backdrop the focus
  * falls back on `body`, outside the dialog that is still open.
  */
 function _modalIsOpen(): boolean {
-    return document.querySelector('[aria-modal="true"]') !== null;
+    return [...document.querySelectorAll('[aria-modal="true"]')].some((dialog) => {
+        const { display, visibility } = getComputedStyle(dialog);
+        return display !== "none" && visibility !== "hidden";
+    });
 }
 
 /**

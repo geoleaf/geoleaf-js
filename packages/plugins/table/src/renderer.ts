@@ -16,10 +16,9 @@
  *  - row-activation.ts     — double-click / Enter on a row, delegated on the tbody
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import { Log, clearElementFast, tLabel } from "@geoleaf/host-runtime";
 import { $create } from "./utils/dom-helpers.js";
-import { clearElementFast, tLabel } from "@geoleaf/host-runtime";
-import { _g, tableState } from "./table-state.js";
+import { _g, layerTableConfig, tableState } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
 import * as viewModel from "./view-model.js";
@@ -95,11 +94,6 @@ _TableRenderer.destroy = function () {
     this._flushEventCleanups();
 };
 
-function _getLayerTableConfig(layerId: string): TableLayerTableConfig | null {
-    const layerData = _g.GeoLeaf.GeoJSON?.getLayerById?.(layerId);
-    return (layerData?.config?.table as TableLayerTableConfig | undefined) ?? null;
-}
-
 /**
  * The table's name: the layer it lists. Visually hidden — the layer selector above the table
  * already shows it —, but a screen reader entering the table hears what it holds.
@@ -107,7 +101,7 @@ function _getLayerTableConfig(layerId: string): TableLayerTableConfig | null {
 function _buildCaption(layerId: string): HTMLElement {
     const layer = _g.GeoLeaf.GeoJSON?.getLayerById?.(layerId) as
         { label?: string; config?: { title?: string } } | null | undefined;
-    const caption = $create("caption", { className: "gl-table-panel__caption" }) as HTMLElement;
+    const caption = $create("caption", { className: "gl-table-panel__caption" });
     caption.textContent = layer?.label || layer?.config?.title || layerId;
     return caption;
 }
@@ -143,7 +137,18 @@ function _renderTableBody(
         _attachRowSelectionEvents(tbody);
         attachRowActivation(tbody);
         table.appendChild(tbody);
+        if (rows.length === 0) table.appendChild(_emptyNote(columns.length + 1));
     }
+}
+
+/** What an empty table says: its body alone read as a table that had not loaded. */
+function _emptyNote(span: number): HTMLElement {
+    const foot = $create("tfoot");
+    const cell = $create("td", { className: "gl-table-panel__td" }) as HTMLTableCellElement;
+    cell.colSpan = span;
+    cell.textContent = tLabel("ui.table.empty");
+    foot.appendChild($create("tr")).appendChild(cell);
+    return foot;
 }
 
 /**
@@ -156,8 +161,6 @@ function _renderTableBody(
  * @param {Object} options.sortState - Sort state
  */
 _TableRenderer.render = function (container: HTMLElement | null, options: TableRenderOptions) {
-    Log.debug("[TableRenderer] render() - Start, options:", options);
-
     if (!container) {
         Log.error("[TableRenderer] Invalid container");
         return;
@@ -184,12 +187,11 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
     if (!layerId) {
         // SAFE: Empty string to clear the content
         clearElementFast(table);
-        Log.debug("[TableRenderer] Table cleared (no layer selected)");
         return;
     }
 
     // Retrieve the layer config
-    const layerConfig = _getLayerTableConfig(layerId);
+    const layerConfig = layerTableConfig(layerId);
 
     if (!layerConfig?.columns) {
         Log.warn("[TableRenderer] No column configuration for", layerId);
@@ -197,8 +199,6 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
         clearElementFast(table);
         return;
     }
-
-    Log.debug("[TableRenderer] Columns:", layerConfig.columns);
 
     // Empty the table before rebuilding. A refresh (a filter applied, the layer polled again) lands
     // while a keyboard user may be on a row: the focus is read now and given back below.
@@ -217,6 +217,8 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
     const rows = viewModel.visibleRows();
 
     _renderTableBody(container, rows, layerConfig.columns, selectedIds, layerConfig, table);
+    // The header is new: its box says what the rows under it hold.
+    _syncCheckboxAll(container, selectedIds);
     restoreRowFocus(table, focused);
 
     Log.debug("[TableRenderer] Table rendered:", rows.length, "lines");
@@ -225,7 +227,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
 function _buildCheckboxTh(): HTMLElement {
     const thCheckbox = $create("th", {
         className: "gl-table-panel__th gl-table-panel__th--checkbox",
-    }) as HTMLElement;
+    });
     const checkboxAll = $create("input", {
         type: "checkbox",
         className: "gl-table-panel__checkbox-all",
@@ -268,7 +270,7 @@ function _sortAndKeepFocus(table: Element | null, field: string, hadFocus: boole
 }
 
 function _buildSortableTh(col: TableColumnDef, sortState: SortState): HTMLElement {
-    const th = $create("th", { className: "gl-table-panel__th" }) as HTMLElement;
+    const th = $create("th", { className: "gl-table-panel__th" });
     th.setAttribute("scope", "col");
     const text = col.label || col.field;
     if (col.width) {
@@ -289,11 +291,11 @@ function _buildSortableTh(col: TableColumnDef, sortState: SortState): HTMLElemen
     }
     // A real button: reachable with Tab, pressed with Enter or Space. The header cell keeps
     // the pointer listener, so a click anywhere in the cell still sorts.
-    const button = $create("button", { className: "gl-table-panel__sort-btn" }) as HTMLElement;
+    const button = $create("button", { className: "gl-table-panel__sort-btn" });
     button.setAttribute("type", "button");
     button.dataset["field"] = col.field;
     button.textContent = text;
-    const sortIcon = $create("span", { className: "gl-table-panel__sort-icon" }) as HTMLElement;
+    const sortIcon = $create("span", { className: "gl-table-panel__sort-icon" });
     sortIcon.setAttribute("aria-hidden", "true");
     sortIcon.textContent =
         sort === "ascending" ? " \u25b2" : sort === "descending" ? " \u25bc" : " \u2195";
@@ -318,8 +320,8 @@ function _buildSortableTh(col: TableColumnDef, sortState: SortState): HTMLElemen
  * @private
  */
 function createTableHead(columns: TableColumnDef[], sortState: SortState): HTMLElement {
-    const thead = $create("thead") as HTMLElement;
-    const tr = $create("tr") as HTMLElement;
+    const thead = $create("thead");
+    const tr = $create("tr");
     tr.appendChild(_buildCheckboxTh());
     columns.forEach((col: TableColumnDef) => {
         tr.appendChild(_buildSortableTh(col, sortState));
@@ -341,9 +343,7 @@ function createTableBody(
     columns: TableColumnDef[],
     selectedIds: Set<string>
 ): HTMLElement {
-    Log.debug("[TableRenderer] createTableBody() - rows:", rows.length);
-
-    const tbody = $create("tbody") as HTMLElement;
+    const tbody = $create("tbody");
 
     // Use DocumentFragment for batch DOM operations
     const fragment = document.createDocumentFragment();
@@ -355,14 +355,13 @@ function createTableBody(
 
     tbody.appendChild(fragment);
 
-    Log.debug("[TableRenderer] tbody created with", tbody.children.length, "rows");
     return tbody;
 }
 
 function _buildRowCheckboxTd(rowName: string): HTMLElement {
     const tdCheckbox = $create("td", {
         className: "gl-table-panel__td gl-table-panel__td--checkbox",
-    }) as HTMLElement;
+    });
     const checkbox = $create("input", {
         type: "checkbox",
         className: "gl-table-panel__checkbox",
@@ -448,7 +447,7 @@ function createTableRow(
     selectedIds: Set<string>
 ): HTMLElement {
     const { feature, id: featureId } = row;
-    const tr = $create("tr") as HTMLElement;
+    const tr = $create("tr");
     tr.setAttribute("data-feature-id", featureId);
     // Reachable with Tab, so that Enter can activate the row (see row-activation.ts).
     tr.setAttribute("tabindex", "0");
@@ -459,11 +458,11 @@ function createTableRow(
         formatValue(viewModel.readField(feature, col.field), col.type)
     );
     const tdCheckbox = _buildRowCheckboxTd(cells.find((c) => c.trim() !== "") || featureId);
-    const checkbox = tdCheckbox.querySelector(".gl-table-panel__checkbox") as HTMLInputElement;
+    const checkbox = tdCheckbox.querySelector<HTMLInputElement>(".gl-table-panel__checkbox");
     if (checkbox) checkbox.checked = selectedIds.has(String(featureId));
     tr.appendChild(tdCheckbox);
     columns.forEach((col: TableColumnDef, i: number) => {
-        const td = $create("td", { className: "gl-table-panel__td" }) as HTMLElement;
+        const td = $create("td", { className: "gl-table-panel__td" });
         td.textContent = cells[i] ?? "";
         if (col.type === "number") {
             td.classList.add("gl-table-panel__td--number");
@@ -471,6 +470,24 @@ function createTableRow(
         tr.appendChild(td);
     });
     return tr;
+}
+
+/**
+ * Sets the "select all" box from the rows on screen.
+ *
+ * 🛑 Against the MODEL, never against the rendered rows. Counting the DOM compared a window to a
+ * whole selection: with everything selected on a virtual table the box read neither checked nor
+ * indeterminate, which is the one state that is false. And against the VISIBLE rows on both
+ * sides: a selected entity hidden by a filter counted as one more row, and the box read
+ * "everything" over rows of which none was selected.
+ */
+function _syncCheckboxAll(container: HTMLElement | null, selectedIds: ReadonlySet<string>): void {
+    const checkboxAll = container?.querySelector<HTMLInputElement>(".gl-table-panel__checkbox-all");
+    if (!checkboxAll) return;
+    const totalRows = viewModel.visibleCount();
+    const selectedCount = viewModel.visibleSelectedCount(selectedIds);
+    checkboxAll.checked = totalRows > 0 && selectedCount >= totalRows;
+    checkboxAll.indeterminate = selectedCount > 0 && selectedCount < totalRows;
 }
 
 /**
@@ -494,25 +511,13 @@ _TableRenderer.updateSelection = function (
 
         row.classList.toggle("gl-is-selected", isSelected);
 
-        const checkbox = row.querySelector(".gl-table-panel__checkbox") as HTMLInputElement | null;
+        const checkbox = row.querySelector<HTMLInputElement>(".gl-table-panel__checkbox");
         if (checkbox) {
             checkbox.checked = isSelected;
         }
     });
 
-    // Update the "select all" checkbox
-    const checkboxAll = container!.querySelector(
-        ".gl-table-panel__checkbox-all"
-    ) as HTMLInputElement | null;
-    if (checkboxAll) {
-        // 🛑 Against the MODEL, never against the rendered rows. Counting the DOM compared
-        // a window to a whole selection: with everything selected on a virtual table the
-        // box read neither checked nor indeterminate, which is the one state that is false.
-        const totalRows = viewModel.visibleCount();
-        const selectedCount = selectedIds.size;
-        checkboxAll.checked = totalRows > 0 && selectedCount >= totalRows;
-        checkboxAll.indeterminate = selectedCount > 0 && selectedCount < totalRows;
-    }
+    _syncCheckboxAll(container, selectedIds);
 
     updateToolbarButtonsState();
 };

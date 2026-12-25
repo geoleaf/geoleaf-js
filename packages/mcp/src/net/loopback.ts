@@ -6,24 +6,27 @@
 
 /**
  * What the two local HTTP servers share — the MCP endpoint and the preview page: they bind to
- * `127.0.0.1` only, refuse a request whose `Host` header names anything but the loopback (a
- * domain rebound to `127.0.0.1` sends its own name), and hand each request to a web-standard
- * handler.
+ * `127.0.0.1` only, refuse a request whose `Host` header names anything but that address (a
+ * domain rebound to `127.0.0.1` sends its own name; `localhost` may lead to `::1`, where another
+ * program of the machine could listen and receive the token), cut a connection that sends no
+ * request, and hand each request to a web-standard handler.
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { ReadableStream as WebReadableStream } from "node:stream/web";
 
 import { hostHeaderValidationResponse } from "@modelcontextprotocol/server";
 
 /** The only address the servers bind to. */
 export const LOOPBACK = "127.0.0.1";
 
-/** Host names a loopback request may carry. */
-const LOOPBACK_HOSTNAMES = [LOOPBACK, "localhost"];
+/**
+ * The host a request may name: the address the servers listen on and announce. `localhost` is not
+ * among them: a resolver may answer `::1` for it, which these servers do not hold.
+ */
+const LOOPBACK_HOSTNAMES = [LOOPBACK];
 
 /** A web-standard handler: a request in, a response out. */
 type Handler = (request: Request) => Response | Promise<Response>;
@@ -56,6 +59,13 @@ const REQUEST_TIMEOUT_MS = 10_000;
  */
 const MAX_CONNECTIONS = 32;
 
+/**
+ * How long a connection may stay open without having sent a request: a client connects to ask.
+ * The headers timeout counts from the first byte; a connection that sends none would otherwise
+ * hold one of the {@link MAX_CONNECTIONS} for as long as it likes.
+ */
+const SILENT_TIMEOUT_MS = 3_000;
+
 /** What differs between the two servers. */
 interface LoopbackOptions {
     /**
@@ -67,7 +77,8 @@ interface LoopbackOptions {
 
 /**
  * Starts an HTTP server on the loopback address, with the limits both servers share: headers and
- * request timeouts, and a ceiling on the connections held at once.
+ * request timeouts, a connection that sends nothing cut after a few seconds, and a ceiling on the
+ * connections held at once.
  *
  * @param handle - The handler every request goes to.
  * @param port - The port to listen on; 0 lets the system pick a free one.
@@ -90,6 +101,15 @@ export async function listenOnLoopback(
         (req, res) => void answer(req, res, handle)
     );
     server.maxConnections = MAX_CONNECTIONS;
+    // A connection that has sent nothing when its time is up is cut; one byte hands it to the
+    // headers timeout.
+    server.on("connection", (socket) => {
+        const silent = setTimeout(() => socket.destroy(), SILENT_TIMEOUT_MS);
+        silent.unref();
+        const spoke = (): void => clearTimeout(silent);
+        socket.once("data", spoke);
+        socket.once("close", spoke);
+    });
     if (options.idleTimeoutMs !== undefined) server.timeout = options.idleTimeoutMs;
     await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
@@ -131,9 +151,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, handle: Handler
         }
         // A pipeline, not `pipe`: when the client goes away, the response's stream is cancelled, and
         // a handler that holds a page by it — the preview's event stream — learns that it left.
-        await pipeline(Readable.fromWeb(response.body as WebReadableStream), res).catch(
-            () => undefined
-        );
+        await pipeline(Readable.fromWeb(response.body), res).catch(() => undefined);
     } catch {
         // The handlers answer their own errors: what reaches here is a broken connection.
         if (!res.headersSent) res.writeHead(500);
@@ -154,5 +172,5 @@ function toWebRequest(req: IncomingMessage): Request {
         method: req.method ?? "GET",
         headers,
         ...(hasBody ? { body: Readable.toWeb(req) as ReadableStream, duplex: "half" } : {}),
-    } as RequestInit);
+    });
 }

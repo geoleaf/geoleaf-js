@@ -10,11 +10,25 @@
  */
 
 import type { EmpriseBbox } from "./types.js";
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import { coveredInsets, getGeoLeaf } from "@geoleaf/host-runtime";
 import { _getNativeMap } from "./internal.js";
 import { buildEmpriseResult, type EmpriseResult } from "./emprise-result.js";
 
 const MIN_PX = 8;
+
+/** The room kept around what the selector says, in CSS pixels. */
+const GAP_PX = 8;
+
+/**
+ * What else covers the map where the hint goes: the second theme bar, the address search, the sync
+ * strip, and the engine's own corner — the compass, that the way out overlapped on a phone.
+ */
+const COVERS = [
+    "#gl-theme-secondary-container",
+    ".gl-pill-search",
+    ".gl-sync-banner",
+    ".maplibregl-ctrl-top-right",
+];
 
 export type { EmpriseResult };
 
@@ -74,10 +88,11 @@ export function createEmpriseSelector(
         display: "none", // shown by activate()
     });
 
-    // The hint and the keyboard's way in are stacked in one block: placed apart, the button
-    // covered the hint's second line on a phone, where the hint wraps.
+    // The hint and the keyboard's way in are stacked in one block, the way out beside them:
+    // placed apart, one covered the other, or went under what covers the map at that place.
     const topEl = _mkEl<HTMLDivElement>("div", "gl-emprise-top", overlay);
-    const hintEl = _mkEl<HTMLDivElement>("div", "gl-emprise-hint", topEl);
+    const waysEl = _mkEl<HTMLDivElement>("div", "gl-emprise-ways", topEl);
+    const hintEl = _mkEl<HTMLDivElement>("div", "gl-emprise-hint", waysEl);
     const rectEl = _mkEl<HTMLDivElement>("div", "gl-emprise-rect", overlay);
     const handles = {
         tl: _mkEl<HTMLDivElement>("div", "gl-emprise-handle gl-emprise-handle--tl", overlay),
@@ -91,7 +106,7 @@ export function createEmpriseSelector(
     // 🛑 A WAY OUT FOR A FINGER. Only Escape cancelled the selection, and a phone has none: the
     // overlay held the map with nothing to leave it by. Shown from the first phase on.
     const cancelLabel = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.cancel") ?? "Cancel";
-    const cancelBtn = _mkEl<HTMLButtonElement>("button", "gl-emprise-cancel", overlay);
+    const cancelBtn = _mkEl<HTMLButtonElement>("button", "gl-emprise-cancel", topEl);
     cancelBtn.type = "button";
     cancelBtn.textContent = "✕";
     cancelBtn.setAttribute("aria-label", cancelLabel);
@@ -102,7 +117,7 @@ export function createEmpriseSelector(
     // map-access capability (the current view first, or two corners), and the caller only
     // passes `onKeyboard` when that capability is there.
     const keyboardBtn = onKeyboard
-        ? _mkEl<HTMLButtonElement>("button", "gl-emprise-keyboard", topEl)
+        ? _mkEl<HTMLButtonElement>("button", "gl-emprise-keyboard", waysEl)
         : null;
     if (keyboardBtn && onKeyboard) {
         keyboardBtn.type = "button";
@@ -116,6 +131,25 @@ export function createEmpriseSelector(
     rectEl.style.display = "none";
     _setHandleDisplay("none");
     okBtn.style.display = "none";
+
+    // --- Placing ---
+    /**
+     * Puts the hint and the way out on the part of the map that can be seen: under the bars at
+     * its top, between the toolbar and the side panel. 🛑 Measured, never a distance written in
+     * the sheet: the bars wrap, and grow with the text size; the panel opens at any width.
+     */
+    function _place(): void {
+        const covered = coveredInsets(container, COVERS);
+        Object.assign(topEl.style, {
+            top: `${covered.top}px`,
+            left: `${covered.left}px`,
+            right: `${covered.right}px`,
+            padding: `${GAP_PX}px`,
+        });
+    }
+    /** Places again when the map, a bar or the panel changes size while the area is chosen. */
+    const _watch = typeof ResizeObserver === "function" ? new ResizeObserver(_place) : null;
+    const _watched = ["#gl-right-panel", "#gl-theme-primary-container", ...COVERS].join();
 
     // --- Helpers ---
     function _disableDrag() {
@@ -430,12 +464,15 @@ export function createEmpriseSelector(
         // set indefinitely and the document `mousemove` kept resizing with no button down.
         overlay.addEventListener("touchcancel", _onTouchEnd);
         _disableDrag();
+        _place();
+        for (const el of [container, ...document.querySelectorAll(_watched)]) _watch?.observe(el);
         keyboardBtn?.focus();
     }
 
     function deactivate() {
         phase = "idle";
         overlay.style.display = "none";
+        _watch?.disconnect();
         overlay.removeEventListener("mousedown", _onMouseDown);
         document.removeEventListener("mousemove", _onMouseMove);
         document.removeEventListener("mouseup", _onMouseUp);

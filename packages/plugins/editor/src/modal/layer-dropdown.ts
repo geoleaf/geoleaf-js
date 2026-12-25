@@ -5,11 +5,28 @@
  */
 
 import type { EditorConfig } from "../types.js";
-import { _el, _getLabel } from "../internal.js";
+import { _el, _getLabel, _notify } from "../internal.js";
+import { storageFacade } from "../persistence/storage-seam.js";
 import { getEditableLayers } from "../config.js";
 
 /** Numbers each menu's id. The prefix is this plugin's own: no other bundle writes it. */
 let _seq = 0;
+
+/**
+ * Says that captures on this layer will not be sent, when the core refuses its write address.
+ *
+ * 🛑 Said when the layer is CHOSEN, not when the capture is sent: the core judges the address
+ * at each pass and sets the capture aside, which the user learned at synchronisation — after
+ * the work. The capture stays possible: it is held on the device, and leaves once the
+ * profile's address is corrected and the entry requeued.
+ *
+ * @param layerId - The layer the form now targets, or `""` while none is chosen.
+ */
+function _warnIfWriteRefused(layerId: string): void {
+    if (!layerId) return;
+    const refusal = storageFacade()?.getWriteAddressRefusal?.(layerId) ?? null;
+    if (refusal) _notify("warn", _getLabel("editor.modal.layer.writeRefused"));
+}
 
 interface LayerDropdown {
     /** .gl-form-field wrapper containing the label + select. */
@@ -78,6 +95,8 @@ export function createLayerDropdown(cfg: EditorConfig, geometryType?: string): L
     };
     syncTitle();
     select.addEventListener("change", syncTitle);
+    _warnIfWriteRefused(select.value);
+    select.addEventListener("change", () => _warnIfWriteRefused(select.value));
 
     wrapper.appendChild(label);
     wrapper.appendChild(select);
@@ -89,8 +108,11 @@ export function createLayerDropdown(cfg: EditorConfig, geometryType?: string): L
         },
         setValue(layerId: string): void {
             if (Array.from(select.options).some((o) => o.value === layerId)) {
+                const changed = select.value !== layerId;
                 select.value = layerId;
                 syncTitle();
+                // Not said twice for a layer already chosen — and said at creation for it.
+                if (changed) _warnIfWriteRefused(layerId);
             }
         },
         destroy(): void {

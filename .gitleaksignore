@@ -14,3 +14,14 @@ a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_stu
 # each sea-turtle record comes from, not a key — read as a generic API key by its name. The
 # file is one line, so its 249 records are one finding. The column is renamed `jeu_gbif` since.
 34da65635bab4b6befa051ef06f2259cd9a00ce1:profiles/guyane/layers/tortues/data/tortues-973.geojson:generic-api-key:1
+#
+# e2348cf11 (log redaction, 24/12/2026): a made-up run of the sixteen hexadecimal digits, written
+# as a literal to stand for a NASA FIRMS key. Built at run time since, so no later commit carries one.
+e2348cf11835b88877f40443b93098856fa86218:packages/core/__tests__/log/redact.test.ts:generic-api-key:52
+#
+# 4decfbe05 (final acceptance run, 24/12/2026): the proof backend's host — a name, not a credential —
+# written in three of the run's scripts. Read from scripts/lib/dev-backend.cjs since, and
+# docs/recette/ never leaves the workshop.
+4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L4-serveur.mjs:geoleaf-dev-backend-host:9
+4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L4-lib.mjs:geoleaf-dev-backend-host:14
+4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L5-lib.mjs:geoleaf-dev-backend-host:14

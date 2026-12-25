@@ -1,0 +1,21 @@
+{
+    "id": "pays",
+    "label": "Pays",
+    "zIndex": 40,
+    "geometry": "polyline",
+    "data": {
+        "directory": "data",
+        "file": "pays.geojson"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "defaut.json",
+        "available": [
+            {
+                "id": "defaut",
+                "label": "défaut",
+                "file": "defaut.json"
+            }
+        ]
+    }
+}

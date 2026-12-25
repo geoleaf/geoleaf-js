@@ -90,9 +90,9 @@ describe("Coverage — ThemeApplierCore", () => {
 
         it("_cleanup clears pendingLayerConfigs map", () => {
             ThemeApplierCore._init();
-            ThemeApplierCore._pendingLayerConfigs.set("layer-x", {} as never);
+            ThemeApplierCore._pendingLayerConfigs?.set("layer-x", {} as never);
             ThemeApplierCore._cleanup();
-            expect(ThemeApplierCore._pendingLayerConfigs.size).toBe(0);
+            expect(ThemeApplierCore._pendingLayerConfigs?.size).toBe(0);
         });
     });
 

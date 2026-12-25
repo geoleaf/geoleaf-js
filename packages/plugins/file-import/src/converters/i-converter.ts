@@ -4,6 +4,7 @@
  * https://geoleaf.dev
  */
 import type { FeatureCollection, Geometry } from "geojson";
+import type { ConvertIssue } from "./issues.js";
 
 /** GeoJSON FeatureCollection shorthand used throughout the plugin. */
 export type GeoJSONFeatureCollection = FeatureCollection<Geometry>;
@@ -17,45 +18,6 @@ export const emptyFC = (): GeoJSONFeatureCollection => ({
     type: "FeatureCollection",
     features: [],
 });
-
-/** Most warnings a conversion keeps; the rest are counted and summed up in one last line. */
-export const MAX_WARNINGS = 100;
-
-/** Where a converter writes its warnings. A plain array fits, so does {@link boundedWarnings}. */
-export interface WarningSink {
-    /** Records one warning. */
-    push(message: string): void;
-}
-
-/** A {@link WarningSink} that keeps the first warnings and counts the others. */
-interface BoundedWarnings extends WarningSink {
-    /**
-     * The warnings kept, followed by one line counting those that were not — so the array holds
-     * `max + 1` entries at most.
-     */
-    list(): string[];
-}
-
-/**
- * Creates a warning sink that cannot grow with the file: a file of a million bad rows would
- * otherwise produce a million strings.
- *
- * @param max - Warnings kept in full. Defaults to {@link MAX_WARNINGS}.
- * @returns The sink.
- */
-export function boundedWarnings(max: number = MAX_WARNINGS): BoundedWarnings {
-    const kept: string[] = [];
-    let dropped = 0;
-    return {
-        push(message) {
-            if (kept.length < max) kept.push(message);
-            else dropped++;
-        },
-        list() {
-            return dropped > 0 ? [...kept, `… and ${dropped} more warning(s)`] : [...kept];
-        },
-    };
-}
 
 /**
  * Whether a latitude and a longitude are finite and inside the globe.
@@ -78,8 +40,13 @@ export function isLatLon(lat: number, lon: number): boolean {
 export interface ConvertResult {
     /** Converted GeoJSON FeatureCollection. */
     data: GeoJSONFeatureCollection;
-    /** Non-fatal warnings emitted during conversion. */
+    /** Non-fatal warnings emitted during conversion, in English. */
     warnings: string[];
+    /**
+     * The same warnings as codes and values, one per entry of `warnings` and in the same order,
+     * for a host that words them in its own language. Absent from a converter that gives none.
+     */
+    issues?: ConvertIssue[];
 }
 
 /**
@@ -97,3 +64,6 @@ export interface IFileConverter {
      */
     convert(input: string | ArrayBuffer): ConvertResult | Promise<ConvertResult>;
 }
+
+/** Most warnings a conversion keeps; the rest are counted and summed up in one last line. */
+export const MAX_WARNINGS = 100;

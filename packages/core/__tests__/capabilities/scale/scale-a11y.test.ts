@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../src/utils/i18n/i18n.js", () => ({
     getLabel: (k: string, ...args: unknown[]) => [k, ...args].join("|"),
+    getActiveLang: () => "fr",
 }));
 
 const { ScaleControl } = await import("../../../src/capabilities/scale/scale-control.js");
@@ -90,6 +91,6 @@ describe("échelle éditable — clavier et noms", () => {
 
     it("le niveau de zoom passe par les dictionnaires", () => {
         const s = editable();
-        expect(s._zoomElement.textContent).toBe("ui.scale.zoom|10.00");
+        expect(s._zoomElement.textContent).toBe("ui.scale.zoom|10,00");
     });
 });

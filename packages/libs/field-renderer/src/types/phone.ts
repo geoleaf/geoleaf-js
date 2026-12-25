@@ -23,7 +23,7 @@ const formRender = _renderSimpleField<string>({
     },
 });
 
-function validator(value: string, fieldConfig: FieldConfig): string | null {
+function validator(value: string | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

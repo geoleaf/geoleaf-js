@@ -20,6 +20,8 @@ import {
 import { createEmpriseSelector, type EmpriseResult } from "./emprise-selector.js";
 import { empriseFromBounds } from "./emprise-result.js";
 import { closeOpenModal, openModal } from "./modal-open.js";
+import { preloadOverlays } from "./layout-composer.js";
+import { preloadPdfWriter } from "./exporters/pdf-exporter.js";
 import { _getNativeMap } from "./internal.js";
 import type { PrintFlowOptions } from "./types.js";
 
@@ -46,6 +48,10 @@ export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null>
             return resolve(null);
         }
 
+        // Ahead of the composition, which says a failure if it still lacks it.
+        preloadOverlays();
+        preloadPdfWriter();
+
         // Where the focus goes back once the flow ends: the control that opened it.
         const opener =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -59,6 +65,8 @@ export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null>
             done = true;
             _openFlows.delete(cancel);
             selector.destroy();
+            // The focus was on the selector, gone with it. One the user has moved stays.
+            if (document.activeElement === document.body) opener?.focus();
             resolve(result);
         };
         /** Ends the flow from outside, whatever step it is at. */

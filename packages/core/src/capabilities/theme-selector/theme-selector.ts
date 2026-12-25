@@ -40,6 +40,7 @@ import {
 import { _state, type ThemeEntry, type ThemeSelectorConfig } from "./theme-selector-state.js";
 import { createPrimaryUI, updateUIStatePrimary } from "./theme-selector-primary.js";
 import { createSecondaryUI, updateUIStateSecondary } from "./theme-selector-secondary.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** Options accepted by `ThemeSelector.init`. */
 interface ThemeSelectorInitOptions {
@@ -89,7 +90,7 @@ const ThemeSelector = {
             return Promise.reject(new Error("profileId required for ThemeSelector.init"));
         }
 
-        if (Log) Log.debug("[ThemeSelector] Initializing for profile:", options.profileId);
+        Log.debug("[ThemeSelector] Initializing for profile:", options.profileId);
 
         _state.profileId = options.profileId;
         _state.primaryContainer = options.primaryContainer || null;
@@ -104,7 +105,7 @@ const ThemeSelector = {
             _state.primaryThemes = [];
             _state.secondaryThemes = [];
             _state.currentTheme = null;
-            if (Log) Log.debug("[ThemeSelector] The profile declares no theme — nothing to load");
+            Log.debug("[ThemeSelector] The profile declares no theme — nothing to load");
             document.dispatchEvent(
                 new CustomEvent("geoleaf:themes:ready", { detail: { time: Date.now() } })
             );
@@ -120,12 +121,11 @@ const ThemeSelector = {
                 _state.secondaryThemes = themesConfig.themes.filter((t) => t.type === "secondary");
                 _state.currentTheme = themesConfig.defaultTheme;
 
-                if (Log)
-                    Log.debug("[ThemeSelector] Configuration loaded:", {
-                        total: _state.themes.length,
-                        primary: _state.primaryThemes.length,
-                        secondary: _state.secondaryThemes.length,
-                    });
+                Log.debug("[ThemeSelector] Configuration loaded:", {
+                    total: _state.themes.length,
+                    primary: _state.primaryThemes.length,
+                    secondary: _state.secondaryThemes.length,
+                });
 
                 // Create the UI
                 this._createUI();
@@ -139,18 +139,18 @@ const ThemeSelector = {
                 if (_state.currentTheme) this._updateUIState(_state.currentTheme);
             })
             .then(() => {
-                if (Log) Log.debug("[ThemeSelector] Initialization complete");
+                Log.debug("[ThemeSelector] Initialization complete");
                 // Emit the theme loading completion event
                 const event = new CustomEvent("geoleaf:themes:ready", {
                     detail: { time: Date.now() },
                 });
                 document.dispatchEvent(event);
             })
-            .catch((err) => {
-                if (Log) Log.warn("[ThemeSelector] Initialization error:", (err as Error).message);
+            .catch((err: unknown) => {
+                Log.warn("[ThemeSelector] Initialization error:", errorMessage(err));
                 // Emit event even in case of error
                 const event = new CustomEvent("geoleaf:themes:ready", {
-                    detail: { time: Date.now(), error: (err as Error).message },
+                    detail: { time: Date.now(), error: errorMessage(err) },
                 });
                 document.dispatchEvent(event);
                 throw err;
@@ -165,16 +165,12 @@ const ThemeSelector = {
         // Late render gate on the MERGED config — opt-in (=== true): the profile's
         // modules.theme-selector.enabled is present here (loadActiveProfileResources has run),
         // keeping the double layer with the opt-out boot gate. Migrated from ui.showThemeSelector (S8/F3).
-        const modulesCfg = (_Config?.get?.("modules") ?? null) as {
-            "theme-selector"?: { enabled?: boolean };
-        } | null;
+        const modulesCfg: { "theme-selector"?: { enabled?: boolean } } | null =
+            _Config?.get?.("modules") ?? null;
         const enabled = modulesCfg?.["theme-selector"]?.enabled === true;
 
         if (!enabled) {
-            if (Log)
-                Log.debug(
-                    "[ThemeSelector] modules.theme-selector.enabled not true, UI not created"
-                );
+            Log.debug("[ThemeSelector] modules.theme-selector.enabled not true, UI not created");
             return;
         }
 
@@ -183,8 +179,13 @@ const ThemeSelector = {
             createPrimaryUI((id: string) => this.setTheme(id));
         }
 
-        // Create the secondary themes UI
-        if (_state.config!.secondaryThemes.enabled && _state.secondaryContainer) {
+        // Create the secondary themes UI — none without a secondary theme: a list holding only its
+        // own invitation, between two arrows that do nothing.
+        if (
+            _state.config!.secondaryThemes.enabled &&
+            _state.secondaryThemes.length > 0 &&
+            _state.secondaryContainer
+        ) {
             createSecondaryUI(
                 (id: string) => this.setTheme(id),
                 () => this.nextTheme(),
@@ -212,7 +213,7 @@ const ThemeSelector = {
             return Promise.reject(new Error(`Theme not found: ${themeId}`));
         }
 
-        if (Log) Log.debug("[ThemeSelector] setTheme:", themeId);
+        Log.debug("[ThemeSelector] setTheme:", themeId);
 
         // Apply the theme
         // `theme` (loader's NormalizedTheme) and the applier's ThemeConfig describe the
@@ -228,11 +229,10 @@ const ThemeSelector = {
                 // Update the UI (themeId matched theme.id above → a string)
                 this._updateUIState(themeId as string);
 
-                if (Log) Log.debug("[ThemeSelector] Theme activated:", themeId);
+                Log.debug("[ThemeSelector] Theme activated:", themeId);
             })
             .catch((err: unknown) => {
-                if (Log)
-                    Log.warn("[ThemeSelector] Theme activation error:", (err as Error).message);
+                Log.warn("[ThemeSelector] Theme activation error:", errorMessage(err));
                 throw err;
             });
     },
@@ -268,7 +268,7 @@ const ThemeSelector = {
         const nextTheme = _state.secondaryThemes[nextIndex];
         if (nextTheme) {
             this.setTheme(nextTheme.id).catch((e: unknown) =>
-                Log?.error("[ThemeSelector] Failed to apply next theme:", e)
+                Log.error("[ThemeSelector] Failed to apply next theme:", e)
             );
         }
     },
@@ -295,7 +295,7 @@ const ThemeSelector = {
         const prevTheme = _state.secondaryThemes[prevIndex];
         if (prevTheme) {
             this.setTheme(prevTheme.id).catch((e: unknown) =>
-                Log?.error("[ThemeSelector] Failed to apply previous theme:", e)
+                Log.error("[ThemeSelector] Failed to apply previous theme:", e)
             );
         }
     },
@@ -345,7 +345,7 @@ const ThemeSelector = {
      * Call this when destroying the theme selector
      */
     destroy() {
-        if (Log) Log.debug("[ThemeSelector] Cleaning up event listeners");
+        Log.debug("[ThemeSelector] Cleaning up event listeners");
 
         if (_state._eventCleanups) {
             _state._eventCleanups.forEach((cleanup) => {

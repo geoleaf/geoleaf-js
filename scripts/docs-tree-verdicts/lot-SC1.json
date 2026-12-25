@@ -43,7 +43,7 @@
             "severity": null,
             "description": "Rapport informatif : tailles brutes et gzip des artefacts de dist/, metriques de code, temps de lecture. N'asserte rien, n'ecrit rien, sort toujours 0",
             "confidence": "haute",
-            "rationale": "Verdict X2b/majeur SOLDE (25/07/2026) - la fusion recommandee a eu lieu, mais par SOUSTRACTION : rien n'a ete verse dans check-bundle-size.cjs, qui mesurait deja la vraie metrique. Quatre dispositifs retires d'ici, tous inertes. (1) --ci : 3 assertions, 3 inatteignables - baseline du 27/02 ere Leaflet a -99,95 % contre un seuil de +5 %, et 2 assertions sur geoleaf-lite.esm.js supprime au S4. (2) --baseline et (3) --compare : zero appelant, et c'est --baseline qui ecrivait le fichier rendant --ci absurde. (4) --perf-baseline : le plus couteux, et l'enonce du sprint voulait le GARDER. Il n'echouait pas a mesurer, il aurait DETRUIT un contrat vivant - perf-baseline.json est en version 2.4.0 / engine maplibre / runtime._status=captured, quand generatePerfBaseline ecrivait engine leaflet, une forme de bundle incompatible et AUCUN _status. Or e2e/helpers/perf-gate.js:42 arme le gate de perf sur exactement runtime._status === 'captured' : un seul run l'aurait desarme en silence. Le fichier est vivant, mais maintenu par l'aller-retour de e2e/06-performance-baseline.spec.js, jamais par ce script. Reste un rapport sans gate, dont le consommateur nomme est un humain suivant packages/core/docs/PERFORMANCE_METRICS.md:98. Le budget de taille est check-bundle-size.cjs, desormais SEUL et cable comme etape dans les deux CI (ci.yml + ci-local.cjs), ce qu'il n'etait pas."
+            "rationale": "Verdict X2b/majeur SOLDE (25/07/2026) - la fusion recommandee a eu lieu, mais par SOUSTRACTION : rien n'a ete verse dans check-bundle-size.cjs, qui mesurait deja la vraie metrique. Quatre dispositifs retires d'ici, tous inertes. (1) --ci : 3 assertions, 3 inatteignables - baseline du 27/02 ere Leaflet a -99,95 % contre un seuil de +5 %, et 2 assertions sur geoleaf-lite.esm.js supprime au S4. (2) --baseline et (3) --compare : zero appelant, et c'est --baseline qui ecrivait le fichier rendant --ci absurde. (4) --perf-baseline : le plus couteux, et l'enonce du sprint voulait le GARDER. Il n'echouait pas a mesurer, il aurait DETRUIT un contrat vivant - perf-baseline.json est en version 2.4.0 / engine maplibre / runtime._status=captured, quand generatePerfBaseline ecrivait engine leaflet, une forme de bundle incompatible et AUCUN _status. Or e2e/helpers/perf-gate.js:42 arme le gate de perf sur exactement runtime._status === 'captured' : un seul run l'aurait desarme en silence. Le fichier est vivant, mais maintenu par l'aller-retour de e2e/06-performance-baseline.spec.ts, jamais par ce script. Reste un rapport sans gate, dont le consommateur nomme est un humain suivant packages/core/docs/PERFORMANCE_METRICS.md:98. Le budget de taille est check-bundle-size.cjs, desormais SEUL et cable comme etape dans les deux CI (ci.yml + ci-local.cjs), ce qu'il n'etait pas."
         },
         "scripts/lib/bundle-profiles.cjs": {
             "kind": "file",
@@ -83,7 +83,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Orchestrateur d'audit de campagne : enchaîne knip, ts-prune, depcheck, jscpd, madge et purgecss et dépose les rapports JSON bruts dans travail/audits/",
+            "description": "Orchestrateur d'audit de campagne : enchaîne knip, ts-prune, depcheck, jscpd et purgecss et dépose les rapports JSON bruts dans travail/audits/",
             "confidence": "haute",
             "rationale": "399 LOC, appelé par npm run audit:cleanup. Le recouvrement apparent avec check-dead-code.cjs (knip), dup:check (jscpd) et verify-purgecss.cjs est délibéré et outillé : il partage lib/purgecss-config.cjs avec le gate, dont l'en-tête dit « the same inputs as the audit ». Rapport contre gate, pas doublon."
         },
@@ -633,20 +633,6 @@
             "confidence": "haute",
             "rationale": "568 LOC, câblé dans ci-local, cité par eslint.config.mjs et par CLAUDE.md. 10 assertions de famille A et 5 de famille B, PENDING vide. C'est la seule gate qui distingue « verte pour la bonne raison » de « verte en n'ayant rien lu »."
         },
-        "scripts/probe-typedoc-surface.mjs": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Sonde de la surface que TypeDoc rendrait s'il était élargi (expand + packages) — elle mesure, elle ne garde rien",
-            "confidence": "haute",
-            "rationale": "Instrument de la refonte documentaire V3, déclaré dans SCRIPTS_ALLOWLIST le jour de sa création. DÉLIBÉRÉMENT hors ci:local : convertir les 14 paquets ne protège de rien. Versionnée parce que la roadmap porte SES chiffres — 2 829 pages pour les 14 paquets, 75 des 92 clés de façade rendues, et la ventilation qui décide de tout (53 rendues in situ / 15 routées vers un type nommé / 7 opaques) — et qu'un chiffre sans commande qui le réimprime ne se périme pas, il se fossilise. La passe 21 a retiré trois chiffres de cette roadmap pour ce motif exact (« 89-92 % », « ~173 exports », « 1 582 TSDoc ») : elle ne pouvait pas en écrire quatre nouveaux du même régime. N'écrit rien dans le dépôt — le rendu n'est jamais produit (arrêt après convert()), les manifestes partent sous PROBE_OUT, hors arborescence par défaut."
-        },
         "scripts/publish-plugins.cjs": {
             "kind": "file",
             "name": "ok",
@@ -687,7 +673,7 @@
             "severity": null,
             "description": "Outil manuel de préparation de données : simplification Douglas-Peucker et réduction de précision des GeoJSON lourds, avec sauvegarde et restauration",
             "confidence": "moyenne",
-            "rationale": "253 LOC, le plus faiblement rattaché du lot : aucun appelant exécutable et aucune mention documentaire hors le CHANGELOG archivé. Conservé sur deux mesures : (1) ses 6 couches TARGETS existent toujours sur disque sous profiles/tourism/layers/ ; (2) son en-tête porte un mode d'emploi complet — 5 options, idempotence par sauvegarde, --restore —, ce qui le range dans la même famille que generate-vector-tiles.cjs et check-fgb-index.mjs, outils de données sans appelant par nature. C'est le premier à réexaminer si les profils de démonstration changent."
+            "rationale": "253 LOC, le plus faiblement rattaché du lot : aucun appelant exécutable et aucune mention documentaire hors le CHANGELOG archivé. Conservé sur deux mesures : (1) il ne vise plus aucun profil par défaut — profil et couches sont deux arguments obligatoires (--profile, --layers), il sert donc tout profil portant des GeoJSON lourds ; (2) son en-tête porte un mode d'emploi complet — 6 options, idempotence par sauvegarde, --restore —, ce qui le range dans la même famille que generate-vector-tiles.cjs et check-fgb-index.mjs, outils de données sans appelant par nature. C'est le premier à réexaminer si les profils de démonstration changent."
         },
         "scripts/smoke-test.cjs": {
             "kind": "file",

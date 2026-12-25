@@ -8,6 +8,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { watchSilence, type SilenceWatch } from "./silence.js";
 import { checkFgbHeader, type FgbHeaderRefusal } from "./fgb-header-check.js";
 
 /**
@@ -73,11 +74,13 @@ function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
  *
  * @param body The response body.
  * @param maxBytes Most bytes the stream may carry.
+ * @param onBytes Told each time bytes come.
  * @returns A stream of the same bytes, which errors with a {@link FgbRefusedError} on refusal.
  */
 export function guardFgbStream(
     body: ReadableStream<Uint8Array>,
-    maxBytes: number
+    maxBytes: number,
+    onBytes?: () => void
 ): ReadableStream<Uint8Array> {
     const reader = body.getReader();
     let carried = 0;
@@ -98,6 +101,7 @@ export function guardFgbStream(
                     else controller.close();
                     return;
                 }
+                onBytes?.();
                 carried += value.byteLength;
                 if (carried > maxBytes) return fail(tooLarge(maxBytes));
                 if (!held) return controller.enqueue(value);
@@ -119,7 +123,11 @@ export function guardFgbStream(
 }
 
 /** Reads at most `length` bytes of a response, then lets go of the rest. */
-async function readAtMost(response: Response, length: number): Promise<Uint8Array> {
+async function readAtMost(
+    response: Response,
+    length: number,
+    onBytes: () => void
+): Promise<Uint8Array> {
     if (!response.body) return new Uint8Array(await response.arrayBuffer()).subarray(0, length);
     const reader = response.body.getReader();
     const out = new Uint8Array(length);
@@ -127,6 +135,7 @@ async function readAtMost(response: Response, length: number): Promise<Uint8Arra
     while (filled < length) {
         const { done, value } = await reader.read();
         if (done) break;
+        onBytes();
         const part = value.subarray(0, length - filled);
         out.set(part, filled);
         filled += part.length;
@@ -176,13 +185,27 @@ export class GuardedRangeClient {
         const asked = length <= this.remaining ? length : requiredLength;
         if (asked > this.remaining) throw tooLarge(this.maxBytes);
 
+        const watch = watchSilence(this.url, this.signal);
+        try {
+            return await this.readRange({ begin, asked, requiredLength }, watch);
+        } finally {
+            watch.end();
+        }
+    }
+
+    /** Asks for one range and reads it, as long as the server sends something. */
+    private async readRange(
+        { begin, asked, requiredLength }: Record<"begin" | "asked" | "requiredLength", number>,
+        watch: SilenceWatch
+    ): Promise<ArrayBuffer> {
         const response = await fetch(this.url, {
             headers: { Range: `bytes=${begin}-${begin + asked - 1}` },
-            signal: this.signal ?? null,
+            signal: watch.signal,
         });
+        watch.heard();
         if (response.status === 416 && requiredLength > 0 && requiredLength < asked) {
             await response.body?.cancel();
-            return this.getRange(begin, requiredLength, _purpose);
+            return this.getRange(begin, requiredLength, "");
         }
         if (!response.ok) {
             throw new Error(`[GeoLeaf.FlatGeobuf] HTTP ${response.status} from "${this.url}"`);
@@ -193,7 +216,7 @@ export class GuardedRangeClient {
             throw new FgbRefusedError("range-ignored", "the host does not serve byte ranges.");
         }
 
-        const bytes = await readAtMost(response, asked);
+        const bytes = await readAtMost(response, asked, watch.heard);
         this.remaining -= bytes.length;
         if (begin === 0) {
             const check = checkFgbHeader(bytes);

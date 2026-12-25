@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "e2e-profil-reference",
+    "scope": ["scripts/lib/e2e-profile-literals.cjs"],
+    "verdicts": {
+        "scripts/lib/e2e-profile-literals.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Dérive de `profiles/` les noms de profils, les identifiants de couches et de thèmes et les coordonnées des données, puis relève les fichiers TypeScript de `e2e/` qui en écrivent un en dur",
+            "confidence": "haute",
+            "rationale": "1 consommateur, `check-js-test-debt.cjs` (règle JTD-05). Séparé de la gate parce que la dérivation des littéraux et l'analyse de l'arbre syntaxique feraient passer le script au-delà de la limite de taille. Les littéraux sont lus sur le disque et non tenus en liste : un profil ou une couche ajoutés entrent dans la garde sans retouche. Le seul fichier exempté est le module du profil de référence, nommé par `REFERENCE_MODULE`."
+        }
+    }
+}

@@ -76,7 +76,7 @@ export function writeFlatGeobuf(table: Table): Uint8Array {
     });
     const types = table.columns.map((c) => typeOf(table.rows.map((r) => r.cells.get(c) ?? null)));
     const header: HeaderMeta = {
-        geometryType: inferGeometryType(features as never),
+        geometryType: inferGeometryType(features),
         columns: table.columns.map((c, i) => columnMeta(c, types[i] ?? ColumnType.String)),
         envelope: null,
         featuresCount: features.length,
@@ -97,8 +97,8 @@ export function writeFlatGeobuf(table: Table): Uint8Array {
                 cellAs(row.cells.get(c) ?? null, types[k] ?? ColumnType.String),
             ])
         );
-        // `null` is written as an absent value by the package's writer, though its type omits it.
-        return buildFeature(parsed, properties as Parameters<typeof buildFeature>[1], header);
+        // `null` is written as an absent value by the package's writer.
+        return buildFeature(parsed, properties, header);
     });
     const total = magicbytes.length + head.length + parts.reduce((n, p) => n + p.length, 0);
     const out = new Uint8Array(total);

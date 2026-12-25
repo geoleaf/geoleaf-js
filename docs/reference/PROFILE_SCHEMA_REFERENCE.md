@@ -27,7 +27,7 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.cacheMaxZoom` | number | — | — | — | — |
 | `basemaps.{id}.cacheMinZoom` | number | — | — | — | — |
 | `basemaps.{id}.defaultBasemap` | boolean | — | — | — | Set to true to make this the active basemap on startup. |
-| `basemaps.{id}.encoding` | string | — | — | — | Tile encoding hint (e.g. for raster-dem sources). |
+| `basemaps.{id}.encoding` | string | — | — | — | No effect: nothing reads it. The encoding of elevation tiles is declared by `demEncoding`. Still accepted so that existing profiles stay valid. |
 | `basemaps.{id}.fallbackUrl` | string | — | — | — | Raster tile URL fallback when MapLibre GL is unavailable. |
 | `basemaps.{id}.hillshade` | object | — | — | — | Relief shading drawn from a raster-dem source. Read in two ways. On a basemap of `type: "hillshade"` the shading IS the basemap. On a basemap of any other type it is read only when `overlay` is true, and is then drawn OVER that basemap, which stays what it is. |
 | `basemaps.{id}.hillshade.accentColor` | string | — | — | — | Accent colour of the hillshade layer (`hillshade-accent-color`). Any CSS colour. |
@@ -287,13 +287,13 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.dataUrl` | string | — | — | — | Remote GeoJSON URL fetched by the core loader (WFS, opendata APIs). Read by the GeoJSON loader's `_resolveLayerUrl` and by the theme applier's `_resolveDataFilePath`. |
 | `data.directory` | string | — | — | — | Relative directory containing data files (local layers). |
 | `data.file` | string | — | — | — | GeoJSON filename, relative to `data.directory` — or an absolute http(s) URL (an open-data link, another server), used as-is. |
-| `data.format` | string | — | — | — | — |
+| `data.format` | string | — | — | — | No effect: nothing reads it, the format of a source is inferred. Still accepted so that existing profiles stay valid. |
 | `data.headers` | object | — | — | — | Arbitrary HTTP headers for remote fetches. |
 | `data.itemsPath` | string | — | — | — | Dot-path to the items array inside a non-array response (e.g. "results" for the GBIF Occurrence API). Used with `mapping` when the raw response wraps the array. |
 | `data.licence` | string | — | — | — | The licence of the layer's data ("Licence Ouverte 2.0", "ODbL"). Shown in the map's attribution while the layer is drawn, after `attribution` — alone when the layer declares no credit. |
 | `data.limit` | number | — | — | — | — |
 | `data.mapping` | oneOf | — | — | — | Name of a per-source block declared in mapping.json (string, e.g. "gbif"). When set, raw fetched data is normalized to the GeoLeaf POI shape via that block before rendering. (A legacy inline object form is tolerated.) |
-| `data.mappingFile` | string | — | — | — | — |
+| `data.mappingFile` | string | — | — | — | No effect: nothing reads it on a layer. The mapping file is declared once for the profile, by `Files.mappingFile`, and a layer names its block by `data.mapping`. Still accepted so that existing profiles stay valid. |
 | `data.ogcApi` | object | — | — | — | OGC API Features source — when present, the layer is loaded from an OGC API Features endpoint (single-layer.ts → _loadFromOgcApi). |
 | `data.ogcApi.autoRefresh` | boolean | — | — | — | Re-fetch on moveend (viewport bbox). Default false. |
 | `data.ogcApi.autoRefreshDebounce` | number | — | — | — | Debounce (ms) for moveend refreshes. Default 300. |
@@ -301,8 +301,8 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.ogcApi.collectionId` | string | — | — | — | Collection id appended as /collections/{id}/items when `url` lacks the items path. |
 | `data.ogcApi.cursorPath` | string | — | — | — | Dot-path to the next-page cursor in the response envelope (e.g. "pagination.next_cursor"). Consulted before the standard links[rel=next] relation; when absent, that relation drives pagination alone. The resolved value must be an absolute http(s) URL — anything else stops pagination with a warning. |
 | `data.ogcApi.headers` | object | — | — | — | Additional HTTP request headers (e.g. Authorization). |
-| `data.ogcApi.limit` | number | — | — | — | Features per page (limit query param). Default 1000. |
-| `data.ogcApi.maxFeatures` | number | — | — | — | Max features accumulated across pages (anti-DoS). Default 10000. |
+| `data.ogcApi.limit` | number | — | — | — | Features per page (limit query param). Default 1000; never above `maxFeatures`. |
+| `data.ogcApi.maxFeatures` | number | — | — | — | Max features accumulated across pages (anti-DoS). Default 10000, which is also the maximum: a larger value is read as 10000. |
 | `data.ogcApi.url` | string | oui | — | — | Base endpoint URL of the OGC API Features service (may include the collection items path). |
 | `data.raster` | object | — | — | — | Raster overlay source: an image drawn as a LAYER — ranked by `zIndex` among the vector layers, switched by themes, shown in the layer manager and the legend. Not a basemap: the basemap stays alone of its kind. `kind` selects the source; each kind accepts its own keys only. Loaded by the in-core `raster-layer` capability. |
 | `data.raster.attribution` | string | — | — | — | Credit shown in the map attribution, in place of `data.attribution`; `data.licence` follows it. |
@@ -400,7 +400,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `join.recode.table.limits.maxCellLength` | integer | — | — | — | Characters in one cell. |
 | `join.recode.table.limits.maxColumns` | integer | — | — | — | Columns of the header. |
 | `join.recode.table.limits.maxRows` | integer | — | — | — | Data rows, header excluded. |
-| `join.recode.table.url` | string | oui | — | — | `https:` URL, or a path relative to the page's origin. Read without credentials. |
+| `join.recode.table.url` | string | oui | — | — | `https:` URL, or a relative path read from the profile folder (a path beginning with `profiles/` is read from the page, unless it names this very profile). Read without credentials. |
 | `join.recode.to` | string | oui | — | — | The column of the codes they become, normalized by the rule of the other side. |
 | `join.table` | object | oui | — | — | Where the table is, and how to read it. |
 | `join.table.decimal` | string | — | `"."` | "." \| "," | Decimal separator of the numeric cells. |
@@ -412,7 +412,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `join.table.limits.maxCellLength` | integer | — | — | — | Characters in one cell. |
 | `join.table.limits.maxColumns` | integer | — | — | — | Columns of the header. |
 | `join.table.limits.maxRows` | integer | — | — | — | Data rows, header excluded. |
-| `join.table.url` | string | oui | — | — | `https:` URL, or a path relative to the page's origin. Read without credentials. |
+| `join.table.url` | string | oui | — | — | `https:` URL, or a relative path read from the profile folder (a path beginning with `profiles/` is read from the page, unless it names this very profile). Read without credentials. |
 | `join.where` | object | — | — | — | Rows kept before the join, by equality on dimension columns: one admitted value, or a list of them, per column. A long table (one row per territory, measure and period) needs it, or every key is a duplicate. |
 | `label` | string | — | — | — | Display label shown in the layer manager. |
 | `labels` | `labelConfig` | — | — | — | Map labels declared on the layer itself — the same object as a style file's `label`, with the same meaning. A style that carries its own `label` object keeps priority; this block applies otherwise, including when the default style file is missing. `visibleByDefault` defaults to false, as in a style file. |
@@ -517,7 +517,7 @@ layers.json — index of all layers loaded for a GeoLeaf profile. Strict schema 
 | `layerTemplates[].template.table` | object | — | — | — | — |
 | `layerTemplates[].template.table.enabled` | boolean | — | — | — | — |
 | `layerTemplates[].template.zIndex` | number | — | — | — | — |
-| `layerTemplates[].templateId` | string | oui | — | — | Identifier for this template group. |
+| `layerTemplates[].templateId` | string | — | — | — | No effect: nothing reads it, no layer refers to a template by its id. A label for whoever reads the file; no longer required. |
 
 ## `mapping.schema.json`
 
@@ -555,9 +555,9 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `listed` | boolean | — | `true` | — | Whether the profile appears in the profile switcher (capability `profile-switcher`). `false` keeps it deployed and bootable — by `localStorage['gl-profile']` or the `profile` boot option — but out of the list: a test bench, a profile being written. Read at deploy time, when `data.availableProfiles` is harvested. The active profile (`data.activeProfile`) must stay listed. |
 | `listOrder` | integer | — | — | — | Position of the profile in the profile switcher, ascending. Optional — profiles without it come after those that have it, by id. Read at deploy time, when `data.availableProfiles` is harvested. |
 | `map` | object | oui | — | — | Map view configuration. Required, with the extent the map starts on: `bounds`, or `center` with `zoom` - the core creates no map without one. |
-| `map.bounds` | array | — | — | — | Geographic bounds [[south, west], [north, east]]. |
+| `map.bounds` | array | — | — | — | Geographic bounds [[south, west], [north, east]], in degrees: latitudes within ±90, longitudes within ±360. |
 | `map.boundsMargin` | number | — | — | — | — |
-| `map.center` | array | — | — | — | — |
+| `map.center` | array | — | — | — | Starting centre [latitude, longitude], in degrees. |
 | `map.id` | string | — | — | — | Alias of `target`, read only when `target` is absent. |
 | `map.initialMaxZoom` | number | — | — | — | Ceiling on the zoom of the initial framing: a map that starts on an extent - `map.bounds`, or the `view.bounds` of the start theme - never frames closer than this zoom. Only a declared key caps. It caps neither the user's zoom (`maxZoom` does) nor a later theme switch, and has no effect when the map starts on a centre and a zoom. |
 | `map.maxPitch` | number | — | — | — | Maximum map pitch in degrees (0-85). MapLibre default: 60. |
@@ -770,11 +770,11 @@ themes.json — layer visibility presets (themes) for a GeoLeaf profile. Strict 
 | `config.defautTheme` | string | — | — | — | LEGACY/TYPO of defaultTheme (present in one profile), read when the root-level defaultTheme names no theme of the list. Use the root-level defaultTheme. |
 | `config.primaryThemes` | object | — | — | — | — |
 | `config.primaryThemes.enabled` | boolean | — | — | — | Show primary themes UI. |
-| `config.primaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | Position of primary themes control. |
+| `config.primaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | No effect: nothing reads it, the primary themes control has one place. Still accepted so that existing profiles stay valid. |
 | `config.secondaryThemes` | object | — | — | — | — |
 | `config.secondaryThemes.enabled` | boolean | — | — | — | Show secondary themes UI. |
 | `config.secondaryThemes.placeholder` | string | — | — | — | Placeholder text for secondary theme selector. |
-| `config.secondaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | Position of secondary themes control. |
+| `config.secondaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | No effect: nothing reads it, the secondary themes control has one place. Still accepted so that existing profiles stay valid. |
 | `config.secondaryThemes.showNavigationButtons` | boolean | — | — | — | Show prev/next navigation buttons. |
 | `defaultTheme` | string | — | — | — | ID of the theme active on startup (canonical, root-level). Absent, or naming no theme of the list: the first theme with an id, which also decides the layers loaded at startup. |
 | `themes` | array | — | — | — | Theme definitions. |

@@ -1,0 +1,6 @@
+{
+    "_comment": "NAMESPACE-TAIL-DEBT — membres du namespace ambiant qui finissent par une signature d'index (`[key: string]: unknown`). Cette liste ne peut que RÉTRÉCIR (NST-02) : nommer les membres depuis la façade, retirer la traîne, puis régénérer. Une traîne neuve est refusée (NST-01).",
+    "_generated": "node scripts/check-namespace-tail-debt.cjs --update-baseline",
+    "count": 0,
+    "members": []
+}

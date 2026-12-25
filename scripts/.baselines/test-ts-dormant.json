@@ -1,7 +1,7 @@
 {
     "_comment": "TTC-01/02 — paires `fichier:TScode` d'erreurs DORMANTES dans les suites .ts, gelées à la pose (B-D1 : une gate qui naîtrait rouge sur tout le corpus serait désarmée dans la semaine). Cette liste ne peut que RÉTRÉCIR : corriger une erreur puis resserrer via --update-baseline. Les clés ne portent pas de numéro de ligne, délibérément — les lignes dérivent à chaque édition sans information.",
     "_generated": "node scripts/check-test-typecheck.cjs --update-baseline",
-    "count": 257,
+    "count": 256,
     "entries": [
         "packages/core/__tests__/adapters/maplibre-pmtiles.test.ts:TS2532",
         "packages/core/__tests__/app/boot-injected-config.test.ts:TS2345",
@@ -192,7 +192,6 @@
         "packages/plugins/table/src/__tests__/coverage-table.test.ts:TS2345",
         "packages/plugins/table/src/__tests__/coverage-table.test.ts:TS2532",
         "packages/plugins/table/src/__tests__/coverage-table.test.ts:TS2571",
-        "packages/plugins/table/src/__tests__/internal-utils.test.ts:TS2379",
         "packages/plugins/table/src/__tests__/lazy-excel.test.ts:TS2532",
         "packages/plugins/table/src/__tests__/panel.test.ts:TS2532",
         "packages/plugins/table/src/__tests__/renderer.test.ts:TS18046",

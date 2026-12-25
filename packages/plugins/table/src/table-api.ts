@@ -17,8 +17,9 @@
  */
 
 import { Log } from "@geoleaf/host-runtime";
-import { tableState, fireEvent, resetTableState, _g } from "./table-state.js";
+import { tableState, fireEvent, layerTableConfig, resetTableState, _g } from "./table-state.js";
 import {
+    getAllLayerFeatures,
     getLayerFeatures,
     getAvailableLayers,
     getAvailableVisibleLayers,
@@ -37,6 +38,7 @@ import {
     exportSelection,
     exportLayerAll,
 } from "./table-selection.js";
+import { mintFeatureIds } from "./feature-id.js";
 import { nextSortState } from "./sort.js";
 import * as viewModel from "./view-model.js";
 import { TablePanel as _TablePanel } from "./panel.js";
@@ -45,23 +47,7 @@ import { TableContract } from "./table-seam.js";
 import { getPluginConfig } from "./config.js";
 import { drawerOf, releaseDrawer } from "./bottom-drawer.js";
 import type { ExportFormat, ExportOptions } from "./export.js";
-import type {
-    TableBounds,
-    TableGeometry,
-    TableInitOptions,
-    TableLayerData,
-    TableLayerTableConfig,
-} from "./types.js";
-
-/**
- * Reads a layer's `table` config block — the columns the search falls back on and the
- * `searchFields` that narrow it. Mirrors what the renderer reads, from the same seam.
- */
-function _layerTableConfig(layerId: string): TableLayerTableConfig | null {
-    const geojson = _g.GeoLeaf?.GeoJSON;
-    const layer = geojson?.getLayerById?.(layerId);
-    return layer?.config?.table ?? null;
-}
+import type { TableBounds, TableGeometry, TableInitOptions, TableLayerData } from "./types.js";
 
 /**
  * Reflects the table's open/closed state onto its two trigger buttons so they look
@@ -127,9 +113,7 @@ const TableModule = {
         // Populate the layer selector immediately: when the panel is built lazily
         // (after `geoleaf:geojson:layers-loaded` already fired), the event-driven
         // refresh would otherwise never run for the already-loaded layers.
-        if (_TablePanel && typeof _TablePanel.refreshLayerSelector === "function") {
-            _TablePanel.refreshLayerSelector();
-        }
+        _TablePanel.refreshLayerSelector();
         Log.info("[Table] Table module initialized successfully");
     },
 
@@ -221,17 +205,10 @@ const TableModule = {
             clearHighlightLayers();
             tableState._highlightActive = false;
             tableState._featureIdMap.clear();
+            tableState._layerFeaturesById.clear();
             tableState._sortState = { field: null, direction: null };
             tableState._cachedData = [];
-            if (_TableRenderer) {
-                _TableRenderer.render(tableState._container, {
-                    layerId: null,
-                    features: [],
-                    selectedIds: tableState._selectedIds,
-                    sortState: tableState._sortState,
-                    config: tableState._config,
-                });
-            }
+            _TableRenderer.rerender();
             fireEvent("geoleaf:table:layerChanged", { layerId: null });
             Log.debug("[Table] Table cleared (no layer selected)");
             return;
@@ -270,8 +247,12 @@ const TableModule = {
             return;
         }
         const features = getLayerFeatures(tableState._currentLayerId);
-        const layerTable = _layerTableConfig(tableState._currentLayerId);
-        Log.debug("[Table] Features retrieved:", features.length);
+        // Identity belongs to the LAYER, never to the rows a filter keeps of it: a selection made
+        // before the filter must designate the same entities after it.
+        const layerFeatures = getAllLayerFeatures(tableState._currentLayerId);
+        const layerIds = mintFeatureIds(layerFeatures);
+        const idOf = new Map(layerFeatures.map((feature, i) => [feature, layerIds[i] ?? ""]));
+        const layerTable = layerTableConfig(tableState._currentLayerId);
 
         // 🛑 ONE PASS, and the order matters. Identity is fixed on load order, the rows are
         // then sorted, and only then are `_cachedData` and `_featureIdMap` derived — both
@@ -279,21 +260,15 @@ const TableModule = {
         // this change, left every entry pointing at a pre-sort position: `getSelectedFeatures()`
         // — read by zoom, highlight and export-of-selection — handed back a different
         // feature than the user had selected, on 300 entries out of 300.
-        viewModel.rebuild(features, layerTable?.columns ?? [], layerTable?.searchFields ?? null);
+        viewModel.rebuildPart(features, idOf, {
+            columns: layerTable?.columns ?? [],
+            searchFields: layerTable?.searchFields ?? null,
+        });
         viewModel.sortRows(tableState._sortState);
         tableState._cachedData = viewModel.orderedFeatures();
         tableState._featureIdMap = new Map(viewModel.idIndexEntries());
-        if (_TableRenderer && typeof _TableRenderer.render === "function") {
-            _TableRenderer.render(tableState._container, {
-                layerId: tableState._currentLayerId,
-                features: tableState._cachedData,
-                selectedIds: tableState._selectedIds,
-                sortState: tableState._sortState,
-                config: tableState._config,
-            });
-        } else {
-            Log.error("[Table] Renderer unavailable");
-        }
+        tableState._layerFeaturesById = new Map([...idOf].map(([feature, id]) => [id, feature]));
+        _TableRenderer.rerender();
         Log.debug("[Table] Data refreshed:", features.length, "entities");
     },
 
@@ -318,72 +293,28 @@ const Table = TableModule;
 
 // State property forwarding — lets tests access/modify the state via Table._*
 // as before the extraction of table-state.ts
+for (const key of [
+    "_map",
+    "_container",
+    "_config",
+    "_currentLayerId",
+    "_selectedIds",
+    "_cachedData",
+    "_featureIdMap",
+    "_highlightLayers",
+    "_highlightActive",
+    "_sortState",
+    "_isVisible",
+] as const) {
+    Object.defineProperty(TableModule, key, {
+        get: () => tableState[key],
+        set: (v: unknown) => {
+            Reflect.set(tableState, key, v);
+        },
+        configurable: true,
+    });
+}
 Object.defineProperties(TableModule, {
-    _map: {
-        get: () => tableState._map,
-        set: (v: typeof tableState._map) => {
-            tableState._map = v;
-        },
-        configurable: true,
-    },
-    _container: {
-        get: () => tableState._container,
-        set: (v: typeof tableState._container) => {
-            tableState._container = v;
-        },
-        configurable: true,
-    },
-    _config: {
-        get: () => tableState._config,
-        set: (v: typeof tableState._config) => {
-            tableState._config = v;
-        },
-        configurable: true,
-    },
-    _currentLayerId: {
-        get: () => tableState._currentLayerId,
-        set: (v: typeof tableState._currentLayerId) => {
-            tableState._currentLayerId = v;
-        },
-        configurable: true,
-    },
-    _selectedIds: { get: () => tableState._selectedIds, configurable: true },
-    _cachedData: {
-        get: () => tableState._cachedData,
-        set: (v: typeof tableState._cachedData) => {
-            tableState._cachedData = v;
-        },
-        configurable: true,
-    },
-    _featureIdMap: { get: () => tableState._featureIdMap, configurable: true },
-    _highlightLayers: {
-        get: () => tableState._highlightLayers,
-        set: (v: typeof tableState._highlightLayers) => {
-            tableState._highlightLayers = v;
-        },
-        configurable: true,
-    },
-    _highlightActive: {
-        get: () => tableState._highlightActive,
-        set: (v: typeof tableState._highlightActive) => {
-            tableState._highlightActive = v;
-        },
-        configurable: true,
-    },
-    _sortState: {
-        get: () => tableState._sortState,
-        set: (v: typeof tableState._sortState) => {
-            tableState._sortState = v;
-        },
-        configurable: true,
-    },
-    _isVisible: {
-        get: () => tableState._isVisible,
-        set: (v: typeof tableState._isVisible) => {
-            tableState._isVisible = v;
-        },
-        configurable: true,
-    },
     // Internal methods exposed for tests (previously on Table, now extracted)
     _getLayerFeatures: {
         value: (layerId: string) => getLayerFeatures(layerId),

@@ -22,7 +22,7 @@
             "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
             "intervalMs": 60000,
             "decoder": "json",
-            "updateMode": "upsert",
+            "updateMode": "replace",
             "idField": "id",
             "fallbackUrl": "layers/seismes/data/seismes-snapshot.geojson"
         }
@@ -47,6 +47,18 @@
                 "label": "Magnitude",
                 "primitive": "number",
                 "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.time",
+                "label": "Date",
+                "primitive": "string",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {

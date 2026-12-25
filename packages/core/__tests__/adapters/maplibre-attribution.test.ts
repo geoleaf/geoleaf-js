@@ -162,6 +162,8 @@ describe("attribution d'un fond vectoriel — le registre la transmet", () => {
             getSource: vi.fn(() => null),
             getStyle: vi.fn(() => ({ layers: [] })),
             setStyle: vi.fn(),
+            on: vi.fn(),
+            off: vi.fn(),
             once: vi.fn(),
             loaded: vi.fn(() => true),
             isStyleLoaded: vi.fn(() => true),

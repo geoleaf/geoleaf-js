@@ -13,13 +13,13 @@ import { setAllLayerConfigs } from "../../../src/kernel/shared/layer-configs-sta
 
 const mockLegendInit = vi.fn();
 const mockLegendReset = vi.fn();
-// B.28 — the lifecycle imports the IMPLEMENTATION (`./legend.js`), no longer the
+// The lifecycle imports the IMPLEMENTATION (`./legend.js`), no longer the
 // facade, so that is what has to be mocked here.
 vi.mock("../../../src/capabilities/legend/legend.js", () => ({
     Legend: { init: (...a: unknown[]) => mockLegendInit(...a), _reset: () => mockLegendReset() },
 }));
 
-// B.29 — the late gate reads `getLegendConfig().enabled` inline (the
+// The late gate reads `getLegendConfig().enabled` inline (the
 // `isLegendEnabled()` alias is resorbed), so the gate is driven through the reader.
 const { legendEnabled } = vi.hoisted(() => ({ legendEnabled: { value: true } }));
 vi.mock("../../../src/capabilities/legend/config.js", () => ({

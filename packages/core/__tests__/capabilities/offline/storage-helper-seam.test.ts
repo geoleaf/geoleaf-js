@@ -1,5 +1,5 @@
 /**
- * StorageHelper — localStorage seam and JSON round-trip (CAPACITÉS B.7)
+ * StorageHelper — localStorage seam and JSON round-trip
  *
  * Companion to `storage-helper-validation.test.ts`, which owns the schema gate. This file
  * owns what the module does with the browser: key guards, the validator+sanitize path of

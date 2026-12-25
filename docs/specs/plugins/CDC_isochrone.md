@@ -4,14 +4,26 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 0ded85168
-date: 22 décembre 2026
+verifie_contre: 34460e560
+date: 25 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (20a34e77c).** La fenêtre se tient sous le bandeau de synchronisation (§ de la fenêtre, après le niveau d'un menu). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (06ca4f2a6, 8927aa688, b1498f85c).** Focus et niveau à l'écran de la fenêtre (§La fenêtre) ; le refus affiché s'efface quand une zone est retirée. `b1498f85c` : l'entrée du focus a sa fonction, sans effet. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3e5f5f34b).** Les refus « durée limitée » et « limite de couches » s'accordent quand la limite est un. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
 
@@ -378,7 +390,7 @@ refus se définit par lui, et la question telle qu'elle est partie rend la captu
 le fichier seul.
 
 La capture nominale sert aussi le **scénario de bout en bout**
-(`e2e/87-isochrone-layer-order.spec.js`) : c'est son corps qui répond au moteur simulé, lu dans
+(`e2e/87-isochrone-layer-order.spec.ts`) : c'est son corps qui répond au moteur simulé, lu dans
 le paquet par `scripts/lib/packages.cjs` — le moteur est simulé, sa réponse ne l'est pas.
 
 ⚠️ **Les deux dernières captures se font pour la réponse ATTENDUE.** Si l'instance répond
@@ -442,7 +454,7 @@ la carte native.**
   nouveau rang, mêmes aire, style et visibilité. Les appels se font un par un, et l'ordre final est
   juste : chaque paire de zones est décidée par la dernière des deux à bouger, et l'autre tient
   déjà son rang final.
-- **L'ordre est prouvé dans le vrai moteur de rendu** par `e2e/87-isochrone-layer-order.spec.js`,
+- **L'ordre est prouvé dans le vrai moteur de rendu** par `e2e/87-isochrone-layer-order.spec.ts`,
   sur le bundle livré, sous Chromium et WebKit : l'ordre des zones lu dans la pile de couches de
   MapLibre égale celui des lignes, après un calcul, un déplacement — sans qu'aucune source soit
   recréée —, un réglage, une suppression et un aller-retour de fond de carte.
@@ -567,6 +579,22 @@ quand aucune carte n'est montée. La carte reste visible et manipulable.
   contrôleur, interne au paquet — le plugin n'émet rien sur le bus de l'application. Un appel de
   l'API pendant qu'elle est ouverte se voit dans ses lignes.
 
+### Le focus et le niveau à l'écran
+
+Ouverte par un geste, la fenêtre prend le focus sur son cadre ; il fallait 31 tabulations pour y
+entrer. Fermée, par Échap ou par sa croix, elle le rend au bouton qui l'a ouverte, **seulement si le
+focus y était encore** : un utilisateur parti ailleurs n'est pas ramené. Ouverte par le code sans que
+rien n'ait le focus, elle ne le prend pas.
+
+Sous 768 px de large ou 500 px de haut, elle prend le niveau d'un menu (`--gl-z-panel-overlay`) :
+en paysage, la recherche et les thèmes couvraient ses premiers réglages. Un panneau ouvert en bas de
+l'écran repasse devant elle.
+
+Le bandeau de synchronisation peut apparaître une fois la fenêtre ouverte : elle se tient dessous
+(`--gl-map-top-inset`, compté depuis le bord de la carte par `--gl-isochrone-map-top`).
+
+Le refus affiché (« Limite de 8 couches atteinte ») s'efface quand une zone est retirée, ou toutes.
+
 ### Le pointage — par le pointeur clavier du cœur, à défaut par l'adaptateur
 
 **Avec la capacité `map-access`**, « Placer le point » demande l'origine au pointeur du cœur
@@ -645,8 +673,8 @@ tient. Le détail est dans les sections citées.
   `src/__tests__/lang-catalogue.test.ts`).
 - **Ce que le socle porte.** `pickPoint` de la capacité `map-access` du core, par `getMapAccess()`
   (`@geoleaf/host-runtime`) ; `requestUserPosition()` pour « Ma position ».
-- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.js` (calculer une isochrone d'une origine
-  saisie), `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
+- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.ts` (calculer une isochrone d'une origine
+  saisie), `e2e/112-a11y-surfaces.spec.ts`, `e2e/118-reflow-and-spacing.spec.ts` ;
   `src/__tests__/floating-window.test.ts`.
 
 ---

@@ -1319,8 +1319,15 @@ function printReloadTriage(t) {
 
 // ── Proof that the mocks are in force ────────────────────────────────────────
 
-/** The probe files' suffix. Transient: written, run, deleted. */
-const PROBE_SUFFIX = ".__probe.test.js";
+/**
+ * The probe files' suffixes, by the language of the file probed. Transient: written, run, deleted.
+ *
+ * ⚠️ The probe keeps the extension of its original. Written as `.js`, the copy of a TypeScript
+ * suite does not parse: it fails before its first test, and a failure is what this script reads
+ * as "sensitive". Once the suites had moved to TypeScript, 335 of 340 came out sensitive for
+ * that reason alone.
+ */
+const PROBE_SUFFIXES = { js: ".__probe.test.js", ts: ".__probe.test.ts" };
 
 /**
  * Deletes the probes an interrupted run would have left.
@@ -1335,7 +1342,7 @@ const PROBE_SUFFIX = ".__probe.test.js";
 function sweepProbes(pkg) {
     let n = 0;
     for (const f of sites.walkTests(pkg.absDir)) {
-        if (f.endsWith(PROBE_SUFFIX)) {
+        if (Object.values(PROBE_SUFFIXES).some((suffix) => f.endsWith(suffix))) {
             fs.rmSync(f, { force: true });
             n += 1;
         }
@@ -1519,7 +1526,7 @@ function proveSensitivity(spec, name, files, pkg) {
             // The probe lives BESIDE the original: relative specifiers and
             // Vite aliases resolve identically there. A file moved elsewhere
             // would test something else.
-            const probe = f.replace(/\.test\.(js|ts)$/, PROBE_SUFFIX);
+            const probe = f.replace(/\.test\.(js|ts)$/, (_m, ext) => PROBE_SUFFIXES[ext]);
             fs.writeFileSync(probe, code);
             probes.set(probe, { origin: rel(f), count });
         }

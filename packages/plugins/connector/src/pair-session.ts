@@ -48,7 +48,7 @@ import type { PairSession } from "./auth-pair-client.js";
 import type { ReadRefusal } from "./config.js";
 import { EXCHANGE_TIMEOUT_MS } from "./auth-client.js";
 import { admits, isAside, joinSession, leaveSession } from "./session-aside.js";
-import { announceSessionEnd, refusalDetail } from "./session-end.js";
+import { announceSessionEnd, readSessionEnd, refusalDetail } from "./session-end.js";
 import type { SessionEnd } from "./session-end.js";
 
 /** How a `"pair"` session renews — read from the configuration by `pairOptionsOf` (`config.ts`). */
@@ -248,9 +248,13 @@ function _receive(baseUrl: string, data: unknown): void {
         _emit("geoleaf:connector:signed-out", baseUrl);
     } else if (held) {
         // A tab that held nothing has no session to lose — and no window to open for it.
-        const end = message as Extract<PairMessage, { type: "ended" }>;
-        announceSessionEnd(baseUrl, end);
+        announceSessionEnd(baseUrl, readSessionEnd(message));
     }
+}
+
+/** Whether a value read in a message is a date in milliseconds. */
+function _isInstant(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value);
 }
 
 /** Takes the pair another tab renewed. */
@@ -260,7 +264,11 @@ function _adopt(
     message: Extract<PairMessage, { type: "renewed" }>
 ): void {
     const { token, expiresAt, renewAt } = message;
-    if (typeof token !== "string" || typeof expiresAt !== "number") return;
+    // ⚠️ All three or nothing. A pair whose instants are not finite numbers would be HELD,
+    // and the renewal scheduled on a date that is not one: this tab renews on its own
+    // instead, exactly as it does when no other tab shares anything.
+    if (typeof token !== "string" || token.length === 0) return;
+    if (!_isInstant(expiresAt) || !_isInstant(renewAt)) return;
     // The session this tab is signing out of is not one opened elsewhere.
     const leaving = isAside(baseUrl) && sid !== undefined && _held.get(baseUrl) === sid;
     if (leaving || !admits(baseUrl)) return;
@@ -322,7 +330,7 @@ function _watchLeaving(): void {
         _leaving = true;
     });
     globalThis.addEventListener("pageshow", (event) => {
-        if ((event as PageTransitionEvent).persisted) _leaving = false;
+        if (event.persisted) _leaving = false;
     });
 }
 

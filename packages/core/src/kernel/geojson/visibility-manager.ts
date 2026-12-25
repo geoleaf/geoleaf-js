@@ -271,7 +271,7 @@ VisibilityManager._canChangeVisibility = function (
 
 /**
  * Updates visibility flags based on the source
- * ## Precedence between sources — the actual, deliberate rule (backlog B.11)
+ * ## Precedence between sources — the actual, deliberate rule
  *
  * `USER` outranks everything: once `userOverride` is set, neither `THEME` nor `ZOOM`
  * touches the flags. `THEME` and `ZOOM` are otherwise **independent axes** — `THEME`
@@ -537,7 +537,7 @@ VisibilityManager.resetAllUserOverrides = function () {
  * zoom can force to `false`. `logicalState` is the **user intent** (the ON/OFF the
  * button shows), and the zoom never touches it. Callers deciding what a click should
  * do must read `logicalState`; callers describing what is rendered read `current`.
- * Reading `current` to drive a toggle was backlog B.19: on a layer logically ON but
+ * Reading `current` to drive a toggle was a defect: on a layer logically ON but
  * zoom-hidden, the click called `showLayer()` and the button would not switch off.
  *
  * @param {string} layerId - Layer ID

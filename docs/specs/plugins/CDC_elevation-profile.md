@@ -4,14 +4,18 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d23cbd511
-date: 22 décembre 2026
+verifie_contre: 6cb15dcee
+date: 24 décembre 2026
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
 
 **Type :** plugin, publié sur npm · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
 **Code :** `packages/plugins/elevation-profile/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** `169b4d0de` : la préparation hors ligne lit un fichier dont la liste d'entités porte des trous (`features: [null]`). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (oubli de l'appareil, 1.0.2).** `d23cbd511` : le greffon inscrit une étape à l'oubli de l'appareil, qui vide les altitudes gardées (§Hors ligne). Relu et inchangé : le reste.
 
@@ -313,8 +317,8 @@ Les bornes disent que la lecture est juste, pas que les modèles sont exacts.
 Le décodage de l'image par le navigateur ne s'éprouve que dans un navigateur : happy-dom n'a ni
 `createImageBitmap` ni `OffscreenCanvas`. Les suites y substituent un décodeur (`createTileReader({ readPixels })`).
 
-Dans un navigateur : `e2e/146-elevation-profile.spec.js` (popup, panneau latéral, téléphone, curseur et point,
-tableau, adresses envoyées) et `e2e/147-circuit-offline-journey.spec.js` (préparation, coupure, rechargement,
+Dans un navigateur : `e2e/146-elevation-profile.spec.ts` (popup, panneau latéral, téléphone, curseur et point,
+tableau, adresses envoyées) et `e2e/147-circuit-offline-journey.spec.ts` (préparation, coupure, rechargement,
 profil, guidage). Le second ne prouve pas le fond de carte : aucun de ceux de la démonstration n'est
 préparable hors ligne.
 

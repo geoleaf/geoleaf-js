@@ -15,7 +15,7 @@ class ComponentRegistryImpl {
 
     /** Register a component definition. Overwrites any existing one with the same id. */
     register<TValue>(def: ComponentDefinition<TValue>): void {
-        this._defs.set(def.id, def as ComponentDefinition<unknown>);
+        this._defs.set(def.id, def);
     }
 
     /** Returns the definition for the given type id, or undefined. */

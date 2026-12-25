@@ -8,7 +8,7 @@
  * MapLibre vector-tile layer builder — the engine-side of the `vector-tiles`
  * capability. Adds a native `type:"vector"` source and its fill / fill-extrusion /
  * line / casing / circle sub-layers, mirroring `maplibre-layer-builders.ts` for
- * GeoJSON. Moved here from `capabilities/vector-tiles/` (socle B.1) so the capability
+ * GeoJSON. Moved here from `capabilities/vector-tiles/` so the capability
  * orchestrates config/style resolution and delegates all MapLibre rendering to the
  * adapter — `capabilities/**` no longer imports `adapters/maplibre/**`.
  *
@@ -104,7 +104,7 @@ interface VtBuildCtx {
  * Every sub-layer type a vector-tile layer can create — the `_addVt*Layer` builders
  * below pass exactly these to {@link _addVtSubLayer}.
  *
- * ⚠️ This is the cleanup's single source of truth, and it must stay that way (B.44).
+ * ⚠️ This is the cleanup's single source of truth, and it must stay that way.
  * The purge list used to be written out by hand and had drifted from the builders in
  * both directions: it named `gl-<id>-line-casing` where `toSubLayerId` emits
  * `gl-<id>-casing` (the id carries the REGISTRY type, `"casing"`, not the MapLibre
@@ -129,7 +129,7 @@ function _removeStaleVtSource(map: MaplibreMap, layerId: string, sourceId: strin
         if (map.getLayer(sid)) map.removeLayer(sid);
     }
     map.removeSource(sourceId);
-    if (Log) Log.debug(`[GeoLeaf.VectorTiles] Removed stale source/layers for "${layerId}".`);
+    Log.debug(`[GeoLeaf.VectorTiles] Removed stale source/layers for "${layerId}".`);
 }
 
 /**
@@ -144,7 +144,7 @@ function _buildVtSourceConfig(spec: VectorTileLayerSpec): MaplibreSourceSpec {
     const cleaned = sanitizeAttribution(spec.attribution ?? "");
     const credit = cleaned ? { attribution: cleaned } : {};
     if (spec.tileUrl.startsWith("pmtiles://")) {
-        return { type: "vector", url: spec.tileUrl, ...credit } as MaplibreSourceSpec;
+        return { type: "vector", url: spec.tileUrl, ...credit };
     }
     const src = spec.source ?? {};
     const sourceConfig: Record<string, unknown> = {
@@ -215,7 +215,7 @@ function resolveVtSubLayerPaint(
         const vtCas = mergedFlat.casing as CasingConfig | undefined;
         if (!vtCas?.enabled) return null;
         const mw = typeof mergedFlat.weight === "number" ? mergedFlat.weight : 1;
-        return toCasingPaint(vtCas, mw) as Record<string, unknown>;
+        return toCasingPaint(vtCas, mw);
     }
     if (subId.endsWith("-line")) {
         return styleRules?.length

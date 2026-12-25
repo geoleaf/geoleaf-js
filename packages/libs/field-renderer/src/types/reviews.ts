@@ -104,7 +104,7 @@ function _buildReviewForm(
 }
 
 function formRender(
-    value: Review[],
+    value: Review[] | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: Review[]) => void,
     ctx: RenderCtx
@@ -126,7 +126,7 @@ function formRender(
     let formContainer: HTMLElement | null = null;
 
     function renderList(): void {
-        listEl.innerHTML = "";
+        listEl.replaceChildren();
         reviews.forEach((review, idx) => {
             const card = _el("div", "gl-poi-review");
             const header = _el("div", "gl-poi-review__header");
@@ -194,7 +194,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: Review[], fieldConfig: FieldConfig): string | null {
+function validator(value: Review[] | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

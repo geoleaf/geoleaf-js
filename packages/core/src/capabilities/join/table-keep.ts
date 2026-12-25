@@ -26,6 +26,7 @@
 import { StorageContract } from "../../kernel/shared/index.js";
 import { Log } from "../../utils/log/index.js";
 import { JoinTableError } from "./table-limits.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** Prefix of every join-table key in the `preferences` store. */
 const KEY_PREFIX = "offline.joinTable:";
@@ -51,12 +52,13 @@ function _key(url: string): string {
  * The kept text of a table, checked against the byte limit — or `null` when none is kept or the
  * storage engine is not there.
  *
- * @param url - The declared `join.table.url`.
+ * @param url - The table's address, as {@link tableAddress} gives it — not the declared
+ *   `join.table.url`: another address is another key.
  * @param maxBytes - The layer's byte limit.
  * @returns The kept text, or `null`.
  * @throws {JoinTableError} `limit` when the kept text is over `maxBytes`.
  * @example
- * const text = await readKeptTable(decl.table.url, limits.maxBytes);
+ * const text = await readKeptTable(tableAddress(decl.table.url), limits.maxBytes);
  */
 export async function readKeptTable(url: string, maxBytes: number): Promise<string | null> {
     const db = StorageContract.DB;
@@ -79,11 +81,12 @@ export async function readKeptTable(url: string, maxBytes: number): Promise<stri
  * Keeps a table's text on the device. Never rejects: a table not kept is said in the console,
  * and the layer then reads its table from the network.
  *
- * @param url - The declared `join.table.url`.
+ * @param url - The table's address, as {@link tableAddress} gives it — not the declared
+ *   `join.table.url`.
  * @param text - The table's text, as read from the network.
  * @returns Whether it was kept.
  * @example
- * await keepTable(decl.table.url, text);
+ * await keepTable(tableAddress(decl.table.url), text);
  */
 export async function keepTable(url: string, text: string): Promise<boolean> {
     const db = StorageContract.DB;
@@ -93,7 +96,7 @@ export async function keepTable(url: string, text: string): Promise<boolean> {
         await db.setPreference(_key(url), record);
         return true;
     } catch (err) {
-        Log.warn(`[GeoLeaf.Join] the table "${url}" was not kept:`, (err as Error)?.message);
+        Log.warn(`[GeoLeaf.Join] the table "${url}" was not kept:`, errorMessage(err));
         return false;
     }
 }

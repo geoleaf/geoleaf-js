@@ -47,6 +47,7 @@ vi.mock("../../src/kernel/shared/geojson-state.js", () => ({
 }));
 vi.mock("../../src/kernel/geojson/loader/single-layer.js", () => ({
     LoaderSingleLayer: { _loadSingleLayer: null },
+    MAP_UNAVAILABLE_ERROR: "MapUnavailableError",
 }));
 vi.mock("../../src/kernel/themes/theme-cache.js", () => ({
     ThemeCache: {
@@ -55,12 +56,29 @@ vi.mock("../../src/kernel/themes/theme-cache.js", () => ({
     },
 }));
 vi.mock("../../src/utils/log/index.js", () => ({ Log: { warn: vi.fn() } }));
+const mockTakeDeclaredRead = vi.hoisted(() => vi.fn((): unknown => null));
+vi.mock("../../src/kernel/themes/theme-applier/declared-read.js", () => ({
+    takeDeclaredRead: mockTakeDeclaredRead,
+    readDeclaredLayer: vi.fn(),
+}));
 import { ThemeApplierDeferred as TA } from "../../src/kernel/themes/theme-applier/deferred.js";
 import { LoaderSingleLayer } from "../../src/kernel/geojson/loader/single-layer.js";
+import {
+    announceLayerFailures,
+    countLayerFailures,
+} from "../../src/kernel/geojson/loader/load-failures.js";
 import { Log } from "../../src/utils/log/index.js";
 import type { ProfileLayerConfig } from "../../src/kernel/themes/theme-applier/core.js";
 
-type PendingLayerConfig = Parameters<typeof TA._pendingLayerConfigs.set>[1];
+type PendingMap = NonNullable<typeof TA._pendingLayerConfigs>;
+type PendingLayerConfig = Parameters<PendingMap["set"]>[1];
+
+/** The pending map — absent until the applier is initialised, which each case below does. */
+function pending(): PendingMap {
+    const map = TA._pendingLayerConfigs;
+    if (!map) throw new Error("_pendingLayerConfigs is not initialised");
+    return map;
+}
 
 /** The two slots the tests also set to values outside their declared type. */
 const TASlots = TA as { _pendingLayerConfigs: unknown; _pendingCheckTimer: unknown };
@@ -87,7 +105,7 @@ describe("theme-applier/deferred", () => {
         it("stores config and schedules pending check", async () => {
             const p = TA._scheduleLayerConfig("layer-1", true, "style-a");
             await expect(p).resolves.toBeUndefined();
-            expect(TA._pendingLayerConfigs.get("layer-1")).toEqual({
+            expect(pending().get("layer-1")).toEqual({
                 visible: true,
                 styleId: "style-a",
             });
@@ -98,7 +116,7 @@ describe("theme-applier/deferred", () => {
             TASlots._pendingLayerConfigs = null;
             await TA._scheduleLayerConfig("x", false, "s");
             expect(TA._pendingLayerConfigs).toBeInstanceOf(Map);
-            expect(TA._pendingLayerConfigs.get("x")).toEqual({ visible: false, styleId: "s" });
+            expect(pending().get("x")).toEqual({ visible: false, styleId: "s" });
         });
     });
 
@@ -111,27 +129,27 @@ describe("theme-applier/deferred", () => {
 
         it("runs _checkPendingLayerConfigs after 1000ms", () => {
             TA._setLayerVisibilityAndStyle = vi.fn(() => Promise.resolve());
-            TA._pendingLayerConfigs.set("l1", { visible: true, styleId: "s1" });
+            pending().set("l1", { visible: true, styleId: "s1" });
             mockLayers.set("l1", { layer: {} });
             TA._schedulePendingCheck();
             expect(TA._pendingCheckTimer).not.toBeNull();
             vi.advanceTimersByTime(1000);
             expect(TA._setLayerVisibilityAndStyle).toHaveBeenCalledWith("l1", true, "s1");
-            expect(TA._pendingLayerConfigs.has("l1")).toBe(false);
+            expect(pending().has("l1")).toBe(false);
         });
     });
 
     // 🛑 The check ran once: it rescheduled itself while its own timer was still set, so the
     // reschedule returned early, and a layer registered after the first second waited forever.
     it("keeps checking until a pending layer registers", () => {
-        TA._pendingLayerConfigs.set("late", { visible: true, styleId: "s" });
+        pending().set("late", { visible: true, styleId: "s" });
         TA._schedulePendingCheck();
         vi.advanceTimersByTime(1000);
         expect(mockSetVisibilityAndStyle).not.toHaveBeenCalled();
         mockLayers.set("late", {});
         vi.advanceTimersByTime(1000);
         expect(mockSetVisibilityAndStyle).toHaveBeenCalledWith("late", true, "s");
-        expect(TA._pendingLayerConfigs.has("late")).toBe(false);
+        expect(pending().has("late")).toBe(false);
     });
 
     describe("_isDeclaredUnthemeable", () => {
@@ -158,22 +176,22 @@ describe("theme-applier/deferred", () => {
         });
 
         it("applies config for layers present in GeoJSONShared and removes them", () => {
-            TA._pendingLayerConfigs.set("a", { visible: true, styleId: "default" });
-            TA._pendingLayerConfigs.set("b", { visible: false } as PendingLayerConfig);
+            pending().set("a", { visible: true, styleId: "default" });
+            pending().set("b", { visible: false } as PendingLayerConfig);
             mockLayers.set("a", {});
             mockLayers.set("b", {});
             TA._checkPendingLayerConfigs();
             expect(mockSetVisibilityAndStyle).toHaveBeenCalledWith("a", true, "default");
             expect(mockSetVisibilityAndStyle).toHaveBeenCalledWith("b", false, undefined);
-            expect(TA._pendingLayerConfigs.has("a")).toBe(false);
-            expect(TA._pendingLayerConfigs.has("b")).toBe(false);
+            expect(pending().has("a")).toBe(false);
+            expect(pending().has("b")).toBe(false);
         });
 
         it("keeps configs for layers not yet in state", () => {
-            TA._pendingLayerConfigs.set("missing", { visible: true, styleId: "s" });
+            pending().set("missing", { visible: true, styleId: "s" });
             TA._checkPendingLayerConfigs();
             expect(mockSetVisibilityAndStyle).not.toHaveBeenCalled();
-            expect(TA._pendingLayerConfigs.has("missing")).toBe(true);
+            expect(pending().has("missing")).toBe(true);
         });
     });
 
@@ -336,6 +354,23 @@ describe("theme-applier/deferred", () => {
             expect(await TA._loadLayerFromProfile("l1")).toBeNull();
         });
 
+        it("off the network, a `plugin:` layer that fails is counted and not named", async () => {
+            const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+            const layer = {
+                id: "img",
+                plugin: "image",
+                data: { url: "https://example.com/x.tif" },
+            };
+            mockGetActiveProfile.mockReturnValue({ id: "p1", geojsonLayers: [layer] });
+            mockConfigGet.mockReturnValue("profiles");
+            loaderSlot._loadSingleLayer = mockLoader;
+            mockLoader.mockRejectedValueOnce(new Error("off"));
+            expect(await TA._loadLayerFromProfile("img")).toBeNull();
+            expect(countLayerFailures(["img"])).toBe(1);
+            expect(announceLayerFailures(["img"])).toBe(false);
+            network.mockRestore();
+        });
+
         it("uses geojson.layers when geojsonLayers not array", async () => {
             mockGetActiveProfile.mockReturnValue({
                 id: "p1",
@@ -393,6 +428,25 @@ describe("theme-applier/deferred", () => {
             mockLoader.mockResolvedValue({ id: "layer" });
             await TA._loadLayerFromProfile("l1");
             expect(mockThemeCacheStore).toHaveBeenCalledWith("l1", "p1", { cached: true });
+        });
+
+        it("🛑 takes the answer a read kept before the display, instead of the theme cache", async () => {
+            mockGetActiveProfile.mockReturnValue({
+                id: "p1",
+                geojsonLayers: [
+                    { id: "l1", dataFile: "d.json", _layerDirectory: "dir", label: "L1" },
+                ],
+            });
+            mockConfigGet.mockReturnValue("profiles");
+            const kept = { type: "FeatureCollection", features: [] };
+            mockTakeDeclaredRead.mockReturnValueOnce(kept);
+            mockThemeCacheGet.mockClear();
+            loaderSlot._loadSingleLayer = mockLoader;
+            mockLoader.mockResolvedValue({ id: "layer" });
+            await TA._loadLayerFromProfile("l1");
+            expect(mockTakeDeclaredRead).toHaveBeenCalledWith("l1", "p1");
+            expect(mockThemeCacheGet).not.toHaveBeenCalled();
+            expect(mockLoader.mock.calls.at(-1)?.[2]).toMatchObject({ _cachedData: kept });
         });
 
         it("returns null and logs when loader throws", async () => {

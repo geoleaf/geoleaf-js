@@ -20,7 +20,7 @@ const langStorageFr = {
     "storage.confirm.sync.message": "Synchroniser les POI en attente avec le serveur ?",
     "storage.confirm.clearPois.message": "Vider le cache local des entités déjà synchronisées ?",
     "storage.confirm.clearPois.detail":
-        "{cached} entité(s) en cache seront supprimées ; {pending} saisie(s) en attente seront CONSERVÉES. Les entités supprimées se re-téléchargent.",
+        "À supprimer du cache : {cached}. Saisies en attente CONSERVÉES : {pending}. Les entités supprimées se re-téléchargent.",
     "storage.confirm.deleteCache.message":
         "Supprimer le cache hors ligne de ce profil ? Les tuiles de fond de carte en cache, communes à tous les profils, sont supprimées aussi.",
     "storage.confirm.noLayer.message":
@@ -62,7 +62,8 @@ const langStorageFr = {
     "storage.zone.summary": "Zone\u00a0: {0}",
     "storage.zone.skippedZooms": "zooms {0} omis (trop de tuiles)",
     "storage.zone.capped": "total plafonné",
-    "storage.notif.download.skippedZooms": "{0} niveau(x) de zoom omis (trop de tuiles)",
+    "storage.notif.download.skippedZooms": "{0} niveaux de zoom omis (trop de tuiles)",
+    "storage.notif.download.skippedZooms_one": "{0} niveau de zoom omis (trop de tuiles)",
     "storage.zone.estimate": "Estimation\u00a0: {0}",
     "storage.zone.noOfflineBasemap":
         "Aucun fond de carte hors ligne dans ce profil : aucune tuile ne sera préparée pour cette zone",
@@ -86,6 +87,7 @@ const langStorageFr = {
     "storage.layers.originRefusedCell": "Origine non préparable",
     "storage.layers.cached": "En cache",
     "storage.layers.notCached": "Non téléchargé",
+    "storage.quota.refused": "Refusé par le navigateur",
     "storage.quota.unknown": "Inconnu",
     "storage.layers.tilesCached": "Tuiles en cache",
     "storage.layers.tilesNotCached": "Tuiles non téléchargées",
@@ -114,6 +116,7 @@ const langStorageFr = {
     // Download / clear (S7)
     "storage.download.inProgress": "Téléchargement...",
     "storage.download.pullProgress": "Rapatriement de « {0} » : {1} / {2} entités",
+    "storage.download.pullProgress_one": "Rapatriement de « {0} » : {1} / 1 entité",
     "storage.download.btn": "Télécharger le profil",
     "storage.download.resources": "ressources",
     "storage.download.done": "ressources téléchargées",
@@ -130,7 +133,9 @@ const langStorageFr = {
     "storage.notif.download.success": "Profil téléchargé",
     "storage.notif.download.upToDate": "Zone déjà à jour",
     "storage.notif.download.partial":
-        "Profil téléchargé, sauf {0} origine(s) non déclarée(s) pour la préparation",
+        "Profil téléchargé, sauf {0} origines non déclarées pour la préparation",
+    "storage.notif.download.partial_one":
+        "Profil téléchargé, sauf {0} origine non déclarée pour la préparation",
     "storage.notif.download.error": "Erreur de téléchargement",
     "storage.notif.clear.success": "Cache vidé",
     "storage.notif.clear.error": "Erreur d'effacement",
@@ -151,25 +156,32 @@ const langStorageFr = {
     "storage.sync.pending.add": "POI à ajouter",
     "storage.sync.pending.update": "POI à modifier",
     "storage.sync.pending.delete": "POI à supprimer",
-    "storage.sync.warn.intro": "Vous allez",
+    "storage.sync.warn.intro": "Envoi au serveur :",
     "storage.sync.warn.outro":
-        "sur le serveur. Les données locales sont prioritaires et écraseront celles du serveur.",
+        "Les données locales sont prioritaires et écraseront celles du serveur.",
     "storage.sync.loadError": "Erreur lors du chargement",
     "storage.quarantine.title": "Saisies mises de côté",
     "storage.quarantine.requeue": "Relancer",
     "storage.quarantine.discard": "Abandonner",
     "storage.quarantine.discard.confirm":
-        "{0} saisie(s) ne seront jamais envoyées. Cet abandon est définitif.",
+        "{0} saisies ne seront jamais envoyées. Cet abandon est définitif.",
+    "storage.quarantine.discard.confirm_one":
+        "{0} saisie ne sera jamais envoyée. Cet abandon est définitif.",
     "storage.quarantine.discard.yes": "Abandonner définitivement",
-    "storage.quarantine.requeued": "{0} saisie(s) remise(s) en file",
-    "storage.quarantine.notRequeued": "{0} saisie(s) laissée(s) de côté : la cause n'est pas levée",
-    "storage.quarantine.discarded": "{0} saisie(s) abandonnée(s)",
-    "storage.quarantine.notDiscarded": "{0} saisie(s) n'ont pas pu être abandonnées",
+    "storage.quarantine.requeued": "{0} saisies remises en file",
+    "storage.quarantine.requeued_one": "{0} saisie remise en file",
+    "storage.quarantine.notRequeued": "{0} saisies laissées de côté : la cause n'est pas levée",
+    "storage.quarantine.notRequeued_one": "{0} saisie laissée de côté : la cause n'est pas levée",
+    "storage.quarantine.discarded": "{0} saisies abandonnées",
+    "storage.quarantine.discarded_one": "{0} saisie abandonnée",
+    "storage.quarantine.notDiscarded": "{0} saisies n'ont pas pu être abandonnées",
+    "storage.quarantine.notDiscarded_one": "{0} saisie n'a pas pu être abandonnée",
     "storage.quarantine.failed": "La relance a échoué",
     "storage.quarantine.reason.retryBudgetExhausted": "le serveur n'a jamais répondu",
     "storage.quarantine.reason.notImplementedByServer": "le serveur ne connaît pas cette opération",
     "storage.quarantine.reason.authRequired": "session expirée",
-    "storage.quarantine.reason.layerNoLongerWritable": "couche devenue non modifiable",
+    "storage.quarantine.reason.layerNoLongerWritable":
+        "pas de serveur où l'envoyer : gardée sur cet appareil",
     "storage.quarantine.reason.dialectNotSupported": "mode d'écriture non pris en charge",
     "storage.quarantine.reason.rejectedByServer": "refusée par le serveur",
     "storage.quarantine.reason.deletedOnServer": "supprimée côté serveur",
@@ -188,6 +200,8 @@ const langStorageFr = {
     "storage.export.title": "Exporter les saisies locales",
     "storage.export.hint": "Exporte dans un fichier JSON les POI ajoutés localement.",
     "storage.export.pending": "POI en attente de synchronisation",
+    "storage.export.unread":
+        "Les saisies en attente n'ont pas pu être lues : leur nombre n'est pas connu.",
     "storage.export.json": "Télécharger en JSON",
     "storage.export.copy": "Copier dans le presse-papiers",
     "storage.update.message": "Une nouvelle version est prête.",
@@ -200,6 +214,8 @@ const langStorageFr = {
     "storage.preflight.persistence.persistent": "Stockage persistant accordé par le navigateur",
     "storage.preflight.persistence.bestEffort":
         "Stockage non garanti : le navigateur peut effacer les données",
+    "storage.preflight.persistence.refused":
+        "Le navigateur refuse le stockage : rien ne peut être gardé sur cet appareil",
     "storage.preflight.persistence.unsupported": "Persistance du stockage inconnue",
     "storage.simple.selection": "Couches à préparer : {0} sur {1}",
     "storage.simple.prepareAll": "Toutes les préparer",
@@ -214,7 +230,8 @@ const langStorageFr = {
     "storage.preflight.layer.pulled": "sur l'appareil",
     "storage.preflight.tiles.skipped": "Zooms non préparés : {0}",
     "storage.preflight.tiles.capped": "Préparation arrêtée au plafond de tuiles",
-    "storage.preflight.failed": "{0} ressource(s) non téléchargée(s)",
+    "storage.preflight.failed": "{0} ressources non téléchargées",
+    "storage.preflight.failed_one": "{0} ressource non téléchargée",
     "storage.preflight.notPrepared":
         "Profil jamais préparé sur cet appareil : l'application ne démarrera pas hors ligne",
     "storage.preflight.session.valid": "Session d'écriture valide jusqu'au {0}",

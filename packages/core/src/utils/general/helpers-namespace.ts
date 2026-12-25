@@ -572,7 +572,7 @@ function delegateEvent(
  */
 function deepClone<T>(obj: T, seen: WeakMap<object, unknown> = new WeakMap()): T {
     if (obj === null || typeof obj !== "object") return obj;
-    if (seen.has(obj as object)) return seen.get(obj as object) as T;
+    if (seen.has(obj)) return seen.get(obj) as T;
     if (obj instanceof Date) return new Date(obj.getTime()) as unknown as T;
     // The rule fires on any non-literal `new RegExp()`, which is right in general: a
     // pattern built from user input can be a ReDoS vector. Here the source is a RegExp
@@ -589,8 +589,8 @@ function deepClone<T>(obj: T, seen: WeakMap<object, unknown> = new WeakMap()): T
         return cloned as unknown as T;
     }
     const cloned: Record<string, unknown> = {};
-    seen.set(obj as object, cloned);
-    Object.keys(obj as object).forEach((key) => {
+    seen.set(obj, cloned);
+    Object.keys(obj).forEach((key) => {
         cloned[key] = deepClone((obj as Record<string, unknown>)[key], seen);
     });
     return cloned as T;
@@ -658,7 +658,8 @@ function wait(ms: number): Promise<void> {
  * schedule. Filter inside `fn` when the distinction matters.
  *
  * @param fn - The operation to attempt. Re-invoked from scratch on each attempt.
- * @param maxRetries - Total number of attempts. Defaults to `3`.
+ * @param maxRetries - Total number of attempts. Defaults to `3`. Below `1`, or not a number,
+ *   it is read as `1`: the function is always attempted once.
  * @param delay - Base delay in milliseconds, doubled after each failed attempt. Defaults to `1000`.
  * @returns The first successful result.
  * @throws The error thrown by the final attempt.
@@ -686,13 +687,16 @@ async function retryWithBackoff<T>(
     maxRetries: number = 3,
     delay: number = 1000
 ): Promise<T> {
-    let lastError: Error | undefined;
-    for (let i = 0; i < maxRetries; i++) {
+    // At least one attempt. With none, the loop below never ran and the function rejected
+    // with `undefined` — a failure no caller could log, read or tell from a success of `fn`.
+    const attempts = Number.isFinite(maxRetries) && maxRetries >= 1 ? Math.floor(maxRetries) : 1;
+    let lastError: unknown;
+    for (let i = 0; i < attempts; i++) {
         try {
             return await fn();
         } catch (error) {
-            lastError = error as Error;
-            if (i < maxRetries - 1) {
+            lastError = error;
+            if (i < attempts - 1) {
                 const backoffDelay = delay * Math.pow(2, i);
                 await wait(backoffDelay);
             }

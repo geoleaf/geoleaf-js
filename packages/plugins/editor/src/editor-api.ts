@@ -3,7 +3,7 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * The menu-toggle wrapper and the teardown hook behind `GeoLeaf.Editor`. Split out of
- * `public-api.ts` (backlog B.12), which held three module-level `let`s and the
+ * `public-api.ts`, which held three module-level `let`s and the
  * first-open positioning branch — state and control flow a facade must not carry.
  * https://geoleaf.dev
  */

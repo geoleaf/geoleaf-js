@@ -46,13 +46,14 @@ const handle = await GeoLeaf.COG.addLayer("https://example.com/imagery.tif", map
 });
 
 handle.id; // layer id
-await handle.update({ opacity: 0.4 }); // re-render with new options (reuses cached headers)
+await handle.update({ opacity: 0.4 }); // re-render with new options
 handle.remove(); // remove the layer
 ```
 
 The full pipeline runs on each `addLayer()` / `handle.update()`: validate URL → read headers
 (`getCogInfo`) → select overview → fetch rasters → decode to Canvas → image → layer. Only the
-`CogInfo` metadata is cached (so `update()` does not re-fetch the file headers).
+`CogInfo` metadata is kept: `update()` does not call `getCogInfo()` again, but it opens the file
+again to read the pixels, headers included.
 
 **Where the image goes.** On the map the GeoLeaf core drives, with a core that holds image
 layers (`@geoleaf/core` ≥ 3.27.0, full preset), the image becomes a **layer of the map**, created
@@ -196,8 +197,7 @@ interface CogLayerHandle {
   overviews or use a higher overview index.
 - **Hostile files** — a file is refused with a `CogRefusedError` (its `code` says why) when its
   images cite each other in a loop, when a block declares more bytes than its pixels need, or
-  when a Deflate, LZW or PackBits block inflates past its own size. JPEG, WebP, zstd and LERC
-  blocks are decoded by `geotiff` as they are: their output is not bounded by this plugin.
+  when a Deflate, LZW or PackBits block inflates past its own size.
 
 ---
 

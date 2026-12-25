@@ -62,7 +62,7 @@ for (const pkgEntry of packages) {
         process.exit(1);
     }
     if (!Array.isArray(pkg.files)) continue;
-    filesByPkg.push({ pkgEntry, files: pkg.files });
+    filesByPkg.push({ pkgEntry, files: pkg.files, isPrivate: pkg.private === true });
     for (const entry of pkg.files) {
         if (typeof entry !== "string" || entry.length === 0) continue;
         // A NEGATED entry is an exclusion, not a shipment. The reflex of skipping it
@@ -213,7 +213,7 @@ if (shipped.length > 0) {
 // `!…` thus puts 872 KB of maps back into the core's tarball without a word from here;
 // what does see it is `npm pack --dry-run`, left as a named follow-up. A guard seen
 // red on one mutation can stay hollow for another: this one is, and the limit is
-// named.
+// named. (Check 4 closes it for one class of files, the tests.)
 const GLOB_SUPPORTED = /^[A-Za-z0-9_./*?-]+$/;
 
 /**
@@ -311,7 +311,84 @@ if (inertNegations.length > 0) {
     console.error("Vérifier par `npm pack --dry-run -w <paquet>` ce que le tarball emporte.");
 }
 
-if (missing.length > 0 || shipped.length > 0 || inertNegations.length > 0) {
+// ─── PKG-FILES 4 — a published package ships no TEST ────────
+//
+// A package that publishes its sources lists `src/` in `files[]`, and its suites live under
+// `src/__tests__/`: they left with the tarball, twenty packages out of twenty-two, without
+// anything saying so. Check 3 judges the negations PRESENT and cannot see one that is missing;
+// this one judges the RESULT, file by file, so a deleted `!src/__tests__/`, one written before
+// the entry it corrects, or a suite moved elsewhere under `src/` all turn it red.
+//
+// The corpus is the disk, as npm reads it, and the rule is npm's: the LAST entry that covers a
+// file decides. A private package publishes nothing and is not judged.
+
+/** A test, by its directory or by its name. */
+const TEST_PATH_RE = /(?:^|\/)(?:__tests__|__mocks__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+
+/** The outcomes of check 4. */
+const shippedTests = [];
+let publishedChecked = 0;
+let embeddedFiles = 0;
+
+/**
+ * The `files[]` of a package as ordered rules, each telling whether it covers a file.
+ *
+ * @param {string[]} files The manifest's `files[]`, in order.
+ * @returns {{negated: boolean, covers: (rel: string) => boolean}[]} One rule per entry.
+ */
+function shippingRules(files) {
+    return files
+        .filter((entry) => typeof entry === "string" && entry.length > 0)
+        .map((entry) => {
+            const negated = entry.startsWith("!");
+            const target = (negated ? entry.slice(1) : entry)
+                .replace(/^\.?\//, "")
+                .replace(/\/+$/, "");
+            const re = globToRegExp(target);
+            // An entry names a file, or a directory with everything under it.
+            const under = globToRegExp(`${target}/**`);
+            return { negated, covers: (rel) => re.test(rel) || under.test(rel) };
+        });
+}
+
+for (const { pkgEntry, files, isPrivate } of filesByPkg) {
+    if (isPrivate) continue;
+    publishedChecked += 1;
+    const rules = shippingRules(files);
+    const embedded = filesUnder(pkgEntry.absDir).filter((rel) => {
+        const last = rules.filter((rule) => rule.covers(rel)).pop();
+        return last !== undefined && !last.negated;
+    });
+    embeddedFiles += embedded.length;
+    const tests = embedded.filter((rel) => TEST_PATH_RE.test(rel));
+    if (tests.length > 0) shippedTests.push({ pkg: pkgEntry.dir, tests });
+}
+
+if (shippedTests.length > 0) {
+    console.error("ERROR [PKG-FILES]: un paquet publié embarque ses TESTS :");
+    for (const { pkg, tests } of shippedTests) {
+        console.error(`  ${pkg}/package.json — ${tests.length} fichier(s), dont ${tests[0]}`);
+    }
+    console.error("");
+    console.error('Ajouter "!src/__tests__/" APRÈS "src/" dans files[] : la dernière règle gagne.');
+}
+
+// Zero published package, or zero file embarked, is a gate that read nothing.
+const readNothing = publishedChecked === 0 || embeddedFiles === 0;
+if (readNothing) {
+    console.error(
+        `ERROR [PKG-FILES]: périmètre VIDE — ${publishedChecked} paquet(s) publié(s), ` +
+            `${embeddedFiles} fichier(s) embarqué(s) : le contrôle des tests n'a rien jugé.`
+    );
+}
+
+if (
+    missing.length > 0 ||
+    shipped.length > 0 ||
+    inertNegations.length > 0 ||
+    shippedTests.length > 0 ||
+    readNothing
+) {
     process.exit(1);
 }
 
@@ -319,6 +396,7 @@ const checked = candidates.length - ignored.size;
 console.log(
     `✅ [PKG-FILES] ${checked} files[] entries exist across ${packages.length} packages ` +
         `(${ignored.size} build outputs skipped), 0 generated artifact shipped, ` +
-        `${negatedGlobsChecked} négation(s) globée(s) retirant ${negatedGlobHits} fichier(s).`
+        `${negatedGlobsChecked} négation(s) globée(s) retirant ${negatedGlobHits} fichier(s), ` +
+        `0 test parmi les ${embeddedFiles} fichiers de ${publishedChecked} paquets publiés.`
 );
 process.exit(0);

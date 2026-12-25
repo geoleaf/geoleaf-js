@@ -1,7 +1,7 @@
 # GeoLeaf-JS — Contrat du shell applicatif
 
-**Source de vérité :** `apps/geoleaf-app/` (`index.html`, `init.js`)
-**Gardé par :** `scripts/verify-app-template.cjs` (APP-01…APP-11), `scripts/build-deploy.cjs`
+**Source de vérité :** `apps/geoleaf-app/` (`index.html`, `init.js`, `boot-guard.js`)
+**Gardé par :** `scripts/verify-app-template.cjs` (APP-01…APP-14), `scripts/build-deploy.cjs`
 **Écrit le :** 09/08/2026
 
 📌 **Ancrage des chemins.** Un chemin cité sans racine se lit depuis `apps/geoleaf-app/` — la
@@ -49,6 +49,15 @@ dépôt **et** par un vhost nginx hors dépôt, donc invisible à toute gate.
 Émis à l'étape **9b** de `scripts/build-deploy.cjs` depuis `scripts/lib/server-contract.cjs` (un seul
 corpus), gardés par `scripts/verify-deploy-server-contract.cjs`, câblé des **deux** côtés de la CI.
 
+**Les recettes s'éprouvent dans un navigateur.** `scripts/probe-server-recipes-browser.mjs` sert
+`deploy-full` par un nginx et un Apache jetables configurés par les deux recettes livrées, en HTTPS,
+à la racine et sous un chemin. Elle vérifie dans Chromium que la carte démarre sans refus de
+politique, que chaque réponse porte ses en-têtes, son type et son jumeau compressé, qu'un autre site
+ne peut ni encadrer la page ni en charger les fichiers, que le service worker prend la page, puis,
+serveur **arrêté**, que la carte redémarre. `scripts/probe-server-recipes.cjs` juge les mêmes
+recettes sans navigateur, redirection derrière un mandataire comprise. Les deux demandent Docker :
+elles se lancent à la main, pas en CI.
+
 **Le cache s'accorde par DOSSIER, pas par extension.** Un an, `immutable`, pour `dist/` seul — le
 seul dossier dont chaque fichier est nommé par son contenu ou demandé avec son jeton. Le moteur
 (`vendor/`) est revalidé à chaque visite, les icônes (`icons/`) tenues une journée, les données de
@@ -80,7 +89,7 @@ cet hôte n'est pas écrit ici, et c'est délibéré** : cette fiche part dans l
 `scripts/lib/dev-backend.cjs` est la source unique — l'y recopier créerait une seconde liste qui divergerait,
 et ferait de surcroît nommer une infrastructure de développement dans un document publié. Ses
 liaisons — `offline.source`, `write.endpoint`,
-`options.uploadEndpoint` de la couche `sites_rosario` — sont retirées à l'étape **9a**, par
+`options.uploadEndpoint` de la couche de preuve — sont retirées à l'étape **9a**, par
 `scripts/lib/dev-backend.cjs`, et l'absence est gardée par `DNS-05`.
 
 - **Le discriminant est `includeDevConnector`**, le même que pour le jeton : la liaison et le
@@ -118,6 +127,16 @@ dessine plein écran. Trois chemins du core le touchent, et eux seuls :
   d'échec — Recharger, un diagnostic à copier ou télécharger, et « Continuer quand même » quand des
   ressources déclarées du profil manquent, ou qu'un module hors de la chaîne d'interface a échoué,
   alors qu'une carte peut s'afficher.
+
+Ces trois chemins supposent que la bibliothèque est là. Quand elle ne l'est pas — un fichier absent
+du serveur, un morceau du bundle refusé, `init.js` muet —, `apps/geoleaf-app/boot-guard.js` parle à
+sa place : script classique, chargé avant tout module et qui n'importe rien. Il affiche dans le
+voile un message et « Recharger », dans la langue demandée (`?lang=`, choix gardé, puis celle de la
+page), dès que la page a fini de charger si un script a manqué, sinon après 20 s sans qu'aucun fichier
+n'arrive : une ligne lente n'est pas une panne. Sa balise n'est pas `async` : exécutée après
+l'échec qu'elle guette, elle ne l'entendrait pas (WebKit). `init.js` pose
+`data-gl-boot="started"` sur le voile juste après `GeoLeaf.boot()` : la garde se retire alors, et
+retire son message si le démarrage arrive en retard. Les deux gestes sont liés, `APP-14` le vérifie.
 
 🛑 **Ne jamais renommer l'id.** Il est écrit dans `init-reveal.ts`, dans `boot-failure-screen.ts` et dans la feuille de style ; un
 id renommé ne casse rien au build — le spinner tourne, et un démarrage en échec redevient muet.
@@ -184,7 +203,7 @@ page les écrit dans la sienne.
 - ⚠️ `#gl-filter-toggle` est masqué par la feuille du filtre dans toutes les dispositions de
   l'application livrée (l'icône de la barre le remplace) ; il reste le bouton d'une page hôte
   sans barre, et c'est là que son nom compte.
-- Gardé par `e2e/117-app-shell.spec.js`.
+- Gardé par `e2e/117-app-shell.spec.ts`.
 
 ---
 
@@ -354,7 +373,7 @@ absente » : la table ci-dessous dit, plugin par plugin, ce que la clé gouverne
 | `navigation`     | « Démarrer le guidage » n'est pas offert ; `start()` refuse           | `guidanceHandler` de `routing` · `startSession` ; le plugin n'a pas de créneau                                        |
 | `position-share` | l'**émission au démarrage** (`auto`) ; le bouton reste l'interrupteur | `startEmission` : le geste de l'utilisateur passe outre `enabled`, `mode: "off"` refuse tout                          |
 
-🛑 **Ne pas en faire une règle uniforme.** Le profil `tourism` déclare
+🛑 **Ne pas en faire une règle uniforme.** Les profils livrés déclarent
 `position-share: { enabled: false, showButton: true }` : pour ce plugin, `enabled` gouverne
 l'**émission**, et le bouton **est** l'interrupteur qui l'allume. Une garde appliquée à tous masque
 un bouton que le profil demande explicitement, et retire le seul moyen d'activer la fonction.
@@ -362,8 +381,8 @@ Mesuré : le bouton avait disparu des quatre variantes. Le défaut inverse exist
 offert ne faisait rien, parce que l'émetteur refusait dès que `enabled` n'était pas vrai.
 
 ⚠️ **La garde est OPT-OUT une fois posée** (`enabled === false`, pas `!== true`) : un profil qui
-ne déclare pas le module garde son bouton. Le profil `tourism` ne déclare ni `print`, ni
-`measure`, ni `editor`, et leurs trois boutons sont légitimes. `geocoding` est l'exception, et
+ne déclare pas le module garde son bouton. Un profil qui ne déclare ni `print`, ni
+`measure`, ni `editor` garde leurs trois boutons, et ils sont légitimes. `geocoding` est l'exception, et
 c'est pourquoi il n'a pas de créneau paresseux : son contrôle se monte sur `geoleaf:map:ready`,
 il ne fonctionne que préchargé, et un créneau paresseux n'était dessiné que lorsqu'il ne l'avait
 pas été.

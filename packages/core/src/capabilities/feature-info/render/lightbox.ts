@@ -373,7 +373,7 @@ export function attachGalleryEvents(
     // rather than an unsafe img.src sink"). Dereferencing `querySelector("img")!.src` here
     // therefore threw on any remote gallery holding one bad URL, and since this runs inside
     // `buildSidePanelBody` the whole side panel failed to open — two deliberate designs
-    // contradicting each other (CAPACITÉS S11 / B.32).
+    // contradicting each other.
     //
     // Empty thumbnails are excluded from the navigable set, and `data-index` is REMAPPED onto
     // that set: keeping the raw attribute would shift every image after the rejected one.

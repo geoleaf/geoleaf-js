@@ -9,12 +9,19 @@
  * GeoLeaf Table – Selection and export logic.
  */
 
-import { Log } from "@geoleaf/host-runtime";
-import { tableState, fireEvent, getSelectedEntries, getSelectedFeatures } from "./table-state.js";
+import { Log, tLabel } from "@geoleaf/host-runtime";
+import {
+    _g,
+    tableState,
+    fireEvent,
+    getSelectedEntries,
+    getSelectedFeatures,
+} from "./table-state.js";
 import { downloadFeatures, type ExportFormat, type ExportOptions } from "./export.js";
 import { getAllLayerFeatures } from "./table-layer.js";
 import { TableRenderer as _TableRenderer } from "./renderer.js";
-import type { TableConfig, TableFeature, TableGeometry } from "./types.js";
+import { eachPosition } from "./table-highlight.js";
+import type { TableConfig, TableFeature } from "./types.js";
 
 /** Returns the IDs of the selected entities. */
 export function getSelectedIds(): string[] {
@@ -43,15 +50,7 @@ export function setSelection(ids: unknown[], add = false): void {
 
 /** Clears the entire selection. */
 export function clearSelection(): void {
-    tableState._selectedIds.clear();
-    fireEvent("geoleaf:table:selectionChanged", {
-        layerId: tableState._currentLayerId,
-        selectedIds: [],
-    });
-    if (_TableRenderer && typeof _TableRenderer.updateSelection === "function") {
-        _TableRenderer.updateSelection(tableState._container, tableState._selectedIds);
-    }
-    Log.debug("[Table] Selection cleared");
+    setSelection([]);
 }
 
 /**
@@ -83,7 +82,7 @@ export function zoomToSelection(): void {
     let hasCoords = false;
     selectedFeatures.forEach((feature: TableFeature) => {
         if (feature.geometry && feature.geometry.coordinates) {
-            _extendBoundsBox(feature.geometry, (lng: number, lat: number) => {
+            eachPosition(feature.geometry, (lng: number, lat: number) => {
                 if (lat > north) north = lat;
                 if (lat < south) south = lat;
                 if (lng > east) east = lng;
@@ -111,27 +110,6 @@ export function zoomToSelection(): void {
     }
 }
 
-/** Walks geometry coordinates and calls `cb(lng, lat)` for each point. */
-function _extendBoundsBox(geometry: TableGeometry, cb: (lng: number, lat: number) => void): void {
-    // Same guarded position reader as `extendBoundsFromGeometry` (qualite Q5).
-    const emit = (c: number[]): void => {
-        const [lng, lat] = c;
-        if (lng !== undefined && lat !== undefined) cb(lng, lat);
-    };
-    const type = geometry.type;
-    if (type === "Point") {
-        emit(geometry.coordinates as number[]);
-    } else if (type === "LineString" || type === "MultiPoint") {
-        (geometry.coordinates as number[][]).forEach(emit);
-    } else if (type === "MultiLineString" || type === "Polygon") {
-        (geometry.coordinates as number[][][]).forEach((ring) => ring.forEach(emit));
-    } else if (type === "MultiPolygon") {
-        (geometry.coordinates as number[][][][]).forEach((poly) =>
-            poly.forEach((ring) => ring.forEach(emit))
-        );
-    }
-}
-
 function _resolveOptions(options?: ExportOptions): ExportOptions {
     const cfg: TableConfig = tableState._config ?? {};
     const csvSeparator = options?.csvSeparator ?? cfg.csvSeparator;
@@ -142,16 +120,25 @@ function _resolveOptions(options?: ExportOptions): ExportOptions {
     };
 }
 
-/** Exports selected entities in the given format (default: geojson). */
+/** Says on screen, and in the console, that an export gave no file. */
+function _sayNothingToExport(): void {
+    Log.warn("[Table] Nothing to export");
+    _g.GeoLeaf?.notify?.(tLabel("ui.table.nothingToExport"), "warning");
+}
+
+/**
+ * Exports the whole selection in the given format (default: geojson) — the selected entities a
+ * filter took off the table included. Says so on screen when there is nothing to export.
+ */
 export function exportSelection(format: ExportFormat = "geojson", options?: ExportOptions): void {
     if (tableState._selectedIds.size === 0) {
-        Log.warn("[Table] No entity selected for export");
+        _sayNothingToExport();
         return;
     }
     // The identifiers travel with the features: KML and GPX name each one by them.
     const { ids, features: selectedFeatures } = getSelectedEntries();
     if (selectedFeatures.length === 0) {
-        Log.warn("[Table] No feature found for export");
+        _sayNothingToExport();
         return;
     }
     const layerId = tableState._currentLayerId ?? "";
@@ -162,7 +149,7 @@ export function exportSelection(format: ExportFormat = "geojson", options?: Expo
         "selection",
         _resolveOptions(options),
         ids
-    ).catch((e) => {
+    ).catch((e: unknown) => {
         Log.error("[Table] Error during export:", e);
     });
     Log.info("[Table] Export (" + format + "):", selectedFeatures.length, "entities");
@@ -183,12 +170,14 @@ export function exportLayerAll(format: ExportFormat = "geojson", options?: Expor
     }
     const features = getAllLayerFeatures(layerId);
     if (features.length === 0) {
-        Log.warn("[Table] No features found in layer:", layerId);
+        _sayNothingToExport();
         return;
     }
-    downloadFeatures(features, format, layerId, "layer", _resolveOptions(options)).catch((e) => {
-        Log.error("[Table] Error during layer export:", e);
-    });
+    downloadFeatures(features, format, layerId, "layer", _resolveOptions(options)).catch(
+        (e: unknown) => {
+            Log.error("[Table] Error during layer export:", e);
+        }
+    );
     Log.info("[Table] Layer export (" + format + "):", features.length, "features");
     fireEvent("geoleaf:table:exportLayer", { layerId, format, count: features.length });
 }

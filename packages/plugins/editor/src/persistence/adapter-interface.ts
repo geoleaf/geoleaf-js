@@ -87,6 +87,10 @@ export interface SavedFeature {
  * pass) and from `"forbidden"` (local decision, before any request).
  * `"capability"` carries a **server** refusal, definitive, bearing on the
  * **verb**: it will only become true again if the server changes.
+ *
+ * `"unavailable"` is this device's own: the layer writes through the offline store, and the
+ * store is not there — its code did not load, or not yet. Nothing was sent, nothing is wrong
+ * with the profile, and the same gesture can work a moment later.
  */
 type PersistenceErrorKind =
     | "network"
@@ -97,6 +101,7 @@ type PersistenceErrorKind =
     | "forbidden"
     | "capability"
     | "no-target"
+    | "unavailable"
     | "unknown";
 
 /**

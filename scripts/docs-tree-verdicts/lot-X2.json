@@ -124,7 +124,7 @@
             "severity": null,
             "description": "Validation par type des propriétés d'un style : police, libellé, contour, halo, motif de remplissage et style de base",
             "confidence": "haute",
-            "rationale": "315 LOC, 1 importeur (style-validator.ts), 7 fonctions exportées d'une seule famille. Sous le plafond INV-700 ; aucun déclencheur N ou E"
+            "rationale": "315 LOC, 1 importeur (style-validator.ts), 7 fonctions exportées d'une seule famille. Sous le plafond de 700 lignes ; aucun déclencheur N ou E"
         },
         "packages/core/src/utils/validators/style-validator-rules.ts": {
             "kind": "file",
@@ -474,7 +474,7 @@
             "severity": null,
             "description": "Mesure de la performance du runtime : profileur (marques, mesures, fuites), persistance de la baseline, export de trace DevTools et métriques de démarrage",
             "confidence": "haute",
-            "rationale": "STRUCT S6 — bac CRÉÉ et geste E7 exécuté (26/07/2026). Le sous-arbre general/performance/ (2 f.) n'a pas été promu tel quel : il a été APLATI dans utils/performance/ avec ses 2 consommateurs directs, performance-profiler.ts (593 L) et runtime-metrics.ts (152 L) — sinon on obtenait utils/performance/performance/, une profondeur que rien ne motivait. 4 fichiers / 878 LOC. Critère d'entrée POSITIF, exigé avant écriture : « mesure de la performance du runtime — marques, mesures, baseline persistée, trace DevTools, métriques de démarrage ». Il exclut ce qui OBSERVE sans mesurer (log/) et ce qui mesure une géométrie (geo/). X2c reste écarté pour la raison d'origine : 593 + 133 = 726 > 700, INV-700 l'interdit. Deux bacs que le verdict de dossier de general/ proposait — new:utils/dom et new:utils/runtime — n'ont PAS été créés : aucune motivation de fichier ne leur assignait quoi que ce soit, et un bac sans critère d'entrée re-déclenche N3."
+            "rationale": "STRUCT S6 — bac CRÉÉ et geste E7 exécuté (26/07/2026). Le sous-arbre general/performance/ (2 f.) n'a pas été promu tel quel : il a été APLATI dans utils/performance/ avec ses 2 consommateurs directs, performance-profiler.ts (593 L) et runtime-metrics.ts (152 L) — sinon on obtenait utils/performance/performance/, une profondeur que rien ne motivait. 4 fichiers / 878 LOC. Critère d'entrée POSITIF, exigé avant écriture : « mesure de la performance du runtime — marques, mesures, baseline persistée, trace DevTools, métriques de démarrage ». Il exclut ce qui OBSERVE sans mesurer (log/) et ce qui mesure une géométrie (geo/). X2c reste écarté pour la raison d'origine : 593 + 133 = 726 > 700, le plafond de 700 lignes l'interdit. Deux bacs que le verdict de dossier de general/ proposait — new:utils/dom et new:utils/runtime — n'ont PAS été créés : aucune motivation de fichier ne leur assignait quoi que ce soit, et un bac sans critère d'entrée re-déclenche N3."
         },
         "packages/core/src/utils/performance/performance-profiler.ts": {
             "kind": "file",
@@ -516,7 +516,7 @@
             "severity": null,
             "description": "Lecture et écriture de la baseline du profileur dans `localStorage` ou `sessionStorage`, silencieuses en cas d'indisponibilité",
             "confidence": "haute",
-            "rationale": "48 LOC, 1 importeur (performance-profiler.ts) ; extraction actée en en-tête (« Pure storage helpers extracted from performance-profiler.js ») et rendue nécessaire par INV-700. Son `@module utils/performance/baseline-storage` désigne un dossier absent : le déplacement porté sur le dossier parent le rend vrai, plutôt que de réécrire le tag pour entériner un mauvais rangement ⟶ STRUCT S6 : déplacé dans utils/performance/ (bac neuf, aplati). La profondeur relative est PRÉSERVÉE — ses imports ../log/index.js et ../../kernel/config/debug-flag.js résolvent sans réécriture. Épinglages reprIs au même commit : package.json#sideEffects, scripts/.baselines/module-headers.json et check-dynamic-key-writes.baseline.json."
+            "rationale": "48 LOC, 1 importeur (performance-profiler.ts) ; extraction actée en en-tête (« Pure storage helpers extracted from performance-profiler.js ») et rendue nécessaire par le plafond de 700 lignes. Son `@module utils/performance/baseline-storage` désigne un dossier absent : le déplacement porté sur le dossier parent le rend vrai, plutôt que de réécrire le tag pour entériner un mauvais rangement ⟶ STRUCT S6 : déplacé dans utils/performance/ (bac neuf, aplati). La profondeur relative est PRÉSERVÉE — ses imports ../log/index.js et ../../kernel/config/debug-flag.js résolvent sans réécriture. Épinglages reprIs au même commit : package.json#sideEffects, scripts/.baselines/module-headers.json et check-dynamic-key-writes.baseline.json."
         },
         "packages/core/src/utils/performance/devtools-export.ts": {
             "kind": "file",

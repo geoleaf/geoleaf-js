@@ -14,6 +14,7 @@
  * a snapshot — the field has no network to ask the service.
  */
 
+import { nestedTooDeep } from "../data/data-table.js";
 import {
     type DataAsset,
     type JsonObject,
@@ -28,7 +29,6 @@ import { readSourceText } from "../data/source-text.js";
 import { assetOf, layerConfig } from "../profile/open-profile.js";
 import { FetchRefused, type FetchReply, addressOf } from "../net/guarded-fetch.js";
 import type { Fetcher } from "../tool.js";
-import { allowsEmbedding } from "./licences.js";
 
 /** A layer file larger than this stays linked. */
 const EMBED_BYTES = 5 * 1024 * 1024;
@@ -61,9 +61,9 @@ const configOf = layerConfig;
 export function isEmbedded(draft: ProfileDraft, layer: string): boolean {
     const config = configOf(draft, layer);
     const file = (config["data"] as JsonObject | undefined)?.["file"];
-    const local = typeof file === "string" && !/^https:/i.test(file);
+    const isLocal = typeof file === "string" && !/^https:/i.test(file);
     const kind = sourceKindOf(config);
-    return kind === "file" || (kind === "flatgeobuf" && local);
+    return kind === "file" || (kind === "flatgeobuf" && isLocal);
 }
 
 /**
@@ -71,9 +71,10 @@ export function isEmbedded(draft: ProfileDraft, layer: string): boolean {
  *
  * @param draft - The draft being exported.
  * @param layer - The layer.
- * @param licence - Its licence.
+ * @param canCopy - Whether its licence lets the data be copied: an open licence of the list, or
+ *   one the user confirmed for this layer.
  * @param fetch - The guarded fetcher.
- * @param offline - Whether the export is prepared for offline reading: a service's answer is then
+ * @param isOffline - Whether the export is prepared for offline reading: a service's answer is then
  *   copied in too.
  * @returns The draft with the layer embedded and the bytes to write, or why it stays linked —
  *   a source that cannot be read now included: the export goes on without its copy.
@@ -81,18 +82,21 @@ export function isEmbedded(draft: ProfileDraft, layer: string): boolean {
 export async function tryEmbed(
     draft: ProfileDraft,
     layer: string,
-    licence: string,
+    canCopy: boolean,
     fetch: Fetcher,
-    offline = false
+    isOffline = false
 ): Promise<EmbedOutcome> {
     const config = configOf(draft, layer);
     const kind = sourceKindOf(config);
-    if (kind === "dataUrl" && !offline)
+    if (kind === "dataUrl" && !isOffline)
         return { kind: "linked", note: "a GeoJSON service, read when the map opens" };
     if (kind !== "httpsFile" && kind !== "dataUrl")
         return { kind: "linked", note: "not a GeoJSON file or service" };
-    if (!allowsEmbedding(licence))
-        return { kind: "linked", note: "its licence does not allow copying" };
+    if (!canCopy)
+        return {
+            kind: "linked",
+            note: "its licence is not on the list of open licences: not copied without the user's confirmation",
+        };
     // The kit names a linked GeoJSON file in `data.file`, a service in `data.dataUrl`.
     const url = (config["data"] as JsonObject | undefined)?.[
         kind === "dataUrl" ? "dataUrl" : "file"
@@ -112,6 +116,8 @@ export async function tryEmbed(
         return { kind: "linked", note: `its source answered ${reply.status}` };
     // The map reads its data as UTF-8: a source written otherwise is copied re-encoded.
     const read = readSourceText(reply.body);
+    if (nestedTooDeep(new TextDecoder().decode(read.bytes)))
+        return { kind: "linked", note: "nested deeper than a map's data" };
     if (readCollection(read.bytes) === null)
         return { kind: "linked", note: "not a feature collection" };
     const file = `${layer}.geojson`;

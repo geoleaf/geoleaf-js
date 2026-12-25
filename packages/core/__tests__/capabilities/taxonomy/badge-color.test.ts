@@ -2,7 +2,7 @@
  * Pill badge colours — taxonomy decides, feature-info paints.
  *
  * The routing is by COLUMN NAME, not by the field's `style`. Profiles do not tag
- * their badges consistently: in `tourism/cultures` the sidepanel badges carry
+ * their badges consistently: in one layer of the former test-bench profile the sidepanel badges carry
  * `style: "category"` while the popup badges carry only `field: "properties.categoryId"`.
  * Routing on `style` would leave the popup grey, and nobody would notice for months.
  */
@@ -81,7 +81,7 @@ describe("routing by column name", () => {
     });
 
     it("strips the `properties.` prefix profiles write in popup badges", () => {
-        // The exact shape of tourism/cultures' popup config.
+        // The exact shape of that layer's popup config.
         expect(badge("culture", null, "properties.categoryId")?.background).toBe("#6a1b9a");
         expect(badge("culture", "musee", "properties.subcategoryId")?.background).toBe("#8e24aa");
     });

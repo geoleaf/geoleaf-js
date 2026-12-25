@@ -9,6 +9,8 @@
  */
 import type { PluginConfig } from "./config.js";
 import type { Vertex } from "./elevation-outcome.js";
+import { isUnknownArray, isUnknownRecord } from "@geoleaf/host-runtime";
+
 import { isPlausible } from "./geometry-elevation.js";
 
 /**
@@ -95,14 +97,26 @@ export async function keyOf(
     return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Whether a value is a `Float64Array`, whichever realm built it: what the database hands back
+ * was cloned, and `instanceof` compares against this realm's constructor only.
+ */
+function isFloat64Array(value: unknown): value is Float64Array {
+    return (
+        ArrayBuffer.isView(value) &&
+        Object.prototype.toString.call(value) === "[object Float64Array]"
+    );
+}
+
 /** Whether a record holds believable altitudes, one per point, and credits that are text. */
-function isUsable(record: Partial<KeptElevations>, points: number): boolean {
+function isUsable(record: unknown, points: number): record is KeptElevations {
+    if (!isUnknownRecord(record)) return false;
     const { elevations, credits } = record;
     return (
-        ArrayBuffer.isView(elevations) &&
+        isFloat64Array(elevations) &&
         elevations.length === points &&
         elevations.every(isPlausible) &&
-        Array.isArray(credits) &&
+        isUnknownArray(credits) &&
         credits.every((credit) => typeof credit === "string")
     );
 }
@@ -116,8 +130,9 @@ function isUsable(record: Partial<KeptElevations>, points: number): boolean {
  */
 export async function readKept(key: string, points: number): Promise<KeptElevations | null> {
     try {
-        const record = await inStore<KeptRecord | undefined>("readonly", (store) => store.get(key));
-        if (!record) return null;
+        // What the store hands back is typed by nobody: it is read as unknown, then checked.
+        const record = await inStore("readonly", (store): IDBRequest<unknown> => store.get(key));
+        if (record === undefined) return null;
         if (isUsable(record, points)) return record;
         await inStore("readwrite", (store) => store.delete(key));
     } catch {

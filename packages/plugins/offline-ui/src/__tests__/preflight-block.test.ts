@@ -120,6 +120,25 @@ describe("the check says what the core read", () => {
         cleanup(self);
     });
 
+    test("🛑 a storage the browser refuses is said — « not guaranteed » hid that nothing is kept", async () => {
+        const { Storage } = (globalThis as unknown as { GeoLeaf: { Storage: { DB?: object } } })
+            .GeoLeaf;
+        // What the core answers then: it does not reject, it hands over a stand-in.
+        Storage.DB = { init: () => Promise.resolve({ _isStub: true }) };
+        const self = await mount();
+        await settle();
+        const persistence = self._container.querySelector(".gl-cache-preflight__persistence");
+        expect(persistence?.getAttribute("data-persistence")).toBe("refused");
+        expect(persistence?.textContent).toBe("storage.preflight.persistence.refused");
+
+        document.body.innerHTML = '<span id="gl-cache-quota"></span>';
+        await updateStatus(self);
+        expect(document.getElementById("gl-cache-quota")?.textContent).toBe(
+            "storage.quota.refused"
+        );
+        cleanup(self);
+    });
+
     test("a device never prepared is said — the verdict alone did not name what is missing", async () => {
         check.layers = [layer("sites", "pulled")];
         check.preparation = null;

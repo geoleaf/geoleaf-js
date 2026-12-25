@@ -34,6 +34,7 @@ import type {
     CoordinatesOptions,
     MapMouseEvent,
 } from "./types.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 const CONTEXT = "[GeoLeaf.Coordinates]";
 /** The pointer position, in the active language; `--` while the pointer has not moved. */
@@ -135,7 +136,7 @@ const CoordinatesDisplay: CoordinatesControl = {
 
             Log.info(`${CONTEXT} Capability initialized successfully.`);
         } catch (err) {
-            Log.error(`${CONTEXT} Error during initialization:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error during initialization:`, errorMessage(err));
         }
     },
 
@@ -187,7 +188,7 @@ const CoordinatesDisplay: CoordinatesControl = {
                 }, WRAPPER_FALLBACK_TIMEOUT_MS);
             }
         } catch (err) {
-            Log.error(`${CONTEXT} Error creating control:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error creating control:`, errorMessage(err));
         }
     },
 
@@ -316,7 +317,7 @@ const CoordinatesDisplay: CoordinatesControl = {
 
             Log.info(`${CONTEXT} Capability destroyed successfully.`);
         } catch (err) {
-            Log.error(`${CONTEXT} Error during destruction:`, (err as Error).message);
+            Log.error(`${CONTEXT} Error during destruction:`, errorMessage(err));
         }
     },
 };

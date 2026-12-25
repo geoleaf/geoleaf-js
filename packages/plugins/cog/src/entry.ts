@@ -11,6 +11,7 @@
 
 import { addLayer, getInfo, removeLayer } from "./public-api.js";
 import { loadDeclaredLayer } from "./cog-api.js";
+import type { GeoLeafHost } from "@geoleaf/host-runtime";
 
 // Re-export types for plugin consumers
 export type {
@@ -21,7 +22,6 @@ export type {
     CogRasterData,
 } from "./types.js";
 export { CogRefusedError, type CogRefusalCode } from "./cog-guards.js";
-import type { GeoLeafHost } from "@geoleaf/host-runtime";
 
 // ─── GeoLeaf global type augmentation ─────────────────────────────────────────
 

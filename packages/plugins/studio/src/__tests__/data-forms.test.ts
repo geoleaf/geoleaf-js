@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchCapabilities, probeSource } from "../adapters/http-probe.js";
 import { type JsonObject, readSummary, summarize } from "@geoleaf/profile-kit";
 import { type DataTabView, renderDataTab } from "../ui/data-tab.js";
+import { keepTyped } from "../ui/form-parts.js";
 import { renderSourceForm, type SourceAction } from "../ui/source-form.js";
 
 afterEach(() => document.body.replaceChildren());
@@ -34,16 +35,49 @@ describe("the source form after a declaration", () => {
     it("keeps the typed address across a refusal, never once the source is declared", () => {
         const panel = document.createElement("div");
         document.body.append(panel);
-        const draw = (key: string, failed: boolean): HTMLInputElement => {
+        const reportOf = (key: string, failed = false) => ({ notices: [{ key }], failed });
+        const draw = (report: ReturnType<typeof reportOf>): HTMLInputElement => {
+            const restore = keepTyped(panel);
             panel.replaceChildren();
-            const report = { notices: [{ key }], failed };
             renderSourceForm(panel, { layerId: "l", config: {}, report, busy: false }, () => {});
+            restore();
             return panel.querySelector<HTMLInputElement>("#gl-studio-src-l-url")!;
         };
-        expect(draw("studio.url.refused", true).hasAttribute("data-keep")).toBe(true);
+        const refused = reportOf("studio.url.refused", true);
+        draw(refused).value = "https://x.org/a?key=s3cr3t";
+        expect(draw(refused).value).toBe("https://x.org/a?key=s3cr3t");
         // Declared: shown masked as the current source, the key must not stay in clear here.
-        expect(draw("studio.source.declared", false).hasAttribute("data-keep")).toBe(false);
-        expect(draw("studio.source.unchanged", false).hasAttribute("data-keep")).toBe(false);
+        const declared = reportOf("studio.source.declared");
+        expect(draw(declared).value).toBe("");
+        // What is typed next corrects the source: neither a redraw nor a test may empty it.
+        draw(declared).value = "https://x.org/b";
+        expect(draw(declared).value).toBe("https://x.org/b");
+        expect(draw(reportOf("studio.source.test.ok")).value).toBe("https://x.org/b");
+        expect(draw(reportOf("studio.source.unchanged")).value).toBe("");
+    });
+});
+
+describe("keepTyped — a list drawn again with other values", () => {
+    it("lets go a value the new list does not offer, and keeps the one it does", () => {
+        const panel = document.createElement("div");
+        const draw = (formats: string[]): HTMLSelectElement => {
+            const restore = keepTyped(panel);
+            const list = document.createElement("select");
+            list.id = "format";
+            list.dataset.keep = "";
+            for (const format of formats) {
+                const option = document.createElement("option");
+                option.value = format;
+                list.append(option);
+            }
+            panel.replaceChildren(list);
+            restore();
+            return list;
+        };
+        draw(["image/png", "image/jpeg"]).value = "image/jpeg";
+        expect(draw(["image/webp", "image/jpeg"]).value).toBe("image/jpeg");
+        // Read from a service that serves PNG only: the list keeps its own first choice.
+        expect(draw(["image/png"]).value).toBe("image/png");
     });
 });
 

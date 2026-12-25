@@ -28,9 +28,7 @@ import {
     type ProfileDraft,
     basemapEntry,
     basemapId,
-    checkUrl,
     formatPointer,
-    hasKeyParam,
     isJsonObject,
     isUnsafeKey,
     materialize,
@@ -38,12 +36,11 @@ import {
     switchOff,
 } from "@geoleaf/profile-kit";
 
-import { shownAddress } from "../net/guarded-fetch.js";
-import { publishable } from "../net/ip-ranges.js";
+import { addressRefusal } from "../net/published-address.js";
 import { RootError, rootRefusal } from "../profile-root.js";
-import { shownTextSchema } from "../profile/attribute-fields.js";
+import { creditTextSchema, shownTextSchema } from "../profile/attribute-fields.js";
 import { openProfile } from "../profile/open-profile.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { followReload } from "../preview/follow-reload.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext } from "../tool.js";
@@ -85,9 +82,9 @@ const inputSchema = z.object({
     profile: profileIdSchema,
     source: sourceSchema,
     label: shownTextSchema(60).describe("The name shown in the basemap selector."),
-    attribution: shownTextSchema(200)
-        .refine((s) => !/[<>]/.test(s), "plain text: no markup")
-        .describe("The credit its licence asks for, as plain text: © OpenStreetMap contributors."),
+    attribution: creditTextSchema(200).describe(
+        "The credit its licence asks for, as plain text: © OpenStreetMap contributors."
+    ),
     id: identifierSchema
         .optional()
         .describe(
@@ -101,40 +98,6 @@ const inputSchema = z.object({
 
 type BasemapArgs = z.infer<typeof inputSchema>;
 
-/** Credentials named otherwise than the kit's key parameters: an application code, a client. */
-const OTHER_KEY =
-    /^(?:app[-_]?(?:code|id|key)|client[-_]?id|subscription[-_]?key|access[-_]?key)$/i;
-
-/** Whether a query parameter carries a credential by one of those names. */
-function otherKey(address: string): boolean {
-    try {
-        return [...new URL(address).searchParams.keys()].some((k) => OTHER_KEY.test(k));
-    } catch {
-        return false;
-    }
-}
-
-/** Why the address may not be written, or `null`. Never fetched: read as text alone. */
-function addressRefusal(address: string): Outcome | null {
-    const checked = checkUrl(address, "https");
-    if (!checked.ok || !publishable(address)) {
-        return refuse(
-            "address",
-            "a basemap is fetched by each visitor's browser: a public https address, without a user name, a local name or an internal IP",
-            { address: shownAddress(address) }
-        );
-    }
-    if (hasKeyParam(address) || otherKey(address)) {
-        // The query is not handed back: a credential by a name the mask does not know would be.
-        return refuse(
-            "key-in-address",
-            "the address carries a key, which the map would publish (see details.address, query left out): use a keyless service",
-            { address: shownAddress(address.split("?")[0] ?? "") }
-        );
-    }
-    return null;
-}
-
 /** The entries of `basemaps.json` as they are now, by key. */
 function entriesOf(draft: ProfileDraft): JsonObject {
     const file = draft.files.get(BASEMAPS_FILE);
@@ -144,8 +107,8 @@ function entriesOf(draft: ProfileDraft): JsonObject {
 }
 
 /** The commands that write the entry, and take the opening flag from the others when active. */
-function basemapCommands(entries: JsonObject, id: string, entry: JsonObject, active: boolean) {
-    const others: Command[] = active
+function basemapCommands(entries: JsonObject, id: string, entry: JsonObject, isActive: boolean) {
+    const others: Command[] = isActive
         ? Object.entries(entries)
               .filter(([key, value]) => key !== id && !isUnsafeKey(key) && isJsonObject(value))
               .filter(([, value]) => isJsonObject(value) && value["defaultBasemap"] === true)
@@ -153,7 +116,7 @@ function basemapCommands(entries: JsonObject, id: string, entry: JsonObject, act
                   switchOff(BASEMAPS_FILE, formatPointer(["basemaps", key, "defaultBasemap"]))
               )
         : [];
-    const written = active ? { ...entry, defaultBasemap: true } : entry;
+    const written = isActive ? { ...entry, defaultBasemap: true } : entry;
     return [setValue(BASEMAPS_FILE, formatPointer(["basemaps", id]), written), ...others];
 }
 
@@ -172,8 +135,8 @@ async function setBasemap(ctx: ToolContext, args: BasemapArgs): Promise<Outcome>
         const opened = await openProfile(ctx.root, args.profile);
         const entries = entriesOf(opened.draft);
         const keys = new Set(Object.keys(entries));
-        const replaced = args.id !== undefined && keys.has(args.id);
-        const id = replaced && args.id !== undefined ? args.id : basemapId(args.label, keys);
+        const isReplaced = args.id !== undefined && keys.has(args.id);
+        const id = isReplaced && args.id !== undefined ? args.id : basemapId(args.label, keys);
         const choice: BasemapChoice = args.source;
         const entry = basemapEntry(id, choice, {
             label: args.label,
@@ -200,7 +163,7 @@ async function setBasemap(ctx: ToolContext, args: BasemapArgs): Promise<Outcome>
             profile: args.profile,
             basemap: id,
             active: args.active,
-            replaced,
+            replaced: isReplaced,
             ...(keys.size === 0
                 ? {
                       builtIn:
@@ -212,6 +175,7 @@ async function setBasemap(ctx: ToolContext, args: BasemapArgs): Promise<Outcome>
                       note: "a style names its own tile addresses, which this tool cannot read: check that none carries a key",
                   }
                 : {}),
+            ...removedNote(saved),
             warnings: saved.warnings,
             ...(preview !== undefined ? { preview } : {}),
         });
@@ -227,6 +191,7 @@ export const setBasemapTool = defineTool({
     title: "Declare a basemap",
     description:
         "Declares a basemap: an image tile template (xyz), a MapLibre style, a PMTiles archive, a WMS or a WMTS service, with its label and the credit its licence asks for (plain text, required). recommend_sources lists keyless ones. The address must be public https, without a key: the map is published with it. The first basemap declared replaces the map's own ones; active (true by default) makes the map open on it. id replaces an entry already declared. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

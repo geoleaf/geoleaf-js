@@ -34,8 +34,10 @@
 
 import { Log } from "../log/index.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
+import { ownFolderAddress } from "../general/own-folder-address.js";
 import { sanitizeSvgContent, validateUrl } from "../../kernel/security/index.js";
 import { readTextWithin } from "../../kernel/geojson/response-ceiling.js";
+import { errorMessage } from "../errors/error-message.js";
 
 /** Sprite / icon config (`modules.taxonomy.icons`) as read by the sprite loader. */
 type IconsConfig = { spriteUrl?: unknown } | null;
@@ -58,7 +60,7 @@ const PROFILE_SPRITE_SELECTOR = 'svg[data-geoleaf-sprite="profile"]';
  * the check runs BEFORE the `await fetch`. Every concurrent caller therefore saw an
  * empty DOM, fetched, and appended — a 16-layer profile ended up with dozens of
  * identical `<svg data-geoleaf-sprite="profile">` roots in `document.body` (40
- * observed on the tourism profile), each one a full sprite parse. Consumers reading
+ * observed on the former test-bench profile), each one a full sprite parse. Consumers reading
  * the sprite with `document.querySelector` then resolved against an arbitrary copy,
  * and any strict single-element query broke outright.
  *
@@ -102,7 +104,7 @@ function _getTaxonomyIcons(): IconsConfig {
 
 function _logIconsCfgIfChanged(fn: SpriteLoaderFn, iconsCfg: IconsConfig): void {
     if (fn._lastConfig && JSON.stringify(iconsCfg) === JSON.stringify(fn._lastConfig)) return;
-    if (Log) Log.debug("[POI] IconsConfig retrieved:", iconsCfg);
+    Log.debug("[POI] IconsConfig retrieved:", iconsCfg);
     fn._lastConfig = iconsCfg;
 }
 
@@ -114,7 +116,7 @@ function _getSpriteUrl(iconsCfg: IconsConfig): string | null {
     const spriteUrl = iconsCfg.spriteUrl;
     if (!spriteUrl) return null;
     if (typeof spriteUrl !== "string") return null;
-    return spriteUrl;
+    return ownFolderAddress(spriteUrl);
 }
 
 /**
@@ -139,7 +141,7 @@ function _appendSvgToBody(svgEl: Element): void {
     svgEl.setAttribute("aria-hidden", "true");
     // Strip any literal inline style parsed from the sprite source (e.g.
     // style="display:none"): a literal style attribute is blocked under a strict
-    // CSP (style-src without 'unsafe-inline', B.5). Hiding is re-applied below via
+    // CSP (style-src without 'unsafe-inline'). Hiding is re-applied below via
     // the CSSOM (per-property writes are not subject to style-src).
     svgEl.removeAttribute("style");
     (svgEl as HTMLElement).style.position = "absolute";
@@ -152,12 +154,7 @@ function _appendSvgToBody(svgEl: Element): void {
         document.body.appendChild(svgEl);
     }
     const symbolCount = svgEl.querySelectorAll("symbol").length;
-    if (Log)
-        Log.info(
-            "[POI] Profile SVG sprite injected into DOM (async).",
-            symbolCount,
-            "symbols loaded."
-        );
+    Log.info("[POI] Profile SVG sprite injected into DOM (async).", symbolCount, "symbols loaded.");
 }
 
 async function _fetchAndInjectSprite(spriteUrl: string, generation: number): Promise<void> {
@@ -167,13 +164,13 @@ async function _fetchAndInjectSprite(spriteUrl: string, generation: number): Pro
     try {
         safeUrl = validateUrl(spriteUrl);
     } catch (e) {
-        if (Log) Log.warn("[POI] Sprite URL rejected (unsafe):", (e as Error).message);
+        Log.warn("[POI] Sprite URL rejected (unsafe):", errorMessage(e));
         return;
     }
     try {
         const response = await fetch(safeUrl);
         if (!response.ok) {
-            if (Log) Log.warn("[POI] Profile sprite load error: HTTP", response.status);
+            Log.warn("[POI] Profile sprite load error: HTTP", response.status);
             return;
         }
         // A sprite is a few kilobytes of icons: a host that never stops sending is cut.
@@ -184,7 +181,7 @@ async function _fetchAndInjectSprite(spriteUrl: string, generation: number): Pro
         if (!svgEl) return;
         _appendSvgToBody(svgEl);
     } catch (err) {
-        if (Log) Log.warn("[POI] Profile sprite load error (async):", err);
+        Log.warn("[POI] Profile sprite load error (async):", err);
     }
 }
 
@@ -203,28 +200,28 @@ export async function ensureProfileSpriteInjectedSync(): Promise<void> {
             // Debug, not warn: this function is called once per layer, and a profile
             // that ships no sprite — or that switched taxonomy off on purpose — would
             // otherwise flood the console with a warning about a deliberate choice.
-            if (Log) Log.debug("[POI] No taxonomy icons config — skipping sprite injection.");
+            Log.debug("[POI] No taxonomy icons config — skipping sprite injection.");
             return;
         }
         _logIconsCfgIfChanged(fn, iconsCfg);
         const spriteUrl = _getSpriteUrl(iconsCfg);
         if (!spriteUrl) {
-            if (Log) Log.warn("[POI] spriteUrl missing or invalid:", iconsCfg.spriteUrl);
+            Log.warn("[POI] spriteUrl missing or invalid:", iconsCfg.spriteUrl);
             return;
         }
         if (isProfileSpriteReady()) {
-            if (Log) Log.debug("[POI] SVG sprite already injected");
+            Log.debug("[POI] SVG sprite already injected");
             return;
         }
         // Another layer is already injecting: join it instead of starting a second
         // fetch + append. Armed below BEFORE the first `await`, so no caller can slip
         // between the DOM check above and the assignment.
         if (_injectionInFlight) {
-            if (Log) Log.debug("[POI] SVG sprite injection already in flight — joining it");
+            Log.debug("[POI] SVG sprite injection already in flight — joining it");
             await _injectionInFlight;
             return;
         }
-        if (Log) Log.info("[POI] Loading sprite from:", spriteUrl);
+        Log.info("[POI] Loading sprite from:", spriteUrl);
         const inFlight = _fetchAndInjectSprite(spriteUrl, _generation).finally(() => {
             // A reset may have dropped this injection already and a newer one taken the slot.
             if (_injectionInFlight === inFlight) _injectionInFlight = null;
@@ -232,7 +229,7 @@ export async function ensureProfileSpriteInjectedSync(): Promise<void> {
         _injectionInFlight = inFlight;
         await inFlight;
     } catch (err) {
-        if (Log) Log.warn("[POI] Profile sprite load error :", err);
+        Log.warn("[POI] Profile sprite load error :", err);
     }
 }
 

@@ -34,7 +34,7 @@ const {
 /**
  * @typedef {import("./config-inventory-read.cjs").InventoryRecord} InventoryRecord
  * @typedef {import("./studio-descriptor-schema.cjs").Located} Located
- * @typedef {{ live: string[], advanced: string[] }} Editorial
+ * @typedef {{ live: string[], advanced: string[], help?: Record<string, string> }} Editorial
  * @typedef {{
  *   records: InventoryRecord[],
  *   schemas: Record<string, Record<string, any>>,
@@ -45,7 +45,7 @@ const {
  * }} DescriptorSources
  * @typedef {{ key: string, type: string, widget: string, default?: unknown, enum?: unknown[],
  *   min?: number, max?: number, collection?: string, help: string, status: string,
- *   when?: Record<string, unknown[]>, live?: true, advanced?: true }} Param
+ *   choices?: unknown[], when?: Record<string, unknown[]>, live?: true, advanced?: true }} Param
  * @typedef {{ target: string, schema?: string } | { module: string } | { outside: string }} Place
  */
 
@@ -234,6 +234,7 @@ function buildParam(r, place, src, errors) {
         );
     }
     if (at?.enum) p.enum = at.enum;
+    if (at?.choices) p.choices = at.choices;
     if (at?.min !== undefined) p.min = at.min;
     if (at?.max !== undefined) p.max = at.max;
     if (at?.collection) p.collection = at.collection;
@@ -363,6 +364,31 @@ function applyEditorial(all, editorial, errors) {
 }
 
 /**
+ * Replaces the helps read from a schema by the editorial table's. A schema's descriptions are in
+ * English, an inventory's effects in French: a key described by its schema alone, and left out of
+ * the table, would show an English sentence in a French form.
+ *
+ * @param {{ id: string, param: Param }[]} all
+ * @param {Record<string, string>} helps - French helps, by `<place>:<key>`.
+ * @param {ReadonlySet<Param>} fromSchema - The parameters whose help is a schema's description.
+ * @param {string[]} errors
+ */
+function applyHelps(all, helps, fromSchema, errors) {
+    const byKey = new Map(all.map((x) => [`${x.id}:${x.param.key}`, x.param]));
+    for (const [key, help] of Object.entries(helps)) {
+        const param = byKey.get(key);
+        if (param) param.help = help;
+        else errors.push(`table éditoriale : « ${key} » (help) ne désigne aucune clé.`);
+    }
+    for (const [key, param] of byKey) {
+        if (fromSchema.has(param) && param.help && !(key in helps))
+            errors.push(
+                `table éditoriale : « ${key} » n'a que l'aide de son schéma, sans texte français.`
+            );
+    }
+}
+
+/**
  * Adds, before its first element key, a parameter for every collection the inventory names only
  * through its elements (`basemaps[].label` with no `basemaps` row): the form needs to know it
  * edits a list or a keyed map before it can add an element.
@@ -401,8 +427,8 @@ function withCollections(list, schema) {
  * Adds, after a collection the inventory names WITHOUT its elements' keys (`table.columns`,
  * `attributes.fields` — the inventory deliberately stops at the array, the schema holds the
  * item), the keys the schema declares for one element. Without them the form would draw each
- * element empty, editable only by removing it. Their help is the schema's description; their
- * status is the collection's.
+ * element empty, editable only by removing it. Their help is the schema's description until the
+ * editorial table gives the French one; their status is the collection's.
  *
  * @param {Param[]} list - The parameters of one file or module, collections already added.
  * @param {Record<string, any>} schema - Its schema, keys relative to the same root.
@@ -429,6 +455,7 @@ function withElementKeys(list, schema) {
                 status: p.status,
             };
             if (at.enum) param.enum = at.enum;
+            if (at.choices) param.choices = at.choices;
             if (at.min !== undefined) param.min = at.min;
             if (at.max !== undefined) param.max = at.max;
             if (at.collection) param.collection = at.collection;
@@ -503,6 +530,20 @@ function buildDescriptor(src) {
         ),
     ];
     applyEditorial(all, src.editorial, errors);
+    if (src.editorial.help) {
+        const named = new Set(src.records.map((r) => unticked(r.cle)));
+        const fromSchema = new Set(
+            all
+                .filter(({ id, param }) => {
+                    const key = id.startsWith("modules/")
+                        ? `modules.${id.slice("modules/".length)}.${param.key}`
+                        : param.key;
+                    return !named.has(key);
+                })
+                .map(({ param }) => param)
+        );
+        applyHelps(all, src.editorial.help, fromSchema, errors);
+    }
     return { descriptor: { files, modules: sortKeys(modules), outside }, errors, refused };
 }
 

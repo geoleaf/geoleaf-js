@@ -44,12 +44,10 @@ export function deactivatePanel(btn: HTMLElement, container: HTMLElement, map: I
     btn.textContent = getLabel("ui.filter.activate");
     btn.classList.remove("gl-is-active");
 
-    const rangeWrapper = container.querySelector(
-        ".gl-filter-panel__proximity-range"
-    ) as HTMLElement | null;
-    const instruction = container.querySelector(
+    const rangeWrapper = container.querySelector<HTMLElement>(".gl-filter-panel__proximity-range");
+    const instruction = container.querySelector<HTMLElement>(
         ".gl-filter-panel__proximity-instruction"
-    ) as HTMLElement | null;
+    );
 
     if (rangeWrapper) rangeWrapper.style.display = "none";
     if (instruction) instruction.style.display = "none";

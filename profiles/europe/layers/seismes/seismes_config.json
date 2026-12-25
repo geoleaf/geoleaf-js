@@ -25,7 +25,7 @@
             "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=71&minlongitude=-25&maxlongitude=45&minmagnitude=4",
             "intervalMs": 120000,
             "decoder": "json",
-            "updateMode": "upsert",
+            "updateMode": "replace",
             "idField": "id",
             "fallbackUrl": "layers/seismes/data/seismes-snapshot.geojson"
         }
@@ -37,20 +37,13 @@
                 "field": "properties.place",
                 "label": "Lieu",
                 "sortable": true,
-                "width": "45%"
+                "width": "55%"
             },
             {
                 "field": "properties.mag",
                 "label": "Magnitude",
                 "sortable": true,
-                "width": "15%",
-                "type": "number"
-            },
-            {
-                "field": "properties.depth",
-                "label": "Profondeur (km)",
-                "sortable": true,
-                "width": "15%",
+                "width": "20%",
                 "type": "number"
             },
             {
@@ -95,10 +88,10 @@
                 }
             },
             {
-                "field": "properties.magType",
-                "label": "Type de magnitude",
+                "field": "properties.time",
+                "label": "Date",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {
@@ -107,10 +100,10 @@
                 }
             },
             {
-                "field": "properties.depth",
-                "label": "Profondeur (km)",
-                "primitive": "number",
-                "widget": "number",
+                "field": "properties.magType",
+                "label": "Type de magnitude",
+                "primitive": "string",
+                "widget": "text",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {
@@ -124,10 +117,7 @@
                 "primitive": "string",
                 "widget": "url",
                 "display": {
-                    "surfaces": ["sidepanel"],
-                    "presentation": {
-                        "label": true
-                    }
+                    "surfaces": ["sidepanel"]
                 }
             },
             {

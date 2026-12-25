@@ -126,7 +126,10 @@ function _row(entry: EditorQueueEntry): HTMLElement {
     layer.textContent = _layerLabel(entry.layerId) || "—";
     const state = _el("span", "gl-editor-queue-detail__state");
     const stateText = _stateLabel(entry.state);
-    const reasonText = _reasonLabel(entry.quarantine);
+    // A refusal is said while the entry still waits: « to be retried » alone read as a server
+    // that was merely away.
+    const isRefused = entry.state === "failed" && typeof entry.quarantineStatus === "number";
+    const reasonText = _reasonLabel(isRefused ? "rejectedByServer" : entry.quarantine);
     state.textContent = stateText && reasonText ? `${stateText} — ${reasonText}` : stateText;
     row.append(kind, layer, state);
     return row;
@@ -189,8 +192,11 @@ function _quarantineSection(
         // would have brought back. Seen red: three discard buttons where one was expected.
         if (requeueable.has(reason)) {
             if (!opts.onRequeue) continue;
-            const retry = _el("button", "gl-form-modal__btn gl-editor-queue-detail__requeue");
-            (retry as HTMLButtonElement).type = "button";
+            const retry = _el(
+                "button",
+                "gl-form-modal__btn gl-form-modal__btn-cancel gl-editor-queue-detail__requeue"
+            );
+            retry.type = "button";
             retry.textContent = _getLabel("editor.sync.detail.requeueAll");
             // Spelled in full, never `dataset.glReason = …` alone: purgecss extracts its
             // tokens from the SOURCE, and the E2E reads the attribute to name the group.
@@ -220,8 +226,11 @@ function _quarantineSection(
  */
 function _discardControl(entry: EditorQueueEntry, opts: PendingQueueActions): HTMLElement {
     const wrap = _el("span", "gl-editor-queue-detail__discard-wrap");
-    const ask = _el("button", "gl-form-modal__btn gl-editor-queue-detail__discard");
-    (ask as HTMLButtonElement).type = "button";
+    const ask = _el(
+        "button",
+        "gl-form-modal__btn gl-form-modal__btn-cancel gl-editor-queue-detail__discard"
+    );
+    ask.type = "button";
     ask.textContent = _getLabel("editor.sync.detail.discard");
     ask.setAttribute("data-gl-entry", entry.id);
     wrap.appendChild(ask);
@@ -231,8 +240,11 @@ function _discardControl(entry: EditorQueueEntry, opts: PendingQueueActions): HT
         const warn = _el("span", "gl-editor-queue-detail__discard-warn");
         wrap.appendChild(warn);
         warn.textContent = _getLabel("editor.sync.detail.discard.confirm");
-        const yes = _el("button", "gl-form-modal__btn gl-editor-queue-detail__discard-confirm");
-        (yes as HTMLButtonElement).type = "button";
+        const yes = _el(
+            "button",
+            "gl-form-modal__btn gl-form-modal__btn-delete gl-editor-queue-detail__discard-confirm"
+        );
+        yes.type = "button";
         yes.textContent = _getLabel("editor.sync.detail.discard.yes");
         yes.setAttribute("data-gl-entry", entry.id);
         yes.addEventListener("click", () => opts.onDiscard?.(entry));
@@ -269,7 +281,7 @@ export function openPendingQueueModal(
     opts: PendingQueueActions
 ): void {
     let btnRetry: HTMLButtonElement | null = null;
-    const btnClose = _btn("editor.sync.detail.close");
+    const btnClose = _btn("editor.sync.detail.close", "cancel");
     const shell = createModalShell({
         panelClass: "gl-editor-queue-detail",
         fill: (dialog) => {
@@ -295,7 +307,7 @@ export function openPendingQueueModal(
             // group alone, it stood next to that group's « Tout réessayer » and did nothing for
             // it: offered only when something it can replay is listed.
             if (entries.some((e) => e.state !== "quarantined")) {
-                btnRetry = _btn("editor.sync.detail.retry");
+                btnRetry = _btn("editor.sync.detail.retry", "save");
                 footer.appendChild(btnRetry);
             }
             dialog.appendChild(footer);
@@ -311,8 +323,9 @@ export function openPendingQueueModal(
     });
 }
 
-function _btn(labelKey: string): HTMLButtonElement {
-    const b = _el("button", "gl-form-modal__btn");
+/** A button of the footer, dressed like those of the other dialogs — a bare one was 20 px high. */
+function _btn(labelKey: string, look: "cancel" | "save"): HTMLButtonElement {
+    const b = _el("button", `gl-form-modal__btn gl-form-modal__btn-${look}`);
     b.type = "button";
     b.textContent = _getLabel(labelKey);
     return b;

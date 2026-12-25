@@ -1,4 +1,1980 @@
 {
+    "packages/core/src/adapters/maplibre/maplibre-adapter.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-attribution-control.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-layer-builders.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-layer-registry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-pmtiles.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-primitives.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 7
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-proportional.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/adapters/maplibre/maplibre-style-converter.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/app/boot-core.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/app/boot-failure-screen.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/app/boot-failure.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/app/boot-install.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/app/init-features.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/app/init-reveal.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/branding/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/cluster/style-resolve.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/coordinates/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/coordinates/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/feature-info/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/feature-info/render/widget-dispatch.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/feature-info/surfaces/popup.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/feature-info/surfaces/return-focus.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/feature-info/surfaces/tooltip.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/feature-info/types.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/filter/apply.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/filter/engine/options.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/filter/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/filter/panel/proximity/proximity-keyboard.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/filter/panel/render.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/filter/panel/write.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/geolocation/geolocation.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/geolocation/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/join/join-engine-entry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/join/key-normalization.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/join/recode-entry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/join/table-fetch.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/labels/declared-fields.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/labels/label-button-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/labels/labels.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 8
+        }
+    },
+    "packages/core/src/capabilities/labels/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/language-switcher/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/legend/legend-control.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/legend/legend-open-entries.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/legend/legend-proportional.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/legend/legend-renderer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/legend/legend-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/legend/legend.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/legend/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/map-access/coordinate-parser.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/map-access/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/map-access/open-feature.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/map-access/panel/entity-groups.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/map-access/panel/feature-list.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 7
+        }
+    },
+    "packages/core/src/capabilities/map-access/pointer/keyboard-pointer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/map-access/pointer/pointer-panel.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/offline/cache/metrics.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/offline/cache/resource-enumerator.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/capabilities/offline/cache/storage.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/offline/data-origins.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/offline/db/local-edit.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/offline/poi-restore/poi-restore-boot.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/offline/pull/layer-pull.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/core/src/capabilities/offline/report/preflight.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/offline/report/pull-state.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/offline/report/sync-report.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/offline/ui/sync-banner.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/core/src/capabilities/offline/write/outbox-drain-triggers.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/core/src/capabilities/offline/write/push-engine.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/core/src/capabilities/offline/write/quarantine-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/offline/write/sync-status.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/permalink/permalink-sync.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/permalink/share/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/permalink/share/share-modal.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/profile-switcher/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/pwa/install-prompt.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/pwa/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/raster-layer/raster-layer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/route/apply.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/route/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/scale/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/theme-palette/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/theme-palette/palette-engine.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/theme-selector/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/theme-selector/theme-selector-compact.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/theme-selector/theme-selector-primary.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/capabilities/theme-selector/theme-selector-secondary.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/theme-selector/theme-selector.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/capabilities/theme-toggle/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/toast-renderer/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/capabilities/toast-renderer/notifications.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/capabilities/toast-renderer/types.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/contracts/api.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/core/src/contracts/capability.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 9
+        }
+    },
+    "packages/core/src/contracts/config.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/contracts/core-module.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/core/src/contracts/event-bus.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/contracts/introspection.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/contracts/map-adapter.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/contracts/notify.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/contracts/ui-controls.contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/kernel/api/controller.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/api/factory-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/api/initialization-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/api/module-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/api/plugin-registry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/basemaps-strategies.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/facade.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/hillshade.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/basemaps/image-source.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/registry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/terrain.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/basemaps/ui.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/basemaps/wmts-resolver.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/config/geoleaf-config/config-core.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/config/loader.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/core/src/kernel/config/profile-authority.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/config/profile-load-report.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/core/src/kernel/config/profile-loader-helpers.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/config/profile-loader.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/kernel/config/profile.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/kernel/config/view-extent.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/core.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/geojson/geojson-utils.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/geojson/geojson-worker.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/layers-join.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/layers-public-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 7
+        }
+    },
+    "packages/core/src/kernel/geojson/layers/store.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/layers/visibility.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/declared-headers-fetch.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/load-perf-clock.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/ogc-api-loader.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/profile.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/single-layer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 9
+        }
+    },
+    "packages/core/src/kernel/geojson/loader/truncation-notice.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/response-ceiling.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/geojson/style-resolver.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/geojson/visibility-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 12
+        }
+    },
+    "packages/core/src/kernel/layer-manager/attach-toggle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/layer-manager/control.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/layer-manager/layer-manager-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/layer-manager/visibility-checker.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/map/map-container.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/security/sanitizers.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/security/trusted-parse.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/shared/app-ready.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/storage/eviction-notice.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/storage/facade.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/storage/forget-device.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/storage/sw-register.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 7
+        }
+    },
+    "packages/core/src/kernel/themes/theme-applier/core.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/themes/theme-applier/deferred.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/themes/theme-applier/visibility.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/core/src/kernel/ui/button-hold.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/ui/desktop/desktop-panel-slots.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/desktop/desktop-panel.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/ui/immersive.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/kernel/ui/mobile/mobile-toolbar-pill.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/mobile/mobile-toolbar-proximity.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/kernel/ui/mobile/toolbar-tooltip.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/pill-search.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/slot-availability.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/theme.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/toolbar-dispatch.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/kernel/ui/ui-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/core/src/kernel/ui/ui-slot-builder.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/presets/apply-preset.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/utils/general/helpers-namespace.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/utils/general/style-ready.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/utils/general/utils-base.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/utils/i18n/i18n.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/core/src/utils/log/logger.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/core/src/utils/validators/general-validators.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 12
+        }
+    },
+    "packages/libs/field-renderer/src/field-renderer-bridge.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/field-renderer/src/types/checkbox.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/field-renderer/src/types/dropdown.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/field-renderer/src/types/rating.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/field-renderer/src/types/tags.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/field-renderer/src/ui/responsive-modal.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/libs/field-renderer/src/ui/visual-viewport.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/geolocation-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/i18n-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/lifecycle-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/line-chain.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/libs/host-runtime/src/ui/bottom-panel.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/ui/busy.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/libs/host-runtime/src/ui/confirm-dialog.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/ui/floating-panel.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/libs/host-runtime/src/ui/modal-shell.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/host-runtime/src/ui/tooltip.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/checks.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/commands/override.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/commands/source.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        },
+        "@typescript-eslint/no-unnecessary-type-assertion": {
+            "count": 2
+        }
+    },
+    "packages/libs/profile-kit/src/commands/style-set.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/libs/profile-kit/src/json-pointer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/layer-clustering.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/layer-files.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/materialize.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        },
+        "@typescript-eslint/no-unnecessary-type-assertion": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/snapshot.ts": {
+        "@typescript-eslint/no-unnecessary-type-assertion": {
+            "count": 1
+        }
+    },
+    "packages/libs/profile-kit/src/style-rules.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/mcp/src/preview/page/page.ts": {
+        "no-unsanitized/method": {
+            "count": 3
+        }
+    },
+    "packages/mcp/src/preview/page/site.ts": {
+        "no-unsanitized/method": {
+            "count": 3
+        }
+    },
+    "packages/plugins/cog/src/cog-bounded-decoders.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/cog/src/cog-renderer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/connector/src/auth-client.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/connector/src/connector-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/connector/src/credential-button.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/connector/src/entry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/host-token.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/login-form.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/connector/src/login-ui.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/maplibre-bridge.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/pair-session.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 7
+        }
+    },
+    "packages/plugins/connector/src/second-factor-step.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/connector/src/second-factor.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/session-aside.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/connector/src/session-reader.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/connector/src/token-store.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/editor/src/add-form/placement-form.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/editor/src/draft-state.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/drawing/keyboard-draw.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/editor/src/editor-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/entry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/editor/src/events.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/internal.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/keyboard-tools.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/local-draft-engine.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/editor/src/local-draft-restore.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/editor/src/map-wiring.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/modal/layer-dropdown.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/persistence/image-store.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/editor/src/persistence/rest-wire-mapping.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/persistence/submit.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/editor/src/sub-menu/floating-menu.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/elevation-profile/src/dem-tiles.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/elevation-profile/src/elevation-outcome.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/elevation-profile/src/geometry-elevation.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/elevation-profile/src/offline-preparation.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/elevation-profile/src/open-button.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/file-import/src/converters/i-converter.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/file-import/src/kmz-extractor.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/flatgeobuf/src/config-loader.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/flatgeobuf/src/fgb-guards.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/flatgeobuf/src/internal.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/geocoding/src/provider-registry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/geocoding/src/provider.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/geocoding/src/registry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/geocoding/src/ui/pill-search.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/controller.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/isochrone/src/frame-zones.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/isochrone/src/map-binding.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/model.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/pick-on-map.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/providers/http.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/isochrone/src/public-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/isochrone/src/ui/floating-window.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 8
+        }
+    },
+    "packages/plugins/measure/src/annotation-overlays.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/plugins/measure/src/compute.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/draw-layers.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/floating-menu.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/measure-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/measure/src/persistence.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/recap-box.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-annotation.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-distance.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-gps.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-keyboard.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-polygon.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/measure/src/tools/tool-shared.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/navigation/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/engine/circuit.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/navigation/src/engine/off-route.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/engine/runtime.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/navigation/src/platform/geo.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/platform/network.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/platform/voice.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/navigation/src/platform/wake-lock.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/navigation/src/public-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/session.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/announcer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/circuit-banner.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/immersive.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/position-arrow.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/see-through-buildings.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/navigation/src/ui/session-controls.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/navigation/src/ui/session-view.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/cache-control-dom.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/cache-control-events.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/cache-control-state.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/cache-control-zone.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/cache-control.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/download-handler.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/layer-selector/core.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/layer-selector/layer-stored-data.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/layer-selector/row-rendering.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/layer-selector/selection-cache.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/progress-bar.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/quarantine-block.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/simple-mode-block.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/offline-ui/src/cache/sync-status-block.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/offline-ui/src/core/engine-ready.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/offline-ui/src/core/sw-update-banner.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/sync/sync-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/sync/vector-zone-estimate.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/ui/cache-button/export-logic.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/offline-ui/src/ui/cache-button/modal-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/emitter-status.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/emitter.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/plugins/position-share/src/gps-watch.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/host-settings.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/indicator.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/position-share/src/position-source.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/public-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/receive.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/position-share/src/transports/contract.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/print/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/print/src/emprise-selector.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/print/src/flow.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/print/src/modal-dom.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/print/src/modal-open.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/realtime-layer/src/decoders/i-decoder.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/realtime-layer/src/entry.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/realtime-layer/src/layer-updater.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/realtime-layer/src/realtime-runtime.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/realtime-layer/src/sources/i-realtime-source.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/realtime-layer/src/sources/polling-source.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/compute-route.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/routing/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/fit-route.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/routing/src/guidance.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/itinerary.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/model.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/panel-labels.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/pick-on-map.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/providers/http.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/ui-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/routing/src/ui/itinerary-panel.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/routing/src/ui/waypoint-input.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/spatial-join/src/engine/aggregate.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/spatial-join/src/engine/assign-points.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/spatial-join/src/engine/run-assignment.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/spatial-join/src/join-run.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/spatial-join/src/spatial-join-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/adapters/http-probe.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/studio/src/adapters/preview.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/adapters/zip.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/app/controller.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/studio/src/app/data-actions.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/app/output-actions.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/app/preview-actions.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/app/studio-app.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/studio/src/app/style-actions.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/domain/qml-style.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/services/capabilities.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/services/import.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/services/open.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/services/persistence.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/services/publish.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/studio/src/ui/form-parts.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/open-dialog.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/studio/src/ui/output-tab.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/param-array.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/plugins/studio/src/ui/param-field.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 6
+        }
+    },
+    "packages/plugins/studio/src/ui/param-filters.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/studio/src/ui/param-form.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/param-json.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/service-picks.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/styles-tab.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/studio/src/ui/tab-content.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 5
+        }
+    },
+    "packages/plugins/studio/src/ui/tabs.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/table/src/export-menu.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/table/src/export.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/table/src/lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/table/src/public-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/table/src/renderer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/table/src/selection-actions.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/table/src/sort.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 4
+        }
+    },
+    "packages/plugins/table/src/table-api.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/table/src/table-highlight.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/table/src/table-layer.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/table/src/table-seam.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/table/src/table-selection.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 3
+        }
+    },
+    "packages/plugins/table/src/view-model.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/websocket/src/channel-manager.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/websocket/src/config.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 2
+        }
+    },
+    "packages/plugins/websocket/src/send-queue.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/websocket/src/transports/i-ws-transport.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/websocket/src/transports/native-ws.transport.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
+    "packages/plugins/websocket/src/ws-lifecycle.ts": {
+        "@typescript-eslint/naming-convention": {
+            "count": 1
+        }
+    },
     "scripts/audit-cleanup.cjs": {
         "no-empty": {
             "count": 1
@@ -53,14 +2029,6 @@
     },
     "scripts/check-doc-config-examples.cjs": {
         "no-unused-vars": {
-            "count": 1
-        }
-    },
-    "scripts/check-e2e-wait-signature.cjs": {
-        "no-sparse-arrays": {
-            "count": 1
-        },
-        "security/detect-unsafe-regex": {
             "count": 1
         }
     },

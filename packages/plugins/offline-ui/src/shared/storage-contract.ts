@@ -50,7 +50,7 @@ function _gl(): Record<string, unknown> | undefined {
     // replace, and the local form is no longer convertible under
     // `exactOptionalPropertyTypes` (the namespace is declared PRESENT carrying
     // `undefined`, which a `GeoLeaf?:` does not accept).
-    return getGeoLeaf() as Record<string, unknown> | undefined;
+    return getGeoLeaf();
 }
 
 /** The `GeoLeaf.Storage` facade, or `undefined` when the core is not there. */
@@ -104,6 +104,11 @@ export interface StorageContractDB {
      */
     _ensureModule?(name: string): Record<string, unknown> | null;
     /**
+     * Opens the database, once. ⚠️ A browser that refuses it does not make this reject: the
+     * core answers a stand-in marked `_isStub`, so that nothing tries again at every read.
+     */
+    init?(): Promise<object>;
+    /**
      * The captures still owed to the server, joined to their entity — the active profile's
      * only, unless `allProfiles: true`.
      */
@@ -155,6 +160,11 @@ export interface StorageContractShape {
      */
     whenReady(): Promise<void>;
     /**
+     * Whether the browser refuses this origin its database: nothing can then be kept on the
+     * device. `false` while the engine is not there — it has not been asked yet.
+     */
+    isStorageRefused(): Promise<boolean>;
+    /**
      * The facade's aggregated tallies.
      *
      * ⚠️ `features` and `outbox` were not filled originally: the facade counted
@@ -189,9 +199,46 @@ export interface StorageContractShape {
      * such member. Asked, never re-judged here.
      */
     prefetchVerdict(url: string): OriginVerdict | null;
-    readonly DB: StorageContractDB;
-    readonly CacheManager: StorageContractCacheManager;
-    readonly Cache: StorageContractCache;
+    /**
+     * Sends everything owed, retry delays included — the press of a person. `null` when no pass
+     * ran. A failure of a try made before its delay costs the capture nothing: the core's rule.
+     */
+    sendNow(): Promise<PushTally | null>;
+    // ⚠️ `undefined` is part of the three types, not a precaution: the facade does not
+    // exist before `boot()`, and its members appear when the offline engine initialises.
+    readonly DB: StorageContractDB | undefined;
+    readonly CacheManager: StorageContractCacheManager | undefined;
+    readonly Cache: StorageContractCache | undefined;
+}
+
+/**
+ * The cache manager, or a refusal that says what is missing.
+ *
+ * For the gestures that cannot go on without it. Each already reports a failure to the
+ * user: thrown from inside their `try`, this reaches the same message instead of
+ * « Cannot read properties of undefined ».
+ *
+ * @returns The live cache manager.
+ * @throws When the offline engine has not initialised it.
+ */
+export function requireCacheManager(): StorageContractCacheManager {
+    const manager = StorageContract.CacheManager;
+    if (!manager) throw new Error("The offline engine is not available");
+    return manager;
+}
+
+/** What a pass over the queue did, as far as this package reads it. */
+interface PushTally {
+    pushed: number;
+    failed: number;
+    /** Entries walked past, their retry delay not elapsed — absent on an older core. */
+    deferred?: number;
+}
+
+/** The two doors to a pass: the one of a person's press, and the ordinary one. */
+interface SendingStorage {
+    _requestOutboxDrain?(cause: string): Promise<PushTally | null> | undefined;
+    pushOutbox?(): Promise<PushTally>;
 }
 
 /**
@@ -231,6 +278,10 @@ export const StorageContract = {
     },
     isPluginLoaded(): boolean {
         return (_storage()?.["isPluginLoaded"] as (() => boolean) | undefined)?.() === true;
+    },
+    async isStorageRefused(): Promise<boolean> {
+        const opened = await StorageContract.DB?.init?.();
+        return opened !== undefined && "_isStub" in opened;
     },
     getStats(): Promise<Record<string, unknown>> {
         const fn = _storage()?.["getStats"] as (() => Promise<Record<string, unknown>>) | undefined;
@@ -275,6 +326,13 @@ export const StorageContract = {
         // An older core has no check to give: `null`, and the block stays hidden rather than
         // inventing a verdict.
         return fn ? fn.call(_storage()) : Promise.resolve(null);
+    },
+    async sendNow(): Promise<PushTally | null> {
+        // METHOD calls: the facade reads its own modules. A core older than the press that
+        // tries everything answers nothing to the first: the ordinary pass is then asked for.
+        const storage = _storage() as SendingStorage | undefined;
+        const report = await storage?._requestOutboxDrain?.("button");
+        return report ?? (await storage?.pushOutbox?.()) ?? null;
     },
     whenReady(): Promise<void> {
         const fn = _storage()?.["whenReady"] as (() => Promise<void>) | undefined;

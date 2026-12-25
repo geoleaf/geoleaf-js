@@ -48,8 +48,11 @@ function copyResources() {
     };
 }
 
-/** The preview page's static files, copied next to its script. */
-const PAGE_FILES = ["index.html", "page.css"];
+/**
+ * The static files copied next to the page scripts: the preview page's, and the style sheet of
+ * the page an exported site opens on (its `index.html` is written at each export).
+ */
+const PAGE_FILES = ["index.html", "page.css", "site.css"];
 
 /** Emits {@link PAGE_FILES} into `dist/preview/`; a missing one fails the build. */
 function copyPageFiles() {
@@ -85,11 +88,28 @@ const pageConfig = {
             resolve: {},
             version: pkg.version,
             pkg,
-            typescript: { tsconfig: "./tsconfig.page.json" },
+            typescript: { tsconfig: "./src/preview/page/tsconfig.json" },
             minify: false,
         }),
         copyPageFiles(),
     ],
+};
+
+/**
+ * The page of an exported site: the script `export_profile` copies into a site, built like the
+ * preview page's. No source map — the folder it is copied into holds none — and no import of the
+ * preview page: what it loads is named at run time, from its own address.
+ */
+const sitePageConfig = {
+    input: "src/preview/page/site.ts",
+    output: { file: "dist/preview/site.js", format: "es", sourcemap: false },
+    plugins: pluginStack({
+        resolve: {},
+        version: pkg.version,
+        pkg,
+        typescript: { tsconfig: "./src/preview/page/tsconfig.json" },
+        minify: false,
+    }),
 };
 
 const serverConfig = {
@@ -128,4 +148,4 @@ const serverConfig = {
     ],
 };
 
-export default [serverConfig, pageConfig];
+export default [serverConfig, pageConfig, sitePageConfig];

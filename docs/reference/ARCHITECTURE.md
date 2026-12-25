@@ -284,7 +284,7 @@ le boot du bundle. Voir ADR-04 (CDC technique).
 namespace, zéro import) tient un registre de teardown : chaque store (`GeoJSONShared`,
 `LMShared`, `ProfileManager`) s'auto-enregistre son `reset()`. `Core.destroy(mapId)` les exécute à la
 fermeture de la **dernière** carte → un `Core.init()` ultérieur repart propre (ni doublon ni fuite).
-Oracle : `__tests__/app/lifecycle-create-destroy-recreate.test.ts` + `e2e/10-lifecycle.spec.js`.
+Oracle : `__tests__/app/lifecycle-create-destroy-recreate.test.ts` + `e2e/10-lifecycle.spec.ts`.
 
 ---
 
@@ -399,7 +399,7 @@ Toute modification d'API publique → mettre à jour `packages/core/docs/CHANGEL
 
 > ⚠️ **Les 4 fichiers devaient physiquement descendre sous `capabilities/vector-tiles/`.** Le gate filtre les sourcemaps sur `capabilities/<id>/` : laissés dans `kernel/geojson/`, ils seraient restés **invisibles au gate**, et l'assertion d'exclusion aurait passé **à vide** — pire qu'un gate absent.
 
-> 🟠 **MVT est dormant, pas mort.** Aucun profil livré ne l'active : les 6 couches `tourism` déclarent `vectorTiles.enabled: true` **sans `tilesUrl`**, et `shouldUseVectorTiles()` exige une URL absolue → elles retombent toutes en GeoJSON (aucun `.pbf` ni dossier `tiles/` dans le dépôt). Cause probable : le guide de configuration documentait les 7 clés décoratives et **omettait `tilesUrl`**, la seule qui arme la fonctionnalité — corrigé en S5 (params #66b/#66c). Les tuiles vectorielles IGN qu'affichent 5 profils sont des **fonds de carte** (`basemaps.json` → `style: …/vectorTiles/styles/PLAN.IGN/…`), rendus nativement par MapLibre via _baselayers_ : ce chemin **n'utilise pas** `capabilities/vector-tiles/`.
+> 🟢 **MVT est armé par `tilesUrl`, et par elle seule.** `shouldUseVectorTiles()` exige une URL absolue : une couche qui déclare `vectorTiles.enabled: true` **sans `tilesUrl`** retombe en GeoJSON sans rien dire (aucun `.pbf` ni dossier `tiles/` dans le dépôt). Les profils livrés qui l'activent la déclarent tous — `git grep -l '"tilesUrl"' -- profiles` les nomme. Les tuiles vectorielles IGN qu'affichent 5 profils sont des **fonds de carte** (`basemaps.json` → `style: …/vectorTiles/styles/PLAN.IGN/…`), rendus nativement par MapLibre via _baselayers_ : ce chemin **n'utilise pas** `capabilities/vector-tiles/`.
 
 **3. La machinerie lazy est SUPPRIMÉE** (BREAKING). `src/lazy/`, `app/lazy-module-loader.ts`, `GeoLeaf._loadModule`, `GeoLeaf._loadAllSecondaryModules`, `_app._ensureModule`, la règle 1 des `manualChunks`, `scripts/check-lazy-orphans.cjs`, les entrées `knip` et `sideEffects`. Les 2 derniers `lazy/*` (layer-manager, basemap-selector) étaient les **mêmes coquilles** que celles supprimées en S4 : leurs 7 imports sont tous déjà eager (`globals.ui.ts:37-41` + `kernel-exports.ts`), et **Rollup le disait à voix haute** — `(!) Generated empty chunks: "lazy/basemap-selector" and "lazy/layer-manager"`. Le boot déclenchait donc un `import()` d'un fichier **vide** à chaque chargement de page (`core-map.module` #6), que `ui.module` **attendait** (#15), pour 2 marks perf et un log mensonger. 0 appelant de production. Golden-master **non touché** (ces clés étaient assignées dans `bundle-esm-entry.ts`, que le test ne require pas).
 

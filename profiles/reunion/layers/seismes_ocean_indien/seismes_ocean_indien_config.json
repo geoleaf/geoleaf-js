@@ -15,7 +15,7 @@
             "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=-21.1&longitude=55.5&maxradiuskm=2500&minmagnitude=4",
             "intervalMs": 300000,
             "decoder": "json",
-            "updateMode": "upsert",
+            "updateMode": "replace",
             "idField": "id",
             "fallbackUrl": "layers/seismes_ocean_indien/data/seismes-snapshot.geojson"
         }
@@ -72,7 +72,7 @@
             },
             {
                 "field": "properties.time",
-                "label": "Date (temps universel)",
+                "label": "Date",
                 "primitive": "string",
                 "widget": "date",
                 "display": {
@@ -88,10 +88,7 @@
                 "primitive": "string",
                 "widget": "url",
                 "display": {
-                    "surfaces": ["sidepanel"],
-                    "presentation": {
-                        "label": true
-                    }
+                    "surfaces": ["sidepanel"]
                 }
             }
         ]

@@ -10,11 +10,15 @@
  * the rest as set aside; writing out and publishing re-check every path against it, so nothing
  * the kit did not recognise can reach the server that serves the application.
  *
- * 🛑 **Active content never passes.** The server that publishes a profile serves the application
- * too: a `.htaccess`, a script or a page written next to `profile.json` would change what that
- * origin executes. Hence one dot per name (`x.php.json` is read as PHP by some servers), no hidden
- * file, and an extension list per folder — the companion files (`.md`, `.txt`, `.qml`) are kept
- * as bytes and never read, rendered or interpreted by the kit.
+ * 🛑 **No file a server would run passes.** The server that publishes a profile serves the
+ * application too: a `.htaccess`, a script or a page written next to `profile.json` would change
+ * what that origin executes. Hence one dot per name (`x.php.json` is read as PHP by some servers),
+ * no hidden file, and an extension list per folder — the companion files (`.md`, `.txt`, `.qml`)
+ * are kept as bytes and never read, rendered or interpreted by the kit.
+ *
+ * ⚠️ **This list judges a path, never a content.** An `.svg` is admitted — the icon sprite, a
+ * layer's image — and an SVG can carry a script. What it carries is the business of whoever opens
+ * the profile: a caller with a document parser sanitises it, one without refuses it.
  */
 
 import {

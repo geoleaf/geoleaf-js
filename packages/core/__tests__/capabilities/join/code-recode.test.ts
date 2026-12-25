@@ -11,11 +11,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { JoinDeclaration } from "../../../src/contracts/join.contract.js";
-import {
-    buildRecodeTable,
-    RecodeCounter,
-    recodeKey,
-} from "../../../src/capabilities/join/code-recode.js";
+import { RecodeCounter, recodeKey } from "../../../src/capabilities/join/code-recode.js";
+import { buildRecodeTable } from "../../../src/capabilities/join/recode-build.js";
 import { joinFeatures, type JoinableFeature } from "../../../src/capabilities/join/join-engine.js";
 import { buildJoinReport } from "../../../src/capabilities/join/join-report.js";
 import { resolveLimits } from "../../../src/capabilities/join/table-limits.js";

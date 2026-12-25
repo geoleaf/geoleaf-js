@@ -127,7 +127,7 @@
             "severity": null,
             "description": "Helpers purs et types partagés du chargeur de profil modulaire : validation du manifeste Files, expansion des layerTemplates, fusion des sacs modules.",
             "confidence": "haute",
-            "rationale": "236 LOC, 1 importeur (profile-loader.ts). L'en-tete enonce la raison de la scission — « Extracted from profile-loader.ts (file size cap) — no I/O, no module state » —, et profile-loader.ts pese deja 580 LOC : la refusion donnerait 816 LOC, au-dessus de la limite dure de 700 (INV-700)."
+            "rationale": "236 LOC, 1 importeur (profile-loader.ts). L'en-tete enonce la raison de la scission — « Extracted from profile-loader.ts (file size cap) — no I/O, no module state » —, et profile-loader.ts pese deja 580 LOC : la refusion donnerait 816 LOC, au-dessus de la limite dure de 700."
         },
         "packages/core/src/kernel/config/profile-loader.ts": {
             "kind": "file",

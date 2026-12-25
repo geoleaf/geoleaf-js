@@ -132,7 +132,7 @@ export const EditorSyncHandler = {
             // non-events: off-network, drain already running, engine absent.
             // Returning them as a zero success would make the UI say "up to
             // date" while nothing was attempted.
-            Log?.warn?.("[editor/sync-handler] Drain not run (offline, busy, or no storage)");
+            Log.warn("[editor/sync-handler] Drain not run (offline, busy, or no storage)");
             // A label: `offline-ui` appends this message to the toast of the button it drives.
             throw new Error(_getLabel("editor.sync.unavailable"));
         }
@@ -181,11 +181,11 @@ export const EditorSyncHandler = {
 export function registerSyncHandler(): boolean {
     const seam = _syncSeam();
     if (!seam?.registerHandler) {
-        Log?.debug?.("[editor/sync-handler] GeoLeaf.Sync absent — registration skipped");
+        Log.debug("[editor/sync-handler] GeoLeaf.Sync absent — registration skipped");
         return false;
     }
     seam.registerHandler(SYNC_HANDLER_ID, EditorSyncHandler);
-    Log?.debug?.(`[editor/sync-handler] registered "${SYNC_HANDLER_ID}"`);
+    Log.debug(`[editor/sync-handler] registered "${SYNC_HANDLER_ID}"`);
     return true;
 }
 
@@ -212,7 +212,7 @@ const BEFORE_DRAIN_STEP_ID = "editor:images";
 export function registerBeforeDrainStep(step: (() => Promise<unknown> | unknown) | null): boolean {
     const seam = _syncSeam();
     if (!seam?.registerBeforeDrain) {
-        Log?.debug?.("[editor/sync-handler] GeoLeaf.Sync.registerBeforeDrain absent — skipped");
+        Log.debug("[editor/sync-handler] GeoLeaf.Sync.registerBeforeDrain absent — skipped");
         return false;
     }
     seam.registerBeforeDrain(BEFORE_DRAIN_STEP_ID, step);

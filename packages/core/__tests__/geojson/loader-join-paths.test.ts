@@ -41,6 +41,7 @@ vi.mock("../../src/kernel/geojson/loader/ogc-api-loader.js", () => ({
 
 vi.mock("../../src/kernel/geojson/loader/truncation-notice.js", () => ({
     announceTruncation: vi.fn(),
+    announcePartial: vi.fn(),
     resetTruncationNotices: vi.fn(),
 }));
 
@@ -112,6 +113,7 @@ describe("the enricher slot on the first load and on the OGC refresh", () => {
     const enrich = vi.fn(
         async (data: { features?: unknown[] }, _def: unknown, _id: string, reason: string) => {
             for (const f of (data.features ?? []) as Feature[]) f.properties["joinedBy"] = reason;
+            return undefined;
         }
     );
     const addGeoJSONLayer = vi.fn();
@@ -175,6 +177,7 @@ describe("the enricher slot on the first load and on the OGC refresh", () => {
 describe("a graduated style on the first load", () => {
     const enrich = vi.fn(async (data: { features?: unknown[] }) => {
         for (const f of (data.features ?? []) as Feature[]) f.properties["rate"] = 1;
+        return undefined;
     });
     const addGeoJSONLayer = vi.fn();
     const RULES = [{ when: { field: "rate", operator: "==", value: null }, style: {} }];

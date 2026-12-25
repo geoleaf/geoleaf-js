@@ -45,6 +45,7 @@ import type {
     TilePreparationTrace,
     WriteSession,
 } from "../../../contracts/sync.contract.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** The manifest fields the check reads — written by `CacheStorage.saveManifest`. */
 interface ManifestFacts {
@@ -98,7 +99,7 @@ function realSources(): PreflightSources {
         manifest: async () => {
             const profileId = coreConfigGet("data.activeProfile", "") as string;
             if (!profileId) return null;
-            return (await CacheStorage.getManifest(profileId)) as ManifestFacts | null;
+            return await CacheStorage.getManifest(profileId);
         },
         session: async () => {
             const reader = SessionReaderContract._get();
@@ -112,7 +113,7 @@ async function _read<T>(what: string, read: () => Promise<T>): Promise<T | null>
     try {
         return await read();
     } catch (err) {
-        Log.warn(`[Offline.Preflight] ${what} unreadable:`, (err as Error)?.message);
+        Log.warn(`[Offline.Preflight] ${what} unreadable:`, errorMessage(err));
         return null;
     }
 }
@@ -193,6 +194,7 @@ function _verdict(
     const degraded =
         layers.some((l) => INCOMPLETE.has(l.status)) ||
         queue.quarantined > 0 ||
+        queue.unread === true ||
         persistence !== "persistent" ||
         (tiles?.skippedZooms.length ?? 0) > 0 ||
         tiles?.capped === true ||
@@ -225,6 +227,7 @@ export async function buildPreflight(
         owed: 0,
         quarantined: 0,
         lastSyncAt: null,
+        unread: true,
     };
     const preparation = _preparation(manifest);
     return {

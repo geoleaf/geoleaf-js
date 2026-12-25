@@ -15,7 +15,7 @@
  * the default theme, nine "[Legend] Module not initialized" warnings, every boot, on all four
  * deploy variants.
  *
- * ⚠️ **What this file guards that the E2E net cannot.** `e2e/07-boot-sequence.spec.js` asserts
+ * ⚠️ **What this file guards that the E2E net cannot.** `e2e/07-boot-sequence.spec.ts` asserts
  * the warning is absent from a real boot console — the defect's observable form, but it needs
  * a built deploy and a browser. This file pins the CAUSE, in milliseconds, and it is the one
  * that turns red if the predicate is rewired to something trivially true.

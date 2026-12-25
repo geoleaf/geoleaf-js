@@ -24,11 +24,14 @@ import type { BrowserContext } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
+import type { Win } from "./helpers/page-api.js";
+import { positionInExtent } from "./helpers/reference-profile.js";
 
 /** Where the profile sends the positions. Routed: nothing leaves the machine. */
 const COLLECTOR = "https://collect.geoleaf-e2e.test/positions";
-/** The position the browser reports. */
-const HERE = { latitude: -20.8789, longitude: 55.4481 };
+/** The position the browser reports: the middle of the reference profile's extent. */
+const MIDDLE = positionInExtent(0.5, 0.5);
+const HERE = { latitude: MIDDLE.lat, longitude: MIDDLE.lng };
 
 /** The members of `GeoLeaf` this spec reads. */
 interface ProbedApi {
@@ -110,7 +113,7 @@ test("en mode automatique, un profil qui coupe le badge ne le cache pas", async 
         })
         .toBeGreaterThan(0);
     const emitting = await page.evaluate(() =>
-        (window as unknown as { GeoLeaf: ProbedApi }).GeoLeaf.PositionShare?.isEmitting()
+        (window as Win<ProbedApi>).GeoLeaf.PositionShare?.isEmitting()
     );
     expect(emitting, "l'émetteur ne se dit pas en marche").toBe(true);
 

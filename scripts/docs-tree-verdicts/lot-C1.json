@@ -15,7 +15,7 @@
             "severity": null,
             "description": "Moteur de cache hors-ligne du core : énumération, téléchargement, persistance et métriques des ressources d'un profil",
             "confidence": "haute",
-            "rationale": "11 fichiers, 3 336 LOC, plus gros 481 (INV-700 respecté), 0 orphelin, 0 cycle, DAG interne acyclique (url-guard → calculator → metrics/style-resolver/resource-enumerator → downloader) ; 8 des 11 montés par offline-engine-entry.ts:33-40. Profondeur 3 sous src/ (E7 déclenche à > 5), X2c hors de portée. Homonymie de dossier avec packages/plugins/offline-ui/src/cache/ examinée (N6) : rôles disjoints et frontière gatée par verify-core-standalone SYNC-03/SYNC-04 (aucun .gl-cache-* ni CacheSection dans le core), le package désambiguïse → ok."
+            "rationale": "11 fichiers, 3 336 LOC, plus gros 481 (plafond de 700 lignes respecté), 0 orphelin, 0 cycle, DAG interne acyclique (url-guard → calculator → metrics/style-resolver/resource-enumerator → downloader) ; 8 des 11 montés par offline-engine-entry.ts:33-40. Profondeur 3 sous src/ (E7 déclenche à > 5), X2c hors de portée. Homonymie de dossier avec packages/plugins/offline-ui/src/cache/ examinée (N6) : rôles disjoints et frontière gatée par verify-core-standalone SYNC-03/SYNC-04 (aucun .gl-cache-* ni CacheSection dans le core), le package désambiguïse → ok."
         },
         "packages/core/src/capabilities/offline/cache/url-guard.ts": {
             "kind": "file",
@@ -57,7 +57,7 @@
             "severity": null,
             "description": "Calculs du cache raster : coordonnées de tuiles, bornes d'un profil, estimations de taille et de durée de téléchargement",
             "confidence": "haute",
-            "rationale": "455 LOC, 4 importeurs, exporte CacheCalculator + AVG_TILE_SIZE_BYTES. N3 écarté : « calculator » n'est pas un nom fourre-tout de la liste et le dossier cache/ qualifie le domaine. Recouvrement avec metrics.ts pesé (X2b) : la règle tient en une phrase — calculator estime par la géométrie, metrics mesure par requêtes HEAD — et une fusion des deux ferait 758 LOC, interdite par INV-700. L'en-tête ligne 18-29 documente AVG_TILE_SIZE_BYTES comme source unique partagée avec metrics.ts. Réserve mesurée : formatBytes() est défini à l'identique ici (l.340) et dans metrics.ts (l.297), deux enveloppes de 3 lignes autour de formatFileSize que les deux fichiers importent déjà. En-tête @file calculator.js : fichier .js disparu, cible périmée (N10, cosmétique — la sanction porterait sur le tag, pas sur le nom du fichier)."
+            "rationale": "455 LOC, 4 importeurs, exporte CacheCalculator + AVG_TILE_SIZE_BYTES. N3 écarté : « calculator » n'est pas un nom fourre-tout de la liste et le dossier cache/ qualifie le domaine. Recouvrement avec metrics.ts pesé (X2b) : la règle tient en une phrase — calculator estime par la géométrie, metrics mesure par requêtes HEAD — et une fusion des deux ferait 758 LOC, interdite par le plafond de 700 lignes. L'en-tête ligne 18-29 documente AVG_TILE_SIZE_BYTES comme source unique partagée avec metrics.ts. Réserve mesurée : formatBytes() est défini à l'identique ici (l.340) et dans metrics.ts (l.297), deux enveloppes de 3 lignes autour de formatFileSize que les deux fichiers importent déjà. En-tête @file calculator.js : fichier .js disparu, cible périmée (N10, cosmétique — la sanction porterait sur le tag, pas sur le nom du fichier)."
         },
         "packages/core/src/capabilities/offline/cache/metrics.ts": {
             "kind": "file",

@@ -258,7 +258,7 @@
             "severity": null,
             "description": "Contrôle runtime du GPS : bouton bascule, `watchPosition`, marqueur utilisateur et cercle de précision, plus un bouton de recentrage au-delà de 50 m de dérive",
             "confidence": "haute",
-            "rationale": "425 LOC, exporte `initGeolocationControl`, 1 importeur (`lifecycle.ts`). T5 §1 le range parmi les 4 fichiers « dieu » au-dessus du seuil d'examen de 300 LOC, mais il reste sous INV-700, le dossier le qualifie, et l'en-tête documente la relocalisation verbatim depuis `modules/built-in/ui/control-geolocation.ts` avec la suppression de l'ancienne gate `ui.showGeolocation` : décision argumentée, non contredite ici."
+            "rationale": "425 LOC, exporte `initGeolocationControl`, 1 importeur (`lifecycle.ts`). T5 §1 le range parmi les 4 fichiers « dieu » au-dessus du seuil d'examen de 300 LOC, mais il reste sous le plafond de 700 lignes, le dossier le qualifie, et l'en-tête documente la relocalisation verbatim depuis `modules/built-in/ui/control-geolocation.ts` avec la suppression de l'ancienne gate `ui.showGeolocation` : décision argumentée, non contredite ici."
         },
         "packages/core/src/capabilities/geolocation/install.ts": {
             "kind": "file",
@@ -580,7 +580,7 @@
             "severity": null,
             "description": "Contrôle runtime de l'échelle : barre graphique mesurée par haversine, échelle numérique éditable qui repositionne la vue et indicateur de niveau de zoom",
             "confidence": "haute",
-            "rationale": "537 LOC — le plus gros fichier du lot, mais sous INV-700 et sous le plafond PC-08 ; exporte l'objet éponyme `ScaleControl`, 3 importeurs, tous dans le dossier. Le préfixe `scale-` redouble le nom du dossier mais suit la forme déjà canonique de `scale-capability.ts` (18/18) : l'arbitrage `types.ts` de T5 §5 ne s'étend pas aux fichiers de rôle. Signalement T1 §2.10 sans verdict : clone de 11 L avec `plugins/print/src/scale-format.ts#34-44` (groupement des milliers par espace insécable), classé non prioritaire."
+            "rationale": "537 LOC — le plus gros fichier du lot, mais sous le plafond de 700 lignes et sous le plafond PC-08 ; exporte l'objet éponyme `ScaleControl`, 3 importeurs, tous dans le dossier. Le préfixe `scale-` redouble le nom du dossier mais suit la forme déjà canonique de `scale-capability.ts` (18/18) : l'arbitrage `types.ts` de T5 §5 ne s'étend pas aux fichiers de rôle. Signalement T1 §2.10 sans verdict : clone de 11 L avec `plugins/print/src/scale-format.ts#34-44` (groupement des milliers par espace insécable), classé non prioritaire."
         },
         "packages/core/src/capabilities/pwa/platform.ts": {
             "kind": "file",

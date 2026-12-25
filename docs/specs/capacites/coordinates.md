@@ -4,14 +4,16 @@ title: coordinates — le relevé en temps réel des coordonnées du curseur
 capability_id: coordinates
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 077155e76
-date: 05 décembre 2026
+verifie_contre: 07172654e
+date: 23 décembre 2026
 ---
 
 # coordinates — le relevé en temps réel des coordonnées du curseur
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/coordinates/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 01/10/2026 couvre.** `07a582e2b` touche `lifecycle.ts` : même
 > désarmement à la couture de cycle de vie que `scale` (CO-18, écrite avec son commit). Le défaut

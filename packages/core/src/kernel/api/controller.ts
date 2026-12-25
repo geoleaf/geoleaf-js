@@ -34,7 +34,7 @@ class APIController {
 
     constructor() {
         this.isInitialized = false;
-        this.managers = {} as IAPIManagerRecord;
+        this.managers = {};
         this.moduleAccessFn = null;
 
         // Controller health state
@@ -52,11 +52,11 @@ class APIController {
     init(): boolean {
         try {
             if (this.isInitialized) {
-                if (Log) Log.debug("[APIController] Already initialized");
+                Log.debug("[APIController] Already initialized");
                 return true;
             }
 
-            if (Log) Log.info("[APIController] Initializing API controller");
+            Log.info("[APIController] Initializing API controller");
 
             // Initialise the managers in order
             this._initializeManagers();
@@ -81,11 +81,10 @@ class APIController {
             if (access && typeof this.managers.factory?.init === "function") {
                 this.managers.factory.init(access);
             } else if (this.managers.factory) {
-                if (Log)
-                    Log.warn(
-                        "[APIController] factory manager has no init() — it will run without " +
-                            "module access, and GeoLeaf.getMap/getAllMaps will read nothing"
-                    );
+                Log.warn(
+                    "[APIController] factory manager has no init() — it will run without " +
+                        "module access, and GeoLeaf.getMap/getAllMaps will read nothing"
+                );
             }
 
             // Validate the final state
@@ -94,7 +93,7 @@ class APIController {
             this.isInitialized = true;
             this.healthStatus.lastUpdate = new Date().toISOString();
 
-            if (Log) Log.info("[APIController] API controller initialized successfully");
+            Log.info("[APIController] API controller initialized successfully");
             return true;
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
@@ -104,7 +103,7 @@ class APIController {
                 ...(err.stack !== undefined && { stack: err.stack }),
             });
 
-            if (Log) Log.error("[APIController] Initialization failed:", error);
+            Log.error("[APIController] Initialization failed:", error);
             return false;
         }
     }
@@ -126,9 +125,9 @@ class APIController {
                     // concrete class matches `type` by construction (see `_getManagerClass`).
                     (this.managers as Record<string, unknown>)[type] = new ManagerClass();
                     this.healthStatus.managers++;
-                    if (Log) Log.debug(`[APIController] ${type} manager loaded`);
+                    Log.debug(`[APIController] ${type} manager loaded`);
                 } catch (error) {
-                    if (Log) Log.warn(`[APIController] Failed to load ${type} manager:`, error);
+                    Log.warn(`[APIController] Failed to load ${type} manager:`, error);
                     this.healthStatus.errors.push({
                         manager: type,
                         error: error instanceof Error ? error.message : String(error),
@@ -137,7 +136,7 @@ class APIController {
             }
         });
 
-        if (Log) Log.info(`[APIController] Loaded ${this.healthStatus.managers} managers`);
+        Log.info(`[APIController] Loaded ${this.healthStatus.managers} managers`);
     }
 
     /**
@@ -162,14 +161,14 @@ class APIController {
     private _setupModuleAccess(): boolean {
         // The module manager must be initialised first
         if (!this.managers.module) {
-            if (Log) Log.error("[APIController] Module manager not available");
+            Log.error("[APIController] Module manager not available");
             return false;
         }
 
         // Initialise the module manager with existing modules
         const initSuccess = this.managers.module.init ? this.managers.module.init() : true;
         if (!initSuccess) {
-            if (Log) Log.error("[APIController] Module manager initialization failed");
+            Log.error("[APIController] Module manager initialization failed");
             return false;
         }
 
@@ -177,7 +176,7 @@ class APIController {
         this.moduleAccessFn = (name) => {
             try {
                 if (!name || typeof name !== "string") {
-                    if (Log) Log.warn("[APIController] Invalid module name:", name);
+                    Log.warn("[APIController] Invalid module name:", name);
                     return null;
                 }
 
@@ -194,12 +193,12 @@ class APIController {
 
                 return null;
             } catch (error) {
-                if (Log) Log.warn(`[APIController] Error accessing module ${name}:`, error);
+                Log.warn(`[APIController] Error accessing module ${name}:`, error);
                 return null;
             }
         };
 
-        if (Log) Log.info("[APIController] Module access configured");
+        Log.info("[APIController] Module access configured");
         return true;
     }
 
@@ -220,7 +219,7 @@ class APIController {
             throw new Error(`Validation failed for: ${failureNames}`);
         }
 
-        if (Log) Log.debug("[APIController] Validation passed");
+        Log.debug("[APIController] Validation passed");
     }
 
     /**
@@ -237,7 +236,7 @@ class APIController {
 
             return this.managers.initialization.init(options, this.moduleAccessFn!);
         } catch (error) {
-            if (Log) Log.error("[APIController] geoleafInit failed:", error);
+            Log.error("[APIController] geoleafInit failed:", error);
             return null;
         }
     }
@@ -256,7 +255,7 @@ class APIController {
 
             return this.managers.initialization.loadConfig(input, this.moduleAccessFn!);
         } catch (error) {
-            if (Log) Log.error("[APIController] geoleafLoadConfig failed:", error);
+            Log.error("[APIController] geoleafLoadConfig failed:", error);
             return Promise.resolve(null);
         }
     }
@@ -275,7 +274,7 @@ class APIController {
 
             return Boolean(this.managers.initialization.setTheme(theme, this.moduleAccessFn!));
         } catch (error) {
-            if (Log) Log.error("[APIController] geoleafSetTheme failed:", error);
+            Log.error("[APIController] geoleafSetTheme failed:", error);
             return false;
         }
     }
@@ -295,7 +294,7 @@ class APIController {
 
             return this.managers.factory.createMap(targetId, options ?? {}, this.moduleAccessFn!);
         } catch (error) {
-            if (Log) Log.error("[APIController] geoleafCreateMap failed:", error);
+            Log.error("[APIController] geoleafCreateMap failed:", error);
             return null;
         }
     }
@@ -303,7 +302,7 @@ class APIController {
     /** Returns `false` and logs an error if the controller has not been initialised. */
     private _ensureInitialized(): boolean {
         if (!this.isInitialized) {
-            if (Log) Log.error("[APIController] Controller not initialized");
+            Log.error("[APIController] Controller not initialized");
             return false;
         }
         return true;
@@ -326,7 +325,7 @@ class APIController {
     /** Resets the controller to its initial uninitialised state. */
     reset(): void {
         this.isInitialized = false;
-        this.managers = {} as IAPIManagerRecord;
+        this.managers = {};
         this.moduleAccessFn = null;
         this.healthStatus = {
             managers: 0,
@@ -334,7 +333,7 @@ class APIController {
             lastUpdate: null,
         };
 
-        if (Log) Log.info("[APIController] Controller reset");
+        Log.info("[APIController] Controller reset");
     }
 }
 

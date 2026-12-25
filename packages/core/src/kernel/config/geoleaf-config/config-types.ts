@@ -249,7 +249,7 @@ export interface PermalinkConfig {
     mode?: "hash" | "query" | "compact";
     /**
      * Optional facets to include in the serialized state. Default: all of them
-     * (layers, taxonomy/tag/rating facets, text filter, theme).
+     * (layers, taxonomy/tag/rating facets, text filter, theme, basemap).
      *
      * Four of the names gate the filter, by the KIND of its fields: `filter` the `text`
      * fields, `categories` the `taxonomy` ones, `tags` the `tag` ones, `rating` the `range`
@@ -258,13 +258,14 @@ export interface PermalinkConfig {
      *
      * ⚠️ The **view state is mandatory** and is not listable here: `lat` / `lng` / `zoom`
      * are always written by `buildUrl` and always required by the parser (a permalink
-     * without a view carries nothing to restore). They were part of this union until
+     * without a view carries nothing to restore), and the rotation and tilt of the map are
+     * written with them when it has any. They were part of this union until
      * v2.x but were inert — removing them from the list changed nothing. The whitelist
      * now only holds what it actually gates, and it is enforced on **both** the verbose
      * and the compact (`gl=<base64>`) encodings.
      */
     fields?: Array<
-        "layers" | "shownLayers" | "categories" | "tags" | "rating" | "filter" | "theme"
+        "layers" | "shownLayers" | "categories" | "tags" | "rating" | "filter" | "theme" | "basemap"
     >;
     /**
      * Share-view sub-feature (copy-link modal + QR code). Opt-out — the share button is

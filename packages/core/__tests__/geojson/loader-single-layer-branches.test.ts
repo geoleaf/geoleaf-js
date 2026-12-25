@@ -87,8 +87,10 @@ vi.mock("../../src/kernel/geojson/loader/ogc-api-loader.js", () => ({
 // and asserting on the toast primitive instead would tie this case to the message's
 // wording, which `truncation-notice.test.js` already owns.
 const announceTruncation = vi.hoisted(() => vi.fn());
+const announcePartial = vi.hoisted(() => vi.fn());
 vi.mock("../../src/kernel/geojson/loader/truncation-notice.js", () => ({
     announceTruncation,
+    announcePartial,
     resetTruncationNotices: vi.fn(),
 }));
 
@@ -277,6 +279,38 @@ describe("geojson/loader/single-layer — branch coverage", () => {
         await third;
     });
 
+    // A loader that DRAWS its layer creates it under the layer's own id (an image decoded from a
+    // file): joined to the load that is waiting for it, that creation waited for itself, for ever.
+    it("serves the layer a plugin's loader creates under the id being loaded", async () => {
+        G.GeoLeaf = baseGeoLeaf();
+        const loadRasterLayer = vi.fn(async (id: string, label: string) => ({
+            id,
+            label,
+            featureCount: 0,
+        }));
+        const pluginLoader = vi.fn(async () => {
+            const drawn = await LoaderSingleLayer._loadSingleLayer(
+                "relief",
+                "Relief",
+                { data: { raster: { kind: "image", url: "data:image/png," } } },
+                {}
+            );
+            return drawn.id;
+        });
+        setupSingleLayerDeps({
+            ...makeDeps(G.GeoLeaf),
+            getPluginLayerLoader: () => pluginLoader,
+            getRasterLayer: () => ({ loadRasterLayer }),
+        } as never);
+        const def = { plugin: "cog", data: { url: "data/relief.tif" } };
+        const landed = await Promise.race([
+            LoaderSingleLayer._loadSingleLayer("relief", "Relief", { ...def }, {}),
+            new Promise((resolve) => setTimeout(() => resolve("still waiting"), 200)),
+        ]);
+        expect(landed).toEqual({ id: "relief", label: "Relief", featureCount: 0 });
+        expect(loadRasterLayer).toHaveBeenCalledTimes(1);
+    });
+
     // A failed plugin layer REJECTS, as an ordinary layer whose data cannot be fetched does: every
     // caller then reports it the same way (the layer manager leaves the toggle off). Resolving a
     // 0-feature placeholder made the failure indistinguishable from a success — the toggle lit up.
@@ -353,7 +387,7 @@ describe("geojson/loader/single-layer — branch coverage", () => {
         expect(mockFetchGeoJSON).toHaveBeenCalledWith("https://example.com/data.json", "lyrW");
     });
 
-    // ── Worker path — BYPASSED for a `data.mapping` layer (B.6 / ANO-083) ──
+    // ── Worker path — BYPASSED for a `data.mapping` layer ──
     // Regression guard: the worker's `_normalizeFeatures` keeps only `.features` / a
     // top-level array, so a foreign envelope (GBIF `{ results: [...] }`) was reduced to
     // an empty FeatureCollection before `applyDataMapping` ever saw it — the per-source
@@ -1047,7 +1081,7 @@ describe("geojson/loader/single-layer — OGC autoRefresh (RM-P2 #1)", () => {
             features: [],
         };
         state.layers.set("ogc-lyr", entry);
-        applyOgcRefreshedData({ adapter: { updateLayerData } } as never, "ogc-lyr", fc);
+        applyOgcRefreshedData({ adapter: { updateLayerData } } as never, { id: "ogc-lyr" }, fc);
         // Regression guard: the former call used the non-existent `updateGeoJSONSource`,
         // so the optional-chained call was a silent no-op and the refresh was discarded.
         expect(updateLayerData).toHaveBeenCalledWith("ogc-lyr", fc);
@@ -1065,7 +1099,7 @@ describe("geojson/loader/single-layer — OGC autoRefresh (RM-P2 #1)", () => {
         G.GeoLeaf = baseGeoLeaf({ Core: { getMap: () => ({ updateLayerData }) } });
         setupSingleLayerDeps(makeDeps(G.GeoLeaf) as never);
         const fc = { type: "FeatureCollection", features: [] };
-        applyOgcRefreshedData({ adapter: null } as never, "ogc-lyr2", fc);
+        applyOgcRefreshedData({ adapter: null } as never, { id: "ogc-lyr2" }, fc);
         expect(updateLayerData).toHaveBeenCalledWith("ogc-lyr2", fc);
     });
 });
@@ -1248,6 +1282,27 @@ describe("geojson/loader/single-layer — style/data overlap", () => {
             fetched: 25,
             matched: 900,
         });
+    });
+
+    it("🛑 says that a layer is incomplete when the walk stopped on a refused page", async () => {
+        withHeldData().releaseData();
+        announcePartial.mockClear();
+        const { fetchOgcApiFeatures } =
+            await import("../../src/kernel/geojson/loader/ogc-api-loader.js");
+        vi.mocked(fetchOgcApiFeatures).mockResolvedValueOnce({
+            type: "FeatureCollection",
+            features: [],
+            partial: true,
+        });
+
+        await LoaderSingleLayer._loadSingleLayer(
+            "lyrPartial",
+            "Couche incomplète",
+            { data: { ogcApi: { url: "https://ogc.test/collections/x/items" } } },
+            {}
+        );
+
+        expect(announcePartial).toHaveBeenCalledWith("lyrPartial", "Couche incomplète", true);
     });
 
     it("se tait quand rien n'a été coupé", async () => {

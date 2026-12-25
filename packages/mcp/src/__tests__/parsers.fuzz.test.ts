@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isIdentifier, isSafeProfilePath } from "@geoleaf/profile-kit";
 
 import { readJsonTable } from "../data/api-json.js";
+import { aggregate } from "../data/steps-groups.js";
 import {
     MAX_CELLS,
     PrepareError,
@@ -33,7 +34,6 @@ import { clip, simplify, track } from "../data/steps-geometry.js";
 import { extract, filter, pivot } from "../data/steps-rows.js";
 import { readTiffHeader } from "../net/tiff.js";
 import {
-    aggregate,
     derive,
     join as joinTables,
     keep,
@@ -159,7 +159,17 @@ describe("fuzz — tables read from a third party", () => {
             const written = settles(() => writeCsv(first), PrepareError);
             if (written instanceof Error) return;
             const again = readCsv(written, ",");
-            expect(again.columns).toEqual(first.columns);
+            // A text a spreadsheet would run is written behind an apostrophe, a signed number
+            // is not: the file reads back the same but for that apostrophe.
+            const shown = (v: string): string =>
+                /^[=@\t\r]/.test(v) ||
+                (/^[+-]/.test(v) && !/^[+-](?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(v))
+                    ? `'${v}`
+                    : v;
+            const names = first.columns.map(shown);
+            // Two names the apostrophe makes one (`=a` and `'=a`) are one column read back.
+            if (new Set(names).size !== names.length) return;
+            expect(again.columns).toEqual(names);
             // A row of empty cells is a line of separators, read back as a row — except in a
             // table of one column, where it is an empty line, skipped.
             const kept =
@@ -169,7 +179,9 @@ describe("fuzz — tables read from a third party", () => {
             expect(again.rows.length).toBe(kept.length);
             kept.forEach((row, i) => {
                 for (const c of first.columns) {
-                    expect(again.rows[i]?.cells.get(c) ?? "").toBe(row.cells.get(c) ?? "");
+                    expect(again.rows[i]?.cells.get(shown(c)) ?? "").toBe(
+                        shown(String(row.cells.get(c) ?? ""))
+                    );
                 }
             });
         });
@@ -231,7 +243,11 @@ describe("fuzz — tables read from a third party", () => {
                             ...(rng.chance(0.5) ? { scale: rng.pick([100, 1e9, 0.001]) } : {}),
                         });
                     case 3:
-                        return aggregate(table, name(), [name(), name()]);
+                        return aggregate(table, {
+                            op: "aggregate",
+                            by: name(),
+                            sum: [name(), name()],
+                        });
                     case 4:
                         return points(table, name(), name());
                     case 5:

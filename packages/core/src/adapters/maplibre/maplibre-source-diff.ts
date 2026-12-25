@@ -24,6 +24,26 @@ import type {
 } from "../../contracts/map-adapter.contract.js";
 import type { GeoJSONSourceLike, MaplibreSourceDiff } from "./maplibre-adapter-types.js";
 
+type EngineUpdate = NonNullable<MaplibreSourceDiff["update"]>[number];
+
+/** One update of the diff in the engine's vocabulary, or `null` when it names no feature. */
+function _toEngineUpdate(entry: LayerFeatureDiff): EngineUpdate | null {
+    if (entry.id == null) return null;
+    return {
+        id: entry.id,
+        ...(entry.newGeometry ? { newGeometry: entry.newGeometry } : {}),
+        ...(entry.removeAllProperties ? { removeAllProperties: true } : {}),
+        ...(entry.removeProperties ? { removeProperties: [...entry.removeProperties] } : {}),
+        ...(entry.addOrUpdateProperties
+            ? {
+                  addOrUpdateProperties: entry.addOrUpdateProperties.map(
+                      (p: LayerFeaturePropertyEntry) => ({ ...p })
+                  ),
+              }
+            : {}),
+    };
+}
+
 /** The property GeoLeaf promotes to the feature id on every GeoJSON source it builds. */
 const PROMOTED_ID_KEY = "id";
 
@@ -103,24 +123,11 @@ export function toSourceDiff(diff: LayerDataDiff): MaplibreSourceDiff | null {
     }
 
     if (diff.update?.length) {
-        const update: NonNullable<MaplibreSourceDiff["update"]> = [];
-        for (const entry of diff.update as readonly LayerFeatureDiff[]) {
-            if (entry.id == null) return null;
-            update.push({
-                id: entry.id,
-                ...(entry.newGeometry ? { newGeometry: entry.newGeometry } : {}),
-                ...(entry.removeAllProperties ? { removeAllProperties: true } : {}),
-                ...(entry.removeProperties
-                    ? { removeProperties: [...entry.removeProperties] }
-                    : {}),
-                ...(entry.addOrUpdateProperties
-                    ? {
-                          addOrUpdateProperties: entry.addOrUpdateProperties.map(
-                              (p: LayerFeaturePropertyEntry) => ({ ...p })
-                          ),
-                      }
-                    : {}),
-            });
+        const update: EngineUpdate[] = [];
+        for (const entry of diff.update) {
+            const engineEntry = _toEngineUpdate(entry);
+            if (!engineEntry) return null;
+            update.push(engineEntry);
         }
         out.update = update;
     }

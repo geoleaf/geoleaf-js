@@ -42,11 +42,7 @@ import type {
 import { PWA_CAPABILITY } from "./pwa-capability.js";
 import { PWA } from "../../api/geoleaf.pwa.js";
 import { PwaLifecycle } from "./lifecycle.js";
-import type { PWAConfig } from "./pwa-manager.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
-
-/** Shape of the `modules.pwa` config branch this installer reads — derived, not redeclared. */
-type PwaModuleConfig = Pick<PWAConfig, "enabled" | "installPrompt" | "offlineDetector">;
 
 /**
  * The active profile — the id under which this context holds the worker. Read through the live
@@ -72,10 +68,7 @@ export const PWA_INSTALLER: CapabilityInstaller = {
     // Disabled → no SW registered; any residual SW is unregistered. Moved verbatim out of
     // `shared.module.ts` (S4) — same call, same merged config, same position in the sequence.
     sharedLifecycle(ctx: SharedLifecycleContext): void {
-        PwaLifecycle.init(
-            ctx.config.modules?.pwa as PwaModuleConfig | undefined,
-            _activeProfileId()
-        );
+        PwaLifecycle.init(ctx.config.modules?.pwa, _activeProfileId());
     },
 
     // Mirror of #7 — resets the lifecycle's module-level state so a recreate() re-inits

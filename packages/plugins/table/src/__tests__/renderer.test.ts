@@ -160,6 +160,24 @@ describe("GeoLeaf._TableRenderer", () => {
             expect(rows.length).toBe(2);
         });
 
+        it("🛑 says that it has no row, under every column, and says nothing with one", () => {
+            const base = {
+                layerId: "l",
+                selectedIds: new Set(),
+                sortState: { field: null, direction: null },
+            };
+            mockGeoJSONShared.getLayerById.mockReturnValue({
+                config: { table: { columns: [{ field: "a" }, { field: "b" }] } },
+            });
+            TableRenderer.render(container, { ...base, features: [] });
+            const said = container.querySelectorAll("tfoot td");
+            expect(said).toHaveLength(1);
+            expect(said[0].textContent).toBe("ui.table.empty");
+            expect(said[0].colSpan).toBe(3);
+            TableRenderer.render(container, { ...base, features: [{ properties: { a: 1 } }] });
+            expect(container.querySelector("tfoot")).toBeNull();
+        });
+
         it("should render column headers", () => {
             TableRenderer.render(container, {
                 layerId: "test-layer",

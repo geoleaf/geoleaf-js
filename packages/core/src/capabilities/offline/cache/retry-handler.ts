@@ -14,6 +14,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { errorMessage, errorName } from "../../../utils/errors/error-message.js";
 
 /** Default attempt budget: one initial try plus two retries. */
 const DEFAULT_MAX_ATTEMPTS = 3;
@@ -140,17 +141,15 @@ const RetryHandler = {
                 return result;
             } catch (error: unknown) {
                 lastError = error;
-                const err = error as Error & { name?: string };
-
                 // Don't retry on abort
-                if (err?.name === "AbortError" || err?.message === "Aborted") {
+                if (errorName(error) === "AbortError" || errorMessage(error) === "Aborted") {
                     Log.debug(`[RetryHandler] Aborted ${resourceName}`);
                     throw error;
                 }
 
                 // Log retry attempt
                 Log.debug(
-                    `[RetryHandler] Attempt ${attempt}/${maxAttempts} failed for ${resourceName}: ${err?.message ?? error}`
+                    `[RetryHandler] Attempt ${attempt}/${maxAttempts} failed for ${resourceName}: ${errorMessage(error)}`
                 );
 
                 // If not last attempt, wait before retry

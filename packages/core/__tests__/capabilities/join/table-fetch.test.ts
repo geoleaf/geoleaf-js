@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchTableText } from "../../../src/capabilities/join/table-fetch.js";
+import { fetchTableText, tableAddress } from "../../../src/capabilities/join/table-fetch.js";
 import { JoinTableError } from "../../../src/capabilities/join/table-limits.js";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -53,6 +53,54 @@ describe("the table URL", () => {
         fetchMock.mockResolvedValue(new Response("x"));
         await fetchTableText("data/t.csv", 1000);
         expect(String(fetchMock.mock.calls[0]?.[0]).startsWith(window.location.origin)).toBe(true);
+    });
+
+    describe("under an active profile", () => {
+        const holder = globalThis as { GeoLeaf?: unknown };
+        let before: unknown;
+
+        beforeEach(() => {
+            before = holder.GeoLeaf;
+            const data = { profilesBasePath: "served/profiles/", activeProfile: "monde" };
+            holder.GeoLeaf = {
+                Config: { get: (key: string) => (key === "data" ? data : undefined) },
+            };
+        });
+
+        afterEach(() => {
+            holder.GeoLeaf = before;
+        });
+
+        it("🛑 reads a relative path from the profile folder, not from the page", async () => {
+            fetchMock.mockResolvedValue(new Response("x"));
+            await fetchTableText("layers/pays/data/t.csv", 1000);
+            expect(fetchMock.mock.calls[0]?.[0]).toBe(
+                `${window.location.origin}/served/profiles/monde/layers/pays/data/t.csv`
+            );
+        });
+
+        it("🛑 the writing of before, `profiles/<this profile>/…`, follows the profile", async () => {
+            fetchMock.mockResolvedValue(new Response("x"));
+            await fetchTableText("profiles/monde/layers/pays/data/t.csv", 1000);
+            expect(fetchMock.mock.calls[0]?.[0]).toBe(
+                `${window.location.origin}/served/profiles/monde/layers/pays/data/t.csv`
+            );
+        });
+
+        it("still reads `profiles/` and another folder from the page", async () => {
+            fetchMock.mockResolvedValue(new Response("x"));
+            await fetchTableText("profiles/shared/t.csv", 1000);
+            expect(fetchMock.mock.calls[0]?.[0]).toBe(
+                `${window.location.origin}/profiles/shared/t.csv`
+            );
+        });
+
+        it("the address a table is kept under names its profile", () => {
+            expect(tableAddress("layers/pays/data/t.csv")).toBe(
+                "served/profiles/monde/layers/pays/data/t.csv"
+            );
+            expect(tableAddress("https://example.test/t.csv")).toBe("https://example.test/t.csv");
+        });
     });
 
     it("🛑 refuses javascript:, data:, file:, http:, a protocol-relative host — `url`, no request", async () => {

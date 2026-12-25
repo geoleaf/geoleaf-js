@@ -1,0 +1,34 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "class": 2
+            },
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -60,
+                            -30
+                        ],
+                        [
+                            -61,
+                            -30
+                        ],
+                        [
+                            -61,
+                            -31
+                        ],
+                        [
+                            -60,
+                            -30
+                        ]
+                    ]
+                ]
+            }
+        }
+    ]
+}

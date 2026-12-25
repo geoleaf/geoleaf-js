@@ -15,7 +15,7 @@
             "severity": null,
             "description": "Plugin studio : éditeur de profil ouvert dans l'application, brouillon gardé dans le navigateur",
             "confidence": "haute",
-            "rationale": "24 sources hors tests, plus grosse 301 LOC (INV-700 respecté). Greffon publié, MIT, scaffoldé par `create-plugin.cjs --ui --i18n --map`"
+            "rationale": "24 sources hors tests, plus grosse 301 LOC (plafond de 700 lignes respecté). Greffon publié, MIT, scaffoldé par `create-plugin.cjs --ui --i18n --map`"
         },
         "packages/plugins/studio/src": {
             "kind": "dir",

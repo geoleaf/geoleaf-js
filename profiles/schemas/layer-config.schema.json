@@ -225,7 +225,9 @@
                     "description": "The licence of the layer's data (\"Licence Ouverte 2.0\", \"ODbL\"). Shown in the map's attribution while the layer is drawn, after `attribution` — alone when the layer declares no credit."
                 },
                 "format": {
-                    "type": "string"
+                    "type": "string",
+                    "deprecated": true,
+                    "description": "No effect: nothing reads it, the format of a source is inferred. Still accepted so that existing profiles stay valid."
                 },
                 "limit": {
                     "type": "number"
@@ -305,11 +307,11 @@
                         },
                         "maxFeatures": {
                             "type": "number",
-                            "description": "Max features accumulated across pages (anti-DoS). Default 10000."
+                            "description": "Max features accumulated across pages (anti-DoS). Default 10000, which is also the maximum: a larger value is read as 10000."
                         },
                         "limit": {
                             "type": "number",
-                            "description": "Features per page (limit query param). Default 1000."
+                            "description": "Features per page (limit query param). Default 1000; never above `maxFeatures`."
                         },
                         "autoRefresh": {
                             "type": "boolean",
@@ -694,7 +696,9 @@
                     "description": "Dot-path to the items array inside a non-array response (e.g. \"results\" for the GBIF Occurrence API). Used with `mapping` when the raw response wraps the array."
                 },
                 "mappingFile": {
-                    "type": "string"
+                    "type": "string",
+                    "deprecated": true,
+                    "description": "No effect: nothing reads it on a layer. The mapping file is declared once for the profile, by `Files.mappingFile`, and a layer names its block by `data.mapping`. Still accepted so that existing profiles stay valid."
                 }
             }
         },
@@ -1145,7 +1149,7 @@
                         "url": {
                             "type": "string",
                             "minLength": 1,
-                            "description": "`https:` URL, or a path relative to the page's origin. Read without credentials."
+                            "description": "`https:` URL, or a relative path read from the profile folder (a path beginning with `profiles/` is read from the page, unless it names this very profile). Read without credentials."
                         },
                         "format": {
                             "type": "string",
@@ -1430,7 +1434,7 @@
                                 "url": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "description": "`https:` URL, or a path relative to the page's origin. Read without credentials."
+                                    "description": "`https:` URL, or a relative path read from the profile folder (a path beginning with `profiles/` is read from the page, unless it names this very profile). Read without credentials."
                                 },
                                 "format": {
                                     "type": "string",

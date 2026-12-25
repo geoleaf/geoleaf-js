@@ -128,10 +128,14 @@ export function ensureMap(explicitMap: unknown): unknown {
 }
 
 /**
- * Merges caller options over a defaults object.
+ * Merges caller options over a defaults object, one level deep.
  *
- * A thin, intent-revealing wrapper over {@link deepMerge}: it exists so option-merging call
- * sites read as such rather than as a generic deep merge.
+ * An option given replaces the default whole, a nested object included: what the caller does not
+ * repeat inside it is lost. {@link deepMerge} is the one that descends.
+ *
+ * @param defaults - The defaults, never modified.
+ * @param override - The caller's options; anything but an object leaves the defaults.
+ * @returns A new object, or `defaults` itself when there is nothing to merge.
  */
 export function mergeOptions<T extends Record<string, unknown>>(
     defaults: T,
@@ -142,10 +146,10 @@ export function mergeOptions<T extends Record<string, unknown>>(
 }
 
 /**
- * Dispatches a GeoLeaf CustomEvent on `document`.
+ * Fires an event on a map, through the map's own `fire`.
  *
- * The single emission point for map events, which is what keeps every event name and detail
- * shape flowing through one place. A no-op where there is no `document`.
+ * A no-op when the map is absent or cannot fire. An exception it throws is logged, never
+ * propagated.
  */
 export function fireMapEvent(
     map: { fire?: (name: string, payload: unknown) => void } | null | undefined,
@@ -156,7 +160,7 @@ export function fireMapEvent(
     try {
         map.fire(eventName, payload ?? {});
     } catch (err) {
-        if (Log) Log.warn("[Utils] fireMapEvent error:", eventName, err);
+        Log.warn("[Utils] fireMapEvent error:", eventName, err);
     }
 }
 

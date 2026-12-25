@@ -1,16 +1,15 @@
 /*!
  * @geoleaf-plugins/print — Server-side render fallback (client portion only)
  *
- * Activated when:
- *  - The client canvas is tainted (SecurityError / DOMException from toDataURL/toBlob)
- *    because a tile source does not send CORS headers, OR
- *  - printConfig.forceServer === true.
+ * Activated when an export started from the window finds the client canvas tainted
+ * (SecurityError / DOMException from toDataURL/toBlob), because a tile source does not send
+ * CORS headers.
  *
  * The plugin only handles the CLIENT side of this fallback:
  *  - Building the POST payload (map style + bbox + page/compose options)
  *  - Sending the request to printConfig.serverEndpoint
  *  - Handling the binary or { url } response
- *  - Triggering the download via download.ts
+ *  - Triggering the download, through `downloadExport` of `modal-export.ts`
  *
  * The actual server-side render (headless MapLibre, etc.) is the INTEGRATOR's
  * responsibility. See the README for a stub endpoint example.
@@ -21,6 +20,7 @@
 
 import type { EmpriseBbox, PageOrientation } from "./types.js";
 import type { PrintConfig } from "./config.js";
+import { getGeoLeaf } from "@geoleaf/host-runtime";
 import { _validateUrl } from "./internal.js";
 
 /** Minimal map surface read by {@link buildServerPayload} (satisfied by MapLibre's `Map`). */
@@ -102,6 +102,26 @@ export function buildServerPayload(
 // Fallback request
 // ---------------------------------------------------------------------------
 
+/** The declared endpoint, or `null` — said in the console — when nothing may be sent to it. */
+function _acceptedEndpoint(config: PrintConfig): string | null {
+    const endpoint = config.serverEndpoint;
+    if (!endpoint) return null;
+
+    if (!_validateUrl(endpoint)) {
+        console.warn("[GeoLeaf.Print] serverEndpoint is not a valid http(s) URL:", endpoint);
+        return null;
+    }
+
+    if (getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(endpoint) === false) {
+        console.warn(
+            "[GeoLeaf.Print] serverEndpoint is outside the origins this page may send to " +
+                "(GeoLeaf.Sync.setWriteOrigins): nothing was sent."
+        );
+        return null;
+    }
+    return endpoint;
+}
+
 /**
  * Sends the payload to printConfig.serverEndpoint.
  *
@@ -109,7 +129,11 @@ export function buildServerPayload(
  *  - Binary (`application/pdf`, `image/*`) → returned directly as a Blob.
  *  - JSON `{ "url": "https://…" }` → fetches the URL and returns its Blob.
  *
- * Returns `null` on any failure (invalid endpoint, network error, bad response).
+ * The payload carries the whole map style, its source addresses included. An endpoint outside the
+ * origins the host lists (`GeoLeaf.Sync.setWriteOrigins`) is therefore refused, and nothing is
+ * sent; without a list, or under a core older than 3.33.0, every `http(s)` endpoint is accepted.
+ *
+ * Returns `null` on any failure (invalid or refused endpoint, network error, bad response).
  * Always logs a clear warning before returning null.
  *
  * @param payload - The POST payload built by buildServerPayload().
@@ -119,13 +143,8 @@ export async function tryServerFallback(
     payload: ServerFallbackPayload,
     config: PrintConfig
 ): Promise<Blob | null> {
-    const endpoint = config.serverEndpoint;
-    if (!endpoint) return null;
-
-    if (!_validateUrl(endpoint)) {
-        console.warn("[GeoLeaf.Print] serverEndpoint is not a valid http(s) URL:", endpoint);
-        return null;
-    }
+    const endpoint = _acceptedEndpoint(config);
+    if (endpoint === null) return null;
 
     let response: Response;
     try {

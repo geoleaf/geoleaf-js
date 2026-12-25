@@ -16,6 +16,7 @@
  * tested without a map, a profile or a global.
  */
 
+import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import type { GeoLeafRenderedEntity } from "../../../contracts/map-adapter.contract.js";
 
 /** One entry of the list: an entity, or a cluster bubble standing for several. */
@@ -26,6 +27,11 @@ export interface EntityEntry {
     readonly entity: GeoLeafRenderedEntity;
     /** What the reader sees and hears. */
     readonly label: string;
+    /**
+     * `true` for an entity whose layer answers no click: it is read in the list, and activating
+     * it would open nothing — so it is not offered as a button. Never `true` for a cluster.
+     */
+    readonly inert: boolean;
 }
 
 /** One layer's entries. */
@@ -62,6 +68,8 @@ export interface EntityLabelling {
     untitled(rank: number): string;
     /** Label of a cluster bubble standing for `count` entities. */
     cluster(count: number): string;
+    /** Whether activating an entity can open anything. */
+    opens(layerId: string, properties: Record<string, unknown>): boolean;
 }
 
 /** Folds case and accents, so « eglise » finds « Église ». */
@@ -69,11 +77,28 @@ export function foldForSearch(text: string): string {
     return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
-/** Identity of an entity across rebuilds of the list. */
+/**
+ * Identity of an entity across rebuilds of the list. Superposed entities without an identifier
+ * share it: the list then tells them apart by their rank (`_withOwnKeys`).
+ */
 export function entityKey(e: GeoLeafRenderedEntity): string {
     if (e.kind === "cluster") return `${e.layerId}|c|${e.clusterId}`;
     if (e.featureId !== null) return `${e.layerId}|f|${String(e.featureId)}`;
     return `${e.layerId}|p|${e.lngLat.lng.toFixed(6)},${e.lngLat.lat.toFixed(6)}`;
+}
+
+/**
+ * Gives each entry a key of its own: a key names the entity its row opens, so two rows sharing
+ * one would open the same entity. The rank is taken in the sorted list, so that it does not
+ * depend on the order the engine drew them in.
+ */
+function _withOwnKeys(entries: readonly EntityEntry[]): EntityEntry[] {
+    const uses = new Map<string, number>();
+    return entries.map((entry) => {
+        const rank = (uses.get(entry.key) ?? 0) + 1;
+        uses.set(entry.key, rank);
+        return rank === 1 ? entry : { ...entry, key: `${entry.key}|${rank}` };
+    });
 }
 
 /** Builds the labelled entries of one layer, clusters last, sorted by label. */
@@ -82,7 +107,7 @@ function _entriesOf(
     entities: readonly GeoLeafRenderedEntity[],
     labelling: EntityLabelling
 ): EntityEntry[] {
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+    const collator = new Intl.Collator(getActiveLang(), { numeric: true, sensitivity: "base" });
     const features: EntityEntry[] = [];
     const clusters: EntityEntry[] = [];
     let untitled = 0;
@@ -92,12 +117,14 @@ function _entriesOf(
                 key: entityKey(entity),
                 entity,
                 label: labelling.cluster(entity.count),
+                inert: false,
             });
             continue;
         }
         const title = labelling.titleOf(layerId, entity.properties);
         const label = title ?? labelling.untitled(++untitled);
-        features.push({ key: entityKey(entity), entity, label });
+        const inert = !labelling.opens(layerId, entity.properties);
+        features.push({ key: entityKey(entity), entity, label, inert });
     }
     features.sort((a, b) => collator.compare(a.label, b.label));
     clusters.sort((a, b) =>
@@ -105,7 +132,7 @@ function _entriesOf(
             ? b.entity.count - a.entity.count
             : 0
     );
-    return [...features, ...clusters];
+    return _withOwnKeys([...features, ...clusters]);
 }
 
 /**
@@ -127,7 +154,7 @@ export function buildEntityList(
         else byLayer.set(e.layerId, [e]);
     }
     const needle = foldForSearch(query);
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+    const collator = new Intl.Collator(getActiveLang(), { numeric: true, sensitivity: "base" });
     const groups = [...byLayer.entries()]
         .map(([layerId, list]) => ({
             layerId,

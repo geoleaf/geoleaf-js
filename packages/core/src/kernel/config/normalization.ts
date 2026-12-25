@@ -191,10 +191,7 @@ const NormalizationModule = {
                 result.push(rawPoi);
                 return;
             }
-            const normalized = this.mapRawPoiToNormalized(
-                rawPoi as unknown as Record<string, unknown>,
-                mappingDef
-            );
+            const normalized = this.mapRawPoiToNormalized(rawPoi, mappingDef);
             if (normalized && this.isPoiStructNormalized(normalized)) {
                 result.push(normalized);
             } else {

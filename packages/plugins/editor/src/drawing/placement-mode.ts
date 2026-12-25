@@ -94,6 +94,8 @@ export interface PlacementResult {
     /**
      * What the user decided when the duplicate guard found a neighbour. Always `"create"`
      * when it found none — the question is only asked when there is something to ask about.
+     * A drag of the pin reports the SAME intent as the placement it corrects: `"edit"`, with
+     * the feature being modified, for the pin of an existing feature; `"create"` otherwise.
      *
      * ⚠️ Spelled INLINE rather than behind an exported alias: the alias would be an export
      * with no consumer of its own (`check-orphan-exports`), and de-exporting it is not an
@@ -160,6 +162,8 @@ interface PlacementState {
     cursorOriginal: string;
     dragWasDisabled: boolean;
     snapMeters: number;
+    /** The message that asks for the tap, while it is on screen. */
+    prompt: HTMLElement | null;
 }
 
 const _state: PlacementState = {
@@ -171,6 +175,7 @@ const _state: PlacementState = {
     cursorOriginal: "",
     dragWasDisabled: false,
     snapMeters: DEFAULT_SNAP_METERS,
+    prompt: null,
 };
 
 /**
@@ -192,7 +197,7 @@ function _resolveMap(map?: unknown): EditorMap | null {
  * is what actually paints the pointer.
  */
 function _cursorTarget(map: EditorMap): HTMLElement {
-    return (map.getCanvas?.() ?? map.getContainer()) as HTMLElement;
+    return map.getCanvas?.() ?? map.getContainer();
 }
 
 /**
@@ -219,22 +224,20 @@ function _removeMarker(): void {
 function _createTemporaryMarker(
     map: EditorMap | null,
     latlng: { lat: number; lng: number },
-    snapped: boolean,
+    edited: SnappedFeature | null,
     callback: ((result: PlacementResult) => void) | null,
     snapMeters: number
 ): void {
     const mlgl = _maplibregl();
     if (!map || !mlgl?.Marker) {
-        if (!mlgl?.Marker) Log?.debug?.("[editor/placement] MapLibre absent — marker skipped");
+        if (!mlgl?.Marker) Log.debug("[editor/placement] MapLibre absent — marker skipped");
         return;
     }
     _removeMarker();
 
     const el = document.createElement("div");
-    el.className = snapped ? "gl-editor-placement-marker snapped" : "gl-editor-placement-marker";
-    el.title = _getLabel(
-        snapped ? "editor.placement.markerExisting" : "editor.placement.markerNew"
-    );
+    el.className = edited ? "gl-editor-placement-marker snapped" : "gl-editor-placement-marker";
+    el.title = _getLabel(edited ? "editor.placement.markerExisting" : "editor.placement.markerNew");
     el.appendChild(_buildPin());
 
     const marker = new mlgl.Marker({ element: el, draggable: true })
@@ -247,12 +250,19 @@ function _createTemporaryMarker(
     marker.on("dragend", () => {
         const moved = marker.getLngLat();
         const next = { lat: moved.lat, lng: moved.lng };
-        Log?.debug?.("[editor/placement] Marker dragged to:", next);
-        // Re-run the guard at the new position: dragging AWAY from a duplicate must clear
-        // the snap, and dragging ONTO one must raise it. Reporting the original verdict
-        // would let a corrected position keep an identity it no longer sits on.
-        // The drag corrects a position the user already committed to creating, so the intent
-        // does not reopen: re-asking on every drag would make the guard unusable.
+        Log.debug("[editor/placement] Marker dragged to:", next);
+        // The drag corrects a position, it does not reopen the intent the user settled on:
+        // re-asking on every drag would make the guard unusable.
+        if (edited) {
+            // The pin of an EXISTING feature: the user chose to modify that feature, and the
+            // drag moves it. It keeps its identity — reporting a creation here handed the
+            // host a new record where the user was correcting one.
+            callback?.({ latlng: next, snapped: edited, intent: "edit" });
+            return;
+        }
+        // A creation re-runs the guard at the new position: dragging AWAY from a duplicate
+        // must clear the snap, and dragging ONTO one must raise it. Reporting the original
+        // verdict would let a corrected position keep an identity it no longer sits on.
         callback?.({
             latlng: next,
             snapped: findNearbyFeature(next, snapMeters),
@@ -309,7 +319,7 @@ async function _askAboutNeighbour(snapped: SnappedFeature): Promise<PlacementRes
 async function _handleMapClick(e: EditorMapMouseEvent): Promise<void> {
     const lngLat = e.lngLat;
     if (!lngLat) {
-        Log?.warn?.("[editor/placement] Map click carried no lngLat — ignored");
+        Log.warn("[editor/placement] Map click carried no lngLat — ignored");
         return;
     }
     // 🛑 CAPTURED BEFORE ANY DISARM. `deactivate()` nulls `_state.callback` AND `_state.map`,
@@ -354,13 +364,13 @@ async function _place(
     if (!snapped) {
         // Disarm BEFORE calling back: the callback typically opens the capture form, and a
         // still-armed mode would treat the next tap as a second placement.
-        _createTemporaryMarker(map, tap, false, callback, snapMeters);
+        _createTemporaryMarker(map, tap, null, callback, snapMeters);
         PlacementMode.deactivate({ keepMarker: true });
         _report(callback, { latlng: tap, snapped: null, intent: "create" });
         return;
     }
 
-    Log?.debug?.("[editor/placement] Existing feature within reach:", snapped.id);
+    Log.debug("[editor/placement] Existing feature within reach:", snapped.id);
     // Disarmed BEFORE the question, and with NO marker: the dialog is modal, but a stray tap
     // reaching the map underneath must not read as a second placement, and a marker planted
     // before the user has answered would designate a position they may well refuse.
@@ -373,7 +383,7 @@ async function _place(
     }
 
     const chosen = intent === "edit" ? snapped.latlng : tap;
-    _createTemporaryMarker(map, chosen, intent === "edit", callback, snapMeters);
+    _createTemporaryMarker(map, chosen, intent === "edit" ? snapped : null, callback, snapMeters);
     _report(callback, { latlng: chosen, snapped, intent });
 }
 
@@ -383,7 +393,13 @@ function _report(
     result: PlacementResult
 ): void {
     if (callback) callback(result);
-    else Log?.error?.("[editor/placement] No callback registered");
+    else Log.error("[editor/placement] No callback registered");
+}
+
+/** What the prompt asks for is done, or given up: left to fade, it asked for a point already set. */
+function _dismissPrompt(): void {
+    if (_state.prompt) getUINotifications()?.dismiss(_state.prompt);
+    _state.prompt = null;
 }
 
 /**
@@ -411,12 +427,12 @@ export const PlacementMode = {
         options: PlacementOptions = {}
     ): void {
         if (_state.active) {
-            Log?.warn?.("[editor/placement] Already active");
+            Log.warn("[editor/placement] Already active");
             return;
         }
         const resolved = _resolveMap(map);
         if (!resolved) {
-            Log?.error?.("[editor/placement] No map available — cannot activate");
+            Log.error("[editor/placement] No map available — cannot activate");
             return;
         }
 
@@ -449,13 +465,13 @@ export const PlacementMode = {
         };
         resolved.on("click", _state.clickHandler);
 
-        getUINotifications()?.info?.(_getLabel("editor.placement.prompt"));
-        Log?.debug?.("[editor/placement] Activated");
+        _state.prompt = getUINotifications()?.info?.(_getLabel("editor.placement.prompt")) ?? null;
+        Log.debug("[editor/placement] Activated");
     },
 
     /**
-     * Disarms placement mode and restores the map. Feature sheets open again on click once
-     * the current tap, if any, has been fully handled.
+     * Disarms placement mode, takes its prompt off and restores the map. Feature sheets open
+     * again on click once the current tap, if any, has been fully handled.
      *
      * @param opts - `keepMarker: true` leaves the temporary marker in place, which is what
      *               the tap path needs: the marker IS the drag-to-adjust affordance and
@@ -480,13 +496,14 @@ export const PlacementMode = {
             if (_state.dragWasDisabled) map.dragPan?.enable?.();
         }
         if (!opts.keepMarker) _removeMarker();
+        _dismissPrompt();
 
         _state.active = false;
         _state.map = null;
         _state.callback = null;
         _state.clickHandler = null;
         _state.dragWasDisabled = false;
-        Log?.debug?.("[editor/placement] Deactivated");
+        Log.debug("[editor/placement] Deactivated");
     },
 
     /** @returns whether placement mode is currently armed. */

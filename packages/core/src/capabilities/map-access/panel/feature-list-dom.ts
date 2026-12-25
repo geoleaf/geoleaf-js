@@ -8,7 +8,8 @@
 /**
  * Map-access capability — the entity list's DOM.
  *
- * One `<section>` per layer, named by its heading, holding a `<ul>` of buttons. Every text
+ * One `<section>` per layer, named by its heading, holding a `<ul>` of buttons — and of plain
+ * text for the entities whose layer answers no click. Every text
  * goes through `textContent`: labels come from profile data and are never parsed as HTML.
  */
 
@@ -40,6 +41,17 @@ function _entryButton(
 }
 
 /**
+ * Builds the text of an entry that opens nothing: read like the others, never focused, and
+ * without the key the focus is restored by.
+ */
+function _entryText(entry: EntityEntry): HTMLSpanElement {
+    const text = document.createElement("span");
+    text.className = "gl-map-access__entry gl-map-access__entry--inert";
+    text.textContent = entry.label;
+    return text;
+}
+
+/**
  * Replaces the groups' content with the model and returns the entries by key.
  *
  * @param container - The groups container.
@@ -66,7 +78,7 @@ export function renderGroups(
         for (const entry of group.entries) {
             entries.set(entry.key, entry);
             const li = document.createElement("li");
-            li.appendChild(_entryButton(entry, onActivate));
+            li.appendChild(entry.inert ? _entryText(entry) : _entryButton(entry, onActivate));
             list.appendChild(li);
         }
         section.append(heading, list);

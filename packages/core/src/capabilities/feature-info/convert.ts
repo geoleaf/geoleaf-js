@@ -40,7 +40,7 @@ import type { FeatureInfoFieldConfig, FeatureInfoLayerBinding } from "./types.js
  * ⚠️ These four cases used to be ONE `null`, indistinguishable from each other. A
  * profile with a typo'd layer id and a layer deliberately opting out of the popup
  * produced the same silence, so neither was diagnosable. They are named so the
- * runtime log can say which one happened (decision Q9).
+ * runtime log can say which one happened.
  */
 type BindingAbsence =
     /** The GeoJSON seam is not mounted — the capability booted before its provider. */
@@ -66,7 +66,7 @@ export function getLayerBinding(layerId: string): FeatureInfoLayerBinding | null
     const layerConfig = coreLayerConfigGet(layerId);
     const capabilities = layerConfig?.["capabilities"] as Record<string, unknown> | undefined;
     const raw = capabilities?.["feature-info"];
-    return raw && typeof raw === "object" ? (raw as FeatureInfoLayerBinding) : null;
+    return raw && typeof raw === "object" ? raw : null;
 }
 
 /**

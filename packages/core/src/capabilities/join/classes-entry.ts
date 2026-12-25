@@ -17,6 +17,7 @@
 
 import type { ClassesDeclaration, RepresentationWarning } from "../../contracts/join.contract.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
+import { registerLifecycleTeardown } from "../../kernel/shared/index.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
 import { Log } from "../../utils/log/index.js";
 import {
@@ -129,6 +130,38 @@ function _sayOnce(layerId: string, lines: readonly ConsoleLine[]): void {
     for (const line of lines) Log[line.level](line.text);
 }
 
+/**
+ * How long a field without a number is left to be written before it is said.
+ *
+ * It may be COMPUTED once the layer is on the map — how many points each zone holds —, and the
+ * style is resolved again when it is. Said at once, the warning blamed a map that came out right.
+ */
+const NO_NUMBER_DELAY_MS = 10_000;
+
+/** Layers whose classified field carried no number, until that is said or a number comes. */
+const _numberless = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** A new resolution of the layer: what the previous one was about to say no longer holds. */
+function _forgetNumberless(layerId: string): void {
+    clearTimeout(_numberless.get(layerId));
+    _numberless.delete(layerId);
+}
+
+registerLifecycleTeardown(() => {
+    for (const layerId of [..._numberless.keys()]) _forgetNumberless(layerId);
+});
+
+/** Says, unless the layer is resolved again meanwhile, that no feature has a number to classify. */
+function _sayNumberlessLater(layerId: string, field: string): void {
+    _numberless.set(
+        layerId,
+        setTimeout(() => {
+            _numberless.delete(layerId);
+            Log.warn(`[GeoLeaf.Join] layer "${layerId}": no feature has a number in "${field}"`);
+        }, NO_NUMBER_DELAY_MS)
+    );
+}
+
 /** Carries the representation warning into the layer's join report, and returns its console line. */
 function _representationLine(
     layerId: string,
@@ -172,15 +205,13 @@ export function resolveStyleClasses(
         );
         return null;
     }
+    _forgetNumberless(layerId);
     const lines: ConsoleLine[] = [];
     const representation = _representationLine(layerId, decl.field, def);
     if (representation) lines.push(representation);
     const breaks = computeClasses(_fieldValues(features, decl.field), decl.method, decl.count);
     if (!breaks) {
-        lines.push({
-            level: "warn",
-            text: `[GeoLeaf.Join] layer "${layerId}": no feature has a number in "${decl.field}"`,
-        });
+        _sayNumberlessLater(layerId, decl.field);
     } else if (breaks.merged) {
         const drawn = breaks.breaks.length - 1;
         lines.push({

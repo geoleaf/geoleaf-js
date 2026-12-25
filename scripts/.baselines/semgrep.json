@@ -1,0 +1,19 @@
+{
+    "_comment": "SG-02/03 — constats Semgrep gelés, clé « règle|fichier ». Liste DÉCROISSANTE : valider la donnée à l'entrée, puis resserrer. `partiallyParsed` : fichiers que le moteur ne lit qu'en partie, donc ne vérifie qu'en partie.",
+    "_generated": "node scripts/semgrep.cjs --update-baseline",
+    "counts": {
+        "json-cast|packages/core/src/capabilities/offline/db/layers.ts": 1,
+        "json-cast|packages/mcp/src/preview/assets.ts": 1,
+        "json-cast|packages/mcp/src/preview/follow-reload.ts": 1,
+        "json-cast|packages/mcp/src/preview/follow-style.ts": 1,
+        "json-cast|packages/mcp/src/preview/preview-server.ts": 1,
+        "json-cast|packages/mcp/src/site/assemble.ts": 1,
+        "json-cast|packages/mcp/src/tools/show-profile.ts": 1,
+        "message-without-origin|packages/core/src/kernel/geojson/geojson-worker.ts": 1
+    },
+    "partiallyParsed": [
+        "packages/core/src/global.d.ts",
+        "scripts/audit-report-freshness.cjs",
+        "scripts/verify-app-template.cjs"
+    ]
+}

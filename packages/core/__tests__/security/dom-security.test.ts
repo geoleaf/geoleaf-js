@@ -229,6 +229,25 @@ describe("DOMSecurity", () => {
             expect(icon).toBeDefined();
         });
 
+        test.each(Object.entries(DOMSecurity.SVG_ICONS))(
+            "🔴 `%s` is drawn by a path, not by a character",
+            (name, data) => {
+                // A path starts by a move and holds nothing but commands and numbers.
+                expect(data).toMatch(/^M[\d\s.,a-zA-Z-]+$/);
+                expect(DOMSecurity.getIcon(name)?.querySelector("path")?.getAttribute("d")).toBe(
+                    data
+                );
+            }
+        );
+
+        test("a full star is filled, an empty one is not, and a caller keeps the last word", () => {
+            expect(DOMSecurity.getIcon("star")?.getAttribute("fill")).toBe("currentColor");
+            expect(DOMSecurity.getIcon("star-empty")?.getAttribute("fill")).toBe("none");
+            expect(DOMSecurity.getIcon("star", 18, { fill: "red" })?.getAttribute("fill")).toBe(
+                "red"
+            );
+        });
+
         test("should expose predefined SVG_ICONS", () => {
             expect(DOMSecurity.SVG_ICONS).toBeDefined();
             expect(typeof DOMSecurity.SVG_ICONS).toBe("object");

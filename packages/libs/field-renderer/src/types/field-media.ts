@@ -8,6 +8,7 @@
  * once.
  * https://geoleaf.dev
  */
+import { getGeoLeaf } from "@geoleaf/host-runtime";
 import { applyCssText } from "../dom.js";
 import { safeUrl } from "../sanitize.js";
 import { _el } from "../helpers.js";
@@ -187,14 +188,16 @@ export async function _openLightboxResolved(value: string): Promise<void> {
 /**
  * POSTs the file as multipart/form-data and returns the stored URL.
  *
- * Delegates to the host-set strategy when there is one; otherwise, multipart `fetch`.
+ * Delegates to the host-set strategy when there is one; otherwise, multipart `fetch` — refused
+ * when the endpoint is outside the origins the host lists (`GeoLeaf.Sync.setWriteOrigins`).
  *
  * @param file      - File to upload.
  * @param endpoint  - POST endpoint; response must be JSON `{ url: string }`. `null` when the
  *   field declared none, in which case the built-in path falls back to a local object URL —
  *   a host strategy is expected to do better, and the editor's does.
  * @param fieldPath - Schema path of the field, forwarded to the host strategy.
- * @returns the stored URL; the promise **rejects** when the transport fails.
+ * @returns the stored URL; the promise **rejects** when the transport fails, or when the
+ *   server's answer names no URL, or when the endpoint is refused: nothing is sent then.
  */
 export async function _uploadFile(
     file: File,
@@ -203,12 +206,29 @@ export async function _uploadFile(
 ): Promise<string> {
     if (_strategy) return _strategy(file, endpoint, fieldPath);
     if (!endpoint) return _createObjectUrl(file);
+    if (getGeoLeaf()?.Sync?.isWriteOriginAllowed?.(endpoint) === false) {
+        throw new Error("Upload refused: the endpoint is outside the listed write origins");
+    }
     const form = new FormData();
     form.append("file", file);
     const res = await fetch(endpoint, { method: "POST", body: form });
     if (!res.ok) throw new Error(`Upload failed: HTTP ${res.status}`);
-    const data = (await res.json()) as { url: string };
-    return data.url;
+    return _answeredUrl(await res.json());
+}
+
+/**
+ * The URL an upload's answer names.
+ *
+ * A 200 that names no file is a failed upload: resolved, it stored `undefined` as the field's
+ * value and the form reported a success.
+ */
+function _answeredUrl(data: unknown): string {
+    const url: unknown =
+        typeof data === "object" && data !== null && "url" in data ? data.url : undefined;
+    if (typeof url !== "string" || url.length === 0) {
+        throw new Error("Upload failed: the server answered no URL");
+    }
+    return url;
 }
 
 /**

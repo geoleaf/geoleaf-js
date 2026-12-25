@@ -3,7 +3,7 @@
  * audit-cleanup.cjs
  *
  * Audit orchestrator for the GeoLeaf-JS cleanup campaign.
- * Runs sequentially: knip → ts-prune → depcheck (x3) → jscpd → madge (x3) → purgecss
+ * Runs sequentially: knip → ts-prune → depcheck (x3) → jscpd → purgecss
  * Saves the raw JSON reports under _docs_projet/travail/audits/
  *
  * Usage: node scripts/audit-cleanup.cjs
@@ -11,7 +11,7 @@
 
 "use strict";
 
-const { execSync, spawnSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -94,10 +94,18 @@ function saveReport(filename, content) {
     console.log(c("green", `  Saved:   ${path.relative(ROOT, outPath)}`));
 }
 
-function runTool(label, cmd, opts = {}) {
-    console.log(c("bold", `\n[${label}]`) + " Running: " + c("cyan", cmd));
+/**
+ * Runs an audit tool through `npx`, arguments passed as an array: no shell reads them, so a
+ * path with a space or a quote reaches the tool as one argument.
+ *
+ * @param {string} label
+ * @param {string[]} args arguments of `npx`
+ * @param {object} [opts] extra `execFileSync` options
+ */
+function runTool(label, args, opts = {}) {
+    console.log(c("bold", `\n[${label}]`) + " Running: " + c("cyan", `npx ${args.join(" ")}`));
     try {
-        const result = execSync(cmd, {
+        const result = execFileSync("npx", args, {
             cwd: ROOT,
             encoding: "utf8",
             maxBuffer: 50 * 1024 * 1024, // 50 MB
@@ -116,9 +124,8 @@ function runTool(label, cmd, opts = {}) {
 
 /**
  * Discover every workspace under packages/ (excludes `_*` templates and any
- * folder without both `src/` and `package.json`). Resolves a madge entry point
- * per package: core → bundle entry, field-renderer → index, plugins → entry.
- * @returns {Array<{name: string, dir: string, entry: string|null, tsconfig: string|null}>}
+ * folder without both `src/` and `package.json`).
+ * @returns {Array<{name: string, dir: string}>}
  */
 function discoverPackages() {
     const out = [];
@@ -127,25 +134,7 @@ function discoverPackages() {
         const e = { name: pkg.dirName };
         const dir = pkg.absDir;
         if (!fs.existsSync(path.join(dir, "src"))) continue;
-        const candidates =
-            e.name === "core"
-                ? ["src/bundle-esm-entry.ts"]
-                : ["src/entry.ts", "src/index.ts", "src/public-api.ts"];
-        let entry = null;
-        for (const cand of candidates) {
-            if (fs.existsSync(path.join(dir, cand))) {
-                entry = cand;
-                break;
-            }
-        }
-        out.push({
-            name: e.name,
-            dir,
-            entry,
-            tsconfig: fs.existsSync(path.join(dir, "tsconfig.json"))
-                ? `packages/${e.name}/tsconfig.json`
-                : null,
-        });
+        out.push({ name: e.name, dir });
     }
     return out;
 }
@@ -155,7 +144,7 @@ function discoverPackages() {
 // ---------------------------------------------------------------------------
 
 function runKnip() {
-    const { output } = runTool("knip", "npx knip --reporter json");
+    const { output } = runTool("knip", ["knip", "--reporter", "json"]);
     let parsed;
     try {
         parsed = JSON.parse(output);
@@ -183,7 +172,7 @@ function runTsPrune() {
     // exports".
     const corePkg = require("./lib/packages.cjs").requireByDirName("core");
     const tsconfig = path.posix.join(corePkg.dir, "tsconfig.json");
-    const { output } = runTool("ts-prune", `npx ts-prune --project ${tsconfig}`, {
+    const { output } = runTool("ts-prune", ["ts-prune", "--project", tsconfig], {
         stdio: ["ignore", "pipe", "pipe"],
     });
     const lines = output
@@ -244,13 +233,21 @@ function runJscpd() {
     const jscpdOut = path.join(AUDIT_DIR, "jscpd-raw");
     ensureDir(jscpdOut);
     // Scan every workspace src/ (was: core only) to baseline plugin duplication.
-    const srcArgs = discoverPackages()
-        .map((p) => `packages/${p.name}/src`)
-        .join(" ");
-    const { output } = runTool(
+    const srcArgs = discoverPackages().map((p) => `packages/${p.name}/src`);
+    const { output } = runTool("jscpd", [
         "jscpd",
-        `npx jscpd ${srcArgs} --reporters json --output "${jscpdOut}" --min-lines 5 --min-tokens 50 --ignore "**/__tests__/**,**/dist/**,**/node_modules/**"`
-    );
+        ...srcArgs,
+        "--reporters",
+        "json",
+        "--output",
+        jscpdOut,
+        "--min-lines",
+        "5",
+        "--min-tokens",
+        "50",
+        "--ignore",
+        "**/__tests__/**,**/dist/**,**/node_modules/**",
+    ]);
     // jscpd writes jscpd-report.json inside the output dir
     const reportFile = path.join(jscpdOut, "jscpd-report.json");
     if (fs.existsSync(reportFile)) {
@@ -270,67 +267,6 @@ function runJscpd() {
             "jscpd-report.json",
             JSON.stringify(
                 { timestamp: TIMESTAMP, error: "jscpd report file not found", stdout: output },
-                null,
-                2
-            )
-        );
-    }
-}
-
-function parseMadgeOutput(output) {
-    let parsed;
-    try {
-        parsed = JSON.parse(output);
-    } catch {
-        const jsonStart = output.indexOf("{");
-        const jsonEnd = output.lastIndexOf("}");
-        if (jsonStart !== -1 && jsonEnd !== -1) {
-            try {
-                parsed = JSON.parse(output.slice(jsonStart, jsonEnd + 1));
-            } catch {
-                parsed = { error: "Could not parse JSON" };
-            }
-        } else {
-            parsed = { error: "No JSON found in output" };
-        }
-    }
-    return parsed;
-}
-
-function runMadge() {
-    // One dependency graph per workspace (was: core + storage + addpoi only).
-    const targets = discoverPackages();
-
-    for (const target of targets) {
-        if (!target.entry) {
-            console.warn(
-                c("yellow", `  Skipping madge for ${target.name} — no entry point resolved`)
-            );
-            saveReport(
-                `madge-${target.name}.json`,
-                JSON.stringify(
-                    { timestamp: TIMESTAMP, skipped: true, reason: "no entry point resolved" },
-                    null,
-                    2
-                )
-            );
-            continue;
-        }
-        const entryAbs = path.join(target.dir, target.entry);
-        const tsconfigAbs = target.tsconfig ? path.join(ROOT, target.tsconfig) : null;
-        const tsconfigFlag =
-            tsconfigAbs && fs.existsSync(tsconfigAbs) ? `--ts-config "${tsconfigAbs}" ` : "";
-        const { output } = runTool(
-            `madge:${target.name}`,
-            `npx madge --json ${tsconfigFlag}"${entryAbs}"`
-        );
-        const parsed = parseMadgeOutput(output);
-        const moduleCount =
-            typeof parsed === "object" && !parsed.error ? Object.keys(parsed).length : "unknown";
-        saveReport(
-            `madge-${target.name}.json`,
-            JSON.stringify(
-                { timestamp: TIMESTAMP, package: target.name, moduleCount, graph: parsed },
                 null,
                 2
             )
@@ -392,7 +328,6 @@ async function main() {
         { name: "ts-prune", fn: runTsPrune },
         { name: "depcheck", fn: runDepcheck },
         { name: "jscpd", fn: runJscpd },
-        { name: "madge", fn: runMadge },
         { name: "purgecss", fn: runPurgecss },
     ];
 

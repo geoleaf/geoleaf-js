@@ -59,7 +59,7 @@ function attachTrackedListener(
     options: boolean | AddEventListenerOptions = {}
 ) {
     if (!element || typeof handler !== "function") {
-        if (Log) Log.warn("[UI.EventDelegation] attachTrackedListener: element or handler missing");
+        Log.warn("[UI.EventDelegation] attachTrackedListener: element or handler missing");
         return null;
     }
 
@@ -70,7 +70,7 @@ function attachTrackedListener(
         try {
             return handler.call(this, e);
         } catch (error) {
-            if (Log) Log.error("[UI.EventDelegation] Error in handler:", error);
+            Log.error("[UI.EventDelegation] Error in handler:", error);
         }
     };
 
@@ -114,7 +114,7 @@ function cleanupAllListeners() {
  */
 function attachAccordionEvents(container: HTMLElement) {
     if (!container) {
-        if (Log) Log.warn("[UI.EventDelegation] attachAccordionEvents: missing container");
+        Log.warn("[UI.EventDelegation] attachAccordionEvents: missing container");
         return null;
     }
 

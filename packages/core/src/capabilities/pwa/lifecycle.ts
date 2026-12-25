@@ -35,6 +35,7 @@ import { SWRegister } from "../../kernel/storage/index.js";
 import { Helpers } from "../../utils/general/helpers-namespace.js";
 import { PWAManager } from "./pwa-manager.js";
 import type { PWAConfig } from "./pwa-manager.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** The `modules.pwa` block subset that PwaLifecycle acts on — derived, not redeclared. */
 type PwaLifecycleConfig = Pick<PWAConfig, "enabled" | "installPrompt" | "name" | "short_name">;
@@ -203,8 +204,8 @@ function _requestPersistentStorage(): void {
                 );
             }
         })
-        .catch((err) =>
-            Log.warn("[PWA] Persistent storage request failed:", (err as Error)?.message)
+        .catch((err: unknown) =>
+            Log.warn("[PWA] Persistent storage request failed:", errorMessage(err))
         );
 }
 
@@ -217,7 +218,7 @@ function _requestPersistentStorage(): void {
  *
  * 3 s is chosen against the two bounds that matter, not by feel. Below: the reveal path it must
  * clear — the default theme's layers resolve well inside it, and `init-reveal` has its own 5 s
- * net. Above: `e2e/27-offline-idb.spec.js` waits 25 s for `navigator.serviceWorker.controller`,
+ * net. Above: `e2e/27-offline-idb.spec.ts` waits 25 s for `navigator.serviceWorker.controller`,
  * the tightest budget in the suite, which leaves the install more than 20 s of margin.
  *
  * ⚠️ Raising this trades boot latency for offline readiness on a first visit that is closed
@@ -261,8 +262,8 @@ export const PwaLifecycle = {
         Helpers.lazyExecute(() => {
             void SWRegister.register({ scope: "./" })
                 .then(() => Log.info("[PWA] Service Worker registered."))
-                .catch((err) =>
-                    Log.warn("[PWA] Service Worker registration failed:", (err as Error)?.message)
+                .catch((err: unknown) =>
+                    Log.warn("[PWA] Service Worker registration failed:", errorMessage(err))
                 );
         }, SW_REGISTER_IDLE_CEILING_MS);
 

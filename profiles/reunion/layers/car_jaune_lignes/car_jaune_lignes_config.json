@@ -19,17 +19,29 @@
         "attribution": "Région Réunion — Car Jaune, via transport.data.gouv.fr"
     },
     "attributes": {
-        "titleField": "properties.shape_id",
+        "titleField": "properties.nom",
         "fields": [
             {
-                "field": "properties.shape_id",
-                "label": "Identifiant du tracé",
+                "field": "properties.nom",
+                "label": "Ligne et direction",
                 "primitive": "string",
                 "widget": "text",
                 "display": {
                     "surfaces": ["tooltip", "popup", "sidepanel"],
                     "presentation": {
                         "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.ligne",
+                "label": "Parcours",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
                     }
                 }
             }

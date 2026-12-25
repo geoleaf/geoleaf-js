@@ -17,7 +17,7 @@
  *
  * **One list, replaced as a whole.** `null` means "no list": every origin is written to, as
  * before the list existed. A list, even empty, closes the write path to every origin it does not
- * name — the page's own origin excepted, which the reader of this seam always accepts. The
+ * name — the page's own origin excepted, which the readers of this seam always accept. The
  * `-seam.js` suffix is the exemption the import rule names (R.8), so
  * `capabilities/offline/write/write-address.ts` reaches it directly.
  */
@@ -35,6 +35,12 @@ function _originOf(entry: unknown): string | null {
     } catch {
         return null;
     }
+}
+
+/** The document's address, against which a relative one is resolved, as `fetch` does. */
+function _pageBase(): string | undefined {
+    const scope = globalThis as { document?: { baseURI?: string }; location?: { href?: string } };
+    return scope.document?.baseURI ?? scope.location?.href;
 }
 
 /** The slot holding the list of write origins. All state of the seam lives here. */
@@ -72,6 +78,25 @@ export const WriteOriginsContract = {
             }
         }
         _origins = kept;
+    },
+
+    /**
+     * Tells whether the page may send something to `address`: an `http(s)` address, on the page's
+     * own origin or on a listed one — any origin while there is no list.
+     *
+     * @param address - Absolute, or relative to the document.
+     * @returns `false` for an origin outside the list, and for what is not an `http(s)` address.
+     */
+    allows(address: string): boolean {
+        try {
+            const base = _pageBase();
+            const { origin, protocol } = new URL(address, base);
+            if (protocol !== "https:" && protocol !== "http:") return false;
+            if (_origins === null || _origins.includes(origin)) return true;
+            return base !== undefined && origin === new URL(base).origin;
+        } catch {
+            return false;
+        }
     },
 
     /** @returns the list, each entry an origin, or `null` when the host set none. */

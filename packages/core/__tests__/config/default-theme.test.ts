@@ -5,7 +5,7 @@
  * `config.defautTheme` then `defaultTheme`, and said « none » without either; the theme loader
  * read `defaultTheme` alone and fell back to the first theme. On a profile declaring themes
  * without a default, the loader loaded every layer in the background while `theme-engine`
- * applied `themes[0]`: measured on the tourism profile, 19 to 21 layers visible for a 7-layer
+ * applied `themes[0]`: measured on the former test-bench profile, 19 to 21 layers visible for a 7-layer
  * theme, a different count from one load to the next.
  *
  * The rule is the theme loader's, extended to the legacy key the other two honoured: the

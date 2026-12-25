@@ -26,7 +26,7 @@
  *
  * @example
  * validateFetchUrl('https://tiles.openstreetmap.org/...');   // OK
- * validateFetchUrl('../profiles/tourism/profile.json');       // OK (relative)
+ * validateFetchUrl('../profiles/monde/profile.json');       // OK (relative)
  * validateFetchUrl('javascript:alert(1)');                    // throws
  * validateFetchUrl('file:///etc/passwd');                     // throws
  * validateFetchUrl('data:text/html,<h1>x</h1>');             // throws

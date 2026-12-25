@@ -11,7 +11,7 @@ import type { Feature } from "geojson";
 import { showRouteAttribution, removeRouteAttribution } from "./ui/attribution.js";
 import { showStepLabels, hideStepLabels } from "./labels-seam.js";
 import type { DirectSection, RouteResult } from "./model.js";
-import { decodePolyline } from "./polyline.js";
+import { decodePolyline, unrollLongitudes } from "./polyline.js";
 import { roleAt } from "./composition.js";
 import { getPluginConfig } from "./config.js";
 
@@ -115,12 +115,17 @@ function lineParts(
  * wants the geometry for something other than the map (an export, a bounds computation) should
  * not have to publish it to get it.
  *
+ * Longitudes run on past ±180 for a route across the antimeridian ({@link unrollLongitudes}): written
+ * as the engine answered them, the line went the other way round the world.
+ *
  * @param route A computed route.
  * @returns The line — cut in as many features as it has straight sections and computed ones, the
  *          straight ones carrying `direct: true` — then one point per waypoint, in travel order.
  */
 export function routeFeatures(route: RouteResult): Feature[] {
-    const coordinates = decodePolyline(route.geometry, 5);
+    const stops = unrollLongitudes(route.waypoints.map((wp) => wp.coordinates));
+    // Next to the first stop: the line and its markers belong to the same copy of the world.
+    const coordinates = unrollLongitudes(decodePolyline(route.geometry, 5), stops[0]?.[0]);
     const features: Feature[] = [];
 
     // The lines first: a renderer that paints in source order draws the markers ON the line
@@ -150,7 +155,7 @@ export function routeFeatures(route: RouteResult): Feature[] {
         features.push({
             type: "Feature",
             id: `waypoint-${i}`,
-            geometry: { type: "Point", coordinates: [...wp.coordinates] },
+            geometry: { type: "Point", coordinates: stops[i] ?? [...wp.coordinates] },
             properties: {
                 role,
                 // The index travels with the role rather than being read back from the feature

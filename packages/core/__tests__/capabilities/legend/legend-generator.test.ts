@@ -252,7 +252,7 @@ describe("legend/legend-generator", () => {
                 },
             ],
         };
-        // No fieldMappings → the former hardcoded tourism mapping is gone; the core
+        // No fieldMappings → the former hardcoded domain mapping is gone; the core
         // carries no domain data, so the fclass value resolves no category icon.
         const result = LegendGenerator.generateLegendFromStyle(styleData, "point", {
             icons: { symbolPrefix: "cat-" },

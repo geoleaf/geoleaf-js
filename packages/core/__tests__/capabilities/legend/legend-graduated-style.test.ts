@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Legend } from "../../../src/capabilities/legend/legend.js";
 import { LegendGenerator } from "../../../src/capabilities/legend/legend-generator.js";
+import { recordMissingValues } from "../../../src/kernel/shared/missing-values.js";
 import { recordResolvedClasses } from "../../../src/kernel/shared/style-classes-slot.js";
+import { recordResolvedProportional } from "../../../src/kernel/shared/proportional-slot.js";
 
 const CLASSES = { field: "rate", method: "quantile", count: 2, colors: ["#fff", "#000"] };
 const RULES = [
@@ -103,5 +105,65 @@ describe("LegendGenerator — section title", () => {
             null
         );
         expect(data?.sections[0]?.title).toBe("");
+    });
+});
+
+describe("legend of a layer whose joined table is missing", () => {
+    it("shows the « no data » rule the map got", async () => {
+        const { recordMissingValues } =
+            await import("../../../src/kernel/shared/missing-values.js");
+        recordMissingValues("tableless", ["rate"]);
+        const [, first] = RULES;
+        globalThis.fetch = vi.fn(async () => ({
+            ok: true,
+            json: async () => ({ id: "ruled", style: DOC.style, styleRules: [first] }),
+        })) as never;
+        prime("tableless");
+        Legend.loadLayerLegend("tableless", "ruled", { ...LAYER_CONFIG, id: "tableless" } as never);
+        await vi.waitFor(() => expect(generate).toHaveBeenCalled());
+        expect(generate.mock.calls[0]?.[0]).toMatchObject({
+            styleRules: [{ legend: { label: "Sans donnée" } }, first],
+        });
+        recordMissingValues("tableless", []);
+    });
+
+    it("names no method when nothing was classified: the indicator stands alone", async () => {
+        recordResolvedClasses("unclassed", CLASSES, { rules: RULES.slice(0, 1), title: "" });
+        expect((await legendOf("unclassed")).legendSectionTitle).toBe("");
+    });
+});
+
+describe("legend of circles whose measure could not be read", () => {
+    const CIRCLES = {
+        style: { fillColor: "#eeeeee" },
+        legend: { label: "Population" },
+        proportional: { field: "pop", maxRadius: 20, maxValue: 100 },
+    };
+
+    async function sectionsOf(layerId: string) {
+        globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => CIRCLES })) as never;
+        generate.mockImplementation(LegendGenerator.generateLegendFromStyle as never);
+        prime(layerId);
+        Legend.loadLayerLegend(layerId, "graduated", { ...LAYER_CONFIG, id: layerId } as never);
+        await vi.waitFor(() => expect(generate).toHaveBeenCalled());
+        const data = generate.mock.results[0]?.value as {
+            sections: { title: string; items: { symbol: { type?: string } }[] }[];
+        };
+        return data.sections;
+    }
+
+    it("draws none, and says so: the map draws none either", async () => {
+        recordMissingValues("unread", ["pop"]);
+        const last = (await sectionsOf("unread")).at(-1);
+        expect(last?.title).toBe("Cercles proportionnels : Population — Sans donnée");
+        expect(last?.items).toEqual([]);
+    });
+
+    it("draws them when the measure is there", async () => {
+        recordMissingValues("read", ["other"]);
+        recordResolvedProportional("read", CIRCLES.proportional, CIRCLES.proportional);
+        const last = (await sectionsOf("read")).at(-1);
+        expect(last?.title).toBe("Cercles proportionnels : Population");
+        expect(last?.items[0]?.symbol.type).toBe("proportional");
     });
 });

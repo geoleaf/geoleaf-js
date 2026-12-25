@@ -475,7 +475,7 @@ describe("capabilities/geolocation — control branch coverage", () => {
         });
     });
 
-    describe("chemin d'erreur — remise à plat (B.33)", () => {
+    describe("chemin d'erreur — remise à plat", () => {
         /** Geolocation error conforming to the browser's type. */
         const geoError = (code: number): GeolocationPositionError => ({
             code,

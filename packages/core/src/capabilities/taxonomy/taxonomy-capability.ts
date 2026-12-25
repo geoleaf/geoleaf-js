@@ -19,7 +19,7 @@
  * it disables EVERYTHING: map icons, marker discs, pill badges, legend icons and
  * the filter's category options.
  *
- * `configSchema` covers the FOUR sub-trees the runtime reads (B.41 — it used to
+ * `configSchema` covers the FOUR sub-trees the runtime reads (it used to
  * declare `enabled` alone, 1 key out of ~19 consumed, leaving the whole taxonomy
  * invisible to `getCapabilitySchema('taxonomy')` and therefore to the no-code
  * studio). Every `default` below is the value the code applies, cited at its read

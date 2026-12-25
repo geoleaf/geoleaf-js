@@ -5,7 +5,7 @@
  *
  * happy-dom lays nothing out: `offsetHeight` is set by hand, and what a real browser draws — the
  * height once the sheet has bounded it, the corners lifted above the panel — is held by
- * `e2e/21-table.spec.js`.
+ * `e2e/21-table.spec.ts`.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

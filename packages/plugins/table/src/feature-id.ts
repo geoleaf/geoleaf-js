@@ -67,6 +67,16 @@ export function resolveFeatureId(feature: FeatureIdentity, syntheticIndex: numbe
 }
 
 /**
+ * The rank, from 1, a minted identifier stands for.
+ *
+ * @param id - A feature's identifier.
+ * @returns The rank, or `0` for an identifier the source gave.
+ */
+export function syntheticRank(id: string): number {
+    return id.startsWith(SYNTHETIC_PREFIX) ? Number(id.slice(SYNTHETIC_PREFIX.length)) + 1 : 0;
+}
+
+/**
  * Mints the identity of every feature of a layer, in LOAD order — the ONE numbering.
  *
  * ⚠️ The synthetic index is the **count of synthetic ids handed out so far**, not the array

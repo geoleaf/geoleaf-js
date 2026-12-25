@@ -193,7 +193,10 @@
         font-family: inherit;
         font-size: 10px;
         font-weight: 600;
-        margin: 0;
+        /* 24 px to be hit, one line of text in the bar: the margin takes the difference back. */
+        min-width: 24px;
+        min-height: 24px;
+        margin: -7px 0;
         line-height: 1;
         cursor: pointer;
         text-decoration: underline;

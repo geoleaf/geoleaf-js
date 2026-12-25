@@ -19,13 +19,19 @@ const { getNativeMapMock, searchMock, exclusive } = vi.hoisted(() => ({
     /** The exclusive-mode calls made on the host seam, in order. */
     exclusive: [] as [string, unknown][],
 }));
-vi.mock("@geoleaf/host-runtime", () => ({
-    coreConfigGet: () => ({}),
-    getNativeMap: () => getNativeMapMock(),
-    enterExclusiveMode: (map: unknown) => exclusive.push(["enter", map]),
-    exitExclusiveMode: (map: unknown) => exclusive.push(["exit", map]),
-    Log: { warn: () => {}, error: () => {}, info: () => {} },
-}));
+vi.mock("@geoleaf/host-runtime", async (importOriginal) => {
+    // The two guards are pure: the real ones, so the address search reads its answer as shipped.
+    const real = await importOriginal<typeof import("@geoleaf/host-runtime")>();
+    return {
+        isUnknownArray: real.isUnknownArray,
+        isUnknownRecord: real.isUnknownRecord,
+        coreConfigGet: () => ({}),
+        getNativeMap: () => getNativeMapMock(),
+        enterExclusiveMode: (map: unknown) => exclusive.push(["enter", map]),
+        exitExclusiveMode: (map: unknown) => exclusive.push(["exit", map]),
+        Log: { warn: () => {}, error: () => {}, info: () => {} },
+    };
+});
 
 const { parseTypedPoint } = await import("../parse-point.js");
 const { pickWaypointOnMap } = await import("../pick-on-map.js");

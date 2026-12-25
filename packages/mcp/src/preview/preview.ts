@@ -114,7 +114,14 @@ export class Preview {
      */
     update(profile: Omit<ShownProfile, "revision">): void {
         if (this.current === null || this.current.id !== profile.id) return;
-        this.current = { ...profile, revision: this.current.revision };
+        // The hosts read from its style documents stay: a change that names another style is
+        // shown by `show`, which reads them again.
+        const styleHosts = profile.styleHosts ?? this.current.styleHosts;
+        this.current = {
+            ...profile,
+            ...(styleHosts !== undefined ? { styleHosts } : {}),
+            revision: this.current.revision,
+        };
     }
 
     /**

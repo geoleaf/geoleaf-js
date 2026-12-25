@@ -70,7 +70,7 @@ export function buildStructure(self: CacheControlState): void {
     // Update initial status
     setTimeout(() => {
         self._updateStatus().catch((error: unknown) => {
-            if (Log) Log.error("[CacheControl] Error updating initial status:", error);
+            Log.error("[CacheControl] Error updating initial status:", error);
         });
     }, 100);
 

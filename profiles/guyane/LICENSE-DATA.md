@@ -107,7 +107,8 @@ espace perdu.
 | **Attribution** | GBIF.org — occurrences sous CC0 et CC BY 4.0                                                                                                                             |
 
 Transformation : 240 observations (tortue luth, olivâtre et verte) ; propriétés `species`, `year`,
-`basisOfRecord`, `jeu_gbif` (le `datasetKey` de GBIF, renommé), `license`. Chaque entité garde
+`basisOfRecord` (`HUMAN_OBSERVATION`, écrit « Observation humaine »), `jeu_gbif` (le `datasetKey` de
+GBIF, renommé), `license`. Chaque entité garde
 l'identifiant de son jeu de données, qui nomme son producteur sur
 `https://www.gbif.org/dataset/<jeu_gbif>`. Neuf occurrences des inventaires TAXREF (jeux
 `6ed43f52…`, `91aa3d5b…`, `f553f8f9…`) sont écartées : elles signalent une présence à l'échelle du

@@ -60,7 +60,7 @@ export function addOpacitySlider(
 
     const label = GeoJSONShared.state.layers.get(layerId)?.label ?? layerId;
     const wrap = domCreate("div", _SLIDER_CLASS, row);
-    const input = domCreate("input", "gl-layer-manager__opacity-range", wrap) as HTMLInputElement;
+    const input = domCreate("input", "gl-layer-manager__opacity-range", wrap);
     input.type = "range";
     input.min = "0";
     input.max = "100";

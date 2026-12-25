@@ -91,6 +91,10 @@ const RUNTIME_SET = {
     "--gl-editor-left":
         "packages/plugins/editor/src/sub-menu/floating-menu.ts:242, :511 (+ host-runtime/src/ui/drag.ts:65)",
     "--gl-editor-right": "packages/plugins/editor/src/sub-menu/floating-menu.ts:243, :512",
+    // Where the map starts inside the window's own container: each window stays under it.
+    "--gl-editor-map-top": "packages/plugins/editor/src/sub-menu/floating-menu.ts:330",
+    "--gl-isochrone-map-top": "packages/plugins/isochrone/src/ui/floating-window.ts:451",
+    "--gl-measure-map-top": "packages/plugins/measure/src/floating-menu.ts:251",
     // The isochrone window: placed beside its button, then moved by the shared drag.
     "--gl-isochrone-top":
         "packages/plugins/isochrone/src/ui/floating-window.ts:331 (+ host-runtime/src/ui/drag.ts:66)",

@@ -101,7 +101,7 @@ describe("OfflineLifecycle.init — engine gate (modules.offline.enabled ∧ mod
     // `Storage.init()` overwrites `StorageDB._dbName`/`._dbVersion` with whatever it is
     // given (`facade.ts`). This call used to pass `{ name: "geoleaf-db",
     // version: 2 }`, so the hardcoded 2 outranked the schema's own declaration — when
-    // `indexedDB.ts` went to v3 for the `uploaded` key migration (B.6), the upgrade would
+    // `indexedDB.ts` went to v3 for the `uploaded` key migration, the upgrade would
     // never have run in production, while the unit tests stayed green because they open
     // the database directly. The module must remain the single source of truth.
     it("does not pin an IndexedDB name/version — the schema owns them", async () => {

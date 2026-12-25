@@ -1,6 +1,7 @@
 {
     "id": "communes",
-    "label": "Communes (FlatGeobuf)",
+    "label": "Communes et population",
+    "zIndex": 18,
     "styles": {
         "directory": "styles",
         "default": "default.json",

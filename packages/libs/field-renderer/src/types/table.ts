@@ -25,7 +25,7 @@ function _getColumns(fieldConfig: FieldConfig): TableColumn[] {
 }
 
 function formRender(
-    value: TableRow[],
+    value: TableRow[] | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: TableRow[]) => void,
     ctx: RenderCtx
@@ -62,7 +62,7 @@ function formRender(
     errorEl.hidden = true;
 
     function renderRows(): void {
-        tbody.innerHTML = "";
+        tbody.replaceChildren();
         rows.forEach((row, rowIdx) => {
             const tr = _el("tr");
             for (const col of columns) {
@@ -127,7 +127,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: TableRow[], fieldConfig: FieldConfig): string | null {
+function validator(value: TableRow[] | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

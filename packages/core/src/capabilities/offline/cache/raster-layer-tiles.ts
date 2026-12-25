@@ -20,6 +20,7 @@ import type { RasterSourceConfig } from "../../../contracts/raster-layer.contrac
 import { resolveRasterLayerSpec } from "../../../kernel/basemaps/index.js";
 import { Log } from "../../../utils/log/index.js";
 import { CacheCalculator } from "./calculator.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** A tile to prepare, in the enumerator's resource shape. */
 interface RasterTileResource {
@@ -118,7 +119,7 @@ export async function enumerateRasterLayerTiles(
         spec = await resolveRasterLayerSpec(raster, 0);
     } catch (error) {
         Log.warn(
-            `[RasterLayerTiles] Layer ${layerId}: source not resolved — ${(error as Error).message}`
+            `[RasterLayerTiles] Layer ${layerId}: source not resolved — ${errorMessage(error)}`
         );
         return [];
     }

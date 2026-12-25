@@ -142,6 +142,11 @@ function renderSelect(
     return wrap;
 }
 
+/** True for what `data-route` holds when this module wrote it: a list of texts. */
+function _isRoute(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((part) => typeof part === "string");
+}
+
 function onKey(event: KeyboardEvent, list: HTMLElement, navigate: (route: string[]) => void): void {
     const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
     const current = tabs.indexOf(event.target as HTMLElement);
@@ -150,7 +155,9 @@ function onKey(event: KeyboardEvent, list: HTMLElement, navigate: (route: string
     if (next === null) return;
     event.preventDefault();
     const target = tabs[next];
-    if (target) navigate(JSON.parse(target.dataset["route"] ?? "[]") as string[]);
+    if (!target) return;
+    const route: unknown = JSON.parse(target.dataset["route"] ?? "[]");
+    if (_isRoute(route)) navigate(route);
 }
 
 function textSpan(className: string, text: string, hidden = false): HTMLElement {

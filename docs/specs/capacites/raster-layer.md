@@ -4,7 +4,7 @@ title: raster-layer — une image empilée entre les couches de données
 capability_id: raster-layer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fc9fa171e
+verifie_contre: 07172654e
 date: 23 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 23 décembre 2026
 
 **Type :** capacité in-core (**de politique**) · **Code :** `packages/core/src/capabilities/raster-layer/` ·
 **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : crédit nettoyé avant la source (RL-11), et posé sur la source vivante pour une image. Relu et inchangé : le reste.
 
@@ -157,4 +159,4 @@ spécification `RasterLayerSpec` (`contracts/raster-layer.contract.ts`).
 | Chargeur, état partagé, curseur                                    | `packages/core/__tests__/capabilities/raster-layer/`                |
 | Sources reconnues au boot, au thème, à la légende du boot          | `packages/core/__tests__/geojson/raster-layer-source-paths.test.ts` |
 | Légende et tuiles hors ligne                                       | `legend-raster.test.ts`, `offline/raster-layer-tiles.test.ts`       |
-| Dans le bundle livré : ordre, thèmes, deux fonds, curseur, légende | `e2e/133-raster-layer-between-vectors.spec.js`                      |
+| Dans le bundle livré : ordre, thèmes, deux fonds, curseur, légende | `e2e/133-raster-layer-between-vectors.spec.ts`                      |

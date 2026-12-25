@@ -196,7 +196,7 @@ function _throwStyleLoadError(error: unknown, ctx: Record<string, unknown>): nev
  * @param {string} layerId - Layer ID.
  * @param {string} styleId - Style ID.
  * @param {string} styleFileName - Style file name (e.g. "default.json").
- * @param {string} layerDirectory - Layer directory (e.g. "layers/tourism_poi_all").
+ * @param {string} layerDirectory - Layer directory (e.g. "layers/poi_all").
  * @param {string} [styleDirectory="styles"] - Sub-directory holding the style files, i.e. the
  *   layer's documented `styles.directory`. It was long hard-coded to `"styles"`, which
  *   made this the only fetch site and so had to honour the parameter both callers can set.

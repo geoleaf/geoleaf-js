@@ -41,7 +41,7 @@
                 "field": "properties.date",
                 "label": "Début du feu",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {
@@ -108,7 +108,8 @@
                 "field": "properties.date",
                 "label": "Début du feu",
                 "sortable": true,
-                "width": "18%"
+                "width": "18%",
+                "type": "date"
             },
             {
                 "field": "properties.surface_ha",

@@ -12,16 +12,19 @@
  * @version 3.0.0
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import {
+    Log,
+    errorMessage,
+    getUINotifications,
+    confirmDialog,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
 import { StorageContract } from "../../shared/storage-contract.js";
 import { ensureEngineReady } from "../../core/engine-ready.js";
 import { DOMSecurity } from "../../utils/core-utils.js";
-import { getUINotifications } from "@geoleaf/host-runtime";
-import { confirmDialog } from "@geoleaf/host-runtime";
 import { CacheControl } from "../../cache/cache-control.js";
 import { SyncManager } from "../../sync/sync-manager.js";
 import { ButtonControl } from "./button-control.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
 import { setGlyphText } from "../glyph-text.js";
 
 /**
@@ -47,9 +50,18 @@ function _releaseCacheControl(body: HTMLElement): void {
     } catch (e) {
         // A teardown that throws must not stop the rebuild: the panel would stay blank, and
         // the leak this function prevents is cheaper than a modal that will not open.
-        if (Log) Log.warn("[CacheButton.ExportLogic] releasing the cache control:", e);
+        Log.warn("[CacheButton.ExportLogic] releasing the cache control:", e);
     }
     delete holder._cacheControl;
+}
+
+/** Says that this application holds nothing offline, where the count would be. */
+function _sayNoEngine(slot: HTMLElement): void {
+    const said = document.createElement("p");
+    said.className = "gl-cache-modal__placeholder";
+    said.setAttribute("role", "status");
+    said.textContent = t("storage.notif.offline.unavailable");
+    slot.appendChild(said);
 }
 
 /**
@@ -89,7 +101,7 @@ const ExportLogic = {
 
         // Check if already initialized
         if (body.hasAttribute("data-initialized")) {
-            if (Log) Log.info("[CacheButton.ExportLogic] Cache control already initialized");
+            Log.info("[CacheButton.ExportLogic] Cache control already initialized");
             // Update status
             const CC = CacheControl as {
                 create: (opts?: unknown) => unknown;
@@ -102,10 +114,10 @@ const ExportLogic = {
                 // satisfy while still throwing synchronously.
                 try {
                     CC._updateStatus().catch((e: unknown) => {
-                        if (Log) Log.warn("Error updating status:", e);
+                        Log.warn("Error updating status:", e);
                     });
                 } catch (e) {
-                    if (Log) Log.warn("Error updating status:", e);
+                    Log.warn("Error updating status:", e);
                 }
             }
             return;
@@ -117,7 +129,7 @@ const ExportLogic = {
             p.className = "gl-cache-modal__placeholder";
             p.textContent = t("storage.notif.offline.unavailable");
             body.appendChild(p);
-            if (Log) Log.warn("[CacheButton.ExportLogic] CacheControl unavailable");
+            Log.warn("[CacheButton.ExportLogic] CacheControl unavailable");
             return;
         }
 
@@ -174,20 +186,16 @@ const ExportLogic = {
             // Store control reference for future updates
             (body as HTMLElement & { _cacheControl?: unknown })._cacheControl = cacheControl;
 
-            if (Log) Log.info("[CacheButton.ExportLogic] Cache control initialized in modal");
+            Log.info("[CacheButton.ExportLogic] Cache control initialized in modal");
         } catch (err) {
-            if (Log)
-                Log.error(
-                    "[CacheButton.ExportLogic] Error during cache control initialization:",
-                    err
-                );
+            Log.error("[CacheButton.ExportLogic] Error during cache control initialization:", err);
 
             // Use textContent for error message (sanitized)
             DOMSecurity.clearElementFast(body);
 
             const errorP = document.createElement("p");
             errorP.className = "gl-cache-modal__placeholder gl-cache-modal__placeholder--error";
-            errorP.textContent = `${t("storage.download.error")} : ${(err as Error).message}`;
+            errorP.textContent = `${t("storage.download.error")} : ${errorMessage(err)}`;
             body.appendChild(errorP);
         }
     },
@@ -232,8 +240,7 @@ const ExportLogic = {
         exportContainer.appendChild(stats);
 
         // POI synchronisation — the real section, owned by SyncManager: pending
-        // operations broken down by kind, sync button, and the BACKUPS list with
-        // its restore button.
+        // operations broken down by kind, and the sync button.
         //
         // ⚠️ PLUGINS S7 — this replaces an ad-hoc sync block that used to live in
         // the callback below (a title, a button and a caution line): a second,
@@ -243,9 +250,8 @@ const ExportLogic = {
         // sauvegardes disponibles avec bouton de restauration") true.
         //
         // ⚠️ Mounted SYNCHRONOUSLY, outside `getPendingPOIs()`. That read goes
-        // through `ensureEngineReady()` → `StorageContract.whenReady()`, which does
-        // not settle while the offline engine fails to initialise — and everything
-        // inside the callback then never renders. The section owns its own state via
+        // through `ensureEngineReady()`, which waits several seconds for an engine that
+        // does not come — and nothing inside the callback renders meanwhile. The section owns its own state via
         // `updateStatus()` and has no business waiting on a POI count.
         SyncManager.mount(exportContainer, {
             // A sync empties the queue: the count and the actions are stale the
@@ -256,8 +262,20 @@ const ExportLogic = {
         body.appendChild(exportContainer);
 
         // Fetch stored POIs
-        this.getPendingPOIs()
+        ensureEngineReady()
+            .then((isReady) => (isReady ? this.getPendingPOIs() : null))
             .then((pois: unknown) => {
+                if (pois === null) {
+                    // No engine, no queue: neither « 0 » nor « up to date » would be a reading,
+                    // and the section below would offer to send what nothing holds.
+                    _sayNoEngine(stats);
+                    exportContainer.querySelector(".gl-cache-sync")?.remove();
+                    // An engine that was only late: the tab, if it is still open, reads the queue.
+                    void StorageContract.whenReady().then(() => {
+                        if (exportContainer.isConnected) this.initializeExportContent();
+                    });
+                    return;
+                }
                 const count = Array.isArray(pois) ? pois.length : 0;
 
                 // Build stats with createElement
@@ -336,15 +354,23 @@ const ExportLogic = {
                 }
             })
             .catch((e: unknown) => {
-                // IndexedDB read failure: the export panel stays on its placeholder
-                // rather than silently swallowing the rejection.
-                if (Log) Log.error("[CacheButton.ExportLogic] Failed to read pending POIs:", e);
+                // 🛑 A queue that could not be read is not an empty one: neither « 0 » nor
+                // « up to date », but a failure, said. Captures may be waiting behind it.
+                Log.error("[CacheButton.ExportLogic] Failed to read pending POIs:", e);
+                const failure = document.createElement("p");
+                failure.className =
+                    "gl-cache-modal__placeholder gl-cache-modal__placeholder--error";
+                failure.setAttribute("role", "status");
+                setGlyphText(failure, "❌", t("storage.export.unread"));
+                stats.appendChild(failure);
             });
     },
 
     /**
      * Get pending POIs from IndexedDB
-     * @returns {Promise<Array>} List of POIs
+     * @returns {Promise<Array>} List of POIs — empty without an offline engine: there is no
+     *   queue to read then.
+     * @throws When the queue cannot be read — never answered as an empty list.
      */
     async getPendingPOIs() {
         // 🛑 THIS FILTER READ A VOCABULARY NOBODY WRITES ANY MORE, SO THE EXPORT
@@ -363,32 +389,29 @@ const ExportLogic = {
         // owed to the server" — the outbox knows, and the core joins it to its
         // entity.
         if (!(await ensureEngineReady())) return [];
-        try {
-            // 🛑 EVERY profile's work: an export exists to get everything out, and a capture
-            // left by another profile has no other way out from this one.
-            const pending = await StorageContract.DB.listPendingEdits({ allProfiles: true });
-            return pending.map((edit) => ({
-                ...(edit.feature && typeof edit.feature === "object"
-                    ? ((edit.feature as { properties?: Record<string, unknown> }).properties ?? {})
-                    : {}),
-                _syncOperation: edit.kind,
-                _syncStatus: edit.state,
-                _syncQueueId: edit.entryId,
-                _syncTimestamp: edit.createdAt,
-                _layerId: edit.layerId,
-                _localId: edit.localId,
-                // Whose capture it is: the export holds every profile's, and a layer id
-                // alone does not say which one it was captured under.
-                _profileId: edit.profileId ?? null,
-                // The geometry goes along: an export of field captures rendering
-                // them position-less would not be a backup — already fixed once for
-                // the attribute payload.
-                _geometry: (edit.feature as { geometry?: unknown } | null)?.geometry ?? null,
-            }));
-        } catch (error) {
-            if (Log) Log.error("Error retrieving POIs:", error);
-            return [];
-        }
+        const db = StorageContract.DB;
+        if (!db) throw new Error("The offline database is not available");
+        // 🛑 EVERY profile's work: an export exists to get everything out, and a capture
+        // left by another profile has no other way out from this one.
+        const pending = await db.listPendingEdits({ allProfiles: true });
+        return pending.map((edit) => ({
+            ...(edit.feature && typeof edit.feature === "object"
+                ? ((edit.feature as { properties?: Record<string, unknown> }).properties ?? {})
+                : {}),
+            _syncOperation: edit.kind,
+            _syncStatus: edit.state,
+            _syncQueueId: edit.entryId,
+            _syncTimestamp: edit.createdAt,
+            _layerId: edit.layerId,
+            _localId: edit.localId,
+            // Whose capture it is: the export holds every profile's, and a layer id
+            // alone does not say which one it was captured under.
+            _profileId: edit.profileId ?? null,
+            // The geometry goes along: an export of field captures rendering
+            // them position-less would not be a backup — already fixed once for
+            // the attribute payload.
+            _geometry: (edit.feature as { geometry?: unknown } | null)?.geometry ?? null,
+        }));
     },
 
     /**
@@ -409,16 +432,15 @@ const ExportLogic = {
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            if (Log)
-                Log.info("[CacheButton.ExportLogic] JSON export successful:", pois.length, "POIs");
+            Log.info("[CacheButton.ExportLogic] JSON export successful:", pois.length, "POIs");
             getUINotifications()?.success(
                 `${t("storage.notif.export.success")} (${pois.length})`,
                 4000
             );
         } catch (error) {
-            if (Log) Log.error("Error during JSON export:", error);
+            Log.error("Error during JSON export:", error);
             getUINotifications()?.error(
-                `${t("storage.notif.export.error")}: ${(error as Error).message}`,
+                `${t("storage.notif.export.error")}: ${errorMessage(error)}`,
                 5000
             );
         }
@@ -433,20 +455,15 @@ const ExportLogic = {
             const dataStr = JSON.stringify(pois, null, 2);
             await navigator.clipboard.writeText(dataStr);
 
-            if (Log)
-                Log.info(
-                    "[CacheButton.ExportLogic] Clipboard copy successful:",
-                    pois.length,
-                    "POIs"
-                );
+            Log.info("[CacheButton.ExportLogic] Clipboard copy successful:", pois.length, "POIs");
             getUINotifications()?.success(
                 `${t("storage.notif.clipboard.success")} (${pois.length})`,
                 3000
             );
         } catch (error) {
-            if (Log) Log.error("Error during copy:", error);
+            Log.error("Error during copy:", error);
             getUINotifications()?.error(
-                `${t("storage.notif.clipboard.error")}: ${(error as Error).message}`,
+                `${t("storage.notif.clipboard.error")}: ${errorMessage(error)}`,
                 5000
             );
         }
@@ -472,14 +489,15 @@ const ExportLogic = {
         // re-deletes itself at the next refactor.
         if (!(await ensureEngineReady())) return;
 
-        let cached = 0;
-        let pending = 0;
+        // « ? » and not 0 when the count cannot be read: the question names the captures kept.
+        let cached = "?";
+        let pending = "?";
         try {
             const stats = await StorageContract.getStats();
-            cached = stats?.features?.count ?? 0;
-            pending = stats?.outbox?.count ?? 0;
+            cached = String(stats?.features?.count ?? "?");
+            pending = String(stats?.outbox?.count ?? "?");
         } catch (error) {
-            if (Log) Log.error("[CacheButton.ExportLogic] Failed to count before purge:", error);
+            Log.error("[CacheButton.ExportLogic] Failed to count before purge:", error);
         }
 
         const ok = await confirmDialog({
@@ -490,8 +508,8 @@ const ExportLogic = {
             message: `${t("storage.confirm.clearPois.message")}\n\n${t(
                 "storage.confirm.clearPois.detail"
             )
-                .replace("{cached}", String(cached))
-                .replace("{pending}", String(pending))}`,
+                .replace("{cached}", cached)
+                .replace("{pending}", pending)}`,
             confirmLabel: t("storage.btn.delete"),
             cancelLabel: t("storage.btn.cancel"),
             destructive: true,
@@ -499,7 +517,9 @@ const ExportLogic = {
         if (!ok) return;
 
         try {
-            const { removed, preserved } = await StorageContract.DB.purgeCachedFeatures();
+            const db = StorageContract.DB;
+            if (!db) throw new Error("The offline engine is not available");
+            const { removed, preserved } = await db.purgeCachedFeatures();
 
             if (Log) {
                 Log.info(
@@ -514,9 +534,9 @@ const ExportLogic = {
             // Refresh display
             this.initializeExportContent();
         } catch (error) {
-            if (Log) Log.error("Error clearing cache:", error);
+            Log.error("Error clearing cache:", error);
             getUINotifications()?.error(
-                `${t("storage.notif.clearPois.error")}: ${(error as Error).message}`,
+                `${t("storage.notif.clearPois.error")}: ${errorMessage(error)}`,
                 5000
             );
         }
@@ -526,4 +546,4 @@ const ExportLogic = {
 // ── ESM Export ──
 export { ExportLogic };
 
-if (Log) Log.info("[CacheButton.ExportLogic] Module loaded");
+Log.info("[CacheButton.ExportLogic] Module loaded");

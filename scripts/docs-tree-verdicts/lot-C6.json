@@ -454,7 +454,7 @@
             "severity": null,
             "description": "Singleton runtime des étiquettes : état par couche, résolution du style effectif, seuils d'échelle et abonnement au zoom",
             "confidence": "haute",
-            "rationale": "504 LOC — au-dessus du seuil d'examen de 300 posé par T5 §1, examiné : un seul export (`Labels`), une quinzaine d'aides privées toutes au service de ce singleton, aucune responsabilité étrangère, 504 < 700 (INV-700). La décomposition existe déjà (renderer et bouton sont des fichiers séparés)."
+            "rationale": "504 LOC — au-dessus du seuil d'examen de 300 posé par T5 §1, examiné : un seul export (`Labels`), une quinzaine d'aides privées toutes au service de ce singleton, aucune responsabilité étrangère, 504 < 700. La décomposition existe déjà (renderer et bouton sont des fichiers séparés)."
         },
         "packages/core/src/capabilities/labels/lifecycle.ts": {
             "kind": "file",

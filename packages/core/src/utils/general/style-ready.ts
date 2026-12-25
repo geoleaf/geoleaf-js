@@ -37,7 +37,7 @@
  * the engine's own pending work runs first.
  *
  * 🛑 WAITING FOR ONE `styledata` IS NOT WAITING FOR THE STYLE. Measured on `deploy-full` /
- * `tourism` at boot (the reasoning is written out in `kernel/basemaps/registry.ts`, where it was
+ * the former test-bench profile at boot (the reasoning is written out in `kernel/basemaps/registry.ts`, where it was
  * paid for): the last `styledata` lands ~140 ms BEFORE `isStyleLoaded()` flips, and none
  * follows — the flip is carried by a `sourcedata`, and `idle` may never come on a rich profile.
  * A single `once("styledata")` therefore resumes on a style still loading. The predicate is

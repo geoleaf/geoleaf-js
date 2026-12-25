@@ -229,7 +229,7 @@ describe("revenir au fond dont le style est posé, pendant qu'un autre se télé
     // A landed, B asked by URL and still downloading, A asked again: A's `setStyle` aborts B,
     // and A's style through the transform equals the live one — the diff is empty, nothing is
     // emitted, and the switch never finished: no event, and A's relief, cut when B was asked,
-    // stayed off. The real engine is judged by `e2e/89-basemap-back-to-landed-style.spec.js`.
+    // stayed off. The real engine is judged by `e2e/89-basemap-back-to-landed-style.spec.ts`.
     const OTHER_URL = "https://tiles.test/styles/autre.json";
     // The adapter hands `setStyle` a transform — always, in the application: the hook that finishes
     // a switch the engine had nothing to do for rides on it. This one carries nothing over.

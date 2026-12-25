@@ -53,7 +53,7 @@ function _sourceOf(spec: RasterLayerSpec): MaplibreSourceSpec {
         tileSize: spec.tileSize,
         ...(spec.scheme === "tms" && { scheme: "tms" }),
         ...(credit && { attribution: credit }),
-    } as MaplibreSourceSpec;
+    };
 }
 
 /**

@@ -82,7 +82,7 @@ describe("mobile-toolbar-pill — lazy plugin slot desktop-hide attribute", () =
  * looks right, and is wrong: of the six plugins concerned, **only three**
  * carry the same `!== false` in their `entry.ts` (`print`, `measure`,
  * `editor`). The other three register unconditionally, and
- * `profiles/tourism` says why — it declares
+ * the shipped profiles say why — they declare
  * `position-share: { enabled: false, showButton: true }`: for that plugin
  * `enabled` governs EMISSION, and the button IS the switch that turns it
  * on. The uniform rule masked a button the profile explicitly asks for, and

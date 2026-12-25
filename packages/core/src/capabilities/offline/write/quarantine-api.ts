@@ -154,6 +154,8 @@ function _features(): FeaturesModule | null {
  * - Another queue entry still names the entity: the record is live work, left untouched.
  * - No server identity (a creation that never landed), or `deletedOnServer`: there is nothing
  *   on the server to go back to, so the record is removed.
+ * - An entity the layer's own source shows, that no pull served and no write of which the server
+ *   accepted: that source is its truth, so the record is removed and the next load draws it.
  * - Otherwise the server still holds the entity: the record becomes `synced`, so the next pull
  *   replaces it with the server's version, and a complete pull that no longer serves it sweeps
  *   it. Until then the local content stays displayed.
@@ -181,6 +183,11 @@ async function _releaseLocalRecord(outbox: OutboxModule, found: QuarantinedEntry
     if (!record.serverId || found.quarantine === "deletedOnServer") {
         await features.remove(layerId, localId);
         removeAbandonedFeature(layerId, onLayer);
+        return;
+    }
+    if (record.device && !record.device.accepted) {
+        await features.remove(layerId, localId);
+        clearRestoredStatus(layerId, onLayer);
         return;
     }
     const { quarantine: _reason, quarantineStatus: _status, ...rest } = record;
@@ -454,9 +461,11 @@ export async function requeueAll(
  *
  * The entity's local record then returns to the server's truth, unless another queue entry
  * still names it: removed when the server has nothing to give back (a creation that never
- * landed, `deletedOnServer`), marked `synced` otherwise, so the next pull replaces it. The
- * displayed layer follows at once: the entity leaves it in the first case, and loses its
- * "pending" badge in the second — its abandoned content stays drawn until that pull.
+ * landed, `deletedOnServer`), removed too when only the layer's own source ever showed it, so
+ * the next load draws that source's version, marked `synced` otherwise, so the next pull
+ * replaces it. The displayed layer follows at once: the entity leaves it in the first case, and
+ * loses its "pending" badge in the others — its abandoned content stays drawn until that load
+ * or that pull.
  *
  * The destruction is announced (`geoleaf:offline:quarantine-exited`, `exit: "discarded"`) once
  * that record has settled; no pass follows.

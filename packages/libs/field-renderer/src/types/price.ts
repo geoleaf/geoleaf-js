@@ -21,7 +21,7 @@ interface PriceValue {
 const DEFAULT_CURRENCIES = ["EUR", "USD", "GBP", "CHF", "CAD", "JPY"];
 
 function formRender(
-    value: PriceValue,
+    value: PriceValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: PriceValue) => void,
     ctx: RenderCtx
@@ -81,7 +81,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: PriceValue, fieldConfig: FieldConfig): string | null {
+function validator(value: PriceValue | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value?.amount != null ? value : null);
         if (err) return err;

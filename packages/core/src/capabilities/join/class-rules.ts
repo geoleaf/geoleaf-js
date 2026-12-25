@@ -19,10 +19,8 @@
 
 import type { ClassesDeclaration } from "../../contracts/join.contract.js";
 import { getActiveLang, getLabel } from "../../utils/i18n/i18n.js";
+import { NO_DATA_COLOR } from "../../utils/constants/constants.js";
 import type { ClassBreaks } from "./class-breaks.js";
-
-/** Fill of the features without a value, when the declaration names none. */
-export const DEFAULT_NO_DATA_COLOR = "#cccccc";
 
 /** A graduated style, resolved: its rules and the legend title naming its method. */
 export interface ResolvedClasses {
@@ -93,9 +91,11 @@ function _decimals(decl: ClassesDeclaration, breaks: readonly number[]): number 
  *
  * @param method - The classification method.
  * @param count - Classes drawn.
- * @returns E.g. « Quantiles, 5 classes », or « Quantiles, 1 classe » for a single class.
+ * @returns E.g. « Quantiles, 5 classes », « Quantiles, 1 classe » for a single class, or an
+ *   empty text when no value was classified: « 0 classes » would name a method that drew nothing.
  */
 function classesTitle(method: ClassesDeclaration["method"], count: number): string {
+    if (count === 0) return "";
     // A single class reads « 1 classe », not « 1 classes »: one key per form, as the filter
     // panel's `match_count_one`.
     return count === 1
@@ -121,7 +121,7 @@ export function buildClassRules(
     const bounds = breaks?.breaks ?? [];
     const classCount = Math.max(bounds.length - 1, 0);
     const colors = classCount > 0 ? classColors(decl.colors, classCount) : [];
-    const noData = decl.noDataColor ?? DEFAULT_NO_DATA_COLOR;
+    const noData = decl.noDataColor ?? NO_DATA_COLOR;
     if (!_HEX.test(noData)) throw new TypeError(`Not a hex colour: ${noData}`);
     const digits = _decimals(decl, bounds);
     const format = new Intl.NumberFormat(getActiveLang(), {

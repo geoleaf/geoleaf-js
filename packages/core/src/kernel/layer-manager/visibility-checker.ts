@@ -43,7 +43,7 @@ function checkLayerVisibility(layerId: string): boolean {
             return result;
         }
     } catch (e) {
-        if (Log) Log.error("[LayerManager Renderer] Error in _checkLayerVisibility:", e);
+        Log.error("[LayerManager Renderer] Error in _checkLayerVisibility:", e);
     }
     return false;
 }

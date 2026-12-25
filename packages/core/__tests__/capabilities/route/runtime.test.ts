@@ -9,12 +9,14 @@
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 
-const { configGet, coreGetMap, layersGetFeatures, layersIsVisible } = vi.hoisted(() => ({
-    configGet: vi.fn(),
-    coreGetMap: vi.fn(),
-    layersGetFeatures: vi.fn(),
-    layersIsVisible: vi.fn<(...a: unknown[]) => boolean>(() => true),
-}));
+const { configGet, coreGetMap, layersGetFeatures, layersIsVisible, layersGetVisibleSubset } =
+    vi.hoisted(() => ({
+        layersGetVisibleSubset: vi.fn<(...a: unknown[]) => unknown>(() => null),
+        configGet: vi.fn(),
+        coreGetMap: vi.fn(),
+        layersGetFeatures: vi.fn(),
+        layersIsVisible: vi.fn<(...a: unknown[]) => boolean>(() => true),
+    }));
 
 vi.mock("../../../src/kernel/config/config-primitives.js", () => ({
     Config: { get: (...a: unknown[]) => configGet(...a) },
@@ -26,6 +28,7 @@ vi.mock("../../../src/api/geoleaf.layers.js", () => ({
     Layers: {
         getFeatures: (...a: unknown[]) => layersGetFeatures(...a),
         isVisible: (...a: unknown[]) => layersIsVisible(...a),
+        getVisibleSubset: (...a: unknown[]) => layersGetVisibleSubset(...a),
     },
 }));
 
@@ -36,6 +39,7 @@ const { deriveEndpoints } = await import("../../../src/capabilities/route/endpoi
 const { applyToLayer, endpointsLayerId, followVisibility } =
     await import("../../../src/capabilities/route/apply.ts");
 const { RouteLifecycle } = await import("../../../src/capabilities/route/lifecycle.ts");
+import { layerDecorations } from "../../../src/kernel/shared/index.js";
 import type { RouteMapAdapter } from "../../../src/capabilities/route/types.ts";
 
 /** Narrow a value the test relies on; throws, like the untyped access it replaces. */
@@ -297,6 +301,19 @@ describe("applyToLayer", () => {
             },
         ]);
     });
+    it("tells the legend the markers it draws, each with its own style", () => {
+        layersGetFeatures.mockReturnValue([...oneLine(), ...oneLine()]);
+        const { adapter } = makeAdapter();
+        applyToLayer(adapter, CONFIG, "routes", ["LineString"]);
+        expect(layerDecorations("routes").map((d) => [d.label, d.symbol.fillColor])).toEqual([
+            ["Départ", "#111111"],
+            ["Arrivée", "#222222"],
+        ]);
+        layersGetFeatures.mockReturnValue([]);
+        applyToLayer(adapter, CONFIG, "routes", ["LineString"]);
+        expect(layerDecorations("routes")).toEqual([]);
+    });
+
     it("respects showEnd: false (start only, still one layer)", () => {
         const { adapter, added } = makeAdapter();
         layersGetFeatures.mockReturnValue(oneLine());
@@ -423,6 +440,49 @@ describe("RouteLifecycle", () => {
         RouteLifecycle.init();
         document.dispatchEvent(new CustomEvent("geoleaf:app:ready"));
         expect(added.map((a) => a.id)).toContain(endpointsLayerId("routes"));
+    });
+
+    it("draws the endpoints of the routes a filter keeps, and of all of them once it is lifted", () => {
+        configGet.mockReturnValue(CONFIG);
+        const { adapter, added, removed } = makeAdapter();
+        adapter.getLayerRegistry = () => ({
+            getAllLayerIds: () => ["routes"],
+            getGeometryTypes: () => new Set(["LineString"]),
+        });
+        coreGetMap.mockReturnValue(adapter);
+        const kept = line("kept", [
+            [0, 0],
+            [1, 1],
+        ]);
+        const hidden = line("hidden", [
+            [5, 5],
+            [6, 6],
+        ]);
+        layersGetFeatures.mockReturnValue([kept, hidden]);
+        const drawn = () => added.at(-1)?.data.features.map((f) => f.properties.routeId);
+        const pass = () => document.dispatchEvent(new CustomEvent("geoleaf:filters:applied"));
+        RouteLifecycle.init();
+        document.dispatchEvent(new CustomEvent("geoleaf:map:ready"));
+        expect(drawn()).toEqual(["kept", "hidden", "kept", "hidden"]);
+
+        // A pass that filters nothing redraws nothing.
+        pass();
+        expect(added).toHaveLength(1);
+
+        layersGetVisibleSubset.mockReturnValue([kept]);
+        pass();
+        expect(drawn()).toEqual(["kept", "kept"]);
+
+        // Nothing kept: no endpoint at all, and the previous ones are gone.
+        layersGetVisibleSubset.mockReturnValue([]);
+        const removals = removed.length;
+        pass();
+        expect(added).toHaveLength(2);
+        expect(removed.length).toBe(removals + 1);
+
+        layersGetVisibleSubset.mockReturnValue(null);
+        pass();
+        expect(drawn()).toEqual(["kept", "hidden", "kept", "hidden"]);
     });
 
     it("is inert when the capability is disabled (graceful degradation)", () => {

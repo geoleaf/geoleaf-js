@@ -142,8 +142,8 @@ Three steps, all in `config/plugins/taxonomy.json` (referenced by `Files.modules
 {
     "enabled": true,
     "icons": {
-        "spriteUrl": "../profiles/tourism/icons/sprite_tourism.svg",
-        "symbolPrefix": "tourism-poi-cat-"
+        "spriteUrl": "../profiles/monde/icons/sprite_monde.svg",
+        "symbolPrefix": "monde-"
     },
     "taxonomies": {
         "poi-cat": {
@@ -202,7 +202,7 @@ const cats = GeoLeaf.Taxonomy.getLayerCategories("hebergements");
 > geometry colour in the layer's `styleRules` instead. `modules.taxonomy.enabled` is now
 > **opt-out** (default `true`) and the gate is **total**.
 
-A complete, working example ships with the repo: `profiles/tourism/`.
+A complete, working example ships with the repo: `profiles/monde/`.
 
 ---
 

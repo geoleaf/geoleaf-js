@@ -241,6 +241,8 @@ export interface GeoLeafHost {
     Sync?: {
         registerHandler?(id: string, handler: unknown): void;
         getHandler?(id: string): unknown;
+        /** Whether the host lets the page send something to this address (core ≥ 3.33.0). */
+        isWriteOriginAllowed?(address: string): boolean;
         [key: string]: unknown;
     };
 
@@ -339,13 +341,23 @@ export function ensureGeoLeaf(): GeoLeafHost {
  * core's copy lives in `src/capabilities/offline/config-seam.ts`, pinned with
  * this file in the `host-global` seam.
  *
+ * A key the profile sets to `null` reads as ABSENT: the fallback is returned, exactly as
+ * for a missing key. `Config.get` itself only substitutes its default for `undefined`, so
+ * a `null` used to come through typed `T` — and a caller reading a property of it threw.
+ * Without a fallback the result is `T | undefined`, never `null`.
+ *
  * @typeParam T - Expected value type (caller-asserted; the namespace is untyped).
+ * @param key - Dotted config path (e.g. `"data.activeProfile"`).
+ * @param fallback - Returned when the namespace, `Config` or the value is absent or `null`.
+ * @returns The config value, or `fallback` when it is absent or `null`.
  */
-export function coreConfigGet<T = unknown>(key: string, fallback?: T): T {
+export function coreConfigGet<T = unknown>(key: string, fallback: T): T;
+export function coreConfigGet<T = unknown>(key: string): T | undefined;
+export function coreConfigGet<T = unknown>(key: string, fallback?: T): T | undefined {
     const cfg = getGeoLeaf()?.Config;
     if (cfg && typeof cfg.get === "function") {
         const value = cfg.get(key, fallback);
-        return (value === undefined ? fallback : value) as T;
+        return value == null ? fallback : (value as T);
     }
-    return fallback as T;
+    return fallback;
 }

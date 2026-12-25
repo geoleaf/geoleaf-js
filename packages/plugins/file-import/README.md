@@ -62,7 +62,10 @@ The plugin is **API-only**: it mounts the `GeoLeaf.FileImport` namespace at load
 
 - Format detection is **by file extension** (case-insensitive) — there is no content sniffing.
 - Conversion is **resilient**: non-fatal issues produce `warnings` without aborting. If **zero** features are extracted, `importAsLayer()` throws rather than adding an empty layer.
-- **KMZ size limit**: 50 MB once decompressed (zip-bomb protection); beyond that the archive is rejected with a warning.
+- **CSV separators** are recognised together: the column separator (`,` `;` tab `|`) is the one that makes the geographic columns appear in the header, and decimals are read after a point **or a comma** — `4,9372;-52,3260`, as a French spreadsheet writes it. When the coordinates use decimal commas, so do the other numbers of the file. A row where commas separate both the columns and the decimals is ambiguous: it is **skipped with a warning**, never placed by guesswork.
+- **Coordinates outside the globe** are skipped with a warning that names them: they are usually projected (Lambert-93, UTM…) and the file has to be converted to longitude and latitude (WGS 84, EPSG:4326) first. The plugin does not reproject.
+- **Text encoding**: UTF-8, UTF-16 with a byte-order mark, or the encoding an XML file declares. A file that is none of these is read as Windows-1252, with a warning.
+- **KMZ size limit**: 50 MB once decompressed, and 5 MB for the compressed `.kml` entry (zip-bomb protection); beyond either, the archive is rejected with a warning.
 
 ---
 
@@ -76,8 +79,11 @@ Detects the format by extension and converts the file to GeoJSON. Never rejects 
 function convert(file: File): Promise<{
     data: GeoJSON.FeatureCollection;
     warnings: string[];
+    issues?: { code: string; params: Record<string, string> }[];
 }>;
 ```
+
+`warnings` are English sentences. `issues` says the same things, in the same order, as stable codes and values (`{ code: "rowProjected", params: { row: "3", … } }`), for a host that words them in its own language; a registered converter that gives warnings alone leaves it out.
 
 ### `importAsLayer(file, options?)`
 
@@ -104,7 +110,7 @@ function getSupportedFormats(): string[]; // e.g. [".gpx", ".kml", ".kmz", ".csv
 
 ### `registerConverter(ext, converter)`
 
-Registers a custom converter for an extension (e.g. `.shp`). The extension is normalised to lowercase and replaces any existing handler. Text formats receive the file as text; a converter registered for `.kmz` receives its bytes (`ArrayBuffer`) and replaces the built-in decompression. The built-in KMZ path converts the KML inside with whatever is registered for `.kml`. A converter that throws or rejects never makes `convert()` throw: its message comes back as a warning.
+Registers a custom converter for an extension (e.g. `.geojsonl`). The extension is normalised to lowercase and replaces any existing handler. Every extension but `.kmz` receives the file as decoded text: a binary format cannot be registered under another extension. A converter registered for `.kmz` receives its bytes (`ArrayBuffer`) and replaces the built-in decompression. The built-in KMZ path converts the KML inside with whatever is registered for `.kml`. A converter that throws or rejects never makes `convert()` throw: its message comes back as a warning.
 
 ```typescript
 interface IFileConverter {

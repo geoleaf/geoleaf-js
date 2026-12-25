@@ -65,6 +65,7 @@ vi.mock("../utils/events.js", () => ({
     },
 }));
 
+import langFr from "../lang/lang-fr.js";
 import { TablePanel } from "../panel.js";
 import { _g } from "../table-state.js";
 import * as viewModel from "../view-model.js";
@@ -218,7 +219,7 @@ describe("GeoLeaf._TablePanel", () => {
             expect(select).not.toBeNull();
         });
 
-        // Non-regression (backlog B.6): axe reported `select-name` as CRITICAL here —
+        // Non-regression: axe reported `select-name` as CRITICAL here —
         // `id` and `name` are not accessible names, and the placeholder <option> is the
         // control's VALUE, not its name. The two assertions are distinct failures: a
         // missing label, and a raw i18n key reaching the DOM (the defect S2 found on 8
@@ -567,6 +568,25 @@ describe("GeoLeaf._TablePanel", () => {
             // documented fallback. Its rendered numbers are covered where i18n is live.
             const count = document.querySelector("[data-table-search-count]") as HTMLElement;
             expect(count.textContent).not.toBe("");
+        });
+
+        test.each([
+            [0, "Lignes : 0 / 0"],
+            [1, "Lignes : 1 / 1"],
+            [2, "Lignes : 2 / 2"],
+        ])("words the count of rows: %i", (total, words) => {
+            activeDictionary.labels = langFr;
+            vi.useFakeTimers();
+            viewModel.rebuild(
+                ["a", "b"].slice(0, total).map((id) => ({ id, properties: { name: "Apple" } })),
+                [{ field: "properties.name", label: "Name" }]
+            );
+            const searchInput = document.querySelector("[data-table-search]") as HTMLInputElement;
+            searchInput.value = "apple";
+            searchInput.dispatchEvent(new Event("input"));
+            vi.advanceTimersByTime(350);
+            vi.useRealTimers();
+            expect(document.querySelector("[data-table-search-count]")?.textContent).toBe(words);
         });
 
         test("should show all rows when search is empty", () => {

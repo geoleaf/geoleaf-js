@@ -218,7 +218,7 @@ const FeatureValidator = {
         const errors: ValidationError[] = [];
         const validFeatures: unknown[] = [];
         if (!collection || typeof collection !== "object") {
-            Log.warn?.("[GeoLeaf.GeoJSON.Validator] Invalid collection: invalid type");
+            Log.warn("[GeoLeaf.GeoJSON.Validator] Invalid collection: invalid type");
             return {
                 validFeatures: [],
                 errors: [
@@ -239,11 +239,11 @@ const FeatureValidator = {
                   ? collection
                   : [collection];
         if (!Array.isArray(features)) {
-            Log.warn?.("[GeoLeaf.GeoJSON.Validator] No features to validate");
+            Log.warn("[GeoLeaf.GeoJSON.Validator] No features to validate");
             return { validFeatures: [], errors: [] };
         }
         for (let i = 0; i < features.length; i++) {
-            const result = FeatureValidator.validateFeature(features[i] as GeoJSONFeature, i);
+            const result = FeatureValidator.validateFeature(features[i], i);
             if (result.valid) {
                 validFeatures.push(features[i]);
             } else {
@@ -267,7 +267,7 @@ const FeatureValidator = {
                 message: "feature must have type='Feature'",
                 severity: "error",
             });
-            Log.warn?.("[GeoLeaf.GeoJSON.Validator] Feature " + featureId + ": invalid type");
+            Log.warn("[GeoLeaf.GeoJSON.Validator] Feature " + featureId + ": invalid type");
             return { valid: false, errors };
         }
         const geomResult = FeatureValidator.validateGeometry(
@@ -281,7 +281,7 @@ const FeatureValidator = {
         );
         if (!propsResult.valid) errors.push(...propsResult.errors);
         if (errors.length > 0) {
-            Log.warn?.(
+            Log.warn(
                 "[GeoLeaf.GeoJSON.Validator] Feature " +
                     featureId +
                     " rejected: " +

@@ -42,7 +42,7 @@ function _when(at: number): string {
 /** Re-reads the cache state and the storage persistence. Never throws. */
 async function _refresh(stateEl: HTMLElement, warningEl: HTMLElement): Promise<void> {
     try {
-        const profileId = String(coreConfigGet("data.activeProfile", "") ?? "");
+        const profileId = String(coreConfigGet("data.activeProfile", ""));
         const status = (await StorageContract.CacheManager?.getCacheStatus(
             profileId
         )) as StatusLike | null;
@@ -57,12 +57,14 @@ async function _refresh(stateEl: HTMLElement, warningEl: HTMLElement): Promise<v
 
         // A browser that may evict the zone says so here too: in this mode the pre-departure
         // block, which carries the same sentence, is not shown.
-        const check = await StorageContract.preflight();
-        warningEl.hidden = check?.persistence !== "bestEffort";
+        const regime = (await StorageContract.isStorageRefused())
+            ? "refused"
+            : (await StorageContract.preflight())?.persistence;
+        warningEl.hidden = regime !== "refused" && regime !== "bestEffort";
         if (!warningEl.hidden)
-            warningEl.textContent = t("storage.preflight.persistence.bestEffort");
+            warningEl.textContent = t(`storage.preflight.persistence.${regime ?? ""}`);
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] the simple mode state could not be read:", error);
+        Log.warn("[CacheControl] the simple mode state could not be read:", error);
     }
 }
 

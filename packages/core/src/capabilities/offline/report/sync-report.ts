@@ -30,6 +30,7 @@ import { coreProfileLayers } from "../config-seam.js";
 import { readPullState, type LayerPullState, type PullStateMap } from "./pull-state.js";
 import { declaresPullSource } from "../cache/pull-declared-layers.js";
 import type { LayerOfflineStatus, LayerSyncReport } from "../../../contracts/sync.contract.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** The part of the layer declaration this module reads. */
 interface OfflineLayerDeclaration {
@@ -120,7 +121,7 @@ export async function buildSyncReport(
     try {
         counts = (await db?.getSyncCounts?.(layerIds)) ?? null;
     } catch (err) {
-        Log.warn("[Offline.Report] Counts unavailable:", (err as Error).message);
+        Log.warn("[Offline.Report] Counts unavailable:", errorMessage(err));
     }
 
     return layers

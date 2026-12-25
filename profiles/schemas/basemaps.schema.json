@@ -65,7 +65,8 @@
                 },
                 "encoding": {
                     "type": "string",
-                    "description": "Tile encoding hint (e.g. for raster-dem sources)."
+                    "deprecated": true,
+                    "description": "No effect: nothing reads it. The encoding of elevation tiles is declared by `demEncoding`. Still accepted so that existing profiles stay valid."
                 },
                 "attribution": {
                     "type": "string",

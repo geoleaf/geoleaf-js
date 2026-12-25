@@ -192,6 +192,32 @@ describe("a straight line has no time to tell", () => {
     });
 });
 
+describe("an engine adapter that throws", () => {
+    it("🛑 is reported in the panel, and leaves no unhandled rejection behind", async () => {
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+        process.on("unhandledRejection", onUnhandled);
+        try {
+            openPanel();
+            _provider = {
+                id: "x",
+                route: async () => {
+                    throw new TypeError("Cannot read properties of null (reading 'distance')");
+                },
+            };
+            captured!.handlers.onCompute([]);
+            // Two turns: one for the rejection to settle, one for Node to report it.
+            await new Promise((r) => setTimeout(r, 0));
+            await new Promise((r) => setTimeout(r, 0));
+            expect(unhandled).toEqual([]);
+            expect(shown).toEqual(["malformed"]);
+        } finally {
+            process.off("unhandledRejection", onUnhandled);
+            destroyPanel();
+        }
+    });
+});
+
 describe("the travel mode", () => {
     /** Computes once and returns the request the engine received. */
     async function requested(): Promise<Record<string, unknown>> {
@@ -452,6 +478,46 @@ describe("le point d'entrée du guidage", () => {
             await deps.recompute([1, 2], []);
 
             expect(_publishedRoutes).toEqual([expect.objectContaining({ tag: "recalculé" })]);
+        } finally {
+            _navigation = undefined;
+            _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+        }
+    });
+
+    it("🛑 un moteur qui lève pendant un recalcul rend un échec, jamais un rejet", async () => {
+        // Guidance does not catch: a rejection there is unhandled, and it asks again at once.
+        const route = { distance: 1, duration: 1, legs: [], geometry: "", waypoints: [] };
+        _published = { ok: true, layerId: "x", features: 3 };
+        let calls = 0;
+        _provider = {
+            id: "x",
+            route: async () => {
+                if (calls++ > 0) throw new TypeError("unreadable");
+                return { ok: true, route };
+            },
+        };
+        const start = vi.fn();
+        _plugins = {
+            isLoaded: () => false,
+            isLazyAvailable: () => true,
+            load: vi.fn().mockResolvedValue(undefined),
+        };
+        _navigation = { start };
+        try {
+            openPanel();
+            captured!.handlers.onCompute([]);
+            await new Promise((r) => setTimeout(r, 0));
+            captured?.handlers.onStartGuidance?.();
+            await new Promise((r) => setTimeout(r, 0));
+            const deps = start.mock.calls[0]![2] as {
+                recompute(from: [number, number], remaining: unknown[]): Promise<unknown>;
+            };
+            _publishedRoutes.length = 0;
+            await expect(deps.recompute([1, 2], [])).resolves.toEqual({
+                ok: false,
+                reason: "malformed",
+            });
+            expect(_publishedRoutes).toEqual([]);
         } finally {
             _navigation = undefined;
             _published = { ok: false, reason: "no-such-layer", layerId: "x" };

@@ -250,6 +250,29 @@ describe("cacheProfile — erreurs et gardes", () => {
             message: "Storage quota exceeded",
         });
     });
+
+    test("un rejet qui n'est pas une Error reste une erreur enrichie, pas un TypeError", async () => {
+        loadProfileConfig.mockResolvedValue({ id: "t" });
+        enumerateAll.mockResolvedValue([]);
+        // What an IndexedDB request or a third-party promise may reject with: no `message`.
+        downloaderCacheProfile.mockRejectedValue(undefined);
+
+        const failure: unknown = await CacheManager.cacheProfile("t").catch((e: unknown) => e);
+
+        expect(failure).not.toBeInstanceOf(TypeError);
+        expect(failure).toMatchObject({ isQuotaError: false, message: "undefined" });
+    });
+
+    test("un texte rejeté qui nomme le quota est reconnu comme une erreur de quota", async () => {
+        loadProfileConfig.mockResolvedValue({ id: "t" });
+        enumerateAll.mockResolvedValue([]);
+        downloaderCacheProfile.mockRejectedValue("quota reached");
+
+        await expect(CacheManager.cacheProfile("t")).rejects.toMatchObject({
+            isQuotaError: true,
+            message: "Storage quota exceeded",
+        });
+    });
 });
 
 describe("estimateProfileSize", () => {

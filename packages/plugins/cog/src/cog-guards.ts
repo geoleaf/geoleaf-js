@@ -64,14 +64,33 @@ const BLOCK_SLACK_FACTOR = 2;
 const BLOCK_SLACK_BYTES = 4096;
 
 /**
- * Checks the compressed sizes an image announces for its blocks, before any is fetched.
+ * Checks the decoded size of the blocks an image is read from, on their dimensions alone.
+ */
+function assertDecodedBlocksFit(image: GeoTIFFImage, maxBytes: number): void {
+    const width = image.getTileWidth();
+    const height = image.getTileHeight();
+    const blocks = Math.ceil(image.getWidth() / width) * Math.ceil(image.getHeight() / height);
+    const perPixel = Math.max(image.getBytesPerPixel(), image.getSamplesPerPixel());
+    const total = blocks * width * height * perPixel;
+    // Written so that a size that is no number (a block with no width) is refused too.
+    if (total <= maxBytes) return;
+    throw new CogRefusedError(
+        "too-large",
+        `the blocks of the image decode to more than ${maxBytes} bytes; raise \`maxBytes\`.`
+    );
+}
+
+/**
+ * Checks the sizes an image announces for its blocks, before any is fetched.
  *
  * @param image The image about to be read.
- * @param maxBytes Most compressed bytes the read may fetch.
+ * @param maxBytes Most bytes the read may fetch, and most its blocks may decode to.
  * @throws {CogRefusedError} `block-too-large` when a block is announced larger than its pixels
- *   can take even uncompressed, `too-large` when the blocks add up past `maxBytes`.
+ *   can take even uncompressed, `too-large` when the blocks add up past `maxBytes`, compressed
+ *   or decoded.
  */
 export async function assertBlocksFit(image: GeoTIFFImage, maxBytes: number): Promise<void> {
+    assertDecodedBlocksFit(image, maxBytes);
     const directory = image.fileDirectory;
     const tag = directory.hasTag("TileByteCounts") ? "TileByteCounts" : "StripByteCounts";
     if (!directory.hasTag(tag)) return;

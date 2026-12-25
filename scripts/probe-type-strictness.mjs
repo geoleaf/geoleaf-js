@@ -100,6 +100,13 @@ const HYGIENE = [
 const PROBE_RULES = [...LEVEL3, ...LEVEL4, ...LEVEL5, ...HYGIENE].map((r) => TS_PREFIX + r);
 const CLASSIFY_RULE = "probe/assertion";
 
+/**
+ * Two shape rules counted beside the typing ones, at a threshold the lint gate does not hold:
+ * the gate refuses a complexity above 20, this counts every function above 10 and every
+ * signature of more than three parameters, so that a ratchet can keep both from growing.
+ */
+const SHAPE_RULES = { complexity: ["warn", 10], "max-params": ["warn", 3] };
+
 /** The rule whose computed severity tells whether a file is under the type-aware gate. */
 const GATE_WITNESS = TS_PREFIX + "no-unsafe-assignment";
 
@@ -406,7 +413,8 @@ async function lint(files, parserOptions = { projectService: true, tsconfigRootD
     const eslint = new ESLint({
         cwd: ROOT,
         errorOnUnmatchedPattern: false,
-        ruleFilter: ({ ruleId }) => PROBE_RULES.includes(ruleId) || ruleId === CLASSIFY_RULE,
+        ruleFilter: ({ ruleId }) =>
+            PROBE_RULES.includes(ruleId) || ruleId === CLASSIFY_RULE || ruleId in SHAPE_RULES,
         overrideConfig: [
             {
                 files: files,
@@ -415,6 +423,7 @@ async function lint(files, parserOptions = { projectService: true, tsconfigRootD
                 rules: {
                     ...Object.fromEntries(PROBE_RULES.map((r) => [r, severity(r)])),
                     [CLASSIFY_RULE]: "warn",
+                    ...SHAPE_RULES,
                 },
             },
         ],
@@ -560,7 +569,9 @@ function fold(results, pkgs) {
         }
         for (const m of r.messages) {
             if (!m.ruleId || m.ruleId === CLASSIFY_RULE) continue;
-            const rule = m.ruleId.slice(TS_PREFIX.length);
+            const rule = m.ruleId.startsWith(TS_PREFIX)
+                ? m.ruleId.slice(TS_PREFIX.length)
+                : m.ruleId;
             byPkg[pkg] ??= {};
             byPkg[pkg][rule] = (byPkg[pkg][rule] ?? 0) + 1;
             const site = {

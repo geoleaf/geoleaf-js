@@ -11,6 +11,8 @@ import {
     isAbsoluteHttpUrl,
     normalizeProfilesBasePath,
     resolveProfileDataPath,
+    resolveOwnFolderPath,
+    resolveProfileTablePath,
 } from "../../src/utils/general/profiles-base-path.js";
 import { layerDataPath } from "../../src/utils/general/layer-data-path.js";
 
@@ -78,5 +80,65 @@ describe("layerDataPath — an absolute data.file", () => {
         expect(
             layerDataPath({ data: { directory: "data", file: "https://open.test/x.geojson" } })
         ).toBe("https://open.test/x.geojson");
+    });
+});
+
+describe("resolveProfileTablePath", () => {
+    test("a relative table path lives in the profile folder, wherever the profiles are served", () => {
+        expect(resolveProfileTablePath("layers/pays/data/t.csv", "profiles", "monde")).toBe(
+            "profiles/monde/layers/pays/data/t.csv"
+        );
+        expect(
+            resolveProfileTablePath("layers/pays/data/t.csv", "https://cdn.test/geoleaf", "monde")
+        ).toBe("https://cdn.test/geoleaf/monde/layers/pays/data/t.csv");
+    });
+
+    test("🛑 the writing of before, `profiles/<this profile>/…`, follows the profile", () => {
+        expect(
+            resolveProfileTablePath("profiles/monde/layers/pays/data/t.csv", "profiles", "monde")
+        ).toBe("profiles/monde/layers/pays/data/t.csv");
+        // Under another base, the file it names is the profile's own: it is there, not on the page.
+        expect(
+            resolveProfileTablePath("profiles/monde/t.csv", "https://cdn.test/geoleaf", "monde")
+        ).toBe("https://cdn.test/geoleaf/monde/t.csv");
+    });
+
+    test("`profiles/` and another folder is still read from the page", () => {
+        for (const url of ["profiles/shared/t.csv", "profiles/monde2/t.csv", "profiles/monde"]) {
+            expect(resolveProfileTablePath(url, "https://cdn.test/geoleaf", "monde")).toBe(url);
+        }
+    });
+
+    test("an absolute URL, a rooted path and a scheme are handed back for the caller to judge", () => {
+        for (const url of ["https://example.test/t.csv", "/t.csv", "//host/t.csv", "data:x"]) {
+            expect(resolveProfileTablePath(url, "profiles", "monde")).toBe(url);
+        }
+    });
+
+    test("without an active profile there is no folder to place the table in", () => {
+        expect(resolveProfileTablePath("data/t.csv", "profiles", "")).toBe("data/t.csv");
+    });
+});
+
+describe("resolveOwnFolderPath — an image the profile writes from the page", () => {
+    const REMOTE = "https://cdn.test/geoleaf/";
+    test("🛑 an address in the profile's own folder is read where the profile is served", () => {
+        for (const url of ["profiles/monde/icons/s.svg", "../profiles/monde/icons/s.svg"]) {
+            expect(resolveOwnFolderPath(url, REMOTE, "monde")).toBe(
+                "https://cdn.test/geoleaf/monde/icons/s.svg"
+            );
+        }
+        expect(resolveOwnFolderPath("../profiles/monde/s.svg", "/app/profiles", "monde")).toBe(
+            "/app/profiles/monde/s.svg"
+        );
+    });
+
+    test("any other address, or no usable base or profile, is returned as declared", () => {
+        for (const url of ["https://x.test/s.svg", "/s.svg", "icons/s.svg", "profiles/other/s.svg"])
+            expect(resolveOwnFolderPath(url, REMOTE, "monde")).toBe(url);
+        const own = "../profiles/monde/s.svg";
+        expect(resolveOwnFolderPath(own, undefined, "monde")).toBe(own);
+        expect(resolveOwnFolderPath(own, " ", "monde")).toBe(own);
+        expect(resolveOwnFolderPath(own, REMOTE, "")).toBe(own);
     });
 });

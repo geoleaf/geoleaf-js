@@ -68,6 +68,21 @@ function _passThroughBlocks(def: BasemapConfig): Record<string, unknown> {
 }
 
 /**
+ * The basemap named by the link the page was opened with, when the profile still declares it —
+ * the default one otherwise. Asked for at once: the default would be loaded for nothing.
+ */
+function _linkedBasemap(
+    GeoLeaf: GeoLeafGlobal,
+    declared: Record<string, Record<string, unknown>>,
+    byDefault: string | undefined
+): string | undefined {
+    const state = asObject(asFn(member(GeoLeaf.Permalink, "getState"))?.call(GeoLeaf.Permalink));
+    const key = state?.["basemap"];
+    if (typeof key !== "string") return byDefault;
+    return Object.values(declared).some((def) => def["id"] === key) ? key : byDefault;
+}
+
+/**
  * Initialize base tile layers from profile cfg.basemaps.
  * @param deps Shared boot dependencies passed by `initApp`.
  */
@@ -130,7 +145,7 @@ export function initBasemaps({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext) 
         baseLayersInit.call(baseLayersModule, {
             map: nativeMap,
             baselayers: basemapsFromConfig,
-            activeKey: activeKey,
+            activeKey: _linkedBasemap(GeoLeaf, basemapsFromConfig, activeKey),
             ui: cfg.ui,
             basemaps: cfg.basemaps,
             sky: cfg.map?.sky,
@@ -247,7 +262,7 @@ export function initGeoJSON({ GeoLeaf, map, AppLog, _app }: GeoJSONInitContext):
 
 /**
  * Builds the mobile-toolbar sheet-title map (only present titles). Helper for
- * initUIPanels — keeps the conditional spreads out of the orchestrator (S6 B.6).
+ * initUIPanels — keeps the conditional spreads out of the orchestrator.
  */
 function _buildSheetTitles(cfg: GeoLeafConfig) {
     const searchTitle = member(cfg.modules?.filter, "title");
@@ -261,8 +276,8 @@ function _buildSheetTitles(cfg: GeoLeafConfig) {
 }
 
 /**
- * Builds the option bag for GeoLeaf.UI.initMobileToolbar. Helper for initUIPanels
- * (S6 B.6) — the `ui` defaults are read once to keep complexity low.
+ * Builds the option bag for GeoLeaf.UI.initMobileToolbar. Helper for initUIPanels:
+ * the `ui` defaults are read once to keep complexity low.
  */
 function _buildMobileToolbarOptions({ GeoLeaf, cfg, map, glMain }: MobileToolbarBuilderContext) {
     const ui = cfg?.ui ?? {};
@@ -293,7 +308,7 @@ function _buildMobileToolbarOptions({ GeoLeaf, cfg, map, glMain }: MobileToolbar
 }
 
 /**
- * Builds the option bag for GeoLeaf.UI.initDesktopPanel. Helper for initUIPanels (S6 B.6).
+ * Builds the option bag for GeoLeaf.UI.initDesktopPanel. Helper for initUIPanels.
  */
 function _buildDesktopPanelOptions({ GeoLeaf, cfg, glMain }: DesktopPanelBuilderContext) {
     const ui = cfg?.ui ?? {};
@@ -319,7 +334,7 @@ export function initUIPanels({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext) 
     const initMobileToolbar = asFn(member(GeoLeaf.UI, "initMobileToolbar"));
     if (initMobileToolbar) {
         try {
-            const glMain = document.querySelector(".gl-main") as HTMLElement | null;
+            const glMain = document.querySelector<HTMLElement>(".gl-main");
             if (glMain) {
                 initMobileToolbar.call(
                     GeoLeaf.UI,
@@ -336,7 +351,7 @@ export function initUIPanels({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext) 
     const initDesktopPanel = asFn(member(GeoLeaf.UI, "initDesktopPanel"));
     if (initDesktopPanel) {
         try {
-            const glMainDesktop = document.querySelector(".gl-main") as HTMLElement | null;
+            const glMainDesktop = document.querySelector<HTMLElement>(".gl-main");
             if (glMainDesktop) {
                 initDesktopPanel.call(
                     GeoLeaf.UI,

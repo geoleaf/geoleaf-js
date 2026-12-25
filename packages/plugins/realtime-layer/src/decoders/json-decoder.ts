@@ -26,9 +26,27 @@ interface RawFeature {
     geometry?: GeoJSONGeometry | null;
 }
 
-/** JSON payload shape accepted by this decoder. */
-type JsonPayload =
-    { type: "FeatureCollection"; features: RawFeature[] } | RawFeature[] | RawFeature | string;
+/** True for a keyed object: not `null`, not a list. */
+function _isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Reads one entry of a frame as a feature, member by member, or `null` when it is not one.
+ *
+ * The frame was written by a server: `properties` that is a text, or a geometry without a
+ * `type`, is left out of the update rather than handed to the layer.
+ */
+function _readFeature(raw: unknown): RawFeature | null {
+    if (!_isRecord(raw)) return null;
+    const feature: RawFeature = {};
+    if (typeof raw.id === "string" || typeof raw.id === "number") feature.id = raw.id;
+    if (_isRecord(raw.properties)) feature.properties = raw.properties;
+    if (_isRecord(raw.geometry) && typeof raw.geometry.type === "string") {
+        feature.geometry = raw.geometry as GeoJSONGeometry;
+    }
+    return feature;
+}
 
 /** Derive a stable string id from a feature: the declared `idField`, then `id` → `properties.id` → `properties._id`. */
 function _deriveId(feature: RawFeature, idField?: string): string {
@@ -63,41 +81,36 @@ export class JsonDecoder implements IDecoder {
         return this._toUpdates(parsed);
     }
 
-    private _parse(data: unknown): JsonPayload {
-        if (typeof data === "string") {
-            try {
-                return JSON.parse(data) as JsonPayload;
-            } catch {
-                return [];
-            }
+    private _parse(data: unknown): unknown {
+        if (typeof data !== "string") return data;
+        try {
+            const parsed: unknown = JSON.parse(data);
+            return parsed;
+        } catch {
+            return [];
         }
-        return data as JsonPayload;
     }
 
-    private _toUpdates(payload: JsonPayload): DecodedUpdate[] {
-        if (!payload) return [];
+    private _toUpdates(payload: unknown): DecodedUpdate[] {
+        // Array of features
+        if (Array.isArray(payload)) return this._entries(payload);
+        if (!_isRecord(payload)) return [];
 
         // FeatureCollection
-        if (
-            typeof payload === "object" &&
-            !Array.isArray(payload) &&
-            payload.type === "FeatureCollection"
-        ) {
-            const fc = payload as { type: "FeatureCollection"; features: RawFeature[] };
-            return (fc.features ?? []).map((f) => this._featureToUpdate(f));
-        }
-
-        // Array of features
-        if (Array.isArray(payload)) {
-            return payload.map((f: RawFeature) => this._featureToUpdate(f));
+        if (payload.type === "FeatureCollection") {
+            return Array.isArray(payload.features) ? this._entries(payload.features) : [];
         }
 
         // Single feature
-        if (typeof payload === "object" && payload.type === "Feature") {
-            return [this._featureToUpdate(payload)];
-        }
+        return payload.type === "Feature" ? this._entries([payload]) : [];
+    }
 
-        return [];
+    /** One update per entry that is a feature; a hole in the list (`null`) is skipped. */
+    private _entries(list: unknown[]): DecodedUpdate[] {
+        return list.flatMap((entry) => {
+            const feature = _readFeature(entry);
+            return feature ? [this._featureToUpdate(feature)] : [];
+        });
     }
 
     private _featureToUpdate(feature: RawFeature): DecodedUpdate {

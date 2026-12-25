@@ -13,8 +13,30 @@
 import type { IRealtimeSource } from "./sources/i-realtime-source.js";
 import type { RealtimeConfig } from "./config.js";
 import { PollingSource } from "./sources/polling-source.js";
-import { WebSocketSource } from "./sources/websocket-source.js";
-import { SseSource } from "./sources/sse-source.js";
+import type * as PushSources from "./sources/push-sources.js";
+
+/** The sources a server pushes to, once {@link loadSource} brought them. */
+let _push: typeof PushSources | null = null;
+
+/**
+ * Brings the code of a source that is not in the plugin's entry: most feeds are polled, and the
+ * two others are downloaded by the pages that open one.
+ *
+ * @param source - `data.realtime.source`.
+ * @returns A promise to await before {@link createSource}, or `null` when there is none to.
+ */
+export function loadSource(source: RealtimeConfig["source"]): Promise<void> | null {
+    if (_push || (source !== "sse" && source !== "websocket")) return null;
+    return import("./sources/push-sources.js").then((loaded) => {
+        _push = loaded;
+    });
+}
+
+/** @throws When {@link loadSource} was not awaited. */
+function _loadedPush(): typeof PushSources {
+    if (!_push) throw new Error("[realtime-layer] source not loaded");
+    return _push;
+}
 
 /**
  * Build the IRealtimeSource for the provided layer config.
@@ -22,7 +44,8 @@ import { SseSource } from "./sources/sse-source.js";
  * @param config - Validated RealtimeConfig for the layer.
  * @param layerId - Layer ID used in error messages only.
  * @returns The instantiated source.
- * @throws Error if the source type is unknown or required params are absent.
+ * @throws Error if the source type is unknown or required params are absent, or if its code was
+ *   not brought first — see {@link loadSource}.
  */
 export function createSource(config: RealtimeConfig, layerId: string): IRealtimeSource {
     switch (config.source) {
@@ -45,7 +68,7 @@ export function createSource(config: RealtimeConfig, layerId: string): IRealtime
                     `[realtime-layer] "${layerId}": data.realtime.channel is required for websocket source`
                 );
             }
-            return new WebSocketSource(config.channel);
+            return new (_loadedPush().WebSocketSource)(config.channel);
         }
         case "sse": {
             if (!config.url) {
@@ -53,7 +76,7 @@ export function createSource(config: RealtimeConfig, layerId: string): IRealtime
                     `[realtime-layer] "${layerId}": data.realtime.url is required for sse source`
                 );
             }
-            return new SseSource(config.url);
+            return new (_loadedPush().SseSource)(config.url);
         }
         default: {
             throw new Error(

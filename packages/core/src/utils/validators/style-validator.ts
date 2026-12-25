@@ -26,6 +26,7 @@ import {
 import type { StyleValidationResult } from "./style-validator-core.js";
 import { validateLabel, validateBaseStyle } from "./style-validator-properties.js";
 import { formatValidationErrors } from "./style-validator-formatter.js";
+import { errorMessage } from "../errors/error-message.js";
 
 export type { StyleValidationResult } from "./style-validator-core.js";
 export { StyleValidationError } from "./style-validator-core.js";
@@ -68,7 +69,7 @@ export function validateStyle(
     } catch (error) {
         errors.push({
             field: "validation",
-            message: `Unexpected error during validation: ${(error as Error).message}`,
+            message: `Unexpected error during validation: ${errorMessage(error)}`,
             ...((error as Error).stack !== undefined && { stack: (error as Error).stack }),
             context,
         });

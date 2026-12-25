@@ -143,6 +143,20 @@ describe("createPillSearchInput()", () => {
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 
+    // 🛑 It blurred the field: the focus fell back on the page, and the next Tab started over.
+    it("Escape on an empty input keeps the focus", () => {
+        const { root, input } = createPillSearchInput({
+            placeholder: "p",
+            ariaLabel: "a",
+            submitAriaLabel: "s",
+            clearAriaLabel: "c",
+        });
+        document.body.append(root);
+        input.focus();
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        expect(document.activeElement).toBe(input);
+    });
+
     it("clear button click empties the input and invokes onClear", () => {
         const onClear = vi.fn();
         const { input, clearBtn } = createPillSearchInput({

@@ -2,7 +2,7 @@
  * GeoLeaf COG Plugin — API implementation
  * © 2026 Mattieu Pottier — MIT License
  *
- * The COG pipeline behind `GeoLeaf.COG.*`. Split out of `public-api.ts` (backlog B.12):
+ * The COG pipeline behind `GeoLeaf.COG.*`. Split out of `public-api.ts`:
  * that file held the module counter, the viewport probe and the whole
  * overview→decode→canvas→inject pipeline, so the facade WAS the implementation.
  * `public-api.ts` now re-exports from here and carries no logic (INV-FACADE).
@@ -102,14 +102,21 @@ export async function addLayer(
     map: MapLike,
     opts: CogLayerOptions = {}
 ): Promise<CogLayerHandle> {
-    const layerId = opts.id ?? generateLayerId();
-    const loadOpts: CogLoadOptions = {
+    // 1. Fetch COG metadata — kept, so update() does not call getCogInfo() again
+    const info = await getCogInfo(url, {
         ...(opts.signal !== undefined && { signal: opts.signal }),
         ...(opts.maxBytes !== undefined && { maxBytes: opts.maxBytes }),
-    };
+    });
+    return mountLayer({ url, info }, map, opts);
+}
 
-    // 1. Fetch COG metadata — cached so update() does not re-fetch file headers
-    const info = await getCogInfo(url, loadOpts);
+/** Draws the layer of a file whose header is read, and hands back what drives it. */
+async function mountLayer(
+    { url, info }: { url: string; info: CogInfo },
+    map: MapLike,
+    opts: CogLayerOptions
+): Promise<CogLayerHandle> {
+    const layerId = opts.id ?? generateLayerId();
 
     // 2–6. Overview selection → raster decode → canvas → image URL → MapLibre inject
     await executeCogPipeline(url, map, layerId, opts, info);
@@ -163,6 +170,42 @@ function readDeclaredColorMap(
     return raw as Array<[number, number, number, number]>;
 }
 
+/** How long a declared layer waits for the header of its file, in milliseconds. */
+const HEADER_DEADLINE_MS = 10_000;
+
+/** How long a server that let a header expire is held for silent, in milliseconds. */
+const SILENCE_MS = 60_000;
+
+/** Servers that let a header expire, by origin, and until when they are held for silent. */
+const _silentUntil = new Map<string, number>();
+
+/**
+ * Reads the header of a declared layer's file, or gives up: a server that takes the connection
+ * and never answers is no failure to `fetch()`, and the map would wait for the layer in silence.
+ * The request is then cancelled, and the server is not waited for again for a minute: its other
+ * layers, or the same one asked for by the next theme, fail at once.
+ */
+async function readHeaderInTime(url: string, layerId: string): Promise<CogInfo> {
+    const late = (): Error => new Error(`[GeoLeaf COG] Layer "${layerId}": no answer in time.`);
+    const origin = URL.canParse(url) ? new URL(url).origin : "";
+    if ((_silentUntil.get(origin) ?? 0) > Date.now()) throw late();
+    const request = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+            _silentUntil.set(origin, Date.now() + SILENCE_MS);
+            // Refused before the request is cancelled, so that the first word is this one.
+            reject(late());
+            request.abort();
+        }, HEADER_DEADLINE_MS);
+    });
+    try {
+        return await Promise.race([getCogInfo(url, { signal: request.signal }), deadline]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 /**
  * Loads a COG layer a profile declares — `{ "id", "plugin": "cog", "data": { "url" } }`, with
  * its `label`, `zIndex`, `colorMap` and its credit (`data.attribution`, `data.licence`) — on the
@@ -177,7 +220,9 @@ function readDeclaredColorMap(
  * @returns The created layer id.
  * @throws {TypeError} When the definition names no absolute http(s) `data.url`, or declares a
  *   `colorMap` that is not 256 entries of four integers from 0 to 255.
- * @throws {Error} When no GeoLeaf map exists yet.
+ * @throws {Error} When no GeoLeaf map exists yet, or when the header of the file does not come
+ *   within ten seconds — at once for a minute after that, the server being held for silent. The
+ *   core then says the layer could not be loaded, as for any other.
  */
 export async function loadDeclaredLayer(def: Record<string, unknown>): Promise<string> {
     const data = def["data"] as
@@ -187,14 +232,16 @@ export async function loadDeclaredLayer(def: Record<string, unknown>): Promise<s
     const map = host?.Core?.getMap?.()?.getNativeMap?.();
     if (!map) throw new Error(`[GeoLeaf COG] No map to load layer "${String(def["id"])}" on.`);
     const colorMap = readDeclaredColorMap(def);
-    const handle = await addLayer(url, map as MapLike, {
+    const info = await readHeaderInTime(url, String(def["id"]));
+    const opts: CogLayerOptions = {
         ...(typeof def["id"] === "string" && { id: def["id"] }),
         ...(typeof def["label"] === "string" && { label: def["label"] }),
         ...(typeof def["zIndex"] === "number" && { zIndex: def["zIndex"] }),
         ...(colorMap && { colorMap }),
         ...(typeof data?.attribution === "string" && { attribution: data.attribution }),
         ...(typeof data?.licence === "string" && { licence: data.licence }),
-    });
+    };
+    const handle = await mountLayer({ url, info }, map as MapLike, opts);
     return handle.id;
 }
 

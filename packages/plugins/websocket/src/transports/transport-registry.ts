@@ -15,6 +15,7 @@
 
 import type { IWsTransport } from "./i-ws-transport.js";
 import { WsConfigError } from "../config.js";
+import { NativeWsTransport } from "./native-ws.transport.js";
 
 /** Factory function signature for transport constructors. */
 type TransportFactory = () => IWsTransport;
@@ -50,7 +51,5 @@ export function createTransport(key: string): IWsTransport {
 // ─── Register built-in "native-ws" transport ──────────────────────────────────
 // Lazy import to avoid circular dependency during tree-shaking.
 // The factory is registered at module evaluation time.
-
-import { NativeWsTransport } from "./native-ws.transport.js";
 
 registerTransport("native-ws", () => new NativeWsTransport());

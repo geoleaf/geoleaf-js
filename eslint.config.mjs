@@ -1,90 +1,50 @@
 // @ts-check
+import importX from "eslint-plugin-import-x";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import js from "@eslint/js";
 import globals from "globals";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import security from "eslint-plugin-security";
+import noUnsanitized from "eslint-plugin-no-unsanitized";
 import { createRequire } from "node:module";
 
 // The workspace registry is CJS (it is shared with ~10 `.cjs` gates), so it is
 // loaded through createRequire rather than converted — see scripts/lib/packages.cjs.
 const registry = createRequire(import.meta.url)("./scripts/lib/packages.cjs");
 
-// ── Type-hardening ratchet ──────────────────────────────────────────────────
-// Globs where `@typescript-eslint/no-explicit-any` is elevated to "error".
-// EXTEND at the end of each sprint once a directory is cleaned AND green.
-// NEVER remove an entry — this is a one-way ratchet (no regression).
-const ANY_HARDENED = [
-    // `app/lazy-module-loader.ts` (S0 baseline) dropped in S5 — the FILE is gone with the
-    // lazy machinery, not the rule. Removing a ratchet entry whose target no longer exists
-    // does not loosen enforcement on any line of code; do not read it as a precedent.
-    "packages/core/src/app/module-registry.ts", // pre-existing (S0 baseline)
-    // ↓ add cleaned directories here as each sprint clears them (one-way ratchet).
-    "packages/core/src/kernel/ui/**/*.ts", // 0 any, tsc+tests green
-    "packages/core/src/kernel/themes/**/*.ts", // 0 any, tsc+tests green
-    "packages/core/src/kernel/map/**/*.ts", // 0 any, tsc+tests green
-    "packages/core/src/kernel/geojson/**/*.ts", // 0 any, tsc+tests green
-    "packages/core/src/kernel/layer-manager/**/*.ts", // 0 any, tsc+tests green
-    "packages/core/src/utils/loaders/**/*.ts", // 0 any, tsc+tests green
-    // CAPACITÉS S10 — 4 entries removed here, under the precedent recorded above:
-    // `utils/renderers/**`, `built-in/poi/**`, `built-in/filters/**`
-    // and `modules/optional/**` (S5). Their directories were emptied by later sprints and
-    // the globs had been matching ZERO files since — dead weight, not enforcement. Removing
-    // a ratchet entry whose target no longer exists does not loosen enforcement on any line
-    // of code; the S6 catch-all below covers every file they ever did. This is the same
-    // reading as the `app/lazy-module-loader.ts` note above, and it is not a precedent for
-    // removing an entry that still matches something.
-    //
-    // They went unnoticed because `probe-gate-visibility.cjs` only armed the PLUGIN ratchet;
-    // its family B now reads BOTH lists straight out of this file, so the next dead glob
-    // fails the probe instead of accumulating.
-    "packages/core/src/**/*.ts", // S6 — whole core hardened (basemaps/api/permalink/data/contracts/app/adapters/globals + tail); __tests__ excluded by block ignores. 2 documented irreducibles (storage-contract DB, notifications overload). Covers capabilities/taxonomy + capabilities/feature-info (reclassified in-core, SR0).
+// ── Typed gate — every production source, by default ────────────────────────
+// `no-explicit-any` (block 3) and the type-aware family (block 6) apply to the production
+// sources of EVERY workspace package, derived from the registry. They used to hold on two
+// hand-maintained lists that the plugin scaffold did not extend: a package was born outside
+// the gate, and the nine most recent ones carried every de-facto `any` of the repo.
+//
+// A package now enters the gate by existing. Leaving it is the decision that gets written:
+// each exemption below is NAMED, with its motive, and resolved through pkgGlob(), which
+// throws on an unknown name.
+/** The words a boolean variable or parameter starts with — `naming-convention` below. */
+const BOOLEAN_PREFIXES = [
+    "is",
+    "has",
+    "can",
+    "should",
+    "was",
+    "did",
+    "will",
+    "does",
+    "are",
+    "needs",
+    "must",
 ];
 
-// ── Type-hardening ratchet — PLUGINS ────────────────────────────────────────
-// Globs where `@typescript-eslint/no-explicit-any` is elevated to "error", for
-// the PLUGIN packages. Deliberately a SEPARATE constant + block (6quater below)
-// from the core ANY_HARDENED: each list lives in its own file zone so parallel
-// branches (e.g. feature/capacites-extraction, which also extends the core
-// ratchet) never share a git hunk with this one. Same one-way rule: never remove.
-// The ratchet now names PACKAGES and derives their globs, instead of
-// writing 14 `packages/<dir>/src/**/*.ts` paths by hand.
-//
-// This entry was in no task of ARCHI S9 or S10, and it is the most dangerous
-// instance of the class both sprints target. A hard-coded glob does not fail when
-// its path stops existing — it silently matches nothing. So once ARCHI S10 moves
-// these packages under `packages/plugins/` and `packages/libs/`, all 14 globs would
-// have matched zero files and `no-explicit-any` would have quietly dropped back to
-// "warn" across every plugin. A one-way ratchet would have been released, with a
-// green lint run and no diff to point at.
-//
-// Which packages are hardened stays an explicit, hand-maintained list: it is a
-// policy (a package earns its lock by reaching 0 `any`), not a fact that can be
-// read off the repo. Deriving it would auto-enroll any new package and break the
-// build on its first `any`. Only the PATHS are derived — and an unknown name now
-// throws, so a rename surfaces here instead of silently unlocking a package.
-const ANY_HARDENED_PLUGIN_PACKAGES = [
-    // S0 — free locks: plugin packages already at 0 explicit `any` (count-any.cjs).
-    "@geoleaf-plugins/offline-ui",
-    "@geoleaf-plugins/cog",
-    "@geoleaf-plugins/connector",
-    "@geoleaf-plugins/file-import",
-    "@geoleaf-plugins/realtime-layer",
-    "@geoleaf-plugins/websocket",
-    "@geoleaf-plugins/geocoding",
-    "@geoleaf-plugins/table",
-    "@geoleaf-plugins/measure", // S1 — 57 any → 0 (MapLibre frontier typed via MeasureMap; namespace via getGeoLeaf)
-    "@geoleaf-plugins/print", // S2 — 29 any → 0 (native map + offscreen typed via maplibre-gl type-only)
-    "@geoleaf-plugins/editor", // S2 — 15 any → 0 (EditorMap frontier; terra-draw generic adapter)
-    "@geoleaf-plugins/flatgeobuf", // S3a — 4 any → 0 (namespace + FGB iterator header via structural casts)
-    "@geoleaf/field-renderer", // S3a — 2 any → 0 (globalThis structural cast for I18n)
-    "@geoleaf-plugins/studio", // born at 0 any — locked from its first commit
-    // Free lock (0 any, 8/8 files). Locks the utilities consolidated into
-    // host-runtime at S1 (css-adopt/touch-drag/notify-seam/host). A lib in a
-    // `*_PLUGIN_PACKAGES` list is already established — `@geoleaf/field-renderer` above is
-    // one; the constant is effectively "hardened non-core packages". pkgGlob() resolves the
-    // path by NAME and throws on an unknown one, so a rename surfaces here.
-    "@geoleaf/host-runtime",
+const PRODUCTION_SOURCES = registry.all().map((p) => `${p.dir}/src/**/*.ts`);
+/** What a package's `src/` holds that is not production code. */
+const NOT_PRODUCTION = [
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/*.d.ts",
 ];
 
 /**
@@ -124,10 +84,6 @@ function pkgGlob(name, rest) {
     }
     return `${pkg.dir}/${rest}`;
 }
-
-const ANY_HARDENED_PLUGINS = ANY_HARDENED_PLUGIN_PACKAGES.map((name) =>
-    pkgGlob(name, "src/**/*.ts")
-);
 
 // KERNEL S14 — layering boundary: `modules/` (implementation) must not import
 // `app/` (boot orchestration). The dependency runs one way: app/ composes modules,
@@ -196,6 +152,10 @@ export default [
             "vitest.config.ts",
             "playwright.config.js",
             "nyc.config.cjs",
+            // Test cases of the Semgrep rules: code written to be MATCHED by a rule, replayed
+            // by `scripts/semgrep.cjs`, never compiled nor run. Linting it would ask to fix
+            // the very patterns the rules exist to find.
+            "scripts/semgrep/regles.ts",
             // Generated artifact directories — never lint
             "deploy/",
             // The single run-reports directory. It carries VENDOR JS:
@@ -254,8 +214,7 @@ export default [
             // git-excluded (.git/info/exclude) but that says nothing to ESLint, so a stale
             // copy was being linted as if it were source: ~2700 files scanned, about half
             // of them duplicates, contributing 428 phantom `any` errors from code that
-            // predates the ratchet. Their paths also dodge the ANY_HARDENED globs (anchored
-            // at the repo root), so a worktree can never be hardened — only ignored. (S7)
+            // predates the typed gate. A worktree is a copy, never a source: ignored. (S7)
             ".claude/",
             // Operator-run build/CI/deploy scripts (CommonJS, ~24.5k LOC over 75
             // files — measured; the comment used to announce "~5.6k LOC",
@@ -454,19 +413,10 @@ export default [
                     caughtErrorsIgnorePattern: "^_",
                 },
             ],
-            // S7 (roadmap nettoyage) — `error` by DEFAULT, no longer "off".
-            // The old comment claimed "2595 pre-existing instances": that number died with
-            // the typage roadmaps. `npm run count:any` reports ONE `any` left in production
-            // code (storage-contract DB, an eslint-disabled documented irreducible), and zero
-            // across all 14 plugins. So this flip fixes no debt — production was already
-            // clean, hardened glob by glob (blocks 6 / 6quater).
-            //
-            // What it actually buys: ANY_HARDENED and ANY_HARDENED_PLUGINS are HAND-MAINTAINED
-            // lists, and `create:plugin` does not append to them. A new package therefore
-            // landed OUTSIDE the ratchet and could reintroduce `any` silently. Defaulting to
-            // error closes that hole: new code is hardened unless someone opts out on purpose.
-            // Tests keep their exemption (block 4bis) — a deliberate, documented decision
-            // (typing ratchet decision), not an oversight.
+            // `error` by DEFAULT on every `.ts`: a package is born hardened, and opting out
+            // is a written decision. Tests keep their exemption (block 4bis) — deliberate
+            // and documented, not an oversight. The type-aware half of the same gate is
+            // block 6.
             "@typescript-eslint/no-explicit-any": "error",
         },
     },
@@ -645,9 +595,8 @@ export default [
             "max-lines": "off",
             "max-depth": "off",
             complexity: "off",
-            // Tests stay outside the hardened zone by decision. Blocks 6 and
-            // 6quater already ignore them; since S7 made block 3 default to "error", the
-            // exemption has to be restated HERE — this block runs after block 3, so it wins.
+            // Tests stay outside the hardened zone by decision. Block 3 defaults to
+            // "error", so the exemption is stated HERE — this block runs after it, and wins.
             // Test doubles legitimately type mock objects as `any`; forcing them into the
             // ratchet would mean ~291 rewrites and would reverse a decision already taken.
             "@typescript-eslint/no-explicit-any": "off",
@@ -660,6 +609,31 @@ export default [
     {
         files: ["e2e/**/*.ts"],
         rules: { "@typescript-eslint/no-explicit-any": "error" },
+    },
+
+    // ── 4quater. E2E — a timeout given as the SECOND argument of `waitForFunction` ──
+    // The signature is `waitForFunction(pageFunction, arg, options)`: with two arguments,
+    // `{ timeout }` is handed to the page function and the wait silently falls back on
+    // `actionTimeout`. The fix is `, null, { timeout }` — and on a site declaring LESS than
+    // `actionTimeout`, raise the value in the same edit, since the declared budget comes back.
+    // It took over from a script that read the same class by splitting arguments in text,
+    // after both went red on the same two lines of one mutation: this selector reads the
+    // syntax tree, so a type argument, a nested brace or a string cannot fool it — and it
+    // reads every file under `e2e/`, sub-directories included. No other block sets
+    // `no-restricted-syntax` on `e2e/`, so nothing is overridden.
+    {
+        files: ["e2e/**/*.{ts,js,cjs}"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector:
+                        "CallExpression[callee.property.name='waitForFunction'][arguments.length=2] > ObjectExpression.arguments:has(> Property[key.name='timeout'])",
+                    message:
+                        "waitForFunction(fn, arg, options): this { timeout } is passed to the page function and ignored. Write `, null, { timeout }`.",
+                },
+            ],
+        },
     },
 
     // ── 5. (removed) ───────────────────────────────────────────────────────────
@@ -684,36 +658,23 @@ export default [
     // STRICTER. It is the inverse — a RESTRICTION that stops matching — that is
     // dangerous, and that is why `probe-gate-visibility.cjs` exists.
 
-    // ── 6. Type-hardening ratchet — no-explicit-any elevated to error ─────────
-    // Driven by ANY_HARDENED (top of file). MUST come after block 3 so it wins
-    // over block 3's global "off" for no-explicit-any. The S7 type-aware block
-    // (6bis) that follows only ADDS the no-unsafe-* family — it never touches
-    // no-explicit-any, so this block stays authoritative for it.
-    // A ratchet decision, recorded at lock time.
+    // ── 6. Type-aware gate — every production source ──────────────────────────
+    // Catches the "de-facto any": a value typed `any` without the keyword —
+    // `Array.isArray(unknown)` narrows to `any[]`, `JSON.parse` and `Response.json()`
+    // return `any`, a loose namespace member reads `any` — which `no-explicit-any`
+    // (block 3) cannot see. These rules are TYPE-AWARE, so this block opts into the TS
+    // project service, which resolves each package's own tsconfig.
+    //
+    // Perimeter: PRODUCTION_SOURCES, derived from the workspace registry. A package
+    // created tomorrow is under the gate without a gesture; `probe-gate-visibility.cjs`
+    // plants one and reads its computed config to hold that true. Tests and
+    // declarations stay out (NOT_PRODUCTION). No package is exempt.
+    //
+    // ⚠️ Lint a package AFTER building what it imports: without `dist/types`, every
+    // imported type resolves to `any` and this family reports thousands of false sites.
     {
-        files: ANY_HARDENED,
-        // Tests stay out of the hardened zone by decision. Core tests
-        // live under packages/core/__tests__/ (outside src/), so these globs already
-        // miss them; the ignores are a defensive guard for any future co-located test.
-        ignores: ["**/__tests__/**", "**/*.test.ts", "**/*.spec.ts"],
-        rules: {
-            "@typescript-eslint/no-explicit-any": "error",
-        },
-    },
-
-    // ── 6bis. Type-aware gate — no-unsafe-* on core/src (S7) ──────────────────
-    // Catches "de-facto any": values typed `any`/`error` at runtime and
-    // propagated by `as unknown as X`, JSON.parse / res.json(), or loose
-    // namespace members (`getGeoLeaf()?.X`) — which `no-explicit-any` cannot
-    // see. These rules are TYPE-AWARE, so this block opts into the TS project
-    // service. Scoped to `packages/core/src` ONLY (tests + `.d.ts` excluded) so
-    // the type-checking cost stays confined and plugins/tests remain
-    // non-type-aware. Placed after block 6: it only adds the no-unsafe-* family,
-    // never altering no-explicit-any. Ratchet phase (warn → error) tracked in
-    // a recorded ratchet decision.
-    {
-        files: ["packages/core/src/**/*.ts"],
-        ignores: ["**/__tests__/**", "**/*.test.ts", "**/*.spec.ts", "**/*.d.ts"],
+        files: PRODUCTION_SOURCES,
+        ignores: NOT_PRODUCTION,
         languageOptions: {
             parser: tsParser,
             parserOptions: {
@@ -727,16 +688,63 @@ export default [
             "@typescript-eslint/no-unsafe-call": "error",
             "@typescript-eslint/no-unsafe-argument": "error",
             "@typescript-eslint/no-unsafe-return": "error",
-            // Q1.4 — promise family. Same type-aware perimeter, no extra infrastructure:
-            // `projectService` is already on above. On a stack with an ORDERED boot
-            // sequence (B1→B11), tile loading, IndexedDB and a Service Worker, an
-            // un-awaited promise swallows its rejection and desynchronises init — the
-            // failure mode is silent, which is exactly why a rule is worth more than a
-            // review here. Measured on the day it was posed: 23 floating + 6 misused in
-            // core, 0 await-thenable.
+            // Promise family. On a stack with an ORDERED boot sequence (B1→B11), tile
+            // loading, IndexedDB and a Service Worker, an un-awaited promise swallows its
+            // rejection and desynchronises init — the failure mode is silent, which is
+            // exactly why a rule is worth more than a review here.
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/no-misused-promises": "error",
             "@typescript-eslint/await-thenable": "error",
+            // A `.catch((e) => …)` callback receives `any` unless its parameter says
+            // `unknown`: the last de-facto `any` the family above does not see.
+            "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
+            // An `as T` (or a `!`) the checker already knows to be true. It asserts nothing —
+            // and hides the assertions that do: with these gone, every remaining `as` is one
+            // the compiler could not prove. Autofixable, so a new one costs a `--fix`.
+            "@typescript-eslint/no-unnecessary-type-assertion": "error",
+            // An interface is not prefixed with `I`, for NEW names: the existing ones are
+            // frozen in `eslint-suppressions.json`, file by file, and their count can only go
+            // down. The prefix says « this is an interface », which the reader's editor
+            // already says, and it splits the vocabulary in two (`Transport` here,
+            // `ITransport` there).
+            "@typescript-eslint/naming-convention": [
+                "error",
+                {
+                    selector: "interface",
+                    format: null,
+                    custom: { regex: "^I[A-Z]", match: false },
+                },
+                // A boolean reads as a question: `isActive`, `hasPermission`, `canWrite`.
+                // For NEW names too, and frozen the same way. Variables and parameters
+                // only: a property mirrors a profile key or a published contract
+                // (`enabled`, `visible`, `ok`), which nothing here renames. A constant
+                // keeps its capitals (`IS_DEBUG`).
+                {
+                    selector: ["variable", "parameter"],
+                    types: ["boolean"],
+                    format: ["PascalCase"],
+                    prefix: BOOLEAN_PREFIXES,
+                    leadingUnderscore: "allow",
+                    filter: { regex: "^_*(IS|HAS|CAN|SHOULD)_[A-Z0-9_]+$", match: false },
+                },
+            ],
+        },
+    },
+
+    // ── 6bis (b). HTML sinks fed by something else than a literal ────────────
+    // `innerHTML`, `outerHTML`, `insertAdjacentHTML` and `document.write` given a value
+    // that is not a constant: the one place where a string becomes markup. The rule does
+    // not know whether the value was escaped upstream — neither does the type —, so every
+    // such site is either rewritten in DOM nodes or frozen with the others in
+    // `eslint-suppressions.json`, where its count can only go down
+    // (`npx eslint . --prune-suppressions`). A NEW site is an error.
+    {
+        files: PRODUCTION_SOURCES,
+        ignores: NOT_PRODUCTION,
+        plugins: { "no-unsanitized": noUnsanitized },
+        rules: {
+            "no-unsanitized/property": "error",
+            "no-unsanitized/method": "error",
         },
     },
 
@@ -1025,71 +1033,6 @@ export default [
         },
     },
 
-    // ── 6quater. Type-hardening ratchet — PLUGINS (no-explicit-any) ──────────
-    // Driven by ANY_HARDENED_PLUGINS (top of file). Twin of block 6, scoped to
-    // plugin packages, kept as a SEPARATE block + constant so it never shares a
-    // git hunk with the core ratchet (blocks 6 / 6bis) — parallel branches extend
-    // each list independently. Must come after block 3 (global no-explicit-any
-    // "off") to win, and before block 7 (which only relaxes stylistic rules, never
-    // no-explicit-any). Type-aware no-unsafe-* for plugins is deferred to S4.
-    // A recorded plugin-ratchet decision.
-    {
-        files: ANY_HARDENED_PLUGINS,
-        ignores: ["**/__tests__/**", "**/*.test.ts", "**/*.spec.ts"],
-        rules: {
-            "@typescript-eslint/no-explicit-any": "error",
-        },
-    },
-
-    // ── 6quinquies. Type-aware gate — no-unsafe-* on hardened PLUGINS (S4) ────
-    // Twin of block 6bis (core), scoped to ANY_HARDENED_PLUGINS. Catches the
-    // "de-facto any" that no-explicit-any cannot see (values typed any at runtime
-    // and propagated via `as unknown as X`, JSON.parse / res.json(), loose
-    // namespace members). TYPE-AWARE → opts into the TS project service
-    // (projectService resolves each plugin's own tsconfig.json — resolution
-    // validated in S0, including the two logic-dense plugins whose sources carry
-    // the most state and branches: `offline-ui` and `addpoi`). Kept as a
-    // SEPARATE block + the shared ANY_HARDENED_PLUGINS constant (same zone rule as
-    // 6quater) so it never shares a git hunk with the core gate. Phase: `error` for
-    // EVERY hardened plugin, sans exception.
-    //
-    // ⚠️ This sentence used to announce "EXCEPT plugin-storage, whose
-    // 68-violation residual is deferred (see the 6sexies carve-out just below)".
-    // THREE false statements in a single sentence:
-    //   1. the "6sexies" block never existed (grep `no-unsafe` → 6bis and
-    //      6quinquies, and nothing else);
-    //   2. `plugin-storage` no longer exists either — renamed `offline-ui`;
-    //   3. the 68 violations are settled: `--print-config` on
-    //      `plugins/offline-ui/src/entry.ts` resolves the 5 `no-unsafe-*` to
-    //      `error`, and the lint is green.
-    // The debt was paid, the comment carrying it stayed — and it described an
-    // exemption the config no longer granted.
-    {
-        files: ANY_HARDENED_PLUGINS,
-        ignores: ["**/__tests__/**", "**/*.test.ts", "**/*.spec.ts", "**/*.d.ts"],
-        languageOptions: {
-            parser: tsParser,
-            parserOptions: {
-                projectService: true,
-                tsconfigRootDir: import.meta.dirname,
-            },
-        },
-        rules: {
-            "@typescript-eslint/no-unsafe-assignment": "error",
-            "@typescript-eslint/no-unsafe-member-access": "error",
-            "@typescript-eslint/no-unsafe-call": "error",
-            "@typescript-eslint/no-unsafe-argument": "error",
-            "@typescript-eslint/no-unsafe-return": "error",
-            // Q1.4 — promise family, twin of the core entry in block 6bis. Measured
-            // when posed: 14 floating + 18 misused across the hardened plugins,
-            // 0 await-thenable. Concentrated in `offline-ui` (cache UI + sync), which
-            // is precisely the async-heaviest surface of the tree.
-            "@typescript-eslint/no-floating-promises": "error",
-            "@typescript-eslint/no-misused-promises": "error",
-            "@typescript-eslint/await-thenable": "error",
-        },
-    },
-
     // ── 6ter quinquies. Studio and profile kit — the domain imports nothing ──────
     // The studio's `domain/` is the profile being edited, its commands and its history: pure
     // functions over JSON, tested under Node. The profile kit is that domain, taken out so the
@@ -1327,6 +1270,34 @@ export default [
     // fail on one of the two halves — and a file that does not parse is not
     // linted, it is SKIPPED. The relaxations are identical; only the module mode
     // changes.
+    // ── Imports: no duplicate, all at the top, no cycle ─────────────────────────────────
+    // Three rules, all in `error`, on the shipped sources of every package:
+    //   - `no-duplicates` — two import lines from one module read as two dependencies;
+    //   - `first` — an import below a statement hides a dependency from whoever reads the top;
+    //   - `no-cycle` — a cycle makes the load order decide what a module sees at its top
+    //     level. Type-only edges are erased at compile time and do not count.
+    // The first two are fixed by `--fix`. The cycle rule replaces a separate graph tool: it
+    // reads the same files the linter already parses, and it fails the lint instead of
+    // producing a report nobody is made to read.
+    {
+        files: ["packages/**/src/**/*.ts"],
+        ignores: ["**/__tests__/**", "**/__mocks__/**", "**/*.test.ts", "**/*.spec.ts"],
+        plugins: { "import-x": importX },
+        settings: {
+            // 🛑 Without these two the plugin reads `.js` dependencies only: every `.ts`
+            // module a file imports is skipped, the graph has no edge, and `no-cycle`
+            // reports zero on a real cycle. Seen: a two-module cycle planted in a plugin
+            // left the lint green until the extensions were declared.
+            "import-x/extensions": [".ts", ".tsx", ".js", ".mjs", ".cjs"],
+            "import-x/parsers": { "@typescript-eslint/parser": [".ts", ".tsx"] },
+            "import-x/resolver-next": [createTypeScriptImportResolver({ alwaysTryTypes: true })],
+        },
+        rules: {
+            "import-x/no-duplicates": "error",
+            "import-x/first": "error",
+            "import-x/no-cycle": ["error", { ignoreExternal: true }],
+        },
+    },
     {
         files: ["scripts/**/*.{cjs,js}"],
         languageOptions: {

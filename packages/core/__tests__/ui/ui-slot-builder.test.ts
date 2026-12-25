@@ -174,7 +174,7 @@ describe("resolveUISlotVisibility", () => {
         });
 
         // 🛑 THE TEST THAT MATTERS MOST, and the one an `=== true` would turn
-        // red: the guard is an OPT-OUT. `profiles/tourism` declares NEITHER
+        // red: the guard is an OPT-OUT. the former test-bench profile declared NEITHER
         // `print`, NOR `measure`, NOR `editor` — their three buttons are
         // legitimate and must stay so. Only an EXPLICIT deactivation removes
         // the button. The exact semantics of `entry.ts`'s `!== false`.

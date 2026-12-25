@@ -127,27 +127,27 @@ GeoJSON. It supports two backends:
 node scripts/generate-vector-tiles.cjs [options]
 ```
 
-| Option             | Default   | Description                                         |
-| ------------------ | --------- | --------------------------------------------------- |
-| `--profile <id>`   | `tourism` | Profile to process                                  |
-| `--layer <id>`     | _(all)_   | Process a single VT-enabled layer                   |
-| `--backend <name>` | `auto`    | Force `tippecanoe` or `node`                        |
-| `--min-zoom <n>`   | `0`       | Lowest zoom level to generate                       |
-| `--max-zoom <n>`   | `14`      | Highest zoom level to generate (native)             |
-| `--dry-run`        |           | Print what would be generated without writing files |
-| `--force`          |           | Overwrite existing tiles                            |
+| Option             | Default  | Description                                         |
+| ------------------ | -------- | --------------------------------------------------- |
+| `--profile <id>`   | _(none)_ | Profile to process — required                       |
+| `--layer <id>`     | _(all)_  | Process a single VT-enabled layer                   |
+| `--backend <name>` | `auto`   | Force `tippecanoe` or `node`                        |
+| `--min-zoom <n>`   | `0`      | Lowest zoom level to generate                       |
+| `--max-zoom <n>`   | `14`     | Highest zoom level to generate (native)             |
+| `--dry-run`        |          | Print what would be generated without writing files |
+| `--force`          |          | Overwrite existing tiles                            |
 
 ### Examples
 
 ```bash
-# Generate every VT layer of the tourism profile (backend auto-detected)
-node scripts/generate-vector-tiles.cjs --profile tourism
+# Generate every VT layer of a profile (backend auto-detected)
+node scripts/generate-vector-tiles.cjs --profile my-profile
 
 # Generate a single layer, force the native Node.js backend, dry run
-node scripts/generate-vector-tiles.cjs --profile tourism --layer reseau_ferroviaire --backend node --dry-run
+node scripts/generate-vector-tiles.cjs --profile my-profile --layer reseau_ferroviaire --backend node --dry-run
 
 # Full regeneration with tippecanoe (overwrites existing tiles)
-node scripts/generate-vector-tiles.cjs --profile tourism --backend tippecanoe --force --max-zoom 16
+node scripts/generate-vector-tiles.cjs --profile my-profile --backend tippecanoe --force --max-zoom 16
 ```
 
 ### Installing the Node.js dependencies (native backend)
@@ -160,7 +160,7 @@ npm install --save-dev geojson-vt vt-pbf
 
 ```
 profiles/
-└── tourism/
+└── my-profile/
     └── layers/
         └── reseau_ferroviaire/
             ├── data/

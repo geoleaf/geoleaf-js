@@ -3,7 +3,7 @@
  *
  * What it must hold, each a way the waits it replaces failed: resolve at once on a loaded style;
  * NOT resume on an event landing before `isStyleLoaded()` flips (a single `once("styledata")`
- * did, measured at boot on `tourism`); resume on whichever of the three events carries the flip;
+ * did, measured at boot on the former test-bench profile); resume on whichever of the three events carries the flip;
  * and leave no listener behind.
  */
 import { readFileSync } from "node:fs";

@@ -289,6 +289,19 @@ describe("the origins a host lets its page write to", () => {
         expect(judgeWriteAddress("/api/sites").ok).toBe(true);
     });
 
+    test("a plugin about to send something elsewhere asks the same list", () => {
+        const allowed = (address: string): boolean => Sync.isWriteOriginAllowed(address);
+        expect(allowed("https://backend.test/photos?album=1")).toBe(true);
+        expect(allowed("ftp://backend.test/photos")).toBe(false);
+        expect(allowed("http://")).toBe(false);
+
+        Sync.setWriteOrigins(["https://api.example.org"]);
+        expect(allowed("https://api.example.org/photos")).toBe(true);
+        expect(allowed("/photos")).toBe(true);
+        expect(allowed("https://backend.test/photos")).toBe(false);
+        expect(allowed("http://api.example.org/photos")).toBe(false);
+    });
+
     test("an empty list leaves the page's own origin only, and `null` lifts the list", () => {
         Sync.setWriteOrigins([]);
         expect(judgeWriteAddress("https://backend.test/sites").ok).toBe(false);

@@ -505,6 +505,69 @@ export interface LayerDataApi {
      */
     clearVisibleSubset(layerId: string): void;
     /**
+     * The features the last filter pass kept in a layer — the panel's filter or
+     * `setVisibleSubset`, which write the same place — so that a view beside the map (a table,
+     * a list, a count) shows the same entities as the map.
+     *
+     * `null` says the layer shows everything it holds: nothing is filtered, the layer is
+     * unknown, or its data was written since the last pass (the subset described the data as
+     * it was; an active panel filter is replayed on such a write, and the subset comes back
+     * with `geoleaf:filters:applied`). An empty list says the filter keeps nothing. Features
+     * hidden by `hideFeatures` are not taken out: they are still in the layer's filter.
+     *
+     * Read it on `geoleaf:filters:applied`; fall back on `getFeatures` when it is `null`.
+     * That event is the filter panel's: `setVisibleSubset` emits nothing, so a host that calls
+     * it refreshes its own views — a listener may answer the event by setting a subset, and an
+     * event of ours would then loop.
+     *
+     * @param layerId - The layer's id.
+     * @returns A copy of the kept features, in the layer's order, or `null`.
+     * @example
+     * ```ts
+     * const rows = GeoLeaf.Layers.getVisibleSubset("shelters") ?? GeoLeaf.Layers.getFeatures("shelters");
+     * ```
+     */
+    getVisibleSubset(layerId: string): GeoJSON.Feature[] | null;
+    /**
+     * Reads the features of a layer the active profile declares, whether the map has loaded
+     * it or not — for a computation over a layer of a theme that is not open. Nothing is
+     * drawn: no source, no style, no entry in the layer panel.
+     *
+     * A layer the map already holds answers with its current features, as `getFeatures`.
+     * Otherwise the layer's collection is read from where the profile says it is:
+     *
+     * - **Read**: a GeoJSON collection from the layer's data file, from a remote address
+     *   (`data.dataUrl`), or carried inline. The per-source mapping (`data.mapping`) and the
+     *   conversion to GeoJSON are applied as when the layer is shown.
+     * - **Refused**, with a `LayerNotReadableError` whose `reason` names the cause: a layer
+     *   the profile does not declare, or declares without a source to read (`undeclared`), one
+     *   loaded by a plugin (`plugin`), walked from an OGC API (`ogcApi`), drawn from vector
+     *   tiles or a raster (`vectorTiles`, `raster`), or read from the device's store
+     *   (`offline`); `unavailable` when no reader is registered yet.
+     * - **Not applied**: the layer's attribute join — the features are the source's own.
+     *
+     * The read is bounded: the byte ceiling of every remote read (50 MB), 30 s at most —
+     * `timeoutMs` shortens that delay, it does not lengthen it — and the caller's `signal`.
+     * The source's answer is kept five minutes for the layer's first display, so the theme that
+     * then shows it does not ask the network again. Each call reads the source again: a caller
+     * that asks often keeps the features itself.
+     *
+     * @param layerId - The layer's id.
+     * @param options - `signal` aborts the read; `timeoutMs` shortens its delay.
+     * @returns The features. The promise rejects with a `LayerNotReadableError`, with the
+     *   signal's reason when aborted, with a `TimeoutError` past the delay, or with the error
+     *   of the read (HTTP status, `ResponseTooLargeError`).
+     * @example
+     * ```ts
+     * const controller = new AbortController();
+     * const sites = await GeoLeaf.Layers.readDeclared("sites", { signal: controller.signal });
+     * ```
+     */
+    readDeclared(
+        layerId: string,
+        options?: { signal?: AbortSignal; timeoutMs?: number }
+    ): Promise<GeoJSON.Feature[]>;
+    /**
      * Hides the listed features from the map, WITHOUT touching the store or the layer's
      * filter — for a feature being edited, whose copy is drawn elsewhere meanwhile.
      * `null` (or an empty list) shows them again.

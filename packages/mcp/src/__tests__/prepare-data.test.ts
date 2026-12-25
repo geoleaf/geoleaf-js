@@ -79,6 +79,35 @@ describe("prepare_data", () => {
         expect(geo.features[1].geometry).toEqual({ type: "Point", coordinates: [-52.7, 5.2] });
     });
 
+    it("refuses coordinates in metres of a projected system, and writes nothing", async () => {
+        const lines = JSON.stringify({
+            type: "FeatureCollection",
+            features: [
+                {
+                    type: "Feature",
+                    properties: { a: 1 },
+                    geometry: {
+                        type: "LineString",
+                        coordinates: [
+                            [652000, 6862000],
+                            [652100, 6862100],
+                        ],
+                    },
+                },
+            ],
+        });
+        const url = "https://data.test/l93.geojson";
+        for (const output of ["l93.geojson", "l93.fgb"]) {
+            const out = await prepareData(
+                root,
+                { url, steps: [], output },
+                fakeFetcher({ [url]: { body: lines } })
+            );
+            expect(out).toMatchObject({ ok: false, code: "projected" });
+            await expect(readFile(join(root, "_prepared", output))).rejects.toThrow();
+        }
+    });
+
     it("places points from a [longitude, latitude] column", async () => {
         const url = "https://data.test/irve.csv";
         const out = await prepareData(
@@ -171,6 +200,33 @@ describe("prepare_data", () => {
             fakeFetcher({ [URL_CSV]: { body: CSV } })
         );
         expect(out).toMatchObject({ ok: false, code: "unsafe-path" });
+    });
+
+    it("🔴 refuses a zip entry that opens past the limit while it declares a few bytes", async () => {
+        // The archive's word: each record of the entry is rewritten to declare 16 bytes.
+        const real = new Uint8Array(MAX_FILE_BYTES + 4096).fill(0x30);
+        real.set(strToU8("a\n"), 0);
+        const zip = zipSync({ "liar.csv": real });
+        const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+        let patched = 0;
+        for (let at = 0; at + 4 <= zip.byteLength; at++) {
+            const signature = view.getUint32(at, true);
+            // Local header: declared size at +22; central directory: at +24.
+            if (signature === 0x04034b50) view.setUint32(at + 22, 16, true);
+            else if (signature === 0x02014b50) view.setUint32(at + 24, 16, true);
+            else continue;
+            patched += 1;
+        }
+        expect(patched).toBe(2);
+        const out = await prepareData(
+            root,
+            { url: URL_ZIP, steps: [], output: "liar.csv" },
+            fakeFetcher({ [URL_ZIP]: { body: zip } })
+        );
+        expect(out, JSON.stringify(out).slice(0, 200)).toMatchObject({
+            ok: false,
+            code: "too-large",
+        });
     });
 
     it("opens a gzip file, and refuses one that opens past the download limit", async () => {

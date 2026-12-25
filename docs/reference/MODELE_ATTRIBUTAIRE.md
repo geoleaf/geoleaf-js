@@ -25,10 +25,10 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 90 |
-| Champs déclarés | 409 |
+| Couches portant un bloc `attributes` | 75 |
+| Champs déclarés | 332 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
-| Couches sans aucune déclaration de lecture | 17 |
+| Couches sans aucune déclaration de lecture | 12 |
 
 ✅ **Aucune couche ne reste sur le bloc legacy.** Le compteur de migration est à zéro.
 
@@ -58,7 +58,7 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | europe | centrales | `properties.mise_en_service` | Mise en service | `string` | `text` | `· P S` | rendered | — | — |
 | europe | centrales | `properties.nom ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
 | europe | feux | `properties.province ★` | province | `string` | `text` | `T P S` | rendered | title | — |
-| europe | feux | `properties.date` | Début du feu | `string` | `text` | `· P S` | rendered | — | — |
+| europe | feux | `properties.date` | Début du feu | `string` | `date` | `· P S` | rendered | — | — |
 | europe | feux | `properties.pays` | Pays (code) | `string` | `text` | `· P S` | rendered | — | — |
 | europe | feux | `properties.surface_ha` | Surface brûlée (ha) | `number` | `number` | `· P S` | rendered | — | — |
 | europe | feux | `properties.part_natura2000` | Part en site Natura 2000 (%) | `number` | `number` | `· P S` | rendered | — | — |
@@ -70,7 +70,7 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | europe | lynx | `properties.scientificName` | Nom scientifique | `string` | `text` | `· P S` | rendered | — | — |
 | europe | lynx | `properties.country` | Pays | `string` | `text` | `· P S` | rendered | — | — |
 | europe | lynx | `properties.stateProvince` | Région | `string` | `text` | `· · S` | rendered | — | — |
-| europe | lynx | `properties.eventDate` | Date | `string` | `text` | `· P S` | rendered | — | — |
+| europe | lynx | `properties.eventDate` | Date | `string` | `date` | `· P S` | rendered | — | — |
 | europe | lynx | `properties.basisOfRecord` | Type d'enregistrement | `string` | `text` | `· · S` | rendered | — | — |
 | europe | lynx | `properties.datasetName` | Jeu de données | `string` | `text` | `· · S` | rendered | — | — |
 | europe | lynx | `properties.license` | Licence | `string` | `text` | `· · S` | rendered | — | — |
@@ -79,12 +79,13 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | europe | pays | `properties.chomage_2025` | Chômage en 2025 (%) | `number` | `number` | `· P S` | rendered | — | — |
 | europe | pays | `properties.esperance_2024` | Espérance de vie à la naissance en 2024 (ans) | `number` | `number` | `· P S` | rendered | — | — |
 | europe | pays | `properties.ren_2024` | Renouvelables en 2024 (%) | `number` | `number` | `· P S` | rendered | — | — |
+| europe | pays | `properties.import_2024` | Électricité importée en 2024 (GWh) | `number` | `number` | `· · S` | rendered | — | — |
 | europe | pays | `properties.nb_centrales` | Centrales de 50 MW et plus | `number` | `number` | `· · S` | rendered | — | — |
 | europe | pays | `properties.puissance_installee_mw` | Puissance de ces centrales (MW) | `number` | `number` | `· · S` | rendered | — | — |
 | europe | seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
 | europe | seismes | `properties.mag` | Magnitude | `number` | `number` | `· P S` | rendered | — | — |
+| europe | seismes | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
 | europe | seismes | `properties.magType` | Type de magnitude | `string` | `text` | `· P S` | rendered | — | — |
-| europe | seismes | `properties.depth` | Profondeur (km) | `number` | `number` | `· P S` | rendered | — | — |
 | europe | seismes | `properties.url` | Fiche USGS | `string` | `url` | `· · S` | rendered | — | — |
 | europe | seismes | `properties.place ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
 | guyane | aerodromes | `properties.toponyme ★` | Aérodrome | `string` | `text` | `T P S` | rendered | title | — |
@@ -117,13 +118,13 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | guyane | faune_gbif | `properties.class` | Classe | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | faune_gbif | `properties.family` | Famille | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | faune_gbif | `properties.year` | Année | `string` | `text` | `· P S` | rendered | — | — |
-| guyane | faune_gbif | `properties.eventDate` | Date de l'observation | `string` | `text` | `· · S` | rendered | — | — |
+| guyane | faune_gbif | `properties.eventDate` | Date de l'observation | `string` | `date` | `· · S` | rendered | — | — |
 | guyane | faune_gbif | `properties.iucnRedListCategory` | Liste rouge UICN | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | faune_gbif | `properties.jeu_gbif` | Jeu de données GBIF | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | fleuves | `properties.toponyme ★` | Fleuve | `string` | `text` | `T P S` | rendered | title | — |
 | guyane | hydrometrie | `properties.nom ★` | Station | `string` | `text` | `T P S` | rendered | title | — |
 | guyane | hydrometrie | `properties.resultat_obs` | Hauteur d'eau | `number` | `metric` | `T P S` | rendered | — | — |
-| guyane | hydrometrie | `properties.date_obs` | Relevé du (heure universelle) | `string` | `text` | `· P S` | rendered | — | — |
+| guyane | hydrometrie | `properties.date_obs` | Relevé du | `string` | `date` | `· P S` | rendered | — | — |
 | guyane | hydrometrie | `properties.libelle_statut` | Statut de la mesure | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | hydrometrie | `properties.code_station` | Code de la station | `string` | `text` | `· · S` | rendered | — | — |
 | guyane | routes | `properties.cpx_numero ★` | Route | `string` | `text` | `T P S` | rendered | title | — |
@@ -187,7 +188,7 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | metropole | hotels | `properties.commune` | Go | `string` | `action` | `· P S` | rendered | — | — |
 | metropole | niveaux_eau | `properties.code_station ★` | Station | `string` | `text` | `T P S` | rendered | title | — |
 | metropole | niveaux_eau | `properties.resultat_obs` | Hauteur d'eau (mm, à l'échelle de la station) | `number` | `number` | `· P S` | rendered | — | — |
-| metropole | niveaux_eau | `properties.date_obs` | Mesurée le (UTC) | `string` | `text` | `· P S` | rendered | — | — |
+| metropole | niveaux_eau | `properties.date_obs` | Mesurée le | `string` | `date` | `· P S` | rendered | — | — |
 | metropole | niveaux_eau | `properties.libelle_statut` | Statut de la mesure | `string` | `text` | `· · S` | rendered | — | — |
 | metropole | regions | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
 | metropole | regions | `properties.production_mw` | Production (MW, 21/12/2026 à 13 h) | `number` | `number` | `· P S` | rendered | — | — |
@@ -225,19 +226,21 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | carnet | `properties.services` | Sur place | `string[]` | `list` | `· · S` | rendered | accordéon | oui |
 | monde | carnet | `properties.horaires` | Périodes d'ouverture | `object[]` | `table` | `· · S` | rendered | accordéon | oui |
 | monde | carnet | `properties.galerie` | Vues satellite à trois échelles | `string[]` | `gallery` | `· · S` | rendered | accordéon | — |
+| monde | carnet | `properties.photo` | Ma photo | `string` | `image` | `· · S` | rendered | — | oui |
+| monde | carnet | `properties.photos` | Mes photos | `string[]` | `gallery` | `· · S` | rendered | accordéon | oui |
 | monde | carnet | `properties.mots_cles` | Mots-clés | `string[]` | `tags` | `· · S` | rendered | — | oui |
 | monde | carnet | `properties.site_web` | En savoir plus | `string` | `url` | `· · S` | rendered | — | oui |
 | monde | carnet | `properties.titre ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
 | monde | centrales | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| monde | centrales | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
+| monde | centrales | `properties.pays_fr` | Pays | `string` | `text` | `· P S` | rendered | — | — |
 | monde | centrales | `properties.filiere` | Filière | `string` | `text` | `· P S` | rendered | — | — |
 | monde | centrales | `properties.puissance_mw` | Puissance (MW) | `number` | `number` | `· P S` | rendered | — | — |
 | monde | centrales | `properties.mise_en_service` | Mise en service | `string` | `text` | `· P S` | rendered | — | — |
 | monde | cyclones | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | cyclones | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
-| monde | feux_actifs | `properties.acq_date ★` | Date de détection | `string` | `text` | `T P S` | rendered | title | — |
+| monde | feux_actifs | `properties.periode ★` | Détection | `string` | `text` | `T P S` | rendered | title | — |
+| monde | feux_actifs | `properties.acq_date` | Date de détection | `string` | `date` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.heure_utc` | Heure (UTC) | `string` | `text` | `· P S` | rendered | — | — |
-| monde | feux_actifs | `properties.periode` | Passage | `string` | `text` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.frp` | Puissance radiative (MW) | `number` | `number` | `· P S` | rendered | — | — |
 | monde | geolignes | `properties.name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | pays | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
@@ -258,6 +261,7 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | plaques | `properties.source` | Source | `string` | `text` | `· · S` | rendered | — | — |
 | monde | seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
 | monde | seismes | `properties.mag` | Magnitude | `number` | `number` | `· P S` | rendered | — | — |
+| monde | seismes | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
 | monde | sentiers | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | sentiers | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
 | monde | sentiers | `properties.distance_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
@@ -266,7 +270,7 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | sentiers | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
 | monde | sentiers | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
 | monde | unesco | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| monde | unesco | `properties.etats` | États | `string` | `text` | `· P S` | rendered | — | — |
+| monde | unesco | `properties.etats_fr` | États | `string` | `text` | `· P S` | rendered | — | — |
 | monde | unesco | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
 | monde | unesco | `properties.inscription` | Inscrit en | `string` | `text` | `· P S` | rendered | — | — |
 | monde | unesco | `properties.en_peril` | En péril | `string` | `text` | `· P S` | rendered | — | — |
@@ -299,14 +303,15 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | reunion | candelabres | `attributes.tags` | Tags | `string[]` | `tags` | `· · S` | rendered | — | — |
 | reunion | car_jaune_arrets | `properties.stop_name ★` | Arrêt | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | car_jaune_arrets | `properties.stop_id` | Identifiant | `string` | `text` | `· P S` | rendered | — | — |
-| reunion | car_jaune_lignes | `properties.shape_id ★` | Identifiant du tracé | `string` | `text` | `T P S` | rendered | title | — |
+| reunion | car_jaune_lignes | `properties.nom ★` | Ligne et direction | `string` | `text` | `T P S` | rendered | title | — |
+| reunion | car_jaune_lignes | `properties.ligne` | Parcours | `string` | `text` | `· P S` | rendered | — | — |
 | reunion | communes | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | communes | `properties.population` | Population | `number` | `number` | `· P S` | rendered | — | — |
 | reunion | communes | `properties.code` | Code commune | `string` | `text` | `· P S` | rendered | — | — |
 | reunion | communes_reunion | `properties.nom_officiel ★` | Nom | `string` | `text` | `T P S` | rendered | — | — |
 | reunion | cyclones | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | cyclones | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
-| reunion | cyclones | `properties.ISO_TIME` | Entrée dans la zone (UTC) | `string` | `text` | `· P S` | rendered | — | — |
+| reunion | cyclones | `properties.ISO_TIME` | Entrée dans la zone | `string` | `date` | `· P S` | rendered | — | — |
 | reunion | cyclones | `properties.REUNION_WIND` | Vent à l'entrée, CMRS de La Réunion (nœuds) | `number` | `number` | `· P S` | rendered | — | — |
 | reunion | energie_consommation | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | energie_consommation | `properties.conso_menage_mwh` | Consommation moyenne d'un logement (MWh) | `number` | `number` | `· P S` | rendered | — | — |
@@ -361,93 +366,11 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | reunion | seismes_ocean_indien | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | seismes_ocean_indien | `properties.mag` | Magnitude | `number` | `number` | `T P S` | rendered | — | — |
 | reunion | seismes_ocean_indien | `properties.magType` | Type de magnitude | `string` | `text` | `· · S` | rendered | — | — |
-| reunion | seismes_ocean_indien | `properties.time` | Date (temps universel) | `string` | `date` | `· P S` | rendered | — | — |
+| reunion | seismes_ocean_indien | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
 | reunion | seismes_ocean_indien | `properties.url` | Fiche de l'USGS | `string` | `url` | `· · S` | rendered | — | — |
 | reunion | societe_pauvrete | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | reunion | societe_pauvrete | `properties.pauvrete_pct` | Taux de pauvreté au seuil de 60 % (%) | `number` | `number` | `· P S` | rendered | — | — |
 | reunion | societe_pauvrete | `properties.revenu_median` | Niveau de vie médian (€ par an) | `number` | `number` | `· P S` | rendered | — | — |
-| tourism | aires_protegees_nationales_sib | `properties.Name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| tourism | aires_protegees_nationales_sib | `attributes.photo` | Image principale | `string` | `image` | `· P S` | rendered | hero | — |
-| tourism | aires_protegees_nationales_sib | `attributes.short_desc` | Résumé | `string` | `longtext` | `· P S` | rendered | accordéon+ | — |
-| tourism | aires_protegees_nationales_sib | `attributes.categoryId` | Catégorie | `string` | `badge` | `· P S` | rendered | category | — |
-| tourism | aires_protegees_nationales_sib | `attributes.subCategoryId` | Sous-catégorie | `string` | `badge` | `· P S` | rendered | subcategory | — |
-| tourism | aires_protegees_nationales_sib | `attributes.informations` | Informations | `string[]` | `list` | `· · S` | rendered | accordéon | — |
-| tourism | aires_protegees_nationales_sib | `attributes.highlights` | Points forts | `string[]` | `list` | `· · S` | rendered | accordéon | — |
-| tourism | aires_protegees_nationales_sib | `attributes.gallery` | Galerie photos | `string[]` | `gallery` | `· · S` | rendered | accordéon | — |
-| tourism | aires_protegees_nationales_sib | `attributes.link_official` | Site officiel | `string` | `link` | `· · S` | rendered | — | — |
-| tourism | aires_protegees_nationales_sib | `attributes.link_wikipedia` | Wikipedia | `string` | `link` | `· · S` | rendered | — | — |
-| tourism | aires_protegees_nationales_sib | `attributes.tags` | Tags | `string[]` | `tags` | `· · S` | rendered | — | — |
-| tourism | aires_protegees_nationales_sib | `properties.Name ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | cultures | `properties.name ★` | Nom | `string` | `text` | `T · ·` | rendered | — | — |
-| tourism | cultures | `properties.name ★` | Nom | `string` | `text` | `· P S` | rendered | title | — |
-| tourism | cultures | `properties.fclass` | Type | `string` | `text` | `· P ·` | rendered | — | — |
-| tourism | cultures | `properties.categoryId` | Catégorie | `string` | `badge` | `· P S` | rendered | category | — |
-| tourism | cultures | `properties.subcategoryId` | Sous-catégorie | `string` | `badge` | `· P S` | rendered | subcategory | — |
-| tourism | cultures | `attributes.reviews.rating` | Note globale | `number` | `rating` | `· P S` | rendered | — | — |
-| tourism | cultures | `attributes.photo` | Image principale | `string` | `image` | `· · S` | rendered | hero | — |
-| tourism | cultures | `properties.short_desc` | Résumé | `string` | `longtext` | `· · S` | rendered | accordéon+ | — |
-| tourism | cultures | `properties.informations` | Informations | `string[]` | `list` | `· · S` | rendered | accordéon | — |
-| tourism | cultures | `properties.highlights` | Points forts | `string[]` | `list` | `· · S` | rendered | accordéon | — |
-| tourism | cultures | `attributes.gallery` | Galerie photos | `string[]` | `gallery` | `· · S` | rendered | accordéon | — |
-| tourism | cultures | `properties.link_official` | Site officiel | `string` | `link` | `· · S` | rendered | — | — |
-| tourism | cultures | `properties.link_wikipedia` | Wikipedia | `string` | `link` | `· · S` | rendered | — | — |
-| tourism | cultures | `properties.tags` | Tags | `string[]` | `tags` | `· · S` | rendered | — | — |
-| tourism | cultures | `attributes.reviews.recent` | Avis récents | `object[]` | `reviews` | `· · S` | rendered | accordéon | — |
-| tourism | eco_regions | `properties.ecorregion ★` | ecorregion | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | eco_regions_fgb | `properties.ecorregion ★` | ecorregion | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | epicentres_seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | epicentres_seismes | `properties.mag` | Magnitude | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | epicentres_seismes | `properties.time` | Date | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | epicentres_seismes | `properties.place ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | hebergements | `properties.name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| tourism | hebergements | `properties.fclass` | Type | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | hebergements | `properties.categoryId` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | hebergements | `properties.subcategoryId` | Sous-catégorie | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | observations_gbif | `properties.species ★` | Espèce | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | observations_gbif | `properties.vernacularName` | Nom vernaculaire | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | observations_gbif | `properties.kingdom` | Règne | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | observations_gbif | `properties.eventDate` | Date | `string` | `text` | `T P S` | rendered | — | — |
-| tourism | observations_gbif | `properties.species ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | parcours | `properties.nom ★` | nom | `string` | `text` | `T P ·` | rendered | title | — |
-| tourism | parcours | `properties.type_parcours` | Type | `string` | `badge` | `· P S` | rendered | — | — |
-| tourism | parcours | `properties.distance_km` | Distance (km) | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | parcours | `properties.difficulte` | Difficulté | `string` | `badge` | `· · S` | rendered | — | — |
-| tourism | parcours | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
-| tourism | parcours | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | parcours | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
-| tourism | randonnees | `properties.nom ★` | nom | `string` | `text` | `T P ·` | rendered | title | — |
-| tourism | randonnees | `properties.type_parcours` | Type | `string` | `badge` | `· P S` | rendered | — | — |
-| tourism | randonnees | `properties.distance_km` | Distance | `number` | `metric` | `· P S` | rendered | — | — |
-| tourism | randonnees | `properties.difficulte` | Difficulté | `string` | `badge` | `· · S` | rendered | — | — |
-| tourism | randonnees | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
-| tourism | randonnees | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | randonnees | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | randonnees | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
-| tourism | routing-route | `properties.step ★` | Étape | `string` | `text` | `T · ·` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| tourism | sites_de_conservation_wdpa | `properties.DESIG` | Désignation | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.IUCN_CAT` | Catégorie IUCN | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.STATUS` | Statut | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.STATUS_YR` | Année de désignation | `number` | `number` | `· P S` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.REP_AREA` | Superficie | `number` | `metric` | `· P S` | rendered | — | — |
-| tourism | sites_de_conservation_wdpa | `properties.NAME ★` | Itinéraire | `string` | `action` | `· P S` | rendered | — | — |
-| tourism | sites_rosario | `properties.title ★` | title | `string` | `text` | `T P ·` | rendered | title | requis |
-| tourism | sites_rosario | `properties.adresse` | Adresse | `string` | `text` | `· P S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.statut` | Statut | `string` | `badge` | `· P S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.description` | Description courte | `string` | `longtext` | `· · ·` | — | — | oui |
-| tourism | sites_rosario | `properties.description_longue` | Description détaillée | `string` | `longtext` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.services` | Services disponibles | `string[]` | `list` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.mots_cles` | Mots-clés | `string[]` | `tags` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.horaires` | Horaires d'ouverture | `object[]` | `table` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.site_web` | Site web | `string` | `url` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.photo_principale` | Photo principale | `string` | `image` | `· · S` | rendered | — | oui |
-| tourism | sites_rosario | `properties.galerie` | Galerie photos | `string[]` | `gallery` | `· · S` | rendered | — | oui |
-| tourism | villes_principales | `properties.ville ★` | ville | `string` | `text` | `T · ·` | rendered | — | — |
-| tourism | zones | `properties.nom ★` | nom | `string` | `text` | `T P ·` | rendered | title | — |
-| tourism | zones | `properties.categorie` | Catégorie | `string` | `badge` | `· P S` | rendered | — | — |
-| tourism | zones | `properties.surface_ha` | Surface (ha) | `string` | `text` | `· P S` | rendered | — | — |
-| tourism | zones | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
-| tourism | zones_de_conservation_wdpa | `properties.NAME ★` | NAME | `string` | `text` | `T · ·` | rendered | — | — |
 
 ---
 

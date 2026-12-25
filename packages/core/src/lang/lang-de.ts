@@ -17,14 +17,40 @@ const lang_de: LangDict = {
     "toast.init.loading": "Daten werden geladen, bitte warten.",
     "toast.layer.truncated.known":
         "{0}: {1} von {2} Objekten angezeigt — die Ebene ist abgeschnitten.",
+    "toast.layer.truncated.known_one":
+        "{0}: 1 von {2} Objekten angezeigt — die Ebene ist abgeschnitten.",
     "toast.plugin.load_failed": "Diese Funktion konnte nicht geladen werden.",
     "toast.plugin.load_failed_offline":
         "Diese Funktion ist offline nicht verfügbar: Bereiten Sie online ein Gebiet vor, um sie mitzunehmen.",
     "toast.layer.load_failed": "Die Ebene „{0}“ konnte nicht geladen werden.",
+    "toast.layer.load_failed_many": "{0} Ebenen konnten nicht geladen werden: {1}.",
+    "toast.layer.unreadable":
+        "Die Ebene „{0}“ kann nicht angezeigt werden: Dieser Anwendung fehlt das Modul, das ihre Daten liest.",
+    "toast.layer.unreadable_many":
+        "{0} Ebenen können nicht angezeigt werden, weil dieser Anwendung das Modul fehlt, das ihre Daten liest: {1}.",
+    "toast.layer.values_missing":
+        "Die Ebene „{0}“ wird ohne ihre Werte dargestellt: Deren Tabelle konnte nicht geladen werden.",
+    "toast.layer.values_missing_many":
+        "{0} Ebenen werden ohne ihre Werte dargestellt, weil deren Tabelle fehlt: {1}.",
+    "toast.layer.nothing_here": "Die Ebene „{0}“ hat für den gezeigten Bereich nichts geliefert.",
+    "toast.layer.nothing_here_many":
+        "{0} Ebenen haben für den gezeigten Bereich nichts geliefert: {1}.",
+    "toast.profile.gone":
+        "Das Profil „{0}“ ist nicht mehr verfügbar: Die Karte öffnet mit dem Standardprofil.",
+    "toast.terrain.load_failed":
+        "Das Relief konnte nicht geladen werden: Die Karte wird flach angezeigt.",
+    "toast.basemap.load_failed": "Die Hintergrundkarte „{0}“ konnte nicht geladen werden.",
+    "toast.basemap.nothing_here":
+        "Die Hintergrundkarte „{0}“ hat für den gezeigten Bereich nichts geliefert.",
     "toast.layer.style_missing":
         "Standardstil f\u00fcr „{0}“ nicht gefunden – neutrale Darstellung.",
+    "toast.layer.partial":
+        "{0}: Die Quelle wurde nicht bis zum Ende gelesen, die Ebene ist unvollständig.",
     "toast.layer.truncated.unknown": "{0}: {1} Objekte angezeigt, die Ebene enthält mehr.",
+    "toast.layer.truncated.unknown_one": "{0}: 1 Objekt angezeigt, die Ebene enthält mehr.",
     "toast.theme.applied": 'Thema "{0}" geladen ({1} sichtbare Ebenen)',
+    "toast.theme.applied_one": 'Thema "{0}" geladen (1 sichtbare Ebene)',
+    "toast.theme.applied_zero": 'Thema "{0}" geladen (keine sichtbare Ebene)',
     "boot.failure.title": "Der Start ist fehlgeschlagen",
     "boot.failure.attention.title": "Profilressourcen fehlen",
     "boot.failure.attention.message":
@@ -265,6 +291,10 @@ const lang_de: LangDict = {
     "legend.classes.jenks_one": "Natürliche Unterbrechungen, 1 Klasse",
     "legend.classes.equal_one": "Gleiche Intervalle, 1 Klasse",
     "legend.classes.no_data": "Keine Daten",
+    "legend.classes.other": "Andere",
+    "legend.route.start": "Start",
+    "legend.route.end": "Ziel",
+    "legend.route.via": "Zwischenstopp",
     "legend.proportional.title": "Proportionale Kreise: {0}",
     "ui.filter_panel.close": "Schlie\u00dfen",
     "ui.filter_panel.apply": "Anwenden",
@@ -298,8 +328,16 @@ const lang_de: LangDict = {
     "ui.sync.pending_many": "{0} ausstehend",
     "ui.sync.all_sent": "Alles gesendet",
     "ui.sync.none_pending": "Nichts ausstehend",
+    "ui.sync.unread": "Sendewarteschlange nicht lesbar",
     "ui.sync.quarantined": "{0} blockiert",
+    "ui.sync.quarantined_one": "1 blockiert",
+    "ui.sync.kept": "{0} auf diesem Gerät behalten",
+    "ui.sync.kept_one": "1 auf diesem Gerät behalten",
+    "ui.sync.refused": "{0} vom Server abgelehnt",
+    "ui.sync.refused_one": "1 vom Server abgelehnt",
     "ui.sync.session_required": "Anmeldung erforderlich",
+    "ui.sync.other_session": "{0} warten auf eine andere Sitzung",
+    "ui.sync.other_session_one": "1 wartet auf eine andere Sitzung",
     "ui.sync.retry_scheduled": "neuer Versuch geplant",
     "ui.sync.last_never": "nie synchronisiert",
     "ui.sync.last_at": "synchronisiert {0}",

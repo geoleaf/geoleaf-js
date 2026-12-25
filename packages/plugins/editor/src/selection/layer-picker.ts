@@ -313,7 +313,7 @@ function _sourceFeature(layerId: string, featureId: string): SourceFeature | nul
             ...(found?.properties && { properties: found.properties }),
         };
     } catch (e) {
-        Log?.debug?.("[editor/picker] Source unreadable, editing the tile copy:", layerId, e);
+        Log.debug("[editor/picker] Source unreadable, editing the tile copy:", layerId, e);
         return null;
     }
 }

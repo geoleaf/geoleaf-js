@@ -31,9 +31,11 @@ import { isSafeProfilePath } from "@geoleaf/profile-kit";
 
 import { closeServer, listenOnLoopback, refuseForeignHost } from "../net/loopback.js";
 import { readUnder } from "../profile-root.js";
+import { withPreviewAddresses } from "../site/page-address.js";
 import { PreviewAccess, fromForeignPage } from "./access.js";
 import { SERVED_PLUGINS, type ServedPackages, mediaTypeFor, servedFile } from "./assets.js";
 import type { PreviewChannel } from "./channel.js";
+import { ANSWER_POLICY, declaredHosts, pagePolicy } from "./page-policy.js";
 import { MAX_MESSAGE_BYTES, parsePageMessage, type ServerMessage } from "./messages.js";
 
 /** The profile the page boots, as the server holds it. */
@@ -47,6 +49,23 @@ export interface ShownProfile {
     readonly bundle: Readonly<Record<string, unknown>>;
     /** The plugins the profile needs, loaded by the page before it boots. */
     readonly needs: readonly string[];
+    /**
+     * Policy sources the page may reach besides the hosts the profile writes: those its style
+     * documents name, read when the profile was shown.
+     */
+    readonly styleHosts?: readonly string[];
+}
+
+/**
+ * The policy sources the page may reach for a profile: the hosts its documents write, and those
+ * its style documents name.
+ *
+ * @param shown - The profile shown, or `null`.
+ * @returns The sources, for `pagePolicy`.
+ */
+function reachedHosts(shown: ShownProfile | null): string[] {
+    if (shown === null) return [];
+    return [...declaredHosts(shown.profile, shown.bundle), ...(shown.styleHosts ?? [])];
 }
 
 /** What the server reads and drives. */
@@ -69,24 +88,13 @@ export interface RunningPreview {
     close(): Promise<void>;
 }
 
-/** The policy of the page: its own origin, public `https:` data, no inline script. */
-const PAGE_POLICY = [
-    "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self'",
-    "img-src 'self' data: blob: https:",
-    "connect-src 'self' https:",
-    "font-src 'self' data:",
-    "worker-src 'self' blob:",
-    "child-src blob:",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    "frame-ancestors 'none'",
-].join("; ");
-
-/** Headers every answer carries. */
+/**
+ * Headers every answer carries. The policy is the one of an answer that runs nothing; a page, a
+ * script or a style sheet replaces it with the page's (`pagePolicy`), a profile's file with a
+ * sandbox.
+ */
 const COMMON_HEADERS = {
+    "content-security-policy": ANSWER_POLICY,
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
@@ -149,7 +157,8 @@ async function boundedText(
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (declared > limit) return null;
     if (request.body === null) return "";
-    const reader = request.body.getReader();
+    // The stream of a request's body yields bytes; Node's types leave its chunks untyped.
+    const reader: ReadableStreamDefaultReader<Uint8Array> = request.body.getReader();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<typeof TIMEOUT>((resolve) => {
         timer = setTimeout(() => resolve(TIMEOUT), timeoutMs);
@@ -225,7 +234,7 @@ async function route(
     }
     if (request.method !== "GET" && request.method !== "HEAD")
         return text(405, "Method Not Allowed");
-    return staticFile(deps.served, path);
+    return staticFile(deps, path);
 }
 
 /** A path under a data key: `/s/<key>/<rest>`. */
@@ -244,7 +253,7 @@ async function keyedRoute(
 ): Promise<Response> {
     if (request.method !== "GET" && request.method !== "HEAD")
         return text(405, "Method Not Allowed");
-    if (rest === "" || rest === "index.html") return staticFile(deps.served, "/");
+    if (rest === "" || rest === "index.html") return staticFile(deps, "/");
     if (!rest.startsWith("profiles/")) return text(404, "Not Found");
     if (fromForeignPage(request, port)) return text(403, "Forbidden: another origin");
     if (!access.hasDataKey(key)) return text(403, "Forbidden: unknown key");
@@ -296,7 +305,9 @@ async function sessionRoute(
         // The page registers every plugin served, so that the core can load one a layer asks for.
         // The page moves to `/s/<key>/`, so that an address relative to it carries the key.
         const dataBase = `/s/${access.dataKeyOf(request) ?? ""}`;
-        return new Response(JSON.stringify({ ...shown, served: SERVED_PLUGINS, dataBase }), {
+        const bundle = withPreviewAddresses(shown.bundle, shown.id);
+        const answer = { ...shown, bundle, served: SERVED_PLUGINS, dataBase };
+        return new Response(JSON.stringify(answer), {
             headers: { ...COMMON_HEADERS, "content-type": "application/json; charset=utf-8" },
         });
     }
@@ -318,6 +329,10 @@ async function pageReply(request: Request, deps: PreviewDeps, rank: number): Pro
     const parsed = parsePageMessage(body);
     if (!parsed.ok) return text(400, `message refused: ${parsed.refusal}`);
     if (parsed.message.type === "leaving") deps.channel.leave(rank);
+    // A reply answers a request sent to the page attached: from any other session, it is a
+    // forged diagnosis. A boot status may come while the page's stream opens.
+    else if (parsed.message.type === "reply" && !deps.channel.holds(rank))
+        return text(409, STALE_SESSION);
     else deps.channel.receive(parsed.message);
     return new Response(null, { status: 204, headers: COMMON_HEADERS });
 }
@@ -406,15 +421,21 @@ async function profileFile(path: string, deps: PreviewDeps): Promise<Response> {
     }
 }
 
-async function staticFile(served: ServedPackages, path: string): Promise<Response> {
+/**
+ * A file of the closed list. A page, a script and a style sheet carry the page's policy: a script
+ * run as a worker takes the policy of its own answer, and without one it would reach any host.
+ */
+async function staticFile(deps: PreviewDeps, path: string): Promise<Response> {
     const decoded = decodedPath(path);
-    const file = decoded === null ? null : servedFile(served, decoded);
+    const file = decoded === null ? null : servedFile(deps.served, decoded);
     if (file === null) return text(404, "Not Found");
     try {
         const bytes = await readFile(file);
-        const type = mediaTypeFor(file);
-        const headers: Record<string, string> = { ...COMMON_HEADERS, "content-type": type };
-        if (type.startsWith("text/html")) headers["content-security-policy"] = PAGE_POLICY;
+        const headers: Record<string, string> = {
+            ...COMMON_HEADERS,
+            "content-type": mediaTypeFor(file),
+            "content-security-policy": pagePolicy(reachedHosts(deps.shown())),
+        };
         return new Response(new Uint8Array(bytes), { headers });
     } catch {
         return text(404, "Not Found");

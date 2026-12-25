@@ -73,7 +73,7 @@
    background et color. Le `background: var(--gl-color-bg-surface-muted)` qui
    figurait ici ne s'est jamais appliqué : il perdait contre cette règle sur un
    bouton inactif, et contre `.gl-baselayer-active:hover` sur un bouton actif. */
-/* ⚠️ Contraste (backlog B.9) — `color` était `--gl-color-text-inverse` (#f9fafb),
+/* ⚠️ Contraste — `color` était `--gl-color-text-inverse` (#f9fafb),
    c'est-à-dire un texte quasi blanc sur `--gl-color-accent-soft`, qui n'est PAS un
    aplat d'accent mais un voile : `rgba(249,115,22,.14)`. Composé sur la surface
    blanche du thème clair, il donne rgb(254,235,222) — soit un ratio de **1,10:1**

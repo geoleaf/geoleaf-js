@@ -139,6 +139,49 @@ describe("stale remove action", () => {
     });
 });
 
+// ── the announcer's chunk ─────────────────────────────────────────────────────
+
+describe("the sentence said to screen readers", () => {
+    it("🛑 is asked for again after its chunk failed to come, and the failure stays quiet", async () => {
+        // The checks above asked for the real announcer: still on its way, that import would take
+        // the refusal meant for this case.
+        await vi.dynamicImportSettled();
+        const said = vi.fn();
+        let refused = 0;
+        vi.doMock("../stale-announce.js", () => {
+            refused++;
+            throw new Error("network cut");
+        });
+        const unhandled = vi.fn();
+        process.on("unhandledRejection", unhandled);
+        vi.resetModules();
+        const fresh = await import("../stale-tracking.js");
+        const feature = { type: "Feature", properties: { id: "Z" }, geometry: null };
+        _layers["test"] = { features: [feature] };
+        fresh.startTracking("test", makeConfig({ staleTimeoutMs: 1_000 }));
+        try {
+            // One check whose import is refused, then one once the network is back. The mock is
+            // registered again: vitest keeps the refusal of a factory that threw.
+            const check = async (): Promise<void> => {
+                fresh.touch("test", "Z");
+                vi.advanceTimersByTime(12_000);
+                await vi.dynamicImportSettled();
+            };
+            await check();
+            expect(refused).toBe(1);
+            expect(said).not.toHaveBeenCalled();
+            vi.doMock("../stale-announce.js", () => ({ sayStale: said }));
+            await check();
+            expect(said).toHaveBeenCalledWith("test", 1, true);
+            expect(unhandled).not.toHaveBeenCalled();
+        } finally {
+            process.off("unhandledRejection", unhandled);
+            fresh.stopTracking("test");
+            vi.doUnmock("../stale-announce.js");
+        }
+    });
+});
+
 // ── stale dim action ──────────────────────────────────────────────────────────
 
 describe("stale dim action", () => {
@@ -251,8 +294,53 @@ describe("stale features are said", () => {
         touch("said-1", "f2");
         touch("said-1", "f3");
         await vi.advanceTimersByTimeAsync(10_000);
-        await vi.dynamicImportSettled();
-        expect(said("said-1")).toEqual(["said-1: 3"]);
+        await vi.waitFor(() => expect(said("said-1")).toEqual(["said-1: 3"]));
+    });
+
+    it("🛑 SHOWS a removal in a notification — and says it nowhere else, the core reads it out", async () => {
+        const warning = vi.fn();
+        const host = globalThis as { GeoLeaf?: Record<string, unknown> };
+        const getLabel = (key: string) => `label:${key}`;
+        const before = { ...host.GeoLeaf };
+        Object.assign(host.GeoLeaf ?? {}, { _UINotifications: { warning }, I18n: { getLabel } });
+        try {
+            _layers["shown-1"] = { features: [] };
+            _layers["shown-2"] = { features: [] };
+            startTracking("shown-1", makeConfig({ staleAction: "remove" }));
+            startTracking("shown-2", makeConfig({ staleAction: "remove" }));
+            touch("shown-1", "f1");
+            touch("shown-2", "f1");
+            touch("shown-2", "f2");
+            await vi.advanceTimersByTimeAsync(10_000);
+            await vi.waitFor(() => expect(warning).toHaveBeenCalledTimes(2));
+            expect(warning.mock.calls.map((c) => c[0])).toEqual([
+                "label:realtime-layer.stale.removed_one",
+                "label:realtime-layer.stale.removed",
+            ]);
+            expect(said("shown-1")).toEqual([]);
+        } finally {
+            host.GeoLeaf = before;
+            stopTracking("shown-1");
+            stopTracking("shown-2");
+        }
+    });
+
+    it("shows a feed that stopped answering, once in ten minutes", async () => {
+        const warning = vi.fn();
+        const host = globalThis as { GeoLeaf?: Record<string, unknown> };
+        const before = { ...host.GeoLeaf };
+        Object.assign(host.GeoLeaf ?? {}, { _UINotifications: { warning } });
+        try {
+            const { sayOutage } = await import("../stale-announce.js");
+            sayOutage("out-1");
+            sayOutage("out-1");
+            expect(warning).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(600_000);
+            sayOutage("out-1");
+            expect(warning).toHaveBeenCalledTimes(2);
+        } finally {
+            host.GeoLeaf = before;
+        }
     });
 
     it("says nothing while every feature is fresh", async () => {

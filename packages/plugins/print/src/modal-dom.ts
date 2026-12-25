@@ -16,6 +16,7 @@
 
 import type { PrintConfig } from "./config.js";
 import type { PrintFlowOptions } from "./types.js";
+import { profileTitle } from "./default-title.js";
 import { formatScaleDenominator } from "./scale-format.js";
 
 // `_el` was the 4th copy of the same helper (measure, print/internal,
@@ -42,6 +43,8 @@ export interface ModalDom {
     titleInput: HTMLInputElement;
     previewImg: HTMLImageElement;
     spinner: HTMLDivElement;
+    /** Says that the page is being drawn to who does not see the spinner; empty otherwise. */
+    drawing: HTMLElement;
     legend: CheckboxRef;
     scale: CheckboxRef;
     north: CheckboxRef;
@@ -144,10 +147,12 @@ function _buildPreview() {
     const img = _el("img", "gl-print-preview-img");
     img.alt = "";
     const spinner = _el("div", "gl-print-spinner");
-    spinner.innerHTML = `<div class="gl-print-spinner__icon"></div>`; // SAFE: static markup
+    spinner.appendChild(_el("div", "gl-print-spinner__icon"));
     spinner.style.display = "none";
     wrap.appendChild(spinner);
-    return { wrap, img, spinner };
+    const drawing = _el("span", "gl-sr-only", { role: "status" });
+    wrap.appendChild(drawing);
+    return { wrap, img, spinner, drawing };
 }
 
 /**
@@ -267,7 +272,7 @@ export function buildModalDom(inputs: ModalDomInputs): ModalDom {
     const { header, heading, closeBtn } = _buildHeader(getLabel);
 
     const body = _el("div", "gl-print-modal__body");
-    const title = _buildTitleField(getLabel, opts.title ?? config.title);
+    const title = _buildTitleField(getLabel, opts.title ?? (config.title || profileTitle()));
     const preview = _buildPreview();
     const checks = _buildChecks(inputs);
     const desc = _buildDescField(getLabel);
@@ -294,6 +299,7 @@ export function buildModalDom(inputs: ModalDomInputs): ModalDom {
         titleInput: title.input,
         previewImg: preview.img,
         spinner: preview.spinner,
+        drawing: preview.drawing,
         legend: checks.legend,
         scale: checks.scale,
         north: checks.north,

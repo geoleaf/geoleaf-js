@@ -46,6 +46,8 @@ export interface ZoneOptions {
     includeScale: boolean;
     includeNorthArrow: boolean;
     includeFooter: boolean;
+    /** Height the legend asks for, in mm; 24 when the caller does not say. */
+    legendHeightMm?: number;
 }
 
 /**
@@ -117,7 +119,10 @@ export interface ExportOptions {
     includeAnnotations?: boolean;
     /** JPEG quality [0–1]. Default: 0.92. */
     quality?: number;
-    /** Output filename (without extension). */
+    /**
+     * Name of the downloaded file, without its extension; the title by default. Characters a
+     * desktop system refuses in a name are changed.
+     */
     filename?: string;
 }
 

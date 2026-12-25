@@ -100,21 +100,21 @@ You can also drive the table programmatically:
 
 ## Public API (`GeoLeaf.Table`)
 
-| Method                               | Description                                                   |
-| ------------------------------------ | ------------------------------------------------------------- |
-| `show()`                             | Shows the table panel.                                        |
-| `hide()`                             | Hides the panel and clears the highlight overlay.             |
-| `toggle()` / `open()`                | Toggles the panel (`open` is the toolbar action entry point). |
-| `setLayer(layerId)`                  | Switches the active layer (`null`/`""` clears).               |
-| `refresh()`                          | Reloads the current layer's features.                         |
-| `sortByField(field)`                 | Cycles the sort for a field (none → asc → desc → none).       |
-| `setSelection(ids, add?)`            | Selects rows by id (replace, or append when `add`).           |
-| `getSelectedIds()`                   | Returns the selected feature ids.                             |
-| `clearSelection()`                   | Clears the selection.                                         |
-| `zoomToSelection()`                  | Fits the map to the selected features.                        |
-| `highlightSelection(active)`         | Toggles the map highlight overlay.                            |
-| `exportSelection(format?, options?)` | Exports the selected rows (default `geojson`).                |
-| `exportLayer(format?, options?)`     | Exports all rows of the active layer.                         |
+| Method                               | Description                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `show()`                             | Shows the table panel.                                                       |
+| `hide()`                             | Hides the panel and clears the highlight overlay.                            |
+| `toggle()` / `open()`                | Toggles the panel (`open` is the toolbar action entry point).                |
+| `setLayer(layerId)`                  | Switches the active layer (`null`/`""` clears).                              |
+| `refresh()`                          | Reloads the current layer's features.                                        |
+| `sortByField(field)`                 | Cycles the sort for a field (none → asc → desc → none).                      |
+| `setSelection(ids, add?)`            | Selects rows by id (replace, or append when `add`).                          |
+| `getSelectedIds()`                   | Returns the selected feature ids.                                            |
+| `clearSelection()`                   | Clears the selection.                                                        |
+| `zoomToSelection()`                  | Fits the map to the selected features.                                       |
+| `highlightSelection(active)`         | Toggles the map highlight overlay.                                           |
+| `exportSelection(format?, options?)` | Exports the whole selection, filtered-out rows included (default `geojson`). |
+| `exportLayer(format?, options?)`     | Exports all rows of the active layer.                                        |
 
 `format`: `"geojson" \| "csv" \| "kml" \| "gpx" \| "excel"`. `options`: `{ csvSeparator?: "," \| ";", csvIncludeGeometry?: boolean }`.
 
@@ -125,6 +125,10 @@ opened elsewhere:
   is written behind an apostrophe, so a spreadsheet does not run it as a formula. A number keeps
   its sign (`-5`, `+3.2`, `-0,75`); a phone number such as `+33 6 12…` is not a number and is
   prefixed.
+- **KML and GPX** — each entity is named by the layer's title field (`attributes.titleField`), then
+  by the identifier its source gives it, then by the layer's label and its rank in the layer.
+- **Every format** — the properties the product sets for itself (`symbolId`, `_syncStatus`…) are
+  left out.
 - **KML and GPX** — a position whose longitude or latitude is not a number is left out, a point
   without one writes no geometry (KML) or no waypoint (GPX), and an altitude that is not a number
   is dropped.

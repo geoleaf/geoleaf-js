@@ -42,6 +42,7 @@ describe("GeoLeaf.GeoJSON - Multi-Layer Architecture", () => {
             removeLayer: vi.fn(),
             fitBounds: vi.fn(),
             fire: vi.fn(),
+            off: vi.fn(),
             on: vi.fn(),
             createPane: vi.fn(() => paneStub),
             getPane: vi.fn(() => paneStub),

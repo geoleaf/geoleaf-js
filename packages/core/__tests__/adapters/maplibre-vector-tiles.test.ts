@@ -1,6 +1,6 @@
 /**
  * Unit tests for adapters/maplibre/maplibre-vector-tiles — the engine-side vector-tile
- * builder that the `vector-tiles` capability delegates to (socle B.1). Covers the source
+ * builder that the `vector-tiles` capability delegates to. Covers the source
  * assembly (scheme), geometry → sub-layer mapping, registry registration, and the paint
  * update path — the logic that moved out of the VT capability.
  */
@@ -72,7 +72,7 @@ function makeMap(): FakeMap {
     };
 }
 
-describe("adapters/maplibre-vector-tiles — buildVectorTileLayer (socle B.1)", () => {
+describe("adapters/maplibre-vector-tiles — buildVectorTileLayer", () => {
     let map: FakeMap;
     let registry: FakeRegistry;
     let ensureSentinel: Mock<() => void>;
@@ -358,7 +358,7 @@ describe("adapters/maplibre-vector-tiles — updateVectorTileLayerStyle", () => 
         expect(map.setPaintProperty).not.toHaveBeenCalled();
     });
 
-    // ── Sub-layer id → paint dispatch, per id suffix (backlog B.17) ──────────────
+    // ── Sub-layer id → paint dispatch, per id suffix ──────────────
     //
     // The dispatch keys off the sub-layer id SUFFIX. `gl-rp-fill-extrusion` and
     // `gl-rp-fill` are distinguishable only because the match is ANCHORED at the end:
@@ -428,7 +428,7 @@ describe("adapters/maplibre-vector-tiles — updateVectorTileLayerStyle", () => 
     });
 });
 
-// ── Stale sub-layer cleanup (CAPACITÉS B.44) ────────────────────────────────────
+// ── Stale sub-layer cleanup ────────────────────────────────────
 //
 // `_removeStaleVtSource` runs at the top of every rebuild (rapid basemap switching,
 // theme change) and must drop the sub-layers the PREVIOUS cycle created. Its id list
@@ -437,7 +437,7 @@ describe("adapters/maplibre-vector-tiles — updateVectorTileLayerStyle", () => 
 // `toSubLayerId` (LAYER_PREFIX + layerId + "-" + TYPE, not the MapLibre type). The
 // casing sub-layer therefore survived every rebuild, and `removeSource` then ran with
 // a layer still referencing the source.
-describe("adapters/maplibre-vector-tiles — stale sub-layer cleanup (B.44)", () => {
+describe("adapters/maplibre-vector-tiles — stale sub-layer cleanup", () => {
     let map: FakeMap;
     let registry: FakeRegistry;
     let ensureSentinel: Mock<() => void>;

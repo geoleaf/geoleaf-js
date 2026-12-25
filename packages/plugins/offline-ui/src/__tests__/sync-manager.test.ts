@@ -12,6 +12,7 @@ import { vi, describe, test, expect, beforeEach, afterEach, type Mock } from "vi
 
 import { SyncManager } from "../sync/sync-manager.js";
 import { confirmDialog } from "@geoleaf/host-runtime";
+import L_fr from "../lang/lang-fr.js";
 
 // The plugin's global, viewed loosely: the tests plant doubles, not the core's facades.
 const G = globalThis as { GeoLeaf?: { [K in keyof GeoLeafGlobal]?: unknown } };
@@ -107,6 +108,77 @@ afterEach(() => {
 // buildSection / mount / init / handleToggle
 // ════════════════════════════════════════════════════════════════════════════════════
 
+describe("sans greffon éditeur, la file du core suffit", () => {
+    const REPORT = { attempted: 2, pushed: 1, failed: 1, deferred: 0 };
+
+    function installCore(over: Record<string, unknown> = {}) {
+        removeHandler();
+        const requested: string[] = [];
+        const storage = {
+            DB: {
+                listPendingEdits: vi.fn(async () => [
+                    { kind: "create" },
+                    { kind: "create" },
+                    { kind: "delete" },
+                ]),
+            },
+            _requestOutboxDrain: async (cause: string) => {
+                requested.push(cause);
+                return REPORT;
+            },
+            pushOutbox: vi.fn(async () => REPORT),
+            ...over,
+        };
+        _installGeoLeafStorage(storage);
+        return { requested, storage };
+    }
+
+    test("🛑 la section compte la file et offre son bouton", async () => {
+        installCore();
+        const { els } = setup();
+        await SyncManager.updateStatus();
+        expect(els.syncStatusEl.textContent).toContain("2 storage.sync.pending.add");
+        expect(els.syncStatusEl.textContent).toContain("1 storage.sync.pending.delete");
+        expect(els.syncStatusEl.textContent).not.toContain("unavailable");
+        expect(els.syncBtn.disabled).toBe(false);
+    });
+
+    test("🛑 l'appui envoie tout de suite, par le geste d'une personne", async () => {
+        const { requested, storage } = installCore();
+        setup();
+        await SyncManager.handleSync();
+        expect(requested).toEqual(["button"]);
+        expect(storage.pushOutbox).not.toHaveBeenCalled();
+        expect(notif.warning).toHaveBeenCalledTimes(1);
+        expect(notif.warning.mock.calls[0]?.[0]).toContain("storage.notif.sync.failed : 1");
+    });
+
+    test("un core plus ancien, muet au geste, reçoit la passe ordinaire", async () => {
+        const { storage } = installCore({ _requestOutboxDrain: () => undefined });
+        setup();
+        await SyncManager.handleSync();
+        expect(storage.pushOutbox).toHaveBeenCalledTimes(1);
+    });
+
+    test("aucune passe n'a eu lieu : une erreur, jamais « terminée »", async () => {
+        installCore({ _requestOutboxDrain: () => undefined, pushOutbox: undefined });
+        setup();
+        await SyncManager.handleSync();
+        expect(notif.success).not.toHaveBeenCalled();
+        expect(notif.error).toHaveBeenCalledTimes(1);
+    });
+
+    test("le gestionnaire d'un greffon garde la main", async () => {
+        const { requested } = installCore();
+        const handler = makeHandler({ summary: { total: 1, add: 1, update: 0, delete: 0 } });
+        installHandler(handler);
+        setup();
+        await SyncManager.handleSync();
+        expect(handler.processSyncQueue).toHaveBeenCalledTimes(1);
+        expect(requested).toEqual([]);
+    });
+});
+
 describe("buildSection", () => {
     test("bâtit la section complète et rend les 6 références", () => {
         // ⚠️ Seven previously: `syncBackupsEl` leaves with the backup chain,
@@ -192,6 +264,19 @@ describe("_renderSyncStatus", () => {
         expect(els.syncBtn.disabled).toBe(false);
     });
 
+    test("🛑 the warning reads as a sentence once the pieces are joined", async () => {
+        const words: Record<string, string> = L_fr;
+        G.GeoLeaf = { ...G.GeoLeaf, I18n: { getLabel: (key: string) => words[key] ?? key } };
+        installHandler(makeHandler({ summary: { total: 1, add: 1, update: 0, delete: 0 } }));
+        const { els } = setup();
+        await SyncManager._renderSyncStatus();
+        const said = els.syncMessageEl.textContent;
+        delete G.GeoLeaf.I18n;
+        expect(said).toContain(
+            "Envoi au serveur : 1 POI à ajouter. Les données locales sont prioritaires"
+        );
+    });
+
     test("récapitulatif partiel (add seul) → une seule ligne", async () => {
         installHandler(makeHandler({ summary: { total: 2, add: 2, update: 0, delete: 0 } }));
         const { els } = setup();
@@ -270,6 +355,23 @@ describe("handleSync", () => {
         setup();
         await SyncManager.handleSync();
         expect(notif.info).toHaveBeenCalled();
+    });
+
+    test("🛑 une file illisible se dit : le clic ne reste pas sans réponse", async () => {
+        const handler = makeHandler({ summary: { total: 3, add: 3, update: 0, delete: 0 } });
+        installHandler(handler);
+        const { els } = setup();
+        handler.getSyncSummary = vi.fn(async () => {
+            throw new Error("the store is locked");
+        });
+        await expect(SyncManager.handleSync()).resolves.toBeUndefined();
+        expect(notif.error).toHaveBeenCalledWith(
+            expect.stringContaining("the store is locked"),
+            5000
+        );
+        expect(notif.info).not.toHaveBeenCalled();
+        expect(handler.processSyncQueue).not.toHaveBeenCalled();
+        expect(els.syncBtn.disabled).toBe(false);
     });
 
     test("confirmation refusée → ne synchronise pas", async () => {

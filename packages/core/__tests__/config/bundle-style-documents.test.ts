@@ -6,33 +6,69 @@
  * The static-layer walk of the assembly (`staticLayersOf`) keeps the layers carrying a
  * `configFile`, so every `layerTemplates` INSTANCE is excluded by that filter — instances carry
  * only `{id, label, dataFile}` and inherit their styles from the template. An aggregation written on that patron returns the
- * static layers only: on `tourism` that is 20 documents out of 44, a plausible weight, and a
- * green test.
+ * static layers only: on a profile of 20 static documents and 24 templated ones that is 20 out
+ * of 44, a plausible weight, and a green test.
  *
  * 🛑 **So the expected count is DERIVED from the profile sources, never written down.** A
  * hardcoded 44 would keep passing the day a layer gains a style, and would have passed at 20
  * had the naive version shipped. The derivation below walks the same two families the
  * compiler must walk — if they ever diverge, the mismatch is the point.
+ *
+ * ## Two profiles, two questions
+ *
+ * - The FIXTURE (`fixtures/templated-profile`) is assembled here, on every run: it is the one
+ *   profile of the repository that declares templates whose instances have their style files,
+ *   so it is where the templated family is counted.
+ * - A DEPLOYED bundle is read when the deploy folder holds one: it tells that the artefact the
+ *   deploy script wrote agrees with its sources. It needs a prior deploy build, hence `runIf`.
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(__dirname, "../../../..");
 // `packages.cjs` THROWS when a package is not found — no `packages/<name>` path written by hand.
 const packages = createRequire(import.meta.url)(path.join(ROOT, "scripts/lib/packages.cjs"));
 /** The bundle assembly, shared by the deploy script and the studio. */
 const COMPILER = path.join(packages.byName("@geoleaf/profile-bundle").absDir, "src/index.ts");
-const PROFILE = "tourism";
-const SRC = path.join(ROOT, "profiles", PROFILE);
-const BUNDLE = path.join(ROOT, "deploy", "deploy-core", "profiles", PROFILE, "profile-bundle.json");
+/** A reduced profile: two static layers (three style files) and two templates (twelve and two instances). */
+const FIXTURE = path.join(__dirname, "fixtures/templated-profile");
+/** A deployed profile: the application's default one. */
+const DEPLOYED = "reunion";
+const DEPLOYED_SRC = path.join(ROOT, "profiles", DEPLOYED);
+const BUNDLE = path.join(
+    ROOT,
+    "deploy",
+    "deploy-core",
+    "profiles",
+    DEPLOYED,
+    "profile-bundle.json"
+);
 
-/** How many style FILES the profile sources declare, both families counted. */
-function expectedFromSources(): number {
-    const layersFile = JSON.parse(
-        fs.readFileSync(path.join(SRC, "config/core/layers.json"), "utf-8")
-    );
+type StyleDocuments = Record<string, Record<string, unknown>>;
+interface LayersFile {
+    layers?: { id?: string; configFile?: string }[];
+    layerTemplates?: {
+        template?: { styles?: Record<string, unknown> };
+        instances?: { id?: string }[];
+    }[];
+}
+/** The part of the assembly this suite calls. */
+interface Assembly {
+    assembleBundle(
+        profile: Record<string, unknown>,
+        profileId: string,
+        read: (relativePath: string) => unknown
+    ): { layerStyleDocuments?: StyleDocuments } | null;
+}
+
+const readJson = (abs: string): unknown => JSON.parse(fs.readFileSync(abs, "utf-8"));
+
+/** How many style FILES the sources of a profile declare, both families counted apart. */
+function expectedFromSources(src: string): { static: number; templated: number } {
+    const layersFile = readJson(path.join(src, "config/core/layers.json")) as LayersFile;
     const filesOf = (styles: Record<string, unknown> | undefined): number => {
         if (!styles) return 0;
         const set = new Set<string>();
@@ -43,46 +79,87 @@ function expectedFromSources(): number {
         return set.size;
     };
 
-    let n = 0;
+    const count = { static: 0, templated: 0 };
     for (const layer of layersFile.layers ?? []) {
         if (typeof layer?.configFile !== "string") continue;
-        const cfg = JSON.parse(fs.readFileSync(path.join(SRC, layer.configFile), "utf-8"));
-        n += filesOf(cfg.styles);
+        const cfg = readJson(path.join(src, layer.configFile)) as {
+            styles?: Record<string, unknown>;
+        };
+        count.static += filesOf(cfg.styles);
     }
     for (const tpl of layersFile.layerTemplates ?? []) {
-        n += filesOf(tpl?.template?.styles) * (tpl?.instances?.length ?? 0);
+        count.templated += filesOf(tpl?.template?.styles) * (tpl?.instances?.length ?? 0);
     }
-    return n;
+    return count;
+}
+
+const countOf = (docs: StyleDocuments): number =>
+    Object.values(docs).reduce((n, styles) => n + Object.keys(styles).length, 0);
+
+function expectSorted(docs: StyleDocuments): void {
+    const layerIds = Object.keys(docs);
+    expect(layerIds).toEqual([...layerIds].sort());
+    for (const styles of Object.values(docs)) {
+        const ids = Object.keys(styles);
+        expect(ids).toEqual([...ids].sort());
+    }
+}
+
+/** The style documents of the fixture, assembled from its files by the shared assembly. */
+async function fixtureDocuments(): Promise<StyleDocuments> {
+    const { assembleBundle } = (await import(pathToFileURL(COMPILER).href)) as Assembly;
+    const read = (rel: string): unknown => {
+        const abs = path.join(FIXTURE, rel);
+        return fs.existsSync(abs) ? readJson(abs) : undefined;
+    };
+    const profile = read("profile.json") as Record<string, unknown>;
+    return assembleBundle(profile, "templated-profile", read)?.layerStyleDocuments ?? {};
 }
 
 describe("profile bundle — layerStyleDocuments", () => {
-    it.runIf(fs.existsSync(BUNDLE))(
-        "carries as many style documents as the sources declare — templated layers included",
-        () => {
-            const bundle = JSON.parse(fs.readFileSync(BUNDLE, "utf-8"));
-            const got = Object.values(
-                (bundle.layerStyleDocuments ?? {}) as Record<string, Record<string, unknown>>
-            ).reduce((n, styles) => n + Object.keys(styles).length, 0);
+    it("carries as many style documents as the sources declare — templated layers included", async () => {
+        const expected = expectedFromSources(FIXTURE);
+        // 🛑 Both families must be there, and the templated one in number: a fixture that lost
+        // its instances would leave the count equal to the static layers' — the very trap.
+        expect(expected.static, "the fixture declares no static style").toBeGreaterThan(0);
+        expect(
+            expected.templated,
+            "the fixture lost its templated layers — the derivation measures nothing"
+        ).toBeGreaterThan(10);
+        expect(countOf(await fixtureDocuments())).toBe(expected.static + expected.templated);
+    });
 
-            const expected = expectedFromSources();
+    it("gives every template instance its own entry", async () => {
+        const layersFile = readJson(path.join(FIXTURE, "config/core/layers.json")) as LayersFile;
+        const instances = (layersFile.layerTemplates ?? []).flatMap((t) =>
+            (t.instances ?? []).map((i) => i.id)
+        );
+        const docs = await fixtureDocuments();
+        for (const id of instances) expect(Object.keys(docs)).toContain(id);
+    });
+
+    it("sorts both key levels, so two builds agree", async () => {
+        const layersFile = readJson(path.join(FIXTURE, "config/core/layers.json")) as LayersFile;
+        // The sources are NOT in sorted order — otherwise a sorted output would prove nothing.
+        const declared = (layersFile.layers ?? []).map((l) => l.id);
+        expect(declared).not.toEqual([...declared].sort());
+        expectSorted(await fixtureDocuments());
+    });
+
+    it.runIf(fs.existsSync(BUNDLE))(
+        `the deployed bundle of ${DEPLOYED} agrees with its sources, both key levels sorted`,
+        () => {
+            const bundle = readJson(BUNDLE) as { layerStyleDocuments?: StyleDocuments };
+            const docs = bundle.layerStyleDocuments ?? {};
+            const expected = expectedFromSources(DEPLOYED_SRC);
             expect(
-                expected,
+                expected.static + expected.templated,
                 "the derivation itself returned nothing — it measures nothing"
             ).toBeGreaterThan(0);
-            expect(got).toBe(expected);
+            expect(countOf(docs)).toBe(expected.static + expected.templated);
+            expectSorted(docs);
         }
     );
-
-    it.runIf(fs.existsSync(BUNDLE))("sorts both key levels, so two builds agree", () => {
-        const bundle = JSON.parse(fs.readFileSync(BUNDLE, "utf-8"));
-        const docs = (bundle.layerStyleDocuments ?? {}) as Record<string, Record<string, unknown>>;
-        const layerIds = Object.keys(docs);
-        expect(layerIds).toEqual([...layerIds].sort());
-        for (const styles of Object.values(docs)) {
-            const ids = Object.keys(styles);
-            expect(ids).toEqual([...ids].sort());
-        }
-    });
 
     it("never uses the name already taken by the offline subsystem", () => {
         const storage = fs.readFileSync(

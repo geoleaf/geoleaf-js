@@ -49,7 +49,7 @@ function _buildLMBody(
         opts.collapsed = true;
     }
     if (LMRenderer) LMRenderer.renderSections(instance._bodyEl, opts.sections ?? []);
-    else if (Log) Log.error("[LayerManager] _LayerManagerRenderer unavailable");
+    else Log.error("[LayerManager] _LayerManagerRenderer unavailable");
 }
 
 /**
@@ -63,7 +63,7 @@ function createLayerManagerControl(options: LMControlOptions): LMControlInstance
         _map: null,
         _container: null,
         _bodyEl: null,
-        _glOptions: options as LMControlInstance["_glOptions"],
+        _glOptions: options,
         _controlHandle: null,
         _cleanups: [],
 
@@ -118,7 +118,7 @@ function createLayerManagerControl(options: LMControlOptions): LMControlInstance
 
         _renderSections(sections: LMSection[]): void {
             if (LMRenderer) LMRenderer.renderSections(this._bodyEl, sections);
-            else if (Log) Log.error("[LayerManager] _LayerManagerRenderer unavailable");
+            else Log.error("[LayerManager] _LayerManagerRenderer unavailable");
         },
 
         updateSections(sections: LMSection[]): void {

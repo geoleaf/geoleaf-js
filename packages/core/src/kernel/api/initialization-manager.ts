@@ -101,7 +101,7 @@ class APIInitializationManager {
         try {
             this.stats.initCalls++;
 
-            if (Log) Log.info("[APIInitializationManager] Initializing GeoLeaf");
+            Log.info("[APIInitializationManager] Initializing GeoLeaf");
 
             // Parameter validation
             const validationResult = this._validateInitParams(options, getModule);
@@ -119,20 +119,16 @@ class APIInitializationManager {
 
             // Normalise the options
             const normalizedOptions = this._normalizeInitOptions(options);
-            if (Log)
-                Log.info(
-                    "[APIInitializationManager] Initializing with options:",
-                    normalizedOptions
-                );
+            Log.info("[APIInitializationManager] Initializing with options:", normalizedOptions);
 
             // Call Core initialisation
             const result = (Core.init as (o: unknown) => unknown)(normalizedOptions);
 
-            if (Log) Log.info("[APIInitializationManager] Initialization completed successfully");
+            Log.info("[APIInitializationManager] Initialization completed successfully");
             return result;
         } catch (error) {
             this.stats.errors++;
-            if (Log) Log.error("[APIInitializationManager] Initialization failed:", error);
+            Log.error("[APIInitializationManager] Initialization failed:", error);
             throw error;
         }
     }
@@ -149,7 +145,7 @@ class APIInitializationManager {
     ): Promise<unknown> {
         try {
             this.stats.configLoads++;
-            Log?.info("[APIInitializationManager] Loading configuration");
+            Log.info("[APIInitializationManager] Loading configuration");
             if (!input) {
                 throw new Error("Configuration input is required");
             }
@@ -165,22 +161,22 @@ class APIInitializationManager {
             const options = this._normalizeConfigOptions(input);
             if (this.pendingPromise) {
                 this.cancelled = true;
-                Log?.info("[APIInitializationManager] Cancelling previous config load request");
+                Log.info("[APIInitializationManager] Cancelling previous config load request");
             }
             this.cancelled = false;
             this.pendingPromise = (Config.init as (o: unknown) => Promise<unknown>)(options);
             const result = await this.pendingPromise;
             this.pendingPromise = null;
             if (this.cancelled) {
-                Log?.info("[APIInitializationManager] Config load was cancelled");
+                Log.info("[APIInitializationManager] Config load was cancelled");
                 return null;
             }
-            Log?.info("[APIInitializationManager] Configuration loaded successfully");
+            Log.info("[APIInitializationManager] Configuration loaded successfully");
             return result;
         } catch (error) {
             this.stats.errors++;
             this.pendingPromise = null;
-            Log?.error("[APIInitializationManager] Config loading failed:", error);
+            Log.error("[APIInitializationManager] Config loading failed:", error);
             throw error;
         }
     }
@@ -192,7 +188,7 @@ class APIInitializationManager {
      */
     setTheme(theme: string, getModule: IModuleAccessFn): boolean {
         try {
-            Log?.info(`[APIInitializationManager] Setting theme: ${theme}`);
+            Log.info(`[APIInitializationManager] Setting theme: ${theme}`);
             if (!theme || typeof theme !== "string") {
                 throw new Error("Theme name must be a non-empty string");
             }
@@ -206,11 +202,11 @@ class APIInitializationManager {
                 );
             }
             const result = _applyUITheme(UI, theme);
-            Log?.info(`[APIInitializationManager] Theme '${theme}' applied successfully`);
+            Log.info(`[APIInitializationManager] Theme '${theme}' applied successfully`);
             return Boolean(result);
         } catch (error) {
             this.stats.errors++;
-            Log?.error(`[APIInitializationManager] Failed to set theme '${theme}':`, error);
+            Log.error(`[APIInitializationManager] Failed to set theme '${theme}':`, error);
             return false;
         }
     }
@@ -309,7 +305,7 @@ class APIInitializationManager {
             errors: 0,
         };
 
-        if (Log) Log.info("[APIInitializationManager] Manager reset");
+        Log.info("[APIInitializationManager] Manager reset");
     }
 }
 

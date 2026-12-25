@@ -146,7 +146,7 @@ function initializeEventDelegation(): void {
     });
 
     _delegationInitialized = true;
-    if (Log) Log.info("[UI.Orchestrator] Event delegation initialised");
+    Log.info("[UI.Orchestrator] Event delegation initialised");
 }
 
 // ========================================
@@ -156,7 +156,7 @@ function initializeEventDelegation(): void {
 function _checkAndLogModules() {
     const { missing, allAvailable } = checkModuleAvailability();
     if (!allAvailable) {
-        if (Log) Log.warn("[UI.Orchestrator] Initialization with missing modules:", missing);
+        Log.warn("[UI.Orchestrator] Initialization with missing modules:", missing);
     }
 }
 
@@ -169,7 +169,7 @@ function _initThemeControl(config: Record<string, unknown>): void {
         try {
             autoFn(themeConfig);
         } catch (error) {
-            if (Log) Log.error("[UI.Orchestrator] initAutoTheme error:", error);
+            Log.error("[UI.Orchestrator] initAutoTheme error:", error);
         }
     }
     const fn = _g.GeoLeaf.UI.initThemeToggle as
@@ -178,7 +178,7 @@ function _initThemeControl(config: Record<string, unknown>): void {
     try {
         fn(config);
     } catch (error) {
-        if (Log) Log.error("[UI.Orchestrator] Theme init error:", error);
+        Log.error("[UI.Orchestrator] Theme init error:", error);
     }
 }
 
@@ -244,7 +244,7 @@ _g.GeoLeaf.UI.cleanup = function () {
     // Reset delegation flag
     _delegationInitialized = false;
 
-    if (Log) Log.info("[UI.Orchestrator] Cleanup complete");
+    Log.info("[UI.Orchestrator] Cleanup complete");
 };
 
 // Version info

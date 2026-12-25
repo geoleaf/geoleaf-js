@@ -16,15 +16,11 @@
  * https://geoleaf.dev
  */
 import type { Feature, Geometry, Point, LineString } from "geojson";
-import type {
-    IFileConverter,
-    ConvertResult,
-    GeoJSONFeatureCollection,
-    WarningSink,
-} from "./i-converter.js";
-import { boundedWarnings, emptyFC, isLatLon } from "./i-converter.js";
+import type { IFileConverter, ConvertResult, GeoJSONFeatureCollection } from "./i-converter.js";
+import { isLatLon } from "./i-converter.js";
+import { boundedIssues, type IssueSink, refused } from "./issues.js";
 import { isReservedKey, safeWebLink, toPlainText } from "./third-party-text.js";
-import { parseXmlDocument } from "@geoleaf/host-runtime";
+import { parseXmlDocument, errorMessage } from "@geoleaf/host-runtime";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -184,7 +180,7 @@ function _parseTrackPoints(points: readonly Element[]): ParsedTrackPoint[] {
 function _processWaypoints(
     root: Element,
     features: Feature<Geometry>[],
-    warnings: WarningSink
+    warnings: IssueSink
 ): void {
     // `.entries()` keeps the index the warnings and generated ids need, without paying a second
     // indexed read for the element itself (qualite Q5).
@@ -193,7 +189,7 @@ function _processWaypoints(
         const lon = parseFloat(wpt.getAttribute("lon") || "");
 
         if (!isLatLon(lat, lon)) {
-            warnings.push(`Waypoint ${i}: invalid coordinates, skipped`);
+            warnings.push("waypoint", { i });
             continue;
         }
 
@@ -235,7 +231,7 @@ function _processWaypoints(
 
 // ─── Tracks ───────────────────────────────────────────────────────────────────
 
-function _processTracks(root: Element, features: Feature<Geometry>[], warnings: WarningSink): void {
+function _processTracks(root: Element, features: Feature<Geometry>[], warnings: IssueSink): void {
     for (const [i, trk] of _children(root, "trk").entries()) {
         const trkName = _getOptionalText(trk, "name");
         const trkDesc = _getDescription(trk);
@@ -246,7 +242,7 @@ function _processTracks(root: Element, features: Feature<Geometry>[], warnings: 
             const parsed = _parseTrackPoints(_children(segment, "trkpt"));
 
             if (parsed.length === 0) {
-                warnings.push(`Track ${i} segment ${j}: no valid points, skipped`);
+                warnings.push("trackSegment", { i, j });
                 continue;
             }
 
@@ -285,7 +281,7 @@ function _processTracks(root: Element, features: Feature<Geometry>[], warnings: 
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
-function _processRoutes(root: Element, features: Feature<Geometry>[], warnings: WarningSink): void {
+function _processRoutes(root: Element, features: Feature<Geometry>[], warnings: IssueSink): void {
     for (const [i, rte] of _children(root, "rte").entries()) {
         const rteName = _getOptionalText(rte, "name");
         const rteDesc = _getDescription(rte);
@@ -294,7 +290,7 @@ function _processRoutes(root: Element, features: Feature<Geometry>[], warnings: 
         const parsed = _parseTrackPoints(_children(rte, "rtept"));
 
         if (parsed.length === 0) {
-            warnings.push(`Route ${i}: no valid points, skipped`);
+            warnings.push("route", { i });
             continue;
         }
 
@@ -404,20 +400,17 @@ export const gpxConverter: IFileConverter = {
         const gpxString = typeof input === "string" ? input : new TextDecoder().decode(input);
 
         if (!gpxString || gpxString.trim().length === 0) {
-            return { data: emptyFC(), warnings: ["Empty GPX input"] };
+            return refused("empty", { format: "GPX" });
         }
 
-        const warnings = boundedWarnings();
+        const warnings = boundedIssues();
 
         try {
             const gpxDoc = parseXmlDocument(gpxString, "text/xml");
 
             const parseError = gpxDoc.getElementsByTagName("parsererror")[0];
             if (parseError) {
-                return {
-                    data: emptyFC(),
-                    warnings: [`XML parsing error: ${parseError.textContent}`],
-                };
+                return refused("xml", { detail: parseError.textContent ?? "" });
             }
 
             const features: Feature<Geometry>[] = [];
@@ -433,12 +426,9 @@ export const gpxConverter: IFileConverter = {
             // Attach metadata as a foreign member (valid per RFC 7946 §6.1)
             if (metadata) (fc as unknown as Record<string, unknown>).metadata = metadata;
 
-            return { data: fc, warnings: warnings.list() };
+            return { data: fc, ...warnings.list() };
         } catch (err) {
-            return {
-                data: emptyFC(),
-                warnings: [`GPX parsing error: ${(err as Error).message}`],
-            };
+            return refused("parse", { format: "GPX", detail: errorMessage(err) });
         }
     },
 };

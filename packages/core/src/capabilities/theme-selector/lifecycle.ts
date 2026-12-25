@@ -37,6 +37,7 @@ import { ThemeSelector } from "./theme-selector.js";
 import { Log } from "../../utils/log/index.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { whenAppReady } from "../../kernel/shared/index.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 let _started = false;
 
@@ -60,7 +61,7 @@ function _onAppReady(): void {
     }
 
     ThemeSelector.init({ profileId, primaryContainer, secondaryContainer }).catch((e: unknown) => {
-        Log?.warn?.("[ThemeSelector] init failed:", (e as Error)?.message);
+        Log.warn("[ThemeSelector] init failed:", errorMessage(e));
     });
 }
 

@@ -34,6 +34,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /**
  * Key under which the ceiling is stored, in the `preferences` store.
@@ -103,6 +104,6 @@ export async function publishTileCacheBudget(
                 : `[TileBudget] Published tile cache ceiling for the worker: ${maxEntries}`
         );
     } catch (err) {
-        Log.warn("[TileBudget] Could not publish the ceiling:", (err as Error).message);
+        Log.warn("[TileBudget] Could not publish the ceiling:", errorMessage(err));
     }
 }

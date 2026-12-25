@@ -26,13 +26,18 @@ import {
     sourceKindOf,
 } from "@geoleaf/profile-kit";
 
-import { FetchRefused, addressOf, checkPublicAddress } from "../net/guarded-fetch.js";
+import { addressRefusal } from "../net/published-address.js";
 import { RootError, rootRefusal } from "../profile-root.js";
-import { embeddedSummary, fieldNameSchema } from "../profile/attribute-fields.js";
+import {
+    creditTextSchema,
+    embeddedSummary,
+    fieldNameSchema,
+    shownTextSchema,
+} from "../profile/attribute-fields.js";
 import { type CircuitAction, buttonLabels, circuitAttributes } from "../profile/circuit-fields.js";
 import { layerConfig, openProfile } from "../profile/open-profile.js";
 import { moduleConfig } from "../profile/run-time-layer.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { defineTool, jsonObjectOf, ok, refuse, type Outcome } from "../tool.js";
 import { identifierSchema, profileIdSchema } from "./validate-profile.js";
@@ -50,9 +55,9 @@ const inputSchema = z.object({
         .array(
             z.object({
                 field: property.describe("The feature property."),
-                label: z.string().min(1).max(120).describe("Its name on the card."),
+                label: shownTextSchema(120).describe("Its name on the card."),
                 kind: z.enum(["text", "number", "long_text"]).default("text"),
-                unit: z.string().min(1).max(20).optional().describe("Numbers only, e.g. km."),
+                unit: shownTextSchema(20).optional().describe("Numbers only, e.g. km."),
             })
         )
         .max(20)
@@ -76,7 +81,9 @@ const inputSchema = z.object({
                 .describe("Elevation tiles, https, with {z}, {x} and {y} (raster-dem)."),
             encoding: z.enum(["terrarium", "mapbox"]).default("terrarium"),
             maxZoom: z.number().int().min(0).max(24).default(12),
-            attribution: z.string().min(1).max(300).describe("The credit their licence asks for."),
+            attribution: creditTextSchema(300).describe(
+                "The credit their licence asks for, in plain text."
+            ),
         })
         .optional()
         .describe(
@@ -112,17 +119,18 @@ function layerRefusal(draft: ProfileDraft, args: CircuitsArgs): Outcome | null {
         : refuse("no-property", `no feature has the property "${unknown}"`);
 }
 
-/** Why elevation tiles would be refused by the plugin, or `null`. Throws on a refused address. */
+/** Why elevation tiles would be refused by the plugin or as an address, or `null`. */
 function demRefusal(dem: NonNullable<CircuitsArgs["dem"]>): Outcome | null {
     const filled = ["{z}", "{x}", "{y}"].reduce((url, c) => url.replaceAll(c, "0"), dem.url);
-    const complete = ["{z}", "{x}", "{y}"].every((c) => dem.url.includes(c));
-    if (!complete || /[{}]/.test(filled)) {
+    const isComplete = ["{z}", "{x}", "{y}"].every((c) => dem.url.includes(c));
+    const local = addressRefusal(dem.url);
+    if (local !== null) return local;
+    if (!isComplete || /[{}]/.test(filled)) {
         return refuse(
             "not-a-template",
             "the address of elevation tiles holds {z}, {x} and {y}, and no other placeholder"
         );
     }
-    checkPublicAddress(filled);
     return dem.attribution.trim() === ""
         ? refuse("missing-credit", "elevation tiles without a credit are not read")
         : null;
@@ -176,23 +184,24 @@ function withCircuits(draft: ProfileDraft, args: CircuitsArgs): ProfileDraft {
  *   a refusal naming its cause, and then nothing is written.
  */
 async function setCircuits(root: string, args: CircuitsArgs): Promise<Outcome> {
+    // The address first: a local one is refused whatever the profile holds.
+    const address = args.dem !== undefined ? demRefusal(args.dem) : null;
+    if (address !== null) return address;
     try {
         const opened = await openProfile(root, args.profile);
-        const refused =
-            layerRefusal(opened.draft, args) ??
-            (args.dem !== undefined ? demRefusal(args.dem) : null);
+        const refused = layerRefusal(opened.draft, args);
         if (refused !== null) return refused;
         if (args.dem !== undefined && !args.actions.includes("profile")) {
             return refuse("no-profile-button", "elevation tiles serve the profile action only");
         }
-        const routed = args.actions.some((action) => action !== "profile");
-        if (routed && moduleConfig(opened.draft, "routing") === null) {
+        const needsRoute = args.actions.some((action) => action !== "profile");
+        if (needsRoute && moduleConfig(opened.draft, "routing") === null) {
             return refuse(
                 "no-itinerary",
                 "go and follow need the itinerary: call set_itinerary first, or keep the profile action alone"
             );
         }
-        const checked = embeddedSummary(opened.draft, args.layer) !== null;
+        const wasChecked = embeddedSummary(opened.draft, args.layer) !== null;
         const saved = await saveProfile(root, opened, withCircuits(opened.draft, args));
         if (saved.kind === "blocked") {
             return refuse(
@@ -207,8 +216,9 @@ async function setCircuits(root: string, args: CircuitsArgs): Promise<Outcome> {
             actions: [...args.actions],
             // Named here, or the client tells the user of buttons that read otherwise.
             buttons: `${buttonLabels(args.actions).join(", ")} — shown in the language of the map`,
+            ...removedNote(saved),
             warnings: saved.warnings,
-            ...(checked
+            ...(wasChecked
                 ? {}
                 : {
                       note: "the layer is linked: that it holds lines, and the properties named by title and details, was not checked — inspect_source shows both",
@@ -216,7 +226,6 @@ async function setCircuits(root: string, args: CircuitsArgs): Promise<Outcome> {
         });
     } catch (err) {
         if (err instanceof RootError) return rootRefusal(err);
-        if (err instanceof FetchRefused) return refuse(err.code, err.message, addressOf(err));
         throw err;
     }
 }
@@ -226,7 +235,8 @@ export const setCircuitsTool = defineTool({
     name: "set_circuits",
     title: "Make a layer's lines circuits",
     description:
-        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, and buttons to go to its start, to open its elevation profile, and to be guided along it. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON, and set_itinerary for go and follow. Called again, it replaces the buttons and the dem, and keeps the other fields. Validated before anything is written.",
+        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, and buttons to go to its start, to open its elevation profile, and to be guided along it. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON, and set_itinerary for go and follow. Called again, it replaces the buttons, and the dem when one is given; the other fields are kept. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

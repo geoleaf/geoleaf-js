@@ -27,10 +27,10 @@
 
 import { getLog } from "../../../utils/general/di-accessors.js";
 import { recordResolvedClasses, styleClassesResolver } from "../../shared/style-classes-slot.js";
+import { withMissingValuesRule, type StyleDoc } from "../../shared/missing-values.js";
 import { GeoJSONShared } from "../shared.js";
 import { withStyleProportional } from "./style-proportional.js";
-
-type StyleDoc = Record<string, unknown>;
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** Per layer, the style document as declared, when it computes something from the data. */
 const _declared = new Map<string, StyleDoc>();
@@ -60,8 +60,9 @@ export function declaredComputedStyle(layerId: string): StyleDoc | null {
 
 /**
  * A copy of a style document whose `classes` block is resolved into `styleRules`, computed on
- * the given features; the document itself when it declares no `classes`, or when they cannot be
- * resolved (said in the console). Never rejects.
+ * the given features; the document itself when it declares no `classes` — with the « no data »
+ * rule of a layer whose joined table is missing (`kernel/shared/missing-values.ts`) —, or when
+ * they cannot be resolved (said in the console). Never rejects.
  *
  * @param layerId - The layer's id.
  * @param styleDoc - The style document, as read.
@@ -75,7 +76,8 @@ async function withStyleClasses(
     features: readonly unknown[],
     def: Record<string, unknown>
 ): Promise<StyleDoc | null> {
-    if (!styleDoc || styleDoc.classes === undefined) return styleDoc;
+    if (!styleDoc || styleDoc.classes === undefined)
+        return withMissingValuesRule(layerId, styleDoc);
     const resolver = styleClassesResolver();
     if (!resolver) {
         getLog().warn(
@@ -92,7 +94,7 @@ async function withStyleClasses(
     } catch (err) {
         getLog().warn(
             `[GeoLeaf.GeoJSON] Graduated style of layer "${layerId}" failed:`,
-            (err as Error).message
+            errorMessage(err)
         );
         return styleDoc;
     }
@@ -147,18 +149,22 @@ export async function applyLoadedStyleClasses(
  * @param layerId - The layer's id.
  * @param result - What the style loader returned (`{ styleData, metadata }`).
  * @returns A copy whose `styleData` is resolved; the result itself when it declares neither
- *   `classes` nor `proportional`.
+ *   `classes` nor `proportional`, and when the layer lacks no joined value its rules read.
  * @example
  * const result = await withLoadedResultClasses(layerId, await loadAndValidateStyle(…));
  */
 export async function withLoadedResultClasses(layerId: string, result: unknown): Promise<unknown> {
     const doc = (result as { styleData?: StyleDoc | null } | null)?.styleData;
     _keepDeclared(layerId, doc);
-    if (!doc || (doc.classes === undefined && doc.proportional === undefined)) return result;
+    if (!doc) return result;
     const entry = GeoJSONShared.state.layers.get(layerId) as
         { features?: unknown[]; config?: Record<string, unknown> } | undefined;
     const features = entry?.features ?? [];
     const classed = await withStyleClasses(layerId, doc, features, entry?.config ?? {});
-    const styleData = withStyleProportional(layerId, classed, features);
+    const styleData =
+        doc.proportional === undefined
+            ? classed
+            : withStyleProportional(layerId, classed, features);
+    if (styleData === doc) return result;
     return { ...(result as Record<string, unknown>), styleData };
 }

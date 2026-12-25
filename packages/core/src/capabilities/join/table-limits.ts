@@ -68,3 +68,15 @@ export class JoinTableError extends Error {
         this.failure = failure;
     }
 }
+
+/**
+ * The category a join report names for a failed read.
+ *
+ * @param err - What the read threw.
+ * @returns The table error's own category, or `"format"` for anything else.
+ * @example
+ * failureCause(new JoinTableError("limit", "too large")); // "limit"
+ */
+export function failureCause(err: unknown): JoinFailureCause {
+    return err instanceof JoinTableError ? err.failure : "format";
+}

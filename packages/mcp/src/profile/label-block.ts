@@ -28,7 +28,7 @@ import { fieldNameSchema } from "./attribute-fields.js";
 
 const hex = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
 
-/** The text colour and halo the map gets when the client names none: 21:1. */
+/** The text colour and halo the map gets when the client names none: about 17:1. */
 const DEFAULT_COLOR = "#1a1a1a";
 const DEFAULT_HALO = "#ffffff";
 const HALO_PX = 2;

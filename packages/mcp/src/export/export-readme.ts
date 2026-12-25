@@ -35,6 +35,20 @@ export interface ReadmeLayer {
     readonly outsideGuide?: boolean;
     /** Its licence is not one the server knows as open. */
     readonly unknownLicence?: boolean;
+    /** Its licence is not on the list, and the user confirmed that its data may be copied. */
+    readonly confirmedLicence?: boolean;
+}
+
+/** What the README says of a site: the code it holds and what it weighs. */
+export interface SiteFacts {
+    /** The packages whose code the folder holds, with the version copied. */
+    readonly packages: readonly { readonly name: string; readonly version: string }[];
+    /** The folder's weight in bytes, this README aside. */
+    readonly bytes: number;
+    /** How many files it holds, this README aside. */
+    readonly files: number;
+    /** Plugins the profile configures and the site does not load: the ones that edit a profile. */
+    readonly leftOut: readonly string[];
 }
 
 /** What the README says. */
@@ -44,8 +58,10 @@ export interface ReadmeFacts {
     readonly bundleFile: string;
     readonly plugins: readonly string[];
     readonly layers: readonly ReadmeLayer[];
-    /** The map's bounds, when the profile is prepared for offline use. */
+    /** Whether the profile is prepared for offline use. */
     readonly offline: boolean;
+    /** Set when the folder is a whole site. */
+    readonly site?: SiteFacts;
 }
 
 /**
@@ -82,7 +98,9 @@ function layerLines(layer: ReadmeLayer): string[] {
             : []),
         ...(layer.unknownLicence === true
             ? [
-                  "- Licence: not recognised as an open licence — its data stays linked; read its terms before publishing, and ask the producer when none is given.",
+                  layer.confirmedLicence === true
+                      ? "- Licence: not on GeoLeaf's list of open licences — its data was copied on the confirmation of the one who exported the profile, who answers for it."
+                      : "- Licence: not recognised as an open licence — its data stays linked; read its terms before publishing, and ask the producer when none is given.",
               ]
             : []),
         "",
@@ -93,7 +111,7 @@ function layerLines(layer: ReadmeLayer): string[] {
  * What the one who publishes the map answers for. GeoLeaf states what its own interface meets in
  * its accessibility statement; this says what the profile holds, and claims no conformance.
  */
-function accessibilityLines(prints: boolean): string[] {
+function accessibilityLines(doesPrint: boolean): string[] {
     return [
         "## Accessibility",
         "",
@@ -101,7 +119,7 @@ function accessibilityLines(prints: boolean): string[] {
         "",
         "- The names of the layers, of the fields and of the features are read aloud as they are written.",
         "- No information by colour alone; text on the map keeps a contrast of 4.5:1 with its halo.",
-        ...(prints
+        ...(doesPrint
             ? [
                   "- The PDF and the image the export button makes are pictures of the map, which no screen reader reads (RGAA 13.3): the list of features and their cards carry the same information.",
               ]
@@ -109,6 +127,67 @@ function accessibilityLines(prints: boolean): string[] {
         "",
     ];
 }
+
+/** How to deposit a profile under an application that already runs. */
+function profileDepositLines(id: string): string[] {
+    return [
+        "## Deposit",
+        "",
+        `Copy this folder under the \`profiles/\` folder the application serves, named \`${id}\`, for instance over SSH:`,
+        "",
+        "```sh",
+        `scp -r ${id} user@server:/var/www/geoleaf/profiles/`,
+        "```",
+        "",
+        "Then point the application at it in its configuration:",
+        "",
+        "```json",
+        JSON.stringify({ data: { profilesBasePath: "profiles", activeProfile: id } }, null, 2),
+        "```",
+        "",
+    ];
+}
+
+/** A weight in bytes, as a person reads it: `3.6 MB`, `812 kB`. */
+function weight(bytes: number): string {
+    return bytes >= 1_000_000
+        ? `${(bytes / 1_000_000).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(bytes / 1000))} kB`;
+}
+
+/** How to deposit a whole site, what it weighs and what code it holds. */
+function siteDepositLines(site: SiteFacts): string[] {
+    return [
+        "## Deposit",
+        "",
+        "Copy the whole folder to any static host, at the root of a site or under any path: every address in it is relative. Nothing has to be installed or built on the server.",
+        "",
+        "`SERVER.md` says what the host must do — first of all, serve `.mjs` files as JavaScript, without which the map does not start — and `nginx.conf.example` and `.htaccess` are recipes for it.",
+        "",
+        "Opened from the disk by a double click (`file://`), the page stays empty: a browser loads no module from there. `SERVER.md` gives a way to look at the map on your own machine.",
+        "",
+        "`README.md`, `SERVER.md`, `nginx.conf.example` and `.geoleaf-export.json` are not read by the map: every visitor can read what is deposited, and these can stay out of it.",
+        "",
+        "## Weight",
+        "",
+        `${weight(site.bytes)} in ${site.files} files, before the compression a host applies. A visitor's browser loads the map's code once, then the data of the layers shown.`,
+        "",
+        "## The map's code",
+        "",
+        "Copied from the packages installed next to the server that exported this folder; their licences are in `THIRD_PARTY_LICENSES.txt`, to keep with the folder.",
+        "",
+        ...site.packages.map((p) => `- \`${inline(p.name)}\` ${inline(p.version)}`),
+        "",
+    ];
+}
+
+/** What GeoLeaf's application needs to reopen without the network. */
+const APPLICATION_REOPENING =
+    "The application must run its service worker (`modules.pwa.enabled` in its configuration, on in the configuration GeoLeaf's application ships): without it, nothing reopens offline.";
+
+/** What a site does without the network: it holds no service worker. */
+const SITE_REOPENING =
+    "This site has no service worker: the page itself does not reopen without the network, even once the layers are downloaded. For the field, export the profile without a site and put it in GeoLeaf's application, which has one.";
 
 /**
  * Writes the README.
@@ -120,7 +199,9 @@ export function exportReadme(facts: ReadmeFacts): string {
     const lines = [
         `# ${inline(facts.label)} (\`${facts.id}\`)`,
         "",
-        `A GeoLeaf profile, compiled into \`${facts.bundleFile}\`. Deposit the whole folder, as is.`,
+        facts.site !== undefined
+            ? `A GeoLeaf map, ready to deposit: \`index.html\` opens it. Its profile is in \`profiles/${facts.id}/\`, compiled into \`${facts.bundleFile}\`. Deposit the whole folder, as is.`
+            : `A GeoLeaf profile, compiled into \`${facts.bundleFile}\`. Deposit the whole folder, as is.`,
         "",
         "## Layers, licences and credits",
         "",
@@ -134,33 +215,25 @@ export function exportReadme(facts: ReadmeFacts): string {
         "## Plugins the map must load",
         "",
         ...(facts.plugins.length > 0
-            ? ["In this order.", "", ...facts.plugins.map((p) => `- ${inline(p)}`)]
+            ? [
+                  "In this order.",
+                  "",
+                  ...facts.plugins.map(
+                      (p) =>
+                          `- ${inline(p)}${facts.site?.leftOut.includes(p) === true ? " — an editing tool, left out of this site" : ""}`
+                  ),
+              ]
             : ["None."]),
         "",
-        "## Deposit",
-        "",
-        `Copy this folder under the \`profiles/\` folder the application serves, named \`${facts.id}\`, for instance over SSH:`,
-        "",
-        "```sh",
-        `scp -r ${facts.id} user@server:/var/www/geoleaf/profiles/`,
-        "```",
-        "",
-        "Then point the application at it in its configuration:",
-        "",
-        "```json",
-        JSON.stringify(
-            { data: { profilesBasePath: "profiles", activeProfile: facts.id } },
-            null,
-            2
-        ),
-        "```",
-        "",
+        ...(facts.site !== undefined
+            ? siteDepositLines(facts.site)
+            : profileDepositLines(facts.id)),
         ...accessibilityLines(facts.plugins.includes("print")),
         ...(facts.offline
             ? [
                   "## Offline",
                   "",
-                  "The embedded layers are declared for offline reading, the map's bounds are set, the offline module is switched on (`config/plugins/offline.json`), and so is the « offline cache » button of the toolbar, which downloads them; check the volume before going into the field. The application must run its service worker (`modules.pwa.enabled` in its configuration, on in the configuration GeoLeaf's application ships): without it, nothing reopens offline.",
+                  `The embedded layers are declared for offline reading, the map's bounds are set, the offline module is switched on (\`config/plugins/offline.json\`), and so is the « offline cache » button of the toolbar, which downloads them; check the volume before going into the field. ${facts.site !== undefined ? SITE_REOPENING : APPLICATION_REOPENING}`,
                   "",
                   "The basemap is not downloaded unless a basemap of `config/core/basemaps.json` is declared `offline: true`, and only where its terms allow downloading ahead of use (OpenStreetMap's tiles do not). Without one, offline, the layers show on an empty background.",
                   "",

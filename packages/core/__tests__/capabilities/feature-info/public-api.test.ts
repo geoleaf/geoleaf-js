@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildPublicApi } from "../../../src/capabilities/feature-info/public-api.js";
 describe("@geoleaf-plugins/feature-info public API", () => {
-    it("builds an object with the documented 6-method surface (v2.2.0)", () => {
+    it("builds an object with the documented 7-method surface", () => {
         const api = buildPublicApi();
         expect(typeof api).toBe("object");
         expect(typeof api.isEnabled).toBe("function");
@@ -10,6 +10,7 @@ describe("@geoleaf-plugins/feature-info public API", () => {
         expect(typeof api.openSidePanel).toBe("function");
         expect(typeof api.getConfig).toBe("function");
         expect(typeof api.getOpenFeature).toBe("function");
+        expect(typeof api.canOpen).toBe("function");
     });
     it("getOpenFeature names nothing while no surface is open", () => {
         expect(buildPublicApi().getOpenFeature()).toBeNull();

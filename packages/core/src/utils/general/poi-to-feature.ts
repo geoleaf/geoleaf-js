@@ -89,13 +89,13 @@ export function poiToFeature(poi: PoiToFeatureInput): GeoJSON.Feature | null {
 
     properties.id = id;
     if (poi.title !== undefined) {
-        properties.name = poi.title; // tourism titleField "properties.name"
+        properties.name = poi.title; // titleField "properties.name"
         properties.title = poi.title; // resolveTitle candidate safety net
     }
     if (poi.description !== undefined) properties.description = poi.description;
     if (attrs.categoryId !== undefined) properties.categoryId = attrs.categoryId;
     if (attrs.subCategoryId !== undefined) {
-        properties.subcategoryId = attrs.subCategoryId; // flat lower-case (tourism GPU + popup)
+        properties.subcategoryId = attrs.subCategoryId; // flat lower-case (GPU + popup)
         properties.subCategoryId = attrs.subCategoryId; // flat upper-case (form-side convention)
     }
     // Nested verbatim bag — feature-info "attributes.*" + tag filter "attributes.tags".

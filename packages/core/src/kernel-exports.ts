@@ -44,6 +44,8 @@
  */
 
 // High-level facades
+import { createUtilsNamespace } from "./utils/general/utils-namespace.js";
+
 export { Core } from "./api/geoleaf.core.js";
 export { GeoLeafAPI } from "./api/geoleaf.api.js";
 export { UI } from "./api/geoleaf.ui.js";
@@ -73,8 +75,6 @@ export {
     showBootInfo,
 } from "./kernel/api/index.js";
 
-import { createUtilsNamespace } from "./utils/general/utils-namespace.js";
-
 // Core utilities frequently imported
 export { Log } from "./utils/log/index.js";
 export { Errors } from "./utils/errors/errors.js";
@@ -94,7 +94,7 @@ export { CONSTANTS } from "./utils/constants/constants.js";
  */
 export const Utils = createUtilsNamespace();
 export type { UtilsNamespace } from "./utils/general/utils-namespace.js";
-// applyCssText — CSP-safe inline-style helper (security roadmap B.5), consumed by plugins.
+// applyCssText — CSP-safe inline-style helper, consumed by plugins.
 export { applyCssText } from "./utils/general/dom-helpers.js";
 // The typed way to the namespace for a module that mounts a member on it. The helper existed
 // and no entry of the package exported it: a plugin author reached for `window.GeoLeaf` and an

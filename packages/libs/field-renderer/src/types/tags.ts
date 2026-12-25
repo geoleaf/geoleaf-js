@@ -15,7 +15,7 @@ import { required as vRequired, minItems } from "../validators.js";
 import { _el, _getLabelWith } from "../helpers.js";
 
 function formRender(
-    value: string[],
+    value: string[] | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: string[]) => void,
     ctx: RenderCtx
@@ -47,7 +47,7 @@ function formRender(
     errorEl.hidden = true;
 
     function renderTags(): void {
-        tagsWrap.innerHTML = "";
+        tagsWrap.replaceChildren();
         for (const tag of tags) {
             const pill = _el("span", "gl-form-tag");
             const text = _el("span");
@@ -123,7 +123,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: string[], fieldConfig: FieldConfig): string | null {
+function validator(value: string[] | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

@@ -175,6 +175,23 @@ describe("tryServerFallback", () => {
         warnSpy.mockRestore();
     });
 
+    it("sends nothing to an endpoint outside the origins the host lists", async () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const isWriteOriginAllowed = vi.fn(() => false);
+        vi.stubGlobal("GeoLeaf", { Sync: { isWriteOriginAllowed } });
+
+        const result = await tryServerFallback(
+            makePayload(),
+            makeConfig({ serverEndpoint: "https://elsewhere.test/print" })
+        );
+
+        expect(result).toBeNull();
+        expect(isWriteOriginAllowed).toHaveBeenCalledWith("https://elsewhere.test/print");
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(String(warnSpy.mock.calls[0]?.[0])).toContain("setWriteOrigins");
+        warnSpy.mockRestore();
+    });
+
     it("POSTs to serverEndpoint with correct headers", async () => {
         const blob = new Blob(["%PDF"], { type: "application/pdf" });
         fetchMock.mockResolvedValue({

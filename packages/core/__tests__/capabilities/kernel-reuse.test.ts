@@ -166,7 +166,7 @@ describe("arête 2/5 — legend → capabilities/taxonomy/resolver (S4)", () => 
     });
 });
 
-describe("arête 3/5 — vector-tiles → adapters/maplibre (socle B.1)", () => {
+describe("arête 3/5 — vector-tiles → adapters/maplibre", () => {
     const DEF = { geometry: "polygon", legends: { title: "T" }, paint: { "fill-color": "#f00" } };
 
     /** @returns the layer entry the capability builds. */

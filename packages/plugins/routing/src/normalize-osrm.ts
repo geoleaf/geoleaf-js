@@ -8,6 +8,7 @@
  */
 import { OSM_ATTRIBUTION } from "./providers/http.js";
 import type { RouteResult, RouteLeg, RouteStep, Waypoint } from "./model.js";
+import { objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
 
 /**
  * ## Why this one is nearly a copy, and why that is the point
@@ -35,7 +36,7 @@ interface OsrmStep {
 interface OsrmLeg {
     distance?: number;
     duration?: number;
-    steps?: OsrmStep[];
+    steps?: (OsrmStep | null)[] | null;
 }
 
 /** One raw OSRM waypoint. */
@@ -51,28 +52,33 @@ interface OsrmResponse {
         distance?: number;
         duration?: number;
         geometry?: string;
-        legs?: OsrmLeg[];
+        legs?: (OsrmLeg | null)[] | null;
     }[];
-    waypoints?: OsrmWaypoint[];
+    waypoints?: (OsrmWaypoint | null)[] | null;
 }
 
 /**
  * Normalises an OSRM response.
  *
  * @param raw The parsed response body.
- * @returns The route, or `null` when the response carries none.
+ * @returns The route, or `null` when the response carries none that can be read whole.
  */
 export function normalizeOsrm(raw: unknown): RouteResult | null {
     const res = raw as OsrmResponse;
     if (res?.code !== "Ok") return null;
 
-    const route = res.routes?.[0];
-    if (!route || !Array.isArray(route.legs) || route.legs.length === 0) return null;
+    const route = Array.isArray(res.routes) ? res.routes[0] : undefined;
+    if (!route || typeof route !== "object") return null;
+    // ⚠️ A leg that is `null` is not a leg, and a route is all of its legs: with one unreadable,
+    // the caller reports the answer as malformed. Kept without it, the route announced the
+    // distance of the whole journey and stopped at an intermediate stop.
+    const rawLegs = wholeList(route.legs);
+    if (!rawLegs) return null;
 
-    const legs: RouteLeg[] = route.legs.map((leg) => ({
+    const legs: RouteLeg[] = rawLegs.map((leg) => ({
         distance: num(leg.distance),
         duration: num(leg.duration),
-        steps: (leg.steps ?? []).map(toStep),
+        steps: objectEntries(leg.steps).map(toStep),
     }));
 
     return {
@@ -81,7 +87,7 @@ export function normalizeOsrm(raw: unknown): RouteResult | null {
         legs,
         // Already precision 5 — the target. Re-encoding it would be a lossless no-op at best.
         geometry: typeof route.geometry === "string" ? route.geometry : "",
-        waypoints: (res.waypoints ?? []).map(toWaypoint),
+        waypoints: objectEntries(res.waypoints).map(toWaypoint),
         provider: "osrm",
         attribution: OSM_ATTRIBUTION,
     };
@@ -94,7 +100,7 @@ export function normalizeOsrm(raw: unknown): RouteResult | null {
  * @returns The normalised step.
  */
 function toStep(step: OsrmStep): RouteStep {
-    const m = step.maneuver ?? {};
+    const m = objectOr(step.maneuver);
     const base: RouteStep = {
         distance: num(step.distance),
         duration: num(step.duration),
@@ -119,7 +125,8 @@ function toWaypoint(wp: OsrmWaypoint): Waypoint {
     const coordinates = toCoords(wp.location);
     // OSRM answers `""` for a waypoint on an unnamed way. Carrying an empty name is worse than
     // carrying none: `name?: string` means "the caller may label this", and "" is not a label.
-    return wp.name ? { coordinates, name: wp.name } : { coordinates };
+    const name = textOr(wp.name);
+    return name ? { coordinates, name } : { coordinates };
 }
 
 /**

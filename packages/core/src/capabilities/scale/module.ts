@@ -21,7 +21,6 @@ import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
 import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
 import { ScaleLifecycle } from "./lifecycle.js";
-import type { ScaleMapLike } from "./scale-control.js";
 
 /**
  * Represents the GeoLeaf Scale control (scale bar + zoom-level indicator).
@@ -35,7 +34,7 @@ export class ScaleModule implements ILifecycleModule {
     init(adapter: IMapAdapter, _config: IGeoLeafConfig): void {
         // The boot-created MaplibreAdapter is the live map; the lifecycle uses it at
         // `app:ready` mount time.
-        ScaleLifecycle.init(adapter as unknown as ScaleMapLike);
+        ScaleLifecycle.init(adapter);
     }
 
     destroy(): void {

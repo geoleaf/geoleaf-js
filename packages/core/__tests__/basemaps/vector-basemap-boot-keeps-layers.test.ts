@@ -15,7 +15,7 @@
  * as `previous`; the net effect of the diff is that the style becomes what the transform returned;
  * `style.load` follows. It is not the engine: nothing renders here, and "painted" means present in
  * the style, `visibility: visible`, above the basemap's layers. The real engine is judged by
- * `e2e/57-vector-basemap-boot-keeps-layers.spec.js`.
+ * `e2e/57-vector-basemap-boot-keeps-layers.spec.ts`.
  *
  * The cases marked 🔴 were seen red on the code that read ownership when the transform was built.
  */

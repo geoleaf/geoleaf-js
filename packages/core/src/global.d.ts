@@ -14,11 +14,10 @@
  *  - `GeoLeafGlobal` (was local in `capabilities/legend/public-api.ts`)
  *
  * The `GeoLeaf` namespace is assembled incrementally across the B1→B11 boot phases
- * (and varies with which plugins are loaded), so members are typed where they are
- * stable and frequently accessed, with a top-level `[key: string]: unknown` fallback
- * for the long tail. Precision is meant to GROW release after release: each cleaned
- * domain promotes members from the `unknown` tail to explicit types — never widen
- * back to `any`.
+ * (and varies with which plugins are loaded), so most members are optional. No
+ * declaration here ends with a `[key: string]: unknown` index signature any more: a
+ * name a facade does not carry is a compile error, and a member that becomes public
+ * is NAMED, typed from the facade that mounts it — never widen back to `any`.
  */
 
 export {};
@@ -41,14 +40,13 @@ declare global {
      * (in-core `theme-selector` capability, mounted by its installer).
      *
      * PROMOTED here from `capabilities/permalink/permalink-types.ts`, which had written
-     * the only view of this surface for its own use (B.25); that module now aliases this
+     * the only view of this surface for its own use; that module now aliases this
      * one rather than keeping a second, quietly divergent copy — its `getCurrentTheme`
      * declared `string | undefined` where `_state.currentTheme` is `string | null`
      * (theme-selector-state.ts), so `null` was outside the declared type at the one
      * call site that reads it.
      *
-     * Narrow on purpose (the two members consumers actually reach for) with the usual
-     * `unknown` tail — same posture as `_UITheme` / `Legend` above. Precision grows.
+     * Every member of the measured surface is named, typed from the capability's facade.
      */
     interface GeoLeafThemeSelector {
         /** Active theme id, or `null` before a theme is applied. */
@@ -58,7 +56,22 @@ declare global {
          * declares a `view` moves the camera to it; `keepView` leaves the camera where it is.
          */
         setTheme?: (themeId: string, options?: { keepView?: boolean }) => Promise<void>;
-        [key: string]: unknown;
+        /** Removes the selector: releases its listeners, empties its containers and resets its state. */
+        destroy?: GeoLeafThemeSelectorFacade["destroy"];
+        /** The primary themes of the active profile. */
+        getPrimaryThemes?: GeoLeafThemeSelectorFacade["getPrimaryThemes"];
+        /** The secondary themes of the active profile. */
+        getSecondaryThemes?: GeoLeafThemeSelectorFacade["getSecondaryThemes"];
+        /** Every theme of the active profile. */
+        getThemes?: GeoLeafThemeSelectorFacade["getThemes"];
+        /** Mounts the selector for a profile, into the containers it is given. */
+        init?: GeoLeafThemeSelectorFacade["init"];
+        /** Whether the selector has loaded a profile's themes, even if its interface is not displayed. */
+        isInitialized?: GeoLeafThemeSelectorFacade["isInitialized"];
+        /** Activates the next secondary theme. */
+        nextTheme?: GeoLeafThemeSelectorFacade["nextTheme"];
+        /** Activates the previous secondary theme. */
+        previousTheme?: GeoLeafThemeSelectorFacade["previousTheme"];
     }
 
     /**
@@ -94,6 +107,50 @@ declare global {
      * `Utils` are typed from. A type alone.
      */
     type GeoLeafUtilsNamespace = import("./utils/general/utils-namespace.js").UtilsNamespace;
+
+    /**
+     * `GeoLeaf.Config` as the kernel builds it — what the members named on the namespace's `Config` are typed from. A type alone.
+     */
+    type GeoLeafConfigFacade =
+        import("./kernel/config/geoleaf-config/config-types.js").ConfigFacade;
+
+    /**
+     * `GeoLeaf.GeoJSON` as the kernel mounts it — what the members named on the namespace's `GeoJSON` are typed from. A type alone.
+     */
+    type GeoLeafGeoJSONFacade = typeof import("./kernel/geojson/core.js").GeoJSONCore;
+
+    /**
+     * The plugin registry as the kernel mounts it on `GeoLeaf.plugins` — what its named members are typed from. A type alone.
+     */
+    type GeoLeafPluginRegistry = typeof import("./kernel/api/plugin-registry.js").PluginRegistry;
+
+    /**
+     * `GeoLeaf.Notifications` as the `toast-renderer` capability mounts it — what its named members are typed from. A type alone.
+     */
+    type GeoLeafNotificationsFacade =
+        typeof import("./capabilities/toast-renderer/public-api.js").Notifications;
+
+    /**
+     * The theme switch bar as the `theme-selector` capability mounts it — what the members of {@link GeoLeafThemeSelector} are typed from. A type alone.
+     */
+    type GeoLeafThemeSelectorFacade =
+        typeof import("./capabilities/theme-selector/theme-selector.js").ThemeSelector;
+
+    /**
+     * `GeoLeaf.Legend` as the `legend` capability mounts it — what its named members are typed from. A type alone.
+     */
+    type GeoLeafLegendFacade = typeof import("./capabilities/legend/legend.js").Legend;
+
+    /**
+     * `GeoLeaf.Security` as the kernel mounts it — what its named members are typed from. A type alone.
+     */
+    type GeoLeafSecurityNamespace = typeof import("./kernel/security/index.js").Security;
+
+    /**
+     * `GeoLeaf.DOMSecurity` as the kernel mounts it — what its named members are typed from. A type alone.
+     */
+    type GeoLeafDOMSecurityNamespace =
+        typeof import("./kernel/security/dom-security.js").DOMSecurity;
 
     /**
      * The IndexedDB engine as the offline capability builds it — what the relays named on
@@ -158,7 +215,12 @@ declare global {
         bindLocalImage?: GeoLeafStorageEngine["bindLocalImage"];
         /** Reclaims the images the server has acknowledged. */
         cleanUploadedImages?: GeoLeafStorageEngine["cleanUploadedImages"];
-        [key: string]: unknown;
+        /** Opens the IndexedDB connection, or resolves with the one already open. */
+        init?: GeoLeafStorageEngine["init"];
+        /** The sync tallies of the given layers, for the active profile, or `null` when the modules are absent. */
+        getSyncCounts?: GeoLeafStorageEngine["getSyncCounts"];
+        /** Removes the synchronised, re-pullable entities and spares those an outbox entry still claims. */
+        purgeCachedFeatures?: GeoLeafStorageEngine["purgeCachedFeatures"];
     }
 
     /**
@@ -536,7 +598,6 @@ declare global {
             toggleTheme: (...args: unknown[]) => unknown;
             applyTheme: (...args: unknown[]) => unknown;
             getCurrentTheme: () => string;
-            [key: string]: unknown;
         };
         _UINotifications?: {
             show: (...args: unknown[]) => unknown;
@@ -548,12 +609,10 @@ declare global {
             enable: (...args: unknown[]) => unknown;
             disable: (...args: unknown[]) => unknown;
             getStatus: (...args: unknown[]) => unknown;
-            [key: string]: unknown;
         };
         _UIEventDelegation?: {
             attachAccordionEvents: (...args: unknown[]) => unknown;
             cleanupAllListeners: () => number;
-            [key: string]: unknown;
         };
         /** Public `GeoLeaf.Filter` facade — generic attribute filter capability (S5/S13). */
         Filter?: {
@@ -601,7 +660,7 @@ declare global {
              * ⚠️ `Config.Profile` is NOT mounted here, although the `Config` module
              * carries it: measured in a browser. Go through `getActiveProfile()`.
              */
-            getActiveProfile?(): unknown;
+            getActiveProfile?(): Record<string, unknown> | null;
             /**
              * Drops the cached `themes.json` of a profile, so the next theme read goes back
              * to its source.
@@ -622,7 +681,28 @@ declare global {
              * ```
              */
             clearThemesCache(profileId?: string): void;
-            [key: string]: unknown;
+            /** The identifier of the active profile, or `null` when none is active. */
+            getActiveProfileId: GeoLeafConfigFacade["getActiveProfileId"];
+            /** The field mapping loaded with the active profile, or `null` when none was loaded. */
+            getActiveProfileMapping: GeoLeafConfigFacade["getActiveProfileMapping"];
+            /** Reads the configuration of one module, whole or by key, with a fallback when it is absent. */
+            getModuleConfig: GeoLeafConfigFacade["getModuleConfig"];
+            /** Reads one top-level section of the configuration, with a fallback when it is absent. */
+            getSection: GeoLeafConfigFacade["getSection"];
+            /** How the configuration was loaded, `"inline"` or `"url"`, or `null` before any is loaded. */
+            getSource: GeoLeafConfigFacade["getSource"];
+            /** Loads the configuration and brings the sub-modules up. */
+            init: GeoLeafConfigFacade["init"];
+            /** Whether a configuration has been loaded. */
+            isLoaded: GeoLeafConfigFacade["isLoaded"];
+            /** Whether the configuration's `data` section allows the active profile's point mapping to be applied; `true` unless it is switched off. */
+            isProfilePoiMappingEnabled: GeoLeafConfigFacade["isProfilePoiMappingEnabled"];
+            /** Loads the resources of the active profile and resolves with the merged configuration, even when the profile could not be fetched. */
+            loadActiveProfileResources: GeoLeafConfigFacade["loadActiveProfileResources"];
+            /** Fetches a JSON configuration and applies it. */
+            loadUrl: GeoLeafConfigFacade["loadUrl"];
+            /** Writes one field by dotted path, creating the intermediate objects. */
+            set: GeoLeafConfigFacade["set"];
         };
         Utils?: {
             createElement?: (
@@ -633,8 +713,8 @@ declare global {
             events?: GeoLeafUtilsEvents;
             /*
              * Five members a plugin reads through its host contract. The kernel mounts them
-             * (`utils/general/utils-namespace.ts`) and they sat in the tail below, as
-             * `unknown`, while the host contract named their shape: two descriptions of one
+             * (`utils/general/utils-namespace.ts`) and they were typed `unknown`
+             * while the host contract named their shape: two descriptions of one
              * member, one of them empty. Each is typed from the function the kernel mounts.
              * Optional like their neighbours: the namespace is assembled in steps at boot.
              */
@@ -648,21 +728,102 @@ declare global {
             Formatters?: GeoLeafUtilsNamespace["Formatters"];
             /** The DOM sanitisation helpers — the same object as `GeoLeaf.DOMSecurity`. */
             DOMSecurity?: GeoLeafUtilsNamespace["DOMSecurity"];
-            [key: string]: unknown;
+            /** The error logger: levels, and the entry points that record an error with its context. */
+            ErrorLogger?: GeoLeafUtilsNamespace["ErrorLogger"];
+            /** The class that tracks DOM listeners so they can be removed in one call. */
+            EventListenerManager?: GeoLeafUtilsNamespace["EventListenerManager"];
+            /** The error class the fetch helper throws, carrying the URL, the number of attempts, the failure type and the cause. */
+            FetchError?: GeoLeafUtilsNamespace["FetchError"];
+            /** The fetch helper: timeout, retry and JSON decoding on top of `fetch`. */
+            FetchHelper?: GeoLeafUtilsNamespace["FetchHelper"];
+            /** Nested-path readers and writers, grouped — the same functions as the top-level shortcuts. */
+            ObjectUtils?: GeoLeafUtilsNamespace["ObjectUtils"];
+            /** The performance profiler class. */
+            PerformanceProfiler?: GeoLeafUtilsNamespace["PerformanceProfiler"];
+            /** Map scale computation helpers. */
+            ScaleUtils?: GeoLeafUtilsNamespace["ScaleUtils"];
+            /** The class that tracks timers so they can be cleared in one call. */
+            TimerManager?: GeoLeafUtilsNamespace["TimerManager"];
+            /** Compares two entries by their `order` field, for `Array.prototype.sort`. */
+            compareByOrder?: GeoLeafUtilsNamespace["compareByOrder"];
+            /** Wraps a function so it runs once the calls have stopped for `wait` milliseconds. */
+            debounce?: GeoLeafUtilsNamespace["debounce"];
+            /** Returns a new object merging a source over a target, recursing into plain objects and replacing arrays; the target is not modified. */
+            deepMerge?: GeoLeafUtilsNamespace["deepMerge"];
+            /** Returns the given map when it is one, otherwise the first active map, or `null` when there is none. */
+            ensureMap?: GeoLeafUtilsNamespace["ensureMap"];
+            /** Fires an event on a map when the map can fire one; a no-op otherwise. */
+            fireMapEvent?: GeoLeafUtilsNamespace["fireMapEvent"];
+            /** The active profile as the configuration module resolves it. */
+            getActiveProfile?: GeoLeafUtilsNamespace["getActiveProfile"];
+            /** The logger the kernel uses. */
+            getLog?: GeoLeafUtilsNamespace["getLog"];
+            /** Reads a value by dotted path, or `null` when a hop is absent. */
+            getNestedValue?: GeoLeafUtilsNamespace["getNestedValue"];
+            /** The listener manager the kernel shares across modules. */
+            globalEventManager?: GeoLeafUtilsNamespace["globalEventManager"];
+            /** Whether every hop of a dotted path exists on an object. */
+            hasNestedPath?: GeoLeafUtilsNamespace["hasNestedPath"];
+            /** Merges an override object over defaults, without mutating either. */
+            mergeOptions?: GeoLeafUtilsNamespace["mergeOptions"];
+            /** Converts a point-of-interest record into a GeoJSON feature, or `null` when it has no id or no position. */
+            poiToFeature?: GeoLeafUtilsNamespace["poiToFeature"];
+            /** The first non-blank value among several dotted paths of an object, or `""` when none has one. */
+            resolveField?: GeoLeafUtilsNamespace["resolveField"];
+            /** Writes a value by dotted path, creating the intermediate objects. */
+            setNestedValue?: GeoLeafUtilsNamespace["setNestedValue"];
+            /** Wraps a function so it runs at most once per `limit` milliseconds. */
+            throttle?: GeoLeafUtilsNamespace["throttle"];
+            /** Parses a WKT geometry into its GeoJSON form, or `null` when it cannot be read. */
+            wktToGeoJSON?: GeoLeafUtilsNamespace["wktToGeoJSON"];
         };
         DOMSecurity?: {
             setSafeHTML(element: HTMLElement, html: string): void;
-            [key: string]: unknown;
+            /** Writes text into an element, never as markup. */
+            setTextContent: GeoLeafDOMSecurityNamespace["setTextContent"];
+            /** Removes every child of an element. */
+            clearElement: GeoLeafDOMSecurityNamespace["clearElement"];
+            /** Removes every child of an element in one operation. */
+            clearElementFast: GeoLeafDOMSecurityNamespace["clearElementFast"];
+            /** Builds an SVG icon element from path data. */
+            createSVGIcon: GeoLeafDOMSecurityNamespace["createSVGIcon"];
+            /** Builds the named built-in SVG icon, or `null` when the name is unknown. */
+            getIcon: GeoLeafDOMSecurityNamespace["getIcon"];
+            /** The built-in icons by name: the SVG path data of each, on a 24 × 24 box. */
+            SVG_ICONS: GeoLeafDOMSecurityNamespace["SVG_ICONS"];
         };
-        Security?: { escapeHtml?: (s: unknown) => string; [key: string]: unknown };
+        Security?: {
+            escapeHtml?: (s: unknown) => string;
+            /** Escapes a string for use as an HTML attribute value. */
+            escapeAttribute?: GeoLeafSecurityNamespace["escapeAttribute"];
+            /** Resolves a URL and returns it when its protocol is allowed; throws otherwise. */
+            validateUrl?: GeoLeafSecurityNamespace["validateUrl"];
+            /** Checks a latitude and a longitude and returns them as a pair; throws when out of range. */
+            validateCoordinates?: GeoLeafSecurityNamespace["validateCoordinates"];
+            /** Whether a string carries markup that could execute. */
+            containsDangerousHtml?: GeoLeafSecurityNamespace["containsDangerousHtml"];
+            /** The text of an HTML string, with every tag removed. */
+            stripHtml?: GeoLeafSecurityNamespace["stripHtml"];
+            /** Creates an element with its text written as text and its attribute values escaped; attribute names and URLs are not checked. */
+            createSafeElement?: GeoLeafSecurityNamespace["createSafeElement"];
+            /** Parses an SVG string and returns a sanitised `SVGElement`, or `null` when it is malformed or its root is not SVG. */
+            sanitizeSvgContent?: GeoLeafSecurityNamespace["sanitizeSvgContent"];
+            /** Converts a value to a number and returns it, or `null` when it is not finite or falls outside the optional bounds. */
+            validateNumber?: GeoLeafSecurityNamespace["validateNumber"];
+            /** Parses an HTML string into a fragment that keeps the allowed tags only. */
+            parseHtmlSafely?: GeoLeafSecurityNamespace["parseHtmlSafely"];
+            /** Writes sanitised HTML into an element. */
+            sanitizeHTML?: GeoLeafSecurityNamespace["sanitizeHTML"];
+            /** Parses an XML string into a document; malformed XML yields a document holding a `parsererror` element, and a non-XML type throws a `TypeError`. */
+            parseXml?: GeoLeafSecurityNamespace["parseXml"];
+        };
         /**
          * Legend facade (`GeoLeaf.Legend`).
          *
          * ⚠️ The 8 members below were **implemented and documented** in
          * `capabilities/legend/legend.ts` — `@example` included — but **not declared
          * here**, hence absent from the `GeoLeafGlobal` page TypeDoc renders and an
-         * integrator reads, until 11/08/2026. The `[key: string]: unknown` tail remains —
-         * it only ever shrinks.
+         * integrator reads, until 11/08/2026.
          */
         Legend?: {
             /** Mounts the legend on a map. Returns `false` when mounting fails. */
@@ -681,7 +842,10 @@ declare global {
             isLegendVisible(): boolean;
             /** Collapses or expands a layer's section. */
             toggleAccordion: (id: string) => void;
-            [key: string]: unknown;
+            /** Clears the overlay put up by `showLoadingOverlay`. */
+            hideLoadingOverlay: GeoLeafLegendFacade["hideLoadingOverlay"];
+            /** Covers the legend with a loading overlay while entries are being rebuilt. */
+            showLoadingOverlay: GeoLeafLegendFacade["showLoadingOverlay"];
         };
         /** Taxonomy capability facade (in-core, gated by `modules.taxonomy`). */
         Taxonomy?: {
@@ -739,16 +903,15 @@ declare global {
              * idempotent — the loader deduplicates.
              */
             ensureSprite(): void;
-            [key: string]: unknown;
         };
-        _LegendControl?: { create: (opts: unknown) => unknown; [key: string]: unknown };
+        _LegendControl?: { create: (opts: unknown) => unknown };
         _LegendGenerator?: {
             generateLegendFromStyle: (
                 styleData: unknown,
                 geometryType: string,
-                taxonomyData: unknown
+                taxonomyData: unknown,
+                layer?: unknown
             ) => unknown;
-            [key: string]: unknown;
         };
         /**
          * `GeoLeaf._LayerVisibilityManager` — internal, and **no longer the only route
@@ -781,12 +944,11 @@ declare global {
          */
         _LayerVisibilityManager?: {
             getVisibilityState: (layerId: string) => { current?: boolean } | null;
-            [key: string]: unknown;
         };
         /**
          * `GeoLeaf.Sync` — the offline sync-handler registry seam (S14 Phase B).
          *
-         * A **public API of fact** (B.25): it is how a data plugin pushes its offline
+         * A **public API of fact**: it is how a data plugin pushes its offline
          * sync handler into the core (`@geoleaf-plugins/editor` does
          * `GeoLeaf.Sync.registerHandler("poi", EditorSyncHandler)` at its own `entry.ts`),
          * and the offline engine reads them back at replay time. It was reachable and
@@ -831,6 +993,12 @@ declare global {
              * always accepted. See `kernel/shared/write-origins-seam.ts`.
              */
             setWriteOrigins(origins: readonly string[] | null): void;
+            /**
+             * Tells whether the page may send something to an address (absolute, or relative to
+             * the document), by the list of `setWriteOrigins`: its origin is the page's own or is
+             * listed. Without a list, every `http(s)` address is allowed.
+             */
+            isWriteOriginAllowed(address: string): boolean;
         };
         /** Theme switch bar — in-core `theme-selector` capability (see above). */
         ThemeSelector?: GeoLeafThemeSelector;
@@ -841,7 +1009,7 @@ declare global {
          * DISJOINT (`loader-types.ts` declares `shouldUseVectorTiles` /
          * `loadVectorTileLayer`, `layer-manager/style.ts` declares `updateLayerStyle`),
          * so neither described the seam. Typed here as the capability's own export, the
-         * only shape that covers both (B.25).
+         * only shape that covers both.
          */
         _VectorTiles?: typeof import("./capabilities/vector-tiles/vector-tiles.js").VectorTiles;
         /**
@@ -1112,9 +1280,8 @@ declare global {
          * (`Map<mapId, IMapAdapter>`): N maps coexist on one page, each with its own
          * lifecycle. The module singleton of versions ≤ 2.1.x no longer exists.
          *
-         * ⚠️ **The `[key: string]: unknown` tail remains**: the 8 members below are now
-         * declared and documented, the rest of the namespace is not yet. Never widen it
-         * back to `any`.
+         * Every member of the measured surface is declared below, plus `onError`, which
+         * the integrator sets. Never widen it back to `any`.
          */
         Core?: {
             /**
@@ -1175,7 +1342,11 @@ declare global {
             setTheme(theme: string): void;
             /** The current theme's name. */
             getTheme(): string;
-            [key: string]: unknown;
+            /**
+             * Optional callback the map façade calls with the error when `init` fails. Set by
+             * the integrator; an exception it throws is logged, never propagated.
+             */
+            onError?: (err: unknown) => void;
         };
         /**
          * Plugin registry / lifecycle façade (`GeoLeaf.plugins`).
@@ -1195,11 +1366,12 @@ declare global {
          * it was wrong in ANOTHER way, frozen in the typecheck baseline. A frozen
          * diagnostic masks what lives under it.
          *
-         * Shrinking the tail is the only allowed direction: never widen back to `any`.
+         * Every member of the registry's measured surface is now named: never widen back
+         * to `any`.
          */
         plugins?: {
             register?(name: string, meta?: Record<string, unknown>): void;
-            registerLazy?(name: string, resolver: () => Promise<void>): void;
+            registerLazy?(name: string, resolver: () => Promise<unknown>): void;
             /**
              * Declares the toolbar slot of a plugin loaded on demand — its button exists before
              * its bundle does, and the first press loads the plugin. Call it before the boot.
@@ -1212,7 +1384,26 @@ declare global {
                 pluginId: string,
                 loader: (def: Record<string, unknown>) => Promise<string | { data: unknown }>
             ): void;
-            [key: string]: unknown;
+            /** Loads the plugin backing the given action if it is lazy and not yet loaded. No-op if the plugin is already loaded or the action is not lazy. */
+            ensureLoadedForAction?: GeoLeafPluginRegistry["ensureLoadedForAction"];
+            /** Returns the list of all available modules (loaded + lazy available). */
+            getAvailableModules?: GeoLeafPluginRegistry["getAvailableModules"];
+            /** Returns the metadata of a plugin. */
+            getInfo?: GeoLeafPluginRegistry["getInfo"];
+            /** Returns the layer loader registered for the given plugin id, or undefined. */
+            getLayerLoader?: GeoLeafPluginRegistry["getLayerLoader"];
+            /** Returns the UI descriptors of every plugin registered lazy — its bundle loaded or not. */
+            getLazyUISlots?: GeoLeafPluginRegistry["getLazyUISlots"];
+            /** Returns true if the action is backed by a lazy plugin that is not yet loaded. Used by the toolbar interceptor before dispatching actions. */
+            isLazyAction?: GeoLeafPluginRegistry["isLazyAction"];
+            /** Returns true if the plugin is registered lazy but not yet loaded. Used by toolbar guards to show buttons before the bundle downloads. */
+            isLazyAvailable?: GeoLeafPluginRegistry["isLazyAvailable"];
+            /** Lazily loads a plugin by name. */
+            load?: GeoLeafPluginRegistry["load"];
+            /** Registers a capability declaration so it can be queried via `GeoLeaf.Introspection.getCapabilitySchema()` / `getAllCapabilities()`. */
+            registerCapability?: GeoLeafPluginRegistry["registerCapability"];
+            /** Prints a console report of loaded plugins (non-core). Silent if none. */
+            reportPlugins?: GeoLeafPluginRegistry["reportPlugins"];
         };
         /**
          * Module registry (`GeoLeaf.registry`) — lifecycle modules AND UI-only slots.
@@ -1227,19 +1418,19 @@ declare global {
             registerDict?(...args: unknown[]): unknown;
             getLabel?(key: string, fallback?: string): string;
             t?(key: string, ...args: unknown[]): string;
-            [key: string]: unknown;
+            /** The language code the boot fixed for the page — what a consumer formats numbers and dates with. */
+            getActiveLang?: typeof import("./utils/i18n/i18n.js").getActiveLang;
         };
         /**
          * Offline storage façade (`GeoLeaf.Storage`), mounted in-core by `kernel/storage/facade.ts`.
          *
-         * ⚠️ The `[key: string]: unknown` tail makes any member not named here `unknown`
-         * — hence **not callable** — and no gate flags it: HOST-06 only rejects a fully
-         * empty declaration. A member that is a public API gets **named**.
+         * Every member is named: a name the façade does not carry is a compile error.
+         * A member that becomes a public API gets **named** here.
          */
         Storage?: {
             /**
              * The IndexedDB engine. Its relays are named by `GeoLeafStorageDB`; what is not
-             * named there stays in ITS OWN tail — the namespace's tail is gone, this one is not.
+             * named there is not reachable through this type.
              */
             DB?: GeoLeafStorageDB;
             /** Lower-case alias of `DB` — the same engine. */
@@ -1260,6 +1451,8 @@ declare global {
             mayEdit?: (typeof import("./kernel/storage/facade.js").Storage)["mayEdit"];
             /** Will a write to this layer be held on the device? `false` without the engine. */
             canQueueWrites?: (typeof import("./kernel/storage/facade.js").Storage)["canQueueWrites"];
+            /** Why the layer's write address is refused, or `null` when it is sound or absent. */
+            getWriteAddressRefusal?: (typeof import("./kernel/storage/facade.js").Storage)["getWriteAddressRefusal"];
             /**
              * Records a capture on the device and queues it for the server — possibly merged
              * into, or cancelling, an entry already owed for that entity. Never throws:
@@ -1432,7 +1625,50 @@ declare global {
             // `CoreLoaderLike` (`kernel/geojson/loader/loader-types.ts`), reachable as
             // `GeoLeaf._GeoJSONLoader.addData()`. The PUBLIC replacement is
             // `Layers.setData`.
-            [key: string]: unknown;
+            /** Reference default styles for polygons, lines and points; the renderer does not read them. */
+            DEFAULT_STYLES?: GeoLeafGeoJSONFacade["DEFAULT_STYLES"];
+            /** The comparison operators a style rule may name, each with its implementation. */
+            STYLE_OPERATORS?: GeoLeafGeoJSONFacade["STYLE_OPERATORS"];
+            /** The bounding box of a list of features, or `null` when none carries coordinates. */
+            calculateBounds?: GeoLeafGeoJSONFacade["calculateBounds"];
+            /** Resets the feature filter (shows all). */
+            clearFeatureFilter?: GeoLeafGeoJSONFacade["clearFeatureFilter"];
+            /** Evaluates one style condition against a feature. */
+            evaluateStyleCondition?: GeoLeafGeoJSONFacade["evaluateStyleCondition"];
+            /** The positions of a feature as a flat list of `[lat, lng]` pairs (outer ring only for a polygon), or `null` when none can be read. */
+            extractCoordinates?: GeoLeafGeoJSONFacade["extractCoordinates"];
+            /** Filters the features of every GeoJSON layer. Shows only features that pass the predicate. */
+            filterFeatures?: GeoLeafGeoJSONFacade["filterFeatures"];
+            /** Reads a value of a feature by dotted path from its root (`properties.name`), or `null` when absent. */
+            getFeatureProperty?: GeoLeafGeoJSONFacade["getFeatureProperty"];
+            /** Returns all loaded features. Reads directly from state.layers (no separate feature cache). */
+            getFeatures?: GeoLeafGeoJSONFacade["getFeatures"];
+            /** The geometry type of a feature, or `null` when it has no geometry. */
+            getGeometryType?: GeoLeafGeoJSONFacade["getGeometryType"];
+            /** Returns a loaded layer's authored config object (the layer definition stored on its runtime entry), or `null` when the layer is unknown. */
+            getLayerConfig?: GeoLeafGeoJSONFacade["getLayerConfig"];
+            /** Hides a layer, keeping it loaded. */
+            hideLayer?: GeoLeafGeoJSONFacade["hideLayer"];
+            /** Initialise the module GeoJSON. */
+            init?: GeoLeafGeoJSONFacade["init"];
+            /** Whether a feature carries a line geometry. */
+            isLineGeometry?: GeoLeafGeoJSONFacade["isLineGeometry"];
+            /** Whether a feature carries a point geometry. */
+            isPointGeometry?: GeoLeafGeoJSONFacade["isPointGeometry"];
+            /** Whether a feature carries a polygon geometry. */
+            isPolygonGeometry?: GeoLeafGeoJSONFacade["isPolygonGeometry"];
+            /** Loads the layers of the active profile's default theme and resolves with those loaded; without a default theme, every layer loads in the background after the promise resolves. */
+            loadFromActiveProfile?: GeoLeafGeoJSONFacade["loadFromActiveProfile"];
+            /** Shows a layer that was hidden. */
+            showLayer?: GeoLeafGeoJSONFacade["showLayer"];
+            /** Shows a hidden layer, hides a visible one. */
+            toggleLayer?: GeoLeafGeoJSONFacade["toggleLayer"];
+            /** Replaces the GeoJSON data of an existing layer in real time. */
+            updateLayerData?: GeoLeafGeoJSONFacade["updateLayerData"];
+            /** Validates one feature and reports what is wrong with it. */
+            validateFeature?: GeoLeafGeoJSONFacade["validateFeature"];
+            /** Validates a feature collection and reports what is wrong with it. */
+            validateFeatureCollection?: GeoLeafGeoJSONFacade["validateFeatureCollection"];
         };
         /**
          * Logger façade (`GeoLeaf.Log`).
@@ -1445,7 +1681,22 @@ declare global {
         /** Toast façade (`GeoLeaf.Notifications`), mounted by the `toast-renderer` capability. */
         Notifications?: {
             show?(message: string, typeOrOptions?: unknown, duration?: number): unknown;
-            [key: string]: unknown;
+            /** Removes all visible toasts and clears the pending queue. */
+            clearAll?: GeoLeafNotificationsFacade["clearAll"];
+            /** Dismisses a specific toast by its DOM element reference. */
+            dismiss?: GeoLeafNotificationsFacade["dismiss"];
+            /** Displays an error toast (highest priority). It stays until closed unless told otherwise. */
+            error?: GeoLeafNotificationsFacade["error"];
+            /** Returns a snapshot of the current notification system state. Useful for debugging or building custom status indicators. */
+            getStatus?: GeoLeafNotificationsFacade["getStatus"];
+            /** Displays an informational toast. */
+            info?: GeoLeafNotificationsFacade["info"];
+            /** Displays a notification toast. */
+            notify?: GeoLeafNotificationsFacade["notify"];
+            /** Displays a success toast. */
+            success?: GeoLeafNotificationsFacade["success"];
+            /** Displays a warning toast. */
+            warning?: GeoLeafNotificationsFacade["warning"];
         };
 
         // ── The 17 members that replace the `[key: string]: unknown` tail ─────────────

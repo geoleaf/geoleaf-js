@@ -21,7 +21,7 @@ const langStorageDe: StorageLangDict = {
     "storage.confirm.sync.message": "Ausstehende POIs mit dem Server synchronisieren?",
     "storage.confirm.clearPois.message": "Lokalen Cache bereits synchronisierter Objekte leeren?",
     "storage.confirm.clearPois.detail":
-        "{cached} zwischengespeicherte Objekte werden gelöscht; {pending} ausstehende Erfassung(en) werden BEIBEHALTEN. Gelöschte Objekte können erneut geladen werden.",
+        "Aus dem Cache zu löschen: {cached}. Ausstehende Erfassungen, die BLEIBEN: {pending}. Gelöschte Objekte können erneut geladen werden.",
     "storage.confirm.deleteCache.message":
         "Offline-Cache dieses Profils löschen? Die Kartenkacheln im Cache, die sich alle Profile teilen, werden ebenfalls gelöscht.",
     "storage.confirm.noLayer.message":
@@ -63,7 +63,8 @@ const langStorageDe: StorageLangDict = {
     "storage.zone.summary": "Bereich: {0}",
     "storage.zone.skippedZooms": "Zoomstufen {0} ausgelassen (zu viele Kacheln)",
     "storage.zone.capped": "Gesamtzahl begrenzt",
-    "storage.notif.download.skippedZooms": "{0} Zoomstufe(n) ausgelassen (zu viele Kacheln)",
+    "storage.notif.download.skippedZooms": "{0} Zoomstufen ausgelassen (zu viele Kacheln)",
+    "storage.notif.download.skippedZooms_one": "{0} Zoomstufe ausgelassen (zu viele Kacheln)",
     "storage.zone.estimate": "Schätzung: {0}",
     "storage.zone.noOfflineBasemap":
         "Keine Offline-Basiskarte in diesem Profil: für diese Zone werden keine Kacheln vorbereitet",
@@ -87,6 +88,7 @@ const langStorageDe: StorageLangDict = {
     "storage.layers.originRefusedCell": "Ursprung nicht vorbereitbar",
     "storage.layers.cached": "Im Cache",
     "storage.layers.notCached": "Nicht heruntergeladen",
+    "storage.quota.refused": "Vom Browser verweigert",
     "storage.quota.unknown": "Unbekannt",
     "storage.layers.tilesCached": "Kacheln im Cache",
     "storage.layers.tilesNotCached": "Kacheln nicht heruntergeladen",
@@ -115,6 +117,7 @@ const langStorageDe: StorageLangDict = {
     // Download / clear (S7)
     "storage.download.inProgress": "Wird heruntergeladen...",
     "storage.download.pullProgress": "Abruf von \u201e{0}\u201c: {1} / {2} Objekte",
+    "storage.download.pullProgress_one": "Abruf von „{0}“: {1} / 1 Objekt",
     "storage.download.btn": "Profil herunterladen",
     "storage.download.resources": "Ressourcen",
     "storage.download.done": "Ressourcen heruntergeladen",
@@ -131,7 +134,9 @@ const langStorageDe: StorageLangDict = {
     "storage.notif.download.success": "Profil heruntergeladen",
     "storage.notif.download.upToDate": "Bereich bereits aktuell",
     "storage.notif.download.partial":
-        "Profil heruntergeladen, außer {0} nicht für die Vorbereitung deklarierte(n) Ursprung/Ursprünge",
+        "Profil heruntergeladen, außer {0} nicht für die Vorbereitung deklarierten Ursprüngen",
+    "storage.notif.download.partial_one":
+        "Profil heruntergeladen, außer {0} nicht für die Vorbereitung deklarierten Ursprung",
     "storage.notif.download.error": "Downloadfehler",
     "storage.notif.clear.success": "Cache geleert",
     "storage.notif.clear.error": "Fehler beim Leeren",
@@ -152,26 +157,31 @@ const langStorageDe: StorageLangDict = {
     "storage.sync.pending.add": "POI zum Hinzufügen",
     "storage.sync.pending.update": "POI zum Ändern",
     "storage.sync.pending.delete": "POI zum Löschen",
-    "storage.sync.warn.intro": "Sie sind dabei,",
-    "storage.sync.warn.outro":
-        "auf dem Server. Lokale Daten haben Vorrang und überschreiben den Server.",
+    "storage.sync.warn.intro": "Senden an den Server:",
+    "storage.sync.warn.outro": "Lokale Daten haben Vorrang und überschreiben den Server.",
     "storage.sync.loadError": "Fehler beim Laden",
     "storage.quarantine.title": "Zurückgestellte Erfassungen",
     "storage.quarantine.requeue": "Erneut versuchen",
     "storage.quarantine.discard": "Verwerfen",
-    "storage.quarantine.discard.confirm":
-        "{0} Erfassung(en) werden nie gesendet. Das ist endgültig.",
+    "storage.quarantine.discard.confirm": "{0} Erfassungen werden nie gesendet. Das ist endgültig.",
+    "storage.quarantine.discard.confirm_one": "{0} Erfassung wird nie gesendet. Das ist endgültig.",
     "storage.quarantine.discard.yes": "Endgültig verwerfen",
-    "storage.quarantine.requeued": "{0} Erfassung(en) wieder in die Warteschlange gestellt",
+    "storage.quarantine.requeued": "{0} Erfassungen wieder in die Warteschlange gestellt",
+    "storage.quarantine.requeued_one": "{0} Erfassung wieder in die Warteschlange gestellt",
     "storage.quarantine.notRequeued":
-        "{0} Erfassung(en) bleiben zurückgestellt: die Ursache besteht weiter",
-    "storage.quarantine.discarded": "{0} Erfassung(en) verworfen",
-    "storage.quarantine.notDiscarded": "{0} Erfassung(en) konnten nicht verworfen werden",
+        "{0} Erfassungen bleiben zurückgestellt: die Ursache besteht weiter",
+    "storage.quarantine.notRequeued_one":
+        "{0} Erfassung bleibt zurückgestellt: die Ursache besteht weiter",
+    "storage.quarantine.discarded": "{0} Erfassungen verworfen",
+    "storage.quarantine.discarded_one": "{0} Erfassung verworfen",
+    "storage.quarantine.notDiscarded": "{0} Erfassungen konnten nicht verworfen werden",
+    "storage.quarantine.notDiscarded_one": "{0} Erfassung konnte nicht verworfen werden",
     "storage.quarantine.failed": "Der erneute Versuch ist fehlgeschlagen",
     "storage.quarantine.reason.retryBudgetExhausted": "der Server hat nie geantwortet",
     "storage.quarantine.reason.notImplementedByServer": "der Server kennt diesen Vorgang nicht",
     "storage.quarantine.reason.authRequired": "Sitzung abgelaufen",
-    "storage.quarantine.reason.layerNoLongerWritable": "Ebene nicht mehr bearbeitbar",
+    "storage.quarantine.reason.layerNoLongerWritable":
+        "kein Server zum Senden: auf diesem Gerät behalten",
     "storage.quarantine.reason.dialectNotSupported": "Schreibmodus nicht unterstützt",
     "storage.quarantine.reason.rejectedByServer": "vom Server abgelehnt",
     "storage.quarantine.reason.deletedOnServer": "auf dem Server gelöscht",
@@ -190,6 +200,8 @@ const langStorageDe: StorageLangDict = {
     "storage.export.title": "Lokale Erfassungen exportieren",
     "storage.export.hint": "Exportiert die lokal hinzugefügten POIs in eine JSON-Datei.",
     "storage.export.pending": "POIs warten auf Synchronisierung",
+    "storage.export.unread":
+        "Die ausstehenden Erfassungen konnten nicht gelesen werden: Ihre Anzahl ist nicht bekannt.",
     "storage.export.json": "Als JSON herunterladen",
     "storage.export.copy": "In die Zwischenablage kopieren",
     "storage.update.message": "Eine neue Version ist bereit.",
@@ -202,6 +214,8 @@ const langStorageDe: StorageLangDict = {
     "storage.preflight.persistence.persistent": "Dauerhafter Speicher vom Browser gewährt",
     "storage.preflight.persistence.bestEffort":
         "Speicher nicht garantiert: der Browser kann die Daten löschen",
+    "storage.preflight.persistence.refused":
+        "Der Browser verweigert den Speicher: auf diesem Gerät kann nichts aufbewahrt werden",
     "storage.preflight.persistence.unsupported": "Speicherpersistenz unbekannt",
     "storage.simple.selection": "Vorzubereitende Ebenen: {0} von {1}",
     "storage.simple.prepareAll": "Alle vorbereiten",
@@ -216,7 +230,8 @@ const langStorageDe: StorageLangDict = {
     "storage.preflight.layer.pulled": "auf dem Gerät",
     "storage.preflight.tiles.skipped": "Nicht vorbereitete Zoomstufen: {0}",
     "storage.preflight.tiles.capped": "Vorbereitung an der Kachelgrenze gestoppt",
-    "storage.preflight.failed": "{0} Ressource(n) nicht heruntergeladen",
+    "storage.preflight.failed": "{0} Ressourcen nicht heruntergeladen",
+    "storage.preflight.failed_one": "{0} Ressource nicht heruntergeladen",
     "storage.preflight.notPrepared":
         "Profil auf diesem Gerät nie vorbereitet: die Anwendung startet nicht offline",
     "storage.preflight.session.valid": "Schreibsitzung gültig bis {0}",

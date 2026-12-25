@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
-    calcZoom,
+    mapViewport,
     computeZones,
     computeBbox,
     computeTargetPixels,
@@ -182,6 +182,18 @@ describe("computeBbox — scaleDenominator invariance", () => {
         expect(wU).toBeCloseTo(wA4, 10);
     });
 
+    // Web Mercator metres are ground metres only at the equator. Taken for one another, the box
+    // of a sheet of Paris was a third too small, and the measures annotated on the map were
+    // printed half as far again from its centre as they are.
+    it("🛑 covers the ground the scale states, away from the equator too", () => {
+        const bbox = computeBbox("A4", scale, "portrait", center);
+        const degree = (Math.PI / 180) * 6_378_137;
+        const cos = Math.cos((center.lat * Math.PI) / 180);
+        // 190 × 277 mm at 1:10 000.
+        expect((bbox.maxLng - bbox.minLng) * degree * cos).toBeCloseTo(1900, 0);
+        expect((bbox.maxLat - bbox.minLat) * degree).toBeCloseTo(2770, 0);
+    });
+
     it("larger scale produces larger bbox", () => {
         const bbox10k = computeBbox("A4", 10_000, "portrait", center);
         const bbox50k = computeBbox("A4", 50_000, "portrait", center);
@@ -215,7 +227,7 @@ describe("computeBbox — scaleDenominator invariance", () => {
 });
 
 // ---------------------------------------------------------------------------
-// resolvePageDimensions / calcZoom (PLUGINS S6)
+// resolvePageDimensions / mapViewport
 // ---------------------------------------------------------------------------
 
 describe("resolvePageDimensions", () => {
@@ -233,21 +245,26 @@ describe("resolvePageDimensions", () => {
     });
 });
 
-describe("calcZoom", () => {
+describe("mapViewport — the zoom", () => {
+    const zoom = (scale: number, lat: number, dpi = 300) =>
+        mapViewport("A4", "portrait", scale, { lng: 0, lat }, dpi)?.zoom ?? NaN;
+
     it("is the inverse of the ground-resolution formula at the equator", () => {
-        // metersPerPixel = 25000 × 0.0254 / 300 ≈ 2.1167 ⇒ zoom = log2(78271.517 / 2.1167).
+        // metersPerPixel = 25000 × 0.0254 / 96 ≈ 6.6146 ⇒ zoom = log2(78271.517 / 6.6146).
         // 78271.517 m/px is MapLibre's zoom 0 (512-px tiles): with the 256-px figure the sheet
         // came out at twice the scale it stated.
-        const expected = Math.log2(78271.51696 / ((25_000 * 0.0254) / 300));
-        expect(calcZoom(25_000, 0, 300)).toBeCloseTo(expected, 8);
+        const expected = Math.log2(78271.51696 / ((25_000 * 0.0254) / 96));
+        expect(zoom(25_000, 0)).toBeCloseTo(expected, 8);
     });
 
     it("halving the scale denominator gains exactly one zoom level", () => {
-        expect(calcZoom(12_500, 48.85, 300) - calcZoom(25_000, 48.85, 300)).toBeCloseTo(1, 10);
+        expect(zoom(12_500, 48.85) - zoom(25_000, 48.85)).toBeCloseTo(1, 10);
     });
 
-    it("doubling the DPI gains exactly one zoom level", () => {
-        expect(calcZoom(25_000, 48.85, 600) - calcZoom(25_000, 48.85, 300)).toBeCloseTo(1, 10);
+    // The resolution is the density's affair: the zoom — the tiles, the filters by zoom, the
+    // sizes interpolated over it — is the screen's at that scale.
+    it("does not depend on the resolution", () => {
+        expect(zoom(25_000, 48.85, 600)).toBe(zoom(25_000, 48.85, 96));
     });
 });
 

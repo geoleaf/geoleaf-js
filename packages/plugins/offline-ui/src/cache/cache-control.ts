@@ -124,8 +124,7 @@ function createCacheControl(options: CacheControlOptions = {}): IControl | null 
                 self._populateLayerSelection()
                     .then(() => self._updateStatus())
                     .catch((error: unknown) => {
-                        if (Log)
-                            Log.error("[CacheControl] Error populating layer selection:", error);
+                        Log.error("[CacheControl] Error populating layer selection:", error);
                     });
             }, 100);
 

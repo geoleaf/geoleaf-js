@@ -32,6 +32,7 @@
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { IndexedDB } from "../db/indexeddb.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 /** One choice, in the form a `<select>` holds it. */
 interface OptionListEntry {
@@ -123,7 +124,7 @@ export async function resolveOptionList(url: string): Promise<OptionListEntry[] 
             void _fetchList(url)
                 .then((fresh) => (fresh ? _write(url, fresh) : undefined))
                 .catch((err: unknown) =>
-                    Log.debug("[OptionLists] Refresh not kept:", (err as Error)?.message)
+                    Log.debug("[OptionLists] Refresh not kept:", errorMessage(err))
                 );
         }
         return held;

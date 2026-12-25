@@ -26,11 +26,7 @@ import { domCreate } from "../../utils/general/dom-helpers.js";
  * which neither the keyboard nor a screen reader could reach.
  */
 function _buildAccordionHeader(section: LMSection, sectionEl: HTMLElement): HTMLButtonElement {
-    const accordionHeader = domCreate(
-        "button",
-        "gl-layer-manager__accordion-header",
-        sectionEl
-    ) as HTMLButtonElement;
+    const accordionHeader = domCreate("button", "gl-layer-manager__accordion-header", sectionEl);
     accordionHeader.type = "button";
     accordionHeader.setAttribute(
         "aria-expanded",
@@ -51,8 +47,7 @@ function _buildAccordionHeader(section: LMSection, sectionEl: HTMLElement): HTML
         accordionHeader.setAttribute("aria-expanded", String(wasCollapsed));
         const body = sectionEl.querySelector<HTMLElement>(".gl-layer-manager__accordion-body");
         if (body) body.inert = !wasCollapsed;
-        if (Log)
-            Log.debug("[LayerManager] Accordion", section.id, wasCollapsed ? "opened" : "closed");
+        Log.debug("[LayerManager] Accordion", section.id, wasCollapsed ? "opened" : "closed");
     });
     return accordionHeader;
 }
@@ -88,11 +83,7 @@ function _renderSectionEl(section: LMSection, bodyEl: HTMLElement): void {
         header?.setAttribute("aria-controls", sectionBody.id);
     }
     if (section.id === "basemap") {
-        if (BasemapSelector)
-            BasemapSelector.render(
-                section as import("./basemap-selector.js").BasemapSection,
-                sectionBody
-            );
+        if (BasemapSelector) BasemapSelector.render(section, sectionBody);
     } else {
         renderItems(section, sectionBody);
     }

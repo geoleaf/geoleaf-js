@@ -10,7 +10,7 @@
  *
  * Lives in `ui/` root because both `ui/desktop/` and `ui/mobile/` consume it and
  * the ESLint `no-restricted-imports` boundary forbids them from importing each
- * other (archi B.4). Extracted in KERNEL S8 from the two byte-identical guard
+ * other. Extracted in KERNEL S8 from the two byte-identical guard
  * blocks in `desktop-panel-slots.ts` and `mobile-toolbar-pill.ts`.
  */
 
@@ -273,7 +273,7 @@ export function resolveUISlotVisibility(def: UISlotGuards, opts: UISlotVisibilit
     // 🛑 OPT-OUT (`=== false`), and this is not a style detail: it is the EXACT
     // semantics of the `!== false` the three `entry.ts` carry. An `=== true` would
     // make any button whose profile does not declare the module disappear —
-    // measured, `profiles/tourism` declares NEITHER `print`, NOR `measure`, NOR
+    // measured, the former test-bench profile declared NEITHER `print`, NOR `measure`, NOR
     // `editor`, and their three buttons are legitimate. Only an EXPLICIT
     // deactivation removes the button.
     if (opts.moduleGateId) {

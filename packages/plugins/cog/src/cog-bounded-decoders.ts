@@ -10,7 +10,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { addDecoder, BaseDecoder } from "geotiff";
+import { addDecoder, BaseDecoder, type GeoTIFFImage } from "geotiff";
 import { CogRefusedError } from "./cog-guards.js";
 
 /** What a decoder is built with: the geometry of one block of the image. */
@@ -22,13 +22,13 @@ interface BlockParameters {
 
 /**
  * Bytes one decoded block may hold: every sample of every pixel. An image stored one band per
- * block decodes to less, never to more.
+ * block decodes to less, never to more. Each row ends on a whole byte.
  */
 function decodedBlockBytes(parameters: BlockParameters): number {
     const bits = parameters.bitsPerSample;
     const perPixel =
         typeof bits === "number" ? bits : Array.from(bits).reduce((sum, value) => sum + value, 0);
-    return Math.ceil((parameters.tileWidth * parameters.tileHeight * perPixel) / 8);
+    return parameters.tileHeight * Math.ceil((parameters.tileWidth * perPixel) / 8);
 }
 
 function overflow(limit: number): CogRefusedError {
@@ -184,6 +184,35 @@ function boundedDecoder(decode: Decode): typeof BaseDecoder {
     };
 }
 
+type Directory = GeoTIFFImage["fileDirectory"];
+type BitsPerSample = InstanceType<typeof BaseDecoder>["parameters"]["bitsPerSample"];
+
+/**
+ * What a decoder needs to know of an image. The library's own reading takes the rows of a strip
+ * as written, and « one strip » is commonly written as the largest number the field holds: a
+ * strip has no more rows than the image.
+ */
+async function blockParameters(directory: Directory): Promise<{
+    tileWidth: number;
+    tileHeight: number;
+    planarConfiguration: number;
+    bitsPerSample: BitsPerSample;
+    predictor: number;
+}> {
+    const read = async (tag: Parameters<Directory["loadValue"]>[0]): Promise<number> =>
+        Number(await directory.loadValue(tag)) || 0;
+    const isTiled = !directory.hasTag("StripOffsets");
+    const rows = await read(isTiled ? "TileLength" : "ImageLength");
+    return {
+        tileWidth: await read(isTiled ? "TileWidth" : "ImageWidth"),
+        tileHeight: isTiled ? rows : Math.min((await read("RowsPerStrip")) || rows, rows),
+        planarConfiguration: await read("PlanarConfiguration"),
+        // One size per band: a list, never read as a single number. The format's default is 1.
+        bitsPerSample: (await directory.loadValue("BitsPerSample")) ?? 1,
+        predictor: (await read("Predictor")) || 1,
+    };
+}
+
 let installed = false;
 
 /**
@@ -193,7 +222,7 @@ let installed = false;
 export function installBoundedDecoders(): void {
     if (installed) return;
     installed = true;
-    addDecoder([8, 32946], async () => boundedDecoder(inflateBounded));
-    addDecoder(5, async () => boundedDecoder(lzwBounded));
-    addDecoder(32773, async () => boundedDecoder(packBitsBounded));
+    addDecoder([8, 32946], async () => boundedDecoder(inflateBounded), blockParameters);
+    addDecoder(5, async () => boundedDecoder(lzwBounded), blockParameters);
+    addDecoder(32773, async () => boundedDecoder(packBitsBounded), blockParameters);
 }

@@ -33,7 +33,12 @@ const langPrintIt = {
     "print.btn.ok": "OK",
     "print.error.tainted":
         "Impossibile esportare: una sorgente di tile non supporta CORS. Configura un endpoint server o utilizza sorgenti compatibili con CORS.",
+    // Printed on the sheet, not shown in the window.
+    "print.legend.incomplete":
+        "Legenda incompleta, voci senza spazio in questa pagina: {count}. Scegliere un formato più grande o nascondere dei livelli.",
     "print.error.render": "Errore durante il rendering della mappa.",
+    "print.error.pdfWriter":
+        "Impossibile creare il PDF: il modulo che lo scrive non è su questo dispositivo. Riprovate con la rete oppure esportate in JPG.",
     "print.error.noMap": "Nessuna mappa disponibile.",
     "print.error.serverEndpoint": "L'URL del server di rendering non è valido.",
     "print.error.serverFailed": "Il server di rendering ha restituito un errore.",

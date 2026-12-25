@@ -1,0 +1,21 @@
+{
+    "id": "borders",
+    "label": "Borders",
+    "zIndex": 40,
+    "geometry": "polyline",
+    "data": {
+        "directory": "data",
+        "file": "borders.geojson"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "defaut.json",
+        "available": [
+            {
+                "id": "defaut",
+                "label": "defaut",
+                "file": "defaut.json"
+            }
+        ]
+    }
+}

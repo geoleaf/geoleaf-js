@@ -33,7 +33,7 @@ function attachPrimaryButtonHandler(
         ev.stopPropagation();
         ev.preventDefault();
         setThemeFn(theme.id).catch((e: unknown) =>
-            Log?.error(`[ThemeSelector] Failed to set theme "${theme.id}":`, e)
+            Log.error(`[ThemeSelector] Failed to set theme "${theme.id}":`, e)
         );
     };
     attachDOMEvent(btn, "click", onClick, "ThemeSelector.primaryButton");
@@ -95,7 +95,7 @@ function _buildCompactPrimaryUI(container: HTMLElement): HTMLElement {
     );
     navPrev.type = "button";
     navPrev.setAttribute("aria-label", getLabel("aria.themes.nav_prev"));
-    navPrev.innerHTML = "&#8249;"; // SAFE: static HTML entity, no user data
+    navPrev.textContent = "‹";
     _state.primaryScrollNavPrev = navPrev;
     attachCompactNavHandler(navPrev, "prev");
 
@@ -110,7 +110,7 @@ function _buildCompactPrimaryUI(container: HTMLElement): HTMLElement {
     );
     navNext.type = "button";
     navNext.setAttribute("aria-label", getLabel("aria.themes.nav_next"));
-    navNext.innerHTML = "&#8250;"; // SAFE: static HTML entity, no user data
+    navNext.textContent = "›";
     _state.primaryScrollNavNext = navNext;
     attachCompactNavHandler(navNext, "next");
 
@@ -195,11 +195,10 @@ export function createPrimaryUI(setThemeFn: (id: string) => Promise<void>): void
         requestAnimationFrame(() => updatePrimaryNavButtons());
     }
 
-    if (Log)
-        Log.debug(
-            "[ThemeSelector] Primary UI created:",
-            _state.primaryThemes.length,
-            "buttons",
-            isCompact ? "(mode compact)" : ""
-        );
+    Log.debug(
+        "[ThemeSelector] Primary UI created:",
+        _state.primaryThemes.length,
+        "buttons",
+        isCompact ? "(mode compact)" : ""
+    );
 }

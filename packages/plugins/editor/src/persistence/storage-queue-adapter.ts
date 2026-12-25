@@ -83,7 +83,7 @@ async function _enqueue(
     // silently.
     const facade = storageFacade();
     if (!facade?.applyEdit) {
-        throw new PersistenceError("network", _getLabel("editor.error.storageUnavailable"));
+        throw new PersistenceError("unavailable", _getLabel("editor.error.storageUnavailable"));
     }
     const report = await facade.applyEdit({
         layerId,
@@ -139,7 +139,7 @@ async function _enqueue(
     // ⚠️ Fire-and-forget, deliberately: awaiting it would tie the form's closing latency
     // to the network, which is the very coupling the outbox exists to break. The drain
     // serialises itself, so a burst of captures produces one pass, not one per capture.
-    storageFacade()?._requestOutboxDrain?.("write");
+    void storageFacade()?._requestOutboxDrain?.("write");
     return { entryId, localId: report.localId ?? "" };
 }
 

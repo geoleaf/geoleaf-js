@@ -21,6 +21,44 @@ describe("redactSecrets", () => {
         expect(out).toContain("@tiles.example.test/a.png");
     });
 
+    it("redacts the parameter names a service gives its keys and identifiers, however joined", () => {
+        for (const name of [
+            "authorization",
+            "bearer",
+            "client_id",
+            "clientid",
+            "app_id",
+            "app-code",
+            "accesskey",
+            "appkey",
+            "subscriptionkey",
+            "Ocp-Apim-Subscription-Key",
+            "credentials",
+            "mapkey",
+            "UserKey",
+            "sas",
+        ]) {
+            const out = redactSecrets(
+                `GET https://api.example.test/v1?lang=fr&${name}=S3CRETvalue`
+            );
+            expect(out, name).not.toContain("S3CRETvalue");
+            expect(out, name).toContain("lang=fr");
+        }
+        // A word that only ends like one of them is not a secret.
+        expect(redactSecrets("https://api.example.test/v1?monkey=banana")).toContain("banana");
+    });
+
+    it("redacts the key NASA FIRMS takes as a folder, and keeps the rest of the address", () => {
+        const digits = Array.from({ length: 32 }, (_, i) => (i % 16).toString(16)).join("");
+        const out = redactSecrets(
+            `GET https://firms.modaps.eosdis.nasa.gov/api/area/csv/${digits}/VIIRS_SNPP_NRT/world/1`
+        );
+        expect(out).not.toContain(digits);
+        expect(out).toContain("/api/area/csv/[redacted]/VIIRS_SNPP_NRT/world/1");
+        // Thirty-two hexadecimal digits elsewhere are a dataset or a build.
+        expect(redactSecrets(`https://data.example.test/files/${digits}/a.csv`)).toContain(digits);
+    });
+
     it("redacts secret query parameters, and keeps the `t` cache token", () => {
         const out = redactSecrets("GET https://tiles.example.test/0/0/0.png?key=ABC123&t=42");
         expect(out).not.toContain("ABC123");

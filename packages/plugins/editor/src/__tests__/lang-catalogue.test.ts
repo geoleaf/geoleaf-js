@@ -34,14 +34,17 @@ import L_es from "../lang/lang-es.js";
 import L_de from "../lang/lang-de.js";
 import L_it from "../lang/lang-it.js";
 import L_pt from "../lang/lang-pt.js";
+// The labels of the entry kept across a reload: registered by a chunk of their own, and part
+// of the catalogue all the same — a key read there and declared nowhere shows as a raw key too.
+import DRAFT from "../lang/draft-labels.js";
 
 const ALL: Record<string, Record<string, string>> = {
-    fr: L_fr,
-    en: L_en,
-    es: L_es,
-    de: L_de,
-    it: L_it,
-    pt: L_pt,
+    fr: { ...L_fr, ...DRAFT.fr },
+    en: { ...L_en, ...DRAFT.en },
+    es: { ...L_es, ...DRAFT.es },
+    de: { ...L_de, ...DRAFT.de },
+    it: { ...L_it, ...DRAFT.it },
+    pt: { ...L_pt, ...DRAFT.pt },
 };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -139,13 +142,13 @@ describe("le corpus scanné", () => {
 
 describe("toute clé `editor.*` lue par le code est DÉCLARÉE", () => {
     it("dans le dictionnaire français (la locale de repli)", () => {
-        const missing = [...used].filter((k) => !(k in L_fr)).sort();
+        const missing = [...used].filter((k) => !(k in ALL.fr!)).sort();
         expect(missing, `clés lues mais non déclarées : ${missing.join(", ")}`).toEqual([]);
     });
 });
 
 describe("les six locales sont à parité", () => {
-    const reference = Object.keys(L_fr).sort();
+    const reference = Object.keys(ALL.fr!).sort();
 
     for (const [code, dict] of Object.entries(ALL)) {
         it(`\`${code}\` porte exactement les mêmes clés que \`fr\``, () => {

@@ -11,7 +11,13 @@
 --------------------------------------------------------------------------- */
 .gl-isochrone {
     position: fixed;
-    top: var(--gl-isochrone-top, 10px);
+    /* Under what holds the top of the map (`--gl-map-top-inset`, the synchronisation strip): it
+       may appear once the window is open, and covered its handle and its first controls. */
+    --gl-isochrone-top-shown: max(
+        var(--gl-isochrone-top, 10px),
+        calc(var(--gl-isochrone-map-top, 0px) + var(--gl-map-top-inset, 0px) + 4px)
+    );
+    top: var(--gl-isochrone-top-shown);
     left: var(--gl-isochrone-left, 64px);
     z-index: 980;
     font-family: inherit;
@@ -25,7 +31,7 @@
     flex-direction: column;
     width: min(22rem, calc(100vw - 32px));
     /* Measured from where the window stands: it grows with its rows after being placed. */
-    max-height: calc(100dvh - var(--gl-isochrone-top, 10px) - 16px);
+    max-height: calc(100dvh - var(--gl-isochrone-top-shown) - 16px);
     background: var(--gl-color-bg-surface, #ffffff);
     color: var(--gl-color-text-main, #1f2937);
     border: 1px solid var(--gl-color-border-soft, #e5e7eb);
@@ -174,6 +180,7 @@
 .gl-isochrone__option {
     display: inline-flex;
     align-items: center;
+    min-height: 24px;
     gap: 4px;
     cursor: pointer;
 }
@@ -315,16 +322,28 @@
        a gap), and stops where the toolbar's own wrapper stops (80 px above the bottom). */
     .gl-isochrone {
         left: max(var(--gl-isochrone-left, 16px), 72px);
-        z-index: var(--gl-z-control-raised, 1001);
     }
 
     .gl-isochrone__panel {
         width: calc(100vw - 72px - 12px);
-        max-height: calc(100dvh - var(--gl-isochrone-top, 10px) - 96px);
+        max-height: calc(100dvh - var(--gl-isochrone-top-shown) - 96px);
     }
 
     /* « 10 min · À p… »: the zone's name wraps rather than being cut to a few letters. */
     .gl-isochrone__name {
         white-space: normal;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Small screen — over the bars that hold the top of the map
+---------------------------------------------------------------------------- */
+/* On a phone, the search and theme bars cover the full width: this surface opened under them,
+   its first controls out of reach. Held sideways, the screen has no room below them either, so
+   what the user has just opened passes over — the level of a menu, under the sheets. A panel
+   opened at the bottom of the screen (the table, the profile) takes its place back over it. */
+@media (max-width: 768px), (max-height: 500px) {
+    body:not([data-gl-bottom-panel-open]) .gl-isochrone {
+        z-index: var(--gl-z-panel-overlay, 1045);
     }
 }

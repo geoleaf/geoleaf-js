@@ -4,14 +4,22 @@ title: filter — le filtre attributaire générique, et son contrat sérialisab
 capability_id: filter
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 67afb4e41
-date: 22 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # filter — le filtre attributaire générique, et son contrat sérialisable
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/filter/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (d6fef117b, 21a72699d).** À 200 % de texte, les deux boutons du pied passent à la ligne ; les flèches de l'arbre se touchent sur 24 px ; le curseur de proximité garde au moins 4 rem de large et se saisit sur 24 px de haut. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (372b41359).** Les bornes d'une plage sont nommées par le titre du groupe et le texte de la borne (`aria-labelledby`). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 22/12/2026 couvre (compteur du panneau, core 3.32.0).** `67afb4e41` : le compte du panneau laisse de côté les couches qu'aucun champ actif ne concerne — FI-22. Le reste de la fiche, relu, reste vrai.
 

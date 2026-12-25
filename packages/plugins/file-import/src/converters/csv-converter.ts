@@ -2,7 +2,9 @@
  * GeoLeaf File Import Plugin — CSV Converter
  * Converts CSV/TSV data to GeoJSON FeatureCollection.
  *
- * Uses PapaParse for robust CSV parsing with auto-detected delimiters.
+ * Uses PapaParse for robust CSV parsing. The column separator is the one that makes the
+ * geographic columns appear, and the decimal separator is read on the coordinates themselves:
+ * a French spreadsheet writes `4,9372;-52,3260`, and both have to be recognised together.
  * Heuristic column detection for lat/lng or WKT geometry.
  *
  * © 2026 Mattieu Pottier — MIT License
@@ -10,8 +12,10 @@
  */
 import Papa from "papaparse";
 import type { Feature, Geometry, Point } from "geojson";
-import type { IFileConverter, ConvertResult, WarningSink } from "./i-converter.js";
-import { boundedWarnings, emptyFC, isLatLon } from "./i-converter.js";
+import type { IFileConverter, ConvertResult } from "./i-converter.js";
+import { isLatLon } from "./i-converter.js";
+import { boundedIssues, type IssueSink, refused } from "./issues.js";
+import { errorMessage } from "@geoleaf/host-runtime";
 
 // ─── Column detection heuristics ──────────────────────────────────────────────
 
@@ -79,6 +83,65 @@ function _parseWktPoint(wkt: string): Point | null {
     return { type: "Point", coordinates };
 }
 
+// ─── Numbers and separators ───────────────────────────────────────────────────
+
+/** Column separators tried in turn; the empty string lets PapaParse guess. */
+const DELIMITERS = ["", ";", "\t", ",", "|"];
+
+/** The characters of a decimal number; `Number` judges their order. */
+const NUMERIC = /^[\d.,e+-]+$/i;
+
+/** A number written whole, its decimals after a point or a comma; `NaN` for any other text. */
+function _decimal(text: string): number {
+    const bare = text.trim();
+    return NUMERIC.test(bare) ? Number(bare.replace(",", ".")) : Number.NaN;
+}
+
+/**
+ * Reads a coordinate WHOLE, or not at all: `parseFloat` stops at the first character it does not
+ * know, so `4,9372` became 4 and the point moved by a hundred kilometres without a word.
+ */
+function _coordinate(text: string | undefined): number {
+    return _decimal(
+        (text ?? "")
+            .trim()
+            .replace(/^\u2212/, "-")
+            .replace(/°$/, "")
+    );
+}
+
+/** The separator whose header row names geographic columns; PapaParse's own guess when none does. */
+function _delimiterOf(csv: string): string {
+    const named = DELIMITERS.find((delimiter) => {
+        const [header] = Papa.parse<string[]>(csv, {
+            preview: 1,
+            skipEmptyLines: true,
+            delimiter,
+        }).data;
+        return header !== undefined && _detectGeoColumns(header) !== null;
+    });
+    return named ?? "";
+}
+
+/** A data row: its values by column, and the ones that had no column to go to. */
+type CsvRow = Record<string, string> & { __parsed_extra?: string[] };
+
+/** Whether a row carries more values than there are columns: no value has a sure column then. */
+function _overflows(row: CsvRow): boolean {
+    return row.__parsed_extra?.some((value) => value.trim() !== "") === true;
+}
+
+/** Whether the coordinates of a file write their decimals after a comma. */
+function _usesDecimalComma(rows: readonly CsvRow[], geoCols: GeoColumns): boolean {
+    if (geoCols.type !== "latlng") return false;
+    return rows.some((row) =>
+        [geoCols.latCol, geoCols.lngCol].some((col) => {
+            const value = row[col ?? ""];
+            return value?.includes(",") === true && Number.isFinite(_decimal(value));
+        })
+    );
+}
+
 // ─── Main converter ───────────────────────────────────────────────────────────
 
 /** Collects the column names used for geometry so they are excluded from feature properties. */
@@ -92,16 +155,24 @@ function _collectGeoColumnNames(geoCols: GeoColumns): Set<string> {
 
 /** Builds the geometry for a single CSV row (lat/lng or WKT), pushing a warning on failure. */
 function _buildRowGeometry(
-    row: Record<string, string>,
+    row: CsvRow,
     geoCols: GeoColumns,
     rowIndex: number,
-    warnings: WarningSink
+    warnings: IssueSink
 ): Geometry | null {
+    const line = rowIndex + 1;
     if (geoCols.type === "latlng") {
-        const lat = parseFloat(row[geoCols.latCol!] ?? "");
-        const lng = parseFloat(row[geoCols.lngCol!] ?? "");
+        if (_overflows(row)) {
+            warnings.push("rowAmbiguous", { row: line });
+            return null;
+        }
+        const lat = _coordinate(row[geoCols.latCol!]);
+        const lng = _coordinate(row[geoCols.lngCol!]);
         if (!isLatLon(lat, lng)) {
-            warnings.push(`Row ${rowIndex + 1}: invalid coordinates, skipped`);
+            // Two numbers, and no place on the globe: not a typing slip, another coordinate system.
+            const isProjected = Number.isFinite(lat) && Number.isFinite(lng);
+            if (isProjected) warnings.push("rowProjected", { row: line, x: lng, y: lat });
+            else warnings.push("rowCoordinates", { row: line });
             return null;
         }
         return { type: "Point", coordinates: [lng, lat] };
@@ -109,14 +180,12 @@ function _buildRowGeometry(
     if (geoCols.type === "wkt") {
         const wktVal = row[geoCols.wktCol!];
         if (!wktVal || !wktVal.trim()) {
-            warnings.push(`Row ${rowIndex + 1}: empty WKT, skipped`);
+            warnings.push("rowWktEmpty", { row: line });
             return null;
         }
         const geometry = _parseWktPoint(wktVal.trim());
         if (!geometry) {
-            warnings.push(
-                `Row ${rowIndex + 1}: unsupported or invalid WKT "${wktVal.trim().substring(0, 50)}", skipped`
-            );
+            warnings.push("rowWkt", { row: line, wkt: wktVal.trim().substring(0, 50) });
             return null;
         }
         return geometry;
@@ -124,19 +193,51 @@ function _buildRowGeometry(
     return null;
 }
 
-/** Builds feature properties from all non-geographic columns, coercing numeric strings. */
+/** A zero ahead of another digit: `01053` is a code, `0.5` and `0` are numbers. */
+const LEADING_ZERO = /^[+-]?0\d/;
+
+/** Whether reading a text as a number would lose digits: those of a code, or of a long identifier. */
+function _isCode(text: string): boolean {
+    const bare = text.trim();
+    return (
+        LEADING_ZERO.test(bare) || (/^\d+$/.test(bare) && Number(bare) > Number.MAX_SAFE_INTEGER)
+    );
+}
+
+/**
+ * The columns of codes — a postal code, an INSEE code, an identifier — left as text WHOLE: one
+ * value a number would shorten is enough. Judged value by value, `01053` stayed a text beside a
+ * `75056` read as a number, and a join on the column found neither all nor none.
+ */
+function _codeColumns(rows: readonly CsvRow[], columns: readonly string[]): Set<string> {
+    return new Set(columns.filter((name) => rows.some((row) => _isCode(row[name] ?? ""))));
+}
+
+/** How the attributes of a file are read: judged once, on all its rows. */
+interface AttributeReading {
+    attributeColumns: readonly string[];
+    codeColumns: ReadonlySet<string>;
+    hasDecimalComma: boolean;
+}
+
+/**
+ * Builds feature properties from the attribute columns, coercing numeric strings — those
+ * written after a comma too, when the coordinates of the file are — but in the columns of codes.
+ */
 function _buildRowProperties(
-    row: Record<string, string>,
-    headers: string[],
-    geoColumnNames: Set<string>
+    row: CsvRow,
+    { attributeColumns, codeColumns, hasDecimalComma }: AttributeReading
 ): Record<string, unknown> {
     const properties: Record<string, unknown> = {};
-    for (const key of headers) {
-        if (geoColumnNames.has(key)) continue;
+    for (const key of attributeColumns) {
         const val = row[key];
         if (val === undefined || val === null || val === "") continue;
+        if (codeColumns.has(key)) {
+            properties[key] = val;
+            continue;
+        }
         // Attempt numeric coercion
-        const num = Number(val);
+        const num = hasDecimalComma ? _decimal(val) : Number(val);
         properties[key] = Number.isFinite(num) && val.trim() !== "" ? num : val;
     }
     return properties;
@@ -144,11 +245,14 @@ function _buildRowProperties(
 
 /**
  * CSV/TSV → GeoJSON converter.
- * Auto-detects delimiter via PapaParse, detects lat/lng or WKT columns,
- * builds Point features with all other columns as properties.
+ * Finds the separator that names lat/lng or WKT columns, reads decimals after a point or a comma,
+ * builds Point features with all other columns as properties — numbers read as such, except in a
+ * column of codes, whose leading zeros are kept.
  *
  * Never throws. A row whose latitude or longitude is not a number inside the globe is skipped
- * with a warning. At most `MAX_WARNINGS` warnings are returned, then one line counting the others.
+ * with a warning, and so is a row with more values than columns: written with commas for both
+ * the columns and the decimals, its coordinates cannot be told apart. At most `MAX_WARNINGS` warnings are
+ * returned, then one line counting the others.
  */
 export const csvConverter: IFileConverter = {
     formatName: "CSV",
@@ -157,40 +261,42 @@ export const csvConverter: IFileConverter = {
         const csvString = typeof input === "string" ? input : new TextDecoder().decode(input);
 
         if (!csvString || csvString.trim().length === 0) {
-            return { data: emptyFC(), warnings: ["Empty CSV input"] };
+            return refused("empty", { format: "CSV" });
         }
 
-        const warnings = boundedWarnings();
+        const warnings = boundedIssues();
 
         try {
-            const parsed = Papa.parse<Record<string, string>>(csvString, {
+            const parsed = Papa.parse<CsvRow>(csvString, {
                 header: true,
+                delimiter: _delimiterOf(csvString),
                 skipEmptyLines: true,
                 dynamicTyping: false, // Keep as strings for explicit parsing
             });
 
-            if (parsed.errors.length > 0) {
-                for (const err of parsed.errors) {
-                    warnings.push(`CSV row ${err.row ?? "?"}: ${err.message}`);
-                }
+            for (const err of parsed.errors) {
+                // A row too long is judged below, by what it does to its coordinates; and the
+                // separator PapaParse could not guess was chosen on the header.
+                if (err.code === "TooManyFields" || err.code === "UndetectableDelimiter") continue;
+                const row = err.row === undefined ? "?" : err.row + 1;
+                warnings.push("csvRow", { row, detail: err.message });
             }
 
             const headers = parsed.meta.fields || [];
             if (headers.length === 0) {
-                return { data: emptyFC(), warnings: ["No headers found in CSV"] };
+                return refused("noHeaders");
             }
 
             const geoCols = _detectGeoColumns(headers);
-            if (!geoCols) {
-                return {
-                    data: emptyFC(),
-                    warnings: [
-                        "No geographic columns detected. Expected lat/lng columns (lat, latitude, y, lng, lon, longitude, x) or WKT column (wkt, geom, geometry).",
-                    ],
-                };
-            }
+            if (!geoCols) return refused("noGeoColumns");
 
             const geoColumnNames = _collectGeoColumnNames(geoCols);
+            const attributeColumns = headers.filter((name) => !geoColumnNames.has(name));
+            const reading = {
+                attributeColumns,
+                codeColumns: _codeColumns(parsed.data, attributeColumns),
+                hasDecimalComma: _usesDecimalComma(parsed.data, geoCols),
+            };
 
             const features: Feature<Geometry>[] = [];
 
@@ -201,16 +307,13 @@ export const csvConverter: IFileConverter = {
                 features.push({
                     type: "Feature",
                     geometry,
-                    properties: _buildRowProperties(rowData, headers, geoColumnNames),
+                    properties: _buildRowProperties(rowData, reading),
                 });
             }
 
-            return { data: { type: "FeatureCollection", features }, warnings: warnings.list() };
+            return { data: { type: "FeatureCollection", features }, ...warnings.list() };
         } catch (err) {
-            return {
-                data: emptyFC(),
-                warnings: [`CSV parsing error: ${(err as Error).message}`],
-            };
+            return refused("parse", { format: "CSV", detail: errorMessage(err) });
         }
     },
 };

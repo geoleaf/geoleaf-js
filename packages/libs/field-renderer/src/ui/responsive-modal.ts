@@ -14,8 +14,13 @@ import "../css/form-a11y.css";
 import "../css/form-touch.css";
 import type { FieldConfig } from "../contract.js";
 import { _activeLang, _el, _getLabel } from "../helpers.js";
-import { createFocusTrap, holdButton, setBusy } from "@geoleaf/host-runtime";
-import { confirmDialog } from "@geoleaf/host-runtime";
+import {
+    createFocusTrap,
+    createSVGIcon,
+    holdButton,
+    setBusy,
+    confirmDialog,
+} from "@geoleaf/host-runtime";
 import { createFieldRendererBridge } from "../field-renderer-bridge.js";
 import { followVisualViewport } from "./visual-viewport.js";
 
@@ -23,6 +28,24 @@ import { followVisualViewport } from "./visual-viewport.js";
 export interface HeaderSlot {
     el: HTMLElement;
     getValue(): string | null;
+    /**
+     * Chooses a value, when the slot offers it; a value it does not offer changes nothing.
+     * Called by the modal before it resolves the schema, for an opening that asks for a
+     * layer ({@link ModalOpenOptions.restore}). A slot without it keeps its own choice.
+     */
+    setValue?(value: string): void;
+}
+
+/**
+ * What the open form holds, as {@link ResponsiveModal.getState} reads it.
+ */
+export interface ModalFormState {
+    /** The value of the header slot — the target layer — or `""` without a slot or a choice. */
+    layerId: string;
+    /** A copy of the values of the fields now rendered. */
+    values: Record<string, unknown>;
+    /** Whether the form holds something typed, or found again by `restore`. */
+    dirty: boolean;
 }
 
 /**
@@ -90,6 +113,20 @@ export interface ModalOpenOptions {
      * read-only and empty, which is what every caller did before PLUGINS S4.
      */
     computeValues?: (schema: FieldConfig[]) => Record<string, unknown>;
+    /**
+     * Opens the form back on an entry that was interrupted: the header slot is asked for
+     * `layerId` (through its `setValue`), that layer's schema is rendered, and `values` are
+     * laid over `initialValues`.
+     *
+     * The values found again count as TYPED: the baseline of the dirty check stays what the
+     * form would have been seeded with without them, so closing the form asks before
+     * discarding them, exactly as if the user had just entered them. Computed values still
+     * win over them — they describe the geometry.
+     *
+     * A layer the slot does not offer leaves the slot's own choice, and the values then meet
+     * whatever schema that choice has: the caller checks the layer first.
+     */
+    restore?: { layerId: string; values: Record<string, unknown> };
 }
 
 /**
@@ -103,6 +140,12 @@ export interface ResponsiveModal {
     /** @param force Skip dirty-state check when true. */
     close(force?: boolean): void;
     isOpen(): boolean;
+    /**
+     * Reads the open form: its target layer, a copy of its values, and whether it is dirty.
+     *
+     * @returns The state, or `null` while no form is open.
+     */
+    getState(): ModalFormState | null;
     destroy(): void;
 }
 
@@ -112,6 +155,15 @@ function getCurrentLang(): string {
 
 function label(key: string, labelKeys?: Record<string, string>): string {
     return labelKeys?.[key] ?? _getLabel(key);
+}
+
+/** The values a form opens on: those of an entry found again when there is one, else the seeded. */
+function _shownValues(
+    options: ModalOpenOptions,
+    seeded: Record<string, unknown>,
+    seed: (base: Record<string, unknown>) => Record<string, unknown>
+): Record<string, unknown> {
+    return options.restore ? seed({ ...options.initialValues, ...options.restore.values }) : seeded;
 }
 
 /**
@@ -255,13 +307,15 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
         titleEl.textContent = options.title;
 
         headerSlot = opts.createHeaderSlot?.(options.geometryType) ?? null;
+        // An opening that asks for a layer: chosen BEFORE the schema is resolved below.
+        if (options.restore) headerSlot?.setValue?.(options.restore.layerId);
 
         const btnClose = _el("button", "gl-form-modal__btn gl-form-modal__btn--close");
         btnClose.type = "button";
         btnClose.setAttribute("aria-label", label("editor.aria.closeModal", opts.labelKeys));
-        btnClose.innerHTML =
-            '<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-            '<line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/></svg>';
+        btnClose.appendChild(
+            createSVGIcon(null, null, "M5 5L15 15M15 5L5 15", { viewBox: "0 0 20 20" })
+        );
 
         header.appendChild(titleEl);
         if (headerSlot) header.appendChild(headerSlot.el);
@@ -288,7 +342,11 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
         ): Record<string, unknown> => ({ ...base, ...(options.computeValues?.(schema) ?? {}) });
 
         seededValues = seedValues(initialSchema, options.initialValues ?? {});
-        fieldBridge = createFieldRendererBridge(initialSchema, seededValues, {
+        // Values found again are rendered but kept OUT of the baseline: they count as typed.
+        const shownValues = _shownValues(options, seededValues, (base) =>
+            seedValues(initialSchema, base)
+        );
+        fieldBridge = createFieldRendererBridge(initialSchema, shownValues, {
             lang: getCurrentLang(),
         });
         body.appendChild(fieldBridge.el);
@@ -480,6 +538,14 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
         },
         isOpen() {
             return overlay !== null;
+        },
+        getState() {
+            if (!overlay || !fieldBridge) return null;
+            return {
+                layerId: headerSlot?.getValue() ?? "",
+                values: fieldBridge.getValues(),
+                dirty: isDirty(),
+            };
         },
         destroy() {
             if (overlay) doClose(true);

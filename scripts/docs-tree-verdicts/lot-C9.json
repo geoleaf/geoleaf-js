@@ -19,7 +19,7 @@
             "severity": null,
             "description": "Capacité in-core « changement de langue » : bouton dans la barre d'onglets, bascule par rechargement de page",
             "confidence": "haute",
-            "rationale": "9 fichiers (8 .ts + 1 .css), 558 LOC, plus gros 152 (INV-700 respecté), 0 orphelin, 0 cycle. DAG interne acyclique : config → language-switch → language-button → lifecycle → module → install. Profondeur 2 sous src/ (E7 déclenche à > 5). Un seul point d'entrée externe, install.ts, monté par presets/manifest.full.ts. Gabarit de capacité au complet (install/module/lifecycle/config/public-api + <nom>-capability.ts), identique aux 20 autres capacités du core : N5 ne s'applique pas aux basenames du gabarit, la rubrique l'écrit explicitement. ⚠️ `<nom>-capability.ts` n'est PAS dans la table des familles de la rubrique alors qu'il est présent 21 fois sur 21 capacités — convention en vigueur non déclarée, signalée ici plutôt que traitée comme une anomalie 21 fois de suite."
+            "rationale": "9 fichiers (8 .ts + 1 .css), 558 LOC, plus gros 152 (plafond de 700 lignes respecté), 0 orphelin, 0 cycle. DAG interne acyclique : config → language-switch → language-button → lifecycle → module → install. Profondeur 2 sous src/ (E7 déclenche à > 5). Un seul point d'entrée externe, install.ts, monté par presets/manifest.full.ts. Gabarit de capacité au complet (install/module/lifecycle/config/public-api + <nom>-capability.ts), identique aux 20 autres capacités du core : N5 ne s'applique pas aux basenames du gabarit, la rubrique l'écrit explicitement. ⚠️ `<nom>-capability.ts` n'est PAS dans la table des familles de la rubrique alors qu'il est présent 21 fois sur 21 capacités — convention en vigueur non déclarée, signalée ici plutôt que traitée comme une anomalie 21 fois de suite."
         },
         "packages/core/src/capabilities/profile-switcher": {
             "kind": "dir",
@@ -383,7 +383,7 @@
             "severity": null,
             "description": "Le bouton de langue : construction, insertion dans la barre d'onglets, retrait",
             "confidence": "haute",
-            "rationale": "152 LOC, 4 exports (dont LANG_BUTTON_CLASS), 1 importeur (lifecycle.ts, même dossier). Plus gros fichier de la capacité, très en dessous d'INV-700. N7 ne déclenche pas : ce n'est pas un suffixe de rôle creux mais l'objet DOM lui-même."
+            "rationale": "152 LOC, 4 exports (dont LANG_BUTTON_CLASS), 1 importeur (lifecycle.ts, même dossier). Plus gros fichier de la capacité, très en dessous de 700 lignes. N7 ne déclenche pas : ce n'est pas un suffixe de rôle creux mais l'objet DOM lui-même."
         },
         "packages/core/src/capabilities/profile-switcher/profile-select.ts": {
             "kind": "file",

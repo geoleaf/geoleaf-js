@@ -112,9 +112,7 @@ export function layerStoredData(config: unknown): LayerStoredData {
     // The normalised key wins when it is there, as in the core.
     if (typeof dataFile === "string" && dataFile) return { kind: "file", path: dataFile };
     if (typeof block.file !== "string" || !block.file) {
-        return _readsOnlineOnly(config as { offline?: unknown }, block)
-            ? { kind: "online" }
-            : { kind: "none" };
+        return _readsOnlineOnly(config, block) ? { kind: "online" } : { kind: "none" };
     }
     if (isAbsoluteHttpUrl(block.file)) return { kind: "file", path: block.file };
     const directory =

@@ -84,7 +84,7 @@
      * surfaces (ui-base buttons, theme-selector, geolocation, plugin-table, connector),
      * so every one of them inherited the deficit. `#020617` measures 6.12:1, and matches
      * what the default theme already does on its orange accent (7.20:1).
-     * Found while fixing the save button at PLUGINS B.7; the button itself only exposed
+     * Found while fixing the save button; the button itself only exposed
      * a theme-level defect.
      */
         --gl-color-accent-contrast: #020617;

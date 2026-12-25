@@ -1,0 +1,22 @@
+{
+    "schemaVersion": 2,
+    "lot": "relief-sol-lointain",
+    "scope": ["packages/core/src/kernel/basemaps/terrain-clip-floor.ts"],
+    "verdicts": {
+        "packages/core/src/kernel/basemaps/terrain-clip-floor.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Garde le moteur de couper le sol lointain sur un relief : lui fait lire le point bas des tuiles dessinées (contournement d'un défaut amont)",
+            "confidence": "haute",
+            "rationale": "Lu en entier. Un seul importateur, terrain.ts, au-delà de sa limite de lignes si le module y vivait. Isolé pour se retirer d'un bloc quand maplibre/maplibre-gl-js#9335 est corrigé.",
+            "generatedBy": null
+        }
+    }
+}

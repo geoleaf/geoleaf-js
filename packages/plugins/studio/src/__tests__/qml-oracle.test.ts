@@ -1,15 +1,20 @@
 /*!
- * @geoleaf-plugins/studio — the QGIS import against the styles the profiles already carry
+ * @geoleaf-plugins/studio — the QGIS import against styles converted by hand
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 /**
- * Every `.qml` of the profiles has a `.json` style beside it, converted by hand and by a tool
- * outside the repository: the oracle of the import. Each `.qml` is converted, validated against
- * the style schema, and compared with its `.json` rule by rule.
+ * Every `.qml` of the corpus (`fixtures/qml-oracle`, at the root of the package) has a `.json`
+ * style beside it, converted by hand and by a tool outside the repository: the oracle of the
+ * import. Each `.qml` is converted, validated against the style schema, and compared with its
+ * `.json` rule by rule.
  *
- * What the conversion meets in the profiles — re-measured, not assumed:
+ * The corpus is the styles of a demo profile, as QGIS saved them: one folder per layer, one pair
+ * per style. Twenty-four monthly climate layers shared one renderer and one difference; one of
+ * them stands for all.
+ *
+ * What the conversion meets in the corpus — re-measured, not assumed:
  * - renderers: categorized, single symbol, graduated; no rule-based renderer;
  * - symbol layers: simple fill, simple line, simple marker; a line over a wider one (a casing);
  *   a fill drawn by a simple line only;
@@ -24,6 +29,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -31,20 +37,15 @@ import { type JsonObject, type JsonValue, loadValidators } from "@geoleaf/profil
 import { readQml } from "../domain/qml-read.js";
 import { convertQml } from "../domain/qml-style.js";
 
-// The test environment serves modules over http, so the repository is found from the working
-// directory: the package's own when run alone, the root's when run by the workspace.
-const PROFILES = ((): string => {
-    for (let dir = process.cwd(); ; dir = path.dirname(dir)) {
-        if (fs.existsSync(path.join(dir, "profiles", "_reference")))
-            return path.join(dir, "profiles");
-        if (path.dirname(dir) === dir)
-            throw new Error("profiles/ not found above the working directory");
-    }
-})();
+/** The corpus, at the root of the package: outside `src/`, so it is not published with it. */
+const CORPUS = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../../fixtures/qml-oracle"
+);
 
 const parse = (text: string): Document => new DOMParser().parseFromString(text, "application/xml");
 
-/** Every `.qml` under the profiles, by profile-relative path. */
+/** Every `.qml` of the corpus, by corpus-relative path. */
 function qmlFiles(): string[] {
     const out: string[] = [];
     const walk = (dir: string): void => {
@@ -52,10 +53,10 @@ function qmlFiles(): string[] {
             const abs = path.join(dir, entry.name);
             if (entry.isDirectory()) walk(abs);
             else if (entry.name.endsWith(".qml"))
-                out.push(path.relative(PROFILES, abs).split(path.sep).join("/"));
+                out.push(path.relative(CORPUS, abs).split(path.sep).join("/"));
         }
     };
-    walk(PROFILES);
+    walk(CORPUS);
     return out.sort();
 }
 
@@ -80,139 +81,70 @@ const HAIRLINE =
  * of each bound), or `label.<key>`.
  */
 const EXPECTED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-    "tourism/layers/aires_protegees_nationales_sib/styles/defaut.qml": {
+    "aires_protegees_nationales_sib/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "labelScale:half": HALF_SCALE,
         "label.visibleByDefault": SHOWCASE_LABELS,
     },
-    "tourism/layers/cultures/styles/defaut.qml": {
+    "cultures/defaut.qml": {
         "style.radius": BIG_MARKERS,
         "style.weight": HAIRLINE,
     },
-    "tourism/layers/departements/styles/defaut.qml": {
+    "departements/defaut.qml": {
         scaleConfig: HAND_SCALE,
         "style.dashArray": DASH_PX,
     },
-    "tourism/layers/hebergements/styles/defaut.qml": {
+    "hebergements/defaut.qml": {
         "style.radius": BIG_MARKERS,
         "style.weight": HAIRLINE,
     },
-    "tourism/layers/pays/styles/defaut.qml": {
+    "pays/defaut.qml": {
         "style.casing": "l'oracle écrit un liseré désactivé ; le .qml n'en a pas",
         "style.dashArray": DASH_PX,
     },
-    "tourism/layers/pluviometrie_aout/styles/defaut.qml": {
+    "pluviometrie_aout/defaut.qml": {
         legend: HAND_LABELS,
     },
-    "tourism/layers/pluviometrie_avril/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_decembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_fevrier/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_janvier/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_juillet/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_juin/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_mai/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_mars/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_novembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_octobre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/pluviometrie_septembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/provinces/styles/defaut.qml": {
+    "provinces/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "labelScale:half": HALF_SCALE,
         "label.visibleByDefault": SHOWCASE_LABELS,
         "style.dashArray": DASH_PX,
     },
-    "tourism/layers/provinces/styles/par_population.qml": {
+    "provinces/par_population.qml": {
         when: "champ renommé dans l'oracle pour lire la colonne jointe ; le .qml nomme celle de sa propre source",
         legend: "les plages de l'oracle portent toutes le nom de la couche ; le .qml les libelle",
         "label.visibleByDefault": SHOWCASE_LABELS,
     },
-    "tourism/layers/reseau_ferroviaire/styles/defaut.qml": {
+    "reseau_ferroviaire/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "style.casing": HAND_LINES,
         "style.color": HAND_LINES,
         "style.dashArray": DASH_PX,
         "style.weight": HAND_LINES,
     },
-    "tourism/layers/routes_principales/styles/defaut.qml": {
+    "routes_principales/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "labelScale:half": HALF_SCALE,
         "label.visibleByDefault": SHOWCASE_LABELS,
         "style.casing": HAND_LINES,
         "style.weight": HAND_LINES,
     },
-    "tourism/layers/sites_de_conservation_wdpa/styles/defaut.qml": {
+    "sites_de_conservation_wdpa/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "labelScale:half": HALF_SCALE,
         "label.visibleByDefault": SHOWCASE_LABELS,
     },
-    "tourism/layers/temperature_aout/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_avril/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_decembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_fevrier/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_janvier/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_juillet/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_juin/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_mai/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_mars/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_novembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_octobre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/temperature_septembre/styles/defaut.qml": {
-        legend: HAND_LABELS,
-    },
-    "tourism/layers/villes_principales/styles/defaut.qml": {
+    "villes_principales/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "labelScale:half": HALF_SCALE,
     },
-    "tourism/layers/villes_principales/styles/population.qml": {
+    "villes_principales/population.qml": {
         scaleConfig: "l'oracle borne une couche que le .qml montre à toute échelle",
         "labelScale:half": HALF_SCALE,
         "label.visibleByDefault": SHOWCASE_LABELS,
     },
-    "tourism/layers/zones_de_conservation_wdpa/styles/defaut.qml": {
+    "zones_de_conservation_wdpa/defaut.qml": {
         "scaleConfig:half": HALF_SCALE,
         "style.hatch":
             "trame de l'oracle espacée à la main (10 px au lieu de 8) ; même angle, le core tenant 45° par défaut",
@@ -322,18 +254,25 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
 
 const FILES = qmlFiles();
 
-describe("the QGIS import, against the styles of the profiles", () => {
+describe("the QGIS import, against the styles of the corpus", () => {
     it("finds the style files, each with its oracle beside it", () => {
         expect(FILES.length).toBeGreaterThan(0);
         for (const file of FILES) {
-            expect(fs.existsSync(path.join(PROFILES, file.replace(/\.qml$/, ".json"))), file).toBe(
+            expect(fs.existsSync(path.join(CORPUS, file.replace(/\.qml$/, ".json"))), file).toBe(
                 true
             );
         }
     });
 
+    it("holds every file the table names, and at least one the oracle agrees with entirely", () => {
+        // A named file that left the corpus would take its differences out of the comparison
+        // without a red; a corpus of differing files only would never show an exact conversion.
+        for (const named of Object.keys(EXPECTED)) expect(FILES).toContain(named);
+        expect(FILES.some((file) => !(file in EXPECTED))).toBe(true);
+    });
+
     it.each(FILES)("%s converts into a style the schema accepts", async (file) => {
-        const read = readQml(fs.readFileSync(path.join(PROFILES, file), "utf8"), parse);
+        const read = readQml(fs.readFileSync(path.join(CORPUS, file), "utf8"), parse);
         expect(read.ok, file).toBe(true);
         if (!read.ok) return;
         const style = (await loadValidators())["style"];
@@ -344,10 +283,10 @@ describe("the QGIS import, against the styles of the profiles", () => {
     });
 
     it.each(FILES)("%s differs from its oracle only where the oracle chose by hand", (file) => {
-        const read = readQml(fs.readFileSync(path.join(PROFILES, file), "utf8"), parse);
+        const read = readQml(fs.readFileSync(path.join(CORPUS, file), "utf8"), parse);
         if (!read.ok) throw new Error(`${file}: ${read.reason}`);
         const oracle = JSON.parse(
-            fs.readFileSync(path.join(PROFILES, file.replace(/\.qml$/, ".json")), "utf8")
+            fs.readFileSync(path.join(CORPUS, file.replace(/\.qml$/, ".json")), "utf8")
         ) as JsonObject;
         const aspects = [...aspectsOf(oracle, convertQml(read.doc).file)].sort();
         expect(aspects).toEqual(Object.keys(EXPECTED[file] ?? {}).sort());

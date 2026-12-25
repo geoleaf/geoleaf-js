@@ -20,6 +20,7 @@ import {
 import { ForgetDeviceContract } from "../../src/kernel/shared/forget-device-seam.js";
 import { recordLogEntry, getLogEntries } from "../../src/utils/log/log-record.js";
 import { Storage } from "../../src/kernel/storage/facade.js";
+import { PluginRegistry } from "../../src/kernel/api/plugin-registry.js";
 
 const DB_NAME = "geoleaf-db";
 const STORES = [
@@ -226,6 +227,59 @@ describe("forgetDevice — what is erased", () => {
         const report = await forgetDevice();
         expect(report.failed).toEqual([{ part: "preferences", reason: "denied" }]);
         expect(report.erased).toContain("database");
+    });
+});
+
+describe("forgetDevice — a plugin that kept something and is not loaded", () => {
+    afterEach(() => PluginRegistry.registerLazy("notes", async () => undefined));
+
+    /** What a page leaves behind: the step is gone with it, the record of it stays. */
+    function reload(): void {
+        ForgetDeviceContract._reset();
+    }
+
+    test("it is loaded, and its step runs", async () => {
+        ForgetDeviceContract.register("notes", vi.fn());
+        reload();
+        const step = vi.fn();
+        const resolver = vi.fn(async () => ForgetDeviceContract.register("notes", step));
+        PluginRegistry.registerLazy("notes", resolver);
+
+        const report = await forgetDevice();
+
+        expect(resolver).toHaveBeenCalledTimes(1);
+        expect(step).toHaveBeenCalledTimes(1);
+        expect(report.erased).toContain("plugin:notes");
+        expect(report.failed).toEqual([]);
+    });
+
+    test("one that cannot be loaded is reported, and still known the next time", async () => {
+        ForgetDeviceContract.register("notes", vi.fn());
+        reload();
+        PluginRegistry.registerLazy("notes", async () => {
+            throw new Error("offline");
+        });
+        const first = await forgetDevice();
+        expect(first.failed).toEqual([{ part: "plugin:notes", reason: "offline" }]);
+        expect(first.erased).toContain("database");
+        expect((await forgetDevice()).failed).toHaveLength(1);
+    });
+
+    test("nothing is loaded for a plugin that never kept anything here", async () => {
+        const resolver = vi.fn(async () => undefined);
+        PluginRegistry.registerLazy("notes", resolver);
+        expect((await forgetDevice()).failed).toEqual([]);
+        expect(resolver).not.toHaveBeenCalled();
+    });
+
+    test("nothing is loaded when the call refuses", async () => {
+        ForgetDeviceContract.register("notes", vi.fn());
+        reload();
+        const resolver = vi.fn(async () => undefined);
+        PluginRegistry.registerLazy("notes", resolver);
+        await put("outbox", { id: "e1", state: "pending" });
+        expect((await forgetDevice()).forgotten).toBe(false);
+        expect(resolver).not.toHaveBeenCalled();
     });
 });
 

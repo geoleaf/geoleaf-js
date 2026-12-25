@@ -12,7 +12,7 @@
  * renders. Taxonomy owns the decision, feature-info owns the DOM.
  *
  * ⚠ **Routed by column name, not by `style`.** A profile's badge fields are not
- * consistently tagged: in `tourism/cultures` the SIDEPANEL badges carry
+ * consistently tagged: in one layer of the former test-bench profile the SIDEPANEL badges carry
  * `style: "category"` / `"subcategory"`, but the POPUP badges carry only
  * `field: "properties.categoryId"`. Routing on `style` would silently leave the
  * popup uncoloured. So the field name is compared against the layer binding's own

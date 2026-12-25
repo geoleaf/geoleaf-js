@@ -256,7 +256,7 @@
             "severity": null,
             "description": "Rendus par type de champ — texte, badge, lien, liste, tableau, tags, note, avis — en fonctions pures reproduisant le DOM d'origine",
             "confidence": "haute",
-            "rationale": "551 LOC, le plus gros fichier du lot, sous le plafond dur de 700 (INV-700) ; 9 exports, tous de la même famille `(config, value) => HTMLElement | null`, 2 importeurs (`popup-content.ts`, `sidepanel-content.ts`). Aucune règle N ni E ne s'active."
+            "rationale": "551 LOC, le plus gros fichier du lot, sous le plafond dur de 700 ; 9 exports, tous de la même famille `(config, value) => HTMLElement | null`, 2 importeurs (`popup-content.ts`, `sidepanel-content.ts`). Aucune règle N ni E ne s'active."
         },
         "packages/core/src/capabilities/feature-info/render/lightbox.ts": {
             "kind": "file",

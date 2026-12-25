@@ -250,3 +250,74 @@ describe("the identity a feed carries in `feature.id`", () => {
         expect(features.find((f) => f.id === "bus-1")?.properties.speed).toBe(30);
     });
 });
+
+describe("timeField — two readings of one entity, the most recent one wins", () => {
+    const reading = (date: unknown, val: number): DecodedUpdate => ({
+        id: "A",
+        action: "upsert",
+        properties: { id: "A", date_obs: date, val },
+    });
+    const valueOfA = (): unknown =>
+        getFeatures().find((f) => f.properties?.["id"] === "A")?.properties?.["val"];
+
+    for (const mode of ["merge", "upsert"] as const) {
+        const config = makeConfig({ updateMode: mode, timeField: "date_obs" });
+
+        it(`🛑 ${mode}: newest first, then older — the older one is not applied`, () => {
+            applyUpdates(
+                "test",
+                [reading("2026-12-23T10:15:00Z", 15), reading("2026-12-23T10:00:00Z", 0)],
+                config
+            );
+            expect(valueOfA()).toBe(15);
+        });
+
+        it(`${mode}: older first, then newest — the newest one is applied last`, () => {
+            applyUpdates(
+                "test",
+                [reading("2026-12-23T10:00:00Z", 0), reading("2026-12-23T10:15:00Z", 15)],
+                config
+            );
+            expect(valueOfA()).toBe(15);
+        });
+    }
+
+    it("🛑 a reading older than the one in place, in a later batch, is not applied", () => {
+        const config = makeConfig({ updateMode: "merge", timeField: "date_obs" });
+        applyUpdates("test", [reading("2026-12-23T10:15:00Z", 15)], config);
+        applyUpdates("test", [reading("2026-12-23T10:00:00Z", 0)], config);
+        expect(valueOfA()).toBe(15);
+    });
+
+    it("compares epoch numbers as well as ISO strings", () => {
+        const config = makeConfig({ updateMode: "merge", timeField: "date_obs" });
+        applyUpdates("test", [reading(2000, 15), reading(1000, 0)], config);
+        expect(valueOfA()).toBe(15);
+    });
+
+    it("a reading whose date cannot be read is applied, as without the key", () => {
+        const config = makeConfig({ updateMode: "merge", timeField: "date_obs" });
+        applyUpdates("test", [reading("2026-12-23T10:15:00Z", 15), reading("hier", 0)], config);
+        expect(valueOfA()).toBe(0);
+    });
+
+    it("the same date is applied: the last received wins, as before", () => {
+        const config = makeConfig({ updateMode: "merge", timeField: "date_obs" });
+        applyUpdates(
+            "test",
+            [reading("2026-12-23T10:15:00Z", 15), reading("2026-12-23T10:15:00Z", 16)],
+            config
+        );
+        expect(valueOfA()).toBe(16);
+    });
+
+    it("without the key, the order received decides", () => {
+        const config = makeConfig({ updateMode: "merge" });
+        applyUpdates(
+            "test",
+            [reading("2026-12-23T10:15:00Z", 15), reading("2026-12-23T10:00:00Z", 0)],
+            config
+        );
+        expect(valueOfA()).toBe(0);
+    });
+});

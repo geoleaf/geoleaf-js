@@ -33,11 +33,7 @@ function _detachListener(listener: ListenerEntry): void {
     } else {
         const t = listener.target as EventTarget;
         if (t && typeof t.removeEventListener === "function") {
-            t.removeEventListener(
-                listener.event,
-                listener.handler as EventListener,
-                listener.options
-            );
+            t.removeEventListener(listener.event, listener.handler, listener.options);
         }
     }
 }

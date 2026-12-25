@@ -617,6 +617,41 @@ describe("positionEditorMenuNear", () => {
         expect(cssVar("--gl-editor-left")).toBe("70px");
     });
 
+    /**
+     * Opening focuses a tool, which shows its tooltip where the button stands THEN; the menu is
+     * placed after. Left behind, the tooltip stood over the buttons the menu had slid under.
+     */
+    it("🛑 the focused tool's tooltip follows the menu when it is placed", () => {
+        document.body.appendChild(container);
+        const root = container.querySelector<HTMLElement>(".gl-editor-root")!;
+        toggleEditorMenu();
+        const focused = document.activeElement as HTMLElement;
+        expect(root.contains(focused)).toBe(true);
+        const tip = root.querySelector<HTMLElement>(".gl-editor-tooltip")!;
+        expect(tip.classList.contains("gl-is-visible")).toBe(true);
+        // A 36 px button at the menu's position, as the stylesheet lays it out.
+        focused.getBoundingClientRect = () => {
+            const top = parseFloat(root.style.getPropertyValue("--gl-editor-top"));
+            const left = parseFloat(root.style.getPropertyValue("--gl-editor-left"));
+            return { top, left, right: left + 36, width: 36, height: 36 } as DOMRect;
+        };
+        positionEditorMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        expect(tip.style.left).toBe("116px"); // 70 + 36 + 10
+        expect(tip.style.top).toBe(`${parseFloat(cssVar("--gl-editor-top")) + 18}px`);
+        container.remove();
+    });
+
+    // What holds the top of the map says its height from the map's edge, the menu is placed from
+    // the window's: a map lower in its page needs the distance between the two.
+    it("🛑 says where the map starts in the window, for the menu to stay under its strip", () => {
+        rect(container, { top: 120, left: 0, right: 1000, bottom: 800 });
+        positionEditorMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        expect(cssVar("--gl-editor-map-top")).toBe("120px");
+        rect(container, { top: -50, left: 0, right: 1000, bottom: 800 });
+        positionEditorMenuNear(pill({ top: 300, right: 60, height: 40 }), container);
+        expect(cssVar("--gl-editor-map-top")).toBe("0px");
+    });
+
     it("anchors on the pill BAR, not on the clicked button", () => {
         // The button's own rect is all zeroes; reading it would give left: 10px.
         positionEditorMenuNear(pill({ top: 300, right: 200, height: 40 }), container);

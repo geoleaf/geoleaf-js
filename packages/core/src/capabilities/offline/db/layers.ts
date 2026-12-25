@@ -18,6 +18,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 interface LayerMetadata {
     etag?: string | null;
@@ -225,10 +226,7 @@ const LayersDB: LayersDBInstance = {
         try {
             return new Blob([JSON.stringify(data)]).size;
         } catch (error) {
-            Log.debug(
-                "[LayersDB] Failed to estimate data size:",
-                (error as Error)?.message || error
-            );
+            Log.debug("[LayersDB] Failed to estimate data size:", errorMessage(error) || error);
             return 0;
         }
     },
@@ -332,7 +330,7 @@ const LayersDB: LayersDBInstance = {
                 mimeType,
             };
         } catch (error) {
-            Log.debug("[LayersDB] Compression skipped:", (error as Error)?.message || error);
+            Log.debug("[LayersDB] Compression skipped:", errorMessage(error) || error);
             return {
                 data,
                 storedSize: originalSize,
@@ -397,7 +395,7 @@ const LayersDB: LayersDBInstance = {
                 mimeType,
             };
         } catch (error) {
-            Log.debug("[LayersDB] Binary compression skipped:", (error as Error)?.message || error);
+            Log.debug("[LayersDB] Binary compression skipped:", errorMessage(error) || error);
             return uncompressed();
         }
     },
@@ -450,7 +448,7 @@ const LayersDB: LayersDBInstance = {
             // `record` stays guarded — only the dead `Log &&` half is dropped.
             if (record)
                 Log.warn(
-                    `[LayersDB] Failed to decompress record ${record.id}: ${(error as Error)?.message || error}`
+                    `[LayersDB] Failed to decompress record ${record.id}: ${errorMessage(error) || error}`
                 );
             return record;
         }
@@ -465,7 +463,7 @@ const LayersDB: LayersDBInstance = {
      * @param {Object} [metadata] - Optional metadata (etag, lastModified, contentLength)
      * @returns {Promise<void>}
      * @example
-     * await LayersDB.cacheLayer('tourism_pois', geojsonData, 'tourism', {
+     * await LayersDB.cacheLayer('monde_pois', geojsonData, 'monde', {
      *   etag: '"abc123"',
      *   lastModified: 'Wed, 15 Dec 2025 12:00:00 GMT'
      * });
@@ -553,7 +551,7 @@ const LayersDB: LayersDBInstance = {
      * @param {string} id - Layer identifier
      * @returns {Promise<Object|null>}
      * @example
-     * const cached = await LayersDB.getLayer('tourism_pois');
+     * const cached = await LayersDB.getLayer('monde_pois');
      * if (cached) console.log(cached.data);
      */
     getLayer: async function (id: string): Promise<LayerRecord | null> {
@@ -583,7 +581,7 @@ const LayersDB: LayersDBInstance = {
                     })
                     .catch((error: unknown) => {
                         Log.warn(
-                            `[LayersDB] Failed to decode layer ${id}: ${(error as Error)?.message || error}`
+                            `[LayersDB] Failed to decode layer ${id}: ${errorMessage(error) || error}`
                         );
                         resolve((request.result || null) as LayerRecord | null);
                     });
@@ -631,7 +629,7 @@ const LayersDB: LayersDBInstance = {
      * @param {string} profileId - Profile ID
      * @returns {Promise<Array>}
      * @example
-     * const layers = await LayersDB.getLayersByProfile('tourism');
+     * const layers = await LayersDB.getLayersByProfile('monde');
      */
     getLayersByProfile: async function (profileId: string): Promise<LayerRecord[]> {
         const db = this._db;

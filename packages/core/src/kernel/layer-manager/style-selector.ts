@@ -14,7 +14,7 @@ import { GeoJSONCore } from "../geojson/core.js";
 import { StyleLoader } from "../../utils/loaders/style-loader.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { availableLegend } from "../shared/legend-slot.js";
-import { reconcileStyleFields } from "../geojson/field-reconciliation.js";
+import { judgeStyledLayer } from "../geojson/field-verdict-schedule.js";
 import { withLoadedResultClasses } from "../geojson/loader/style-classes.js";
 import { syncLayerZoomRange } from "../geojson/layers/zoom-range-sync.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
@@ -81,7 +81,7 @@ function _applyStyleResult(
     (GeoLeaf?._LabelButtonManager as LabelButtonManagerLike | undefined)?.syncImmediate?.(layerId);
     availableLegend()?.loadLayerLegend(layerData.config.id, styleId, layerData.config);
     // The switched style may test fields the load-time diagnostic never saw.
-    reconcileStyleFields(layerId, res.styleData);
+    judgeStyledLayer(layerId, res.styleData);
 }
 
 /**
@@ -151,7 +151,14 @@ const _LayerManagerStyleSelector = {
         state.currentStyles.set(layerId, styleId);
     },
 
-    renderDOM(item: LayerItemForStyle): HTMLElement | null {
+    /**
+     * Renders the style choice of a layer, or `null` when it offers a single style.
+     *
+     * @param item - The layer and its styles.
+     * @param nameElementId - Id of the visible element that carries the layer's name: the
+     *   select is then named by its own role AND by that text, which a sighted user reads too.
+     */
+    renderDOM(item: LayerItemForStyle, nameElementId?: string): HTMLElement | null {
         if (
             !item.styles ||
             !Array.isArray(item.styles.available) ||
@@ -171,14 +178,18 @@ const _LayerManagerStyleSelector = {
         select.id = selectId;
         select.className = "gl-layer-manager__style-select";
         select.setAttribute("data-layer-id", item.id);
-        // WCAG 2.1 AA (4.1.2 Name, Role, Value): the native <select> has no
-        // associated <label>, so provide an accessible name. Append the layer
-        // label when available to disambiguate multiple per-layer selectors.
+        // WCAG 4.1.2, RGAA 11.1.3: the name joins what the select does to the layer's own
+        // label, tied to the visible text when the caller gives it.
         const styleSelectName = getLabel("aria.layer.style_select");
-        select.setAttribute(
-            "aria-label",
-            item.label ? styleSelectName + " — " + item.label : styleSelectName
-        );
+        if (nameElementId) {
+            select.setAttribute("aria-label", styleSelectName);
+            select.setAttribute("aria-labelledby", `${selectId} ${nameElementId}`);
+        } else {
+            select.setAttribute(
+                "aria-label",
+                item.label ? styleSelectName + " — " + item.label : styleSelectName
+            );
+        }
 
         item.styles.available.forEach((style) => {
             const option = document.createElement("option");
@@ -216,7 +227,7 @@ const _LayerManagerStyleSelector = {
             if (layerId) {
                 self.setCurrentStyle(layerId, styleId);
                 self.applyStyle(layerId, styleId).catch((e: unknown) =>
-                    Log?.error(`[StyleSelector] Failed to apply style "${styleId}":`, e)
+                    Log.error(`[StyleSelector] Failed to apply style "${styleId}":`, e)
                 );
             }
         });

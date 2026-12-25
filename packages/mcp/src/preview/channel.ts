@@ -123,6 +123,17 @@ export class PreviewChannel {
     }
 
     /**
+     * True when a session is the one whose page is attached: only its replies answer the
+     * server's requests. A session opened later that has not attached is not the page asked.
+     *
+     * @param rank - The rank of the posting session.
+     * @returns Whether its replies are read.
+     */
+    holds(rank: number): boolean {
+        return this.link !== null && rank === this.attachedRank;
+    }
+
+    /**
      * Sends a message that expects no reply.
      *
      * @param message - The message.
@@ -162,7 +173,7 @@ export class PreviewChannel {
                 reject,
                 timer,
             });
-            link.send({ ...request, requestId } as ServerMessage);
+            link.send({ ...request, requestId });
         });
     }
 

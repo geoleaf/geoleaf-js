@@ -4,14 +4,18 @@ title: profile-switcher — le sélecteur de profil de données, en tête du ges
 capability_id: profile-switcher
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8e0301081
-date: 06 décembre 2026
+verifie_contre: 09bdee2a5
+date: 24 décembre 2026
 ---
 
 # profile-switcher — le sélecteur de profil de données
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/profile-switcher/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le sélecteur porte un `title` (son nom n'était qu'un `aria-label`, RGAA 11.1.3) ; relu et inchangé : le reste ; PS-05 : l'icône du profil n'est plus dessinée dans les options (décidé le 06/12/2026). `8e0301081` : l'option porte `displayLabel` seul (PS-05).
 
@@ -79,6 +83,7 @@ Un profil est l'unité de configuration métier de GeoLeaf. Le gestionnaire de c
 | PS-17 | Bouton « Appliquer »                   | —                                                                 | `<button type="button">` libellé par `ui.profile_switcher.apply` ; `aria-disabled="true"` (jamais `disabled`, il reste dans l'ordre de tabulation) tant que la sélection est le profil actif, et alors sans effet ; suit la resynchronisation tardive (PS-07)                                                                                        | `profile-select.ts` → `createProfileSelect`, `syncProfileSelect`      |
 | PS-18 | Profil masqué                          | `"listed": false` dans le `profile.json`                          | Le profil est déployé et démarre (choix mémorisé, option `profile` du boot) mais n'entre pas dans `data.availableProfiles` ; un profil actif masqué est refusé par la garde de récolte (PH-05) et dit en `log.err` au build                                                                                                                          | `scripts/build-deploy.cjs` (récolte, §6)                              |
 | PS-19 | Ordre de la liste                      | `listOrder` (entier ≥ 1) dans le `profile.json`                   | Les profils qui le déclarent d'abord, croissants ; les autres ensuite, par identifiant (l'ordre d'avant la clé) ; égalité départagée par l'identifiant                                                                                                                                                                                               | `scripts/build-deploy.cjs` → `orderSwitcherProfiles`                  |
+| PS-20 | Choix mémorisé devenu introuvable      | `localStorage["gl-profile"]` nomme un profil répondu 404 ou 410   | Le démarrage oublie le choix, ouvre le profil par défaut et le dit ; un profil injoignable (hors ligne, 5xx) garde le choix et l'écran d'échec                                                                                                                                                                                                       | `app/boot-core.ts` → `_openDefaultProfile`                            |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/profile-switcher/` —
 dont un test qui vérifie que **le kernel émet réellement le seam**, un qui vérifie que
@@ -155,7 +160,7 @@ mécanismes sur un arbre synthétique. Un profil `listed: false` n'est pas une p
 ⚠️ **Ce qu'elle ne fait PAS, et qu'il ne faut pas lui prêter** : elle **n'exige pas deux profils**.
 Livrer un second profil est une décision produit ; une garde en `≥ 2` imposerait cet arbitrage au
 lieu de mesurer une dégradation. Son plancher est **1**. La visibilité effective du sélecteur reste
-donc éprouvée par le seul `e2e/24-profile-switcher.spec.js`, **hors chemin par défaut** — et ce
+donc éprouvée par le seul `e2e/24-profile-switcher.spec.ts`, **hors chemin par défaut** — et ce
 spec porte depuis le 10/08 une précondition mesurée sur la variante servie, qui le fait sauter en
 dessous de deux profils **et se réarmer tout seul** au-dessus.
 
@@ -218,8 +223,8 @@ stockage est modifiable par l'utilisateur, donc une valeur forgée ne doit jamai
 chemin de `fetch`.
 
 **Le contrat `sessionStorage` est prioritaire sur `localStorage` pour une raison mesurable** : plusieurs specs E2E
-l'écrivent pour forcer un profil (`e2e/08-realtime.spec.js`, `e2e/16-flatgeobuf.spec.js`,
-`e2e/vn-profiles-boot.spec.js`, `e2e/helpers/boot.js`). Le garder prioritaire **et** one-shot
+l'écrivent pour forcer un profil (`e2e/08-realtime.spec.ts`, `e2e/16-flatgeobuf.spec.ts`,
+`e2e/vn-profiles-boot.spec.ts`, `e2e/helpers/boot.js`). Le garder prioritaire **et** one-shot
 préserve ce contrat tout en servant de canal « forcer sans ancrer ».
 
 ---

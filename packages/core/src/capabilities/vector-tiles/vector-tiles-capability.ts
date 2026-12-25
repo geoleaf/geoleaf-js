@@ -36,7 +36,7 @@
  * through exactly two service-locator sites, both of which already fall back when it is absent.
  * Before S5 it was statically imported by `globals.geojson.ts` — a kernel module — which pinned
  * it into the eager closure of **every** bundle, including one built by a consumer who will never
- * serve a tile. (It weighed **744 lines at the S5 relevé**; socle B.1 has since moved the MapLibre
+ * serve a tile. (It weighed **744 lines at the S5 relevé**; a later change moved the MapLibre
  * building out to `adapters/maplibre/maplibre-vector-tiles.ts`, and the orchestrator shrank
  * accordingly.)
  *

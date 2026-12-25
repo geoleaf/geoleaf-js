@@ -54,9 +54,25 @@
                 "label": "Voie ferrée",
                 "order": 3
             }
+        },
+        {
+            "when": {
+                "field": "kind",
+                "operator": "notIn",
+                "value": ["motorway", "trunk", "rail"]
+            },
+            "label": "Autre voie",
+            "style": {
+                "color": "#9ca3af",
+                "weight": 0.6
+            },
+            "legend": {
+                "label": "Autre voie",
+                "order": 4
+            }
         }
     ],
     "legend": {
-        "label": "Autre voie"
+        "label": "Type de voie"
     }
 }

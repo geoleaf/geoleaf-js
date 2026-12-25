@@ -239,15 +239,24 @@ describe("relief par sélection — un style reconstruit par le moteur", () => {
         expect(isTerrainActive(), "le module dit posé un relief que la carte n'a plus").toBe(false);
     });
 
-    it("contexte WebGL perdu puis restauré : le moteur a gardé le relief, rien n'est réécrit", () => {
+    // 🛑 The engine replays its terrain by itself — with the drape textures of the lost context,
+    // which it hands to the new one: the relief came back dressed in the glyph sheet. Taken off,
+    // the pool that holds them is destroyed; put back, everything is drawn afresh.
+    it("contexte WebGL perdu puis restauré : le relief est retiré puis reposé, la caméra gardée", () => {
         spy("addSource").mock.calls.length = 0;
 
         engine.loseContext();
+        expect(writes(), "rien ne s'écrit sur un contexte perdu").toEqual([]);
         engine.restoreContext();
 
-        expect(writes()).toEqual([]);
+        expect(writes()).toEqual(["off", "on"]);
         expect(demCalls("addSource")).toBe(0);
         expect(isTerrainActive()).toBe(true);
+        expect(spy("easeTo").mock.calls).toEqual([]);
+
+        // Once: the next style that lands is an ordinary one.
+        engine.fire("style.load");
+        expect(writes()).toEqual(["off", "on"]);
     });
 
     it("le fond quitté : son écouteur de style est repris, et rien ne repose le relief", () => {
@@ -276,7 +285,8 @@ describe("relief par sélection — une activation rejouée", () => {
         activateTerrain(engine as never, selected() as never, "relief");
 
         expect(listening("style.load")).toBe(1);
-        expect(listening("error")).toBe(1);
+        // The elevation's log, and the watch that says it when none comes.
+        expect(listening("error")).toBe(2);
         expect(demCalls("addSource")).toBe(1);
     });
 });
@@ -320,7 +330,8 @@ describe("relief par sélection — un fond rafraîchi", () => {
         ]);
         expect(spy("easeTo").mock.calls).toEqual([]);
         expect(isTerrainActive()).toBe(true);
-        expect(listening("error"), "l'écouteur d'erreurs d'altitude a été doublé").toBe(1);
+        // Three: the elevation's two, and the one that watches the basemap's own tiles.
+        expect(listening("error"), "l'écouteur d'erreurs d'altitude a été doublé").toBe(3);
         expect(listening("style.load")).toBe(1);
     });
 

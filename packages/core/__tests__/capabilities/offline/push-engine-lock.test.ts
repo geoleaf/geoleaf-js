@@ -22,11 +22,14 @@ import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from "vi
 
 const DB_NAME = "geoleaf-push-lock-test";
 
+type PushEngine = typeof import("../../../src/capabilities/offline/write/push-engine.js");
+
 describe("4.5 — le drain ne se chevauche pas", () => {
     let IndexedDB: any;
     let StorageContract: any;
     let applyEdit: any;
-    let pushOutbox: any;
+    let pushOutbox: PushEngine["pushOutbox"];
+    let pushOutboxNow: PushEngine["pushOutboxNow"];
     let open: any[];
     let fetchSpy: any;
     /** Releases the pending request(s). */
@@ -73,7 +76,8 @@ describe("4.5 — le drain ne se chevauche pas", () => {
         ({ IndexedDB } = await import("../../../src/capabilities/offline/db/indexeddb.js"));
         ({ StorageContract } = await import("../../../src/kernel/shared/storage-contract.js"));
         ({ applyEdit } = await import("../../../src/capabilities/offline/write/local-edit-api.js"));
-        ({ pushOutbox } = await import("../../../src/capabilities/offline/write/push-engine.js"));
+        ({ pushOutbox, pushOutboxNow } =
+            await import("../../../src/capabilities/offline/write/push-engine.js"));
     });
 
     beforeEach(async () => {
@@ -219,5 +223,107 @@ describe("4.5 — le drain ne se chevauche pas", () => {
         expect(report.attempted).toBe(1);
         const [entry] = await readAll("outbox");
         expect(entry.attempts).toBe(2);
+    });
+
+    // ── A person who presses « send » ───────────────────────────────────────────────
+    describe("un geste demande l'envoi tout de suite", () => {
+        /** A server that answers at once, with this status. */
+        function serveAtOnce(status: number) {
+            fetchSpy = vi.fn(async () => ({ ok: false, status, json: async () => null }));
+            globalThis.fetch = fetchSpy;
+        }
+
+        test("🛑 une saisie encore dans son délai part, et une passe ordinaire la saute", async () => {
+            serveAtOnce(503);
+            await pushOutbox();
+            expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+            await pushOutbox();
+            expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+            const report = await pushOutboxNow();
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+            expect(report).toMatchObject({ attempted: 1, failed: 1, deferred: 0 });
+        });
+
+        test("🛑 dix appuis pendant une panne ne dépensent rien et ne déplacent pas le délai", async () => {
+            serveAtOnce(503);
+            await pushOutbox();
+            const [before] = await readAll("outbox");
+            for (let i = 0; i < 10; i += 1) await pushOutboxNow();
+
+            const [after] = await readAll("outbox");
+            expect(fetchSpy).toHaveBeenCalledTimes(11);
+            expect(after.state).toBe("failed");
+            expect(after.attempts).toBe(before.attempts);
+            expect(after.nextAttemptAt).toBe(before.nextAttemptAt);
+            expect(after.inFlightAt).toBeNull();
+        });
+
+        test("🛑 deux appuis à la fois n'envoient qu'une fois", async () => {
+            serveOnRelease();
+            const both = [pushOutboxNow(), pushOutboxNow()];
+            release();
+            const [a, b] = await Promise.all(both);
+            expect(b).toBe(a);
+            expect(fetchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        test("🛑 un appui pendant une passe ordinaire attend sa fin, puis essaie", async () => {
+            serveAtOnce(503);
+            await pushOutbox();
+            serveOnRelease();
+            // Walks past the deferred entry: joined, the press would send nothing.
+            const ordinary = pushOutbox();
+            const pressed = pushOutboxNow();
+            release();
+            expect((await ordinary).attempted).toBe(0);
+            expect((await pressed).attempted).toBe(1);
+            expect(fetchSpy).toHaveBeenCalledTimes(1);
+        });
+
+        test("un refus définitif reste jugé tel, même essayé avant son délai", async () => {
+            serveAtOnce(503);
+            await pushOutbox();
+            serveAtOnce(501);
+            await pushOutboxNow();
+            const [entry] = await readAll("outbox");
+            expect(entry).toMatchObject({
+                state: "quarantined",
+                quarantine: "notImplementedByServer",
+            });
+        });
+    });
+
+    test("🛑 un refus du serveur se lit sur la saisie qui attend, et s'efface avec lui", async () => {
+        const answer = async (status: number) => {
+            globalThis.fetch = vi.fn(async () => ({
+                ok: false,
+                status,
+                json: async () => null,
+            })) as never;
+            await rewind();
+            await pushOutbox();
+            return (await readAll("outbox"))[0];
+        };
+        expect(await answer(422)).toMatchObject({ state: "failed", quarantineStatus: 422 });
+        // A server that is merely away refused nothing.
+        expect((await answer(503)).quarantineStatus).toBeNull();
+
+        // Corrected by its author, the capture is no longer the one that was refused.
+        const refused = await answer(422);
+        await applyEdit({
+            layerId: "sites",
+            kind: "update",
+            localId: refused.localId,
+            feature: {
+                type: "Feature",
+                geometry: { type: "Point", coordinates: [-60.64, -32.94] },
+                properties: { title: "Corrigée" },
+            },
+        });
+        const [corrected] = await readAll("outbox");
+        expect(corrected.state).toBe("pending");
+        expect(corrected).not.toHaveProperty("quarantineStatus");
     });
 });

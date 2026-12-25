@@ -32,10 +32,10 @@
  *
  * Hence **JTD-04**, no baseline and no exception: every test file present on
  * disk must be **collected by at least one vitest config of its package**. The
- * only rule here that protects the conversion; the other three protect only its
+ * only rule here that protects the conversion; JTD-01 to JTD-03 protect only its
  * pace.
  *
- * ## The four rules
+ * ## The rules of the packages
  *
  *   JTD-04  **Zero collection-orphan tests** — each `*.test.*` / `*.spec.*` must
  *           be matched by a package vitest config's `include`, and not removed by
@@ -68,17 +68,27 @@
  * `config-harness.js` — but adding them in would make the counter incomparable to
  * the two register lines it serves.
  *
- * ## The E2E suite, same rules
+ * ## The E2E suite: no baseline at all
  *
- * `e2e/` is outside the packages, so the registry does not see it. Its specs and helpers
- * still in `.js` are frozen in their own list (`e2eEntries`): a new one is written in
- * TypeScript. `e2e/fixtures/` stays out, it holds data and its generators.
+ * `e2e/` is outside the packages, so the registry does not see it. The suite is written in
+ * strict TypeScript from end to end, and the two rules below hold it there. Neither has a
+ * baseline: the file holds no list for `e2e/`, and `--update-baseline` writes none.
+ *
+ *   JTD-06  **No JavaScript file under `e2e/`** — spec, helper or anything else, `.js`, `.mjs`
+ *           or `.cjs`. The only files let through are the generators of binary fixture data,
+ *           `e2e/fixtures/_gen-*.cjs`: one-shot scripts run by hand under plain Node, that no
+ *           spec imports and Playwright never loads.
+ *   JTD-05  **A TypeScript file of `e2e/` does not write its profile** — a profile name, a
+ *           layer or theme id, or a coordinate of a profile. The suite boots one reference
+ *           profile, named once in `e2e/helpers/reference-profile.ts`; a spec that writes a
+ *           literal of it is typed, and still pinned to one profile. What is recognised, and
+ *           what is not, is written in `scripts/lib/e2e-profile-literals.cjs`.
  *
  * JTD-04 applies there against `playwright.config.js`: its globs carry the extension too, so a
  * `.spec.ts` they do not name would run nowhere while the suite stays green.
  *
- * ⚠️ A helper imported by a `scripts/probe-*.mjs` runs under plain Node. Convert those last,
- * after checking that the probe still loads.
+ * ⚠️ A helper imported by a `scripts/probe-*.mjs` runs under plain Node, which strips types and
+ * compiles nothing: check that the probe still loads after touching one.
  *
  * ## Usage
  *
@@ -87,7 +97,7 @@
  *
  * ⚠️ `--update-baseline` is run AFTER converting a batch, never to silence a new
  * file — which must be written in TypeScript, not frozen. And it can do NOTHING
- * for JTD-04, which has no baseline.
+ * for JTD-04, JTD-05 and JTD-06, which have no baseline.
  */
 
 "use strict";
@@ -97,6 +107,7 @@ const path = require("node:path");
 const ts = require("typescript");
 
 const registry = require("./lib/packages.cjs");
+const { scanProfileLiterals, REFERENCE_MODULE } = require("./lib/e2e-profile-literals.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const BASELINE = path.join(ROOT, "scripts", ".baselines", "js-test-debt.json");
@@ -108,6 +119,8 @@ const UPDATE = process.argv.includes("--update-baseline");
 const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", ".turbo", ".vite"]);
 const SUITE_RE = /\.(test|spec)\.(js|mjs|cjs|ts|mts|cts|tsx)$/;
 const JS_SUITE_RE = /\.(test|spec)\.(js|mjs|cjs)$/;
+/** JTD-06 — the only JavaScript let through under `e2e/`: generators of binary fixture data. */
+const E2E_JS_ALLOWED_RE = /^e2e\/fixtures\/_gen-[^/]+\.cjs$/;
 
 /**
  * Converts a vitest glob into an anchored regular expression.
@@ -379,18 +392,18 @@ function playwrightProjects() {
 }
 
 /**
- * @returns {{ debt: string[], orphans: string[], scanned: number }} the E2E files still in
- *   JavaScript, and the specs no Playwright project collects
+ * @returns {{ javascript: string[], orphans: string[], scanned: number }} the JavaScript files
+ *   of `e2e/` (JTD-06), and the specs no Playwright project collects (JTD-04)
  */
 function scanE2e() {
     const projects = playwrightProjects();
-    const debt = [];
+    const javascript = [];
     const orphans = [];
     let scanned = 0;
     for (const file of collectFiles(E2E_DIR)) {
         const rel = path.relative(ROOT, file).split(path.sep).join("/");
+        if (/\.[cm]?js$/.test(rel) && !E2E_JS_ALLOWED_RE.test(rel)) javascript.push(rel);
         if (rel.startsWith("e2e/fixtures/")) continue;
-        if (/\.[cm]?js$/.test(rel)) debt.push(rel);
         if (!SUITE_RE.test(rel)) continue;
         scanned++;
         const collected = projects.some(
@@ -402,19 +415,20 @@ function scanE2e() {
             );
         }
     }
-    return { debt: debt.sort(), orphans: orphans.sort(), scanned };
+    return { javascript: javascript.sort(), orphans: orphans.sort(), scanned };
 }
 
 const { debt, orphans, support, scanned, packages } = scan();
 const e2e = scanE2e();
 orphans.push(...e2e.orphans);
+const literals = scanProfileLiterals();
 const bar = "─".repeat(72);
 
 // ── JTD-03 — a gate that scanned nothing proved nothing ──────────────────────────────────
-if (scanned === 0 || e2e.scanned === 0) {
+if (scanned === 0 || e2e.scanned === 0 || literals.scanned === 0) {
     console.error(
         `ERROR [JS-TEST-DEBT/JTD-03]: corpus vide — ${scanned} suite(s) de paquet et ` +
-            `${e2e.scanned} spec(s) E2E scannées.`
+            `${e2e.scanned} spec(s) E2E scannées, ${literals.scanned} fichier(s) E2E en TypeScript lus.`
     );
     console.error(
         `  ${packages} paquet(s) parcouru(s) depuis le registre. Si le dépôt a des tests,\n` +
@@ -443,20 +457,21 @@ if (UPDATE) {
                     "élargir le `include` de son vitest.config le rend INVISIBLE, et " +
                     "rétrécit cette liste en perdant un test. Régénérer avec " +
                     "--update-baseline UNIQUEMENT après conversion, jamais pour faire taire. " +
-                    "`e2eEntries` porte les specs et helpers de `e2e/`, aux mêmes règles.",
+                    "Rien de `e2e/` ne se gèle ici : un fichier JavaScript y est refusé " +
+                    "(JTD-06), un profil écrit en dur dans un `.ts` aussi (JTD-05), sans liste.",
                 _generated: "node scripts/check-js-test-debt.cjs --update-baseline",
+                // Package suites only. `e2e/` has no list, by construction: JTD-05 and JTD-06
+                // read nothing from this file.
                 count: debt.length,
                 entries: debt,
-                e2eCount: e2e.debt.length,
-                e2eEntries: e2e.debt,
             },
             null,
             4
         ) + "\n"
     );
     console.log(
-        `✅ [JS-TEST-DEBT] baseline régénérée — ${debt.length} suite(s) JS, ` +
-            `${e2e.debt.length} fichier(s) E2E en JS.`
+        `✅ [JS-TEST-DEBT] baseline régénérée — ${debt.length} suite(s) JS de paquet. ` +
+            "Rien de `e2e/` n'y entre (JTD-05, JTD-06)."
     );
     process.exit(0);
 }
@@ -487,16 +502,65 @@ if (!fs.existsSync(BASELINE)) {
     process.exit(2);
 }
 
+// ── JTD-06 — no JavaScript under `e2e/`, and no list to put it in ─────────────────────────
+if (e2e.javascript.length > 0) {
+    console.log(bar);
+    console.error(
+        `❌ [JS-TEST-DEBT/JTD-06] ${e2e.javascript.length} fichier(s) JavaScript sous \`e2e/\` :`
+    );
+    for (const file of e2e.javascript) console.error(`     + ${file}`);
+    console.error(
+        "\n  La suite E2E est en TypeScript strict, specs et helpers : écrire le fichier en `.ts`.\n" +
+            "  Aucun gel n'existe pour ce dossier, et `--update-baseline` n'y change rien.\n" +
+            "  Seuls passent les générateurs de données binaires, `e2e/fixtures/_gen-*.cjs`."
+    );
+    console.log(bar);
+    process.exit(1);
+}
+
+// ── JTD-05 — a TypeScript E2E file does not write its profile, and nothing freezes it ────
+if (literals.byFile.size > 0) {
+    console.log(bar);
+    console.error(
+        `❌ [JS-TEST-DEBT/JTD-05] ${literals.byFile.size} fichier(s) E2E en TypeScript ` +
+            "écrivent un profil en dur :"
+    );
+    for (const file of [...literals.byFile.keys()].sort()) {
+        for (const line of literals.byFile.get(file) ?? []) console.error(`     ${line}`);
+    }
+    console.error(
+        `\n  Le profil de référence est nommé une fois, dans ${REFERENCE_MODULE}.\n` +
+            "  Une spec lui demande ce dont elle a besoin (une couche modifiable, un thème\n" +
+            "  qui montre telle couche) et lit ses valeurs attendues dans ses fichiers.\n" +
+            "  Aucun gel n'existe pour cette règle, et `--update-baseline` n'y change rien."
+    );
+    console.log(bar);
+    process.exit(1);
+}
+
 const frozen = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
-if (!Array.isArray(frozen.e2eEntries)) {
-    console.error("ERROR [JS-TEST-DEBT]: `e2eEntries` absent de la baseline.");
+if (!Array.isArray(frozen.entries)) {
+    console.error("ERROR [JS-TEST-DEBT]: `entries` absent de la baseline.");
     process.exit(2);
 }
-const baseline = new Set([...frozen.entries, ...frozen.e2eEntries]);
-const current = [...debt, ...e2e.debt];
-const seen = new Set(current);
+// A list of `e2e/` written back by hand would look like a freeze and be read by nobody.
+const e2eFrozen = [
+    ...frozen.entries.filter((k) => String(k).startsWith("e2e/")),
+    ...["e2eEntries", "e2eProfileLiteralFiles"].filter((key) => key in frozen),
+];
+if (e2eFrozen.length > 0) {
+    console.error(
+        "ERROR [JS-TEST-DEBT]: la baseline porte un gel de `e2e/`, qui n'en a pas " +
+            `(JTD-05, JTD-06) : ${e2eFrozen.join(", ")}.`
+    );
+    console.error("  Run: node scripts/check-js-test-debt.cjs --update-baseline");
+    process.exit(2);
+}
 
-const fresh = current.filter((k) => !baseline.has(k)); // JTD-01
+const baseline = new Set(frozen.entries);
+const seen = new Set(debt);
+
+const fresh = debt.filter((k) => !baseline.has(k)); // JTD-01
 const stale = [...baseline].filter((k) => !seen.has(k)).sort(); // JTD-02
 
 console.log(bar);
@@ -507,8 +571,12 @@ if (fresh.length === 0 && stale.length === 0) {
             `— baseline à jour (${scanned} suites, ${packages} paquets).`
     );
     console.log(
-        `✅ [JS-TEST-DEBT] E2E : ${e2e.scanned} spec(s) collectée(s), ${e2e.debt.length} fichier(s) ` +
-            "`.js` gelé(s), specs et helpers."
+        `✅ [JS-TEST-DEBT] E2E : ${e2e.scanned} spec(s) collectée(s), aucun fichier JavaScript ` +
+            "(JTD-06, sans gel)."
+    );
+    console.log(
+        `✅ [JS-TEST-DEBT] E2E : ${literals.scanned} fichier(s) TypeScript sans profil en dur ` +
+            "(JTD-05, sans gel)."
     );
     console.log(
         `   ℹ ${support.length} fichier(s) de support \`.js\` sous \`__tests__\`/\`__mocks__\` —`
@@ -524,7 +592,7 @@ if (fresh.length > 0) {
     console.error(`❌ [JS-TEST-DEBT/JTD-01] ${fresh.length} fichier(s) de test JS NOUVEAU(X) :`);
     for (const k of fresh) console.error(`     + ${k}`);
     console.error(
-        "\n  Un test neuf s'écrit en TypeScript, E2E compris (specs et helpers). La dette `.js` est gelée, pas ouverte :\n" +
+        "\n  Un test neuf s'écrit en TypeScript. La dette `.js` est gelée, pas ouverte :\n" +
             "  elle a dérivé de +10 fichiers en 5 jours faute de ce cliquet. Convertir le\n" +
             "  fichier, ou motiver le gel sur place avec --update-baseline."
     );

@@ -38,7 +38,7 @@
                 }
             },
             {
-                "field": "properties.pays",
+                "field": "properties.pays_fr",
                 "label": "Pays",
                 "primitive": "string",
                 "widget": "text",
@@ -98,7 +98,7 @@
                 "width": "34%"
             },
             {
-                "field": "properties.pays",
+                "field": "properties.pays_fr",
                 "label": "Pays",
                 "sortable": true,
                 "width": "22%"
@@ -124,7 +124,7 @@
                 "type": "string"
             }
         ],
-        "searchFields": ["properties.nom", "properties.pays"],
+        "searchFields": ["properties.nom", "properties.pays_fr", "properties.pays"],
         "defaultSort": {
             "field": "properties.puissance_mw",
             "order": "desc"

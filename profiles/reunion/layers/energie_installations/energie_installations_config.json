@@ -1,6 +1,7 @@
 {
     "id": "energie_installations",
     "label": "Puissance de production installée",
+    "zIndex": 26,
     "styles": {
         "directory": "styles",
         "default": "default.json",

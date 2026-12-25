@@ -261,6 +261,19 @@ describe("NativeWsTransport — subscribe()", () => {
         expect(handler).not.toHaveBeenCalled();
     });
 
+    it("ignores JSON that is not an object — `null` used to throw in the handler", async () => {
+        const transport = new NativeWsTransport();
+        const p = transport.connect({ url: "wss://test.example.com" });
+        lastWs!.open();
+        await p;
+        const handler = vi.fn();
+        transport.subscribe("ch", handler);
+        for (const data of ["null", "42", '"ch"', "[1]"]) {
+            expect(() => lastWs!.onmessage?.({ data })).not.toThrow();
+        }
+        expect(handler).not.toHaveBeenCalled();
+    });
+
     it("silently ignores non-JSON messages", async () => {
         const transport = new NativeWsTransport();
         const p = transport.connect({ url: "wss://test.example.com" });

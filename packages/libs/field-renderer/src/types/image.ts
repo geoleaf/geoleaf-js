@@ -26,7 +26,7 @@ import {
 import { compressToFit, PRECOMPRESSION_FACTOR } from "./image-compress.js";
 
 function formRender(
-    value: string,
+    value: string | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: string) => void,
     ctx: RenderCtx
@@ -52,7 +52,7 @@ function formRender(
     }
 
     function renderPreview(): void {
-        previewWrap.innerHTML = "";
+        previewWrap.replaceChildren();
         if (!currentUrl) return;
         const img = _el("img");
         // Protocol-checked like the side-panel path, and resolved through the host first: an
@@ -212,7 +212,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: string, fieldConfig: FieldConfig): string | null {
+function validator(value: string | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;

@@ -20,10 +20,14 @@
 
 import {
     assetFileName,
+    isOffGlobe,
     isUnsafeKey,
     type JsonObject,
     type JsonValue,
     MAX_FILE_BYTES,
+    readPlace,
+    summarize,
+    summarizeFlatGeobuf,
 } from "@geoleaf/profile-kit";
 import { checkFgbHeader } from "./flatgeobuf-header.js";
 
@@ -42,13 +46,25 @@ export interface Notice {
     readonly params?: Readonly<Record<string, string>>;
 }
 
+/** What a conversion gives back: features, and what it has to say. */
+export interface Converted {
+    readonly data: unknown;
+    /** English sentences. */
+    readonly warnings: readonly string[];
+    /** The same, one for one, as codes and values; absent from an older `file-import`. */
+    readonly issues?: ReadonlyArray<{
+        readonly code: string;
+        readonly params: Readonly<Record<string, string>>;
+    }>;
+}
+
 /** What the adapters lend the import. */
 export interface ImportDeps {
     /**
      * Converts a GPX, KML, KMZ, CSV, TSV or TopoJSON file into a feature collection —
      * `file-import`'s conversion. Absent when the host has no `file-import`.
      */
-    readonly convert?: (file: DroppedFile) => Promise<{ data: unknown; warnings: string[] }>;
+    readonly convert?: (file: DroppedFile) => Promise<Converted>;
     /** Sanitizes an SVG document — the core's sanitizer; `null` when it is not SVG at all. */
     readonly sanitizeSvg?: (text: string) => string | null;
 }
@@ -68,11 +84,18 @@ export type ImportResult =
           /** `geojson` and `json` are read by the core; `flatgeobuf` needs its plugin. */
           readonly kind: "geojson" | "json" | "flatgeobuf" | "svg";
           readonly convertedFrom?: string;
-          /** The features, for the inspector — present for `geojson` only. */
+          /** The features — present for `geojson` only. */
           readonly collection?: JsonObject;
+          /** What the data holds, kept with the file: for a FlatGeobuf, only where it lies. */
+          readonly summary?: JsonObject;
           readonly notices: readonly Notice[];
       }
-    | { readonly ok: false; readonly reason: Notice };
+    | {
+          readonly ok: false;
+          readonly reason: Notice;
+          /** What the conversion said, when it is why nothing came out. */
+          readonly notices?: readonly Notice[];
+      };
 
 /** What remains of the limits when the file arrives. */
 interface ImportBudget {
@@ -190,9 +213,13 @@ async function importFlatGeobuf(file: DroppedFile): Promise<ImportResult> {
         const key = notFgb ? "studio.import.notFlatGeobuf" : "studio.import.badFlatGeobuf";
         return { ok: false, reason: { key } };
     }
+    const summary = summarizeFlatGeobuf(bytes);
+    const projected = projectedProblem(summary);
+    if (projected) return { ok: false, reason: projected };
     return {
         ok: true,
         bytes,
+        ...(summary ? { summary } : {}),
         fileName: assetFileName(file.name, "fgb"),
         mediaType: "application/flatgeobuf",
         kind: "flatgeobuf",
@@ -201,25 +228,47 @@ async function importFlatGeobuf(file: DroppedFile): Promise<ImportResult> {
     };
 }
 
+/** The refusal of data that is not in longitudes and latitudes, or `null`. */
+function projectedProblem(summary: JsonObject | null): Notice | null {
+    const { bbox, crs } = readPlace(summary ?? undefined);
+    if (!bbox || !isOffGlobe(bbox)) return null;
+    const corner = `${Math.round(bbox[0])}, ${Math.round(bbox[1])}`;
+    return { key: "studio.import.projected", params: { detail: crs ?? corner } };
+}
+
+/** What `file-import` can say, by code: each has its sentence in the studio's dictionaries. */
+const CONVERT_CODES: ReadonlySet<string> = new Set([
+    ...["noFile", "unsupported", "failed", "empty", "xml", "parse", "encoding", "more"],
+    ...["noHeaders", "noGeoColumns", "csvRow", "rowCoordinates", "rowProjected", "rowAmbiguous"],
+    ...["rowWktEmpty", "rowWkt", "waypoint", "trackSegment", "route", "overlays", "noGeometry"],
+    ...["kmzTooLarge", "kmzNoKml", "kmz", "topojsonInvalid", "topojsonNoObjects"],
+    "topojsonTooLarge",
+]);
+
+/** What a conversion said, in the reader's language — in its own words for a code unknown here. */
+function converterNotices({ warnings, issues }: Converted): Notice[] {
+    const codes = issues?.length === warnings.length ? issues : [];
+    return warnings.map((text, i) => {
+        const issue = codes[i];
+        return issue && CONVERT_CODES.has(issue.code)
+            ? { key: `studio.convert.${issue.code}`, params: issue.params }
+            : { key: "studio.import.converterSaid", params: { text } };
+    });
+}
+
 async function importConverted(
     file: DroppedFile,
     ext: string,
     budget: ImportBudget,
     deps: ImportDeps
 ): Promise<ImportResult> {
-    const { data, warnings } = await (deps.convert as NonNullable<ImportDeps["convert"]>)(file);
-    const parsed = readCollection(data);
+    const converted = await (deps.convert as NonNullable<ImportDeps["convert"]>)(file);
+    const parsed = readCollection(converted.data);
+    const notices = converterNotices(converted);
     // `convert` never rejects: a failure comes back as an empty collection and a warning.
     if (!parsed.collection || !featuresOf(parsed.collection).length) {
-        return {
-            ok: false,
-            reason: { key: "studio.import.convertFailed", params: { detail: warnings.join(" ") } },
-        };
+        return { ok: false, reason: { key: "studio.import.convertFailed" }, notices };
     }
-    const notices = warnings.map((text) => ({
-        key: "studio.import.converterSaid",
-        params: { text },
-    }));
     return geoJsonResult(
         file.name,
         parsed.collection,
@@ -275,8 +324,9 @@ function geoJsonResult(
     convertedFrom?: string
 ): ImportResult {
     const bytes = new TextEncoder().encode(JSON.stringify(collection));
-    const tooBig = sizeProblem(bytes.byteLength, budget);
-    if (tooBig) return { ok: false, reason: tooBig };
+    const summary = summarize(collection);
+    const problem = sizeProblem(bytes.byteLength, budget) ?? projectedProblem(summary);
+    if (problem) return { ok: false, reason: problem };
     return {
         ok: true,
         bytes,
@@ -285,6 +335,7 @@ function geoJsonResult(
         kind: "geojson",
         ...(convertedFrom ? { convertedFrom } : {}),
         collection,
+        summary,
         notices,
     };
 }

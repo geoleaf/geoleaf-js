@@ -66,13 +66,13 @@ Les couches GeoJSON sont déclarées dans la section `geojsonLayers` du fichier 
 
 ```json
 {
-    "id": "tourism",
-    "label": "Profil tourisme",
+    "id": "mon-profil",
+    "label": "Mon profil",
     "geojsonLayers": [
         {
-            "id": "tourism-routes",
+            "id": "itineraires",
             "label": "Itinéraires touristiques",
-            "url": "../data/profiles/tourism/geojson/itineraries.geojson",
+            "url": "../data/profiles/mon-profil/geojson/itineraries.geojson",
             "visible": true,
             "clustering": false,
             "style": {
@@ -82,9 +82,9 @@ Les couches GeoJSON sont déclarées dans la section `geojsonLayers` du fichier 
             }
         },
         {
-            "id": "tourism-poi-nature",
+            "id": "poi-nature",
             "label": "POI Nature",
-            "url": "../data/profiles/tourism/geojson/poi-naturels.geojson",
+            "url": "../data/profiles/mon-profil/geojson/poi-naturels.geojson",
             "visible": true,
             "clustering": true,
             "style": {
@@ -145,10 +145,10 @@ La visibilité des couches GeoJSON est contrôlée via `GeoLeaf.Legend` :
 
 ```js
 // Masquer une couche
-GeoLeaf.Legend.setLayerVisibility("tourism-routes", false);
+GeoLeaf.Legend.setLayerVisibility("itineraires", false);
 
 // Afficher une couche
-GeoLeaf.Legend.setLayerVisibility("tourism-routes", true);
+GeoLeaf.Legend.setLayerVisibility("itineraires", true);
 
 // Lister toutes les couches actives
 const layers = GeoLeaf.Legend.getAllLayers();

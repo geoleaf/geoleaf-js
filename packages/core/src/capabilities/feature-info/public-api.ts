@@ -6,7 +6,7 @@
  * delegate to internal modules — no business logic here.
  * https://geoleaf.dev
  */
-import { closePopup, getPopupFeature, handleClick } from "./surfaces/popup.js";
+import { closePopup, getPopupFeature, handleClick, wouldOpen } from "./surfaces/popup.js";
 import { openSidePanel, closeSidePanel, getSidePanelFeature } from "./surfaces/sidepanel.js";
 import { getLayerBinding } from "./convert.js";
 import { getFeatureInfoConfig } from "./config.js";
@@ -37,6 +37,10 @@ export function buildPublicApi(): FeatureInfoPublicApi {
 
         getConfig(layerId): FeatureInfoLayerBinding | null {
             return getLayerBinding(layerId);
+        },
+
+        canOpen(layerId, properties): boolean {
+            return getFeatureInfoConfig().enabled && wouldOpen(layerId, properties);
         },
 
         getOpenFeature() {

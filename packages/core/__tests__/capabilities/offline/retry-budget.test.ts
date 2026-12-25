@@ -1,5 +1,5 @@
 /**
- * Unit tests — RetryHandler's budget is a count of ATTEMPTS, not of retries (CAPACITÉS B.16).
+ * Unit tests — RetryHandler's budget is a count of ATTEMPTS, not of retries.
  *
  * The option was called `maxRetries` but the loop is `for (attempt = 1; attempt <= budget)`:
  * `3` bought 3 attempts (1 try + 2 retries), not 4. The name is not merely cosmetic —

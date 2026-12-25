@@ -6,8 +6,10 @@
  * assertions: (1) live — the code consumes the key (asserted in the sibling s13-*
  * file noted inline); (2) schema — AJV's verdict against the hardened layer-config
  * schema. Aliases resolved in S7 (geometryType ANO-007, tooltipMode ANO-008) are
- * confirmed schema-ACCEPTED with a mirror enum. Orphans / plugin keys / legacy keep
- * an it.todo with their consumer site so coverage stays traceable.
+ * confirmed schema-ACCEPTED with a mirror enum. `data.mapping` is
+ * live (`config-primitives.test.ts`); the keys a plugin owns are tested where they are read:
+ * `edition` and `editableGeometryTypes` in `editor`, `data.limit` in `flatgeobuf`,
+ * `data.realtime` in `realtime-layer`.
  *
  * Schema: profiles/schemas/layer-config.schema.json. Inventory B5,
  * registre ANO-050→058 (+ ANO-002/007/008/031/057 cross-refs).
@@ -166,34 +168,4 @@ describe("config B5 — S9 render slice: legacy attribute-config keys removed (s
     it("rejects the legacy root `tooltipMode` alias", () => {
         expect(validate(doc({ tooltipMode: "hover" }))).toBe(false);
     });
-});
-
-describe("config B5 — orphan / legacy / plugin keys (schema-accepted, locked it.todo)", () => {
-    // Orphans — schema-accepted but no core consumer (registre)
-    it.todo(
-        "ANO-051 layers.json layerTemplates[].templateId — not destructured by expandLayerTemplates"
-    );
-    it.todo("ANO-052 {id}_config.plugin — no core auto-routing (API loadLayerFromConfig)");
-    it.todo(
-        "ANO-053 {id}_config.data.licence / data.format — 0 consumer (format inferred from ext)"
-    );
-    it.todo(
-        "ANO-058 {id}_config.table.searchFields — 0 consumer (filter reads config.searchFields)"
-    );
-    // Legacy → renvoi B9 (mapping.json)
-    it.todo("ANO-054 {id}_config.data.mapping / data.mappingFile — legacy mapping → roadmap B9");
-    // Plugin-owned per-layer keys → plugin-validation follow-up
-    // ⚠️ `formSchema` left this line: the key no longer exists, the schema
-    // now REFUSES it, and input declares on `attributes.fields[].edit` —
-    // covered by `attributes-opposability` (A14/A17) and
-    // `write-capture-parity`, not by a follow-up note.
-    it.todo("B7 renvoi — edition.{create,update,delete}/editableGeometryTypes (editor)");
-    // ⚠️ `pointStyle` left this line on 11/08/2026, for the same reason as
-    // `formSchema` above: the key no longer exists. It was removed from the
-    // resolver (`e17e41a6`, BREAKING v3.0.0) and appears neither in source,
-    // nor the schemas, nor the shipped profiles — a follow-up towards it
-    // would certify a moot debt.
-    it.todo(
-        "B7 renvoi — data.limit/data.realtime/realtimeLayer/write (flatgeobuf/realtime/editor)"
-    );
 });

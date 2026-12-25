@@ -117,26 +117,26 @@ interface Entry {
 function directoryAt(
     b: Bytes,
     at: number,
-    big: boolean
+    isBig: boolean
 ): { entries: Map<number, Entry>; next: number } | null {
-    const count = b.uint(at, big ? 8 : 2);
+    const count = b.uint(at, isBig ? 8 : 2);
     if (count === null || count > MAX_ENTRIES) return null;
-    const first = at + (big ? 8 : 2);
-    const width = big ? 20 : 12;
-    const inline = big ? 8 : 4;
+    const first = at + (isBig ? 8 : 2);
+    const width = isBig ? 20 : 12;
+    const inline = isBig ? 8 : 4;
     const entries = new Map<number, Entry>();
     for (let i = 0; i < count; i++) {
         const e = first + i * width;
         const tag = b.uint(e, 2);
         const type = b.uint(e + 2, 2);
-        const n = b.uint(e + 4, big ? 8 : 4);
+        const n = b.uint(e + 4, isBig ? 8 : 4);
         if (tag === null || type === null || n === null) return null;
         const size = (TYPE_SIZE[type] ?? 0) * n;
-        const valueAt = e + (big ? 12 : 8);
-        const offset = size <= inline ? valueAt : b.uint(valueAt, big ? 8 : 4);
+        const valueAt = e + (isBig ? 12 : 8);
+        const offset = size <= inline ? valueAt : b.uint(valueAt, isBig ? 8 : 4);
         if (offset !== null) entries.set(tag, { type, count: n, at: offset });
     }
-    const next = b.uint(first + count * width, big ? 8 : 4);
+    const next = b.uint(first + count * width, isBig ? 8 : 4);
     return next === null ? null : { entries, next };
 }
 
@@ -203,13 +203,13 @@ function overviewsAlong(
     b: Bytes,
     firstAt: number,
     after: number,
-    big: boolean
+    isBig: boolean
 ): { overviews: number; beyond: boolean } {
     let overviews = 0;
     const seen = new Set([firstAt]);
     for (let next = after, n = 1; next !== 0 && n < MAX_IFDS; n++) {
         if (seen.has(next)) break;
-        const dir = directoryAt(b, next, big);
+        const dir = directoryAt(b, next, isBig);
         if (dir === null) return { overviews, beyond: true };
         seen.add(next);
         if (((valueOf(b, dir.entries.get(TAG.subfileType)) ?? 0) & 1) === 1) overviews++;
@@ -231,24 +231,24 @@ export function readTiffHeader(bytes: Uint8Array): TiffHeader | null {
     const b = new Bytes(bytes, order === "II");
     const version = b.uint(2, 2);
     if (version !== 42 && version !== 43) return null;
-    const big = version === 43;
-    const firstAt = big ? b.uint(8, 8) : b.uint(4, 4);
+    const isBig = version === 43;
+    const firstAt = isBig ? b.uint(8, 8) : b.uint(4, 4);
     if (firstAt === null) return null;
-    const first = directoryAt(b, firstAt, big);
+    const first = directoryAt(b, firstAt, isBig);
     if (first === null) return null;
     const width = valueOf(b, first.entries.get(TAG.width));
     const height = valueOf(b, first.entries.get(TAG.height));
-    const tiled = first.entries.has(TAG.tileWidth) && first.entries.has(TAG.tileHeight);
-    const { overviews, beyond } = overviewsAlong(b, firstAt, first.next, big);
+    const isTiled = first.entries.has(TAG.tileWidth) && first.entries.has(TAG.tileHeight);
+    const { overviews, beyond: isBeyond } = overviewsAlong(b, firstAt, first.next, isBig);
     return {
         byteOrder: order === "II" ? "little" : "big",
-        bigTiff: big,
+        bigTiff: isBig,
         width,
         height,
-        tiled,
+        tiled: isTiled,
         overviews,
-        directoriesBeyondHead: beyond,
-        cog: markedCog(bytes, big ? 16 : 8) || (tiled && overviews > 0 && !beyond),
+        directoriesBeyondHead: isBeyond,
+        cog: markedCog(bytes, isBig ? 16 : 8) || (isTiled && overviews > 0 && !isBeyond),
         crs: epsgOf(b, first.entries.get(TAG.geoKeys)),
         ...placed(b, first.entries, width, height),
     };

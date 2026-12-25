@@ -13,16 +13,16 @@
         {
             "when": {
                 "field": "properties.mag",
-                "operator": "<",
-                "value": 5
+                "operator": ">=",
+                "value": 6
             },
             "style": {
-                "radius": 6,
-                "fillColor": "#fca311"
+                "radius": 12,
+                "fillColor": "#9d0208"
             },
             "legend": {
-                "label": "Magnitude 4 à 4,9",
-                "order": 1
+                "label": "Magnitude 6 et plus",
+                "order": 3
             }
         },
         {
@@ -43,16 +43,16 @@
         {
             "when": {
                 "field": "properties.mag",
-                "operator": ">=",
-                "value": 6
+                "operator": "<",
+                "value": 5
             },
             "style": {
-                "radius": 12,
-                "fillColor": "#9d0208"
+                "radius": 6,
+                "fillColor": "#fca311"
             },
             "legend": {
-                "label": "Magnitude 6 et plus",
-                "order": 3
+                "label": "Magnitude 4 à 4,9",
+                "order": 1
             }
         }
     ]

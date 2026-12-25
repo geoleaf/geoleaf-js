@@ -12,7 +12,7 @@
  * VectorTiles. The `GeoLeaf._VectorTiles` write moved out of `globals.geojson.ts` (which is
  * KERNEL, and whose static import of `VectorTiles` was the last kernel→capability edge left
  * after S4 — it pinned the whole capability, 744 lines at the time, into the eager closure of
- * every bundle; socle B.1 has since moved the MapLibre building to the adapter, leaving ~500).
+ * every bundle; a later change moved the MapLibre building to the adapter, leaving ~500).
  *
  * **No `createModule`** — vector-tiles is a *policy* capability (pull-based), exactly like
  * `cluster`: the GeoJSON loader queries it on demand through the service locator. It owns no

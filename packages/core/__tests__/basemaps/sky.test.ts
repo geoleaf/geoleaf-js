@@ -321,9 +321,9 @@ describe("ciel — remplissage sous l'horizon", () => {
     beforeEach(() => {
         container = document.createElement("div");
         Object.assign(engine, { getContainer: () => container });
-        // The band is on screen only in a tilted view: every case starts tilted, the flat ones
-        // say so.
-        engine.setCamera(60);
+        // The fill waits for the horizon to be on screen: every case starts tilted that far, the
+        // others say so.
+        engine.setCamera(75);
     });
 
     it("vue à plat : rien n'est peint, une tuile absente garde la couleur de la page", () => {
@@ -341,12 +341,27 @@ describe("ciel — remplissage sous l'horizon", () => {
         register("a", tiles(TILES_A));
         setBaseLayer("a");
 
-        engine.move(44);
-        expect(fill(), "sous le seuil").toBe("");
-        engine.move(45);
-        expect(fill(), "au seuil").toContain(DUSK.horizonColor);
+        // Tilted, the horizon still above the screen: what is not drawn there is ground.
+        engine.move(60);
+        expect(fill(), "horizon hors de l'écran").toBe("");
+        engine.move(68);
+        expect(fill(), "juste sous le bord haut").toBe("");
+        engine.move(69);
+        expect(fill(), "l'horizon entre à l'écran").toContain(DUSK.horizonColor);
         engine.move(10);
         expect(fill(), "revenu à plat").toBe("");
+    });
+
+    it("un champ de vision plus large fait entrer l'horizon plus tôt", () => {
+        Object.assign(engine, { getVerticalFieldOfView: () => 60 });
+        setMapSky(DUSK);
+        register("a", tiles(TILES_A));
+        setBaseLayer("a");
+
+        engine.move(55);
+        expect(fill()).toBe("");
+        engine.move(56);
+        expect(fill()).toContain(DUSK.horizonColor);
     });
 
     it("le démontage détache l'écouteur d'inclinaison", () => {

@@ -62,6 +62,7 @@ vi.mock("../../src/utils/i18n/i18n.js", () => ({
 import { CoreMapModule } from "../../src/app/boot-modules/core-map.module.ts";
 import { SharedModule } from "../../src/app/boot-modules/shared.module.ts";
 import { UIModule } from "../../src/app/boot-modules/ui.module.ts";
+import { CapabilityRegistry } from "../../src/kernel/api/capability-registry.js";
 
 // Typed view: the stubs `populateInitGeoLeaf` writes appear on the namespace once it ran.
 const GeoLeaf = mocks.GeoLeaf as typeof mocks.GeoLeaf & Partial<PopulatedInitGeoLeaf>;
@@ -196,6 +197,93 @@ describe("config B3 — ui.* flags (boot module sequence seam)", () => {
             document.body.appendChild(toggle);
             await run({}, {}, { modules: { filter: { enabled: false } } });
             expect(toggle.style.display).toBe("none");
+        });
+    });
+
+    // ── What UIModule builds itself: the UI subsystem, the filter chrome, the cache button ──
+    describe("UIModule — sous-système d'interface, filtre et bouton de cache", () => {
+        const el = (tag: string, id: string): HTMLElement => {
+            const element = document.createElement(tag);
+            element.id = id;
+            document.body.appendChild(element);
+            return element;
+        };
+        const uiInitArg = (): Record<string, unknown> =>
+            present(GeoLeaf.UI).init.mock.calls[0]?.[0] as Record<string, unknown>;
+
+        afterEach(() => CapabilityRegistry._reset());
+
+        it("UI.init reçoit la carte, la configuration et le conteneur `.gl-main`", async () => {
+            const main = document.createElement("main");
+            main.className = "gl-main";
+            document.body.appendChild(main);
+            el("div", "geoleaf-map");
+            await run({});
+            // Identity, not shape: two empty elements match each other structurally.
+            expect(uiInitArg()["map"]).toBe(fakeMap);
+            expect(uiInitArg()["mapContainer"]).toBe(main);
+            expect(uiInitArg()["config"]).toMatchObject({ map: VALID_MAP });
+        });
+
+        it("sans `.gl-main`, le conteneur est la cible de la carte : `target`, sinon `geoleaf-map`", async () => {
+            const byDefault = el("div", "geoleaf-map");
+            await run({});
+            expect(uiInitArg()["mapContainer"]).toBe(byDefault);
+
+            vi.clearAllMocks();
+            const named = el("div", "carte");
+            populateInitGeoLeaf(GeoLeaf, fakeMap);
+            const cfg = { map: { ...VALID_MAP, target: "carte" }, ui: {} };
+            new CoreMapModule().init(null as never, cfg as never);
+            await new UIModule().init(null as never, cfg as never);
+            expect(uiInitArg()["mapContainer"]).toBe(named);
+        });
+
+        it("UI.init qui lève n'arrête pas le démarrage : le bouton de cache est initialisé", async () => {
+            const UI = { ...populateInitGeoLeaf({}, fakeMap).UI };
+            UI.init = vi.fn(() => {
+                throw new Error("boom");
+            });
+            await run({}, { UI });
+            expect(mocks.GeoLeaf._app.AppLog.warn).toHaveBeenCalled();
+            expect(UI.CacheButton.init).toHaveBeenCalled();
+        });
+
+        it("le bouton de cache reçoit la carte et la configuration ; s'il lève, les fonds sont initialisés", async () => {
+            await run({});
+            const call = present(GeoLeaf.UI).CacheButton.init.mock.calls[0];
+            expect(call?.[0]).toBe(fakeMap);
+            expect(call?.[1]).toMatchObject({ map: VALID_MAP });
+
+            vi.clearAllMocks();
+            const UI = { ...populateInitGeoLeaf({}, fakeMap).UI };
+            UI.CacheButton = {
+                init: vi.fn(() => {
+                    throw new Error("boom");
+                }),
+            };
+            await run({}, { UI });
+            expect(mocks.initBasemaps).toHaveBeenCalled();
+        });
+
+        it("filtre servi : le bouton et le panneau de la page restent visibles", async () => {
+            CapabilityRegistry.register({
+                id: "filter",
+                gate: { configPath: "modules.filter.enabled", enableWhenAbsent: true },
+            });
+            const toggle = el("button", "gl-filter-toggle");
+            const panel = el("div", "gl-filter-panel");
+            await run({});
+            expect(toggle.style.display).toBe("");
+            expect(panel.style.display).toBe("");
+        });
+
+        it("filtre non servi : le panneau est masqué avec son bouton", async () => {
+            const toggle = el("button", "gl-filter-toggle");
+            const panel = el("div", "gl-filter-panel");
+            await run({}, {}, { modules: { filter: { enabled: false } } });
+            expect(toggle.style.display).toBe("none");
+            expect(panel.style.display).toBe("none");
         });
     });
 

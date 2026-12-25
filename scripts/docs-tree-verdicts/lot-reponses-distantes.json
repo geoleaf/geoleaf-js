@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "reponses-distantes",
+    "scope": ["packages/plugins/routing/src/engine-answer.ts"],
+    "verdicts": {
+        "packages/plugins/routing/src/engine-answer.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lecteurs des listes, objets et textes d'une réponse de moteur d'itinéraire, sans s'y fier",
+            "confidence": "haute",
+            "rationale": "Partagé par les deux normaliseurs (OSRM, Valhalla) ; rangé à côté d'eux, dans le greffon qui les porte."
+        }
+    }
+}

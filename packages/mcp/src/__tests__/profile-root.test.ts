@@ -3,7 +3,13 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { RootError, profileDir, readProfile, writeProfileFile } from "../profile-root.js";
+import {
+    RootError,
+    profileDir,
+    readProfile,
+    removeProfileFile,
+    writeProfileFile,
+} from "../profile-root.js";
 import { tempRoot, writeEmptyProfile } from "./helpers.js";
 
 /** Escapes the folder by every route a model could try. */
@@ -56,6 +62,20 @@ describe("writes stay inside the folder given at launch", () => {
         await writeFile(join(outside, "target.json"), "kept");
         await symlink(join(outside, "target.json"), join(root, "demo", "profile.json"));
         await expect(writeProfileFile(root, "demo", "profile.json", bytes)).rejects.toMatchObject({
+            code: "symlink",
+        });
+        expect(await readFile(join(outside, "target.json"), "utf8")).toBe("kept");
+    });
+
+    it("🔴 a removal names what stands in the file's place: a folder is not a link", async () => {
+        const path = "layers/a/a_config.json";
+        await mkdir(join(root, "demo", path), { recursive: true });
+        await expect(removeProfileFile(root, "demo", path)).rejects.toMatchObject({
+            code: "not-regular",
+        });
+        await writeFile(join(outside, "target.json"), "kept");
+        await symlink(join(outside, "target.json"), join(root, "demo", "profile.json"));
+        await expect(removeProfileFile(root, "demo", "profile.json")).rejects.toMatchObject({
             code: "symlink",
         });
         expect(await readFile(join(outside, "target.json"), "utf8")).toBe("kept");

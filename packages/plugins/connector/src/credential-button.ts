@@ -99,7 +99,7 @@ function _shouldEnable(config: ConnectorConfig): boolean {
 
 function _injectStyles(): void {
     if (_styleInjected) return;
-    // CSP-safe: constructable stylesheet, not a <style> element (roadmap B.7).
+    // CSP-safe: constructable stylesheet, not a <style> element.
     adoptStylesheet(_BTN_CSS, "gc-btn-style");
     _styleInjected = true;
 }

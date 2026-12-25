@@ -10,12 +10,13 @@
  * - the pin writes into an EMPTY store only: a spec that sets another profile and reloads boots
  *   that profile — the pin, replayed at every load, does not put the bench back under it.
  *
- * `monde` stands for "another shipped profile": what is asserted is WHICH profile boots,
- * never what it draws.
+ * "Another shipped profile" is derived from the profiles on disk: what is asserted is WHICH
+ * profile boots, never what it draws.
  */
 
 import type { Page } from "@playwright/test";
-import { test, expect, BENCH_PROFILE } from "./helpers/test.js";
+import { test, expect } from "./helpers/test.js";
+import { REFERENCE_PROFILE, otherDeliverableProfile } from "./helpers/reference-profile.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
@@ -29,12 +30,12 @@ interface ConfigApi {
 // served from its cache would not reach.
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
-const OTHER = "monde";
+const OTHER = otherDeliverableProfile();
 const WAIT_MS = 30_000;
 
 // The basemap is not this spec's subject: its third-party latency must not decide it.
 test.beforeEach(async ({ context, page }) => {
-    await serveBasemapTilesLocally(context);
+    await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
     await armAppReadyWitness(page);
 });
 
@@ -52,7 +53,7 @@ test("le banc démarre quand le profil par défaut de la démo en désigne un au
     page,
     context,
 }) => {
-    expect(OTHER, "le profil de remplacement doit différer du banc").not.toBe(BENCH_PROFILE);
+    expect(OTHER, "le profil de remplacement doit différer du banc").not.toBe(REFERENCE_PROFILE);
     let rewritten = 0;
     await context.route("**/profiles/geoleaf.config.json*", async (route) => {
         const response = await route.fetch();
@@ -68,7 +69,7 @@ test("le banc démarre quand le profil par défaut de la démo en désigne un au
 
     await page.goto("/");
 
-    expect(await bootedProfile(page)).toBe(BENCH_PROFILE);
+    expect(await bootedProfile(page)).toBe(REFERENCE_PROFILE);
     // Without the rewrite the bench would boot for the plain reason that it IS the default.
     expect(
         rewritten,
@@ -81,7 +82,7 @@ test("un profil posé par la spec puis rechargé démarre : l'épingle ne l'écr
 }) => {
     test.setTimeout(120_000);
     await page.goto("/");
-    expect(await bootedProfile(page)).toBe(BENCH_PROFILE);
+    expect(await bootedProfile(page)).toBe(REFERENCE_PROFILE);
 
     await page.evaluate((id) => localStorage.setItem("gl-profile", id), OTHER);
     await page.reload();

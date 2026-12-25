@@ -155,6 +155,47 @@ describe("no write target — the direct path refuses before it sends", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    describe("🛑 the store the layer writes through is not there", () => {
+        const auto = () => createPersistenceAdapter({} as EditorConfig);
+        const host = () =>
+            (globalThis as unknown as { GeoLeaf: { GeoJSON?: object; Config: { get?: unknown } } })
+                .GeoLeaf;
+        afterEach(() => {
+            delete host().GeoJSON;
+        });
+        const layer = (write?: object) => {
+            host().GeoJSON = { getLayerData: () => ({ config: { ...(write && { write }) } }) };
+        };
+
+        it("says so for a layer that declares its address — nothing is wrong with it", async () => {
+            layer({ endpoint: "https://api.test/sites" });
+            for (const write of [
+                auto().save(FEATURE, "sites"),
+                auto().update(FEATURE, "sites"),
+                auto().delete("f1", "sites"),
+            ]) {
+                await expect(write).rejects.toMatchObject({ kind: "unavailable" });
+            }
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
+        it("says so for any layer once the application switched the store on", async () => {
+            layer();
+            host().Config.get = (key: string) =>
+                key === "modules.offline.enabled" ? true : undefined;
+            await expect(auto().save(FEATURE, "sites")).rejects.toMatchObject({
+                kind: "unavailable",
+            });
+        });
+
+        it("still names a missing address when no store was ever expected", async () => {
+            layer();
+            await expect(auto().save(FEATURE, "sites")).rejects.toMatchObject({
+                kind: "no-target",
+            });
+        });
+    });
+
     it("keeps an EXPLICIT empty base — the root of the page's own origin", async () => {
         const adapter = createPersistenceAdapter({
             persistence: { mode: "online" },

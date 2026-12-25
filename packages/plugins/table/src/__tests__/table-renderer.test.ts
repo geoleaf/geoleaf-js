@@ -520,7 +520,7 @@ describe("modules/table/renderer", () => {
             const checkboxAll = container.querySelector(".gl-table-panel__checkbox-all");
             checkboxAll.checked = true;
             checkboxAll.dispatchEvent(new Event("change", { bubbles: true }));
-            expect(setSelection).toHaveBeenCalledWith(["f1", "f2"], false);
+            expect(setSelection).toHaveBeenCalledWith(["f1", "f2"], true);
         } finally {
             container.remove();
         }

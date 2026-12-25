@@ -5,7 +5,7 @@
  * The 4 entry points behind `GeoLeaf.FlatGeobuf.*` (⚠️ said `GeoLeaf.FGB` until 27/07/2026 —
  * a name mounted nowhere; see the note in `public-api.ts`) — load, loadBbox, loadAsLayer,
  * loadBboxAsLayer — plus the auto-refresh wiring and debounce they share. Split out of
- * `public-api.ts` (backlog B.12): the header claimed each function "delegates to the core
+ * `public-api.ts`: the header claimed each function "delegates to the core
  * loader", but the facade also held the refresh state and the layer-building logic.
  * `public-api.ts` now re-exports from here and carries no logic (INV-FACADE).
  * https://geoleaf.dev

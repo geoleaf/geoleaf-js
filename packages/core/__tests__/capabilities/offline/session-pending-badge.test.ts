@@ -203,7 +203,19 @@ describe("le liseré « en attente » d'une saisie de la session", () => {
     test("🛑 créée ici, nommée par le serveur, puis modifiée : le liseré va à son identité SUR LA COUCHE", async () => {
         // The queue holds an entity under its client key for ever; once the server named it, a
         // layer drawn from the store holds it under the server's id. Marked by the queue's key,
-        // the badge would find nobody.
+        // the badge would find nobody. The layer was pulled: one drawn from its own source reads
+        // `null` here, and gets the entity from the restore, under the same identity.
+        await IndexedDB.putLayerFeatures([
+            {
+                layerId: "sites",
+                localId: "srv:3",
+                serverId: "3",
+                syncState: "synced",
+                updatedAt: 1,
+                version: null,
+                feature: { type: "Feature", id: "3", geometry: POSITION, properties: { id: "3" } },
+            },
+        ]);
         const { localId } = await applyEdit({
             layerId: "sites",
             kind: "create",

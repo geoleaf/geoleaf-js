@@ -44,7 +44,7 @@ describe("Bundle Storage (dist/geoleaf-offline-ui.plugin.js)", () => {
         expect(content).not.toContain("onupgradeneeded");
     });
 
-    // CSP gate (B.7) — the strict `style-src 'self'` blocks a `<style>` element, but not a
+    // CSP gate — the strict `style-src 'self'` blocks a `<style>` element, but not a
     // constructable stylesheet. The plugin builds with `inject: cspStyleInject`, so the bundle
     // must reach the DOM through `adoptedStyleSheets` and never build a <style> node.
     //

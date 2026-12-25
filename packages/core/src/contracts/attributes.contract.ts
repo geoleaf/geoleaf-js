@@ -254,7 +254,7 @@ export interface AttributeDisplay {
  * `{placeholder?}` and has nowhere to hold a choice list; `DropdownOptions` carries
  * `options`. Two projections needing two widgets therefore need two pairs — deriving the
  * capture widget from the display one by a hard-coded table could not have supplied
- * `sites_rosario.statut`'s three choices at all.
+ * the three choices of the proof layer's `statut` at all.
  *
  * Both members are OVERRIDES: absent, the capture reuses the field-level pair. That is
  * the case for 10 of the 11 fields migrated at 7.2, which is why they are optional.

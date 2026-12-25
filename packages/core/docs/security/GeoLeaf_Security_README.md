@@ -29,13 +29,14 @@ The **GeoLeaf.Security** module provides centralised security functions that pro
 
 ### `escapeHtml(str)`
 
-Escapes dangerous HTML characters to prevent XSS attacks.
-Uses `div.textContent` + `div.innerHTML` — a native method, no regex.
+Escapes a text for use **between two tags** — element content, never an attribute value.
+Writes the text into a detached element and reads its serialisation back: a native method, no
+regex.
 
 **Signature**:
 
 ```ts
-escapeHtml(str: string | null | undefined): string
+escapeHtml(str: string | null | undefined): SafeHtml; // a string, marked as escaped for the compiler
 ```
 
 **Example**:
@@ -48,7 +49,12 @@ const safe = GeoLeaf.Security.escapeHtml(userInput);
 element.innerHTML = GeoLeaf.Security.escapeHtml(userInput);
 ```
 
-**Escaped characters**: `<` `>` `&` `"` `'`
+**Escaped characters**: `<` `>` `&` — and **not the quotes**: the example above returns its
+`"` unchanged.
+
+🛑 **Never inside an attribute.** `title="${escapeHtml(x)}"` lets a `"` in `x` close the
+attribute and open another one. Use `escapeAttribute(x)` there. This page said until 24/12/2026
+that both quotes were escaped; the function never did.
 
 **Note**: `null` and `undefined` return `""`.
 
@@ -56,7 +62,7 @@ element.innerHTML = GeoLeaf.Security.escapeHtml(userInput);
 
 ### `escapeAttribute(str)`
 
-Escapes characters for safe use inside HTML attributes.
+Escapes `&`, `<`, `>`, `"` and `'` for safe use inside an HTML attribute value.
 
 **Signature**:
 
@@ -343,15 +349,14 @@ This convention guarantees a single DOM-clearing entry point. See `src/kernel/se
 
 ### Where security is applied
 
-| Module              | Protection applied                                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **POI**             | `escapeHtml()` at render time (popup `setSafeHTML`, side panel `normalizePoi`) + `validateUrl()` on `href`/`src` |
-| **GeoJSON**         | `escapeHtml()` on properties inside popups                                                                       |
-| **Route**           | `validateUrl()` on GPX/GeoJSON loading URLs                                                                      |
-| **Config**          | `validateUrl()` on dataSources URLs                                                                              |
-| **UI**              | `escapeHtml()` on every user-supplied text                                                                       |
-| **Permalink**       | `validateCoordinates()` and `validateNumber()` on URL parameters                                                 |
-| **Content Builder** | `escapeHtml()` and `validateUrl()` imported from `kernel/security`                                               |
+The map of every place where data meets the DOM — the sink, what holds it, and the test that
+reaches it — is §1.1 of the [security contract](SECURITY_CONTRACT.md). It is written once, there:
+this page used to carry a second table, which named an architecture the code no longer has.
+
+In short: feature popups and the side panel are built as **DOM nodes** (`textContent`), the hover
+tooltip writes text escaped by `escapeHtml()` through a sink that accepts nothing else, icons and
+sprites pass an allowlist (`DOMSecurity.setSafeHTML`, `sanitizeSvgContent()`), and links, images
+and data addresses go through `validateUrl()`.
 
 ### Integration example
 
@@ -367,8 +372,8 @@ GeoLeaf.Layers.addFeature("my-points", {
     },
 });
 
-// Internally, the render sinks escape text (popup setSafeHTML, side panel
-// normalization) and validate href/src via Security.validateUrl().
+// Internally, the popup and the side panel write these values as text nodes, the
+// tooltip escapes them, and href/src go through Security.validateUrl().
 ```
 
 ---
@@ -378,9 +383,13 @@ GeoLeaf.Layers.addFeature("my-points", {
 ### Do
 
 ```js
-// Always escape user data
-const userName = GeoLeaf.Security.escapeHtml(userInput);
-element.innerHTML = `<h1>${userName}</h1>`;
+// Prefer text nodes: nothing to escape, nothing to forget
+title.textContent = userInput;
+
+// Markup of your own around user data: escape for the context it lands in
+const text = GeoLeaf.Security.escapeHtml(userInput); // between two tags
+const attr = GeoLeaf.Security.escapeAttribute(userInput); // inside an attribute value
+element.innerHTML = `<h1 title="${attr}">${text}</h1>`;
 
 // Validate URLs before fetch
 const safeUrl = GeoLeaf.Security.validateUrl(userProvidedUrl);

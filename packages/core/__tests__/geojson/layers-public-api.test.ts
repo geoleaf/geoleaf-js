@@ -11,6 +11,7 @@ import type { LayerDataApi } from "../../src/contracts/layer-data.contract.js";
 
 const { buildLayersPublicApi } = await import("../../src/kernel/geojson/layers-public-api.ts");
 const { GeoJSONShared } = await import("../../src/kernel/geojson/shared.ts");
+const { setDeclaredLayerReader } = await import("../../src/kernel/geojson/declared-layer-seam.ts");
 
 type PointFeature = {
     type: "Feature";
@@ -186,6 +187,79 @@ describe("setVisibleSubset (base NEVER mutated)", () => {
         // All features visible again → filter cleared (null).
         expect(adapter.setLayerFilter).toHaveBeenCalledWith("L1", null);
         expect(api.getFeatureCount("L1")).toBe(3);
+    });
+});
+
+describe("getVisibleSubset — what the last pass of the filter kept", () => {
+    it("is null while nothing is filtered", () => {
+        expect(api.getVisibleSubset("L1")).toBeNull();
+        expect(api.getVisibleSubset("unknown")).toBeNull();
+    });
+
+    it("holds the features kept, and only them", () => {
+        api.setVisibleSubset("L1", (f) => propsOf(f).id !== "b");
+        expect(must(api.getVisibleSubset("L1")).map((f) => propsOf(f).id)).toEqual(["a", "c"]);
+    });
+
+    it("is an empty list — not null — when the filter keeps nothing", () => {
+        api.setVisibleSubset("L1", () => false);
+        expect(api.getVisibleSubset("L1")).toEqual([]);
+    });
+
+    it("is null again once the filter is lifted, or keeps everything", () => {
+        api.setVisibleSubset("L1", (f) => propsOf(f).id === "a");
+        api.clearVisibleSubset("L1");
+        expect(api.getVisibleSubset("L1")).toBeNull();
+        api.setVisibleSubset("L1", () => true);
+        expect(api.getVisibleSubset("L1")).toBeNull();
+    });
+
+    it("🛑 is dropped when the layer's data is written: it described the data before", () => {
+        api.setVisibleSubset("L1", (f) => propsOf(f).id === "a");
+        api.setData("L1", [pt("z")]);
+        expect(api.getVisibleSubset("L1")).toBeNull();
+    });
+
+    it("🛑 is dropped by a write of one feature too (the diff path)", () => {
+        api.setVisibleSubset("L1", (f) => propsOf(f).id === "a");
+        api.removeFeature("L1", "c");
+        expect(api.getVisibleSubset("L1")).toBeNull();
+    });
+
+    it("hands out a copy: the caller cannot change what the kernel holds", () => {
+        api.setVisibleSubset("L1", (f) => propsOf(f).id !== "b");
+        must(api.getVisibleSubset("L1")).length = 0;
+        expect(must(api.getVisibleSubset("L1"))).toHaveLength(2);
+    });
+});
+
+describe("readDeclared — a layer read whether the map holds it or not", () => {
+    it("answers with the current features of a layer the map holds, without the reader", async () => {
+        const reader = vi.fn(async () => []);
+        setDeclaredLayerReader(reader);
+        const features = await api.readDeclared("L1");
+        expect(features.map((f) => propsOf<{ id?: string }>(f).id)).toEqual(
+            api.getFeatures("L1").map((f) => propsOf<{ id?: string }>(f).id)
+        );
+        expect(reader).not.toHaveBeenCalled();
+        setDeclaredLayerReader(null);
+    });
+
+    it("hands a layer the map does not hold to the registered reader, with the caller's bounds", async () => {
+        const signal = new AbortController().signal;
+        const reader = vi.fn(async () => [pt("z")]);
+        setDeclaredLayerReader(reader);
+        await expect(api.readDeclared("not-loaded", { signal })).resolves.toHaveLength(1);
+        expect(reader).toHaveBeenCalledWith("not-loaded", { signal });
+        setDeclaredLayerReader(null);
+    });
+
+    it("🛑 refuses by name when no reader is wired", async () => {
+        setDeclaredLayerReader(null);
+        await expect(api.readDeclared("not-loaded")).rejects.toMatchObject({
+            name: "LayerNotReadableError",
+            reason: "unavailable",
+        });
     });
 });
 

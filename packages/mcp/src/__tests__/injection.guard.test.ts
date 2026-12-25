@@ -355,7 +355,7 @@ describe("a profile on disk that someone else wrote", () => {
             label: "Sites",
             licence: "ODbL-1.0",
             attribution: "OSM",
-            source: { kind: "geojson", url: "https://data.test/s.geojson" },
+            source: { kind: "geojson", url: "https://data.example.org/s.geojson" },
         });
         expect(added.ok, JSON.stringify(added)).toBe(true);
         const configPath = join(root, "kourou/layers/sites/sites_config.json");
@@ -390,7 +390,7 @@ describe("a profile on disk that someone else wrote", () => {
             label: "Web",
             licence: "ODbL-1.0",
             attribution: "OSM",
-            source: { kind: "geojson", url: "https://data.test/w.geojson" },
+            source: { kind: "geojson", url: "https://data.example.org/w.geojson" },
         });
         expect(added.ok, JSON.stringify(added)).toBe(true);
         const configPath = join(root, "kourou/layers/web/web_config.json");

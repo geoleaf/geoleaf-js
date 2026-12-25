@@ -46,5 +46,6 @@ them into words.
 ## Consumers
 
 - `@geoleaf-plugins/studio` — bundled from source into the plugin.
+- `@geoleaf/mcp` — bundled into the server.
 
 Declare it as a `devDependency`, never a `dependency`: it is inlined at build time.

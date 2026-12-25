@@ -47,7 +47,7 @@ type LifecycleTeardownFn = () => void;
  * ⚠️ **`const` is deliberate, and its temporal dead zone is a FEATURE here.** Hoisting this as
  * `var` would let an early cross-chunk caller register into a lazily-created store instead of
  * throwing — which sounds safer and is worse: it would swallow a returning chunk cycle in
- * silence, exactly the defect B.12 spent three red gates surfacing. The TDZ is the loud signal.
+ * silence, exactly the defect three red gates once surfaced. The TDZ is the loud signal.
  * The cycle is prevented where it belongs, in `rollup.config.mjs` (`manualChunks`), and a
  * returning one fails the build there rather than being absorbed here.
  */

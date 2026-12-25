@@ -19,7 +19,7 @@
 //     inside the public `@geoleaf/core` npm package, to every integrator of the core;
 //   - they were built with `postcss({ inject: true })`, i.e. the default `styleInject` helper
 //     (a `<style>` element + textContent), so they violated the strict `style-src 'self'` CSP.
-//     The B.7 fix (`cspStyleInject` → `adoptedStyleSheets`) had reached the 9 plugin packages
+//     The CSP fix (`cspStyleInject` → `adoptedStyleSheets`) had reached the 9 plugin packages
 //     but never these two copies. The real artefacts contain zero `styleInject`.
 // Deleting the two configs removes both problems at once. Do not bring them back: a plugin is
 // built by its own package, once.
@@ -61,7 +61,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  *     statements into `dist/esm/**.js` instead would break `import "@geoleaf/core"` in every
  *     runtime without a CSS loader (Node, SSR, vitest in a node env) — and `.` resolves there.
  *     `cspStyleInject` is CSP-safe under the strict `style-src 'self'` (a `<style>` element would
- *     be blocked; a constructable stylesheet is not) — it is the B.7 fix, already used by 9
+ *     be blocked; a constructable stylesheet is not) — it is the fix already used by 9
  *     packages. As a bonus, the CSS becomes a real module of the JS graph, so ONE oracle (the JS
  *     sourcemaps) covers both JS and CSS in the tree-shaking gates.
  *
@@ -341,7 +341,7 @@ const esmConfig = {
             // eager-at-boot control surfaces mutually import (the legend reads layer state, the
             // layer-manager renders the legend, the theme engine repaints both), so slicing them
             // into three chunks produced a chunk-level import cycle (rollup "Circular chunk")
-            // with NO module-level cycle (madge = 0). Merging matches the real import graph and
+            // with NO module-level cycle (the lint refuses one). Merging matches the real import graph and
             // clears the warnings; the boot payload is unchanged — all three were already in the
             // eager boot closure.
             if (

@@ -64,7 +64,9 @@ const langTemplateEn = {
     "isochrone.error.noMap": "No map is displayed",
     "isochrone.error.busy": "A computation is already running",
     "isochrone.error.tooLong": "Duration limited to {limit} minutes by this engine",
+    "isochrone.error.tooLong_one": "Duration limited to 1 minute by this engine",
     "isochrone.error.capReached": "Limit of {limit} layers reached",
+    "isochrone.error.capReached_one": "Limit of 1 layer reached",
     "isochrone.error.invalid":
         "The request cannot be read: check the point, the mode and the durations",
     "isochrone.error.noDuration": "Tick at least one duration",

@@ -11,15 +11,17 @@
  * - `keep` — keep some columns, in the given order;
  * - `rename` — give a column another name, to join two tables that share one;
  * - `derive` — a new column, the ratio or the sum of others;
- * - `aggregate` — one row per value of a key, other columns summed;
+ * - `aggregate` — one row per value of a key: other columns summed, or their maximum, minimum,
+ *   mean, first or last filled cell, and the rows counted (see `steps-groups.ts`);
  * - `points` — a CSV with a latitude and a longitude becomes point features;
  * - `wkt` — a CSV whose column holds `POINT(lon lat)` becomes point features;
  * - `coordinates` — a CSV whose column holds `[lon, lat]` (France's charging-point schema) too;
  * - `join` — the columns of a second table, by a shared key (the table is read by the tool);
- * - `filter`, `extract`, `pivot` — rows kept by a test, a code cut out of a cell, a long series
- *   made wide (see `steps-rows.ts`);
- * - `simplify`, `clip`, `track` — contours made lighter with neighbours kept joined, features of a
- *   box, points joined into lines (see `steps-geometry.ts`).
+ * - `filter`, `extract`, `recode`, `pivot` — rows kept by a test, a code cut out of a cell, values
+ *   rewritten by a closed table of correspondence, a long series made wide (see `steps-rows.ts`);
+ * - `simplify`, `clip`, `track`, `centroid` — contours made lighter with neighbours kept joined,
+ *   features of a box, points joined into lines, surfaces and lines turned into a point inside
+ *   them (see `steps-geometry.ts`).
  */
 
 import { z } from "zod";
@@ -53,6 +55,9 @@ const name = z
     // A column named `__proto__` would be written as such into the prepared GeoJSON.
     .refine((n) => !isUnsafeKey(n), { message: "this name is reserved" });
 
+/** The columns one function of an aggregate takes; a column asked twice is named `column_function`. */
+const names = z.array(name).max(100).optional();
+
 /** A value a filter compares a cell with: text, or a number. */
 const value = z.union([z.string().max(256), z.number()]);
 
@@ -72,7 +77,17 @@ export const stepSchema = z.discriminatedUnion("op", [
             .optional()
             .describe("ratio only: × 100 for a percentage."),
     }),
-    z.object({ op: z.literal("aggregate"), by: name, sum: z.array(name).max(100) }),
+    z.object({
+        op: z.literal("aggregate"),
+        by: name,
+        sum: names.describe("Columns summed."),
+        max: names.describe("…or their highest number."),
+        min: names.describe("…or their lowest number."),
+        mean: names.describe("…or their mean."),
+        first: names.describe("…or their first filled cell, as written."),
+        last: names.describe("…or their last filled cell."),
+        count: name.optional().describe("A new column: the rows of each group."),
+    }),
     z.object({ op: z.literal("points"), latitude: name, longitude: name }),
     z.object({
         op: z.literal("coordinates"),
@@ -121,6 +136,22 @@ export const stepSchema = z.discriminatedUnion("op", [
         to: name.optional().describe("A new column for the result; the column itself when absent."),
     }),
     z.object({
+        op: z.literal("recode"),
+        column: name,
+        values: z
+            .array(z.tuple([value, value]))
+            .min(1)
+            .max(1000)
+            .describe(
+                'Pairs [from, to]: a cell equal to from is written to. GR → EL: [["GR", "EL"]].'
+            ),
+        others: z
+            .enum(["keep", "empty"])
+            .optional()
+            .describe("A cell the pairs do not list: kept as it is (default), or emptied."),
+        to: name.optional().describe("A new column for the result; the column itself when absent."),
+    }),
+    z.object({
         op: z.literal("pivot"),
         index: name.describe("One row per value of this column (a place)."),
         columns: name.describe("One column per value of this one (a year)."),
@@ -153,6 +184,13 @@ export const stepSchema = z.discriminatedUnion("op", [
             .describe("West, south, east, north: features meeting the box are kept, whole."),
     }),
     z.object({
+        op: z
+            .literal("centroid")
+            .describe(
+                "Each surface or line becomes one point inside it: a surface's centroid (moved inside when it falls outside), a line's middle vertex."
+            ),
+    }),
+    z.object({
         op: z.literal("track"),
         by: name.describe("One line per value of this column (a storm, a route)."),
         order: name.describe(
@@ -167,24 +205,39 @@ export type Step = z.infer<typeof stepSchema>;
 /** A step's report, for the client. */
 export type StepReport = Readonly<Record<string, string | number>>;
 
-/** Rounds a ratio: 6 significant digits are more than a map shows. */
-function rounded(value: number): number {
-    return Number(value.toPrecision(6));
+/**
+ * A ratio or a mean as a map shows it: six significant digits, and never less than the unit — six
+ * digits of a number above the million would round its units away.
+ *
+ * @param value - The quotient.
+ * @returns The value, to six significant digits, or to the unit from a million up.
+ * @example
+ * rounded(4 / 3); // 1.33333
+ * rounded(1_234_567.8); // 1234568
+ */
+export function rounded(value: number): number {
+    return Math.abs(value) >= 1e6 ? Math.round(value) : Number(value.toPrecision(6));
 }
 
 /**
  * A sum as it is: only the binary noise of decimal additions (`0.1 + 0.2`) is dropped. Rounding a
  * sum to a map's precision would change a count — and rounding at every addition adds up.
+ *
+ * @param value - A sum.
+ * @returns The sum, to 15 significant digits.
  */
-function exact(value: number): number {
+export function exact(value: number): number {
     return Number(value.toPrecision(15));
 }
 
 /**
  * A compensated sum (Neumaier): the rounding error of each addition is carried, so ten thousand
  * `0.1` make 1000, not 1000.0000000001588.
+ *
+ * @param values - The numbers.
+ * @returns Their sum.
  */
-function sumOf(values: readonly number[]): number {
+export function sumOf(values: readonly number[]): number {
     let total = 0;
     let carried = 0;
     for (const v of values) {
@@ -285,41 +338,6 @@ export function derive(
         return withCells(row, cells);
     });
     return { table: { columns: [...table.columns, step.name], rows }, report: { empty } };
-}
-
-/**
- * Groups the rows by a key, summing the chosen columns. The geometry is dropped: a sum of rows has
- * no single geometry.
- *
- * @param table - The table.
- * @param by - The key column.
- * @param sum - The columns summed.
- * @returns One row per key value, in order of first appearance.
- */
-export function aggregate(table: Table, by: string, sum: readonly string[]): Table {
-    column(table, by);
-    for (const c of sum) column(table, c);
-    const groups = new Map<string, { cells: Map<string, Cell>; sums: Map<string, number[]> }>();
-    for (const row of table.rows) {
-        const key = String(row.cells.get(by) ?? "");
-        let group = groups.get(key);
-        if (group === undefined) {
-            group = {
-                cells: new Map<string, Cell>([[by, row.cells.get(by) ?? null]]),
-                sums: new Map(),
-            };
-            for (const c of sum) group.sums.set(c, []);
-            groups.set(key, group);
-        }
-        for (const c of sum) {
-            const n = numberOf(row.cells.get(c));
-            if (n !== null) group.sums.get(c)?.push(n);
-        }
-    }
-    for (const group of groups.values()) {
-        for (const c of sum) group.cells.set(c, exact(sumOf(group.sums.get(c) ?? [])));
-    }
-    return { columns: [by, ...sum], rows: [...groups.values()].map((g) => ({ cells: g.cells })) };
 }
 
 /**

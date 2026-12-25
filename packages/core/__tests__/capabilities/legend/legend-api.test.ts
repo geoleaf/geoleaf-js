@@ -458,6 +458,50 @@ describe("Legend API (modules/legend/legend-api)", () => {
             expect(Log.info).toHaveBeenCalledWith(expect.stringContaining("Icons detected"));
         });
 
+        it("🛑 a style that yields no legend item leaves no empty accordion", async () => {
+            // A style without a rule nor a `legend` block generates sections with nothing in
+            // them: the layer got an accordion that opened on nothing.
+            const map = { removeControl: vi.fn(), addControl: vi.fn() };
+            const update = vi.fn();
+            mockControlCreate.mockReturnValue({
+                _container: document.createElement("div"),
+                hide: vi.fn(),
+                updateMultiLayerContent: update,
+            });
+            const style = {
+                label: "L1",
+                geometryType: "point",
+                _profileId: "test-profile",
+                _layerDirectory: "layers",
+                styles: {
+                    directory: "styles",
+                    available: [{ id: "default", file: "default.json" }],
+                },
+            };
+            const shown = (): unknown[] => (update.mock.lastCall?.[0] as unknown[]) ?? [];
+            // A control left by an earlier case would receive the content instead of this one.
+            LegendAPI.removeLegend();
+
+            g.GeoLeaf._LegendGenerator = {
+                generateLegendFromStyle: vi.fn(() => ({
+                    sections: [{ title: "", items: [{ label: "A", order: 1 }] }],
+                })),
+            };
+            LegendAPI.init(map);
+            LegendAPI.setLayerVisibility("layer1", true);
+            LegendAPI.loadLayerLegend("layer1", "default", style);
+            await new Promise((r) => setTimeout(r, 200));
+            expect(shown()).toHaveLength(1);
+
+            g.GeoLeaf._LegendGenerator = {
+                generateLegendFromStyle: vi.fn(() => ({ sections: [{ title: "", items: [] }] })),
+            };
+            LegendAPI.loadLayerLegend("layer1", "default", style);
+            await new Promise((r) => setTimeout(r, 200));
+            expect(shown()).toHaveLength(0);
+            LegendAPI.removeLegend();
+        });
+
         it("layer non visible — filtré dans _updateLegendContent (line 245)", async () => {
             const map = { removeControl: vi.fn(), addControl: vi.fn() };
             mockControlCreate.mockReturnValue({

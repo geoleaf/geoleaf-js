@@ -1,6 +1,6 @@
 /// <reference path="../../types/fake-indexeddb-auto.d.ts" />
 /**
- * StorageDB — boot seam: init / _ensureModule / close (CAPACITÉS B.7)
+ * StorageDB — boot seam: init / _ensureModule / close
  *
  * `sync-queue-compat-surface.test.js` and `images-idb-keys.test.ts` reach the façade by
  * assigning `IndexedDB._db` by hand, so `init()` — the method every plugin call funnels

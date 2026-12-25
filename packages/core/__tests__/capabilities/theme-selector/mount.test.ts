@@ -134,6 +134,20 @@ afterEach(() => {
 });
 
 describe("theme-selector — mount (standard bar)", () => {
+    // 🛑 A list holding nothing but its own invitation, between two arrows that do nothing.
+    it("builds no secondary list when the profile has no secondary theme", async () => {
+        const payload = themesConfig({ secondary: false });
+        payload.config.secondaryThemes.enabled = true;
+        mockLoadThemesConfig.mockResolvedValue(payload);
+        const secondaryContainer = document.getElementById("gl-theme-secondary-container");
+        await ThemeSelector.init({
+            profileId: "p",
+            primaryContainer: document.getElementById("gl-theme-primary-container"),
+            secondaryContainer,
+        });
+        expect(must(secondaryContainer, "container").childElementCount).toBe(0);
+    });
+
     it("renders one button per primary theme, marking the active one", async () => {
         await mount({ primaryCount: 3 });
 
@@ -186,7 +200,7 @@ describe("theme-selector — mount (standard bar)", () => {
     });
 
     /**
-     * B.18 — the option list was only ever counted, never read. A mutation sweep
+     * The option list was only ever counted, never read. A mutation sweep
      * showed both `<option>` call sites could lose their `textContent` with the
      * whole theme-selector suite still green, which left the `$create` →
      * `createElement` migration of `_buildSecondaryDropdown` unguarded.

@@ -12,7 +12,7 @@
  * 🛑 The base used to be read at about ten sites, each joining `${base}/${profileId}/…` by
  * itself, and only two of them stripped a trailing slash. A base written the way an
  * integrator copies it — `"https://cdn.example.org/geoleaf/"` — therefore asked
- * `…/geoleaf//tourism/profile.json`: merged by nginx, a 404 on an object store, which keys
+ * `…/geoleaf//monde/profile.json`: merged by nginx, a 404 on an object store, which keys
  * `//` apart. The data-file path had two derivations too, one of them blind to `../` and to
  * absolute URLs, so a layer shown by a theme after the boot could resolve elsewhere than at
  * the boot. One module, every caller.
@@ -77,10 +77,10 @@ export function normalizeProfilesBasePath(raw: unknown, fallback: string): strin
  * @param layerDirectory - The layer's directory within the profile, when it has one.
  * @returns The address to fetch.
  * @example
- * resolveProfileDataPath("data/sites.geojson", "https://cdn.example.org/geoleaf", "tourism", "layers/sites");
- * // "https://cdn.example.org/geoleaf/tourism/layers/sites/data/sites.geojson"
- * resolveProfileDataPath("../raw/sites.json", "profiles", "tourism", "layers/sites");
- * // "profiles/tourism/raw/sites.json"
+ * resolveProfileDataPath("data/sites.geojson", "https://cdn.example.org/geoleaf", "monde", "layers/sites");
+ * // "https://cdn.example.org/geoleaf/monde/layers/sites/data/sites.geojson"
+ * resolveProfileDataPath("../raw/sites.json", "profiles", "monde", "layers/sites");
+ * // "profiles/monde/raw/sites.json"
  */
 export function resolveProfileDataPath(
     dataFile: string,
@@ -93,4 +93,101 @@ export function resolveProfileDataPath(
     if (dataFile.startsWith("../")) return `${profileRoot}/${dataFile.replace("../", "")}`;
     if (layerDirectory) return `${profileRoot}/${layerDirectory}/${dataFile}`;
     return `${profileRoot}/${dataFile}`;
+}
+
+/** A scheme (`https:`, `data:`, `javascript:`…) at the head of an address. */
+const _SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+ * The root a table path carried before tables were placed in the profile folder: the page's own
+ * `profiles/` directory, written in full (`profiles/<profile>/layers/<layer>/data/<file>.csv`).
+ */
+const _PAGE_PROFILES_ROOT = "profiles/";
+
+/** The climb a relative address may begin with: `../profiles/…` names the same root. */
+const _CLIMB = /^\.[./]*/;
+
+/**
+ * Gives the path inside the profile folder, when an address written from the page names that very
+ * folder (`profiles/<profile>/…`, `../profiles/<profile>/…`); `null` for any other address.
+ */
+function _pathInOwnFolder(url: string, profileRoot: string): string | null {
+    const folder = profileRoot.slice(profileRoot.lastIndexOf("/") + 1);
+    const own = `${_PAGE_PROFILES_ROOT}${folder}/`;
+    const path = url.replace(_CLIMB, "");
+    return folder !== "" && path.startsWith(own) ? path.slice(own.length) : null;
+}
+
+/**
+ * Places a file whose address is written from the page: the icon sheet of a taxonomy
+ * (`icons.spriteUrl`), the legend image of a raster layer.
+ *
+ * When the address names the profile's own folder, the file is read from where the profile is
+ * served: a profile moved to another server brings its images along. Any other address —
+ * absolute, `/`-rooted, or relative to another folder — is returned as-is.
+ *
+ * @param url - The declared address.
+ * @param rawBase - The configured `data.profilesBasePath`, as read; nothing usable, and the
+ *   address stays relative to the page.
+ * @param profileId - The active profile id; empty when no profile is active.
+ * @returns The address to request, absolute or relative to the page.
+ * @example
+ * resolveOwnFolderPath("../profiles/monde/icons/s.svg", "https://cdn.example.org/geoleaf/", "monde");
+ * // "https://cdn.example.org/geoleaf/monde/icons/s.svg"
+ */
+export function resolveOwnFolderPath(url: string, rawBase: unknown, profileId: string): string {
+    if (!profileId || typeof rawBase !== "string" || rawBase.trim() === "") return url;
+    const root = `${normalizeProfilesBasePath(rawBase, "")}/${profileId}`;
+    const path = _pathInOwnFolder(url, root);
+    return path === null ? url : `${root}/${path}`;
+}
+
+/**
+ * Places a join table under the active profile.
+ *
+ * - A relative path is read from the PROFILE folder, as a layer's data is: a profile served
+ *   from another directory, or from another origin, keeps its tables.
+ * - A path beginning with `profiles/` is the writing of before. Naming THIS profile
+ *   (`profiles/<profile>/…`), it names a file of its folder and is read there: the same address
+ *   on a page that serves its own profiles, the right one when they come from another server.
+ *   Naming any other folder, it stays relative to the page and is returned as-is.
+ * - An absolute URL, a `/`-rooted path and anything carrying a scheme are returned as-is: the
+ *   caller judges them (scheme, origin) before any request.
+ *
+ * @param url - The declared `join.table.url`.
+ * @param profilesBasePath - The base, already normalised by {@link normalizeProfilesBasePath}.
+ * @param profileId - The active profile id; empty when no profile is active.
+ * @returns The address to request, absolute or relative to the page.
+ * @example
+ * resolveProfileTablePath("layers/pays/data/pib.csv", "https://cdn.example.org/geoleaf", "monde");
+ * // "https://cdn.example.org/geoleaf/monde/layers/pays/data/pib.csv"
+ * resolveProfileTablePath("profiles/monde/layers/pays/data/pib.csv", "profiles", "monde");
+ * // "profiles/monde/layers/pays/data/pib.csv"
+ */
+export function resolveProfileTablePath(
+    url: string,
+    profilesBasePath: string,
+    profileId: string
+): string {
+    if (!profileId) return url;
+    return placeTableInProfile(url, `${profilesBasePath}/${profileId}`);
+}
+
+/**
+ * The same rule as {@link resolveProfileTablePath}, for a caller that already holds the address
+ * of the profile folder.
+ *
+ * @param url - The declared `join.table.url`.
+ * @param profileRoot - Address of the profile folder, no trailing slash.
+ * @returns The address to request, absolute or relative to the page.
+ * @example
+ * placeTableInProfile("layers/pays/data/pib.csv", "profiles/monde");
+ * // "profiles/monde/layers/pays/data/pib.csv"
+ */
+export function placeTableInProfile(url: string, profileRoot: string): string {
+    if (_SCHEME.test(url) || url.startsWith("/")) return url;
+    const own = _pathInOwnFolder(url, profileRoot);
+    if (own !== null) return `${profileRoot}/${own}`;
+    if (url.startsWith(_PAGE_PROFILES_ROOT)) return url;
+    return `${profileRoot}/${url}`;
 }

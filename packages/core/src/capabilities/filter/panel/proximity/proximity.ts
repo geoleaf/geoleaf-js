@@ -61,13 +61,11 @@ const FilterPanelProximity = {} as FilterPanelProximityAPI;
 function _attachProximityEvents(Log: ReturnType<typeof getLog>, map: IMapAdapter): void {
     const inputHandler = function (evt: Event): void {
         const target = evt.target as HTMLElement | null;
-        const slider = target?.closest("[data-filter-proximity-radius]") as HTMLInputElement | null;
+        const slider = target?.closest<HTMLInputElement>("[data-filter-proximity-radius]");
         if (!slider) return;
         const proximityControl = slider.closest(".gl-filter-panel__proximity");
         if (!proximityControl) return;
-        const wrapper = proximityControl.closest(
-            "[data-gl-filter-id='proximity']"
-        ) as HTMLElement | null;
+        const wrapper = proximityControl.closest<HTMLElement>("[data-gl-filter-id='proximity']");
         if (!wrapper) return;
         const newRadius = parseFloat(slider.value);
         wrapper.setAttribute("data-proximity-radius", String(newRadius));
@@ -75,7 +73,7 @@ function _attachProximityEvents(Log: ReturnType<typeof getLog>, map: IMapAdapter
     };
     const clickHandler = function (evt: Event): void {
         const target = evt.target as HTMLElement | null;
-        const btn = target?.closest("[data-filter-proximity-btn]") as HTMLElement | null;
+        const btn = target?.closest<HTMLElement>("[data-filter-proximity-btn]");
         if (!btn) return;
         evt.preventDefault();
         FilterPanelProximity.toggleProximityMode(btn, map);
@@ -145,14 +143,12 @@ FilterPanelProximity.destroy = function () {
 FilterPanelProximity.toggleProximityMode = function (btn: HTMLElement, map: IMapAdapter): void {
     ProximityState.mode = !ProximityState.mode;
 
-    const container = btn.closest(".gl-filter-panel__proximity") as HTMLElement | null;
+    const container = btn.closest<HTMLElement>(".gl-filter-panel__proximity");
     if (!container) return;
-    const rangeWrapper = container.querySelector(
-        ".gl-filter-panel__proximity-range"
-    ) as HTMLElement | null;
-    const instruction = container.querySelector(
+    const rangeWrapper = container.querySelector<HTMLElement>(".gl-filter-panel__proximity-range");
+    const instruction = container.querySelector<HTMLElement>(
         ".gl-filter-panel__proximity-instruction"
-    ) as HTMLElement | null;
+    );
 
     if (ProximityState.mode) {
         btn.textContent = getLabel("ui.filter.disable");
@@ -160,10 +156,10 @@ FilterPanelProximity.toggleProximityMode = function (btn: HTMLElement, map: IMap
         if (rangeWrapper) rangeWrapper.style.display = "block";
         if (instruction) instruction.style.display = "block";
 
-        const wrapper = container.closest("[data-gl-filter-id='proximity']") as HTMLElement | null;
-        const radiusInput = container.querySelector(
+        const wrapper = container.closest<HTMLElement>("[data-gl-filter-id='proximity']");
+        const radiusInput = container.querySelector<HTMLInputElement>(
             "[data-filter-proximity-radius]"
-        ) as HTMLInputElement | null;
+        );
         const radiusKm = radiusInput ? parseFloat(radiusInput.value) : 10;
 
         if (!wrapper) return;
@@ -187,11 +183,9 @@ FilterPanelProximity.toggleProximityMode = function (btn: HTMLElement, map: IMap
  * @param {unknown} map - Map instance
  */
 FilterPanelProximity.activateGPSMode = function (container: HTMLElement, map: IMapAdapter): void {
-    const wrapper = container.closest("[data-gl-filter-id='proximity']") as HTMLElement | null;
+    const wrapper = container.closest<HTMLElement>("[data-gl-filter-id='proximity']");
     if (!wrapper) return;
-    const radiusInput = container.querySelector(
-        "[data-filter-proximity-radius]"
-    ) as HTMLInputElement | null;
+    const radiusInput = container.querySelector<HTMLInputElement>("[data-filter-proximity-radius]");
     const radiusKm = radiusInput ? parseFloat(radiusInput.value) : 10;
     activateGPSMode(map, wrapper, radiusKm);
 };
@@ -205,12 +199,10 @@ FilterPanelProximity.activateManualMode = function (
     container: HTMLElement,
     map: IMapAdapter
 ): void {
-    const wrapper = container.closest("[data-gl-filter-id='proximity']") as HTMLElement | null;
+    const wrapper = container.closest<HTMLElement>("[data-gl-filter-id='proximity']");
     if (!wrapper) return;
     activateManualMode(map, wrapper, () => {
-        const inp = container.querySelector(
-            "[data-filter-proximity-radius]"
-        ) as HTMLInputElement | null;
+        const inp = container.querySelector<HTMLInputElement>("[data-filter-proximity-radius]");
         return inp ? parseFloat(inp.value) : 10;
     });
 };

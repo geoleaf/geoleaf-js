@@ -95,10 +95,10 @@ describe("S1 — ExportLogic.getPendingPOIs", () => {
         expect(result[1]).toMatchObject({ _syncOperation: "delete", _geometry: null });
     });
 
-    it("returns [] when the DB call rejects", async () => {
+    it("a DB call that rejects is a failure, not an empty queue", async () => {
         const listPendingEdits = vi.fn().mockRejectedValue(new Error("boom"));
         _installGeoLeafStorage({ isAvailable: () => true, DB: { listPendingEdits } });
-        await expect(ExportLogic.getPendingPOIs()).resolves.toEqual([]);
+        await expect(ExportLogic.getPendingPOIs()).rejects.toThrow("boom");
     });
 
     it("no longer exposes the legacy openDatabase fallback", () => {

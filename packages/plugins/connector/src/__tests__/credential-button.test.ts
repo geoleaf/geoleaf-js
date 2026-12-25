@@ -374,7 +374,7 @@ describe("credential-button", () => {
         });
     });
 
-    describe("CSS injection (CSP-safe — roadmap B.7)", () => {
+    describe("CSS injection (CSP-safe)", () => {
         it("adopts the button stylesheet without creating a <style> element", () => {
             createDesktopTabs();
             installCredentialButton(BASE_CONFIG);

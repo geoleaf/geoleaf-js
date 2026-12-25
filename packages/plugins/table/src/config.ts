@@ -43,7 +43,7 @@ export const DEFAULTS: TableConfig & Required<Pick<TableConfig, ExportDefaultedK
  * were `??` fallbacks before they entered the table.
  */
 export function getPluginConfig(): TableConfig {
-    const raw = coreConfigGet<Partial<TableConfig>>("modules.table", {}) ?? {};
+    const raw = coreConfigGet<Partial<TableConfig>>("modules.table", {});
     return {
         ...DEFAULTS,
         ...raw,

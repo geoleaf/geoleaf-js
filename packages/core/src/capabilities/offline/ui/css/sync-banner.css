@@ -4,7 +4,7 @@
  *
  * 🛑 A STYLESHEET AND NOT INLINE STYLE, AND THAT IS NOT A PREFERENCE. The delivered app
  * ships `style-src 'self'` with NO `'unsafe-inline'` (`apps/geoleaf-app/index.html`,
- * guarded by `e2e/18-security.spec.js`). The connectivity badge next door builds itself
+ * guarded by `e2e/18-security.spec.ts`). The connectivity badge next door builds itself
  * with `applyCssText`; this one may not, and must not be "simplified" that way later.
  */
 

@@ -19,7 +19,6 @@ import {
     isIdentifier,
     isJsonObject,
     type JsonObject,
-    type JsonObject as Json,
     readsGeoJson,
     type RealtimeDecl,
     type SourceDecl,
@@ -40,6 +39,7 @@ import {
     select,
     tieTo,
     translated,
+    startEmpty,
 } from "./form-parts.js";
 
 /** What the source form asks for. */
@@ -89,8 +89,8 @@ const EXTRA: ReadonlyArray<readonly [field: string, kinds: readonly RemoteKind[]
 ];
 
 /** Whether the report says the source was just declared. */
-function declared(report: ImportReport | null): boolean {
-    const key = report?.notices[0]?.key;
+function declared(report: ImportReport): boolean {
+    const key = report.notices[0]?.key;
     return key === "studio.source.declared" || key === "studio.source.unchanged";
 }
 
@@ -125,7 +125,7 @@ export function renderSourceForm(
         {
             id,
             service: view.rasterService ?? null,
-            current: isJsonObject(data.raster) ? (data.raster as Json) : null,
+            current: isJsonObject(data.raster) ? data.raster : null,
             busy: view.busy,
         },
         (address, kindRead) => act({ type: "read", url: address, kind: kindRead }),
@@ -135,17 +135,14 @@ export function renderSourceForm(
     if (view.rasterService) kind.input.value = "raster";
     const outcome = outcomeList(`${id}-outcome`, view.report);
     tieTo(url.input, outcome, view.report);
-    if (declared(view.report)) {
+    if (view.report && declared(view.report)) {
         // Declared: the address now shows masked as the current source — kept here, a key would
         // stay in clear on a shared screen. The fields start empty again.
         const rasterInputs = raster.box.querySelectorAll<HTMLInputElement>("input[data-keep]");
-        for (const input of [
-            url.input,
-            ...[...extras.values()].map((f) => f.input),
-            ...rasterInputs,
-        ]) {
-            input.removeAttribute("data-keep");
-        }
+        startEmpty(
+            [url.input, ...[...extras.values()].map((f) => f.input), ...rasterInputs],
+            view.report
+        );
     }
     const sync = (): void => {
         const k = kind.input.value as RemoteKind;

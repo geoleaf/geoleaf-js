@@ -47,7 +47,7 @@
 
 import { Log } from "../../../utils/log/index.js";
 import { StorageContract } from "../../../kernel/shared/index.js";
-import { pushOutbox } from "./push-engine.js";
+import { pushOutbox, pushOutboxNow, type PushReport } from "./push-engine.js";
 
 /**
  * Period of the drain tick.
@@ -70,10 +70,19 @@ const MIN_DRAIN_INTERVAL_MS = 5_000;
 
 /** What asked for a drain — logged, and useful when reading a trace after a tour. */
 type DrainCause =
-    "storageReady" | "online" | "visible" | "poll" | "write" | "banner" | "cache-modal" | "requeue";
+    | "storageReady"
+    | "online"
+    | "visible"
+    | "poll"
+    | "write"
+    | "banner"
+    | "cache-modal"
+    | "button"
+    | "requeue";
 
 /**
- * The causes a person pressed: the sync strip's "send now", the offline window's, and a requeue
+ * The causes a person pressed: the sync strip's "send now", the offline window's, the button of
+ * a plugin that shows the queue, and a requeue
  * out of quarantine — whose main motive is `authRequired`, so the gesture IS the statement that
  * the session is back. They pass the dead-session pause — see {@link _authHalted}.
  *
@@ -81,7 +90,20 @@ type DrainCause =
  * aside as `authRequired`, like any other: one per press, where the automatic triggers would
  * cost one per minute. Signing back in requeues them.
  */
-const MANUAL_CAUSES: ReadonlySet<DrainCause> = new Set(["banner", "cache-modal", "requeue"]);
+const MANUAL_CAUSES: ReadonlySet<DrainCause> = new Set([
+    "banner",
+    "cache-modal",
+    "button",
+    "requeue",
+]);
+
+/**
+ * The causes that ask for a try of EVERYTHING owed, retry delays included — once per press.
+ *
+ * `requeue` is not one of them: what it brings back is due at once, and the rest of the queue
+ * was not what the gesture was about.
+ */
+const NOW_CAUSES: ReadonlySet<DrainCause> = new Set(["banner", "cache-modal", "button"]);
 
 /** Collaborators the tests replace; production passes none. */
 interface DrainTriggerDeps {
@@ -99,7 +121,8 @@ let _armed = false;
 let _timer: unknown = null;
 let _deps: Required<Pick<DrainTriggerDeps, "now">> & DrainTriggerDeps = { now: () => Date.now() };
 let _lastDrainAt = 0;
-let _draining = false;
+/** Passes asked for from here and not settled: one of a person may wait behind an automatic one. */
+let _running = 0;
 let _again = false;
 /**
  * `true` while the queue MIGHT hold something replayable.
@@ -167,49 +190,72 @@ function _outbox(): { countDue?(now: number): Promise<number> } | null {
  * lock, which also covers the callers that never come through this file (the console, the
  * E2E suite, `offline-ui`'s replay button).
  *
+ * ⚠️ A press on « send » is not folded into the running pass, which walks past the retry
+ * delays: the engine makes it wait for that pass, then tries everything once — and folds a
+ * second press into the first.
+ *
  * @param cause - What asked. Logged.
+ * @returns The tally of the pass asked for; `null` when none ran for this call — paused on a
+ *   dead session, folded into the running one, or failed.
  */
-export async function requestDrain(cause: DrainCause): Promise<void> {
+export async function requestDrain(cause: DrainCause): Promise<PushReport | null> {
     // The arming pass is the session's first: a new page has no halt to respect, and it is
     // what empties a queue left by a previous one. A manual press is the operator saying the
     // session is back: it goes too.
     if (_authHalted && cause !== "storageReady" && !MANUAL_CAUSES.has(cause)) {
         Log.debug(`[Offline.Drain] "${cause}" ignored — the session must come back first.`);
-        return;
+        return null;
     }
-    if (_draining) {
+    const isAskedFor = NOW_CAUSES.has(cause);
+    if (_running > 0 && !isAskedFor) {
         _again = true;
-        return;
+        return null;
     }
-    _draining = true;
+    const report = await _pass(cause, isAskedFor);
+    // Whoever settles last answers what came in meanwhile.
+    while (_again && _running === 0) await _pass(cause, false);
+    return report;
+}
+
+/**
+ * One pass of the engine, and what it says of the tick.
+ *
+ * @param cause - What asked. Logged.
+ * @param isAskedFor - Whether a person pressed « send »: the retry delays are not waited.
+ * @returns The tally, or `null` when the engine failed.
+ */
+async function _pass(cause: DrainCause, isAskedFor: boolean): Promise<PushReport | null> {
+    // A pass of a person may wait behind another: the write that landed since is read by it only
+    // if it starts now.
+    if (_running === 0) _again = false;
+    _running += 1;
+    _lastDrainAt = _deps.now();
+    Log.debug(`[Offline.Drain] triggered by "${cause}"`);
     try {
-        do {
-            _again = false;
-            _lastDrainAt = _deps.now();
-            Log.debug(`[Offline.Drain] triggered by "${cause}"`);
-            const report = await pushOutbox();
-            // A pass that touched nothing AND walked past nothing proves the queue holds no
-            // replayable entry: the tick may stop reading until something says otherwise.
-            // ⚠️ `deferred > 0` KEEPS it lit — those entries are waiting for their delay, and
-            // the tick is precisely what will come back for them.
-            // ⚠️ And so does a capture held for want of a session: a pass that holds every
-            // entry makes no request, so both figures are zero while a capture is due. Read
-            // as "nothing replayable", it put the tick to sleep on a queue that was not
-            // empty — and a session reader announces nothing when the session opens.
-            // ⚠️ Same for a capture held for the session that made it: it leaves the day that
-            // session is open again, and nothing announces that either.
-            _maybeOwed =
-                report.attempted > 0 ||
-                report.deferred > 0 ||
-                report.heldForSession > 0 ||
-                report.heldForOwner > 0;
-        } while (_again);
+        const report = await (isAskedFor ? pushOutboxNow() : pushOutbox());
+        // A pass that touched nothing AND walked past nothing proves the queue holds no
+        // replayable entry: the tick may stop reading until something says otherwise.
+        // ⚠️ `deferred > 0` KEEPS it lit — those entries are waiting for their delay, and
+        // the tick is precisely what will come back for them.
+        // ⚠️ And so does a capture held for want of a session: a pass that holds every
+        // entry makes no request, so both figures are zero while a capture is due. Read
+        // as "nothing replayable", it put the tick to sleep on a queue that was not
+        // empty — and a session reader announces nothing when the session opens.
+        // ⚠️ Same for a capture held for the session that made it: it leaves the day that
+        // session is open again, and nothing announces that either.
+        _maybeOwed =
+            report.attempted > 0 ||
+            report.deferred > 0 ||
+            report.heldForSession > 0 ||
+            report.heldForOwner > 0;
+        return report;
     } catch (e) {
         // `pushOutbox` does not throw by contract; a rejection here would be an engine
         // fault, and it must not kill the timer that will retry.
         Log.warn("[Offline.Drain] pass failed:", e);
+        return null;
     } finally {
-        _draining = false;
+        _running -= 1;
     }
 }
 
@@ -232,9 +278,23 @@ async function _tick(): Promise<void> {
     await requestDrain("poll");
 }
 
+/**
+ * The tick period, from `modules.offline.drain.pollIntervalMs`. The value is a profile's: a
+ * text or a `NaN` there would reach `setInterval` as is, and the browser reads either as
+ * zero — a tick on every turn of the event loop. Anything but a finite number is the default.
+ */
+function _pollPeriod(declared: unknown): number {
+    if (declared === undefined) return DRAIN_POLL_INTERVAL_MS;
+    if (typeof declared === "number" && Number.isFinite(declared)) return declared;
+    Log.warn(
+        "[Offline.Drain] modules.offline.drain.pollIntervalMs is not a number — default kept."
+    );
+    return DRAIN_POLL_INTERVAL_MS;
+}
+
 function _startTimer(): void {
     if (_timer !== null) return;
-    const period = _deps.pollIntervalMs ?? DRAIN_POLL_INTERVAL_MS;
+    const period = _pollPeriod(_deps.pollIntervalMs);
     if (period <= 0) return;
     const set = _deps.setInterval ?? ((fn: () => void, ms: number) => setInterval(fn, ms));
     _timer = set(() => void _tick(), period);

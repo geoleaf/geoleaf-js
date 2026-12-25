@@ -8,6 +8,7 @@
 import { Log } from "../../utils/log/index.js";
 import { Security } from "../security/index.js";
 import { NetworkError } from "../../utils/errors/errors.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 import type { LoadUrlOptions } from "./geoleaf-config/config-types.js";
 
 let _cachedSecurity: typeof Security | null = null;
@@ -77,12 +78,12 @@ function _doFetch(
                 ctx
             );
             if (ctErr) throw ctErr;
-            return response.json().catch((parseErr: Error) => {
+            return response.json().catch((parseErr: unknown) => {
                 throw new Error(
                     "[GeoLeaf.Config.Loader] JSON parsing error for " +
                         url +
                         ": " +
-                        parseErr.message
+                        errorMessage(parseErr)
                 );
             });
         })
@@ -120,7 +121,7 @@ const LoaderModule = {
             Log.error(validUrl.message);
             return Promise.reject(validUrl);
         }
-        return _doFetch(validUrl, headers, strictContentType, "").catch((err: Error) => {
+        return _doFetch(validUrl, headers, strictContentType, "").catch((err: unknown) => {
             Log.error("[GeoLeaf.Config.Loader] Error loading JSON:", err);
             throw err;
         });
@@ -145,7 +146,7 @@ const LoaderModule = {
         }
         return _doFetch(validUrl, headers, strictContentType, " in fetchJson")
             .then((json) => json as Record<string, unknown> | null)
-            .catch((err: Error) => {
+            .catch((err: unknown) => {
                 Log.error("[GeoLeaf.Config.Loader] Error in fetchJson() for " + url + ":", err);
                 throw err;
             });

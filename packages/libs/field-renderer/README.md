@@ -19,3 +19,7 @@ import { ComponentRegistry, createResponsiveModal, validators } from "@geoleaf/f
 
 - Nothing is required of the host page. Labels are read from `globalThis.GeoLeaf.I18n.getLabel(key)` when the host knows the key, else from the built-in catalogue in the active language, else the key itself is shown.
 - Pure DOM library — no external runtime dependencies.
+- The modal can be read and reopened (1.6.0): `modal.getState()` returns the target layer, a
+  copy of the values and whether the form is dirty (`null` while closed); `open({ …, restore:
+{ layerId, values } })` opens the form back on an interrupted entry — the header slot is
+  asked for the layer through its optional `setValue`, and the values count as typed.

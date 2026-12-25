@@ -104,7 +104,7 @@ function firstLastPositions(geometry: GeoJSON.Geometry | null): Ends | null {
 /** Reads a stable route id from a feature (top-level `id` then `properties.id`). */
 function featureRouteId(feature: GeoJSON.Feature): string | number | null {
     if (feature.id != null) return feature.id;
-    const props = feature.properties as Record<string, unknown> | null;
+    const props: Record<string, unknown> | null = feature.properties;
     const pid = props?.id;
     return typeof pid === "string" || typeof pid === "number" ? pid : null;
 }

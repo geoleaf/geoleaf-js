@@ -80,3 +80,6 @@ e2e/fixtures/**/*.topojson
 # et réindente l'instantané : la gate serait rouge sans qu'aucune source ait bougé.
 packages/mcp/docs/SOURCES_GUIDE.md
 packages/mcp/guide/list-snapshot.json
+# Cas de test des règles Semgrep : chaque ligne suit le commentaire `ruleid:` / `ok:` qui la
+# précède, et Prettier, en repliant une ligne longue, déplacerait le constat sous une autre.
+scripts/semgrep/regles.ts

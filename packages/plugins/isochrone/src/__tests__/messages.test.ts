@@ -52,6 +52,15 @@ describe("refusalMessage", () => {
         );
     });
 
+    it("says a limit of one in the singular", () => {
+        expect(refusalMessage(refused("too-long", { limit: 1 }))).toBe(
+            "Durée limitée à 1 minute par ce moteur"
+        );
+        expect(refusalMessage(refused("cap-reached", { limit: 1 }))).toBe(
+            "Limite de 1 couche atteinte"
+        );
+    });
+
     it("gives every reason a message of its own", () => {
         const reasons = [
             "timeout",

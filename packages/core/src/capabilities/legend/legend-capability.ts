@@ -45,7 +45,7 @@ export const LEGEND_CAPABILITY: ICapabilityDeclaration = {
                 "`ui.legend.title` dictionary key and follows `ui.language`, so the value " +
                 "advertised here is the French reference (`lang-fr.ts` is the canonical file " +
                 "the other five translate). It used to be the hardcoded ENGLISH literal " +
-                '"Legend", served to all six locales (fixed with B.24/B.38). A profile that ' +
+                '"Legend", served to all six locales. A profile that ' +
                 "sets this key still wins over the dictionary.",
         },
         position: {

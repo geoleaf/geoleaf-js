@@ -7,7 +7,7 @@
 /**
  * What can be known about a profile's boot before any page runs it: the addresses its files
  * name and whether a map page on another origin may read them, the plugins it needs, the join
- * tables that resolve against the page, and — when an instance's address is given — whether that
+ * tables read from the page rather than from the profile's folder, and — when an instance's address is given — whether that
  * instance's content security policy lets the page fetch each source, and whether it serves its
  * `.mjs` modules as JavaScript (otherwise the browser refuses them and nothing boots).
  */
@@ -128,22 +128,36 @@ export function requiredPlugins(
     return [...[...out].sort().slice(0, MAX_PLUGINS - last.length), ...last];
 }
 
+/** The address of a layer's join table as written, or `""` when it declares none. */
+function joinTableUrl(layer: JsonObject): string {
+    const join = layer["join"];
+    if (!join || typeof join !== "object" || Array.isArray(join)) return "";
+    const table = join["table"];
+    if (!table || typeof table !== "object" || Array.isArray(table)) return "";
+    const url = table["url"];
+    return typeof url === "string" ? url : "";
+}
+
 /**
- * The join tables named by a relative address: the core resolves those against the page, not the
- * profile, so the profile does not move as it is.
+ * The join tables the core reads from the application page rather than from the profile's folder:
+ * those whose address begins with `/`, or with `profiles/` and another folder than this profile's.
+ * Any other relative path follows the profile, and has nothing to say here — a core older than
+ * 3.33 read it from the page too.
  *
  * @param files - The documents, by path.
- * @returns The layers concerned and their table address.
+ * @param profileId - The profile's identifier: `profiles/<profileId>/…` names its own folder.
+ * @returns The layers concerned and their table address; such a profile does not move as it is.
  */
-export function pageRelativeJoins(files: ReadonlyMap<string, JsonObject>): ToolJson[] {
+export function pageRelativeJoins(
+    files: ReadonlyMap<string, JsonObject>,
+    profileId: string
+): ToolJson[] {
     const out: ToolJson[] = [];
     for (const [path, json] of files) {
-        const join = json["join"];
-        const table =
-            join && typeof join === "object" && !Array.isArray(join) ? join["table"] : undefined;
-        const url =
-            table && typeof table === "object" && !Array.isArray(table) ? table["url"] : undefined;
-        if (typeof url === "string" && !/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+        const url = joinTableUrl(json);
+        const written = url.trim();
+        const isOwn = written.startsWith(`profiles/${profileId}/`);
+        if (!isOwn && /^(?:\/|profiles\/)/.test(written)) {
             out.push({
                 file: boundedText(path, MAX_PATH),
                 url: safeUrl(url),
@@ -170,8 +184,8 @@ export function isTileTemplate(url: string): boolean {
  * @param ref - The address and where it is written.
  * @param fetch - The guarded fetcher.
  * @param pageOrigin - The origin of the page that will read it, when known: sent as `Origin`, and
- *   a server that names it back is readable. Unknown, the opaque origin is sent, and only `*`
- *   reads as open.
+ *   a server that names it back is readable. Unknown, a fixed origin no page has is sent
+ *   ({@link PROBE_ORIGIN}); `*`, or that origin sent back, reads as open.
  * @returns What was found, the address masked.
  */
 export async function probeSource(
@@ -194,7 +208,7 @@ export async function probeSource(
             maxBytes: PROBE_BYTES,
         });
         const cors = corsAlong(reply, pageOrigin);
-        const blocked =
+        const isBlocked =
             typeof cors === "object" &&
             cors !== null &&
             "readable" in cors &&
@@ -211,7 +225,7 @@ export async function probeSource(
             cors,
             ...(reply.status >= 400
                 ? { cause: "http-status" }
-                : blocked
+                : isBlocked
                   ? { cause: "cors" }
                   : heavy !== null
                     ? { cause: "too-heavy", note: heavy }
@@ -266,11 +280,11 @@ function hostSourceMatches(value: string, target: URL): boolean {
     const sep = value.indexOf("://");
     if (sep !== -1 && `${value.slice(0, sep)}:` !== target.protocol) return false;
     let rest = sep === -1 ? value : value.slice(sep + 3);
-    const wild = rest.startsWith("*.");
-    if (wild) rest = rest.slice(2);
+    const isWild = rest.startsWith("*.");
+    if (isWild) rest = rest.slice(2);
     const host = rest.split(/[/:]/, 1)[0] ?? "";
     if (host === "") return false;
-    return wild ? target.hostname.endsWith(`.${host}`) : target.hostname === host;
+    return isWild ? target.hostname.endsWith(`.${host}`) : target.hostname === host;
 }
 
 /**
@@ -430,10 +444,12 @@ async function checkModuleScripts(
         throw err;
     }
     const type = mediaTypeOf(reply.headers["content-type"]);
-    const ok = type !== null && /javascript|ecmascript/.test(type);
+    const isScriptType = type !== null && /javascript|ecmascript/.test(type);
     return {
         url: safeUrl(url),
         mediaType: type,
-        ...(ok ? {} : { cause: "mime", note: "the server must send .mjs as text/javascript" }),
+        ...(isScriptType
+            ? {}
+            : { cause: "mime", note: "the server must send .mjs as text/javascript" }),
     };
 }

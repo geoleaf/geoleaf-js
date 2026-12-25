@@ -710,20 +710,6 @@
             "confidence": "haute",
             "rationale": "145 LOC, 0 sélecteur en baseline purgecss. Sa contrepartie JS est `kernel/basemaps/`, kernel comme lui — pas de rupture de colocalisation vers une capacité"
         },
-        "packages/core/src/css/geoleaf-geojson.css": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Styles des couches GeoJSON et du panneau d'information associé, explicitement privés de tout ré-import du thème",
-            "confidence": "haute",
-            "rationale": "165 LOC, 12 sélecteurs en baseline purgecss — mais l'en-tête du baseline les revendique comme surface offerte (`.gl-geojson-*`), nature (a), et S12 a refusé de les purger. L'en-tête documente aussi pourquoi le ré-import du thème est interdit ici (241 lignes inlinées deux fois)"
-        },
         "packages/core/src/css/geoleaf-desktop-panel.css": {
             "kind": "file",
             "name": "ok",

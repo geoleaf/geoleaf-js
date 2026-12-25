@@ -68,7 +68,7 @@ export function applyPalette(id: string, persist = true): void {
 
     const known = new Set(getPalettes().map((p) => p.id));
     if (!known.has(id)) {
-        Log?.warn?.("[ThemePalette] Unknown palette, ignored:", id);
+        Log.warn("[ThemePalette] Unknown palette, ignored:", id);
         return;
     }
 
@@ -81,7 +81,7 @@ export function applyPalette(id: string, persist = true): void {
             localStorage.setItem(PALETTE_STORAGE_KEY, id);
         } catch (e) {
             // Private browsing: the palette applies to this session, it is just not kept.
-            Log?.warn?.("[ThemePalette] Unable to persist palette choice:", e);
+            Log.warn("[ThemePalette] Unable to persist palette choice:", e);
         }
     }
 

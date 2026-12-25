@@ -40,6 +40,7 @@ describe("GeoLeaf.Baselayers", () => {
             getStyle: vi.fn(() => ({ layers: [] })),
             setStyle: vi.fn(),
             once: vi.fn(),
+            off: vi.fn(),
             on: vi.fn(),
             loaded: vi.fn().mockReturnValue(true),
         };

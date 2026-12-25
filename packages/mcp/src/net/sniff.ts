@@ -59,9 +59,33 @@ const HIDDEN = /[\p{Cf}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}\p{Variation_
 const TAGS = /\uDB40[\uDC00-\uDC7F]/g;
 
 /**
+ * The opening of what reads as markup: `<` before a letter, `/`, `!` or `?`. A text can forge the
+ * end of a tool's result or a system message with it; `< 5` and `a<b` are left as written.
+ */
+const MARKUP_OPEN = /<(?=[A-Za-z/!?])/g;
+
+/** Where Markdown reads a link's or an image's target: a client that renders it would fetch it. */
+const LINK_TARGET = /\]\(/g;
+
+/**
+ * Whether a text holds what reads as markup — see {@link boundedText}, which defuses it.
+ *
+ * @param text - Any text.
+ * @returns `true` when a `<` opens a tag, a closing tag, a comment or a processing instruction.
+ * @example
+ * hasMarkup("</system>"); // true
+ * hasMarkup("under <5 years"); // false
+ */
+export function hasMarkup(text: string): boolean {
+    return /<[A-Za-z/!?]/.test(text);
+}
+
+/**
  * A third party's text, made safe to hand back with a bound of one's choice: control and line
- * break characters folded to spaces, invisible and reordering characters removed, cut at `max`
- * code points — a surrogate pair is never split.
+ * break characters folded to spaces, invisible and reordering characters removed, the `<` that
+ * opens a tag written `‹` and a Markdown target `](` written `] (`, cut at `max` code points — a
+ * surrogate pair is never split. A text so rewritten no longer forges a tag or an image a client
+ * would render; it is for reading, not for naming the property it came from.
  *
  * @param text - The raw text.
  * @param max - The most code points kept; a cut text ends with `…`, counted in.
@@ -71,7 +95,13 @@ export function boundedText(text: string, max: number): string {
     // Read no further than a bound can keep: a crafted text can be megabytes long. Hidden
     // characters removed afterwards only shorten it, and a pair cut here is removed as lone.
     const head = text.length > max * 16 ? text.slice(0, max * 16) : text;
-    const clean = head.replace(BREAKS, " ").replace(TAGS, "").replace(HIDDEN, "").trim();
+    const clean = head
+        .replace(BREAKS, " ")
+        .replace(TAGS, "")
+        .replace(HIDDEN, "")
+        .replace(MARKUP_OPEN, "‹")
+        .replace(LINK_TARGET, "] (")
+        .trim();
     const points = Array.from(clean);
     return points.length > max ? `${points.slice(0, max - 1).join("")}…` : clean;
 }

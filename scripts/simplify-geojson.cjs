@@ -3,7 +3,7 @@
  * GeoLeaf — GeoJSON Simplification + Precision Reduction (Sprint S2)
  *
  * Applies mapshaper Douglas-Peucker simplification + coordinate precision
- * reduction to the heavy GeoJSON files listed in TARGETS.
+ * reduction to the GeoJSON files of the layers named by `--layers`.
  *
  * Originals are backed up to data/originals/ before any modification.
  * The script is idempotent: re-running always processes from the backup.
@@ -12,7 +12,9 @@
  *   node scripts/simplify-geojson.cjs [options]
  *
  * Options:
- *   --profile <id>    Profile to process (default: tourism)
+ *   --profile <id>    Profile to process (required)
+ *   --layers <a,b,…>  Layer ids to process, comma-separated (required); each one names
+ *                     `profiles/<id>/layers/<layer>/data/<layer>.geojson`
  *   --simplify <pct>  Vertices to keep in %, e.g. 25 (default: 10)
  *   --precision <n>   Coordinate decimal places, e.g. 6 (default: 6)
  *   --dry-run         Show what would be done without writing files
@@ -23,20 +25,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
-
-// ──────────────────────────────────────────────────────────────────────────────
-//  TARGET LAYERS  (> 2 MB — ordered by size desc)
-// ──────────────────────────────────────────────────────────────────────────────
-
-const TARGETS = [
-    "departements", // 8.71 MB
-    "pays", // 4.77 MB
-    "provinces", // 4.16 MB
-    "reseau_ferroviaire", // 3.99 MB
-    "zones_de_conservation_wdpa", // 2.59 MB
-    "eco_regions", // 2.11 MB
-];
+const { execFileSync } = require("child_process");
 
 // ──────────────────────────────────────────────────────────────────────────────
 //  CLI ARGS
@@ -50,7 +39,20 @@ function getArg(name, def) {
     return args[idx + 1] ?? def;
 }
 
-const PROFILE_ID = getArg("profile", "tourism");
+// No default profile and no built-in layer list: this script rewrites data files in place,
+// so what it touches is named by the caller, never guessed.
+const PROFILE_ID = getArg("profile", null);
+const TARGETS = String(getArg("layers", ""))
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+if (!PROFILE_ID || PROFILE_ID.startsWith("--") || TARGETS.length === 0) {
+    console.error(
+        "[Simplify] ✖  --profile <id> and --layers <a,b,…> are both required, e.g.\n" +
+            "  node scripts/simplify-geojson.cjs --profile <id> --layers <layer>,<layer> --dry-run"
+    );
+    process.exit(1);
+}
 const SIMPLIFY_PCT = parseFloat(getArg("simplify", "10"));
 const PRECISION = parseInt(getArg("precision", "6"), 10);
 const DRY_RUN = args.includes("--dry-run");
@@ -149,23 +151,29 @@ function simplifyLayer(layerId) {
 
     // mapshaper: simplify then write in-place with reduced precision
     // "force" required by mapshaper to allow overwriting an input file
-    const cmd = [
-        "npx",
+    // One array element per argument: no shell reads the path, so a space or a quote in it
+    // cannot split or end it.
+    const args = [
         "--yes",
         "mapshaper",
         "-i",
-        `"${geojsonPath}"`,
+        geojsonPath,
         "-simplify",
-        `dp ${SIMPLIFY_PCT}% keep-shapes`,
+        "dp",
+        `${SIMPLIFY_PCT}%`,
+        "keep-shapes",
         "-o",
-        `"${geojsonPath}" force precision=${precision} format=geojson`,
-    ].join(" ");
+        geojsonPath,
+        "force",
+        `precision=${precision}`,
+        "format=geojson",
+    ];
 
     log(`  Simplify: ${SIMPLIFY_PCT}% vertices  |  precision: ${PRECISION} decimals`);
 
     if (!DRY_RUN) {
         try {
-            execSync(cmd, { stdio: "pipe", cwd: ROOT });
+            execFileSync("npx", args, { stdio: "pipe", cwd: ROOT });
         } catch (e) {
             fail(`mapshaper error for ${layerId}: ${e.message}`);
             // Auto-restore on failure

@@ -322,7 +322,15 @@ async function startGuidance(): Promise<void> {
             const stops = [{ coordinates: from }, ...remaining];
             // ⚠️ The gaps are closed, and a leg without a path is NOT drawn straight, unlike a
             // first computation: the route being followed is better than a line to the arrival.
-            const answer = await provider.route(requestFor(stops, mode));
+            let answer: RouteOutcome;
+            try {
+                answer = await provider.route(requestFor(stops, mode));
+            } catch (err) {
+                // Same protection as a first computation: guidance does not catch, and a
+                // rejection would have it ask again at every position, with nothing said.
+                Log.warn("[GeoLeaf.Routing] The recomputation failed:", err);
+                answer = { ok: false, reason: "malformed" };
+            }
             const outcome: RouteOutcome = answer.ok
                 ? { ok: true, route: closeGaps(answer.route, stops) }
                 : answer;
@@ -420,9 +428,15 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
 
     computing = asked;
     panel?.setComputing(true);
-    let outcome;
+    let outcome: RouteOutcome;
     try {
         outcome = await computeRoute(provider, request);
+    } catch (err) {
+        // 🛑 The caller does not wait for this promise (`void compute(next)`): a rejection
+        // here would be an unhandled one, and the panel would stay on its last figures with
+        // nothing said. An adapter that throws answered something it could not read.
+        Log.warn("[GeoLeaf.Routing] The route computation failed:", err);
+        outcome = { ok: false, reason: "malformed" };
     } finally {
         // `finally`, so a provider that throws does not leave the button dead for the rest of the
         // session. ⚠️ Unless another itinerary is being computed by now: the button is its own.

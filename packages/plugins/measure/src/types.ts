@@ -59,6 +59,15 @@ export interface MeasureSession {
     closed: boolean;
 }
 
+/**
+ * Decimals a profile fixes for the displayed values, per kind. A kind left out follows the
+ * magnitude — three significant digits, whole from a hundred units up.
+ */
+export interface MeasureDecimals {
+    distance: number | undefined;
+    area: number | undefined;
+}
+
 /** Plugin configuration after merging defaults with profile values. */
 export interface MeasureConfig {
     enabled: boolean;
@@ -87,7 +96,7 @@ export interface MeasureConfig {
     maxFeatures: number;
     gpsCloseThresholdM: number;
     gpsMaxJumpMps: number;
-    decimals: { distance: number; area: number };
+    decimals: MeasureDecimals;
     exportFileName: string;
     [key: string]: unknown;
 }

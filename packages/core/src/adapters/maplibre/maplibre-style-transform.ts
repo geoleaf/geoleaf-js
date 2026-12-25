@@ -41,7 +41,7 @@
  */
 
 import { sanitizeAttribution } from "../../kernel/security/map-credit.js";
-import { boldFontStack, type FontStyleLike } from "./maplibre-font-stack.js";
+import { boldFontStack } from "./maplibre-font-stack.js";
 
 /** The id suffix of a cluster count sub-layer (`toSubLayerId(id, "cluster-count")`). */
 const CLUSTER_COUNT_SUFFIX = "-cluster-count";
@@ -173,7 +173,7 @@ export function buildGeoLeafStyleTransform(
  */
 function _withIncomingFont(layer: StyleLayerLike, next: StyleSpecLike): StyleLayerLike {
     if (!layer.id.endsWith(CLUSTER_COUNT_SUFFIX)) return layer;
-    const font = boldFontStack(next as FontStyleLike);
+    const font = boldFontStack(next);
     return { ...layer, layout: { ...(layer.layout ?? {}), "text-font": font } };
 }
 

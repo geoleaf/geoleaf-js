@@ -29,8 +29,8 @@
  * the entry), not under `terrain.` — the fix only carried
  * `hillshade.{accentColor,illuminationAnchor}` into the schema, not that trio.
  *
- * Orphans (⚪, declared in schema, 0 consumer) are locked as schema-ACCEPTED +
- * it.todo: ANO-040 fallbackUrl, ANO-041 encoding (top-level).
+ * Schema-accepted keys: ANO-040 `fallbackUrl`, which is read, and ANO-041 `encoding` (top-level),
+ * which nothing reads and the schema marks deprecated.
  * ⚠️ The original anomaly register is **ARCHIVED**, hence frozen. The path
  * cited here until 30/07/2026 (`travail/rapports/…`) was DEAD: the register
  * had moved without this reference following. The four anomalies' live
@@ -165,21 +165,21 @@ describe("config B4 — basemaps @anomaly locks (read by code, rejected by schem
         });
     });
 
-    // ── Orphans (declared in schema, 0 core consumer) → schema-accepted + todo ──
-    describe("@anomaly orphans (schema-accepted, no consumer)", () => {
-        it("ANO-040 fallbackUrl: still schema-accepted (configurable, but inert)", () => {
+    // ── Orphans (declared in schema, 0 core consumer) → schema-accepted ─────────
+    describe("@anomaly keys that stay schema-accepted", () => {
+        it("ANO-040 fallbackUrl: still schema-accepted", () => {
             expect(
                 validate(doc({ type: "tile", url: "https://t.io", fallbackUrl: "https://f.io" }))
             ).toBe(true);
         });
-        it("ANO-041 encoding (top-level): still schema-accepted (configurable, but inert)", () => {
+        it("ANO-041 encoding (top-level): still schema-accepted", () => {
             expect(validate(doc({ type: "tile", url: "https://t.io", encoding: "png" }))).toBe(
                 true
             );
         });
-        it.todo("ANO-040 fallbackUrl — 0 consumer (grep=0): wire raster fallback or remove");
-        it.todo(
-            "ANO-041 encoding (top-level) — 0 consumer: remove (only hillshade/terrain demEncoding read)"
-        );
+        // ANO-040 is closed: `fallbackUrl` is read — as the raster address when `url` is absent
+        // (`app/init-features.ts`) and by the offline size estimate. The pending test that
+        // stood here said "0 consumer".
+        // `encoding` has no reader: the schema marks it deprecated (`deprecated-keys.test.ts`).
     });
 });

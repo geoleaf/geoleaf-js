@@ -165,18 +165,16 @@ function assignApiFacades(_gl: GeoLeafRuntime): void {
 function requireController(): APIControllerLike {
     const ctrl = ensureGeoLeaf()._APIController as APIControllerLike | undefined;
     if (!ctrl) {
-        if (Log)
-            Log.error(
-                "[GeoLeaf.API] APIController unavailable. API modules must be loaded before geoleaf.api.js"
-            );
+        Log.error(
+            "[GeoLeaf.API] APIController unavailable. API modules must be loaded before geoleaf.api.js"
+        );
         throw new Error("APIController missing - verify that API modules are loaded");
     }
     if (!ctrl.isInitialized) {
-        if (Log)
-            Log.error(
-                "[GeoLeaf.API] APIController in failed state. Checking state:",
-                ctrl.getHealthStatus?.()
-            );
+        Log.error(
+            "[GeoLeaf.API] APIController in failed state. Checking state:",
+            ctrl.getHealthStatus?.()
+        );
         throw new Error("APIController in failed state");
     }
     return ctrl;
@@ -209,7 +207,7 @@ function defineApiMethods(_gl: GeoLeafRuntime): void {
         try {
             return requireController().geoleafInit(options);
         } catch (error) {
-            if (Log) Log.error("[GeoLeaf.init]", error);
+            Log.error("[GeoLeaf.init]", error);
             throw error;
         }
     };
@@ -217,7 +215,7 @@ function defineApiMethods(_gl: GeoLeafRuntime): void {
         try {
             return requireController().geoleafSetTheme(theme);
         } catch (error) {
-            if (Log) Log.error("[GeoLeaf.setTheme]", error);
+            Log.error("[GeoLeaf.setTheme]", error);
             throw error;
         }
     };
@@ -234,7 +232,7 @@ function defineApiMethods(_gl: GeoLeafRuntime): void {
         try {
             return requireController().geoleafLoadConfig(input as string | Record<string, unknown>);
         } catch (error) {
-            if (Log) Log.error("[GeoLeaf.loadConfig]", error);
+            Log.error("[GeoLeaf.loadConfig]", error);
             throw error;
         }
     };

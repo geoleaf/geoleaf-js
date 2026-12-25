@@ -18,7 +18,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "../../../..");
+/** A reduced profile kept beside the suites: its basemaps file holds one basemap, as a profile wrote it. */
+const FIXTURE = resolve(HERE, "fixtures/templated-profile");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(resolve(ROOT, path), "utf8"));
 const validate = new Ajv({ allErrors: true, allowUnionTypes: true, strict: true }).compile(
     readJson("profiles/schemas/basemaps.schema.json") as object
@@ -102,12 +105,14 @@ describe("basemaps — `hillshade.onlyWithTerrain`", () => {
     });
 });
 
-describe("basemaps — les profils du dépôt qui portent le mode", () => {
+describe("basemaps — les fichiers du dépôt qui portent le mode", () => {
+    // Two files written by hand, not built by the helpers above: a basemap as a deployed profile
+    // declared it (the fixture), and the reference profile's own example.
     it.each([
-        ["tourism", "satellite"],
-        ["_reference", "terrain-on-tilt"],
-    ])("%s › %s est valide et suit l'inclinaison", (profile, key) => {
-        const file = readJson(`profiles/${profile}/config/core/basemaps.json`) as {
+        ["la fixture de profil", "satellite", `${FIXTURE}/config/core/basemaps.json`],
+        ["_reference", "terrain-on-tilt", "profiles/_reference/config/core/basemaps.json"],
+    ])("%s › %s est valide et suit l'inclinaison", (_label, key, path) => {
+        const file = readJson(path) as {
             basemaps: Record<string, { terrain?: { activation?: string } }>;
         };
         expect(validate(file), JSON.stringify(validate.errors)).toBe(true);

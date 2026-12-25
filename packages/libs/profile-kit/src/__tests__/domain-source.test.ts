@@ -52,12 +52,14 @@ function withLayer(): ProfileDraft {
 
 /**
  * The layer configuration as it will be written, no default applied — without the name and the
- * styles block every new layer is created with, which no source command touches.
+ * styles block every new layer is created with, which no source command touches, and without the
+ * rank a first source gives (`draw-rank.test.ts`).
  */
 function config(draft: ProfileDraft) {
     const {
         label: _label,
         styles: _styles,
+        zIndex: _zIndex,
         ...rest
     } = materialize(draft.files.get(CONFIG)!, () => undefined);
     return rest;
@@ -334,6 +336,7 @@ describe("declareSource — a raster source turns the layer into an image", () =
         expect(materialize(after.files.get(CONFIG)!, () => undefined)).toEqual({
             id: "sites",
             label: "sites",
+            zIndex: 20,
             data: { raster: WMS },
         });
         expect(after.files.has("layers/sites/styles/default.json")).toBe(false);
@@ -350,6 +353,7 @@ describe("declareSource — a raster source turns the layer into an image", () =
         expect(materialize(draft.files.get(CONFIG)!, () => undefined)).toEqual({
             id: "sites",
             label: "sites",
+            zIndex: 1,
             data: { dataUrl: "https://x.org/wfs" },
         });
     });

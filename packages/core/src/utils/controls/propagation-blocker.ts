@@ -32,10 +32,10 @@ export function blockMapPropagation(container: HTMLElement, cleanups?: (() => vo
     container.addEventListener("click", stop);
     container.addEventListener("dblclick", stop);
     container.addEventListener("mousedown", stop);
-    container.addEventListener("touchstart", stop, { passive: true } as AddEventListenerOptions);
+    container.addEventListener("touchstart", stop, { passive: true });
 
     // Scroll / wheel
-    container.addEventListener("wheel", stop, { passive: false } as AddEventListenerOptions);
+    container.addEventListener("wheel", stop, { passive: false });
 
     // Context menu
     container.addEventListener("contextmenu", stop);

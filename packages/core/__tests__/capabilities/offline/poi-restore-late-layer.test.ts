@@ -10,6 +10,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { StorageContract } from "../../../src/kernel/shared/index.js";
 import { registerPoiRestore } from "../../../src/capabilities/offline/poi-restore/poi-restore-boot.js";
 
 type Feature = GeoJSON.Feature;
@@ -31,6 +32,8 @@ function makeLayers() {
             for (const f of feats) held.set(String(f.id), f);
         },
         removeFeature: () => false,
+        getFeatureById: (layerId: string, id: string | number) =>
+            store.get(layerId)?.get(String(id)) ?? null,
     };
 }
 
@@ -94,6 +97,20 @@ describe("restore of offline entities on a layer loaded after the boot", () => {
         expect(layers.store.has("refuges")).toBe(false);
     });
 
+    test("🛑 an engine that arrives after the boot still draws what is queued", async () => {
+        // The boot events are long gone, and the layer was read from the network meanwhile:
+        // nothing announces it again.
+        layers.present.add("sites");
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(layers.merges).toEqual([]);
+
+        StorageContract._markReady();
+        await vi.advanceTimersByTimeAsync(0);
+        StorageContract._resetReady();
+        expect([...(layers.store.get("sites")?.keys() ?? [])]).toEqual(["loc:1"]);
+        expect(layers.store.has("refuges")).toBe(false);
+    });
+
     test("🛑 one pass per load: a layer restored is not written again when another loads", async () => {
         layers.present.add("sites");
         added("sites");
@@ -126,6 +143,28 @@ describe("restore of offline entities on a layer loaded after the boot", () => {
         added("sites");
         await vi.advanceTimersByTimeAsync(5000);
         expect([...(layers.store.get("sites")?.keys() ?? [])]).toEqual(["loc:1"]);
+    });
+
+    test("a partial edit no source served keeps what its layer shows of the entity", async () => {
+        const shown = { ...point("Servi"), id: "42", properties: { id: "42", name: "Servi" } };
+        layers.store.set("sites", new Map([["42", shown]]));
+        layers.present.add("sites");
+        detach();
+        detach = registerPoiRestore({
+            getEntries: async () => [entry("sites", "srv:42")],
+            readFeature: async () => ({
+                feature: { type: "Feature", properties: { photo: "p.jpg" } },
+                serverId: "42",
+                device: { accepted: false },
+            }),
+            layers,
+        });
+        added("sites");
+        await vi.advanceTimersByTimeAsync(5000);
+
+        const drawn = layers.store.get("sites")?.get("42");
+        expect(drawn?.geometry).toEqual(shown.geometry);
+        expect(drawn?.properties).toMatchObject({ name: "Servi", photo: "p.jpg" });
     });
 
     test("a layer the store never holds is given up, and nothing runs after detach", async () => {

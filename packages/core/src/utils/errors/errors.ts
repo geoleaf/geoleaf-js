@@ -171,7 +171,7 @@ export class SecurityError extends GeoLeafError {
  * @example
  * ```js
  * throw new GeoLeaf.Errors.ConfigError("Invalid profile structure: missing layers", {
- *     profileId: "tourism",
+ *     profileId: "monde",
  *     expected: "Array",
  *     received: "undefined",
  * });
@@ -456,12 +456,13 @@ export function isErrorType(error: unknown, ErrorClass: typeof GeoLeafError): bo
 /**
  * Reads the machine code off any value, without assuming it is an error.
  *
- * Any object carrying a `code` property yields it — including native `DOMException` and
- * Node-style errors, which is deliberate. Anything else yields `"UNKNOWN_ERROR"`, so the
- * result is always a usable string.
+ * Any object carrying a `code` property yields it — including Node-style errors and native
+ * `DOMException`, whose `code` is a NUMBER: it comes back as its decimal text (`"22"`), so
+ * the result is always a usable string. A `code` that is neither a non-empty text nor a
+ * finite number, and anything that carries none, yields `"UNKNOWN_ERROR"`.
  *
  * @param error - The value to inspect.
- * @returns The `code` property, or `"UNKNOWN_ERROR"`.
+ * @returns The `code` property as a string, or `"UNKNOWN_ERROR"`.
  *
  * @example
  * ```js
@@ -470,8 +471,11 @@ export function isErrorType(error: unknown, ErrorClass: typeof GeoLeafError): bo
  * ```
  */
 export function getErrorCode(error: unknown): string {
-    if (error && typeof error === "object" && "code" in error)
-        return (error as { code: string }).code;
+    if (error && typeof error === "object" && "code" in error) {
+        const code: unknown = error.code;
+        if (typeof code === "string" && code.length > 0) return code;
+        if (typeof code === "number" && Number.isFinite(code)) return String(code);
+    }
     return "UNKNOWN_ERROR";
 }
 
@@ -527,8 +531,8 @@ export function createError(
  * String-key → class registry backing `createErrorByType()`.
  *
  * ⚠️ **This is the only consumer of several classes above** — and it is invisible to any
- * search by token, which is exactly why a dead-code sweep reported 7 of them as unused
- * (S5 backlog B.3). Deleting `NetworkError` does not break a single import; it breaks
+ * search by token, which is exactly why a dead-code sweep reported 7 of them as unused.
+ * Deleting `NetworkError` does not break a single import; it breaks
  * `createErrorByType("network")` at runtime, silently. The classes are also public API
  * (`GeoLeaf.Errors.*`, documented in `docs/errors/GeoLeaf_Errors_README.md`, mounted on the
  * global by `globals.core.ts` and re-exported by `kernel-exports.ts`). Do not purge.

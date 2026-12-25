@@ -10,7 +10,7 @@
 
 import type { FgbBbox, FgbLayerOptions, FgbLoadResult } from "./types.js";
 import { load, loadAsLayer, loadBbox, loadBboxAsLayer } from "./public-api.js";
-import { readProfilesBasePath } from "@geoleaf/host-runtime";
+import { isUnknownRecord, readProfilesBasePath } from "@geoleaf/host-runtime";
 
 // ─── Declarative config schema ────────────────────────────────────────────────
 
@@ -137,12 +137,11 @@ async function loadDeclaredStyle(config: FgbLayerJsonConfig): Promise<Record<str
             signal: AbortSignal.timeout(STYLE_FETCH_TIMEOUT_MS),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const file = (await res.json()) as {
-            style?: Record<string, unknown>;
-            styleRules?: unknown;
-        };
+        const file: unknown = await res.json();
+        if (!isUnknownRecord(file)) throw new Error("the style file is not an object");
         return {
-            ...(file.style ?? {}),
+            // A `style` that is a text would spread into one key per character.
+            ...(isUnknownRecord(file.style) ? file.style : {}),
             ...(Array.isArray(file.styleRules) && { styleRules: file.styleRules }),
         };
     } catch (err) {

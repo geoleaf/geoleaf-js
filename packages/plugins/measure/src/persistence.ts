@@ -66,6 +66,32 @@ function _wireFlushOnHide(): void {
     });
 }
 
+/**
+ * Whether a parsed value is a JSON object.
+ *
+ * @param value - The parsed value.
+ * @returns `true` for an object that is neither `null` nor a list.
+ */
+function _isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Whether a stored entry has what the restoration reads: a geometry and properties.
+ *
+ * @param entry - One entry of the stored collection.
+ * @returns `true` when the entry can be restored.
+ */
+function _isMeasureFeature(entry: unknown): entry is MeasureFeature {
+    return (
+        _isRecord(entry) &&
+        entry["type"] === "Feature" &&
+        _isRecord(entry["geometry"]) &&
+        typeof entry["geometry"]["type"] === "string" &&
+        _isRecord(entry["properties"])
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -83,9 +109,14 @@ export function initPersistence(cfg: MeasureConfig): MeasureFeature[] | null {
     try {
         const raw = localStorage.getItem(cfg.storageKey);
         if (!raw) return null;
-        const fc = JSON.parse(raw) as GeoJSON.FeatureCollection;
-        if (fc?.type !== "FeatureCollection" || !Array.isArray(fc.features)) return null;
-        return fc.features as MeasureFeature[];
+        const fc: unknown = JSON.parse(raw);
+        if (!_isRecord(fc) || fc["type"] !== "FeatureCollection") return null;
+        const features: unknown = fc["features"];
+        if (!Array.isArray(features)) return null;
+        // ⚠️ What is read here was written by ANOTHER version of this plugin, or by anything
+        // that shares the origin. An entry that is not a measure is left out: handed on, it
+        // made the restoration read a property of `null`, at boot, on every visit.
+        return features.filter(_isMeasureFeature);
     } catch {
         return null;
     }

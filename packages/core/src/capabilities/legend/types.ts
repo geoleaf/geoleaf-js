@@ -32,6 +32,7 @@ export type { TaxonomyCategory, TaxonomyFieldMappings };
 /** A `styleRules[].when` predicate (field/value matcher). */
 export interface StyleRuleWhen {
     field?: string;
+    operator?: string;
     value?: string | number;
 }
 
@@ -71,6 +72,10 @@ export interface StyleData {
     style?: Record<string, unknown>;
     legend?: StyleLegendMeta;
     styleRules?: StyleRule[];
+    /** The computed classes of a graduated style. */
+    classes?: unknown;
+    /** The proportional circles of the style. */
+    proportional?: unknown;
     /**
      * Title of the legend section — set by the legend itself for a graduated style, to name its
      * indicator and its method (« Share of walkers (%) — Quantiles, 5 classes »); never read
@@ -82,6 +87,11 @@ export interface StyleData {
      * style's or the field's label; never read from a style file.
      */
     legendProportionalLabel?: string;
+    /**
+     * Set by the legend itself when the measure of the circles could not be read: the map draws
+     * none, and the section says so instead of showing a scale; never read from a style file.
+     */
+    isProportionalMissing?: boolean;
     [key: string]: unknown;
 }
 
@@ -100,17 +110,36 @@ export interface TaxonomyData {
      * profile in the taxonomy config so the core carries no domain data (RM-P2 #2).
      */
     fieldMappings?: TaxonomyFieldMappings;
+    /**
+     * The columns the layer's binding reads, as its markers do: a style rule testing one names
+     * a category, or a sub-category. Absent for a layer bound to no taxonomy, or whose icons the
+     * map does not draw.
+     */
+    categoryField?: string;
+    subCategoryField?: string;
     [key: string]: unknown;
 }
 
 // ─── Generated legend data (public output of the generator) ─────────────────
+
+/** What a legend symbol is drawn from; its members come from a style, and are not checked. */
+export interface LegendSymbol {
+    opacity?: unknown;
+    fillColor?: unknown;
+    fillOpacity?: unknown;
+    color?: unknown;
+    weight?: unknown;
+    icon?: unknown;
+    iconColor?: unknown;
+    [key: string]: unknown;
+}
 
 /** A single legend entry produced from a style rule. */
 export interface LegendItemData {
     label: string;
     order: number;
     description?: string;
-    symbol: Record<string, unknown>;
+    symbol: LegendSymbol;
 }
 
 /** The full legend structure generated for one style file. */

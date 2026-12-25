@@ -10,15 +10,19 @@
  * @version 3.0.1
  */
 
-import { Log } from "@geoleaf/host-runtime";
-import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
-import { isAbsoluteHttpUrl, readProfilesBasePath } from "@geoleaf/host-runtime";
+import {
+    Log,
+    errorMessage,
+    coreConfigGet as configGet,
+    isAbsoluteHttpUrl,
+    readProfilesBasePath,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../../utils/core-utils.js";
 import { StorageContract } from "../../shared/storage-contract.js";
 import { updateSelection } from "../selection-writer.js";
 import { estimateVectorZone } from "../../sync/vector-zone-estimate.js";
 import { LS } from "./core.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
 import { beginCacheStatusPass, getCacheStatusOnce, getLayerConfig } from "./config-cache.js";
 import { renderLayerCacheCell } from "./cache-cell.js";
 import { layerStoredData, storedDataAddress } from "./layer-stored-data.js";
@@ -32,7 +36,6 @@ import type {
     LayerLike,
     BasemapLike,
     SavedSelection,
-    VectorZone,
     LayerSelectorAPI,
     LayerCacheState,
 } from "./layer-selector-types.js";
@@ -106,8 +109,7 @@ Object.assign(LS, {
             if (!Storage) return null;
             return (await Storage.loadLayerSelection(profileId)) as SavedSelection | null;
         } catch (error) {
-            if (Log)
-                Log.error(`[LayerSelector] Failed to load selection: ${(error as Error).message}`);
+            Log.error(`[LayerSelector] Failed to load selection: ${errorMessage(error)}`);
             return null;
         }
     },
@@ -165,7 +167,7 @@ Object.assign(LS, {
                 layers: [],
                 basemaps: [],
                 styles: {},
-                includeTiles: configGet("modules.offline.cache.enableTileCache", true) as boolean,
+                includeTiles: configGet("modules.offline.cache.enableTileCache", true),
                 timestamp: Date.now(),
                 totalEstimatedSize: 0,
                 ...(vectorZone ? { vectorZone } : {}),
@@ -187,15 +189,19 @@ Object.assign(LS, {
                 }
             });
 
+            // What cannot be prepared still has to be known at a start off the network.
+            const unavailable = this._layersContent.querySelectorAll<HTMLInputElement>(
+                "[data-offline-unavailable] input[data-layer-id]"
+            );
+            selection.describedLayers = [...unavailable].map((box) => box.dataset.layerId ?? "");
+
             const styleSelects = this._layersContent.querySelectorAll(
                 ".gl-cache-layers__style-select"
             );
             const styles: [string, string][] = [];
             styleSelects.forEach((select: Element) => {
                 const row = (select as HTMLElement).closest(".gl-cache-layers__row");
-                const checkbox = row?.querySelector(
-                    "input[data-layer-id]"
-                ) as HTMLInputElement | null;
+                const checkbox = row?.querySelector<HTMLInputElement>("input[data-layer-id]");
                 if (checkbox?.checked && checkbox.dataset.layerId) {
                     styles.push([checkbox.dataset.layerId, (select as HTMLSelectElement).value]);
                 }
@@ -235,7 +241,7 @@ Object.assign(LS, {
                     return !!bm && (bm.type === "maplibre" || (!!bm.style && !bm.url));
                 });
                 if (hasVectorBasemap) {
-                    totalBytes += estimateVectorZone(vectorZone as VectorZone).bytes;
+                    totalBytes += estimateVectorZone(vectorZone).bytes;
                 }
             }
 
@@ -247,14 +253,12 @@ Object.assign(LS, {
                 ...(current.vectorZone ? { vectorZone: current.vectorZone } : {}),
             }));
 
-            if (Log)
-                Log.debug(
-                    `[LayerSelector] Selection saved: ${selection.layers.length} layers, ${selection.basemaps.length} basemaps, ${(totalBytes / 1024 / 1024 / 1024).toFixed(2)} GB`
-                );
+            Log.debug(
+                `[LayerSelector] Selection saved: ${selection.layers.length} layers, ${selection.basemaps.length} basemaps, ${(totalBytes / 1024 / 1024 / 1024).toFixed(2)} GB`
+            );
         } catch (error) {
             console.error("[LayerSelector] saveSelection error:", error);
-            if (Log)
-                Log.error(`[LayerSelector] Failed to save selection: ${(error as Error).message}`);
+            Log.error(`[LayerSelector] Failed to save selection: ${errorMessage(error)}`);
         }
     },
 
@@ -368,10 +372,9 @@ Object.assign(LS, {
             return isCached;
         } catch (error) {
             console.error(`[LayerSelector] Error checking cache for ${layer.id}:`, error);
-            if (Log)
-                Log.error(
-                    `[LayerSelector] Error checking cache for ${layer.id}: ${(error as Error).message}`
-                );
+            Log.error(
+                `[LayerSelector] Error checking cache for ${layer.id}: ${errorMessage(error)}`
+            );
             return false;
         }
     },
@@ -426,36 +429,36 @@ Object.assign(LS, {
             // carry the `layerDir` / `dataFile` it derives for a templated (`inlineConfig`)
             // layer. Re-read raw, such a layer had nothing to match the manifest against and
             // its row stayed ✗ after every download, until the window was reopened.
-            const layers = this._layers;
-            if (!layers || layers.length === 0) return;
+            const layers = this._layers ?? [];
+            const basemaps = this._basemaps ?? [];
 
             const rows = this._layersContent.querySelectorAll(".gl-cache-layers__row");
             Log.debug(`[LayerSelector] Refreshing cache icons for ${rows.length} rows`);
 
             for (const row of rows) {
-                const checkbox = row.querySelector("input[data-layer-id]");
-                if (!checkbox) continue;
+                const cell = row.querySelector<HTMLTableCellElement>(".gl-cache-layers__td-cache");
+                const box = row.querySelector<HTMLInputElement>(
+                    "input[data-layer-id], input[data-basemap-id]"
+                );
+                if (!cell || !box) continue;
 
-                const layerId = (checkbox as HTMLInputElement).dataset.layerId;
-                const layer = layers.find((l) => l.id === layerId);
-                if (!layer) continue;
-
-                const cacheCell = row.querySelector(
-                    ".gl-cache-layers__td-cache"
-                ) as HTMLElement | null;
-                if (cacheCell) {
-                    DOMSecurity.clearElement(cacheCell);
-                    renderLayerCacheCell(cacheCell, await this.layerCacheState(layer));
+                const { layerId, basemapId } = box.dataset;
+                const layer = layerId ? layers.find((l) => l.id === layerId) : undefined;
+                const basemap = basemapId ? basemaps.find((b) => b.id === basemapId) : undefined;
+                if (layer) {
+                    const cacheState = await this.layerCacheState(layer);
+                    DOMSecurity.clearElement(cell);
+                    renderLayerCacheCell(cell, cacheState);
+                } else if (basemap) {
+                    DOMSecurity.clearElement(cell);
+                    await this.refreshBasemapCell(cell, basemap);
                 }
             }
 
-            if (Log) Log.debug(`[LayerSelector] Cache icons refreshed for ${rows.length} rows`);
+            Log.debug(`[LayerSelector] Cache icons refreshed for ${rows.length} rows`);
         } catch (error) {
             console.error(`[LayerSelector] Failed to refresh cache icons:`, error);
-            if (Log)
-                Log.error(
-                    `[LayerSelector] Failed to refresh cache icons: ${(error as Error).message}`
-                );
+            Log.error(`[LayerSelector] Failed to refresh cache icons: ${errorMessage(error)}`);
         }
     },
 
@@ -543,6 +546,10 @@ Object.assign(LS, {
             } else {
                 warningEl.style.display = "none";
             }
+
+            // A box ticked while a download runs: the button is the download's until it ends —
+            // handed back here, a second press reported a failure over a download still going.
+            if (this._isDownloading) return;
 
             const btn = downloadBtn as HTMLButtonElement;
             if (isError) {

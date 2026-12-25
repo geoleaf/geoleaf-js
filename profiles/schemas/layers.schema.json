@@ -38,13 +38,14 @@
             "description": "Layer templates: one template expanded into N individual layer configs at runtime.",
             "items": {
                 "type": "object",
-                "required": ["templateId", "template", "instances"],
+                "required": ["template", "instances"],
                 "additionalProperties": false,
                 "patternProperties": { "^_comment": {} },
                 "properties": {
                     "templateId": {
                         "type": "string",
-                        "description": "Identifier for this template group."
+                        "deprecated": true,
+                        "description": "No effect: nothing reads it, no layer refers to a template by its id. A label for whoever reads the file; no longer required."
                     },
                     "layerManagerId": {
                         "type": "string",

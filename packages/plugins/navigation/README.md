@@ -130,7 +130,7 @@ drawn over the route, so that the driver sees the line behind them. `stop()` giv
 opacities and its layer order back. The layers you declare yourself are left alone, extruded ones
 included: one of those can still hide the route.
 
-## Platform access is confined to three adapters
+## Platform access is confined to four adapters
 
 The plugin reaches `navigator.geolocation`, `speechSynthesis`, `navigator.wakeLock` and the
 `online` event **only** from `src/platform/`. Everywhere else it consumes an adapter.
@@ -141,7 +141,7 @@ replaces those files and nothing else. A fourth browser API reached from elsewhe
 while the gate stayed **green**, which is worse than having no gate at all.
 
 This is the one structural property worth knowing about this package: it makes a later native port
-a matter of replacing three files rather than re-reading the plugin. The rule is enforced by a
+a matter of replacing four files rather than re-reading the plugin. The rule is enforced by a
 gate in the repository, not left to review.
 
 ---

@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/cog",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf COG Plugin — Load and render Cloud Optimized GeoTIFF files as MapLibre image layers",
@@ -35,6 +35,7 @@
     "files": [
         "dist/",
         "src/",
+        "!src/__tests__/",
         "LICENSE",
         "README.md",
         "THIRD_PARTY_LICENSES.txt"

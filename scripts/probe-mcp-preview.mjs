@@ -17,7 +17,8 @@
  * Exit:   0 = every check passed · 1 = at least one failed
  */
 
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -26,7 +27,7 @@ import { pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
 
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 
 // The package from the registry, never a hard-coded path: `byName` throws if it moved. The SDK's
 // client is a dev dependency of the server, so it is resolved there, at its owner — not through
@@ -72,7 +73,12 @@ function points() {
 async function call(client, name, args) {
     const result = await client.callTool({ name, arguments: args });
     const text = result.content.find((c) => c.type === "text")?.text ?? "{}";
-    return { ...result, json: JSON.parse(text) };
+    // A refusal of the arguments by the protocol is a sentence, not a JSON answer.
+    try {
+        return { ...result, json: JSON.parse(text) };
+    } catch {
+        return { ...result, json: { refusal: text } };
+    }
 }
 
 /** Whether the page holds markup made of a hostile text, a script link, or ran either. */
@@ -108,6 +114,32 @@ async function shoot(context, url, name, options = {}) {
  * Turns the layer manager on, as the user would in their folder: the profile the tools write does
  * not show it, and the hostile label must be on screen for its check to mean anything.
  */
+/** What the tools are given where the probe wants a hostile text: they refuse markup in a text the map shows. */
+const PLAIN_LABEL = "Probe plain label";
+
+/**
+ * Makes the profile one written elsewhere: every text the tools wrote as {@link PLAIN_LABEL}
+ * becomes the hostile label, in the files themselves. The tools refuse such a text; a profile
+ * copied from a third party can still hold it, and the page must show it as text.
+ */
+async function plantHostileLabel(root) {
+    const plain = JSON.stringify(PLAIN_LABEL).slice(1, -1);
+    const hostile = JSON.stringify(HOSTILE_LABEL).slice(1, -1);
+    let planted = 0;
+    for (const entry of await readdir(join(root, "probe"), {
+        recursive: true,
+        withFileTypes: true,
+    })) {
+        if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+        const path = join(entry.parentPath, entry.name);
+        const text = await readFile(path, "utf8");
+        if (!text.includes(plain)) continue;
+        await writeFile(path, text.split(plain).join(hostile), "utf8");
+        planted++;
+    }
+    return planted;
+}
+
 async function showLayerManager(root) {
     const path = join(root, "probe", "config", "core", "ui.json");
     const ui = JSON.parse(await readFile(path, "utf8"));
@@ -119,6 +151,9 @@ async function run() {
     const root = await mkdtemp(join(tmpdir(), "geoleaf-mcp-probe-"));
     await mkdir(join(root, "_prepared"));
     await writeFile(join(root, "_prepared", "points.geojson"), points(), "utf8");
+    // The same features as FlatGeobuf, written by the library the server itself depends on.
+    const { geojson: fgb } = await import(pathToFileURL(fromMcp.resolve("flatgeobuf")).href);
+    await writeFile(join(root, "_prepared", "points.fgb"), fgb.serialize(JSON.parse(points())));
     // Drawn here, so that the server does not print one: every HTTP request must carry it.
     const token = randomBytes(32).toString("base64url");
     process.env["GEOLEAF_MCP_TOKEN"] = token;
@@ -129,11 +164,53 @@ async function run() {
     const browser = await chromium.launch({ args: SOFTWARE_GL_ARGS });
     try {
         await scenario(client, browser, root);
+        await checkLocalData(client, root);
     } finally {
         await browser.close();
         await client.close();
         await server.close();
         await rm(root, { recursive: true, force: true });
+    }
+}
+
+/**
+ * A profile on disk whose layer reads `http://127.0.0.1`: a local service must receive nothing.
+ * The address is written into the file behind the tools, as a profile that came from elsewhere.
+ */
+async function checkLocalData(client, root) {
+    const hits = [];
+    const witness = createServer((req, res) => {
+        hits.push(`${req.method} ${req.url}`);
+        res.writeHead(200, {
+            "content-type": "application/json",
+            "access-control-allow-origin": "*",
+        });
+        res.end('{"type":"FeatureCollection","features":[]}');
+    });
+    await new Promise((resolve) => witness.listen(0, "127.0.0.1", () => resolve(undefined)));
+    try {
+        await call(client, "add_layer", {
+            profile: "probe-local",
+            layer: "inner",
+            label: "Inner",
+            licence: "CC-BY-4.0",
+            attribution: "GeoLeaf probe",
+            source: { kind: "prepared", file: "points.geojson" },
+        });
+        const path = join(root, "probe-local", "layers", "inner", "inner_config.json");
+        const config = JSON.parse(await readFile(path, "utf8"));
+        const { port } = /** @type {import("node:net").AddressInfo} */ (witness.address());
+        config.data.file = `http://127.0.0.1:${port}/inner.geojson`;
+        await writeFile(path, JSON.stringify(config, null, 2), "utf8");
+        const shown = await call(client, "show_profile", { profile: "probe-local" });
+        check(
+            "show_profile refuses a profile whose data is a local http address",
+            shown.isError === true,
+            JSON.stringify(shown.json).slice(0, 300)
+        );
+        check("the local service received nothing", hits.length === 0, hits.join(" | "));
+    } finally {
+        await new Promise((resolve) => witness.close(() => resolve(undefined)));
     }
 }
 
@@ -247,13 +324,13 @@ async function checkHiddenTab(client, browser, origin, linked) {
  * export button downloads a real PDF and a real JPG — each a text of the profile or of the data
  * made hostile, which must show as text and run nothing.
  */
-async function checkCardsAndExport(client, page) {
+async function checkCardsAndExport(client, page, root) {
     const fields = await call(client, "set_fields", {
         profile: "probe",
         layer: "points",
         title: "name",
         fields: [
-            { name: "about", label: HOSTILE_LABEL },
+            { name: "about", label: PLAIN_LABEL },
             { name: "site", label: "Site", widget: "link" },
         ],
     });
@@ -268,12 +345,15 @@ async function checkCardsAndExport(client, page) {
         labels.isError !== true && labels.json.preview?.state === "reload-needed",
         JSON.stringify(labels.json)
     );
-    const titled = await call(client, "set_map", { profile: "probe", title: HOSTILE_LABEL });
+    const titled = await call(client, "set_map", { profile: "probe", title: PLAIN_LABEL });
     check(
         "set_map names the map, export button on",
         titled.json.exportButton === true,
         JSON.stringify(titled.json)
     );
+    const refused = await call(client, "set_map", { profile: "probe", title: HOSTILE_LABEL });
+    check("set_map refuses a title that holds markup", refused.isError === true);
+    check("the hostile texts are planted in the files", (await plantHostileLabel(root)) > 0);
     const errors = [];
     const listen = (m) => {
         if (m.type() === "error" && !/Failed to load resource|tile\.openstreetmap/.test(m.text()))
@@ -452,16 +532,52 @@ async function checkStartView(client, page) {
     );
 }
 
+/**
+ * A FlatGeobuf layer is read by a plugin, then held by the core like any other: the diagnosis
+ * counts its features and does not report it missing from the map.
+ */
+async function checkFlatGeobuf(client) {
+    const added = await call(client, "add_layer", {
+        profile: "probe",
+        layer: "binary",
+        label: "FlatGeobuf",
+        licence: "CC-BY-4.0",
+        attribution: "GeoLeaf probe",
+        source: { kind: "prepared", file: "points.fgb" },
+    });
+    check("add_layer takes a FlatGeobuf file", added.isError !== true, JSON.stringify(added.json));
+    await call(client, "show_profile", { profile: "probe" });
+    let out = null;
+    for (let i = 0; i < 40; i++) {
+        out = await call(client, "diagnose_boot", { profile: "probe" });
+        if (out.json.page?.layers?.find((l) => l.id === "binary")?.features === 5) break;
+        await new Promise((r) => setTimeout(r, 250));
+    }
+    const layer = out?.json.page?.layers?.find((l) => l.id === "binary");
+    check(
+        "the AI reads 5 features on a FlatGeobuf layer",
+        layer?.features === 5,
+        JSON.stringify(layer)
+    );
+    const missing = (out?.json.findings ?? []).filter((f) => f.code === "not-on-map");
+    check(
+        "a drawn FlatGeobuf layer is not reported missing",
+        missing.length === 0,
+        JSON.stringify(missing)
+    );
+}
+
 async function scenario(client, browser, root) {
     const added = await call(client, "add_layer", {
         profile: "probe",
         layer: "points",
-        label: HOSTILE_LABEL,
+        label: PLAIN_LABEL,
         licence: "CC-BY-4.0",
         attribution: "GeoLeaf probe",
         source: { kind: "prepared", file: "points.geojson" },
     });
     check("add_layer writes the profile", added.isError !== true, JSON.stringify(added.json));
+    await plantHostileLabel(root);
     await showLayerManager(root);
 
     const shown = await call(client, "show_profile", { profile: "probe" });
@@ -492,6 +608,13 @@ async function scenario(client, browser, root) {
     const aborted = /tile\.openstreetmap\.org|Failed to load resource: net::ERR_FAILED/;
     page.on("console", (m) => {
         if (m.type() === "error" && !aborted.test(m.text())) consoleErrors.push(m.text());
+    });
+    // A worker loaded by address takes the policy of its OWN response: every script is checked.
+    const unguarded = [];
+    page.on("response", (r) => {
+        const isScript = /javascript/.test(r.headers()["content-type"] ?? "");
+        const policy = r.headers()["content-security-policy"] ?? "";
+        if (isScript && !/connect-src/.test(policy)) unguarded.push(new URL(r.url()).pathname);
     });
     await page.goto(url);
 
@@ -554,10 +677,16 @@ async function scenario(client, browser, root) {
         JSON.stringify(again.json.page)
     );
 
+    await checkFlatGeobuf(client);
     await checkStartView(client, page);
     check("no error in the console", consoleErrors.length === 0, consoleErrors.join(" | "));
+    check(
+        "every script of the page carries the page's policy, workers included",
+        unguarded.length === 0,
+        unguarded.join(" | ")
+    );
     await checkBasemapAndLog(client, page);
-    await checkCardsAndExport(client, page);
+    await checkCardsAndExport(client, page, root);
     // Last of the page's checks: it is closed for the hidden tab to take the link.
     await checkHiddenTab(client, browser, origin, page);
 

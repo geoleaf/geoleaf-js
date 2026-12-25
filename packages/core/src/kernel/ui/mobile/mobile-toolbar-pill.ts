@@ -465,8 +465,7 @@ export function createToolbarDom(): HTMLElement {
     // In the Tab order, an arrow that fades out once the end is reached kept the focus while
     // hidden (WCAG 2.4.11).
     navUp.tabIndex = -1;
-    navUp.innerHTML =
-        '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>';
+    navUp.appendChild(DOMSecurity.createSVGIcon(null, null, "M18 15l-6-6-6 6"));
     wrapper.appendChild(navUp);
     domState.navUp = navUp;
 
@@ -497,8 +496,7 @@ export function createToolbarDom(): HTMLElement {
     navDown.className = "gl-map-toolbar__nav";
     navDown.setAttribute("aria-label", getLabel("aria.toolbar.scroll_down"));
     navDown.tabIndex = -1;
-    navDown.innerHTML =
-        '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+    navDown.appendChild(DOMSecurity.createSVGIcon(null, null, "M6 9l6 6 6-6"));
     wrapper.appendChild(navDown);
     domState.navDown = navDown;
 

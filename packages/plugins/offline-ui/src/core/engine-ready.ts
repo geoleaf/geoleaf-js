@@ -7,6 +7,9 @@
 import { StorageContract } from "../shared/storage-contract.js";
 import { coreConfigGet, isCapabilityOn, warnCapabilityMissing } from "@geoleaf/host-runtime";
 
+/** How long a UI action waits for an engine that is loading, in milliseconds. */
+const ENGINE_WAIT_MS = 5_000;
+
 /**
  * Gates a UI action on the in-core offline engine being ready to drive.
  *
@@ -15,7 +18,9 @@ import { coreConfigGet, isCapabilityOn, warnCapabilityMissing } from "@geoleaf/h
  * helper resolves that three-state reality for the UI **without ever hanging**:
  *
  * - already initialised (IndexedDB open) → resolves `true` immediately;
- * - enabled but still loading → awaits `StorageContract.whenReady()`, then `true`;
+ * - enabled but still loading → awaits `StorageContract.whenReady()`, then `true`; `false` after
+ *   {@link ENGINE_WAIT_MS} — its file may never arrive. The engine that comes later is found by
+ *   the next call;
  * - disabled (or `pwa` off), or not embarked by the bundle → resolves `false` at once, so the
  *   caller informs the user or no-ops instead of awaiting a promise that will never settle.
  *
@@ -41,6 +46,11 @@ export async function ensureEngineReady(): Promise<boolean> {
     const offlineOn = coreConfigGet<boolean>("modules.offline.enabled", false) === true;
     const pwaOn = coreConfigGet<boolean>("modules.pwa.enabled", false) === true;
     if (!offlineOn || !pwaOn) return false;
-    await StorageContract.whenReady();
-    return true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLate = new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), ENGINE_WAIT_MS);
+    });
+    const isReady = await Promise.race([StorageContract.whenReady().then(() => true), tooLate]);
+    clearTimeout(timer);
+    return isReady;
 }

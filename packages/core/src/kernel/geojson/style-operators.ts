@@ -8,7 +8,7 @@
 /**
  * Comparison operators available to conditional style rules (`styleRules[].when.operator`).
  *
- * **Single declaration** (S5 backlog B.2). This table used to exist twice — once as
+ * **Single declaration**. This table used to exist twice — once as
  * `GeoJSONShared.STYLE_OPERATORS` (shared.ts) and once as a module-local
  * `DEFAULT_STYLE_OPERATORS` in style-resolver.ts, described there as a "fallback when
  * GeoJSONShared is not yet loaded". The two were byte-for-byte equivalent across all 16

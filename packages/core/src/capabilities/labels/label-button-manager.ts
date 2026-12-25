@@ -73,7 +73,7 @@ function _buildLabelToggleHandler(
                 }
             }
         } catch (err) {
-            if (Log) Log.warn("[LabelButtonManager] Error toggling labels:", err);
+            Log.warn("[LabelButtonManager] Error toggling labels:", err);
         }
     };
 }
@@ -81,11 +81,10 @@ function _buildLabelToggleHandler(
 const LabelButtonManager: LabelButtonManagerApi = {
     createButton(layerId: string, controlsContainer: HTMLElement): HTMLElement | null {
         if (!layerId || !controlsContainer) {
-            if (Log)
-                Log.warn("[LabelButtonManager] createButton: missing parameters", {
-                    layerId,
-                    hasContainer: !!controlsContainer,
-                });
+            Log.warn("[LabelButtonManager] createButton: missing parameters", {
+                layerId,
+                hasContainer: !!controlsContainer,
+            });
             return null;
         }
         const existingButton = controlsContainer.querySelector(".gl-layer-manager__label-toggle");

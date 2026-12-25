@@ -403,7 +403,9 @@ export const AuthClient = {
      *   — any non-2xx answer — carries its `status`, and the `problem` it declared as
      *   `application/problem+json` when it declared one.
      *
-     * Security: password string is overwritten before the function returns.
+     * Security: the function drops its reference to the password before it returns. A
+     * JavaScript string is immutable: the value typed is not erased from memory, it stops
+     * being held here.
      */
     async login(
         endpoint: string,
@@ -431,11 +433,12 @@ export const AuthClient = {
             }
             return await _parseAuthResponse(response, deadline, readRefusal);
         } finally {
-            // Overwrite password in memory after use (OWASP A02).
+            // Drop the reference to the password after use (OWASP A02). ⚠️ It does NOT
+            // overwrite it: a JavaScript string is immutable, and the value stays in
+            // memory until collected — this bounds how long this function holds it.
             // The write has no data-flow purpose — nothing reads `pwd` afterwards,
-            // which is exactly what `no-useless-assignment` detects. Its purpose is
-            // memory hygiene, so removing it would drop a security measure the rule
-            // cannot see. Directive must stay glued to the statement below.
+            // which is exactly what `no-useless-assignment` detects — so removing it
+            // would drop a hygiene measure the rule cannot see. Directive must stay glued to the statement below.
             // eslint-disable-next-line no-useless-assignment
             pwd = "";
         }

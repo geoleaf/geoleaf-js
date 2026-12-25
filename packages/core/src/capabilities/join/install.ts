@@ -38,7 +38,7 @@ import { JOIN_CAPABILITY, loadClassesEngine, loadedJoinEngine } from "./join-cap
 const ENRICHER: LayerDataEnricher = {
     async enrich(data, def, layerId, reason) {
         await CapabilityRegistry.ensureLoaded(JOIN_CAPABILITY.id);
-        await loadedJoinEngine()?.enrichWithJoin(data, def, layerId, reason);
+        return loadedJoinEngine()?.enrichWithJoin(data, def, layerId, reason);
     },
     enrichNow(data, def, layerId, reason) {
         // Before the engine's load, no table can have been read: the caller falls back on `enrich`.

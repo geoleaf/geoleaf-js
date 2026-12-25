@@ -35,7 +35,7 @@ interface BasemapSectionItem {
  *
  * `items` is optional: a section without entries renders nothing rather than an empty select.
  */
-export interface BasemapSection {
+interface BasemapSection {
     /** The basemaps offered, in display order. */
     items?: BasemapSectionItem[];
 }
@@ -101,7 +101,7 @@ const _LayerManagerBasemapSelector: BasemapSelectorInstance = {
                     Baselayers.setBaseLayer(val, {});
                 }
             } catch (err) {
-                if (Log) Log.warn("Error during basemap change from legend:", err);
+                Log.warn("Error during basemap change from legend:", err);
             }
         };
 

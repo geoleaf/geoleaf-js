@@ -4,7 +4,7 @@
  * The config reader merges `modules.legend.*` over the built-in defaults
  * (`enabled: true`, opt-out ; `position`/`collapsedByDefault`/`title` reproduce the
  * former hardcoded control options). The opt-out gate is read off the same accessor
- * (B.29 — the `isLegendEnabled()` alias is resorbed).
+ * (the `isLegendEnabled()` alias is resorbed).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -22,7 +22,7 @@ afterEach(() => configGet.mockReset());
 describe("getLegendConfig", () => {
     it("defaults when modules.legend is absent (opt-out, hardcoded-parity)", () => {
         configGet.mockReturnValue({});
-        // B.24/B.38 — `title` used to be pinned to the ENGLISH literal "Legend", which is
+        // `title` used to be pinned to the ENGLISH literal "Legend", which is
         // what this assertion froze. It now comes from `ui.legend.title`; with i18n not
         // initialised the dictionary falls back to fr, hence "Légende". Same force
         // (exact toEqual on the whole object), new contract — see legend-title-i18n.test.ts
@@ -61,7 +61,7 @@ describe("getLegendConfig", () => {
 });
 
 /**
- * B.29 — the opt-out gate used to have a named accessor of its own,
+ * The opt-out gate used to have a named accessor of its own,
  * `isLegendEnabled()`. It is resorbed into `getLegendConfig().enabled !== false`,
  * the spelling every sibling capability's late gate already uses. The three
  * assertions below are the former ones, unchanged, re-expressed on the surviving

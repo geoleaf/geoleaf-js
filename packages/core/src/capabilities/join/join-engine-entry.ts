@@ -28,20 +28,19 @@
  * tries it again.
  */
 
-import type {
-    JoinDeclaration,
-    JoinFailureCause,
-    JoinRecodeDeclaration,
-} from "../../contracts/join.contract.js";
+import type { JoinDeclaration } from "../../contracts/join.contract.js";
 import type { EnrichableLayerData, LayerDataReason } from "../../kernel/shared/index.js";
 import { Log } from "../../utils/log/index.js";
-import { buildRecodeTable, type RecodeRead } from "./code-recode.js";
+import type { RecodeRead } from "./code-recode.js";
 import { joinFeatures, type JoinableFeature } from "./join-engine.js";
 import { buildJoinReport, buildUnavailableReport, publishJoinReport } from "./join-report.js";
-import { fetchTableText } from "./table-fetch.js";
-import { keepTable, readKeptTable } from "./table-keep.js";
-import { JoinTableError, resolveLimits } from "./table-limits.js";
-import { parseTable, parseTableSource, type ParsedTable } from "./table-parse.js";
+import { fetchTableText, tableAddress } from "./table-fetch.js";
+import { failureCause, resolveLimits } from "./table-limits.js";
+import { parseTable, type ParsedTable } from "./table-parse.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
+
+/** The kept-table store: fetched only by a layer read from, or taken to, the offline store. */
+const _keepChunk = (): Promise<typeof import("./table-keep.js")> => import("./table-keep.js");
 
 const _EMPTY_TABLE: ParsedTable = { rows: [], rowsRead: 0, malformedRows: 0 };
 
@@ -83,18 +82,6 @@ function _isDeclaration(value: unknown): value is JoinDeclaration {
     );
 }
 
-function _isRecodeDeclaration(value: unknown): value is JoinRecodeDeclaration {
-    const recode = value as Partial<JoinRecodeDeclaration> | null;
-    return (
-        !!recode &&
-        typeof recode === "object" &&
-        _isText(recode.table?.url) &&
-        (recode.table.format === "csv" || recode.table.format === "json") &&
-        _isText(recode.from) &&
-        _isText(recode.to)
-    );
-}
-
 function _urls(decl: JoinDeclaration): TableUrls {
     const recodeUrl = (decl.recode as { table?: { url?: unknown } } | undefined)?.table?.url;
     return { url: decl.table.url, recodeUrl: _isText(recodeUrl) ? recodeUrl : null };
@@ -112,37 +99,24 @@ function _readsOffline(def: Record<string, unknown>): boolean {
 
 async function _readTable(decl: JoinDeclaration, offline: boolean): Promise<ParsedTable> {
     const limits = resolveLimits(decl.table.limits);
-    const kept = offline ? await readKeptTable(decl.table.url, limits.maxBytes) : null;
+    const kept = offline
+        ? await (await _keepChunk()).readKeptTable(tableAddress(decl.table.url), limits.maxBytes)
+        : null;
     const text = kept ?? (await fetchTableText(decl.table.url, limits.maxBytes));
     return parseTable(text, decl, limits);
 }
 
-function _failure(err: unknown): JoinFailureCause {
-    return err instanceof JoinTableError ? err.failure : "format";
-}
+/** The correspondence-table chunk: fetched the first time a layer declares `recode`. */
+const _recodeChunk = (): Promise<typeof import("./recode-entry.js")> => import("./recode-entry.js");
 
-/** Reads and checks a declared correspondence table. Never rejects: a failure is an outcome. */
+/** Reads a declared correspondence table, loading its chunk; `null` when none is declared. */
 async function _readRecode(
     decl: JoinDeclaration,
     layerId: string,
     offline: boolean
 ): Promise<RecodeRead | null> {
     if (decl.recode === undefined) return null;
-    if (!_isRecodeDeclaration(decl.recode)) {
-        Log.warn(`[GeoLeaf.Join] layer "${layerId}": the recode declaration is incomplete`);
-        return { ok: false, cause: "format" };
-    }
-    const recode = decl.recode;
-    try {
-        const limits = resolveLimits(recode.table.limits);
-        const kept = offline ? await readKeptTable(recode.table.url, limits.maxBytes) : null;
-        const text = kept ?? (await fetchTableText(recode.table.url, limits.maxBytes));
-        const parsed = parseTableSource(text, recode.table, [recode.from, recode.to], limits);
-        return { ok: true, table: buildRecodeTable(parsed, recode, decl.keys) };
-    } catch (err) {
-        Log.warn(`[GeoLeaf.Join] layer "${layerId}": recode table — ${(err as Error).message}`);
-        return { ok: false, cause: _failure(err) };
-    }
+    return (await _recodeChunk()).readRecode(decl, layerId, offline);
 }
 
 async function _readBoth(
@@ -196,6 +170,7 @@ function _tablesOf(
  * @param layerId - The layer's id.
  * @param reason - Which way the data came; only a load reads the table again, and a `merge`
  *   publishes no report.
+ * @returns Whether the table was read; `false` too for an incomplete declaration.
  * @example
  * await enrichWithJoin(prepared, layerDef, "unemployment", "load");
  */
@@ -204,27 +179,28 @@ export async function enrichWithJoin(
     def: Record<string, unknown>,
     layerId: string,
     reason: LayerDataReason
-): Promise<void> {
+): Promise<boolean> {
     const features = (Array.isArray(data.features) ? data.features : []) as JoinableFeature[];
     const decl = def.join;
     if (!_isDeclaration(decl)) {
         Log.warn(`[GeoLeaf.Join] layer "${layerId}": the join declaration is incomplete — skipped`);
         publishJoinReport(buildUnavailableReport(layerId, "format", features.length));
-        return;
+        return false;
     }
     let tables: JoinTables;
     try {
         tables = await _tablesOf(decl, def, layerId, reason);
     } catch (err) {
-        const cause = _failure(err);
-        Log.warn(`[GeoLeaf.Join] layer "${layerId}": ${(err as Error).message}`);
+        const cause = failureCause(err);
+        Log.warn(`[GeoLeaf.Join] layer "${layerId}": ${errorMessage(err)}`);
         joinFeatures(features, _EMPTY_TABLE, decl);
         if (reason !== "merge") {
             publishJoinReport(buildUnavailableReport(layerId, cause, features.length));
         }
-        return;
+        return false;
     }
     _join(features, tables, decl, layerId, reason);
+    return true;
 }
 
 /**
@@ -307,33 +283,18 @@ export async function keepJoinTableOffline(
         const limits = resolveLimits(decl.table.limits);
         const text = await fetchTableText(decl.table.url, limits.maxBytes);
         parseTable(text, decl, limits);
-        if (!(await keepTable(decl.table.url, text))) return false;
-        await _keepRecodeOffline(decl, layerId);
+        if (!(await (await _keepChunk()).keepTable(tableAddress(decl.table.url), text)))
+            return false;
+        if (decl.recode !== undefined) {
+            await (await _recodeChunk()).keepRecodeOffline(decl, layerId);
+        }
         _tables.delete(layerId);
         _readTables.delete(layerId);
         return true;
     } catch (err) {
         Log.warn(
-            `[GeoLeaf.Join] layer "${layerId}": table not kept offline — ${(err as Error).message}`
+            `[GeoLeaf.Join] layer "${layerId}": table not kept offline — ${errorMessage(err)}`
         );
         return false;
-    }
-}
-
-/** Keeps a declared correspondence table beside the table. Never rejects; a failure is logged. */
-async function _keepRecodeOffline(decl: JoinDeclaration, layerId: string): Promise<void> {
-    if (!_isRecodeDeclaration(decl.recode)) return;
-    const recode = decl.recode;
-    try {
-        const limits = resolveLimits(recode.table.limits);
-        const text = await fetchTableText(recode.table.url, limits.maxBytes);
-        parseTableSource(text, recode.table, [recode.from, recode.to], limits);
-        if (await keepTable(recode.table.url, text)) return;
-        Log.warn(`[GeoLeaf.Join] layer "${layerId}": recode table not kept offline`);
-    } catch (err) {
-        Log.warn(
-            `[GeoLeaf.Join] layer "${layerId}": recode table not kept offline — ` +
-                (err as Error).message
-        );
     }
 }

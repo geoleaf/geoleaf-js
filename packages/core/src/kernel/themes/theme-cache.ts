@@ -12,6 +12,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 /**
  * The three relays of `GeoLeaf.Storage.DB` the theme cache reads — a `Pick` of the
@@ -75,16 +76,14 @@ const ThemeCache = {
             }
 
             if (!_isCachedEntryValid(cached, profileId, this._config.maxAge)) {
-                Log?.debug(`[ThemeCache] Invalid cache for ${layerId}`);
+                Log.debug(`[ThemeCache] Invalid cache for ${layerId}`);
                 return null;
             }
 
-            Log?.info(`[ThemeCache] Cache hit for ${layerId}`);
+            Log.info(`[ThemeCache] Cache hit for ${layerId}`);
             return cached.data;
         } catch (err) {
-            Log?.warn(
-                `[ThemeCache] Cache could not be read for ${layerId}: ${(err as Error).message}`
-            );
+            Log.warn(`[ThemeCache] Cache could not be read for ${layerId}: ${errorMessage(err)}`);
             return null;
         }
     },
@@ -114,10 +113,9 @@ const ThemeCache = {
 
         try {
             await StorageDB.cacheLayer(layerId, data, profileId || null, metadata);
-            if (Log) Log.debug(`[ThemeCache] Layer cached: ${layerId}`);
+            Log.debug(`[ThemeCache] Layer cached: ${layerId}`);
         } catch (err) {
-            if (Log)
-                Log.warn(`[ThemeCache] Cache write failed ${layerId}: ${(err as Error).message}`);
+            Log.warn(`[ThemeCache] Cache write failed ${layerId}: ${errorMessage(err)}`);
         }
     },
 
@@ -134,10 +132,9 @@ const ThemeCache = {
 
         try {
             await StorageDB.removeLayer(layerId);
-            if (Log) Log.info(`[ThemeCache] Cache invalidated for ${layerId}`);
+            Log.info(`[ThemeCache] Cache invalidated for ${layerId}`);
         } catch (err) {
-            if (Log)
-                Log.warn(`[ThemeCache] Could not invalidate ${layerId}: ${(err as Error).message}`);
+            Log.warn(`[ThemeCache] Could not invalidate ${layerId}: ${errorMessage(err)}`);
         }
     },
 };

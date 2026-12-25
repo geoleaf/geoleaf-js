@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
     handleClick,
     closePopup,
     destroyPopup,
     getPopupFeature,
+    wouldOpen,
 } from "../../../src/capabilities/feature-info/surfaces/popup.js";
 import {
     isSidePanelOpen,
@@ -22,6 +23,7 @@ const GL = () => g.GeoLeaf as GeoLeafStub;
 class FakePopup {
     opts: Record<string, unknown>;
     declare getElement?: () => HTMLElement;
+    declare getLngLat?: () => unknown;
     constructor(opts: Record<string, unknown>) {
         this.opts = opts;
         FakePopup.instances.push(this);
@@ -55,7 +57,7 @@ class FakePopup {
 const DETAIL: ClickDetail = {
     layerId: "l1",
     featureId: "f1",
-    properties: { name: "Col du Tourmalet", altitude: 2115 },
+    properties: { name: "Col du Tourmalet", altitude: 2115, massif: "Pyrénées" },
     geometry: null,
     lngLat: { lat: 42.9, lng: 0.1 },
     point: { x: 100, y: 200 },
@@ -74,7 +76,8 @@ const DETAIL: ClickDetail = {
 // leading to a panel nothing had described. It now requires a DECLARED destination.
 const DEFAULT_POPUP = {
     popup: [{ field: "name" }, { field: "altitude" }],
-    sidepanel: [{ field: "name" }, { field: "altitude" }],
+    // One field more than the popup: without it, "See more" would lead to the same lines.
+    sidepanel: [{ field: "name" }, { field: "altitude" }, { field: "massif" }],
 };
 
 function stubGeoLeaf(binding: unknown = DEFAULT_POPUP) {
@@ -312,6 +315,25 @@ describe("handleClick()", () => {
         expect(popup()).toBeNull();
         expect(document.querySelector(".gl-poi-sidepanel.open")).toBeNull();
     });
+    // 🛑 The link led to the same lines, in a larger frame.
+    it('"Voir plus" is absent when the panel says nothing the popup does not', () => {
+        const same = [{ field: "name", type: "text" }];
+        stubGeoLeaf({ popup: same, sidepanel: [...same, { field: "missing" }] });
+        handleClick(DETAIL);
+        expect(popup()).not.toBeNull();
+        expect(document.querySelector(".gl-poi-popup__link")).toBeNull();
+    });
+    it('"Voir plus" stays when the panel shows one field more, or the same one otherwise', () => {
+        stubGeoLeaf({ popup: [{ field: "name" }], sidepanel: [{ field: "altitude" }] });
+        handleClick(DETAIL);
+        expect(document.querySelector(".gl-poi-popup__link")).not.toBeNull();
+        stubGeoLeaf({
+            popup: [{ field: "name", type: "text", variant: "short" }],
+            sidepanel: [{ field: "name", type: "text", variant: "multiline" }],
+        });
+        handleClick(DETAIL);
+        expect(document.querySelector(".gl-poi-popup__link")).not.toBeNull();
+    });
     it('"Voir plus" is absent when a layout override carries no field', () => {
         handleClick(DETAIL, { fields: [] } as never);
         expect(document.querySelector(".gl-poi-popup__link")).toBeNull();
@@ -370,5 +392,117 @@ describe("handleClick() — the popup stays within a short map", () => {
         } finally {
             delete FakePopup.prototype.getElement;
         }
+    });
+
+    /**
+     * A bar laid over the top of the map — the themes, on a phone — hid the title of a popup
+     * placed above its entity: the engine knows the map's edges, not what stands on them.
+     */
+    it("🛑 keeps the popup below what covers the top of the map", () => {
+        stubGeoLeaf();
+        const box = document.createElement("div");
+        const bar = document.createElement("button");
+        document.body.append(box, bar);
+        Object.defineProperty(box, "clientHeight", { value: 640 });
+        box.getBoundingClientRect = () => new DOMRect(0, 0, 320, 640);
+        bar.getBoundingClientRect = () => new DOMRect(66, 10, 244, 46);
+        document.elementFromPoint = (_x: number, y: number) => (y >= 10 && y < 56 ? bar : box);
+        GL().Core.getMap = () => ({
+            getNativeMap: () => ({ addSource: () => void 0, getContainer: () => box }),
+        });
+        const shell = document.createElement("div");
+        const paddings: unknown[] = [];
+        Object.assign(FakePopup.prototype, {
+            getElement: () => shell,
+            setPadding: (padding: unknown) => paddings.push(padding),
+        });
+        try {
+            handleClick(DETAIL);
+            expect(paddings.at(-1)).toEqual({ top: 56 });
+            // Half of what is left under the bar, less the edge room.
+            expect(shell.style.getPropertyValue("--gl-fi-popup-max-height")).toBe("268px");
+            // A panel over the whole map is no top bar: it would push every popup away.
+            closePopup();
+            bar.getBoundingClientRect = () => new DOMRect(0, 0, 320, 640);
+            document.elementFromPoint = () => bar;
+            handleClick(DETAIL);
+            expect(paddings.at(-1)).toEqual({ top: 0 });
+        } finally {
+            Reflect.deleteProperty(FakePopup.prototype, "getElement");
+            Reflect.deleteProperty(FakePopup.prototype, "setPadding");
+            Reflect.deleteProperty(document, "elementFromPoint");
+            box.remove();
+            bar.remove();
+        }
+    });
+
+    /**
+     * The engine picks the popup's side from its size when it places it. A popup that grows
+     * afterwards kept its side, and its title went past the map's edge.
+     */
+    it("🛑 has the popup placed again when its own size changes, and stops once closed", () => {
+        stubGeoLeaf();
+        const shell = document.createElement("div");
+        const observers: { cb: () => void; seen: Element[]; off: boolean }[] = [];
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                private readonly o: (typeof observers)[number];
+                constructor(cb: () => void) {
+                    this.o = { cb, seen: [], off: false };
+                    observers.push(this.o);
+                }
+                observe(el: Element): void {
+                    this.o.seen.push(el);
+                }
+                disconnect(): void {
+                    this.o.off = true;
+                }
+            }
+        );
+        const at = { lng: 1, lat: 2 };
+        FakePopup.prototype.getElement = () => shell;
+        FakePopup.prototype.getLngLat = () => at;
+        const placed = vi.spyOn(FakePopup.prototype, "setLngLat");
+        try {
+            handleClick(DETAIL);
+            expect(observers).toHaveLength(1);
+            expect(observers[0]?.seen).toEqual([shell]);
+            placed.mockClear();
+            observers[0]?.cb();
+            expect(placed.mock.calls).toEqual([[at]]);
+            closePopup();
+            expect(observers[0]?.off).toBe(true);
+        } finally {
+            placed.mockRestore();
+            delete FakePopup.prototype.getElement;
+            delete FakePopup.prototype.getLngLat;
+            vi.unstubAllGlobals();
+        }
+    });
+});
+
+describe("wouldOpen() — the decision of a click, asked beforehand", () => {
+    afterEach(cleanup);
+    // Each case is played both ways: the answer, then the click it announces.
+    const cases: [string, unknown, boolean][] = [
+        ["the popup has a field", DEFAULT_POPUP, true],
+        ["the layer declares no reading", null, false],
+        [
+            "the popup is empty, the panel has a value",
+            { popup: [], sidepanel: [{ field: "name", type: "text" }] },
+            true,
+        ],
+        [
+            "the popup is empty, the panel's fields are absent",
+            { popup: [], sidepanel: [{ field: "nope", type: "text" }] },
+            false,
+        ],
+    ];
+    it.each(cases)("%s", (_name, binding, expected) => {
+        stubGeoLeaf(binding);
+        expect(wouldOpen("l1", DETAIL.properties)).toBe(expected);
+        handleClick(DETAIL);
+        expect(popup() !== null || isSidePanelOpen()).toBe(expected);
     });
 });

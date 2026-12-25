@@ -1,6 +1,6 @@
 /**
  * StorageHelper.openDatabase — the one method of this module with a production caller
- * (`core/indexeddb.ts`). CAPACITÉS B.7.
+ * (`core/indexeddb.ts`).
  *
  * Runs against `fake-indexeddb`, like `images-idb-keys.test.ts` and
  * `sync-queue-compat-surface.test.js`: the hand-rolled DB mock used by the rest of the

@@ -34,6 +34,33 @@ export interface SessionEnd {
     readonly code?: string;
 }
 
+const CAUSES: readonly SessionEndCause[] = ["refused", "responseLost", "hostToken"];
+
+/**
+ * Reads the end of a session out of a message another tab posted.
+ *
+ * The message crossed a channel any script of the origin can post to: each member is taken
+ * only in the type the host is promised. A cause that is not one of the three is read as
+ * `refused` — the session did end, and this is the cause that asks for a new sign-in.
+ *
+ * @param message - The message, as received.
+ * @returns What it says of the end, members of another type left out.
+ */
+export function readSessionEnd(message: object): SessionEnd {
+    const raw: {
+        readonly cause?: unknown;
+        readonly error?: unknown;
+        readonly status?: unknown;
+        readonly code?: unknown;
+    } = message;
+    const cause = CAUSES.find((known) => known === raw.cause) ?? "refused";
+    const error = typeof raw.error === "string" ? raw.error : "The session ended in another tab";
+    const status =
+        typeof raw.status === "number" && Number.isFinite(raw.status) ? raw.status : undefined;
+    const code = typeof raw.code === "string" ? raw.code : undefined;
+    return { cause, error, ...refusalDetail(status, code) };
+}
+
 /** What is known of a refusal — a member that is not is absent, never `undefined`. */
 export function refusalDetail(
     status: number | undefined,

@@ -6,6 +6,8 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { isUnknownArray } from "@geoleaf/host-runtime";
+
 import { climbOf, slopeClassesOf, slopesOf } from "./climb-stats.js";
 import { getPluginConfig, type PluginConfig } from "./config.js";
 import { createTileReader, type TileReader } from "./dem-tiles.js";
@@ -67,11 +69,18 @@ export type ProfileOutcome =
 /** Whether this is a list of positions — what a page hands over is not typed. */
 function isLine(line: unknown): line is readonly Vertex[] {
     return (
-        Array.isArray(line) &&
+        isUnknownArray(line) &&
         line.length > 1 &&
         // A latitude past the pole is a projected coordinate: read as degrees, it would give the
         // altitudes of somewhere else.
-        line.every((v) => Array.isArray(v) && Number.isFinite(v[0]) && Math.abs(v[1]) <= 90)
+        line.every(
+            (v) =>
+                isUnknownArray(v) &&
+                typeof v[0] === "number" &&
+                Number.isFinite(v[0]) &&
+                typeof v[1] === "number" &&
+                Math.abs(v[1]) <= 90
+        )
     );
 }
 

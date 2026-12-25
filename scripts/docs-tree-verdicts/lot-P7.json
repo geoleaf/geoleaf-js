@@ -253,7 +253,7 @@
             "severity": null,
             "description": "Construction du tiroir bas de page : barre d'outils, sélecteur de couche, champ de recherche, menu d'export et bouton de repli",
             "confidence": "haute",
-            "rationale": "598 LOC — le plus gros fichier du plugin, sous le plafond de 700 (INV-700, PC-08) ; 2 importeurs ; exporte l'objet éponyme TablePanel"
+            "rationale": "598 LOC — le plus gros fichier du plugin, sous le plafond de 700 (PC-08) ; 2 importeurs ; exporte l'objet éponyme TablePanel"
         },
         "packages/plugins/table/src/panel-resize.ts": {
             "kind": "file",

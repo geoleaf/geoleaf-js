@@ -9,8 +9,7 @@
  * GeoLeaf Table – Layer data and map event logic.
  */
 
-import { Log } from "@geoleaf/host-runtime";
-import { tLabel as getLabel } from "@geoleaf/host-runtime";
+import { Log, tLabel as getLabel } from "@geoleaf/host-runtime";
 import { tableState, _g } from "./table-state.js";
 import { TablePanel as _TablePanel } from "./panel.js";
 import type {
@@ -19,7 +18,6 @@ import type {
     TableGeoJSONApi,
     TableLayerData,
     TableMapEvent,
-    TableLayersApi,
 } from "./types.js";
 
 /**
@@ -65,7 +63,7 @@ function _noticeCap(layerId: string, total: number, kept: number): void {
 
 /** Reads the `GeoLeaf.GeoJSON` accessor surface from the global namespace. */
 function _getGeoJSON(): TableGeoJSONApi | undefined {
-    return _g.GeoLeaf.GeoJSON as TableGeoJSONApi | undefined;
+    return _g.GeoLeaf.GeoJSON;
 }
 
 /** Returns all features of a layer without row limit (for full-layer export). */
@@ -83,7 +81,25 @@ export function getAllLayerFeatures(layerId: string): TableFeature[] {
     return layerData.features || [];
 }
 
-/** Returns a layer's features, applying the row limit. */
+/** The features the last filter pass kept in a layer, or all of them when nothing filters it. */
+function _keptOrAll(layerId: string, all: TableFeature[]): TableFeature[] {
+    return _g.GeoLeaf.Layers?.getVisibleSubset?.(layerId) ?? all;
+}
+
+/**
+ * The rows of a layer: the features the map shows, up to the row limit.
+ *
+ * Under a filter the map keeps some features and the table shows those, not the whole layer. The
+ * kept features come from `GeoLeaf.Layers.getVisibleSubset`; a core that predates it, or a layer
+ * nothing filters, gives every feature. The open table reads them again on
+ * `geoleaf:filters:applied`, which the panel's filter emits. ⚠️ A subset set by a host through
+ * `GeoLeaf.Layers.setVisibleSubset` emits nothing: that host calls `GeoLeaf.Table.refresh()`.
+ *
+ * @param layerId - The layer's id.
+ * @returns The rows to render, `[]` when the layer holds no data.
+ * @example
+ * const rows = getLayerFeatures("shelters");
+ */
 export function getLayerFeatures(layerId: string): TableFeature[] {
     const geojson = _getGeoJSON();
     if (!geojson || typeof geojson.getLayerData !== "function") {
@@ -95,15 +111,15 @@ export function getLayerFeatures(layerId: string): TableFeature[] {
         Log.warn("[Table] No data for layer:", layerId);
         return [];
     }
-    Log.debug("[Table] _getLayerFeatures - Feature count:", layerData.features.length);
+    const rows = _keptOrAll(layerId, layerData.features);
     const maxRows = tableState._config?.maxRowsPerLayer ?? DEFAULT_MAX_ROWS;
-    const total = layerData.features.length;
+    const total = rows.length;
     if (total > maxRows) {
         Log.warn("[Table] Large dataset (" + total + " entities). Limited to " + maxRows);
         _noticeCap(layerId, total, maxRows);
-        return layerData.features.slice(0, maxRows);
+        return rows.slice(0, maxRows);
     }
-    return layerData.features || [];
+    return rows;
 }
 
 /** Returns all layers with `table.enabled = true`. */
@@ -135,7 +151,7 @@ export function getAvailableLayers(): TableAvailableLayer[] {
 /** Returns the layers that are available AND visible on the map. */
 export function getAvailableVisibleLayers(): TableAvailableLayer[] {
     const available = getAvailableLayers();
-    const Layers = _g.GeoLeaf.Layers as TableLayersApi | undefined;
+    const Layers = _g.GeoLeaf.Layers;
     const geojson = _getGeoJSON();
     return available.filter((layer: TableAvailableLayer) => {
         if (Layers && typeof Layers.isVisible === "function") return Layers.isVisible(layer.id);
@@ -253,9 +269,9 @@ export function attachMapEvents(
                     const [firstLayer] = getAvailableVisibleLayers();
                     if (firstLayer) {
                         setLayerCallback(firstLayer.id);
-                        const select = document.querySelector(
+                        const select = document.querySelector<HTMLSelectElement>(
                             "[data-table-layer-select]"
-                        ) as HTMLSelectElement | null;
+                        );
                         if (select) select.value = firstLayer.id;
                     } else {
                         setLayerCallback("");

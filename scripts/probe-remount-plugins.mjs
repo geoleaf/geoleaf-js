@@ -5,7 +5,7 @@
  * `deploy-full`, the only variant that ships all four.
  *
  * WHY IT EXISTS. `GeoLeaf.mount()` takes the application down by destroying the core's module
- * registry, and brings it back by a new boot. `e2e/71-mount-remount.spec.js` proves that for the
+ * registry, and brings it back by a new boot. `e2e/71-mount-remount.spec.ts` proves that for the
  * core, on `deploy-core`, and for the two plugins that variant loads at boot. These four were
  * left unmeasured: three of them are LAZY — a page that merely boots holds nothing of them — so
  * the same spec pointed at `deploy-full` is green and says nothing about them.
@@ -40,9 +40,9 @@
  */
 
 import { chromium } from "@playwright/test";
-import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.js";
-import { baseURL } from "../e2e/helpers/base-url.js";
-import { installListenerProbe } from "../e2e/helpers/listener-probe.js";
+import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { baseURL } from "../e2e/helpers/base-url.ts";
+import { installListenerProbe } from "../e2e/helpers/listener-probe.ts";
 
 const ORIGIN = process.env.GEOLEAF_PROBE_URL || baseURL("full");
 const MAP_ID = "geoleaf-map";
@@ -444,7 +444,7 @@ async function functionAfterRemount(/** @type {import("@playwright/test").Page} 
 const browser = await chromium.launch({ args: SOFTWARE_GL_ARGS });
 try {
     // ── A — as shipped ───────────────────────────────────────────────────────────────────────
-    console.log("── A. tel que livré : profil `tourism`, quatre greffons construits ──");
+    console.log("── A. tel que livré : profil actif, quatre greffons construits ──");
     {
         const context = await browser.newContext({ ignoreHTTPSErrors: true });
         const { page, errors, booted } = await mountedPage(context);

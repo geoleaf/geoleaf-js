@@ -81,6 +81,8 @@ import type { ModuleRegistry } from "./module-registry.js";
 import type { AppNamespace, BootOptions, BootRun } from "./app-types.js";
 import { asFn, member, perfWindow } from "./app-types.js";
 import { asObject } from "../utils/general/type-guards.js";
+import { getLabel } from "../utils/i18n/i18n.js";
+import { notifyPrimitive } from "../utils/notify/notify.primitive.js";
 import { httpStatusOf } from "../utils/errors/errors.js";
 import type { IGeoLeafConfig } from "../contracts/config.contract.js";
 
@@ -102,6 +104,13 @@ interface BootContext {
 interface ProfileResolutionLog {
     log(...args: unknown[]): void;
     warn(...args: unknown[]): void;
+}
+
+/** What {@link _resolveSelectedProfile} answers. */
+interface SelectedProfile {
+    readonly id: string | null;
+    /** Read in the browser's storage: a choice the deployment may have outlived. */
+    readonly remembered: boolean;
 }
 
 /** Profile ids reach a fetch path — a forged one must never get through. */
@@ -132,12 +141,13 @@ const PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,50}$/;
  *
  * @param AppLog - Where a refused value is named.
  * @param options - The boot options, when the caller passed any — `profile` is read here.
- * @returns The profile id to load, or `null` to fall back to the configured default.
+ * @returns The profile to load — `id: null` falls back to the configured default — and whether
+ *   the browser remembered it, as opposed to the integrator asking for it.
  */
 function _resolveSelectedProfile(
     AppLog: ProfileResolutionLog,
     options?: BootOptions
-): string | null {
+): SelectedProfile {
     const isValid = (v: string | null): boolean => !!v && PROFILE_ID_RE.test(v);
     const requested: unknown = options?.profile;
 
@@ -159,7 +169,7 @@ function _resolveSelectedProfile(
         sessionStorage.removeItem(SELECTED_PROFILE_STORAGE_KEY);
         if (!chosen && isValid(raw)) {
             AppLog.log("Profile selected from sessionStorage:", raw);
-            return raw;
+            return { id: raw, remembered: true };
         }
         if (!chosen && raw) {
             AppLog.warn("sessionStorage profile rejected (invalid format):", raw.substring(0, 20));
@@ -168,13 +178,13 @@ function _resolveSelectedProfile(
         AppLog.warn("Unable to read sessionStorage:", e);
     }
     // Out of the `try`: a store that throws must not cost the integrator its choice.
-    if (chosen) return chosen;
+    if (chosen) return { id: chosen, remembered: false };
 
     try {
         const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
         if (isValid(stored)) {
             AppLog.log("Profile restored from localStorage:", stored);
-            return stored;
+            return { id: stored, remembered: true };
         }
         if (stored) {
             AppLog.warn("localStorage profile rejected (invalid format):", stored.substring(0, 20));
@@ -185,7 +195,21 @@ function _resolveSelectedProfile(
         AppLog.warn("Unable to read localStorage:", e);
     }
 
-    return null;
+    return { id: null, remembered: false };
+}
+
+/**
+ * Forgets a remembered profile the server no longer holds, so that the next load does not ask for
+ * it again. A standing choice naming ANOTHER profile is left alone.
+ */
+function _forgetProfile(profileId: string, AppLog: ProfileResolutionLog): void {
+    try {
+        if (localStorage.getItem(PROFILE_STORAGE_KEY) === profileId) {
+            localStorage.removeItem(PROFILE_STORAGE_KEY);
+        }
+    } catch (e) {
+        AppLog.warn("Unable to write localStorage:", e);
+    }
 }
 
 /**
@@ -372,12 +396,30 @@ function _onModuleError(
     return "continue";
 }
 
+/** The answer of {@link _loadProfileStep} for a remembered profile that is no longer deployed. */
+const PROFILE_GONE = Symbol("profile gone");
+
+/**
+ * Whether the server ANSWERED that it holds no such profile.
+ *
+ * 🛑 The status alone tells. A profile that could not be reached — offline, a server in trouble, a
+ * delay — says nothing of the kind: forgetting the reader's choice for a passing failure would
+ * open another map than theirs at the next visit.
+ */
+function _profileIsGone(report: ProfileLoadReport): boolean {
+    const cause = report.failures.find((f) => f.resource === "profile.json");
+    return cause?.status === 404 || cause?.status === 410;
+}
+
 /**
  * The profile step: loads the active profile's resources and reads their report.
  *
  * A step of the boot, extracted whole and called at its one position in {@link bootWithPreset}:
  * its body is self-contained, and its early exits are what made the sequence exceed the
  * complexity budget once the cancellation checkpoints joined them.
+ *
+ * `isRemembered` says that the profile comes from the browser's storage: when the server no longer
+ * holds it, the step answers {@link PROFILE_GONE} instead of failing the boot.
  *
  * @returns The effective configuration (`baseCfg` when no profile loader is installed), or
  *   `null` when the boot must stop — the profile failed (signalled here), or the caller ended the
@@ -388,8 +430,9 @@ async function _loadProfileStep(
     baseCfg: Record<string, unknown>,
     AppLog: AppNamespace["AppLog"],
     _pm: (name: string) => unknown,
-    cancelled: () => boolean
-): Promise<Record<string, unknown> | null> {
+    cancelled: () => boolean,
+    isRemembered: boolean
+): Promise<Record<string, unknown> | typeof PROFILE_GONE | null> {
     const loadActiveProfileResources = asFn(member(GeoLeaf.Config, "loadActiveProfileResources"));
     if (!loadActiveProfileResources) return baseCfg;
     setBootPhase("profile");
@@ -418,6 +461,7 @@ async function _loadProfileStep(
     if (cancelled()) return null;
     const report: ProfileLoadReport = getProfileLoadReport();
     if (report.fatal) {
+        if (isRemembered && _profileIsGone(report)) return PROFILE_GONE;
         // 🛑 THE CAUSE IS THE ENTRY THAT MADE THE LOAD FATAL, not the first one recorded: a
         // resource that failed earlier and was survivable would otherwise lend the failure its
         // message — and its status, which a host branches on.
@@ -468,7 +512,7 @@ async function _beforeBootStep(
                 GeoLeaf._beforeBootCallback as (ctx: {
                     config: Readonly<Record<string, unknown>>;
                 }) => Promise<void> | void
-            )({ config: effectiveCfg as Readonly<Record<string, unknown>> });
+            )({ config: effectiveCfg });
         } catch (err) {
             if (cancelled()) return false;
             AppLog.warn("[beforeBoot] Auth hook rejected — boot aborted:", err);
@@ -488,6 +532,200 @@ async function _beforeBootStep(
         resumeWatchdog();
     }
     return !cancelled();
+}
+
+/** What the steps of a boot share: the log, the opt-in perf marks, the caller's cancellation. */
+interface BootStepEnv {
+    AppLog: AppNamespace["AppLog"];
+    _pm: (name: string) => unknown;
+    cancelled: () => boolean;
+}
+
+/**
+ * Admits a boot, or refuses it — said in the log: no namespace, no `loadConfig`, or an
+ * application already mounted. An admitted boot holds the double-boot flag.
+ */
+function _admitBoot(ctx: BootContext): boolean {
+    const { GeoLeaf, app: _app } = ctx;
+    const AppLog = _app.AppLog;
+    if (!GeoLeaf) {
+        AppLog.error(
+            "GeoLeaf global not found. The core bundle must be loaded before GeoLeaf.boot()."
+        );
+        return false;
+    }
+
+    if (typeof GeoLeaf.loadConfig !== "function") {
+        AppLog.error("GeoLeaf.loadConfig() not found. Check that the core bundle is complete.");
+        return false;
+    }
+
+    AppLog.info("Starting application...");
+
+    // Double-boot guard: while an application is mounted, a second call is ignored. The flag is
+    // released by the unmount of `app/mount.ts` — a boot after it runs.
+    if (_app._appStarted) {
+        AppLog.warn("[GeoLeaf.boot] Application already started — second boot call ignored.");
+        return false;
+    }
+    _app._appStarted = true;
+    return true;
+}
+
+/** Marks the start bound of `geoleaf:startup-total`. */
+function _markStartupStart(): void {
+    // perf 5 — start bound of `geoleaf:startup-total`. UNCONDITIONAL on purpose, and it
+    // must stay that way: the matching `geoleaf:initApp:ready` mark and the `measure()`
+    // that consumes both live in `init-reveal.ts` and are unconditional too. Only
+    // the granular `geoleaf:boot:*` marks below sit behind the `__GEOLEAF_PERF__` opt-in.
+    // This mark was lost at `e5d29034` (orchestration moved into `module.init()`); the
+    // `measure()` kept referencing it from inside a `try {}`, so it threw on every boot and
+    // `geoleaf:startup-total` was NEVER recorded — silently, for a month. Placed after the
+    // double-boot guard so a rejected second call cannot move the start bound.
+    if (typeof performance !== "undefined" && performance.mark) {
+        performance.mark("geoleaf:initApp:start");
+    }
+}
+
+/** Shows the boot toast once the application is ready. */
+function _showBootInfoOnReady(GeoLeaf: GeoLeafGlobal): void {
+    // Listen for app ready event to show boot toast
+    // (after UI is ready — GeoLeaf.UI.notify may not be available yet)
+    document.addEventListener(
+        "geoleaf:app:ready",
+        function _onAppReady() {
+            const bootInfoShow = asFn(member(GeoLeaf.bootInfo, "show"));
+            if (bootInfoShow) {
+                bootInfoShow.call(GeoLeaf.bootInfo, GeoLeaf);
+            }
+        },
+        { once: true }
+    );
+}
+
+/**
+ * Loads the configuration through `GeoLeaf.loadConfig`.
+ *
+ * @param GeoLeaf - The namespace whose `loadConfig` is called.
+ * @param request - Where the configuration comes from, and the selected profile.
+ * @param env - The log, the perf marks and the caller's cancellation.
+ * @returns The configuration, or `null` when the boot must stop — the load failed (signalled
+ *   here), or the caller ended the boot.
+ */
+async function _loadConfigStep(
+    GeoLeaf: GeoLeafGlobal,
+    request: Record<string, unknown>,
+    env: BootStepEnv
+): Promise<Record<string, unknown> | null> {
+    const { AppLog, _pm, cancelled } = env;
+    // perf 5.4: wrap loadConfig (callback) in a Promise to enable chaining
+    setBootPhase("config");
+    _pm("geoleaf:boot:loadConfig:start");
+    const loadConfig = asFn(GeoLeaf.loadConfig);
+    const configPromise = new Promise((resolve, reject) => {
+        const pending = loadConfig?.call(GeoLeaf, {
+            ...request,
+            autoEvent: true,
+            onLoaded: resolve,
+            onError: reject,
+        });
+        // `GeoLeaf.loadConfig` returns its loading promise. A configuration that fails
+        // validation rejects it WITHOUT calling `onError`: that rejection used to be dropped,
+        // and the boot waited forever for a callback that never came.
+        if (pending instanceof Promise) pending.then(undefined, reject);
+    });
+
+    let cfg;
+    try {
+        cfg = await configPromise;
+        AppLog.log("Config loaded via GeoLeaf.loadConfig:", cfg || {});
+    } catch (err) {
+        if (cancelled()) return null;
+        AppLog.error("Error loading config via GeoLeaf.loadConfig:", err);
+        failBoot({
+            reason: "config",
+            phase: "config",
+            message: _errorMessage(err),
+            ..._knownStatus(httpStatusOf(err)),
+        });
+        return null;
+    }
+    _pm("geoleaf:boot:loadConfig:end");
+    if (cancelled()) return null;
+
+    return (cfg || {}) as Record<string, unknown>;
+}
+
+/**
+ * Opens the default profile in place of a remembered one that is no longer deployed: forgets the
+ * choice, loads the configuration again — the first load wrote the choice over the default — then
+ * its profile, and says so.
+ *
+ * Tried ONCE: a default that is missing too fails the boot as any other profile does.
+ *
+ * @param ctx - The boot's collaborators.
+ * @param selected - The remembered profile, no longer deployed.
+ * @param load - The configuration request, naming the default when the host handed it over, and
+ *   the boot's collaborators.
+ * @returns The effective configuration, or `null` when the boot must stop.
+ */
+async function _openDefaultProfile(
+    ctx: BootContext,
+    selected: SelectedProfile,
+    load: { request: Record<string, unknown>; env: BootStepEnv }
+): Promise<Record<string, unknown> | null> {
+    const { AppLog, _pm, cancelled } = load.env;
+    const gone = selected.id ?? "";
+    AppLog.warn(`Profile "${gone}" is no longer deployed: opening the default one.`);
+    _forgetProfile(gone, AppLog);
+    const baseCfg = await _loadConfigStep(ctx.GeoLeaf, load.request, load.env);
+    if (baseCfg === null) return null;
+    const cfg = await _loadProfileStep(ctx.GeoLeaf, baseCfg, AppLog, _pm, cancelled, false);
+    if (cfg === null || cfg === PROFILE_GONE) return null;
+    // Queued until the notifications are up — and kept in the console where they are not.
+    notifyPrimitive.notify(getLabel("toast.profile.gone", gone), "warning");
+    return cfg;
+}
+
+/**
+ * Runs the module registry — the sole runtime orchestrator — and reveals, or signals why not.
+ */
+async function _registryStep(
+    ctx: BootContext,
+    effectiveCfg: Record<string, unknown>,
+    env: BootStepEnv
+): Promise<void> {
+    const { registry: _registry } = ctx;
+    const { AppLog, _pm, cancelled: _cancelled } = env;
+    setBootPhase("registry");
+    const _adapter = new MaplibreAdapter();
+
+    try {
+        _pm("geoleaf:boot:registry:start");
+        await _registry.init(_adapter, effectiveCfg as unknown as IGeoLeafConfig, {
+            onModuleError: (failure) => _onModuleError(failure, AppLog, _adapter, _cancelled),
+            shouldContinue: () => !_cancelled(),
+        });
+        _pm("geoleaf:boot:registry:end");
+        if (_cancelled()) return;
+        AppLog.log(
+            "[Registry] Modules initialized:",
+            _registry.getAll().map((m) => m.id)
+        );
+        _revealAfterRegistry(_adapter);
+    } catch (err) {
+        // Two roads lead here. A module of the interface chain threw: `_onModuleError` has
+        // already failed the boot and named it, so the call below is ignored. Or the registry
+        // refused the graph before any module ran — a dependency cycle, or a dependency that is
+        // not registered.
+        AppLog.warn("[Registry] init() failed:", err);
+        if (_cancelled()) return;
+        if (wasDestroyed(_adapter)) {
+            _abortDestroyedBoot(AppLog);
+            return;
+        }
+        failBoot({ reason: "module", phase: "registry", message: _errorMessage(err) });
+    }
 }
 
 /**
@@ -528,15 +766,9 @@ async function _beforeBootStep(
  *   engine over (installed on `globalThis.maplibregl`).
  * @param run - Lets the caller end this boot before it completes (see {@link BootRun}).
  */
-/* eslint-disable max-lines-per-function -- boot sequence: ordering IS the contract
-   `bootWithPreset` is ~170 linear lines whose VALUE is the order of its steps (B1→B11,
-   documented in CDC §6). Splitting it into helpers would not reduce the coupling, it
-   would hide it: each extracted function would still have to be called at exactly one
-   position, and the constraint would move from "read the function" to "read the call
-   site and hope". The extraction has been reverted twice for that reason.
-   Audited and kept: `max-lines-per-function` is `warn` (eslint.config.mjs), so
-   this suppresses no CI error — it exists to hold the repo's "0 warning" invariant.
-   Lifting it means splitting the boot sequence, which is a sprint, not a cleanup. */
+// The VALUE of `bootWithPreset` is the order of its steps (B1→B11, CDC §6). Each step it
+// names is a function of this module called at exactly one position: the sequence is read
+// here, top to bottom, and nowhere else. A step is never called from a second place.
 
 export async function bootWithPreset(
     preset: PresetManifest,
@@ -551,27 +783,7 @@ export async function bootWithPreset(
     const _pm = (name: string) =>
         perfWindow().__GEOLEAF_PERF__ ? performance?.mark?.(name) : undefined;
 
-    if (!GeoLeaf) {
-        AppLog.error(
-            "GeoLeaf global not found. The core bundle must be loaded before GeoLeaf.boot()."
-        );
-        return;
-    }
-
-    if (typeof GeoLeaf.loadConfig !== "function") {
-        AppLog.error("GeoLeaf.loadConfig() not found. Check that the core bundle is complete.");
-        return;
-    }
-
-    AppLog.info("Starting application...");
-
-    // Double-boot guard: while an application is mounted, a second call is ignored. The flag is
-    // released by the unmount of `app/mount.ts` — a boot after it runs.
-    if (_app._appStarted) {
-        AppLog.warn("[GeoLeaf.boot] Application already started — second boot call ignored.");
-        return;
-    }
-    _app._appStarted = true;
+    if (!_admitBoot(ctx)) return;
 
     // From here on the boot is under watch: a failure is SIGNALLED (`boot-failure.ts`), and a
     // boot that stops progressing is reported by the watchdog — never a spinner that turns
@@ -591,74 +803,23 @@ export async function bootWithPreset(
     // toasts (a profile can switch them off) — and before the boot-failure screen, which speaks.
     ensureLiveRegions();
 
-    // perf 5 — start bound of `geoleaf:startup-total`. UNCONDITIONAL on purpose, and it
-    // must stay that way: the matching `geoleaf:initApp:ready` mark and the `measure()`
-    // that consumes both live in `init-reveal.ts` and are unconditional too. Only
-    // the granular `geoleaf:boot:*` marks below sit behind the `__GEOLEAF_PERF__` opt-in.
-    // This mark was lost at `e5d29034` (orchestration moved into `module.init()`); the
-    // `measure()` kept referencing it from inside a `try {}`, so it threw on every boot and
-    // `geoleaf:startup-total` was NEVER recorded — silently, for a month. Placed after the
-    // double-boot guard so a rejected second call cannot move the start bound.
-    if (typeof performance !== "undefined" && performance.mark) {
-        performance.mark("geoleaf:initApp:start");
-    }
+    _markStartupStart();
 
-    // Listen for app ready event to show boot toast
-    // (after UI is ready — GeoLeaf.UI.notify may not be available yet)
-    document.addEventListener(
-        "geoleaf:app:ready",
-        function _onAppReady() {
-            const bootInfoShow = asFn(member(GeoLeaf.bootInfo, "show"));
-            if (bootInfoShow) {
-                bootInfoShow.call(GeoLeaf.bootInfo, GeoLeaf);
-            }
-        },
-        { once: true }
+    _showBootInfoOnReady(GeoLeaf);
+
+    const selected = _resolveSelectedProfile(AppLog, options);
+
+    const configSource = _resolveConfigSource(options, _app.getProfilesBasePath(), AppLog);
+    // Read before the load, which writes the selected profile over it — in the host's own object.
+    const inlineData = asObject(member(options?.config, "data"));
+    const declaredInline = inlineData?.["activeProfile"];
+
+    const baseCfg = await _loadConfigStep(
+        GeoLeaf,
+        { ...configSource, profileId: selected.id },
+        { AppLog, _pm, cancelled: _cancelled }
     );
-
-    const selectedProfile = _resolveSelectedProfile(AppLog, options);
-
-    const profilesPath = _app.getProfilesBasePath();
-
-    const configSource = _resolveConfigSource(options, profilesPath, AppLog);
-
-    // perf 5.4: wrap loadConfig (callback) in a Promise to enable chaining
-    setBootPhase("config");
-    _pm("geoleaf:boot:loadConfig:start");
-    const loadConfig = asFn(GeoLeaf.loadConfig);
-    const configPromise = new Promise((resolve, reject) => {
-        const pending = loadConfig?.call(GeoLeaf, {
-            ...configSource,
-            profileId: selectedProfile,
-            autoEvent: true,
-            onLoaded: resolve,
-            onError: reject,
-        });
-        // `GeoLeaf.loadConfig` returns its loading promise. A configuration that fails
-        // validation rejects it WITHOUT calling `onError`: that rejection used to be dropped,
-        // and the boot waited forever for a callback that never came.
-        if (pending instanceof Promise) pending.then(undefined, reject);
-    });
-
-    let cfg;
-    try {
-        cfg = await configPromise;
-        AppLog.log("Config loaded via GeoLeaf.loadConfig:", cfg || {});
-    } catch (err) {
-        if (_cancelled()) return;
-        AppLog.error("Error loading config via GeoLeaf.loadConfig:", err);
-        failBoot({
-            reason: "config",
-            phase: "config",
-            message: _errorMessage(err),
-            ..._knownStatus(httpStatusOf(err)),
-        });
-        return;
-    }
-    _pm("geoleaf:boot:loadConfig:end");
-    if (_cancelled()) return;
-
-    const baseCfg = (cfg || {}) as Record<string, unknown>;
+    if (baseCfg === null) return;
 
     // PWA (S14 Phase A): SW registration + install prompt are driven by the `pwa`
     // capability (PwaLifecycle from shared.module #7, gated on `modules.pwa.enabled`).
@@ -688,7 +849,20 @@ export async function bootWithPreset(
 
     // ── Load profile resources BEFORE registry.init so modules receive ───────
     // the complete merged config (profile JSON included) at init() time.
-    const effectiveCfg = await _loadProfileStep(GeoLeaf, baseCfg, AppLog, _pm, _cancelled);
+    let effectiveCfg = await _loadProfileStep(
+        GeoLeaf,
+        baseCfg,
+        AppLog,
+        _pm,
+        _cancelled,
+        selected.remembered
+    );
+    if (effectiveCfg === PROFILE_GONE) {
+        effectiveCfg = await _openDefaultProfile(ctx, selected, {
+            request: { ...configSource, profileId: declaredInline },
+            env: { AppLog, _pm, cancelled: _cancelled },
+        });
+    }
     if (effectiveCfg === null) return;
 
     // K-12 — an in-core capability the merged config names and the bundle lacks becomes a fact
@@ -706,35 +880,6 @@ export async function bootWithPreset(
     // the map, UIModule.init() wires UI + features and arms the reveal. `geoleaf:app:ready`
     // fires AFTER every module's init(): from theme-engine's `geoleaf:theme:applied` on a
     // themed profile, from the release just below the call otherwise.
-    setBootPhase("registry");
-    const _adapter = new MaplibreAdapter();
-
-    try {
-        _pm("geoleaf:boot:registry:start");
-        await _registry.init(_adapter, effectiveCfg as unknown as IGeoLeafConfig, {
-            onModuleError: (failure) => _onModuleError(failure, AppLog, _adapter, _cancelled),
-            shouldContinue: () => !_cancelled(),
-        });
-        _pm("geoleaf:boot:registry:end");
-        if (_cancelled()) return;
-        AppLog.log(
-            "[Registry] Modules initialized:",
-            _registry.getAll().map((m) => m.id)
-        );
-        _revealAfterRegistry(_adapter);
-    } catch (err) {
-        // Two roads lead here. A module of the interface chain threw: `_onModuleError` has
-        // already failed the boot and named it, so the call below is ignored. Or the registry
-        // refused the graph before any module ran — a dependency cycle, or a dependency that is
-        // not registered.
-        AppLog.warn("[Registry] init() failed:", err);
-        if (_cancelled()) return;
-        if (wasDestroyed(_adapter)) {
-            _abortDestroyedBoot(AppLog);
-            return;
-        }
-        failBoot({ reason: "module", phase: "registry", message: _errorMessage(err) });
-    }
+    await _registryStep(ctx, effectiveCfg, { AppLog, _pm, cancelled: _cancelled });
     // ─────────────────────────────────────────────────────────────────────────
 }
-/* eslint-enable max-lines-per-function */

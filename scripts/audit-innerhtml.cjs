@@ -3,11 +3,33 @@
  * DOM injection audit script to detect potentially dangerous usages
  * Scanne: innerHTML, outerHTML, insertAdjacentHTML, document.write, and a document parsed
  * outside the sanitizers (parse, then adopt).
- * Usage: node scripts/audit-innerhtml.js
+ *
+ * Usage: node scripts/audit-innerhtml.cjs                    (report; exits 1 on any high-risk site)
+ *        node scripts/audit-innerhtml.cjs --gate             (INNERHTML-SINKS, see below)
+ *        node scripts/audit-innerhtml.cjs --update-baseline  (records the high-risk sites)
+ *
+ * ## The gate (`--gate`)
+ *
+ * What it catches that nothing else does: a high-risk site ADDED anywhere the scan reaches —
+ * tooling, applications and pages included, where the lint rule on HTML sinks (shipped
+ * sources only) does not look — and a parse-then-adopt outside the sanitizers, which no lint
+ * rule knows.
+ *
+ *   IHS-01  A high-risk site absent from the baseline is an error.
+ *   IHS-02  A baseline entry with no site left must be recorded (`--update-baseline`): a
+ *           count left above the measure is a permit to come back up.
+ *   IHS-03  The scan must have read files: zero file read is an error, never a green.
+ *
+ * A site is keyed by its file and its trimmed line, not by its line number: moving code does
+ * not redden, rewriting the sink does. Runs in `ci:local` (product), a few hundred ms.
  */
 
 const fs = require("fs");
 const path = require("path");
+
+const BASELINE = path.join(__dirname, ".baselines", "innerhtml-sinks.json");
+const GATE = process.argv.includes("--gate");
+const UPDATE = process.argv.includes("--update-baseline");
 
 // Couleurs pour terminal
 const colors = {
@@ -39,6 +61,11 @@ function scanDirectory(dir, fileList = []) {
                     "artifacts",
                     "deploy",
                     "docs",
+                    // The built documentation site: generated, git-ignored, and full of
+                    // the bundled code of its own toolchain. Present on a workstation
+                    // after a documentation build, absent on a fresh clone — reading it
+                    // made the verdict depend on what the disk happened to hold.
+                    "docs-dist",
                     "demo",
                     "_docs_communs",
                     "_docs_projet",
@@ -152,7 +179,83 @@ function analyzeFile(filePath) {
     return results;
 }
 
+/**
+ * Every high-risk site of the repository, keyed by file and trimmed line.
+ *
+ * @returns {{ files: number, sites: string[] }}
+ */
+function collectHighRisk() {
+    const rootDir = path.join(__dirname, "..");
+    const files = scanDirectory(rootDir);
+    const sites = [];
+    for (const filePath of files) {
+        const rel = path.relative(rootDir, filePath).split(path.sep).join("/");
+        for (const { line, risk } of analyzeFile(filePath)) {
+            if (risk === "HIGH") sites.push(`${rel}::${line}`);
+        }
+    }
+    return { files: files.length, sites: sites.sort() };
+}
+
+/** INNERHTML-SINKS: the high-risk sites against their baseline. */
+function gate() {
+    const TAG = "INNERHTML-SINKS";
+    const { files, sites } = collectHighRisk();
+    if (files === 0) {
+        console.error(`ERROR [${TAG}/IHS-03]: aucun fichier lu — le balayage n'a rien mesuré.`);
+        process.exit(2);
+    }
+    if (UPDATE) {
+        const body = {
+            _comment:
+                "Sites à haut risque relevés par scripts/audit-innerhtml.cjs (clé : fichier::ligne). " +
+                "Ne peut que décroître : un site neuf est une erreur (IHS-01), un site disparu s'enregistre (IHS-02).",
+            _generated: "node scripts/audit-innerhtml.cjs --update-baseline",
+            sites,
+        };
+        fs.writeFileSync(BASELINE, `${JSON.stringify(body, null, 4)}\n`, "utf8");
+        console.log(`✅ [${TAG}] baseline régénérée — ${sites.length} site(s).`);
+        return;
+    }
+    if (!fs.existsSync(BASELINE)) {
+        console.error(
+            `ERROR [${TAG}]: baseline absente. Run: node scripts/audit-innerhtml.cjs --update-baseline`
+        );
+        process.exit(2);
+    }
+    /** @type {string[]} */
+    const frozen = JSON.parse(fs.readFileSync(BASELINE, "utf8")).sites;
+    const left = [...frozen];
+    const added = [];
+    for (const site of sites) {
+        const at = left.indexOf(site);
+        if (at === -1) added.push(site);
+        else left.splice(at, 1);
+    }
+    if (added.length > 0) {
+        console.error(`❌ [${TAG}/IHS-01] ${added.length} site(s) à haut risque NOUVEAU(X) :`);
+        for (const site of added) console.error(`     + ${site}`);
+        console.error(
+            "\n  Construire en nœuds (`textContent`, `replaceChildren`, la fabrique d'icônes) ou passer\n" +
+                "  par le puits du cœur, qui n'accepte qu'une chaîne échappée. Un site n'entre pas au gel."
+        );
+    }
+    if (left.length > 0) {
+        console.error(`❌ [${TAG}/IHS-02] ${left.length} entrée(s) de baseline sans site :`);
+        for (const site of left) console.error(`     - ${site}`);
+        console.error("\n  Bonne nouvelle, à enregistrer : `--update-baseline`.");
+    }
+    if (added.length > 0 || left.length > 0) process.exit(1);
+    console.log(
+        `✅ [${TAG}] ${files} fichier(s) lus — ${sites.length} site(s) à haut risque, tous gelés ; aucun neuf.`
+    );
+}
+
 function main() {
+    if (GATE || UPDATE) {
+        gate();
+        return;
+    }
     console.log(`${colors.bold}${colors.cyan}=== AUDIT INNERHTML XSS ===${colors.reset}\n`);
 
     const rootDir = path.join(__dirname, "..");

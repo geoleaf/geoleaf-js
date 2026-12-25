@@ -183,7 +183,7 @@ describe("set_circuits", () => {
             layer: "trails",
             label: "Trails",
             ...CREDIT,
-            source: { kind: "geojson", url: "https://data.test/trails.geojson" },
+            source: { kind: "geojson", url: "https://data.example.org/trails.geojson" },
         });
         const out = await run({ actions: ["profile"] });
         expect(out, JSON.stringify(out)).toMatchObject({
@@ -202,9 +202,9 @@ describe("set_circuits", () => {
         ["no-itinerary", {}],
         ["no-profile-button", { actions: ["go"], dem: DEM }],
         ["not-a-template", { dem: { ...DEM, url: "https://tiles.example.org/{z}/{x}.webp" } }],
-        ["not-a-template", { dem: { ...DEM, url: `${DEM.url}?key={key}` } }],
+        ["key-in-address", { dem: { ...DEM, url: `${DEM.url}?key={key}` } }],
         ["missing-credit", { dem: { ...DEM, attribution: "  " } }],
-        ["private-address", { dem: { ...DEM, url: "https://10.0.0.1/{z}/{x}/{y}.png" } }],
+        ["address", { dem: { ...DEM, url: "https://10.0.0.1/{z}/{x}/{y}.png" } }],
     ])("refuses %s, and leaves the profile as it was", async (code, args) => {
         await addTrails();
         const before = await json(CONFIG);
@@ -220,8 +220,8 @@ describe("set_circuits", () => {
     });
 
     it.each([
-        ["pmtiles", "https://data.test/trails.pmtiles"],
-        ["flatgeobuf", "https://data.test/trails.fgb"],
+        ["pmtiles", "https://data.example.org/trails.pmtiles"],
+        ["flatgeobuf", "https://data.example.org/trails.fgb"],
     ])("refuses %s, whose lines the map does not keep", async (_kind, url) => {
         await addTrails();
         const config = await json(CONFIG);

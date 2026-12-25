@@ -319,7 +319,7 @@ function _renderSymbolToImageData(
     const imageData = ctx.getImageData(0, 0, canvasSize, canvasSize);
     const hasPixels = imageData.data.some((v, i) => i % 4 === 3 && v > 0);
     if (!hasPixels) {
-        if (Log) Log.warn("[POI] registerSpriteIcons: canvas empty after direct render");
+        Log.warn("[POI] registerSpriteIcons: canvas empty after direct render");
         return null;
     }
     return imageData;
@@ -351,7 +351,7 @@ function _tryAddImage(
         );
         return true;
     } catch (err) {
-        if (Log) Log.warn(`[POI] registerSpriteIcons: map.addImage failed for "${id}":`, err);
+        Log.warn(`[POI] registerSpriteIcons: map.addImage failed for "${id}":`, err);
         return false;
     }
 }
@@ -371,7 +371,7 @@ function _processSymbol(
 
     const imageData = _renderSymbolToImageData(symbol, canvasSize, DEFAULT_TINT, root);
     if (!imageData) {
-        if (Log) Log.warn(`[POI] registerSpriteIcons: failed to render "${id}"`);
+        Log.warn(`[POI] registerSpriteIcons: failed to render "${id}"`);
         return false;
     }
     return _tryAddImage(map, id, imageData, canvasSize);
@@ -397,16 +397,15 @@ function _processVariant(
     const sourceId = symbolPrefix + variant.svgId;
     const symbol = root.querySelector(`symbol[id="${CSS.escape(sourceId)}"]`);
     if (!symbol) {
-        if (Log)
-            Log.warn(
-                `[POI] registerSpriteIcons: sprite has no symbol "${sourceId}" for tinted variant "${variant.symbolId}"`
-            );
+        Log.warn(
+            `[POI] registerSpriteIcons: sprite has no symbol "${sourceId}" for tinted variant "${variant.symbolId}"`
+        );
         return false;
     }
 
     const imageData = _renderSymbolToImageData(symbol, canvasSize, variant.color, root);
     if (!imageData) {
-        if (Log) Log.warn(`[POI] registerSpriteIcons: failed to render "${variant.symbolId}"`);
+        Log.warn(`[POI] registerSpriteIcons: failed to render "${variant.symbolId}"`);
         return false;
     }
     return _tryAddImage(map, variant.symbolId, imageData, canvasSize);
@@ -479,16 +478,13 @@ export async function registerSpriteIcons(mapArg: unknown): Promise<void> {
 function _registerSpriteImages(map: MaplibreMap): void {
     const spriteEl = document.querySelector<Element>('svg[data-geoleaf-sprite="profile"]');
     if (!spriteEl) {
-        if (Log)
-            Log.warn(
-                "[POI] registerSpriteIcons: sprite not in DOM — icons will not be registered."
-            );
+        Log.warn("[POI] registerSpriteIcons: sprite not in DOM — icons will not be registered.");
         return;
     }
 
     const symbols = Array.from(spriteEl.querySelectorAll("symbol[id]"));
     if (symbols.length === 0) {
-        if (Log) Log.warn("[POI] registerSpriteIcons: no symbols found in sprite.");
+        Log.warn("[POI] registerSpriteIcons: no symbols found in sprite.");
         return;
     }
 
@@ -511,7 +507,7 @@ function _registerSpriteImages(map: MaplibreMap): void {
         _processVariant(map, v, canvasSize, spriteEl, prefix)
     ).length;
 
-    if (Log) Log.info(`[POI] ${registered} icon(s) + ${tinted} tinted variant(s) registered.`);
+    Log.info(`[POI] ${registered} icon(s) + ${tinted} tinted variant(s) registered.`);
 }
 
 /**
@@ -570,7 +566,7 @@ export function installSpriteImageResolver(map: MaplibreMap): void {
             // One call registers the whole sprite: the ids asked alongside find theirs there.
             if (hasProfileSprite() && !map.hasImage(id)) _registerSpriteImages(map);
         } catch (err) {
-            if (Log) Log.warn(`[POI] image resolver failed for "${id}":`, err);
+            Log.warn(`[POI] image resolver failed for "${id}":`, err);
         }
     });
 }
@@ -583,7 +579,7 @@ export function installSpriteImageResolver(map: MaplibreMap): void {
  * Idempotent: the sprite loader no-ops once injected, `registerSpriteIcons` skips
  * existing images, and `map.addImage()` triggers a repaint so the symbol layer picks
  * them up. No-op when the data carries no `symbolId` features. Extracted from the
- * adapter's `addGeoJSONLayer` (socle B.1) to keep it under the 700-line budget.
+ * adapter's `addGeoJSONLayer` to keep it under the 700-line budget.
  */
 export function ensureLayerSpriteIcons(map: MaplibreMap | null, data: unknown): void {
     const feats = (data as { features?: unknown[] } | null)?.features;
@@ -599,5 +595,5 @@ export function ensureLayerSpriteIcons(map: MaplibreMap | null, data: unknown): 
             if (map && hasProfileSprite()) return registerSpriteIcons(map);
             return undefined;
         })
-        .catch((err) => Log.warn("[POI] sprite registration failed:", err));
+        .catch((err: unknown) => Log.warn("[POI] sprite registration failed:", err));
 }

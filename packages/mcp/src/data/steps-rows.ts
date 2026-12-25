@@ -5,7 +5,7 @@
  */
 
 /**
- * The steps that keep some rows, cut a code out of a cell, or turn a long series into one column
+ * The steps that keep some rows, cut a code out of a cell, rewrite values, or turn a long series into one column
  * per value. Like every step they are typed objects: a client names columns and gives values,
  * never a pattern or an expression — so a crafted step costs one pass over the table, and nothing
  * it holds is run.
@@ -13,6 +13,7 @@
  * - `filter` — keep the rows whose column equals a value, is one of a list, or lies in a range;
  * - `extract` — the part of a code after a separator, a slice, zeros added in front
  *   (`FR_LFPG` → `LFPG`, `1001` → `01001`);
+ * - `recode` — values rewritten by a table of correspondence;
  * - `pivot` — a long table (one row per place and year) made wide (one column per year).
  */
 
@@ -37,8 +38,16 @@ function textOf(cell: Cell | undefined): string {
     return cell === null || cell === undefined ? "" : String(cell).trim();
 }
 
-/** The test one filter applies to a cell. */
-function matcher(step: Extract<Step, { op: "filter" }>): (cell: Cell | undefined) => boolean {
+/**
+ * The test one filter applies to a cell.
+ *
+ * @param step - The filter.
+ * @returns The test: whether the filter selects the cell, `not` left to the caller. Refused, by a
+ *   {@link PrepareError} `bad-step`, with no test, two tests, or `min > max`.
+ */
+export function matcher(
+    step: Extract<Step, { op: "filter" }>
+): (cell: Cell | undefined) => boolean {
     const forms = [
         step.equals !== undefined,
         step.in !== undefined,
@@ -85,12 +94,58 @@ export function filter(
 ): { table: Table; report: StepReport } {
     column(table, step.column);
     const test = matcher(step);
-    const keepWhen = step.not !== true;
-    const rows = table.rows.filter((row) => test(row.cells.get(step.column)) === keepWhen);
+    const shouldMatch = step.not !== true;
+    const rows = table.rows.filter((row) => test(row.cells.get(step.column)) === shouldMatch);
     return {
         table: { columns: table.columns, rows },
         report: { kept: rows.length, dropped: table.rows.length - rows.length },
     };
+}
+
+/**
+ * Rewrites the values of a column by a closed table of correspondence: a cell equal to a pair's
+ * first value — compared as trimmed text — is written as its second. The step that makes the
+ * codes of two sources agree (`GR` here, `EL` there) or translates a short list of categories.
+ *
+ * @param table - The table.
+ * @param step - The column, the pairs, `others` for the cells no pair lists (kept by default, or
+ *   emptied), and `to`, a new column, when the source must stay.
+ * @returns The table, and how many cells a pair rewrote and how many none did. Refused, by a
+ *   {@link PrepareError}: `unknown-column`; `column-exists` when `to` names a column the table
+ *   has.
+ * @example
+ * recode(table, { op: "recode", column: "iso", values: [["GR", "EL"], ["GB", "UK"]] });
+ */
+export function recode(
+    table: Table,
+    step: Extract<Step, { op: "recode" }>
+): { table: Table; report: StepReport } {
+    column(table, step.column);
+    const target = step.to ?? step.column;
+    if (step.to !== undefined && table.columns.includes(step.to)) {
+        throw new PrepareRefusal(
+            "column-exists",
+            "the new column is one the table already has (see details.column)",
+            { column: safeText(step.to) }
+        );
+    }
+    const pairs = new Map<string, Cell>();
+    for (const [from, to] of step.values) pairs.set(String(from).trim(), to);
+    let recoded = 0;
+    const rows = table.rows.map((row) => {
+        const cell = row.cells.get(step.column);
+        const key = textOf(cell);
+        const isListed = pairs.has(key);
+        if (isListed) recoded++;
+        const cells = new Map(row.cells);
+        cells.set(
+            target,
+            isListed ? (pairs.get(key) ?? null) : step.others === "empty" ? null : (cell ?? null)
+        );
+        return row.geometry === undefined ? { cells } : { cells, geometry: row.geometry };
+    });
+    const columns = step.to === undefined ? table.columns : [...table.columns, step.to];
+    return { table: { columns, rows }, report: { recoded, unchanged: rows.length - recoded } };
 }
 
 /** One cell cut as an extract step says; `null` stays `null`. */
@@ -147,9 +202,9 @@ export function extract(table: Table, step: Extract<Step, { op: "extract" }>): T
 
 /** The pivot's column names, in a stable order: numerically when every value is a number. */
 function pivotColumns(values: readonly string[]): string[] {
-    const numeric = values.every((v) => numberOf(v) !== null);
+    const areNumbers = values.every((v) => numberOf(v) !== null);
     return [...values].sort((a, b) =>
-        numeric ? (numberOf(a) ?? 0) - (numberOf(b) ?? 0) : a < b ? -1 : a > b ? 1 : 0
+        areNumbers ? (numberOf(a) ?? 0) - (numberOf(b) ?? 0) : a < b ? -1 : a > b ? 1 : 0
     );
 }
 

@@ -2,9 +2,9 @@
 // E2E Playwright — deploy variants (e2e/)
 
 import { defineConfig, devices } from "@playwright/test";
-import { launchOptions } from "./e2e/helpers/launch-options.js";
-import { baseURL, isNginxTarget, hostResolverArgs } from "./e2e/helpers/base-url.js";
-import { e2eWorkers } from "./e2e/helpers/worker-budget.js";
+import { launchOptions } from "./e2e/helpers/launch-options.ts";
+import { baseURL, isNginxTarget, hostResolverArgs } from "./e2e/helpers/base-url.ts";
+import { e2eWorkers } from "./e2e/helpers/worker-budget.ts";
 
 /**
  * The WebKit projects — declared under the `nginx` target ONLY.
@@ -39,7 +39,7 @@ const WEBKIT_PROJECTS = [
         // `demo.` and `demo.full.geoleaf.local.test` resolve on the workstation;
         // `demo.coverage.` does not — never admit a spec that targets `coverage`.
         //
-        // 🛑 `e2e/39-editor-photo-token.spec.js` IS OUT, and not for a product reason. Measured
+        // 🛑 `e2e/39-editor-photo-token.spec.ts` IS OUT, and not for a product reason. Measured
         // on 2026-09-12: under `context.setOffline(true)` this WebKit fails EVERY local Blob/File
         // read — `FileReader` rejects with `NotReadableError`, `fetch(blob:)` fails — in an
         // ephemeral and in a persistent context alike, and reads again once back online.
@@ -50,9 +50,9 @@ const WEBKIT_PROJECTS = [
         // Re-admit it only once a WebKit run reads a File offline — and re-measure the store.
         name: "webkit",
         testMatch: [
-            "e2e/38-editor-line-edit.spec.js",
-            "e2e/43-editor-polygon-edit.spec.js",
-            "e2e/87-isochrone-layer-order.spec.js",
+            "e2e/38-editor-line-edit.spec.ts",
+            "e2e/43-editor-polygon-edit.spec.ts",
+            "e2e/87-isochrone-layer-order.spec.ts",
         ],
         testIgnore: ["**/.claude/**"],
         use: { ...devices["Desktop Safari"], deviceScaleFactor: 1, launchOptions: {} },
@@ -64,10 +64,10 @@ const WEBKIT_PROJECTS = [
         // PWA install banner, a bottom sheet over exactly what these specs measure. The
         // phone is the viewport, the touch input and `isMobile`, as in `chromium-touch`.
         //
-        // ⚠️ `e2e/33-measure-drag.touch.spec.js` cannot join: its drags go through CDP
+        // ⚠️ `e2e/33-measure-drag.touch.spec.ts` cannot join: its drags go through CDP
         // (`e2e/helpers/touch.js`), which WebKit does not have.
         name: "webkit-touch",
-        testMatch: ["e2e/42-form-drawer-keyboard.touch.spec.js"],
+        testMatch: ["e2e/42-form-drawer-keyboard.touch.spec.ts"],
         testIgnore: ["**/.claude/**"],
         use: {
             ...devices["Desktop Safari"],
@@ -83,9 +83,9 @@ const WEBKIT_PROJECTS = [
 export default defineConfig({
     // Deploy variants only (e2e/)
     testDir: ".",
-    // Two entries and not a brace pattern: `check-js-test-debt.cjs` reads these globs to
-    // prove that every spec on disk is collected.
-    testMatch: ["e2e/**/*.spec.js", "e2e/**/*.spec.ts"],
+    // TypeScript only: `check-js-test-debt.cjs` refuses a JavaScript file under `e2e/`, and reads
+    // this glob to prove that every spec on disk is collected.
+    testMatch: ["e2e/**/*.spec.ts"],
     // Never scan Claude Code worktree copies (.claude/worktrees/*) — they carry
     // their own node_modules and duplicate every spec, which crashes the loader
     // ("Requiring @playwright/test second time").
@@ -96,7 +96,7 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     // Derived from the host rather than pinned, on the pattern this repository already
     // applies to Vitest (`packages/build-config/vitest/worker-budget.mjs`). The motive lives
-    // in `e2e/helpers/worker-budget.js`, with the measurement that supports it — and the
+    // in `e2e/helpers/worker-budget.ts`, with the measurement that supports it — and the
     // point of deriving is precisely that the motive can no longer be a value nobody wrote
     // down: a constant imposes the slowest machine's answer on every machine.
     //
@@ -214,7 +214,7 @@ export default defineConfig({
             // soon as the key is declared here, and the worktree copies return
             // with the double-load crash the comment above describes. It is
             // COPIED, not a redundancy.
-            testIgnore: ["**/.claude/**", "e2e/**/*.touch.spec.js", "e2e/**/*.touch.spec.ts"],
+            testIgnore: ["**/.claude/**", "e2e/**/*.touch.spec.ts"],
         },
         {
             // Two mobile defects the synthetic mouse cannot see, by construction
@@ -231,16 +231,16 @@ export default defineConfig({
             // LOADED the 40+ files to keep only two.
             //
             // ⚠️ The touch specs stay FLAT in `e2e/` — hence the suffix rather
-            // than a subdirectory. `scripts/check-e2e-wait-signature.cjs` reads
+            // than a subdirectory. `scripts/check-e2e-route-glob.cjs` reads
             // `e2e/` through a NON-RECURSIVE `readdirSync`: an `e2e/touch/` would
             // escape the gate IN SILENCE.
             name: "chromium-touch",
-            testMatch: ["e2e/**/*.touch.spec.js", "e2e/**/*.touch.spec.ts"],
+            testMatch: ["e2e/**/*.touch.spec.ts"],
             testIgnore: ["**/.claude/**"],
             use: {
                 ...devices["Desktop Chrome"],
                 // Both plugins' niche is mobile, and 390×844 is the value already
-                // retained by `09-editor.spec.js`.
+                // retained by `09-editor.spec.ts`.
                 viewport: { width: 390, height: 844 },
                 hasTouch: true,
                 // Safe here, and verified rather than assumed: `isMobile` makes
@@ -253,7 +253,7 @@ export default defineConfig({
                 // `deviceScaleFactor: 2.625` — which triples the surface to
                 // rasterise under the `launchOptions`' software SwiftShader — and
                 // an Android UA, yet product code already branches on the UA
-                // (cf. `23-pwa-install-banner.spec.js`).
+                // (cf. `23-pwa-install-banner.spec.ts`).
                 deviceScaleFactor: 1,
             },
         },
@@ -272,35 +272,15 @@ export default defineConfig({
     // it is the property that makes the suite runnable in a Claude Code session at all.
     webServer: isNginxTarget
         ? []
-        : [
-              {
-                  command:
-                      "node node_modules/http-server/bin/http-server deploy/deploy-core -p 8766 -c0 --cors",
-                  url: "http://localhost:8766",
-                  reuseExistingServer: !process.env.CI,
-                  timeout: 60 * 1000,
-                  stdout: "pipe",
-                  stderr: "pipe",
-              },
-              // ARCHI S8 — 8767 (deploy-storage) is gone: storage now ships in BOTH gated variants,
-              // so a storage-only deploy tested nothing the others did not. Its 2 specs moved to 8768.
-              {
-                  command:
-                      "node node_modules/http-server/bin/http-server deploy/deploy-full -p 8768 -c0 --cors",
-                  url: "http://localhost:8768",
-                  reuseExistingServer: !process.env.CI,
-                  timeout: 60 * 1000,
-                  stdout: "pipe",
-                  stderr: "pipe",
-              },
-              {
-                  command:
-                      "node node_modules/http-server/bin/http-server deploy/deploy-coverage -p 8769 -c0 --cors",
-                  url: "http://localhost:8769",
-                  reuseExistingServer: !process.env.CI,
-                  timeout: 60 * 1000,
-                  stdout: "pipe",
-                  stderr: "pipe",
-              },
-          ],
+        : // One server per variant, on the port its URL names: the port is written once, in
+          // `e2e/helpers/base-url.ts`, which is also where a worktree shifts it.
+          // ARCHI S8 — 8767 (deploy-storage) is gone: storage ships in both gated variants.
+          /** @type {const} */ (["core", "full", "coverage"]).map((variant) => ({
+              command: `node node_modules/http-server/bin/http-server deploy/deploy-${variant} -p ${new URL(baseURL(variant)).port} -c0 --cors`,
+              url: baseURL(variant),
+              reuseExistingServer: !process.env.CI,
+              timeout: 60 * 1000,
+              stdout: "pipe",
+              stderr: "pipe",
+          })),
 });

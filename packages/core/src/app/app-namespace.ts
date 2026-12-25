@@ -24,7 +24,7 @@ import type { GeoLeafConfig } from "../kernel/config/geoleaf-config/config-types
 const GeoLeaf = ensureGeoLeaf();
 // The runtime metrics readers: mounted HERE, where the namespace is known to exist — the metrics
 // module is evaluated earlier in the shipped chunk order, and mounting there found no namespace.
-installRuntimeMetrics(GeoLeaf as Parameters<typeof installRuntimeMetrics>[0]);
+installRuntimeMetrics(GeoLeaf);
 
 /**
  * Internal namespace for the Application Bootstrap module.

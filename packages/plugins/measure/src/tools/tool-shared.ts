@@ -174,7 +174,7 @@ interface DragTool {
  * MapLibre's zoom/rotation handler: swallowing it here would break the map to
  * draw a circle.
  *
- * Exercised in a real browser by `e2e/33-measure-drag.touch.spec.js`
+ * Exercised in a real browser by `e2e/33-measure-drag.touch.spec.ts`
  * (`chromium-touch` project), seen red before the fix.
  */
 export function createDragTool<S>(spec: DragToolSpec<S>): DragTool {

@@ -74,8 +74,10 @@ export const removeLayerTool = defineTool({
     title: "Remove a layer",
     description:
         "Removes a layer from a profile: its configuration, styles, embedded data and join, its entries in the layer list and the themes. The files of _prepared/ are left in place. Use it to drop a wrong layer, then add_layer again under the same name. Validated before anything is removed.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
+    destructive: true,
     openWorld: false,
     run: (args, ctx) => serialized(ctx.root, args.profile, () => removeLayerFrom(ctx.root, args)),
 });

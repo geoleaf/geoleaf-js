@@ -18,7 +18,7 @@ interface BadgeValue {
 const DEFAULTS: BadgeValue = { label: "", color: "#6366f1" };
 
 function formRender(
-    value: BadgeValue,
+    value: BadgeValue | null | undefined,
     fieldConfig: FieldConfig,
     onChange: (v: BadgeValue) => void,
     ctx: RenderCtx
@@ -73,7 +73,7 @@ function formRender(
     return wrap;
 }
 
-function validator(value: BadgeValue, fieldConfig: FieldConfig): string | null {
+function validator(value: BadgeValue | null | undefined, fieldConfig: FieldConfig): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value?.label);
         if (err) return err;

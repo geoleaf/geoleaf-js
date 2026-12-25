@@ -51,6 +51,18 @@ describe("_loadSingleLayer — data.raster", () => {
         expect(vectorTiles.loadVectorTileLayer).not.toHaveBeenCalled();
     });
 
+    it("🔴 loads a layer once when two callers ask for it at a time (mutation: join removed)", async () => {
+        const loaded = { id: "risk", label: "Risk", featureCount: 0 };
+        const loadRasterLayer = vi.fn(async () => loaded);
+        setupSingleLayerDeps(deps({ loadRasterLayer }).deps);
+        const ask = () => LoaderSingleLayer._loadSingleLayer("risk", "Risk", RASTER_DEF, {});
+
+        expect(await Promise.all([ask(), ask()])).toEqual([loaded, loaded]);
+        expect(loadRasterLayer).toHaveBeenCalledTimes(1);
+        await ask();
+        expect(loadRasterLayer).toHaveBeenCalledTimes(2);
+    });
+
     it("🔴 refuses the layer by name when the build lacks the capability (mutation: fall-through)", async () => {
         const { deps: d } = deps(undefined);
         setupSingleLayerDeps(d);

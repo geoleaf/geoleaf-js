@@ -208,7 +208,7 @@ export function isColour(v: unknown): v is string {
  * @returns The merged configuration — built-in defaults under any usable profile override.
  */
 export function getPluginConfig(): PluginConfig {
-    const raw = coreConfigGet<Partial<PluginConfig>>("modules.isochrone", {}) ?? {};
+    const raw = coreConfigGet<Partial<PluginConfig>>("modules.isochrone", {});
     const modes = list<TravelMode>(raw.modes, DEFAULTS.modes, isTravelMode);
     const preferred = isTravelMode(raw.mode) ? raw.mode : DEFAULTS.mode;
     return {

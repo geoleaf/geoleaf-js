@@ -13,6 +13,11 @@
  * layer `gl-src-<layerId>` via `GeoLeaf.Layers.mergeFeatures`, so restored
  * entities render identically to features created at runtime and to static features.
  *
+ * It also puts back what the device SENT on a layer drawn from its own source — no pull ever
+ * concluded for it. That source, a frozen file for one, may never show an entity created here,
+ * and may still show one deleted here; the engine names those records
+ * (`IndexedDB.deviceOverlay`), and they are drawn without the "pending" badge.
+ *
  * The pass is READ-ONLY over the queue (no status mutation, no network) and
  * IDEMPOTENT (`mergeFeatures` dedups by id, `removeFeature` no-ops when absent),
  * so it is safe to replay on every boot event. It is distinct from the REST
@@ -47,7 +52,10 @@ import { StorageContract } from "../../../kernel/shared/index.js";
 // the store's INSTANCES behind the contract (a deep import would reach a copy the engine never
 // wired). This is a pure function with no state — how a record presents itself to a layer.
 import { presentRecordFeature } from "../db/features.js";
+// Pure as well: how an edit lands over the entity it edits.
+import { mergeEdit } from "../db/local-edit.js";
 import { belongsToActiveProfile } from "../config-seam.js";
+import type { FeatureRecord } from "../../../contracts/sync.contract.js";
 
 /**
  * Entry states that stay on screen.
@@ -72,6 +80,8 @@ interface LayerLike {
     hasLayer(layerId: string): boolean;
     mergeFeatures(layerId: string, features: readonly GeoJSON.Feature[]): void;
     removeFeature(layerId: string, id: string | number): boolean;
+    /** Reads one entity the layer holds — optional: an injected seam may not carry it. */
+    getFeatureById?(layerId: string, id: string | number): GeoJSON.Feature | null;
 }
 
 /** An outbox entry, reduced to what restoration reads from it. */
@@ -98,6 +108,9 @@ interface StoredEntity {
     feature?: unknown;
     /** Present once the server created the entity — it then names the entity on a layer. */
     serverId?: string | null;
+    syncState?: string;
+    /** The mark of a record no source served (`FeatureRecord.device`). */
+    device?: FeatureRecord["device"];
 }
 
 /** Net operation for one entity of one layer (last write wins). */
@@ -105,6 +118,8 @@ interface NetOp {
     kind: string;
     localId: string;
     ts: number;
+    /** The server accepted it: put back over the layer's source, owed to nobody. */
+    sent?: true;
 }
 
 /** Outcome of a single restore pass (drives logs + tests). */
@@ -124,7 +139,9 @@ export interface PoiRestoreDeps {
     /** Overrides the outbox reader (tests). */
     getEntries?: () => Promise<Record<string, unknown>[]>;
     /** Overrides the feature-store reader (tests). */
-    readFeature?: (layerId: string, localId: string) => Promise<{ feature?: unknown } | null>;
+    readFeature?: (layerId: string, localId: string) => Promise<StoredEntity | null>;
+    /** Overrides what the engine says was sent and may be missing from its source (tests). */
+    getSent?: () => ReadonlyMap<string, readonly string[]>;
     /** Overrides the layer seam (tests). */
     layers?: LayerLike;
     /** Sink for dropped rows (defaults to `Log.warn`). */
@@ -157,6 +174,12 @@ function _readOutbox(): Promise<QueueRow[]> {
     const outbox: OutboxReader | null = _module("Outbox");
     if (!outbox?.list) return Promise.resolve([]);
     return outbox.list();
+}
+
+/** What the engine noted as sent, by layer; empty when it is absent. */
+function _readSent(): ReadonlyMap<string, readonly string[]> {
+    const db = StorageContract.DB;
+    return (StorageContract.isAvailable() && db?.deviceOverlay?.()) || new Map();
 }
 
 /** Host layer identifier — carried by the entry itself. */
@@ -242,6 +265,27 @@ interface BadgeLayerLike {
 }
 
 /**
+ * The identity a record gives its entity on a layer; the key itself without a record.
+ *
+ * ⚠️ `serverId` is asked after the feature: a deletion of an entity never pulled stores no
+ * feature at all, and its key (`srv:42`) names nothing on a layer that shows `42`.
+ */
+function _identityOf(record: StoredEntity | null, localId: string): string | number {
+    if (!record) return localId;
+    const presented = presentRecordFeature({
+        feature: record.feature,
+        localId,
+        serverId: record.serverId ?? null,
+    }) as { id?: string | number; properties?: { id?: unknown } } | null | undefined;
+    return (
+        presented?.id ??
+        (presented?.properties?.id as string | number | undefined) ??
+        record.serverId ??
+        localId
+    );
+}
+
+/**
  * The identity an entity of the store has on its LAYER — the one {@link clearRestoredStatus}
  * and the restore address it by.
  *
@@ -256,15 +300,7 @@ export async function layerIdentityOf(layerId: string, localId: string): Promise
     try {
         const features: FeaturesReader | null = _module("Features");
         const record = features?.get ? await features.get(layerId, localId) : null;
-        if (!record) return localId;
-        const presented = presentRecordFeature({
-            feature: record.feature,
-            localId,
-            serverId: record.serverId ?? null,
-        }) as { id?: string | number; properties?: { id?: unknown } } | null | undefined;
-        return (
-            presented?.id ?? (presented?.properties?.id as string | number | undefined) ?? localId
-        );
+        return _identityOf(record, localId);
     } catch (err) {
         Log.warn(`[PoiRestore] identity of ${layerId}/${localId} not read:`, err);
         return localId;
@@ -398,6 +434,56 @@ export function removeAbandonedFeature(
     }
 }
 
+/**
+ * Adds what was sent and is still the device's word, on entities the queue does not name.
+ *
+ * @param byLayer - The net ops of the queue, completed in place.
+ * @param sent - The keys the engine noted, by layer.
+ */
+function _addSentOps(
+    byLayer: Map<string, Map<string, NetOp>>,
+    sent: ReadonlyMap<string, readonly string[]>
+): void {
+    for (const [layerId, localIds] of sent) {
+        if (localIds.length === 0) continue;
+        const ops = byLayer.get(layerId) ?? new Map<string, NetOp>();
+        byLayer.set(layerId, ops);
+        for (const localId of localIds) {
+            // An edit still queued is the entity's last word, and it is read from the same record.
+            if (!ops.has(localId)) ops.set(localId, { kind: "update", localId, ts: 0, sent: true });
+        }
+    }
+}
+
+/**
+ * The entity one op puts on its layer, or why there is none to put.
+ *
+ * ⚠️ A record no source served may hold a PART of its entity: an edit that brought one attribute
+ * found nothing to land over. It lands over what the layer's source shows instead — merged in
+ * place of that entity, it would take its geometry and its other attributes off the map.
+ */
+function _entityToDraw(
+    op: NetOp,
+    record: StoredEntity | null,
+    shown: (id: string | number) => unknown
+): GeoJSON.Feature | null {
+    // 🛑 WITH THE RECORD'S IDENTITY. A creation is stored without one, and an id-less
+    // feature is never deduped by `mergeFeatures`: every pass of this restore (up to
+    // two per boot) drew one more copy, none findable by `getFeatureById`.
+    const stored = record
+        ? presentRecordFeature({
+              feature: record.feature,
+              localId: op.localId,
+              serverId: record.serverId ?? null,
+          })
+        : undefined;
+    if (!stored || typeof stored !== "object") return null;
+    const held = record?.device ? shown(_identityOf(record, op.localId)) : null;
+    const feature = (held ? mergeEdit(held, stored) : stored) as GeoJSON.Feature;
+    if (!op.sent) _applyRestoredStatus(feature);
+    return feature;
+}
+
 /** Applies the net ops per layer: delete → `removeFeature`, else batched upsert. */
 async function _applyNetOps(
     byLayer: Map<string, Map<string, NetOp>>,
@@ -412,33 +498,25 @@ async function _applyNetOps(
             continue;
         }
         const upserts: GeoJSON.Feature[] = [];
+        const shown = (id: string | number) => layers.getFeatureById?.(layerId, id);
         for (const op of ops.values()) {
-            if (op.kind === DELETE_KIND) {
-                layers.removeFeature(layerId, op.localId);
-                result.deleted++;
-                continue;
-            }
             // 🛑 The payload comes from the STORE: the entry references only
             // `[layerId, localId]`, and the current state is held by the optimistic
             // write.
             const record = await readFeature(layerId, op.localId);
-            // 🛑 WITH THE RECORD'S IDENTITY. A creation is stored without one, and an id-less
-            // feature is never deduped by `mergeFeatures`: every pass of this restore (up to
-            // two per boot) drew one more copy, none findable by `getFeatureById`.
-            const feature = (
-                record
-                    ? presentRecordFeature({
-                          feature: record.feature,
-                          localId: op.localId,
-                          serverId: record.serverId ?? null,
-                      })
-                    : undefined
-            ) as GeoJSON.Feature | undefined;
-            if (!feature || typeof feature !== "object") {
+            // Noted when the layer was read: edited again, pulled or purged since, it is no
+            // longer this pass's to draw.
+            if (op.sent && (record?.syncState !== "synced" || !record.device)) continue;
+            if (op.kind === DELETE_KIND || (op.sent && record?.device?.deleted)) {
+                layers.removeFeature(layerId, _identityOf(record, op.localId));
+                result.deleted++;
+                continue;
+            }
+            const feature = _entityToDraw(op, record, shown);
+            if (!feature) {
                 result.skipped++;
                 continue;
             }
-            _applyRestoredStatus(feature);
             upserts.push(feature);
         }
         if (upserts.length > 0) {
@@ -449,13 +527,33 @@ async function _applyNetOps(
 }
 
 /**
+ * The queue entries of the active profile; `null` when the queue could not be read (logged).
+ *
+ * 🛑 ONLY THE ACTIVE PROFILE'S EDITS ARE DRAWN. The queue holds every profile's work, and a layer
+ * of another profile may share the id: its creations were merged here, its deletions removed this
+ * profile's entity of the same key. Filtered after reading, so an injected reader is held to the
+ * same rule.
+ */
+async function _readActiveEntries(deps: PoiRestoreDeps): Promise<QueueRow[] | null> {
+    try {
+        const entries: QueueRow[] = await (deps.getEntries ?? _readOutbox)();
+        if (!Array.isArray(entries)) return null;
+        return entries.filter((entry) => belongsToActiveProfile(entry));
+    } catch (err: unknown) {
+        Log.error("[PoiRestore] Failed to read the outbox:", err);
+        return null;
+    }
+}
+
+/**
  * Runs one idempotent restore pass: sync-queue → host layers via `GeoLeaf.Layers`.
  *
  * Reads the entity ops still on screen (`pending`, `inFlight`, `failed`, `quarantined`) of the
  * ACTIVE profile only — an entry captured before 3.18.0 carries no profile and is read under
  * every one —, resolves its host layer, drops rows without a layer or entity id
  * (logged, never silent), collapses multiple ops per id to their net
- * state, then upserts (`mergeFeatures`) or removes (`removeFeature`). Safe to call
+ * state, then upserts (`mergeFeatures`) or removes (`removeFeature`). On a layer drawn from its
+ * own source, what the device already sent is put back the same way. Safe to call
  * repeatedly — dedup by id makes replays no-ops for already-present features.
  *
  * @param deps - Optional injected seams (queue reader, layer api, drop sink).
@@ -468,20 +566,10 @@ export async function restorePendingPois(deps: PoiRestoreDeps = {}): Promise<Poi
         Log.debug("[PoiRestore] GeoLeaf.Layers unavailable — skip");
         return result;
     }
-    let entries: QueueRow[];
-    try {
-        entries = deps.getEntries ? await deps.getEntries() : await _readOutbox();
-    } catch (err: unknown) {
-        Log.error("[PoiRestore] Failed to read the outbox:", err);
-        return result;
-    }
-    if (!Array.isArray(entries)) return result;
-    // 🛑 ONLY THE ACTIVE PROFILE'S EDITS ARE DRAWN. The queue holds every profile's work, and a
-    // layer of another profile may share the id: its creations were merged here, its deletions
-    // removed this profile's entity of the same key. Filtered after reading, so an injected
-    // reader is held to the same rule.
-    entries = entries.filter((entry) => belongsToActiveProfile(entry));
-    if (entries.length === 0) return result;
+    const entries = await _readActiveEntries(deps);
+    if (!entries) return result;
+    const sent = (deps.getSent ?? _readSent)();
+    if (entries.length === 0 && sent.size === 0) return result;
 
     const readFeature =
         deps.readFeature ??
@@ -489,12 +577,9 @@ export async function restorePendingPois(deps: PoiRestoreDeps = {}): Promise<Poi
             const features: FeaturesReader | null = _module("Features");
             return features?.get ? features.get(layerId, localId) : Promise.resolve(null);
         });
-    await _applyNetOps(
-        _reduceNetOps(entries, result, deps.logDropped),
-        layers,
-        result,
-        readFeature
-    );
+    const ops = _reduceNetOps(entries, result, deps.logDropped);
+    _addSentOps(ops, sent);
+    await _applyNetOps(ops, layers, result, readFeature);
     Log.info(
         `[PoiRestore] ${result.merged} merged, ${result.deleted} deleted, ` +
             `${result.skipped} skipped, ${result.deferredLayers.length} deferred`

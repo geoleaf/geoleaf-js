@@ -1123,7 +1123,12 @@ export interface GeoLeafEventMap {
      */
     "geoleaf:join:report": JoinReport;
     "geoleaf:basemap:change": { key: string; previousKey?: string | null };
-    "geoleaf:theme:applied": { themeName?: string; layerCount?: number };
+    /**
+     * Emitted once a theme is applied. `layerCount` counts the layers it shows: one that did not
+     * load is left out. `failuresSaid` is `true` when the user has just been told which layers
+     * did not load — a confirmation of one's own would contradict that message.
+     */
+    "geoleaf:theme:applied": { themeName?: string; layerCount?: number; failuresSaid?: boolean };
     /**
      * Emitted when the accent palette changes (capability `theme-palette`).
      * Distinct from `geoleaf:theme:applied` (MAP themes) and from

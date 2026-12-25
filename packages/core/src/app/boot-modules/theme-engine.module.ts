@@ -54,7 +54,7 @@ export class ThemeEngineModule implements ILifecycleModule {
             if (typeof profileId !== "string" || !profileId) return;
             // A modular profile without `themes`: the loader could only 404 on the legacy file,
             // and the reveal of a profile without any theme waits for this module — measured on
-            // tourism stripped of its themes, four 404s and 1.1 to 2.1 s of veil.
+            // a profile stripped of its themes, four 404s and 1.1 to 2.1 s of veil.
             if (declaresNoThemes(config)) return;
 
             // Same source as the (now UI-only) ThemeSelector.init: the loader resolves

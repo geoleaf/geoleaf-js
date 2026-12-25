@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { coverage, tableKeys } from "../data/coverage.js";
+import { aggregate } from "../data/steps-groups.js";
 import {
     PrepareRefusal,
-    aggregate,
     derive,
     join,
     keep,
@@ -290,6 +290,16 @@ describe("steps", () => {
         expect(report).toEqual({ empty: 1 });
     });
 
+    it("🔴 a ratio above the million keeps its units", () => {
+        const { table } = derive(readCsv("a;b\n3703704;3\n1;3\n"), {
+            op: "derive",
+            name: "r",
+            kind: "ratio",
+            of: ["a", "b"],
+        });
+        expect(table.rows.map((row) => row.cells.get("r"))).toEqual([1_234_568, 0.333333]);
+    });
+
     it("derives a sum, and refuses a ratio of three columns", () => {
         const { table } = derive(readCsv(CSV), {
             op: "derive",
@@ -309,7 +319,7 @@ describe("steps", () => {
     });
 
     it("aggregates by a key, summing", () => {
-        const t = aggregate(readCsv(CSV), "code", ["pop", "chom"]);
+        const t = aggregate(readCsv(CSV), { op: "aggregate", by: "code", sum: ["pop", "chom"] });
         expect(t.rows.map((r) => Object.fromEntries(r.cells))).toEqual([
             { code: "01", pop: 1200, chom: 100 },
             { code: "02", pop: 500, chom: 0 },
@@ -421,7 +431,11 @@ describe("steps", () => {
             { length: 10_000 },
             (_, i) => `${i % 2 === 0 ? "a" : "b"};1234567;0.1`
         );
-        const t = aggregate(readCsv(["k;n;d", ...rows].join("\n")), "k", ["n", "d"]);
+        const t = aggregate(readCsv(["k;n;d", ...rows].join("\n")), {
+            op: "aggregate",
+            by: "k",
+            sum: ["n", "d"],
+        });
         expect(t.rows.map((r) => [r.cells.get("n"), r.cells.get("d")])).toEqual([
             [6_172_835_000, 500],
             [6_172_835_000, 500],

@@ -43,6 +43,9 @@ const mockImage = {
     getWidth: mockGetWidth,
     getHeight: mockGetHeight,
     getSamplesPerPixel: mockGetSamplesPerPixel,
+    getTileWidth: () => 256,
+    getTileHeight: () => 256,
+    getBytesPerPixel: mockGetSamplesPerPixel,
     getGDALNoData: mockGetGDALNoData,
     readRasters: mockReadRasters,
     fileDirectory: { hasTag: () => false },
@@ -76,9 +79,17 @@ describe("getCogInfo", () => {
         expect(info.bandCount).toBe(3);
         expect(info.nodata).toBeNull();
         expect(info.overviewCount).toBe(3); // imageCount - 1
-        expect(fromUrl).toHaveBeenCalledWith("https://example.com/test.tif", {
-            allowFullFile: false,
-        });
+        expect(fromUrl).toHaveBeenCalledWith(
+            "https://example.com/test.tif",
+            { allowFullFile: false },
+            undefined
+        );
+    });
+
+    it("hands the signal to the request, so that an abandoned read is cancelled", async () => {
+        const { signal } = new AbortController();
+        await getCogInfo("https://example.com/test.tif", { signal });
+        expect(vi.mocked(fromUrl).mock.lastCall?.[2]).toBe(signal);
     });
 
     it("reports nodata value when set", async () => {

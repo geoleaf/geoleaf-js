@@ -17,6 +17,7 @@ import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { formatFileSize } from "../../../utils/general/formatters.js";
 import { validateFetchUrl } from "./url-guard.js";
 import { AVG_TILE_SIZE_BYTES } from "./calculator.js";
+import { errorMessage } from "../../../utils/errors/error-message.js";
 
 interface ResourceWithUrl {
     url?: string;
@@ -78,7 +79,7 @@ const CacheMetrics = {
                 try {
                     validateFetchUrl(resource.url);
                 } catch (e) {
-                    Log.warn(`[CacheMetrics] URL blocked, skipping: ${(e as Error).message}`);
+                    Log.warn(`[CacheMetrics] URL blocked, skipping: ${errorMessage(e)}`);
                     results.push({ resource, contentLength: null, ok: false });
                     continue;
                 }
@@ -99,7 +100,7 @@ const CacheMetrics = {
                     });
                 } catch (error) {
                     Log.debug(
-                        `[CacheMetrics] HEAD failed for ${resource.url}: ${(error as Error).message}`
+                        `[CacheMetrics] HEAD failed for ${resource.url}: ${errorMessage(error)}`
                     );
                     results.push({ resource, contentLength: null, ok: false });
                 }

@@ -151,13 +151,13 @@ Configuration error. **Code**: `CONFIG_ERROR`
 
 ```js
 throw new GeoLeaf.Errors.ConfigError("Invalid profile structure: missing layers", {
-    profileId: "tourism",
+    profileId: "reunion",
     expected: "Array",
     received: "undefined",
 });
 
 try {
-    GeoLeaf.Config.loadProfile("tourism");
+    checkProfile(profile); // your own check, which throws the ConfigError above
 } catch (error) {
     if (error instanceof GeoLeaf.Errors.ConfigError) {
         console.error("Incorrect configuration:", error.message);
@@ -186,12 +186,12 @@ throw new GeoLeaf.Errors.NetworkError("Failed to load POI data", {
 
 async function loadWithRetry() {
     try {
-        return await GeoLeaf.Config.loadConfig("config.json");
+        return await GeoLeaf.Config.loadUrl("config.json");
     } catch (error) {
         if (error instanceof GeoLeaf.Errors.NetworkError) {
             console.warn("Retrying in 3s...");
             await GeoLeaf.Helpers.wait(3000);
-            return await GeoLeaf.Config.loadConfig("config.json");
+            return await GeoLeaf.Config.loadUrl("config.json");
         }
         throw error;
     }
@@ -445,7 +445,7 @@ function validatePOI(poi) {
 
 ```js
 try {
-    await GeoLeaf.Config.loadConfig("config.json");
+    await GeoLeaf.Config.loadUrl("config.json");
 } catch (error) {
     if (error instanceof GeoLeaf.Errors.NetworkError) {
         console.error("Network problem, offline mode enabled");

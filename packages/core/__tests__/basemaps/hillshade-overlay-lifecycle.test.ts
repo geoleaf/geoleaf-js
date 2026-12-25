@@ -12,7 +12,7 @@
  * refuses to remove a source a layer still reads, and emits nothing on an empty diff. The shared
  * mock does none of that, and reads a misplaced overlay like a well-placed one.
  *
- * The real engine is judged by `e2e/82-hillshade-overlay.spec.js`.
+ * The real engine is judged by `e2e/82-hillshade-overlay.spec.ts`.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -657,10 +657,15 @@ describe("surcouche d'ombrage — `onlyWithTerrain` : elle suit le relief", () =
     const visibility = (): unknown => overlay()?.layout?.visibility;
 
     type Spy = { mock: { calls: unknown[][]; invocationCallOrder: number[] } };
-    /** Order number of the last call of `name` made for the `terrain` event, or -1. */
+    /**
+     * Order number of the last call of `name` the OVERLAY made for the `terrain` event, or -1 —
+     * told apart by its handler's name: the terrain in place listens to that event too.
+     */
     const lastForTerrain = (name: "on" | "off"): number => {
         const spied = engine[name] as unknown as Spy;
-        const at = spied.mock.calls.map(([type]) => type).lastIndexOf("terrain");
+        const at = spied.mock.calls
+            .map(([type, handler]) => `${type}:${(handler as { name?: string })?.name}`)
+            .lastIndexOf("terrain:_onTerrainChange");
         return at < 0 ? -1 : (spied.mock.invocationCallOrder[at] as number);
     };
 

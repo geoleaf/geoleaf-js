@@ -5,8 +5,7 @@
  * "fixed" by loosening style.schema.json. Each code-only CONTRAT anomaly carries two
  * assertions: (1) live — the code consumes the key (asserted here or in the sibling s14-*
  * file noted inline); (2) schema — AJV's verdict against the hardened style schema.
- * Keys that are schema-ACCEPTED but dead (no-mapping) keep the schema sanity + an it.todo
- * with their consumer/registre site so coverage stays traceable.
+ * Keys that are schema-ACCEPTED but dead (no-mapping) keep the schema sanity.
  *
  * Schema: profiles/schemas/style.schema.json. Inventory B6, registre ANO-059→075.
  */
@@ -183,7 +182,7 @@ describe("ANO-060 — layerScale (root) legacy alias REMOVED in S3; still reject
     });
 });
 
-describe("ANO-068 — style.casing.{dashArray,lineCap,lineJoin} read by code AND accepted by schema (résolu — archi B.5)", () => {
+describe("ANO-068 — style.casing.{dashArray,lineCap,lineJoin} read by code AND accepted by schema (résolu)", () => {
     it("live: toCasingPaint reads casing.dashArray/lineCap/lineJoin", () => {
         const paint = toCasingPaint(
             { enabled: true, dashArray: "2 2", lineCap: "round", lineJoin: "bevel" },
@@ -197,7 +196,7 @@ describe("ANO-068 — style.casing.{dashArray,lineCap,lineJoin} read by code AND
             "line-join": "bevel",
         });
     });
-    it("schema: those casing keys are now ACCEPTED (B.5 — schéma aligné sur le code)", () => {
+    it("schema: those casing keys are now ACCEPTED (schéma aligné sur le code)", () => {
         expect(validate(doc({ style: { casing: { dashArray: "2 2" } } }))).toBe(true);
         expect(validate(doc({ style: { casing: { lineCap: "round" } } }))).toBe(true);
         expect(validate(doc({ style: { casing: { lineJoin: "bevel" } } }))).toBe(true);
@@ -238,7 +237,7 @@ describe("@anomaly ANO-072 — styleRules[].legend.description read by code, rej
     });
 });
 
-describe("config B6 — schema-ACCEPTED but dead/no-mapping (sanity + it.todo)", () => {
+describe("config B6 — schema-ACCEPTED but dead/no-mapping (sanity)", () => {
     // style.paint validates (passthrough) AND is now merged by the converter (ANO-059 résolu —
     // live assertion in s14-style-converter-paint.test.ts). The remaining keys here validate but
     // the converter ignores them — finalisation deferred to the cleanup roadmap.
@@ -249,7 +248,7 @@ describe("config B6 — schema-ACCEPTED but dead/no-mapping (sanity + it.todo)",
         expect(validate(doc({ style: { lineOpacity: 0.4 } }))).toBe(false);
         expect(validate(doc({ style: { lineWidth: 3 } }))).toBe(false);
     });
-    it("ANO-063 RÉSOLU — shape restreint à circle ; style.type REJECTED (ANO-071, archi B.3)", () => {
+    it("ANO-063 RÉSOLU — shape restreint à circle ; style.type REJECTED (ANO-071)", () => {
         // The schema declared `shape` as free text and announced "square",
         // which the engine never rendered: MapLibre only draws circles for a
         // `circle` type. Square rendering was ABANDONED (it required a
@@ -260,7 +259,7 @@ describe("config B6 — schema-ACCEPTED but dead/no-mapping (sanity + it.todo)",
         expect(validate(doc({ style: { shape: "square" } }))).toBe(false);
         expect(validate(doc({ style: { type: "anything" } }))).toBe(false);
     });
-    it("scaleConfig.defaultZoom + legend.items now REJECTED (ANO-073/074 résolus — archi B.3)", () => {
+    it("scaleConfig.defaultZoom + legend.items now REJECTED (ANO-073/074 résolus)", () => {
         expect(validate(doc({ scaleConfig: { defaultZoom: 12 } }))).toBe(false);
         expect(validate(doc({ legend: { items: [{ color: "#000000", label: "x" }] } }))).toBe(
             false
@@ -269,5 +268,5 @@ describe("config B6 — schema-ACCEPTED but dead/no-mapping (sanity + it.todo)",
 
     // ANO-063 closed: neither rendered, nor key removed — key CONSTRAINED to
     // `circle` and kept as a reserved extension point. The assertion lives
-    // above; this `it.todo` is moot.
+    // above.
 });

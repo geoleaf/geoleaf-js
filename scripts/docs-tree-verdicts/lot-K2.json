@@ -85,7 +85,7 @@
             "severity": null,
             "description": "Bouton de bascule clair/sombre du panneau desktop : icônes SVG soleil/lune, libellés ARIA et ajout dans le bandeau d'onglets.",
             "confidence": "haute",
-            "rationale": "62 LOC, 1 importeur (desktop-panel.ts) ; en-tete : « Extracted from desktop-panel.ts to keep it within the 700-line limit » — decoupage impose par INV-700, X2c ne s'applique pas (dossier de 4 fichiers, 664 LOC)."
+            "rationale": "62 LOC, 1 importeur (desktop-panel.ts) ; en-tete : « Extracted from desktop-panel.ts to keep it within the 700-line limit » — decoupage impose par le plafond de 700 lignes, X2c ne s'applique pas (dossier de 4 fichiers, 664 LOC)."
         },
         "packages/core/src/kernel/ui/desktop/desktop-panel.ts": {
             "kind": "file",
@@ -169,7 +169,7 @@
             "severity": null,
             "description": "Barre d'outils mobile découpée en pilule, barre de proximité, feuille modale et état partage, assemblés par un orchestrateur.",
             "confidence": "haute",
-            "rationale": "5 fichiers, 1 230 LOC, un seul point d'entree (mobile-toolbar.ts, 1 importeur : globals.ui.ts) ; decoupage impose par INV-700, aucun fichier au-dessus de 437 LOC."
+            "rationale": "5 fichiers, 1 230 LOC, un seul point d'entree (mobile-toolbar.ts, 1 importeur : globals.ui.ts) ; decoupage impose par le plafond de 700 lignes, aucun fichier au-dessus de 437 LOC."
         },
         "packages/core/src/kernel/ui/mobile/css": {
             "kind": "dir",
@@ -225,7 +225,7 @@
             "severity": null,
             "description": "Construction DOM de la pilule mobile : boutons, flèches de navigation, infobulle et état du bouton de filtre.",
             "confidence": "haute",
-            "rationale": "437 LOC, 6 exports, 3 importeurs tous internes a mobile/ ; le plus gros fichier du lot, sous le plafond INV-700."
+            "rationale": "437 LOC, 6 exports, 3 importeurs tous internes a mobile/ ; le plus gros fichier du lot, sous le plafond de 700 lignes."
         },
         "packages/core/src/kernel/ui/mobile/mobile-toolbar-proximity.ts": {
             "kind": "file",

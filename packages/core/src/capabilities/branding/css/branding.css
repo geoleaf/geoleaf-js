@@ -11,7 +11,7 @@
    ⚠️ This file owns the LAYOUT of `.maplibregl-ctrl-bottom-left`, a container it
    SHARES with legend, scale and coordinates. Anything added here affects them.
 
-   ⚠️ `!important`: 34 → 2 (B.3). The old count was justified in this very header by
+   ⚠️ `!important`: 34 → 2. The old count was justified in this very header by
    "they arbitrate between GeoLeaf capabilities" — which was FALSE for this container.
    Measured: no other capability declares on it (`scale.css` only mentions it in prose,
    `coordinates.css` uses it as an ancestor). MapLibre declares `{pointer-events;
@@ -146,8 +146,14 @@
             font-size: 0.6rem;
         }
 
+        /* With the text enlarged, the line is wider than a phone: it wraps instead of being cut. */
         .gl-branding__content {
+            display: block;
+            box-sizing: border-box;
+            height: auto;
+            min-height: 22px;
             padding: 3px 6px;
+            white-space: normal;
         }
 
         /* Mobile layout: scale (GPS + scale) on row 1, branding on row 2. */

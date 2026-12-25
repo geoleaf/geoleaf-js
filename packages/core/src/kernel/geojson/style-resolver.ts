@@ -50,7 +50,7 @@ function _checkStyleRule(
         const allMet = when.all.every((condition) =>
             GeoJSONStyleResolver.evaluateCondition(feature, condition, STYLE_OPERATORS, Log)
         );
-        if (allMet) return rule.style as Record<string, unknown>;
+        if (allMet) return rule.style;
     } else if (when.field && when.operator) {
         const conditionMet = GeoJSONStyleResolver.evaluateCondition(
             feature,
@@ -58,7 +58,7 @@ function _checkStyleRule(
             STYLE_OPERATORS,
             Log
         );
-        if (conditionMet) return rule.style as Record<string, unknown>;
+        if (conditionMet) return rule.style;
     }
     return null;
 }

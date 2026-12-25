@@ -347,7 +347,7 @@ describe("badgeComponent", () => {
         expect(el.querySelector("input[type=color]")).not.toBeNull();
     });
 
-    // Non-regression (backlog B.7): the visible <label> is bound to the TEXT input, so
+    // Non-regression: the visible <label> is bound to the TEXT input, so
     // the colour swatch had no accessible name — axe rule `label`, one of the two
     // deviations the E2E allowlist used to carry. It must also name WHICH field it
     // colours: a form can hold several badges, and "Badge color" ×3 is not a name.
@@ -1673,7 +1673,7 @@ describe("dateComponent — validator", () => {
 // Backlog B.11 + B.13 — malformed profiles degrade, and dates follow the profile
 // ---------------------------------------------------------------------------
 
-describe("degenerate field configs degrade instead of throwing (B.11)", () => {
+describe("degenerate field configs degrade instead of throwing", () => {
     // Both come from a malformed profile, not from normal use — but a single bad field
     // must not take the whole form/side panel down with it.
     it("checkbox multiple:true with a boolean value renders instead of throwing", () => {
@@ -1689,7 +1689,7 @@ describe("degenerate field configs degrade instead of throwing (B.11)", () => {
 // Backlog B.9 — the built-in set no longer depends on which plugins loaded
 // ---------------------------------------------------------------------------
 
-describe("registerBuiltinComponents (B.9)", () => {
+describe("registerBuiltinComponents", () => {
     it("registers all 24 built-ins, matching the index.ts export list", () => {
         registerBuiltinComponents();
         const ids = builtinComponentIds();

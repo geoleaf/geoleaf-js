@@ -12,8 +12,8 @@
  *
  * - a request that carries an `Origin` is refused — an MCP client is a program, not a page, and
  *   sends none; a browser always does on a cross-origin request;
- * - the `Host` header must name the loopback (`127.0.0.1` or `localhost`) — a rebound domain sends
- *   its own name;
+ * - the `Host` header must name `127.0.0.1`, the address announced — a rebound domain sends its
+ *   own name, and `localhost` may lead to `::1`, which this server does not hold;
  * - the request carries the endpoint's token, as `Authorization: Bearer <token>` — compared in
  *   constant time, a 401 otherwise. The token is drawn at start (256 random bits), or read from
  *   `GEOLEAF_MCP_TOKEN` for a client whose configuration holds it; a drawn token is announced
@@ -103,7 +103,8 @@ export function guardLocalRequest(request: Request, token: string): Response | u
  * The token the endpoint requires, and whether it was drawn here.
  *
  * @remarks Propagates the `LaunchError` of `checkHttpToken` for a token given or read from
- *   the environment that is too short, too uniform, or not printable ASCII.
+ *   the environment that is too short, too uniform, repeats a short pattern, or is not printable
+ *   ASCII.
  */
 function resolveToken(options: LocalHttpOptions): { token: string; drawn: boolean } {
     const given = options.token ?? (options.env ?? process.env)[HTTP_TOKEN_ENV];
@@ -120,14 +121,15 @@ function resolveToken(options: LocalHttpOptions): { token: string; drawn: boolea
  * @returns The running endpoint. Every request must carry its token; a drawn token is announced
  *   once, with the header a client sends, and is never written again.
  * @remarks Rejects with the `LaunchError` of `checkHttpToken` when a token given or read
- *   from `GEOLEAF_MCP_TOKEN` is too short, too uniform, or not printable ASCII.
+ *   from `GEOLEAF_MCP_TOKEN` is too short, too uniform, repeats a short pattern, or is not
+ *   printable ASCII.
  */
 export async function serveLocalHttp(
     factory: McpServerFactory,
     port: number,
     options: LocalHttpOptions = {}
 ): Promise<LocalHttpEndpoint> {
-    const { token, drawn } = resolveToken(options);
+    const { token, drawn: wasDrawn } = resolveToken(options);
     const handler = createMcpHandler(factory);
     const { server, port: bound } = await listenOnLoopback(
         (request) => guardLocalRequest(request, token) ?? handler.fetch(request),
@@ -136,7 +138,7 @@ export async function serveLocalHttp(
     const url = `http://${LOOPBACK}:${bound}${MCP_PATH}`;
     const tell = options.announce ?? ((line: string) => void process.stderr.write(line));
     tell(
-        drawn
+        wasDrawn
             ? `geoleaf-mcp: ${url} requires a bearer token, drawn for this run (set ${HTTP_TOKEN_ENV} to fix one). Client configuration:\n` +
                   `  ${JSON.stringify({ type: "http", url, headers: { Authorization: `Bearer ${token}` } })}\n`
             : `geoleaf-mcp: ${url} requires the bearer token set in ${HTTP_TOKEN_ENV}.\n`

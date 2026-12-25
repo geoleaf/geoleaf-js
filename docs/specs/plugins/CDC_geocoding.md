@@ -4,14 +4,22 @@ title: geocoding — la recherche d'adresse sur la carte
 plugin_id: geocoding
 package: "@geoleaf-plugins/geocoding"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2280c7d93
-date: 22 décembre 2026
+verifie_contre: a33dcbf80
+date: 25 décembre 2026
 ---
 
 # geocoding — la recherche d'adresse sur la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/geocoding` ·
 **Code :** `packages/plugins/geocoding/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (a33dcbf80).** Échap dans un champ vide ne change plus le focus (§Accessibilité, Clavier et lecteur d'écran). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (18198df48).** La rangée de tête déclarée suit la taille du texte et sert aussi aux outils flottants (§Accessibilité, Rangée de tête déclarée). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cbdee049d).** La liste de résultats est vidée par `replaceChildren()`. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre.** `f348309c3` et `be7c32b0c` (lien `@see` seul) (1.3.3) : la base d'adresses française est interrogée sur la Géoplateforme, en `no-store` (GC-08, §Décisions de conception) ; le refus d'un fournisseur inconnu est dit fait. Le reste n'a pas été re-mesuré.
 
@@ -204,12 +212,12 @@ pour les deux codes.
 | GC-23 | Registre de fournisseurs                                | `registerProvider(name, factory)`                                                                             | Le nom devient utilisable dans `provider` ; résolu **à chaque recherche**, donc pris en compte après le montage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `provider-registry.ts`, `registry.ts`                                                                                   |
 | GC-24 | **Aucun résultat, dit**                                 | Recherche sans réponse                                                                                        | « Aucun résultat » affiché (`role="status"`), effacé à la frappe suivante — une liste vide se lisait comme une panne                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `control.ts`                                                                                                            |
 | GC-25 | **La recherche au lecteur d'écran** (1.3.0)             | Saisie, flèches, Échap                                                                                        | Combobox ARIA 1.2 : le champ CONTRÔLE la liste (`aria-controls`, et non plus `aria-owns`, que axe refusait), id de liste propre au contrôle, liste nommée comme le champ (une listbox doit l'être), `aria-activedescendant` sur l'option que les flèches atteignent ; un premier Échap ferme la liste, le suivant efface. Le nombre de résultats est dit par la ligne d'état (`role="status"`), hors de la vue — « Aucun résultat » reste visible. Un seul repère `search` (la pilule, nommée) ; les icônes des boutons sont cachées des aides techniques, dans la copie du core aussi (`pill-search.ts`, couture refigée). Annonceur partagé écarté : 8,6 Ko gz au boot contre 8,17 pour la ligne d'état ; échec relevé de 8 à 8,5 sur décision        |
-| GC-26 | **La barre ne couvre pas la liste des entités** (1.3.0) | Liste des entités de la carte ouverte (`.gl-map-access`, core), puis une bulle d'entité ou le panneau latéral | La liste des entités est une fenêtre, au-dessus de la barre de recherche ; quand une bulle (`.gl-poi-popup`) ou le panneau latéral (`body.gl-poi-sidepanel-open`) est ouvert, le core la fait descendre juste sous les bulles de la carte, et la barre couvrait alors son titre et son bouton de fermeture — un contrôle focalisé masqué (critère 2.4.11). Sous ces deux mêmes conditions, la barre descend juste sous la liste (`--gl-z-map-popup` moins 2, la liste étant à moins 1) ; hors de ces conditions, son empilement est inchangé. Règle CSS seule, sans code. Gardé par `e2e/116-map-input-plugins-keyboard.spec.js`, qui ouvre la liste au clavier, ouvre une entité depuis elle et vérifie que le bouton de fermeture est au premier plan | `css/geoleaf-geocoding.css` — l'empilement de la liste : `packages/core/src/capabilities/map-access/css/map-access.css` |
+| GC-26 | **La barre ne couvre pas la liste des entités** (1.3.0) | Liste des entités de la carte ouverte (`.gl-map-access`, core), puis une bulle d'entité ou le panneau latéral | La liste des entités est une fenêtre, au-dessus de la barre de recherche ; quand une bulle (`.gl-poi-popup`) ou le panneau latéral (`body.gl-poi-sidepanel-open`) est ouvert, le core la fait descendre juste sous les bulles de la carte, et la barre couvrait alors son titre et son bouton de fermeture — un contrôle focalisé masqué (critère 2.4.11). Sous ces deux mêmes conditions, la barre descend juste sous la liste (`--gl-z-map-popup` moins 2, la liste étant à moins 1) ; hors de ces conditions, son empilement est inchangé. Règle CSS seule, sans code. Gardé par `e2e/116-map-input-plugins-keyboard.spec.ts`, qui ouvre la liste au clavier, ouvre une entité depuis elle et vérifie que le bouton de fermeture est au premier plan | `css/geoleaf-geocoding.css` — l'empilement de la liste : `packages/core/src/capabilities/map-access/css/map-access.css` |
 
 Les tests qui couvrent ces lignes : `packages/plugins/geocoding/src/__tests__/`, dont un **contrat de
 configuration** qui vérifie clé par clé la traduction vers les URL des fournisseurs (PC-09), et le
 registre de fournisseurs (`provider-registry.test.ts`). Preuve sur le bundle livré, hors réseau :
-`e2e/59-local-search-offline.spec.js`.
+`e2e/59-local-search-offline.spec.ts`.
 
 ---
 
@@ -220,7 +228,7 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 
 - **Clavier et lecteur d'écran.** Le champ est une combobox ARIA 1.2 : il contrôle la liste
   (`aria-controls`), l'option atteinte aux flèches est `aria-activedescendant`, un premier Échap
-  ferme la liste et le suivant efface (GC-25). Un résultat se choisit au clavier comme au clic
+  ferme la liste et le suivant efface (GC-25) ; dans un champ vide, le focus y reste. Un résultat se choisit au clavier comme au clic
   (GC-05). Le champ est en `type="text"` : HTML refuse le rôle combobox sur un `type="search"`
   sans `list` (validateur Nu, RGAA 8.2).
 - **Ordre de tabulation.** Le contrôle entre dans l'hôte de la carte quand celui-ci est
@@ -228,18 +236,21 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
   la carte, vient au clavier avant les barres de thèmes et la carte (RGAA 12.8). Montée en dernier
   DANS la carte, elle venait après l'échelle et les crédits du bas. Un hôte non positionné garde
   l'ancien montage, dans la carte (`control.ts` → `_mount`, gardé par
-  `e2e/121-tab-order-follows-layout.spec.js`).
+  `e2e/121-tab-order-follows-layout.spec.ts`).
 - **Rangée de tête déclarée.** De 769 à 1439 px, la pilule en haut à gauche partage la première
   rangée avec ce que le noyau y centre. La barre des thèmes passait dessous jusqu'à 1235 px
   environ, et un thème focalisé y était entièrement masqué à 900 px et moins ; la barre de
   proximité en avait le début de la consigne couvert jusqu'à 1210 px environ. La pilule déclare la
-  rangée qu'elle tient (`--gl-map-search-band`, 50 px) : la barre des thèmes, et la consigne
+  rangée qu'elle tient (`--gl-map-search-band`, tirée de `--gl-map-search-row` : 3,125rem, 50 px au moins, pour
+  suivre la taille du texte) : la barre des thèmes, et la consigne
   d'impression rangée sous elle, partent dessous ; la barre de proximité, qui s'ouvre dans cette
   rangée, part après la pilule (`geoleaf-geocoding.css`, gardé par
-  `e2e/119-focus-not-obscured.spec.js`). Dès 1440 px, le noyau dispose les deux autour de la pilule, qui déclare
+  `e2e/119-focus-not-obscured.spec.ts`). Dès 1440 px, le noyau dispose les deux autour de la pilule, qui déclare
   jusqu'où elle s'étend dans la rangée (`--gl-map-search-reach`, 3rem + 320 px, posé à toutes les largeurs) : la
   barre des thèmes centrée garde cette distance des deux bords et défile au-delà (1.3.2 — une barre
-  de cinq thèmes passait de 8 px sous la pilule à 1440 px).
+  de cinq thèmes passait de 8 px sous la pilule à 1440 px). `--gl-map-search-row`, posé à toutes les
+  largeurs, sert aussi à l'outil flottant qui s'ouvre en haut de la carte : le menu de l'éditeur part dessous
+  (`e2e/221-text-size-and-strip.spec.ts`).
 - **Annonces.** Le nombre de résultats est dit par une ligne d'état (`role="status"`) hors de la
   vue ; « Aucun résultat » reste visible (GC-25). Le plugin n'emploie pas l'annonceur partagé, pour
   son poids au boot (motif dans GC-25).
@@ -250,8 +261,8 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
   fermeture (GC-26).
 - **Langue.** Chaque libellé vient du dictionnaire du paquet (`src/lang/`, six langues), dans la
   langue de la carte.
-- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.js` (GC-26), `e2e/112-a11y-surfaces.spec.js`
-  (résultats ouverts, scannés par axe), `e2e/118-reflow-and-spacing.spec.js` ;
+- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.ts` (GC-26), `e2e/112-a11y-surfaces.spec.ts`
+  (résultats ouverts, scannés par axe), `e2e/118-reflow-and-spacing.spec.ts` ;
   `src/__tests__/control-a11y.test.ts`.
 
 ---

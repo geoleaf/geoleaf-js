@@ -14,6 +14,11 @@
  * the way the offline write leaves it, the page is reloaded — and the layer holds every entity
  * it held, plus the capture.
  *
+ * Then the same layer with a MODIFICATION the server already accepted. The entity is one the file
+ * shows, so its record names a server row, which the local read took for the cache of a pull: the
+ * store was served again, one entity for the whole layer. The file never learns what was sent:
+ * the layer must show it whole, with that entity in its sent state.
+ *
  * The layer is read from the profile the page loaded, never named here.
  *
  * Run after the deploy is rebuilt (`npm run build:deploy`).
@@ -44,7 +49,7 @@ interface ThemeEntry {
 
 /** A layer of the bundle, as far as this spec reads it. */
 interface LayerConfig {
-    data?: { file?: string };
+    data?: { file?: string; realtime?: unknown };
     offline?: { enabled?: boolean; source?: unknown };
     write?: unknown;
 }
@@ -58,7 +63,8 @@ interface ProbedApi {
 }
 
 /**
- * Finds a layer the default theme shows at boot, fed by a file and bound to no server.
+ * Finds a layer the default theme shows at boot, fed by a file alone and bound to no server. A
+ * layer a live feed also updates is left out: its count moves on its own.
  *
  * @returns Its id, or `null` when the profile holds none.
  */
@@ -67,7 +73,10 @@ function pickFileLayer(bundle: Bundle): string | null {
     const theme = themes.find((t) => t.id === bundle.themes?.defaultTheme) ?? themes[0];
     for (const entry of theme?.layers ?? []) {
         const config = entry.id ? bundle.layerConfigs?.[entry.id] : undefined;
-        const bound = config?.write !== undefined || config?.offline?.source !== undefined;
+        const bound =
+            config?.write !== undefined ||
+            config?.offline?.source !== undefined ||
+            config?.data?.realtime !== undefined;
         if (entry.id && entry.visible !== false && config?.data?.file && !bound) return entry.id;
     }
     return null;
@@ -92,6 +101,20 @@ async function armLocalRead(context: BrowserContext): Promise<{ layerId: string 
         await route.fulfill({ json: bundle });
     });
     return witness;
+}
+
+/**
+ * Serves every GeoJSON file with an identity on each entity that has none. A file is free to name
+ * none of its entities, and a modification can only be sent for a named one.
+ */
+async function nameEntities(context: BrowserContext): Promise<void> {
+    await context.route("**/*.geojson**", async (route) => {
+        const collection = (await (await route.fetch()).json()) as {
+            features: Array<{ id?: string | number }>;
+        };
+        collection.features.forEach((feature, i) => (feature.id ??= `e2e-${i}`));
+        await route.fulfill({ json: collection });
+    });
 }
 
 /** Waits for the layer to hold entities, then for its count to hold still, and returns it. */
@@ -205,4 +228,74 @@ test("une saisie non envoyée ne vide pas une couche jamais rapatriée", async (
         await settledCount(page, layerId),
         "la couche a perdu ses entités d'origine : le magasin local a été servi à la place du fichier"
     ).toBe(before + 1);
+});
+
+test("une modification envoyée ne vide pas une couche jamais rapatriée", async ({
+    page,
+    context,
+}) => {
+    const witness = await armLocalRead(context);
+    await nameEntities(context);
+    await page.goto("/");
+    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: WAIT_MS });
+    await expect
+        .poll(() => witness.layerId, { message: "la retouche du profil n'a pas mordu" })
+        .not.toBeNull();
+    const layerId = witness.layerId ?? "";
+    const before = await settledCount(page, layerId);
+    expect(before, "prémisse : la couche porte plus d'une entité").toBeGreaterThan(1);
+
+    const entity = await page.evaluate((id) => {
+        const api = (window as unknown as { GeoLeaf?: ProbedApi }).GeoLeaf;
+        const first = api?.Layers?.getFeatures?.(id)[0] as
+            { id?: unknown; properties?: Record<string, unknown> } | undefined;
+        const identity = first?.id ?? first?.properties?.["id"];
+        return identity == null ? null : String(identity);
+    }, layerId);
+    expect(entity, "prémisse : le fichier nomme ses entités").not.toBeNull();
+
+    // What a sent modification leaves: the record, synchronised, and no queue entry. It carries
+    // one attribute only, as a photo reconciliation does: the rest is the file's to give.
+    expect(
+        await seedStore(page, {
+            db: GEOLEAF_DB,
+            store: "features",
+            records: [
+                {
+                    layerId,
+                    localId: `srv:${entity}`,
+                    serverId: entity,
+                    syncState: "synced",
+                    updatedAt: Date.now(),
+                    version: null,
+                    device: { accepted: true },
+                    feature: { type: "Feature", id: entity, properties: { e2e_mark: MARK } },
+                },
+            ],
+        })
+    ).toBe(1);
+
+    await page.reload();
+    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: WAIT_MS });
+    await expect
+        .poll(() => drawsCapture(page, layerId), {
+            message: "la modification envoyée n'est pas revenue sur la couche",
+            timeout: WAIT_MS,
+        })
+        .toBe(true);
+    expect(
+        await settledCount(page, layerId),
+        "la couche a perdu ses autres entités : le magasin local a été servi à la place du fichier"
+    ).toBe(before);
+    const geometry = await page.evaluate(
+        ([id, mark]) => {
+            const api = (window as unknown as { GeoLeaf?: ProbedApi }).GeoLeaf;
+            const drawn = (api?.Layers?.getFeatures?.(id ?? "") ?? []).find(
+                (f) => f.properties?.["e2e_mark"] === mark
+            ) as { geometry?: { type?: unknown } | null } | undefined;
+            return typeof drawn?.geometry?.type;
+        },
+        [layerId, MARK]
+    );
+    expect(geometry, "l'entité modifiée a gardé la géométrie du fichier").toBe("string");
 });

@@ -259,7 +259,7 @@ describe("a file the opening set aside", () => {
             profile: "kourou",
             bounds: { west: -60, south: 0, east: -50, north: 10 },
         });
-        expectFixedSentence(out, "set-aside");
+        expectFixedSentence(out, "not-a-profile");
         expect(snapshot(dir)).toEqual(before);
     });
 });
@@ -290,18 +290,21 @@ describe("the permissions and the entry of a file written again", () => {
 });
 
 /**
- * Swaps every sub-folder of `old` for a link to `victim`, until told to stop: the attack of a
+ * Swaps every sub-folder of the folder set aside in `dir` for a link to `victim`, until told to stop: the attack of a
  * second process racing the removal. Counts its swaps in `flag[1]`.
  */
 const RACER = `
 import { parentPort, workerData } from "node:worker_threads";
 import * as fs from "node:fs";
-const { old, victim, stash } = workerData;
+const { dir, victim, stash } = workerData;
 const flag = new Int32Array(workerData.flag);
 let n = 0;
 while (Atomics.load(flag, 0) === 0) {
-    let names;
-    try { names = fs.readdirSync(old); } catch { continue; }
+    let old, names;
+    try {
+        old = dir + "/" + fs.readdirSync(dir).find((name) => name.endsWith(".old"));
+        names = fs.readdirSync(old);
+    } catch { continue; }
     for (const name of names) {
         const d = old + "/" + name;
         try {
@@ -319,7 +322,6 @@ describe("a folder removed under _export", () => {
     it("export: a sub-folder swapped for a link while it is removed empties nothing outside", async () => {
         const exportDir = join(root, "_export");
         const current = join(exportDir, "p");
-        const old = join(exportDir, "p.old");
         const victim = join(outside, "victim");
         const stash = join(base, "stash");
         mkdirSync(victim);
@@ -327,11 +329,13 @@ describe("a folder removed under _export", () => {
         for (let i = 0; i < 200; i++) writeFileSync(join(victim, `v${i}`), "kept", "utf8");
         const flag = new Int32Array(new SharedArrayBuffer(8));
         const racer = new Worker(new URL(`data:text/javascript,${encodeURIComponent(RACER)}`), {
-            workerData: { old, victim, stash, flag: flag.buffer },
+            workerData: { dir: exportDir, victim, stash, flag: flag.buffer },
         });
         const files = new Map([["profile.json", new TextEncoder().encode("{}")]]);
         const end = Date.now() + 2000;
         let left = 200;
+        // Counted, not dated: two moves may fall in one millisecond, and a clock may step back.
+        let graves = 0;
         try {
             while (Date.now() < end && left === 200) {
                 // The previous export, which the next one sets aside then removes.
@@ -344,10 +348,8 @@ describe("a folder removed under _export", () => {
                 left = readdirSync(victim).length;
                 // Out of the racer's sight before it is cleared: a link in it is unlinked, never
                 // followed, once nothing races.
-                try {
-                    renameSync(old, join(base, `grave-${Date.now()}`));
-                } catch {
-                    // Removed whole: nothing raced this round.
+                for (const old of readdirSync(exportDir).filter((f) => f.endsWith(".old"))) {
+                    renameSync(join(exportDir, old), join(base, `grave-${graves++}`));
                 }
             }
         } finally {

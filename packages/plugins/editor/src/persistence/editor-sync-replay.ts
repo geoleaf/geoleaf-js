@@ -39,6 +39,8 @@ export interface EditorQueueEntry {
      * no effect on the entries the user had opened it for.
      */
     quarantine?: string;
+    /** HTTP status of the server's last refusal, while the entry waits to be tried again. */
+    quarantineStatus?: number | null;
     /** Attempts already spent — `undefined` on an engine that predates the counter. */
     attempts?: number;
 }
@@ -79,9 +81,14 @@ export async function listPendingEditorEntries(): Promise<EditorQueueEntry[]> {
     return all.filter((e) => e.state !== "synced");
 }
 
-/** Number of editor operations currently pending in the queue. */
+/**
+ * Number of operations waiting in the queue. The captures of a layer that has no server are not
+ * counted: they wait for nothing, and the badge said they were « waiting to sync ».
+ */
 export async function getPendingCount(): Promise<number> {
-    return (await listPendingEditorEntries()).length;
+    const { length } = await listPendingEditorEntries();
+    const status = await storageFacade()?.getSyncStatus?.();
+    return Math.max(0, length - (status?.kept ?? 0));
 }
 
 /**
@@ -228,7 +235,11 @@ export async function drainOutbox(): Promise<DrainReport | null> {
     // `update` coalesces into the pending `create`) for the same reason, one caller out of
     // four. `pushOutbox` serialises itself and runs the steps registered on
     // `GeoLeaf.Sync.registerBeforeDrain` inside its own lock.
-    const report = await facade.pushOutbox();
+    //
+    // 🛑 A PERSON PRESSED, so nothing owed is walked past: « retry now » called the ordinary
+    // drain, which skips what is still in its retry delay — the server was back, and the button
+    // sent nothing. The core tries it once, and a failure of that try costs the capture nothing.
+    const report = (await facade._requestOutboxDrain?.("button")) ?? (await facade.pushOutbox());
     if (report.pushed > 0 || report.failed > 0) _dispatchFlushed(report);
     return report;
 }

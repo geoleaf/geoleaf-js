@@ -15,7 +15,7 @@
  *
  * ⚠️ **Do not purge the "unused" keys.** Only `DEFAULT_ZOOM`, `DEFAULT_CENTER` and
  * `GEOJSON_MAX_ZOOM_ON_FIT` have an internal reader; the other 10 have none, and a
- * dead-code sweep flagged them as such (S5 backlog B.3). They are kept on purpose:
+ * dead-code sweep flagged them as such. They are kept on purpose:
  * all 13 are **public API** — documented key by key in
  * `packages/core/docs/constants/GeoLeaf_Constants_README.md`, mounted at runtime by
  * `globals.core.ts`, and re-exported by `kernel-exports.ts` (so they reach the generated
@@ -55,11 +55,14 @@ export const CONSTANTS = Object.freeze({
  * Default feature color used when a rule/paint declares no explicit color.
  * Single source of truth shared by the MapLibre style converter (on-map paint) and
  * the legend generator (auto-legend swatch) so they stay in sync. Kept in this
- * neutral module so the legend capability never imports the adapter (socle B.1).
+ * neutral module so the legend capability never imports the adapter.
  * (RM-P2 #4 — the legend used to default to Leaflet blue `#3388ff` while the map
  * rendered this grey.)
  */
 export const DEFAULT_FEATURE_COLOR = "#cccccc";
+
+/** Colour of the features without a value: a graduated style's default, and a missing table's. */
+export const NO_DATA_COLOR = "#cccccc";
 
 /**
  * Fill of proportional circles whose style declares none — a blue that reads over a

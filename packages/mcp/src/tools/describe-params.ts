@@ -61,6 +61,7 @@ function paramJson(p: Param): ToolJson {
         type: p.type,
         ...(p.default !== undefined ? { default: p.default } : {}),
         ...(p.enum ? { enum: [...p.enum] } : {}),
+        ...(p.choices ? { items: { enum: [...p.choices] } } : {}),
         ...(p.min !== undefined ? { min: p.min } : {}),
         ...(p.max !== undefined ? { max: p.max } : {}),
         ...(p.when
@@ -131,7 +132,10 @@ async function run(args: z.infer<typeof inputSchema>): Promise<Outcome> {
     const descriptor = await loadDescriptor();
     const prefix = args.prefix ?? "";
     if (args.module !== undefined) {
-        const module = descriptor.modules[args.module];
+        // An own key only: `constructor` names a member every object inherits.
+        const module = Object.hasOwn(descriptor.modules, args.module)
+            ? descriptor.modules[args.module]
+            : undefined;
         if (!module)
             return refuse(
                 "unknown-module",

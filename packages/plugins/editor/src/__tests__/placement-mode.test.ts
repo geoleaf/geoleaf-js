@@ -13,7 +13,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const _findNearbyFeature = vi.fn();
-const _notify = { info: vi.fn() };
+/** The message each `info` shows, as the core hands it back. */
+const _toast = {} as HTMLElement;
+const _notify = {
+    info: vi.fn((..._args: unknown[]): HTMLElement | null => _toast),
+    dismiss: vi.fn(),
+};
 
 /**
  * The duplicate guard's dialog. Answers with whatever the test queues.
@@ -334,6 +339,26 @@ describe("PlacementMode — le clic résout le placement", () => {
         expect(_notify.info.mock.calls[0][0]).toBe(LANG_FR["editor.placement.prompt"]);
     });
 
+    it("🛑 retire la consigne une fois le point posé, ou la pose abandonnée", async () => {
+        const map = makeMap();
+        PlacementMode.activate(map, () => {});
+        expect(_notify.dismiss).not.toHaveBeenCalled();
+        await map._click(-21.1, 55.5);
+        expect(_notify.dismiss.mock.calls).toEqual([[_toast]]);
+
+        PlacementMode.activate(map, () => {});
+        PlacementMode.deactivate();
+        expect(_notify.dismiss).toHaveBeenCalledTimes(2);
+    });
+
+    it("n'a rien à retirer quand le message n'a pas été affiché", async () => {
+        _notify.info.mockReturnValueOnce(null);
+        const map = makeMap();
+        PlacementMode.activate(map, () => {});
+        await map._click(-21.1, 55.5);
+        expect(_notify.dismiss).not.toHaveBeenCalled();
+    });
+
     it("applique le rayon par défaut quand l'appelant n'en passe pas", () => {
         const map = makeMap();
         PlacementMode.activate(map, () => {});
@@ -403,6 +428,34 @@ describe("PlacementMode — le marqueur draggable", () => {
             latlng: { lat: -21.9, lng: 55.9 },
             snapped: null,
             intent: "create",
+        });
+    });
+
+    it("🛑 l'épingle d'un point EXISTANT, glissée, reste une modification de ce point", async () => {
+        // The drag reported `intent: "create"` whatever the pin was: a host that keeps the
+        // placement mode open received a new record where the user was moving an existing one.
+        const existing = {
+            latlng: { lat: -21.1001, lng: 55.5001 },
+            distanceMeters: 3,
+            layerId: "candelabres",
+            id: "c-7",
+        };
+        _findNearbyFeature.mockReturnValue(existing);
+        _choose.mockResolvedValue("edit");
+        const map = makeMap();
+        const cb = vi.fn();
+        PlacementMode.activate(map, cb);
+        await map._click(-21.1, 55.5);
+
+        // Dragged away: no neighbour there, and the feature being modified is still the same.
+        _findNearbyFeature.mockReturnValue(null);
+        _markers[0]._pos = { lat: -21.9, lng: 55.9 };
+        _markers[0]._fire("dragend");
+
+        expect(cb.mock.calls[1][0]).toEqual({
+            latlng: { lat: -21.9, lng: 55.9 },
+            snapped: existing,
+            intent: "edit",
         });
     });
 

@@ -1,6 +1,6 @@
 /*
  * Generates a tiny, valid georeferenced GeoTIFF used as the COG fixture for the
- * plugin-cog e2e suite (17-cog.spec.js). Uses the `geotiff` dependency already
+ * plugin-cog e2e suite (17-cog.spec.ts). Uses the `geotiff` dependency already
  * present in the workspace — no external GDAL/QGIS required.
  *
  * The output is a 16x16 RGB (uint8) image georeferenced over French Guiana

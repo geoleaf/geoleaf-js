@@ -17,7 +17,10 @@
  *   The run gives up, and the change that made it stale has already asked for the next one.
  */
 
+import { errorMessage } from "@geoleaf/host-runtime";
+
 import type { JoinDeclaration } from "./config.js";
+import type { DeclaredPoints } from "./declared-points.js";
 import { aggregateByContour, withAggregates } from "./engine/aggregate.js";
 import { packContours, packPoints, type FeatureLike } from "./engine/pack.js";
 import { runAssignment } from "./engine/run-assignment.js";
@@ -30,6 +33,11 @@ export interface LayersSeam {
     setData?(layerId: string, features: FeatureLike[]): void;
     /** Core 3.27.0 and later. Without it, the values are written and the style keeps its bounds. */
     restyle?(layerId: string): Promise<boolean>;
+    /**
+     * Core 3.33.0 and later. Reads a layer the profile declares and the map has not loaded.
+     * Without it, a join waits for its points to be shown.
+     */
+    readDeclared?(layerId: string, options?: { signal?: AbortSignal }): Promise<FeatureLike[]>;
 }
 
 /** What a run needs besides the join. */
@@ -40,14 +48,37 @@ export interface RunContext {
     isStale: () => boolean;
     /** Brackets the run's own write, so that its synchronous echo is not taken for a change. */
     writing: (layerId: string, on: boolean) => void;
+    /** What was read of the point layers the map has not loaded. */
+    declaredPoints: DeclaredPoints;
+    /** Aborted when the plugin stops: a read in progress ends with it. */
+    signal?: AbortSignal;
 }
 
-/** Why the run must wait, or `null` when both layers are there. */
-function missingLayer(join: JoinDeclaration, layers: LayersSeam): string | null {
-    for (const layerId of [join.points, join.contours]) {
-        if (!layers.hasLayer?.(layerId)) return `the layer "${layerId}" is not loaded`;
+const notLoaded = (layerId: string): string => `the layer "${layerId}" is not loaded`;
+
+/**
+ * The points of a join: the map's when it holds the layer, otherwise the layer's own collection,
+ * read through the core without showing it — a join does not wait for a theme to be opened. That
+ * read serves the runs that follow for a while ({@link DeclaredPoints}).
+ *
+ * The contours are never read that way: the run writes on them, so they must be on the map.
+ *
+ * @returns The features, or the reason the run must wait.
+ */
+async function readPoints(layerId: string, ctx: RunContext): Promise<FeatureLike[] | string> {
+    const { layers } = ctx;
+    if (layers.hasLayer?.(layerId)) return layers.getFeatures?.(layerId) ?? [];
+    if (typeof layers.readDeclared !== "function") return notLoaded(layerId);
+    try {
+        return await ctx.declaredPoints.read(
+            layerId,
+            async () =>
+                (await layers.readDeclared?.(layerId, ctx.signal ? { signal: ctx.signal } : {})) ??
+                []
+        );
+    } catch (err) {
+        return `${notLoaded(layerId)} and could not be read: ${errorMessage(err) ?? String(err)}`;
     }
-    return null;
 }
 
 /**
@@ -58,17 +89,26 @@ function missingLayer(join: JoinDeclaration, layers: LayersSeam): string | null 
  * @returns Its report, or `null` when it gave up on a stale read (no report then: the next run
  *   writes it).
  * @example
- * const report = await runJoin(join, { layers: GeoLeaf.Layers, useWorker: true, isStale, writing });
+ * const report = await runJoin(join, {
+ *     layers: GeoLeaf.Layers,
+ *     useWorker: true,
+ *     isStale,
+ *     writing,
+ *     declaredPoints: new DeclaredPoints(),
+ * });
  */
 export async function runJoin(
     join: JoinDeclaration,
     ctx: RunContext
 ): Promise<SpatialJoinReport | null> {
     const t0 = performance.now();
-    const missing = missingLayer(join, ctx.layers);
-    if (missing) return emptyReport(join.id, "waiting", missing);
+    if (!ctx.layers.hasLayer?.(join.contours)) {
+        return emptyReport(join.id, "waiting", notLoaded(join.contours));
+    }
+    const pointFeatures = await readPoints(join.points, ctx);
+    if (ctx.isStale()) return null;
+    if (typeof pointFeatures === "string") return emptyReport(join.id, "waiting", pointFeatures);
 
-    const pointFeatures = ctx.layers.getFeatures?.(join.points) ?? [];
     const contourFeatures = ctx.layers.getFeatures?.(join.contours) ?? [];
     const contours = packContours(contourFeatures);
     const points = packPoints(pointFeatures);

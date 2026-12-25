@@ -11,7 +11,8 @@
  * A layer's label comes from `GeoLeaf.GeoJSON.getLayerConfig`, then — for a layer no profile
  * declares — from the label it was added to the map with; an entity's title from the fields
  * the layer already declares for display (see `titleOf`); whether a layer is listed at all, from
- * the two same sources (see `isListedLayer`).
+ * the two same sources (see `isListedLayer`); whether its entities answer a click, from its
+ * definition (see `opensOnActivation`).
  * Read at call time: a capability imports no other capability, and both may be absent.
  */
 
@@ -21,6 +22,7 @@ import { getMapAdapter } from "./map-ref.js";
 /** A layer's config as read here — only what the list uses. */
 interface LayerConfigLike {
     label?: unknown;
+    interactiveShape?: unknown;
     attributes?: { titleField?: unknown } | null;
     capabilities?: Record<string, { titleField?: unknown } | undefined> | null;
     searchable?: { fields?: unknown } | null;
@@ -32,7 +34,7 @@ function _layerConfig(layerId: string): LayerConfigLike | null {
     const geojson = getGeoLeaf()?.GeoJSON as
         { getLayerConfig?: (id: string) => unknown } | undefined;
     const cfg = geojson?.getLayerConfig?.(layerId);
-    return cfg && typeof cfg === "object" ? (cfg as LayerConfigLike) : null;
+    return cfg && typeof cfg === "object" ? cfg : null;
 }
 
 /**
@@ -68,6 +70,30 @@ export function isListedLayer(layerId: string): boolean {
     const adapter = getMapAdapter();
     if (typeof adapter?.getLayerLabel !== "function") return true;
     return adapter.getLayerLabel(layerId) !== null;
+}
+
+/** What an activation asks of the `feature-info` surface. */
+interface SurfaceProbe {
+    canOpen?: (layerId: string, properties: Record<string, unknown>) => boolean;
+}
+
+/**
+ * Whether activating an entity can open anything.
+ *
+ * Two layers open nothing. One declared not interactive (`interactiveShape: false`): the map
+ * binds no listener on it. And one whose reading declares nothing to show for the entity: the
+ * surface paints what a declaration names, and nothing without one. The list follows the map —
+ * such an entity is read in the list, and is not a button.
+ *
+ * @param layerId - The id of a layer the map draws.
+ * @param properties - The entity's properties, as drawn.
+ * @returns `false` when the activation is known to open nothing; `true` otherwise, including
+ *   when no `feature-info` surface is there to ask.
+ */
+export function opensOnActivation(layerId: string, properties: Record<string, unknown>): boolean {
+    if (_layerConfig(layerId)?.interactiveShape === false) return false;
+    const surface = getGeoLeaf()?.FeatureInfo as SurfaceProbe | undefined;
+    return surface?.canOpen?.(layerId, properties) !== false;
 }
 
 /** Reads a dotted path in an object, the whole path first (a key may carry a dot). */

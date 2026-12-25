@@ -11,7 +11,13 @@
 --------------------------------------------------------------------------- */
 .gl-measure-root {
     position: fixed;
-    top: var(--gl-measure-top, 10px);
+    /* Under what holds the top of the map (`--gl-map-top-inset`, the synchronisation strip): it
+       may appear once the menu is open, and covered its handle and its first controls. */
+    --gl-measure-top-shown: max(
+        var(--gl-measure-top, 10px),
+        calc(var(--gl-measure-map-top, 0px) + var(--gl-map-top-inset, 0px) + 4px)
+    );
+    top: var(--gl-measure-top-shown);
     left: var(--gl-measure-left, 10px);
     z-index: 980;
     pointer-events: none;
@@ -24,7 +30,7 @@
     /* Bounded to the window: in a short one (a phone held sideways, a screen zoomed to 400 %)
        the menu and the recap ran below its edge, out of reach. The menu (its own scroll and
        arrows) and the recap (a scroll box) share the height that is left. */
-    max-height: calc(100dvh - var(--gl-measure-top, 10px) - 8px);
+    max-height: calc(100dvh - var(--gl-measure-top-shown) - 8px);
 }
 
 /* ---------------------------------------------------------------------------
@@ -56,6 +62,7 @@
 /* Drag handle — rounded top, cursor grab */
 .gl-measure-menu__handle {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 44px;
@@ -107,7 +114,7 @@
     border: none;
     cursor: pointer;
     width: 32px;
-    height: 20px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -502,4 +509,17 @@
     border-top-color: var(--gl-color-border-soft, #d1d5db);
     border-bottom: none;
     pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Small screen — over the bars that hold the top of the map
+---------------------------------------------------------------------------- */
+/* On a phone, the search and theme bars cover the full width: this surface opened under them,
+   its first controls out of reach. Held sideways, the screen has no room below them either, so
+   what the user has just opened passes over — the level of a menu, under the sheets. A panel
+   opened at the bottom of the screen (the table, the profile) takes its place back over it. */
+@media (max-width: 768px), (max-height: 500px) {
+    body:not([data-gl-bottom-panel-open]) .gl-measure-root {
+        z-index: var(--gl-z-panel-overlay, 1045);
+    }
 }

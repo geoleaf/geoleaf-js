@@ -10,9 +10,9 @@
  *   - resolveModuleConfig default-fallback + FALSY-preservation (a configured
  *     false/0/"" must NOT be replaced by the caller's default),
  *   - mergeModulesBag malformed-input guards + bag creation,
- *   - the CORE consumer of modules.addpoi.defaultPosition (ANO-077),
- * and tracks the plugin-owned default anomalies (ANO-079/080/081) as
- * it.todo pointing at the plugin packages (no core seam to assert).
+ *   - the CORE consumer of modules.addpoi.defaultPosition (ANO-077).
+ * The defaults a plugin owns are asserted in its own suite (`config.test.ts` of `editor` and
+ * `measure`, `config-malformed.test.ts` of `print`): no core seam to assert here.
  *
  * modules.<id> has NO schema (profile.schema.json: additionalProperties:true,
  * owned by the plugin) → there is no AJV-reject half here, unlike B3/B6. The
@@ -108,19 +108,4 @@ describe("config B7 — mergeModulesBag(target, incoming) guards", () => {
         mergeModulesBag(target, "str");
         expect(target.modules).toEqual({ a: { x: 1 } });
     });
-});
-
-// ─── Plugin-owned defaults — deferred to the plugin packages (registre B7) ────
-
-describe("config B7 — plugin-owned anomalies (deferred to plugin-validation)", () => {
-    // ANO-076 CLOSED: the orphan flag `modules.addpoi.enabled` vanishes with
-    // the config block that carried it. No deposit left to track.
-    // ANO-079/080 RÉSOLU (Archi S3) — explicit defaults api.geometryProperty:"geom" +
-    // persistence.dialect:"rest" added to EDITOR_CONFIG_DEFAULTS (config.ts) ; asserted in the
-    // plugin-editor suite (config-only, plugin-owned): packages/plugin-editor/src/__tests__/config.test.ts.
-    // ANO-081: print/measure read modules.print/measure but NO profile ships those blocks
-    // (0 profile, ~42 inert keys). Config-available / plugin-not-deployed → plugin-validation.
-    it.todo(
-        "@anomaly ANO-081 — print/measure config inert (0 profile) → plugin-validation roadmap"
-    );
 });

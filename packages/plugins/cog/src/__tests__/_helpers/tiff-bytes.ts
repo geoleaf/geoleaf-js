@@ -12,6 +12,10 @@ export interface TestImage {
     readonly strip: Uint8Array;
     /** Where the next image is said to be: `"self"` makes the chain loop. Default: none. */
     readonly next?: "self";
+    /** Side of a square block, the image being tiled. Default: one strip. */
+    readonly tile?: number;
+    /** Rows of the strip, as written in the file. Default: the height. */
+    readonly rowsPerStrip?: number;
 }
 
 const SHORT = 3;
@@ -25,7 +29,7 @@ export function tiffOf(image: TestImage): Uint8Array {
     const entries: Array<[tag: number, type: number, count: number, value: number]> = [];
     const doubles: Array<[index: number, values: number[]]> = [];
     const ifdAt = 8;
-    const entryCount = 11;
+    const entryCount = image.tile === undefined ? 11 : 12;
     const ifdSize = 2 + entryCount * 12 + 4;
     const scaleAt = ifdAt + ifdSize;
     const tiepointAt = scaleAt + 3 * 8;
@@ -36,10 +40,18 @@ export function tiffOf(image: TestImage): Uint8Array {
     entries.push([258, SHORT, 1, 8]);
     entries.push([259, SHORT, 1, image.compression]);
     entries.push([262, SHORT, 1, 1]);
-    entries.push([273, LONG, 1, stripAt]);
-    entries.push([277, SHORT, 1, 1]);
-    entries.push([278, LONG, 1, image.height]);
-    entries.push([279, LONG, 1, image.strip.length]);
+    if (image.tile === undefined) {
+        entries.push([273, LONG, 1, stripAt]);
+        entries.push([277, SHORT, 1, 1]);
+        entries.push([278, LONG, 1, image.rowsPerStrip ?? image.height]);
+        entries.push([279, LONG, 1, image.strip.length]);
+    } else {
+        entries.push([277, SHORT, 1, 1]);
+        entries.push([322, LONG, 1, image.tile]);
+        entries.push([323, LONG, 1, image.tile]);
+        entries.push([324, LONG, 1, stripAt]);
+        entries.push([325, LONG, 1, image.strip.length]);
+    }
     entries.push([33550, DOUBLE, 3, scaleAt]);
     doubles.push([scaleAt, [360 / image.width, 180 / image.height, 0]]);
     entries.push([33922, DOUBLE, 6, tiepointAt]);

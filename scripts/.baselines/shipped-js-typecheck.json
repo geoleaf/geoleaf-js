@@ -1,0 +1,14 @@
+{
+    "_comment": "Erreurs de typage strict des deux fichiers JavaScript livrés tels qu'écrits, par fichier et par code (SHIPPED-JS). Ne peut que décroître.",
+    "_generated": "node scripts/check-shipped-js-typecheck.cjs --update-baseline",
+    "files": {
+        "packages/core/src/kernel/storage/sw-core.js": {
+            "TS18047": 1
+        },
+        "apps/geoleaf-app/init.js": {
+            "TS18048": 11,
+            "TS2722": 3,
+            "TS2345": 1
+        }
+    }
+}

@@ -25,6 +25,7 @@ const LABELLING: EntityLabelling = {
     titleOf: (_layer, props) => (typeof props["name"] === "string" ? props["name"] : null),
     untitled: (rank) => `Sans nom ${rank}`,
     cluster: (count) => `Groupe de ${count}`,
+    opens: (id) => id !== "provinces",
 };
 
 describe("buildEntityList", () => {
@@ -56,6 +57,31 @@ describe("buildEntityList", () => {
             "Sans nom 1",
             "Sans nom 2",
         ]);
+    });
+
+    it("gives each of the superposed entities without identifier its own key, the same at each reading", () => {
+        const superposed = ["Ligne A", "Ligne B", "Ligne B", "Ligne C"].map((name) =>
+            feature("parks", null, name)
+        );
+        const keys = (list: GeoLeafRenderedEntity[]) =>
+            buildEntityList(list, LABELLING, "", 200).groups[0]!.entries.map((e) => [
+                e.label,
+                e.key,
+            ]);
+        const read = keys(superposed);
+        expect(new Set(read.map(([, key]) => key)).size).toBe(4);
+        // The engine draws them in another order at the next reading.
+        expect(keys([...superposed].reverse())).toEqual(read);
+    });
+
+    it("gives two entities carrying the same identifier their own key", () => {
+        const model = buildEntityList(
+            [feature("parks", 1, "Zoo"), feature("parks", 1, "Arène")],
+            LABELLING,
+            "",
+            200
+        );
+        expect(new Set(model.groups[0]!.entries.map((e) => e.key)).size).toBe(2);
     });
 
     it("puts clusters after the entities and names them by their count", () => {
@@ -143,5 +169,30 @@ describe("entityKey and foldForSearch", () => {
 
     it("folds case and accents", () => {
         expect(foldForSearch("  ÉGLISE Saint-Éloi ")).toBe("eglise saint-eloi");
+    });
+});
+
+describe("buildEntityList — an entity whose layer answers no click", () => {
+    it("is listed, and marked inert", () => {
+        const model = buildEntityList(
+            [feature("provinces", 1, "Mendoza"), feature("parks", 2, "Zoo")],
+            LABELLING,
+            "",
+            200
+        );
+        const byLabel = new Map(model.groups.flatMap((g) => g.entries).map((e) => [e.label, e]));
+        expect(byLabel.get("Mendoza")?.inert).toBe(true);
+        expect(byLabel.get("Zoo")?.inert).toBe(false);
+        expect(model.entities).toBe(2);
+    });
+
+    it("leaves a cluster of that layer active: expanding it is a move of the map", () => {
+        const model = buildEntityList(
+            [{ kind: "cluster", layerId: "provinces", clusterId: 9, count: 3, lngLat: AT }],
+            LABELLING,
+            "",
+            200
+        );
+        expect(model.groups[0]!.entries[0]!.inert).toBe(false);
     });
 });

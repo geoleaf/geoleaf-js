@@ -28,13 +28,24 @@ import {
     sourceKindOf,
 } from "@geoleaf/profile-kit";
 
-import { boundedText, safeText } from "../net/sniff.js";
+import { boundedText, hasMarkup, safeText } from "../net/sniff.js";
 import { refuse, type Outcome, type ToolJson } from "../tool.js";
 import { layerConfig } from "./open-profile.js";
 import { isFilledAtRunTime, moduleConfig } from "./run-time-layer.js";
 
 /** Names that would reach an object's prototype once used as a key. */
 const PROTOTYPE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+/**
+ * A name of the data — a property, a table column — that a tool writes as a key: any text but
+ * the three keys that reach an object's prototype. A column may hold a dot; it may not be one of
+ * them.
+ */
+export const dataNameSchema = z
+    .string()
+    .min(1)
+    .max(128)
+    .refine((name) => !PROTOTYPE_KEYS.has(name), "a prototype key is not a name of the data");
 
 /**
  * A feature property, as a tool receives it: no dot (the path would name a nested property), no
@@ -53,14 +64,42 @@ export const fieldNameSchema = z
     // A feature without the property would read the one every object inherits: `toString`.
     .refine((name) => !(name in Object.prototype), "an inherited name is not a property name");
 
-/** A text shown on the map: a label, a placeholder. No control character. */
+/**
+ * Characters a shown text never needs and that change what a reader sees or a file holds: control
+ * characters and line breaks, the bidirectional embeddings, overrides and isolates, and the tag
+ * characters that spell invisible ASCII. Joiners and direction marks stay: scripts need them.
+ */
+const UNSHOWN =
+    // eslint-disable-next-line no-control-regex -- the point of the check
+    /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]|\uDB40[\uDC00-\uDC7F]/;
+
+/**
+ * A text the map shows as the client wrote it — a label, a title, a legend, a unit, a licence, a
+ * credit: one line of plain text. Every tool takes such a text through this schema, so that none
+ * writes to disk what another refuses.
+ *
+ * @param max - The most characters it may hold.
+ * @returns The schema: 1 to `max` characters, no control or line break character, no
+ *   bidirectional override, no invisible tag character, and no markup — a credit is shown as
+ *   HTML by the map, where a tag would be a link or more.
+ */
 export const shownTextSchema = (max: number) =>
     z
         .string()
         .min(1)
         .max(max)
-        // eslint-disable-next-line no-control-regex -- the point of the check
-        .regex(/^[^\u0000-\u001f\u007f-\u009f]+$/, "no control character");
+        .refine((text) => !UNSHOWN.test(text), "one line of plain text: no control character")
+        .refine((text) => !hasMarkup(text), "plain text: no markup");
+
+/**
+ * A credit: the text a licence asks to show with the map. The map writes it into its attribution
+ * as HTML, so it holds no angle bracket at all — one schema for every tool that takes a credit.
+ *
+ * @param max - The most characters it may hold.
+ * @returns The schema of {@link shownTextSchema}, without `<` nor `>`.
+ */
+export const creditTextSchema = (max: number) =>
+    shownTextSchema(max).refine((text) => !/[<>]/.test(text), "plain text: no angle bracket");
 
 /** The path a field names a property by. */
 export const pathOf = (property: string): string => `properties.${property}`;
@@ -116,7 +155,7 @@ function untitled(field: JsonObject): JsonObject {
 export function withTitle(fields: readonly JsonObject[], title: string): JsonObject[] {
     const named = (f: JsonObject): boolean => f["field"] === pathOf(title) && actionOf(f) === null;
     const held = fields.find(named);
-    const written = held !== undefined && isTitle(held);
+    const isWritten = held !== undefined && isTitle(held);
     // A title the user may edit stays editable.
     const edit = held?.["edit"];
     const own = {
@@ -125,7 +164,7 @@ export function withTitle(fields: readonly JsonObject[], title: string): JsonObj
         ...(edit !== undefined ? { edit } : {}),
     };
     const others = fields.map((f) => {
-        if (named(f)) return written ? f : own;
+        if (named(f)) return isWritten ? f : own;
         return isTitle(f) ? untitled(f) : f;
     });
     return held === undefined ? [own, ...others] : others;
@@ -212,13 +251,13 @@ export const POPUP_FACTS = 4;
  * @returns The field.
  */
 function factField(fact: Fact, rank: number): JsonObject {
-    const long = fact.widget === "longtext";
+    const isLong = fact.widget === "longtext";
     // A unit is a suffix, which only a metric shows.
     const widget = fact.unit !== undefined ? "metric" : fact.widget;
     const surfaces =
         fact.surfaces !== undefined
             ? [...new Set(fact.surfaces)]
-            : long || rank >= POPUP_FACTS
+            : isLong || rank >= POPUP_FACTS
               ? ["sidepanel"]
               : ["popup", "sidepanel"];
     return {
@@ -229,7 +268,7 @@ function factField(fact: Fact, rank: number): JsonObject {
         ...(fact.unit !== undefined ? { options: { suffix: ` ${fact.unit}` } } : {}),
         display: {
             surfaces,
-            presentation: { label: fact.showLabel ?? !long },
+            presentation: { label: fact.showLabel ?? !isLong },
             ...(fact.emptyText !== undefined ? { emptyText: fact.emptyText } : {}),
         },
     };

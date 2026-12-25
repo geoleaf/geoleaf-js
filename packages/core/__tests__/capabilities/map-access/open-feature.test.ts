@@ -56,6 +56,21 @@ describe("openFeature", () => {
         expect(openSidePanel).not.toHaveBeenCalled();
     });
 
+    it("a layer that declares nothing to show: false, nothing opened, the view left alone", () => {
+        const setView = vi.fn();
+        setMapAdapter({
+            getBounds: () => ({ west: 10, east: 11, south: 10, north: 11 }),
+            getZoom: () => 5,
+            setView,
+        } as unknown as IMapAdapter);
+        const canOpen = vi.fn(() => false);
+        Object.assign((carrier.GeoLeaf as { FeatureInfo: object }).FeatureInfo, { canOpen });
+        expect(openFeature("sites", "a1")).toBe(false);
+        expect(canOpen).toHaveBeenCalledWith("sites", { name: "Stored" });
+        expect(openPopup).not.toHaveBeenCalled();
+        expect(setView).not.toHaveBeenCalled();
+    });
+
     it("opens the entity the layer holds under that id", () => {
         expect(openFeature("sites", "a1")).toBe(true);
         expect(openPopup.mock.calls[0]![0]).toMatchObject({

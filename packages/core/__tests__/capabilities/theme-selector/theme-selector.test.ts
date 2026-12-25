@@ -41,7 +41,7 @@ vi.mock("../../../src/kernel/themes/theme-applier/core.js", () => ({
 }));
 // `$create` IS `createElement` (an export alias). The double must therefore answer to
 // both names with ONE implementation, or the suite would silently stop covering the
-// sites migrated off the alias (B.18).
+// sites migrated off the alias.
 const createElementDouble = vi.hoisted(() =>
     vi.fn((tag: string, attrs?: { value?: string; textContent?: string; disabled?: boolean }) => {
         const el: HTMLElement & { value?: string; disabled?: boolean } = document.createElement(
@@ -510,6 +510,24 @@ describe("theme-selector", () => {
             expect(primary.classList.contains("gl-theme-selector-primary--compact")).toBe(true);
             const scrollEl = primary.querySelector(".gl-theme-selector-primary__scroll");
             expect(scrollEl).not.toBeNull();
+        });
+
+        it("🔴 config.primaryThemes.compactThreshold moves the threshold", async () => {
+            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
+            mockLoadThemesConfig.mockReturnValueOnce(
+                Promise.resolve({
+                    config: {
+                        primaryThemes: { enabled: true, compactThreshold: 2 },
+                        secondaryThemes: { enabled: false },
+                    },
+                    themes: ["a", "b", "c"].map((id) => ({ id, type: "primary", label: id })),
+                    defaultTheme: "a",
+                })
+            );
+            const primary = document.createElement("div");
+            document.body.appendChild(primary);
+            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
+            expect(primary.classList.contains("gl-theme-selector-primary--compact")).toBe(true);
         });
 
         it("updateUIStatePrimary triggers ensurePrimaryThemeVisible when scrollEl set (branch 3.0)", async () => {

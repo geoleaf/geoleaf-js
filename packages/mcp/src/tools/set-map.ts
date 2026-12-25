@@ -26,7 +26,7 @@ import {
 import { RootError, rootRefusal } from "../profile-root.js";
 import { shownTextSchema } from "../profile/attribute-fields.js";
 import { EXPORT_MODULE, openProfile } from "../profile/open-profile.js";
-import { saveProfile } from "../profile/save-profile.js";
+import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { followReload } from "../preview/follow-reload.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext } from "../tool.js";
@@ -85,7 +85,7 @@ async function setMap(ctx: ToolContext, args: MapArgs): Promise<Outcome> {
                 saved.validation
             );
         }
-        const exportButton = draft.files.has(moduleFilePath(EXPORT_MODULE));
+        const hasExportButton = draft.files.has(moduleFilePath(EXPORT_MODULE));
         // The button is a plugin: the preview loads it, or stops loading it, at its next boot.
         const needs = requiredPlugins(saved.compiled.sources, await pluginModuleIds());
         const preview = followReload(
@@ -97,12 +97,13 @@ async function setMap(ctx: ToolContext, args: MapArgs): Promise<Outcome> {
         return ok({
             profile: args.profile,
             ...(args.title !== undefined ? { title: args.title } : {}),
-            exportButton,
-            ...(exportButton
+            exportButton: hasExportButton,
+            ...(hasExportButton
                 ? {
                       export: "the button downloads the map as a PDF or a JPG image, with its scale, its north arrow and its title; the PDF is an image, readable by no screen reader — the list of features and their cards stay the accessible way",
                   }
                 : {}),
+            ...removedNote(saved),
             warnings: saved.warnings,
             ...(preview !== undefined ? { preview } : {}),
         });
@@ -118,6 +119,7 @@ export const setMapTool = defineTool({
     title: "Name the map and set its export button",
     description:
         "Sets the map's title (printed on its PDF and image) and whether it shows the button that downloads it as a PDF or a JPG image. A new map has the button: give exportButton false to take it away, true to add it to a map made before. Validated before anything is written.",
+    quotesData: true,
     input: inputSchema,
     readOnly: false,
     openWorld: false,

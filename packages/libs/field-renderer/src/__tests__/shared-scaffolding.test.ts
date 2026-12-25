@@ -274,6 +274,17 @@ describe("_media — _openLightbox", () => {
 describe("_media — _uploadFile", () => {
     const file = new File([new Uint8Array([1, 2])], "a.png", { type: "image/png" });
 
+    it.each([{}, { url: "" }, { url: 42 }, null, "ok"])(
+        "rejects when a 200 names no URL (%j)",
+        async (body) => {
+            vi.stubGlobal(
+                "fetch",
+                vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(body) })
+            );
+            await expect(_uploadFile(file, "/upload")).rejects.toThrow("answered no URL");
+        }
+    );
+
     it("POSTs multipart and returns the url from the JSON body", async () => {
         const fetchMock = vi.fn().mockResolvedValue({
             ok: true,
@@ -286,6 +297,17 @@ describe("_media — _uploadFile", () => {
         expect(url).toBe("/upload");
         expect(init.method).toBe("POST");
         expect(init.body).toBeInstanceOf(FormData);
+    });
+
+    it("sends nothing to an endpoint outside the origins the host lists", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("GeoLeaf", { Sync: { isWriteOriginAllowed: () => false } });
+
+        await expect(
+            _uploadFile(new File(["x"], "a.png"), "https://elsewhere.test/up")
+        ).rejects.toThrow("write origins");
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("throws with the status when the response is not ok", async () => {

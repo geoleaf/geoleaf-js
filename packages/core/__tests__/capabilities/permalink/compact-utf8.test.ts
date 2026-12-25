@@ -1,5 +1,5 @@
 /**
- * @fileoverview Permalink compact encoding — UTF-8 safety and legacy compatibility (B.43).
+ * @fileoverview Permalink compact encoding — UTF-8 safety and legacy compatibility.
  *
  * The compact payload was `btoa(JSON.stringify(state))`. `btoa` THROWS on any code point
  * above 255, so a text filter in CJK or Cyrillic — or a single typographic ellipsis —
@@ -21,7 +21,7 @@ vi.mock("../../../src/utils/log/index.js", () => ({
     Log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-// B.12 — complet par construction (voir security/permalink-injection.test.ts).
+// Complet par construction (voir security/permalink-injection.test.ts).
 vi.mock("../../../src/kernel/security/index.js", async (importActual) => ({
     ...(await importActual()),
     validateCoordinates(lat: number, lng: number) {
@@ -56,7 +56,7 @@ const VIEW = { lat: 48.85, lng: 2.35, zoom: 12 };
 /** The pre-B.43 encoder, kept verbatim so "legacy" means legacy and not a paraphrase. */
 const legacyEncode = (state: unknown) => btoa(JSON.stringify(state));
 
-describe("permalink compact payload — UTF-8 safety (B.43)", () => {
+describe("permalink compact payload — UTF-8 safety", () => {
     it.each([
         ["CJK", "東京"],
         ["Cyrillic", "Привет"],
@@ -96,7 +96,7 @@ describe("permalink compact payload — UTF-8 safety (B.43)", () => {
     });
 });
 
-describe("permalink compact payload — legacy links keep resolving (B.43)", () => {
+describe("permalink compact payload — legacy links keep resolving", () => {
     it("reads a legacy ASCII payload", () => {
         setHash("#gl=" + encodeURIComponent(legacyEncode({ ...VIEW, filter: "cafe" })));
         expect(readUrl(CONFIG)?.filter).toBe("cafe");
@@ -127,4 +127,14 @@ describe("permalink compact payload — legacy links keep resolving (B.43)", () 
         setHash("#gl=" + encodeURIComponent(btoa("plain text, not json")));
         expect(readUrl(CONFIG)).toBeNull();
     });
+});
+
+describe("permalink compact payload — JSON that is not an object", () => {
+    it.each([["null"], ["42"], ['"text"'], ["[48.85, 2.35, 12]"]])(
+        "reads %s as no state",
+        (json) => {
+            setHash(`#gl=${btoa(json)}`);
+            expect(readUrl(CONFIG)).toBeNull();
+        }
+    );
 });

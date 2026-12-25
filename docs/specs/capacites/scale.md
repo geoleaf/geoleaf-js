@@ -4,14 +4,20 @@ title: scale — la barre d'échelle graphique, l'échelle numérique éditable 
 capability_id: scale
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: eb58bbd70
-date: 06 décembre 2026
+verifie_contre: 449506409
+date: 25 décembre 2026
 ---
 
 # scale — l'échelle graphique, l'échelle numérique éditable et le niveau de zoom
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/scale/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (d6fef117b).** Le niveau de zoom s'écrit dans la langue de l'interface ; le dénominateur éditable se touche sur 24 px. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre** — scale. `eb58bbd70` : le champ du dénominateur porte son nom en `title` autant qu'en `aria-label` (RGAA 11.1.3). Relu et inchangé : le reste.
 

@@ -11,6 +11,12 @@
             "roles": ["tiles", "glyphs", "sprites"],
             "cacheable": true,
             "prefetch": true
+        },
+        {
+            "_comment": "Origin of the proof backend the editable layer `carnet` pulls from and writes to. Declared because this list is closed once it exists: a layer source on an undeclared origin is refused. The build removes this entry from a deliverable together with the layer's bindings, or repoints it with them.",
+            "origin": "https://qgis.geoleaf.dev",
+            "roles": ["layerData"],
+            "cacheable": false
         }
     ]
 }

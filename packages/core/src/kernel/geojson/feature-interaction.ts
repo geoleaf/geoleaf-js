@@ -30,7 +30,8 @@ import type { GeoJSONNativeMap, MapInteractionEvent } from "./core-types.js";
 /** Structural view of a MapLibre feature as read for interaction events. */
 interface InteractionFeature {
     id?: string | number;
-    geometry?: { type: string; coordinates?: unknown };
+    /** `null` for a feature located nowhere (RFC 7946 §3.2). */
+    geometry?: { type: string; coordinates?: unknown } | null;
     properties?: Record<string, unknown> | null;
 }
 
@@ -134,6 +135,19 @@ function _interactionSubLayerIds(subLayerIds: string[]): string[] {
 const _clickableByMap = new WeakMap<object, Set<string>>();
 
 /**
+ * The cluster bubbles drawn on each map. Interactive or not, a clustered layer's bubble zooms in
+ * when it is clicked. An id whose sub-layer has gone is left out when the set is read.
+ */
+const _bubblesByMap = new WeakMap<object, Set<string>>();
+
+/** Records the cluster bubbles among a layer's sub-layers. */
+function _recordBubbles(nativeMap: GeoJSONNativeMap, subLayerIds: readonly string[]): void {
+    const bubbles = _bubblesByMap.get(nativeMap) ?? new Set<string>();
+    for (const id of subLayerIds) if (id.endsWith("-clusters")) bubbles.add(id);
+    _bubblesByMap.set(nativeMap, bubbles);
+}
+
+/**
  * How to bind each bound layer again, by layer id — see {@link _rebindFeatureInteractionEvents}.
  *
  * Keyed by layer id and not by map: the caller is the kernel's write path, which holds a layer
@@ -165,8 +179,10 @@ const _detachers = new Map<string, () => void>();
  * The engine is the only one that knows the drawing order, so it is asked: one query over
  * the bound sub-layers that exist, features sorted top-down, and the first one decides.
  *
- * ⚠️ Only sub-layers bound HERE are compared. A layer that is not interactive covers nothing,
- * however opaque it is drawn; neither does a cluster bubble, which has its own handler.
+ * ⚠️ Only sub-layers bound HERE are compared, and the cluster bubbles. A layer that is not
+ * interactive covers nothing, however opaque it is drawn. A bubble answers the click itself, by
+ * the zoom that opens it ({@link _bubblesByMap}): left out, that click also opened the popup of
+ * whatever lay under the bubble, on a map already moving away.
  * Hover is not arbitrated here: its event carries a `zIndex` the tooltip already ranks by.
  */
 function _isCoveredByAnotherLayer(
@@ -176,7 +192,8 @@ function _isCoveredByAnotherLayer(
 ): boolean {
     const bound = _clickableByMap.get(nativeMap);
     if (!bound || !point || typeof nativeMap.queryRenderedFeatures !== "function") return false;
-    const layers = [...bound].filter((id) => nativeMap.getLayer(id));
+    const bubbles = _bubblesByMap.get(nativeMap) ?? [];
+    const layers = [...bound, ...bubbles].filter((id) => nativeMap.getLayer(id));
     const top = nativeMap.queryRenderedFeatures([point.x, point.y], { layers })[0];
     const topId = top?.layer?.id;
     return topId !== undefined && !ownIds.includes(topId);
@@ -222,6 +239,7 @@ export function bindFeatureInteractionEvents(
     subLayerIds: string[]
 ): void {
     _detachers.get(layerId)?.();
+    _recordBubbles(nativeMap, subLayerIds);
     if (def.interactiveShape === false) return;
     const zIndex = typeof def.zIndex === "number" ? def.zIndex : 0;
 

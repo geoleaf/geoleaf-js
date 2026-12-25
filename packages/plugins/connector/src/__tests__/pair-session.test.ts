@@ -271,6 +271,48 @@ describe("contrat pair — deux onglets, un seul appareil", () => {
     });
 });
 
+describe("contrat pair — un message que le canal porte sans être une paire", () => {
+    /** Posts as another script of the origin would: same channel, any payload. */
+    async function post(message: unknown): Promise<void> {
+        const outsider = new NodeBroadcastChannel("geoleaf-connector");
+        outsider.postMessage(message);
+        await settle(20);
+        outsider.close();
+    }
+
+    it.each([
+        ["expiresAt qui n'est pas un nombre fini", { expiresAt: Number.NaN, renewAt: 1 }],
+        ["renewAt absent", { expiresAt: Date.now() + 60_000 }],
+        ["renewAt en texte", { expiresAt: Date.now() + 60_000, renewAt: "bientôt" }],
+        ["jeton vide", { token: "", expiresAt: Date.now() + 60_000, renewAt: Date.now() }],
+    ])("🛑 une paire à %s n'est pas tenue", async (_label, members) => {
+        const a = await tab();
+        await post({ type: "renewed", baseUrl: BASE, token: "at-forged", ...members });
+        expect(a.store.getTokenSync(BASE)).toBeNull();
+    });
+
+    it("une fin de session aux membres mal typés est annoncée avec ce qui est lisible", async () => {
+        seedDevice();
+        const a = await tab();
+        await a.store.resolveSession(BASE);
+        const details: unknown[] = [];
+        const heard = (event: Event): void => void details.push((event as CustomEvent).detail);
+        document.addEventListener("geoleaf:connector:auth-error", heard);
+        await post({
+            type: "ended",
+            baseUrl: BASE,
+            cause: 7,
+            error: { a: 1 },
+            status: "401",
+            code: 3,
+        });
+        document.removeEventListener("geoleaf:connector:auth-error", heard);
+        expect(details).toEqual([
+            { baseUrl: BASE, error: "The session ended in another tab", cause: "refused" },
+        ]);
+    });
+});
+
 describe("contrat pair — connexion et déconnexion", () => {
     it("une connexion stocke la paire sous le verrou et la diffuse aux autres onglets", async () => {
         const a = await tab();

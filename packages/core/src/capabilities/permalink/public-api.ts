@@ -96,7 +96,7 @@ export const Permalink = {
 
     /**
      * Stop URL synchronisation started by {@link Permalink.startSync}, removing every
-     * listener it attached (map `moveend` + the three `document` listeners). Safe to call
+     * listener it attached (map `moveend` + the four `document` listeners). Safe to call
      * when no sync is active.
      */
     stopSync(): void {

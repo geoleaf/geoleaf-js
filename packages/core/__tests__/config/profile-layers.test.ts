@@ -2,8 +2,8 @@
  * `resolveProfileLayers` — resolving the OFFLINE path's layer list.
  *
  * 🛑 **This function had NO test, and that is exactly why the defect could
- * live.** It did `json.layers` and ignored `layerTemplates`: on `tourism`,
- * 24 layers out of 42 — 57% of the demo profile — did not appear in the
+ * live.** It did `json.layers` and ignored `layerTemplates`: on a demo profile,
+ * 24 layers out of 42 — 57% of that profile — did not appear in the
  * "Download for offline" selector and cached nothing. The defect was SILENT
  * by construction: an unresolved layer is not a failing layer.
  *
@@ -90,11 +90,23 @@ describe("resolveProfileLayers — l'expansion des templates (C.15)", () => {
 });
 
 describe("resolveProfileLayers — confronté au profil RÉEL, lu sur le disque", () => {
+    type LayersFile = { layers?: unknown[]; layerTemplates?: Array<{ instances?: unknown[] }> };
+    const readLayersFile = (abs: string) => JSON.parse(readFileSync(abs, "utf8")) as LayersFile;
     /** A profile's real `layers.json`, never a self-agreeing fixture. */
     const layersFileOf = (profile: string) =>
-        JSON.parse(
-            readFileSync(resolve(REPO, `profiles/${profile}/config/core/layers.json`), "utf8")
-        ) as { layers?: unknown[]; layerTemplates?: Array<{ instances?: unknown[] }> };
+        readLayersFile(resolve(REPO, `profiles/${profile}/config/core/layers.json`));
+    /**
+     * The templated deposit. A shipped profile is free to declare no `layerTemplates`, so the
+     * shape lives in a file kept beside the suites: two direct layers, two templates of twelve
+     * and two instances. It is a file on disk, read as a profile's is — and the bundle suite
+     * reads the same one through the assembly, so it cannot be bent to agree with this suite
+     * alone.
+     */
+    const TEMPLATED = resolve(__dirname, "fixtures/templated-profile/config/core/layers.json");
+    const count = (file: LayersFile) => ({
+        direct: (file.layers ?? []).length,
+        templated: (file.layerTemplates ?? []).reduce((s, t) => s + (t.instances ?? []).length, 0),
+    });
 
     // 🛑 NEVER add `_reference` here to "fill" the list: the comment above
     // forbids it by name, and a self-agreeing fixture proves nothing. The
@@ -105,15 +117,11 @@ describe("resolveProfileLayers — confronté au profil RÉEL, lu sur le disque"
     // deprived the demo of its profile selector and the repo of its only
     // offline vector basemap. The `it.each` form stays, so a new shipped
     // profile enters without a rewrite.
-    it.each(["tourism", "reunion"])(
+    it.each(["reunion", "monde"])(
         "%s — toutes ses couches sont résolues, templatées comprises",
         async (profile) => {
             const file = layersFileOf(profile);
-            const direct = (file.layers ?? []).length;
-            const templated = (file.layerTemplates ?? []).reduce(
-                (s, t) => s + (t.instances ?? []).length,
-                0
-            );
+            const { direct, templated } = count(file);
             // Anti-empty-gate guard: an empty profile would let the assertion out green.
             expect(direct).toBeGreaterThan(0);
 
@@ -131,17 +139,30 @@ describe("resolveProfileLayers — confronté au profil RÉEL, lu sur le disque"
         }
     );
 
-    it("tourism porte bien un gisement templaté — sans quoi le cas ci-dessus ne prouve rien", () => {
+    it("le profil à gabarits — couches directes et instances sont toutes résolues", async () => {
+        const file = readLayersFile(TEMPLATED);
+        const { direct, templated } = count(file);
+        expect(direct).toBeGreaterThan(0);
+
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse(file)));
+        const layers = await resolveProfileLayers(
+            { Files: { layersFile: "config/core/layers.json" } },
+            "templated-profile",
+            "profiles"
+        );
+
+        expect(
+            layers.length,
+            `${direct} directes + ${templated} templatées doivent toutes être résolues`
+        ).toBe(direct + templated);
+    });
+
+    it("le profil à gabarits porte bien un gisement templaté — sans quoi le cas ci-dessus ne prouve rien", () => {
         // 🛑 The assertion that keeps the previous one from coming out green
-        // on empty: if `tourism` lost its templates, `direct + templated`
+        // on empty: if the file lost its templates, `direct + templated`
         // would equal `direct`, and the test would pass no longer exercising
         // the expansion at all.
-        const file = layersFileOf("tourism");
-        const templated = (file.layerTemplates ?? []).reduce(
-            (s, t) => s + (t.instances ?? []).length,
-            0
-        );
-        expect(templated).toBeGreaterThan(10);
+        expect(count(readLayersFile(TEMPLATED)).templated).toBeGreaterThan(10);
     });
 });
 
@@ -179,4 +200,25 @@ describe("resolveProfileLayers — les modes dégradés, inchangés", () => {
         ).toEqual([]);
         expect(onWarn).toHaveBeenCalledWith(expect.stringContaining("offline"));
     });
+});
+
+describe("resolveProfileLayers — a layers file of another shape", () => {
+    it("reads a bare list of layers", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse([{ id: "a" }, { id: "b" }])));
+
+        const layers = await resolveProfileLayers({ Files: { layersFile: "l.json" } }, "p", "base");
+
+        expect(layers.map((l) => l.id)).toEqual(["a", "b"]);
+    });
+
+    it.each([[null], [42], ["layers"], [{ layers: "none" }]])(
+        "reads %j as no layer",
+        async (body) => {
+            vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse(body)));
+
+            expect(
+                await resolveProfileLayers({ Files: { layersFile: "l.json" } }, "p", "base")
+            ).toEqual([]);
+        }
+    );
 });

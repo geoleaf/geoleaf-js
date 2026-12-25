@@ -22,6 +22,8 @@ const { legSummaries, stepNumber } = await import("../legs.js");
 const { routeFeatures, publishRoute, clearRoute, DEFAULT_LAYER_ID } = await import("../publish.js");
 const { normalizeOsrm } = await import("../normalize-osrm.js");
 
+const { decodePolyline, encodePolyline } = await import("../polyline.js");
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OSRM = normalizeOsrm(
     JSON.parse(
@@ -104,6 +106,59 @@ describe("routeFeatures — one layer, roles on the features", () => {
     it("emits NO line when the geometry decodes to fewer than two points", () => {
         const f = routeFeatures({ ...OSRM, geometry: "" });
         expect(f.every((x) => x.geometry.type === "Point")).toBe(true);
+    });
+});
+
+describe("routeFeatures — a route across the antimeridian", () => {
+    /** Taveuni, from one side of 180° to the other. */
+    const ACROSS = {
+        ...OSRM,
+        geometry: encodePolyline(
+            [
+                [179.99, -16.8],
+                [179.999, -16.81],
+                [-179.99, -16.82],
+                [-179.97, -16.83],
+            ],
+            5
+        ),
+        waypoints: [{ coordinates: [179.99, -16.8] }, { coordinates: [-179.97, -16.83] }],
+    } as unknown as typeof OSRM;
+
+    it("runs on past 180° — no segment goes round the world", () => {
+        const line = routeFeatures(ACROSS)[0].geometry as { coordinates: number[][] };
+        const lngs = line.coordinates.map((c) => Number(c[0]));
+        const steps = lngs.slice(1).map((lng, i) => lng - Number(lngs[i]));
+        expect(Math.max(...steps.map(Math.abs))).toBeLessThan(0.1);
+        expect(lngs.at(-1)).toBeCloseTo(180.03, 6);
+    });
+
+    it("puts the stops on the same copy of the world as the line", () => {
+        const stops = routeFeatures(ACROSS)
+            .slice(1)
+            .map((f) => (f.geometry as { coordinates: number[] }).coordinates[0]);
+        expect(stops[0]).toBe(179.99);
+        expect(stops[1]).toBeCloseTo(180.03, 6);
+    });
+
+    it("starts the line beside the first stop, even when the engine snapped it across 180°", () => {
+        const snapped = {
+            ...ACROSS,
+            geometry: encodePolyline(
+                [
+                    [-179.999, -16.8],
+                    [-179.97, -16.83],
+                ],
+                5
+            ),
+        };
+        const line = routeFeatures(snapped)[0].geometry as { coordinates: number[][] };
+        expect(line.coordinates[0][0]).toBeCloseTo(180.001, 6);
+    });
+
+    it("leaves the numbers of any other route untouched", () => {
+        const line = routeFeatures(OSRM)[0].geometry as { coordinates: number[][] };
+        expect(line.coordinates).toEqual(decodePolyline(OSRM.geometry, 5));
     });
 });
 

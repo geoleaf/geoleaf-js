@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/offline-ui",
-    "version": "1.8.9",
+    "version": "1.8.10",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf offline UI plugin — cache button, layer selector, sync panel (the offline engine is in-core)",
@@ -35,6 +35,7 @@
     "files": [
         "dist/",
         "src/",
+        "!src/__tests__/",
         "LICENSE"
     ],
     "scripts": {

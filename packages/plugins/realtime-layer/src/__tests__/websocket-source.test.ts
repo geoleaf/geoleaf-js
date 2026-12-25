@@ -69,4 +69,58 @@ describe("WebSocketSource", () => {
         const src = new WebSocketSource("vehicles");
         expect(() => src.stop()).not.toThrow();
     });
+
+    describe("outage", () => {
+        const says = (name: string, detail: unknown = {}) =>
+            document.dispatchEvent(new CustomEvent(`geoleaf:ws:${name}`, { detail }));
+
+        function channel(state = "connected") {
+            const Ws = { subscribe: vi.fn(() => vi.fn()), state };
+            (globalThis as GLGlobal).GeoLeaf = { Ws };
+            const outage = vi.fn();
+            const src = new WebSocketSource("vehicles");
+            src.onData(vi.fn());
+            src.onOutage(outage);
+            src.start();
+            return { src, outage };
+        }
+
+        it("a connection cut and found again says nothing", () => {
+            const { src, outage } = channel();
+            says("reconnecting", { attempt: 1, nextDelayMs: 1000 });
+            says("connected");
+            says("reconnecting", { attempt: 1, nextDelayMs: 1000 });
+            expect(outage).not.toHaveBeenCalled();
+            src.stop();
+        });
+
+        it("🛑 is reported once per outage, when a reconnection fails", () => {
+            const { src, outage } = channel();
+            for (let attempt = 1; attempt < 6; attempt++) says("reconnecting", { attempt });
+            says("failed");
+            expect(outage).toHaveBeenCalledTimes(1);
+            says("connected");
+            says("reconnecting", { attempt: 2 });
+            expect(outage).toHaveBeenCalledTimes(2);
+            src.stop();
+            says("failed");
+            expect(outage).toHaveBeenCalledTimes(2);
+        });
+
+        it("🛑 is reported for a layer opened after the attempts were over", () => {
+            const { src, outage } = channel("failed");
+            expect(outage).toHaveBeenCalledTimes(1);
+            src.stop();
+        });
+
+        it("is left to the device when it has no network", () => {
+            vi.stubGlobal("navigator", { onLine: false });
+            const { src, outage } = channel();
+            says("reconnecting", { attempt: 4 });
+            window.dispatchEvent(new Event("online"));
+            expect(outage).not.toHaveBeenCalled();
+            src.stop();
+            vi.unstubAllGlobals();
+        });
+    });
 });

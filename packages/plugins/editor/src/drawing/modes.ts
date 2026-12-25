@@ -67,9 +67,23 @@ function _pointMode(c: ThemeColors): EditorMode {
 // Guarded by `e2e/32-editor-vertex.touch.spec.js` (touch project), which was seen red on the
 // three modes before this line existed. Not on `point` (already a painted circle) nor on
 // `select` (no such option).
+/**
+ * Reach, in px, of a line's end gesture: a click this close to the last vertex closes the line,
+ * any farther it places the next vertex.
+ *
+ * Terra Draw's default is 40 px, and the click it reads as « finished » places nothing: a detailed
+ * trace lost the vertex under the pointer and opened the attribute form on a line half drawn. A
+ * mouse repeats a click within a few pixels. A finger does not, and on a touch screen the double
+ * tap is the only way to end a polyline — hence the wider reach there.
+ */
+function _lineEndReachPx(): number {
+    return globalThis.matchMedia?.("(pointer: coarse)").matches ? 24 : 12;
+}
+
 function _lineMode(c: ThemeColors): EditorMode {
     return new TerraDrawLineStringMode({
         modeName: MODE_LINE,
+        pointerDistance: _lineEndReachPx(),
         styles: buildLineStyles(c),
         finishOnNthCoordinate: 2,
         showCoordinatePoints: true,
@@ -80,6 +94,7 @@ function _lineMode(c: ThemeColors): EditorMode {
 function _polylineMode(c: ThemeColors): EditorMode {
     return new TerraDrawLineStringMode({
         modeName: MODE_POLYLINE,
+        pointerDistance: _lineEndReachPx(),
         styles: buildLineStyles(c),
         showCoordinatePoints: true,
         keyEvents: { finish: "Enter", cancel: "Escape" },

@@ -157,6 +157,28 @@ describe("dropdown.formRender — fetchOptions", () => {
         expect(select.id).toBe("gl-field-kind");
     });
 
+    it("une entrée trouée ne coûte pas les autres options", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: () =>
+                    Promise.resolve([null, { value: "a", label: "A" }, { value: 12, label: 34 }]),
+            })
+        );
+        const el = dropdownComponent.formRender!(
+            "a",
+            field({ fetchOptions: "/opts" }),
+            vi.fn(),
+            CTX
+        );
+        const values = (): string[] => [...el.querySelectorAll("option")].map((o) => o.value);
+
+        // The hole is skipped, a numeric key is read as its text, and no error is shown.
+        await vi.waitFor(() => expect(values()).toEqual(["", "a", "12"]));
+        expect(el.querySelector<HTMLElement>(".gl-form-error")!.hidden).toBe(true);
+    });
+
     it("le select remplacé reste branché sur onChange", async () => {
         const onChange = vi.fn();
         vi.stubGlobal(

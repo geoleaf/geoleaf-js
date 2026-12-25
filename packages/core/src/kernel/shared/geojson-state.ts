@@ -5,6 +5,10 @@
  * https://geoleaf.dev
  */
 
+/** The shared state of the GeoJSON layers, and what is asked of it from outside the loader. */
+
+import { GeoJSONShared } from "../geojson/shared.js";
+
 /**
  * @description ESM singleton store for GeoJSON shared state — Phase 10-B Pattern D
  *
@@ -21,4 +25,19 @@
  * import { GeoJSONShared } from './geojson-state.js';
  * const layers = GeoJSONShared.getLayers();
  */
-export { GeoJSONShared } from "../geojson/shared.js";
+export { GeoJSONShared };
+
+/**
+ * Whether a loaded layer holds nothing to draw yet: a layer a plugin fills later — a computed
+ * itinerary, a selection — is on the map from the start, and empty until then. It counts among
+ * the visible layers, and in the legend, once it has something to show.
+ *
+ * @param layerId - The layer.
+ * @returns `false` for a layer that is not loaded, or whose features are not held in memory
+ *   (vector tiles, images, a layer a plugin draws): nothing says it is empty.
+ */
+export function isLayerEmpty(layerId: string): boolean {
+    const entry = GeoJSONShared.state.layers.get(layerId);
+    if (!entry || entry.isVectorTile || entry.isRaster || entry.config?.plugin) return false;
+    return Array.isArray(entry.features) && entry.features.length === 0;
+}

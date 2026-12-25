@@ -40,7 +40,11 @@ import {
  * opening a socket of its own.
  */
 export interface GeoLeafWsApi {
-    /** Initialize the plugin. Connects immediately. Resolves when connected. */
+    /**
+     * Initialize the plugin. Connects immediately. Resolves once the first attempt has ended,
+     * connected or not: read {@link GeoLeafWsApi.state}, or listen to `geoleaf:ws:connected`.
+     * Rejects on an invalid configuration or an unknown transport.
+     */
     init(config: WsPluginConfig): Promise<void>;
     /** Disconnect gracefully, clear all subscriptions, reset metrics. Idempotent. */
     destroy(): void;

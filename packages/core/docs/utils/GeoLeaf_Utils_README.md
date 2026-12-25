@@ -150,7 +150,8 @@ const km = GeoLeaf.Utils.getDistance?.(48.85, 2.35, 43.29, 5.38);
 Resolves the MapLibre GL map instance from `GeoLeaf.Core.getMap()` or from an explicit argument.
 
 ```ts
-const map = GeoLeaf.Utils.ensureMap(options.map);
+// `ensureMap` returns `unknown`: the caller says what it expects of the map.
+const map = GeoLeaf.Utils.ensureMap(options.map) as { fitBounds(b: unknown): void } | null;
 if (map) {
     map.fitBounds(bounds);
 }

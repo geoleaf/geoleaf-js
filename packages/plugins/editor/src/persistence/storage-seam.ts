@@ -92,6 +92,26 @@ export interface OutboxRow {
     attempts?: number;
 }
 
+/** What a pass of the core's drain did. */
+interface StoragePushReport {
+    attempted: number;
+    pushed: number;
+    failed: number;
+    conflicts: number;
+    refused: string | null;
+    /**
+     * Entries the drain walked past — their retry delay had not elapsed.
+     *
+     * ⚠️ Optional because this seam is STRUCTURAL (INV-NS forbids importing the
+     * core): an older core simply does not carry it, and reading `undefined` as
+     * "none" is right. It is declared because the plugin now READS it — until then
+     * it reported `skipped: 0` on a drain that had skipped.
+     */
+    deferred?: number;
+    /** What stopped the drain before the end of the queue, or `null`. */
+    haltedBy?: string | null;
+}
+
 /** The core's write cycle, the queue's only writer. */
 export interface StorageWriteFacade {
     /**
@@ -129,13 +149,28 @@ export interface StorageWriteFacade {
      */
     canQueueWrites?(layerId: string): boolean;
     /**
+     * Why the address the layer declares for its writes is refused, or `null`.
+     *
+     * A capture on such a layer is held, then set aside when the core sends: the form asks
+     * when the layer is chosen. ⚠️ Optional — a core older than this member cannot be asked,
+     * and its absence means "nothing to say".
+     */
+    getWriteAddressRefusal?(layerId: string): string | null;
+    /**
      * Asks the core to drain the outbox now — after a write, in practice.
      *
      * ⚠️ Underscored because it is a LIFECYCLE handle, not an integrator's API: the core
      * decides when to drain, and this only says "something just landed". Fire-and-forget by
-     * contract — awaiting it would tie a form's closing to the network.
+     * contract — awaiting it would tie a form's closing to the network. The exception is the
+     * cause `"button"`, a person's press: everything owed is tried, retry delays included, and
+     * the promise gives the tally. An older core gives nothing.
      */
-    _requestOutboxDrain?(cause: string): void;
+    _requestOutboxDrain?(cause: string): Promise<StoragePushReport | null> | undefined;
+    /**
+     * The queue as the core counts it. `kept`: the captures of a layer without a server, which
+     * wait for nothing — absent when there are none, or on an older core.
+     */
+    getSyncStatus?(): Promise<{ kept?: number }>;
     /**
      * Quarantine exits — `capabilities/offline/write/quarantine-api.ts`.
      *
@@ -170,24 +205,7 @@ export interface StorageWriteFacade {
          * server identity yet — which is exactly what a photo's reconciliation needs.
          */
     }): Promise<{ entryId: string | null; localId?: string; refused: string | null }>;
-    pushOutbox?(): Promise<{
-        attempted: number;
-        pushed: number;
-        failed: number;
-        conflicts: number;
-        refused: string | null;
-        /**
-         * Entries the drain walked past — their retry delay had not elapsed.
-         *
-         * ⚠️ Optional because this seam is STRUCTURAL (INV-NS forbids importing the
-         * core): an older core simply does not carry it, and reading `undefined` as
-         * "none" is right. It is declared because the plugin now READS it — until then
-         * it reported `skipped: 0` on a drain that had skipped.
-         */
-        deferred?: number;
-        /** What stopped the drain before the end of the queue, or `null`. */
-        haltedBy?: string | null;
-    }>;
+    pushOutbox?(): Promise<StoragePushReport>;
 }
 
 const _g = globalThis as unknown as {

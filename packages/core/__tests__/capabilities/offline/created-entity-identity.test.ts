@@ -223,21 +223,27 @@ describe("la restauration pose l'identité de l'enregistrement", () => {
     });
 });
 
+/**
+ * The cache of a pull: a store holding only what the device wrote reads as never pulled, and
+ * its captures then reach the layer by the restore, not by the local read.
+ */
+async function seedPulled(): Promise<void> {
+    await IndexedDB.putLayerFeatures([
+        {
+            layerId: "sites",
+            localId: "srv:1",
+            serverId: "1",
+            syncState: "synced",
+            updatedAt: 1,
+            version: null,
+            feature: { type: "Feature", id: "1", geometry: POSITION, properties: { id: "1" } },
+        },
+    ]);
+}
+
 describe("la lecture locale d'une couche pose la même identité", () => {
     test("🛑 une saisie en attente est servie sous sa clé client", async () => {
-        // The cache of a pull first: a store holding unsent work only reads as never pulled,
-        // and the capture then reaches the layer by the restore, not by this read.
-        await IndexedDB.putLayerFeatures([
-            {
-                layerId: "sites",
-                localId: "srv:1",
-                serverId: "1",
-                syncState: "synced",
-                updatedAt: 1,
-                version: null,
-                feature: { type: "Feature", id: "1", geometry: POSITION, properties: { id: "1" } },
-            },
-        ]);
+        await seedPulled();
         const localId = await capture();
 
         const fc = await IndexedDB.getLayerFeatureCollection("sites");
@@ -249,13 +255,16 @@ describe("la lecture locale d'une couche pose la même identité", () => {
     });
 
     test("🛑 une saisie poussée est servie sous l'identité du serveur", async () => {
+        await seedPulled();
         await capture();
         serve([{ id: 7, updated_at: T1 }]);
         await pushOutbox();
 
         const fc = await IndexedDB.getLayerFeatureCollection("sites");
 
-        expect(fc.features[0].properties.id).toBe("7");
+        const pushed = fc.features.filter((f: { id?: unknown }) => f.id !== "1");
+        expect(pushed).toHaveLength(1);
+        expect(pushed[0].properties.id).toBe("7");
     });
 
     test("garde : le tampon ne s'écrit pas dans l'enregistrement", async () => {

@@ -57,13 +57,51 @@ describe("what the files say", () => {
         expect(
             pageRelativeJoins(
                 files({
-                    "layers/a/a_config.json": { join: { table: { url: "data/t.csv" } } },
+                    "layers/a/a_config.json": {
+                        join: { table: { url: "profiles/shared/a/data/t.csv" } },
+                    },
+                    // Written from the page, but in this very profile: it follows the profile.
+                    "layers/e/e_config.json": {
+                        join: { table: { url: "profiles/p/layers/e/data/t.csv" } },
+                    },
                     "layers/b/b_config.json": { join: { table: { url: "https://d.test/t.csv" } } },
-                })
+                    "layers/c/c_config.json": { join: { table: { url: " /shared/t.csv" } } },
+                    // Read from the profile's folder, as the core places it: nothing to say.
+                    "layers/d/d_config.json": { join: { table: { url: "layers/d/data/t.csv" } } },
+                }),
+                "p"
             )
         ).toEqual([
-            { file: "layers/a/a_config.json", url: "data/t.csv", note: expect.any(String) },
+            {
+                file: "layers/a/a_config.json",
+                url: "profiles/shared/a/data/t.csv",
+                note: expect.any(String),
+            },
+            { file: "layers/c/c_config.json", url: "/shared/t.csv", note: expect.any(String) },
         ]);
+    });
+
+    it("🔴 agrees with the core on where a table is read", async () => {
+        // Loaded by URL: it lives outside this package's `rootDir`.
+        const { placeTableInProfile } = (await import(
+            /* @vite-ignore */ new URL(
+                "../../../core/src/utils/general/profiles-base-path.ts",
+                import.meta.url
+            ).href
+        )) as { placeTableInProfile(url: string, profileRoot: string): string };
+        for (const url of [
+            "layers/d/data/t.csv",
+            "data/t.csv",
+            "profiles/p/t.csv",
+            "profiles/other/t.csv",
+            "profiles-old/t.csv",
+            "/t.csv",
+            "https://d.test/t.csv",
+        ]) {
+            const isFromPage = !url.includes(":") && placeTableInProfile(url, "ROOT/p") === url;
+            const said = pageRelativeJoins(files({ "a.json": { join: { table: { url } } } }), "p");
+            expect(said.length, url).toBe(isFromPage ? 1 : 0);
+        }
     });
 });
 

@@ -29,14 +29,14 @@ import { PageUnavailable, type Preview } from "./preview.js";
  * @param preview - The preview of the process.
  * @param compiled - The profile as saved.
  * @param layer - The layer restyled.
- * @param flat - True when the style is flat paint and rules, which a page can take at once.
+ * @param isFlat - True when the style is flat paint and rules, which a page can take at once.
  * @returns What happened on the page, or `undefined` when the preview does not show this profile.
  */
 export async function followStyle(
     preview: Preview,
     compiled: CompiledProfile,
     layer: string,
-    flat: boolean
+    isFlat: boolean
 ): Promise<ToolJson | undefined> {
     const shown = preview.shown;
     if (shown?.id !== compiled.id) return undefined;
@@ -48,7 +48,7 @@ export async function followStyle(
         needs: shown.needs,
     });
     if (!preview.connected) return { state: "not-open" };
-    if (!flat) {
+    if (!isFlat) {
         return {
             state: "reload-needed",
             next: `call show_profile to redraw it: a computed style and labels are drawn at boot${ONE_RELOAD}`,
@@ -56,12 +56,12 @@ export async function followStyle(
     }
     const file = compiled.sources.get(layerStylePath(layer, DEFAULT_STYLE_ID)) ?? {};
     try {
-        const { applied } = await preview.ask({
+        const { applied: wasApplied } = await preview.ask({
             type: "patch-layer",
             layerId: layer,
             style: flatStyle(file),
         });
-        return applied
+        return wasApplied
             ? { state: "restyled" }
             : {
                   state: "reload-needed",

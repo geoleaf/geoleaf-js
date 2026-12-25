@@ -12,7 +12,7 @@
  * module its export map does not publish; publishing it would add a public member for an
  * internal concern. So the plugins share this one copy instead of each joining
  * `${base}/${profileId}/…` by hand — which is how a base written with its trailing slash
- * asked `…/geoleaf//tourism/…` (a 404 on an object store) and an absolute data URL got glued
+ * asked `…/geoleaf//reunion/…` (a 404 on an object store) and an absolute data URL got glued
  * under the profile. The two copies are held equal by `profile-urls.parity.test.js`, which
  * runs both on the same table and reddens on the first divergence.
  */

@@ -241,6 +241,23 @@ export interface FeatureInfoPublicApi {
     /** Layer binding config, or `null` when the layer has no feature-info config. */
     readonly getConfig: (layerId: string) => FeatureInfoLayerBinding | null;
     /**
+     * Whether `openPopup`, called without a layout, would show anything for this entity: a
+     * popup, or the side panel it falls back to. `false` when the capability is disabled, when
+     * the layer declares no reading, or when its popup lists no field and its side panel has
+     * nothing to show for this entity. A popup that lists fields counts as something to show,
+     * even when the entity carries none of them. A control that opens an entity asks it first,
+     * so as not to be offered when it does nothing.
+     *
+     * @param layerId - The entity's layer.
+     * @param properties - The entity's properties.
+     * @returns `true` when a surface would open.
+     * @example
+     * ```ts
+     * const opens = GeoLeaf.FeatureInfo?.canOpen("parcels", { ref: "AB-12" }) ?? false;
+     * ```
+     */
+    readonly canOpen: (layerId: string, properties: Record<string, unknown>) => boolean;
+    /**
      * The entity an open surface shows — the side-panel's when it is open, else the popup's —
      * by its layer and identifier. `null` when neither is open, or when the entity shown has
      * no identifier. A plugin that acts on « the entity on screen » (edit it, for one) reads it

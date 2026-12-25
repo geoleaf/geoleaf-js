@@ -11,7 +11,7 @@
  * Multi-layer cartographic legend manager: it holds the layer registry, generates each
  * layer's entries from its style file, and drives the accordion control.
  *
- * **This is the implementation, not the facade (B.28).** It used to BE
+ * **This is the implementation, not the facade.** It used to BE
  * `capabilities/legend/public-api.ts` — 546 lines of module state (`_map`, `_control`,
  * three timers), `fetch()` and DOM manipulation, under a name that promised a thin
  * surface. That mislabelling had a structural consequence: `lifecycle.ts` had to import
@@ -33,11 +33,24 @@ import {
 import { getLegendConfig } from "./config.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
+import { getTaxonomyConfig } from "../taxonomy/config.js";
+import { resolveFeatureEntry, resolveLayerBinding } from "../taxonomy/resolver.js";
+import type { TaxonomyConfig } from "../taxonomy/types.js";
 import { rasterLegendData } from "./legend-raster.js";
 import { rescaleProportionalLegend } from "./legend-proportional.js";
 import { fieldLabelsOf, legendIndicators } from "./legend-indicator.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
-import { resolvedClasses, resolvedProportional } from "../../kernel/shared/index.js";
+import {
+    resolvedClasses,
+    resolvedProportional,
+    isValueMissing,
+    withMissingValuesRule,
+    followLayerDecorations,
+    isLayerEmpty,
+    layerDecorations,
+} from "../../kernel/shared/index.js";
+import { Layers } from "../../api/geoleaf.layers.js";
+import type { DrawnLayer } from "./legend-drawn.js";
 import {
     hideLoadingOverlay as _hideLoadingOverlay,
     resetOverlay as _resetOverlay,
@@ -46,6 +59,8 @@ import {
 import type { LegendControlLike, LegendData } from "./types.js";
 import { forgetOpenLegendEntries, isLegendEntryOpen } from "./legend-open-entries.js";
 import { geometryFamily, layerGeometry } from "../../kernel/config/index.js";
+import { errorMessage, errorName } from "../../utils/errors/error-message.js";
+import { asObject } from "../../utils/general/type-guards.js";
 
 // The global `GeoLeaf` namespace shape is declared canonically in `src/global.d.ts`.
 // `ensureGeoLeaf()` returns it (creating an empty namespace if boot has not yet
@@ -70,12 +85,16 @@ interface ProfileConfig {
 
 interface LayerInfo {
     label: string;
+    /** Whether the map draws this layer's icons (`showIconsOnMap`). */
+    hasMapIcons?: boolean;
     styleId: string | null;
     legendData: LegendData | null;
     visible: boolean;
     order: number;
     geometryType: string;
     configFile?: string;
+    /** The style the legend was drawn from, kept to draw it again when the layer changes. */
+    styleData?: Record<string, unknown>;
     /** The labels the layer declares for its fields: what a legend section names its indicator with. */
     fieldLabels?: Record<string, string>;
 }
@@ -90,7 +109,10 @@ let _control: LegendControlLike | null = null;
 let _readyEmitted = false;
 let _options: LegendInitOptions = {};
 let _profileConfig: ProfileConfig | null = null;
+/** What a layer without a binding of its own is drawn from — see {@link _layerTaxonomy}. */
 let _taxonomyData: Record<string, unknown> | null = null;
+/** The profile's `modules.taxonomy` block, read with it. */
+let _taxonomyConfig: TaxonomyConfig = { enabled: true };
 
 let _rebuildTimer: ReturnType<typeof setTimeout> | null = null;
 const REBUILD_DEBOUNCE_MS = 150;
@@ -256,10 +278,10 @@ function _reportNoStyle(
     declared: LayerConfigForLegend | undefined
 ): void {
     if (_isUnstyledPluginLayer(layerConfig, declared)) {
-        Log?.debug(`[Legend] Layer ${layerId} is drawn by a plugin, without a style`);
+        Log.debug(`[Legend] Layer ${layerId} is drawn by a plugin, without a style`);
         return;
     }
-    Log?.warn(`[Legend] Style configuration missing for ${layerId}`);
+    Log.warn(`[Legend] Style configuration missing for ${layerId}`);
 }
 
 /**
@@ -276,7 +298,7 @@ function _fieldLabels(
 function _resolveProfileConfig(Config: GeoLeafGlobal["Config"]): ProfileConfig | null {
     if (!Config) return null;
     if (typeof Config.getActiveProfile === "function") {
-        return Config.getActiveProfile() as ProfileConfig | null;
+        return Config.getActiveProfile();
     }
     const allConfig = Config.getAll() as { id?: string; layers?: unknown[] };
     return {
@@ -322,6 +344,10 @@ function _updateLegendContent(
 
     _allLayers.forEach((data, layerId) => {
         if (!data.legendData) return;
+        // A style without a rule nor a `legend` block generates sections with nothing in
+        // them: the layer would get an accordion that opens on nothing.
+        const sections = data.legendData.sections ?? [];
+        if (!sections.some((section) => (section.items?.length ?? 0) > 0)) return;
         const visState =
             typeof visibilityManager?.getVisibilityState === "function"
                 ? visibilityManager.getVisibilityState(layerId)
@@ -334,7 +360,7 @@ function _updateLegendContent(
             collapsed: !isLegendEntryOpen(layerId),
             order: data.order,
             visible: true,
-            sections: data.legendData.sections ?? [],
+            sections,
         });
     });
 
@@ -347,14 +373,14 @@ function _updateLegendContent(
         )
     );
     if (hasIcons && !isProfileSpriteReady()) {
-        Log?.info("[Legend] Icons detected but sprite missing - scheduling retry");
+        Log.info("[Legend] Icons detected but sprite missing - scheduling retry");
         // One retry in flight at a time: a burst of content updates must not queue one
         // callback per update, and the slot is what `_reset()` cancels.
         if (_spriteRetryTimer) clearTimeout(_spriteRetryTimer);
         _spriteRetryTimer = setTimeout(() => {
             _spriteRetryTimer = null;
             if (isProfileSpriteReady()) {
-                Log?.info("[Legend] Sprite available - re-rendering legend");
+                Log.info("[Legend] Sprite available - re-rendering legend");
                 self._rebuildDisplay();
             }
         }, SPRITE_RETRY_MS);
@@ -381,6 +407,7 @@ function _resolveStyleFilePath(
 }
 
 function _resolveLayerGeometryType(
+    layerId: string,
     layerConfig: LayerConfigForLegend,
     layerInfo: LayerInfo
 ): string {
@@ -389,9 +416,16 @@ function _resolveLayerGeometryType(
     // falls through the empty string to the real geometry / the final "point" default.
     // ⚠️ The `geometry`/`geometryType` alias resolution now lives in `layerGeometry`,
     // no longer here: it was hand-written on 3 sites and ABSENT on 4 others.
-    // Behaviour unchanged — the helper returns the same thing, in the same order.
-    const raw = layerGeometry(layerConfig) || layerInfo.geometryType || "point";
+    // Undeclared, the geometry is the one of the features the layer holds: a line drawn as a
+    // disc in the legend named nothing seen on the map.
+    const declared = layerGeometry(layerConfig) || layerGeometry(_declaredLayer(layerId));
+    const raw = declared || _loadedGeometry(layerId) || layerInfo.geometryType || "point";
     return _normalizeGeometryType(raw);
+}
+
+/** The geometry of a loaded layer's features, or `undefined` before it holds any. */
+function _loadedGeometry(layerId: string): string | undefined {
+    return Layers.getFeatures(layerId).find((feature) => feature.geometry)?.geometry.type;
 }
 
 /**
@@ -413,20 +447,19 @@ function _withResolvedClasses(
         indicators.proportional !== undefined && scaled.proportional !== undefined
             ? { ...scaled, legendProportionalLabel: indicators.proportional }
             : scaled;
-    if (withScale.classes === undefined) return withScale;
+    if (withScale.classes === undefined) return withMissingValuesRule(layerId, withScale);
     const resolved = resolvedClasses(layerId, withScale.classes);
     if (!resolved) return withScale;
     const title =
-        indicators.classes !== undefined
-            ? `${indicators.classes} — ${resolved.title}`
-            : resolved.title;
+        // Nothing classified, no method to name: the indicator stands alone.
+        [indicators.classes, resolved.title].filter(Boolean).join(" — ");
     return { ...withScale, styleRules: resolved.rules, legendSectionTitle: title };
 }
 
 /**
  * Proportional symbols are drawn on the scale the layer resolved them on — the largest value
  * it loaded, unless declared: the document's block is replaced by that resolution, and left
- * out until the layer has made one.
+ * out until the layer has made one. A measure that could not be read is marked, not scaled.
  */
 function _withResolvedProportional(
     layerId: string,
@@ -434,8 +467,66 @@ function _withResolvedProportional(
 ): Record<string, unknown> {
     if (styleData.proportional === undefined) return styleData;
     const { proportional, ...rest } = styleData;
+    if (isValueMissing(layerId, asObject(proportional)?.["field"]))
+        return { ...styleData, isProportionalMissing: true };
     const resolved = resolvedProportional(layerId, proportional);
     return resolved ? { ...rest, proportional: resolved } : rest;
+}
+
+/**
+ * The taxonomy one layer's icons are drawn from: the one the profile binds to it
+ * (`modules.taxonomy.layers.<id>.use`), else {@link LEGEND_TAXONOMY_REF}.
+ *
+ * The columns the binding reads go along when the map draws the layer's icons: a rule testing
+ * one is then given the icon its markers carry. A layer drawn as plain discs keeps discs here.
+ */
+function _layerTaxonomy(layerId: string, hasMapIcons: boolean): Record<string, unknown> | null {
+    if (!_taxonomyData || _taxonomyConfig.enabled === false) return _taxonomyData;
+    const bound = resolveLayerBinding(_taxonomyConfig, layerId);
+    if (!bound) return _taxonomyData;
+    const { def, categoryField, subCategoryField } = bound;
+    return {
+        ..._taxonomyData,
+        categories: def.categories,
+        fieldMappings: def.fieldMappings ?? {},
+        ...(hasMapIcons && { categoryField, subCategoryField }),
+    };
+}
+
+/** The layer as the map draws it: its features, and the categories their markers resolve. */
+function _drawnLayer(layerId: string, hasMapIcons: boolean): DrawnLayer {
+    const icons = _taxonomyConfig.icons;
+    const isBound =
+        _taxonomyConfig.enabled !== false && resolveLayerBinding(_taxonomyConfig, layerId) !== null;
+    return {
+        features: Layers.getFeatures(layerId),
+        hasIcons: hasMapIcons && icons?.showOnMap !== false,
+        ...(icons?.defaultIcon !== undefined && { defaultIcon: icons.defaultIcon }),
+        ...(isBound && {
+            entryOf: ({ properties }) =>
+                resolveFeatureEntry(_taxonomyConfig, layerId, { properties: properties ?? null }),
+        }),
+    };
+}
+
+/** Draws again the legend of a layer whose features, or whose decorations, changed. */
+function _redrawLayer(layerId: string): void {
+    const info = _allLayers.get(layerId);
+    if (!info?.styleData) return;
+    const kind = _loadedGeometry(layerId);
+    if (kind && !layerGeometry(_declaredLayer(layerId))) {
+        info.geometryType = _normalizeGeometryType(kind);
+    }
+    _applyStyleToLegend(layerId, info, info.styleData);
+}
+
+/** `geoleaf:layer:updated` — a layer that was empty, or becomes so, enters or leaves the legend. */
+function _onLayerUpdated(event: Event): void {
+    const layerId = event instanceof CustomEvent ? asObject(event.detail)?.["layerId"] : null;
+    if (typeof layerId !== "string") return;
+    const info = _allLayers.get(layerId);
+    if (!info?.styleData) return;
+    if ((info.legendData === null) !== isLayerEmpty(layerId)) _redrawLayer(layerId);
 }
 
 function _applyStyleToLegend(
@@ -446,7 +537,14 @@ function _applyStyleToLegend(
     const GeoLeaf = _getGeoLeaf();
     const Generator = GeoLeaf._LegendGenerator;
     if (!Generator) {
-        Log?.error("[Legend] LegendGenerator unavailable");
+        Log.error("[Legend] LegendGenerator unavailable");
+        return;
+    }
+
+    layerInfo.styleData = styleData;
+    if (isLayerEmpty(layerId)) {
+        layerInfo.legendData = null;
+        _scheduleRebuild();
         return;
     }
 
@@ -456,10 +554,20 @@ function _applyStyleToLegend(
     const legendData = Generator.generateLegendFromStyle(
         _withResolvedClasses(layerId, styleData, layerInfo.fieldLabels),
         layerInfo.geometryType,
-        _taxonomyData
+        _layerTaxonomy(layerId, layerInfo.hasMapIcons === true),
+        _drawnLayer(layerId, layerInfo.hasMapIcons === true)
     ) as LegendData | null;
 
     if (!legendData) return;
+    // The entry already bears the layer's name: a section repeating it says nothing.
+    for (const section of legendData.sections) {
+        if (section.title === layerInfo.label) section.title = "";
+    }
+    const decorations = layerDecorations(layerId);
+    if (decorations.length > 0) {
+        const items = decorations.map((item, order) => ({ ...item, order, isDecoration: true }));
+        legendData.sections.push({ title: "", items });
+    }
     const zoom = _mapZoom();
     if (zoom !== undefined) rescaleProportionalLegend(legendData, zoom);
     _setLegendData(layerId, layerInfo, legendData);
@@ -468,7 +576,7 @@ function _applyStyleToLegend(
 function _setLegendData(layerId: string, layerInfo: LayerInfo, legendData: LegendData): void {
     layerInfo.legendData = legendData;
     _allLayers.set(layerId, layerInfo);
-    Log?.debug(`[Legend] Legend generated for ${layerId}`);
+    Log.debug(`[Legend] Legend generated for ${layerId}`);
     _scheduleRebuild();
 }
 
@@ -500,12 +608,16 @@ const LegendModule = {
      */
     init(mapInstance: unknown, options?: LegendInitOptions): boolean {
         if (!mapInstance) {
-            Log?.error("[Legend] MapLibre map instance required to initialize Legend");
+            Log.error("[Legend] MapLibre map instance required to initialize Legend");
             return false;
         }
 
         _map = mapInstance;
         _attachZoomListener();
+        followLayerDecorations(_redrawLayer);
+        if (typeof document !== "undefined") {
+            document.addEventListener("geoleaf:layer:updated", _onLayerUpdated);
+        }
 
         const Config = _getGeoLeaf().Config;
         if (Config && typeof Config.get === "function") {
@@ -527,7 +639,7 @@ const LegendModule = {
             // No core Config on the namespace — a standalone/embedded boot. The defaults
             // are duplicated here on purpose (the reader lives behind Config), but the
             // TITLE must not be: it was the English literal "Legend" while the interface
-            // is French, the same defect B.24/B.38 fixed on the Config path. Both paths
+            // is French, the same defect once fixed on the Config path. Both paths
             // now ask the dictionary.
             _options = Object.assign(
                 {
@@ -543,7 +655,7 @@ const LegendModule = {
         this._loadTaxonomy();
         this._initializeAllLayers();
 
-        Log?.info("[Legend] Legend module initialized with automatic generation from styles");
+        Log.info("[Legend] Legend module initialized with automatic generation from styles");
         return true;
     },
 
@@ -561,24 +673,18 @@ const LegendModule = {
         }
         // A profile without a taxonomy block reads `undefined` here, even when the bundle embeds
         // the taxonomy capability: the legend must still initialise every layer.
-        const taxoCfg = ((GeoLeaf.Config?.get ? GeoLeaf.Config.get("modules.taxonomy") : null) ??
-            {}) as {
-            icons?: { symbolPrefix?: string };
-        };
+        _taxonomyConfig = getTaxonomyConfig();
         _taxonomyData = {
-            // B.36d — `LEGEND_TAXONOMY_REF` is still a constant, not the layer's own
-            // `layers.<id>.use`. See the constant's TSDoc for why, and for the
-            // measurement showing today's impact is nil.
             categories: Taxonomy.getCategories(LEGEND_TAXONOMY_REF),
             fieldMappings: Taxonomy.getFieldMappings?.(LEGEND_TAXONOMY_REF) ?? {},
-            icons: { symbolPrefix: taxoCfg.icons?.symbolPrefix ?? "" },
+            icons: { symbolPrefix: _taxonomyConfig.icons?.symbolPrefix ?? "" },
         };
-        if (Log) Log.debug(`[Legend] Taxonomy read from capability (${LEGEND_TAXONOMY_REF})`);
+        Log.debug(`[Legend] Taxonomy read from capability (${LEGEND_TAXONOMY_REF})`);
     },
 
     _initializeAllLayers(): void {
         if (!_profileConfig?.layers?.length) {
-            if (Log) Log.warn("[Legend] No layer defined in the profile");
+            Log.warn("[Legend] No layer defined in the profile");
             return;
         }
 
@@ -604,7 +710,7 @@ const LegendModule = {
             });
         });
 
-        if (Log) Log.debug(`[Legend] ${_allLayers.size} layer(s) initialized`);
+        Log.debug(`[Legend] ${_allLayers.size} layer(s) initialized`);
     },
 
     /**
@@ -631,26 +737,27 @@ const LegendModule = {
         if (!_map) {
             // Silent when the legend is explicitly disabled — module is intentionally not initialized
             if (getLegendConfig().enabled !== false) {
-                Log?.warn("[Legend] Module not initialized");
+                Log.warn("[Legend] Module not initialized");
             }
             return;
         }
 
         const layerInfo = _allLayers.get(layerId);
         if (!layerInfo) {
-            Log?.warn(`[Legend] Layer ${layerId} not found in profile`);
+            Log.warn(`[Legend] Layer ${layerId} not found in profile`);
             return;
         }
 
         // Sprite injection goes through the neutral loader (utils/loaders/
         // profile-sprite-loader), never the MapLibre adapter: legend is fully
-        // engine-decoupled and the boundary is ESLint-guarded (socle B.1).
+        // engine-decoupled and the boundary is ESLint-guarded.
         void ensureProfileSpriteInjectedSync();
-        Log?.debug(`[Legend] SVG sprite requested for layer ${layerId}`);
+        Log.debug(`[Legend] SVG sprite requested for layer ${layerId}`);
 
         layerInfo.label = layerConfig.label ?? layerId;
         const declared = _declaredLayer(layerId);
         layerInfo.fieldLabels = _fieldLabels(layerConfig, declared);
+        layerInfo.hasMapIcons = (layerConfig.showIconsOnMap ?? declared?.showIconsOnMap) === true;
         // A raster layer has no style: its legend is an image, or nothing.
         const rasterLegend = rasterLegendData(layerConfig, layerInfo.label);
         if (rasterLegend !== undefined) {
@@ -658,7 +765,7 @@ const LegendModule = {
             if (rasterLegend) _setLegendData(layerId, layerInfo, rasterLegend);
             return;
         }
-        layerInfo.geometryType = _resolveLayerGeometryType(layerConfig, layerInfo);
+        layerInfo.geometryType = _resolveLayerGeometryType(layerId, layerConfig, layerInfo);
         layerInfo.styleId = styleId;
 
         const profileId = layerConfig._profileId ?? _profileConfig?.id;
@@ -683,7 +790,7 @@ const LegendModule = {
         // an optional `signal` to the loader: that is a separate batch.
         const seededKey = `${profileId}:${layerId}:${styleId}`;
         if (styleDocumentStore.has(seededKey)) {
-            Log?.debug(`[Legend] Style served from the profile bundle: ${seededKey}`);
+            Log.debug(`[Legend] Style served from the profile bundle: ${seededKey}`);
             _applyStyleToLegend(
                 layerId,
                 layerInfo,
@@ -692,7 +799,7 @@ const LegendModule = {
             return;
         }
 
-        Log?.debug(`[Legend] Loading style: ${stylePath}`);
+        Log.debug(`[Legend] Loading style: ${stylePath}`);
 
         const signal = _styleFetchSignal();
         fetch(stylePath, signal ? { signal } : undefined)
@@ -709,11 +816,11 @@ const LegendModule = {
                 if (signal?.aborted) return;
                 _applyStyleToLegend(layerId, layerInfo, styleData);
             })
-            .catch((err: Error) => {
+            .catch((err: unknown) => {
                 // A cancellation is not a load failure: logging it as one would show a
                 // warning on every normal teardown.
-                if (err?.name === "AbortError") return;
-                Log?.warn(`[Legend] Failed to load style: ${err.message}`);
+                if (errorName(err) === "AbortError") return;
+                Log.warn(`[Legend] Failed to load style: ${errorMessage(err)}`);
             });
     },
 
@@ -741,7 +848,7 @@ const LegendModule = {
             layerInfo.visible = visible;
             _allLayers.set(layerId, layerInfo);
             _scheduleRebuild();
-            if (Log) Log.debug(`[Legend] Visibility of ${layerId}: ${visible}`);
+            Log.debug(`[Legend] Visibility of ${layerId}: ${visible}`);
         }
     },
 
@@ -824,7 +931,7 @@ const LegendModule = {
                 _control.remove();
             }
             _control = null;
-            if (Log) Log.debug("[Legend] All legends removed");
+            Log.debug("[Legend] All legends removed");
         }
     },
 
@@ -900,6 +1007,10 @@ const LegendModule = {
         _control = null;
         _readyEmitted = false;
         _allLayers.clear();
+        followLayerDecorations(null);
+        if (typeof document !== "undefined") {
+            document.removeEventListener("geoleaf:layer:updated", _onLayerUpdated);
+        }
         forgetOpenLegendEntries();
         _detachZoomListener();
         _map = null;

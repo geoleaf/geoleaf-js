@@ -20,6 +20,9 @@
  * describes them — no plugin ships one. What checks those keys is runtime code
  * (see `lib/profile-schemas.cjs`, which holds the file → schema table).
  *
+ * What no schema can see of a style is read too: a rule that an earlier rule of the same style
+ * makes unreachable is refused (`lib/unreachable-rules.cjs` says which pairs are decided).
+ *
  * The schemas compile under ajv's `strict: true`: the package ships them, and an integrator
  * whose tooling validates in strict mode must be able to compile every one. This script is
  * where that holds — a schema that stops compiling strictly fails here, named, before any
@@ -41,6 +44,7 @@ const {
     collectTargets,
     listDirs,
 } = require("./lib/profile-schemas.cjs");
+const { unreachableRules } = require("./lib/unreachable-rules.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -175,6 +179,15 @@ function validateFile(abs, rel, schemaName, errors) {
             const field = err.instancePath || "(racine)";
             errors.push({ rel, message: `${field}: ${err.message}` });
         }
+    }
+    if (schemaName !== "style") return;
+    for (const { rank, by } of unreachableRules(data.styleRules)) {
+        errors.push({
+            rel,
+            message:
+                `/styleRules/${rank}: règle jamais atteinte, /styleRules/${by} prend déjà toutes ` +
+                "ses valeurs — la première règle qui convient l'emporte : la placer avant.",
+        });
     }
 }
 

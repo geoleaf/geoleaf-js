@@ -56,7 +56,7 @@ function firstTheme(draft: ProfileDraft): Record<string, JsonValue> {
  *
  * @param draft - The draft.
  * @param layerId - The layer.
- * @param visible - Whether it shows.
+ * @param isVisible - Whether it shows.
  * @returns The draft, and how many theme entries name the layer — 0 when none does, and then the
  *   draft is unchanged. A profile without themes, asked to show a layer, answers 0 too: every
  *   layer of such a profile shows already.
@@ -66,14 +66,14 @@ function firstTheme(draft: ProfileDraft): Record<string, JsonValue> {
 export function withVisibility(
     draft: ProfileDraft,
     layerId: string,
-    visible: boolean
+    isVisible: boolean
 ): { readonly draft: ProfileDraft; readonly entries: number } {
     const file = draft.files.get(THEMES_PATH);
     if (file === undefined) return { draft, entries: 0 };
     let next = draft;
     let themes = materialize(file, () => undefined)["themes"];
     if (!Array.isArray(themes) || themes.length === 0) {
-        if (visible) return { draft, entries: 0 };
+        if (isVisible) return { draft, entries: 0 };
         for (const [key, value] of Object.entries(firstTheme(draft)))
             next = setValue(THEMES_PATH, `/${key}`, value).apply(next);
         const created = next.files.get(THEMES_PATH);
@@ -85,7 +85,7 @@ export function withVisibility(
         (Array.isArray(layers) ? layers : []).forEach((entry, l) => {
             if (!isJsonObject(entry) || entry["id"] !== layerId) return;
             entries += 1;
-            next = setValue(THEMES_PATH, `/themes/${t}/layers/${l}/visible`, visible).apply(next);
+            next = setValue(THEMES_PATH, `/themes/${t}/layers/${l}/visible`, isVisible).apply(next);
         });
     });
     return { draft: next, entries };

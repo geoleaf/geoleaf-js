@@ -300,7 +300,7 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 
 - `profile.ts` line 141
 
-**Possible values:** Alphanumeric string without spaces (e.g. `"tourism"`, `"my-custom-profile"`)
+**Possible values:** Alphanumeric string without spaces (e.g. `"reunion"`, `"my-custom-profile"`)
 
 **Default:** None (required)
 
@@ -322,7 +322,7 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 
 - `profile.ts`
 
-**Possible values:** Free text (e.g. `"Tourism profile"`, `"My Custom Profile"`)
+**Possible values:** Free text (e.g. `"Reunion Island"`, `"My Custom Profile"`)
 
 **Default:** None
 

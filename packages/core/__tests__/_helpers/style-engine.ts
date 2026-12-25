@@ -22,7 +22,9 @@
  *   every call that goes through fires `terrain`, the map as its `target`;
  * - a style the engine rebuilds resets the terrain to `null` by itself, then fires `style.load`.
  *   A style it diffs (`setStyle` above) leaves the terrain alone;
- * - a lost WebGL context is restored with its terrain: `style.load` fires, nothing was reset.
+ * - a lost WebGL context is restored with its terrain: `style.load` fires, nothing was reset;
+ * - each terrain put on is a NEW instance of the engine's own class, on `map.terrain`, a restored
+ *   context included: what was written on the previous instance is gone (MapLibre 6.23.1).
  *
  * And of the SKY half (`Style.setSky`, MapLibre 6.22): the sky is the root `sky` of the style, so
  * a style rebuilt or diffed holds the incoming one. `setSky` throws while a style is being
@@ -77,6 +79,35 @@ const g = globalThis as unknown as {
 /** The fake engine: the shared mock's surface, with a style half that behaves. */
 export type StyleEngine = ReturnType<typeof createStyleEngine>;
 
+/** The engine's `Terrain`, reduced to the elevations it gives. Its methods are inherited. */
+export class EngineTerrain {
+    /** Lowest point of the tile under the center. */
+    static underCenter = 0;
+    /** Lowest point of the tiles drawn, or `null` when none is. */
+    static drawn: number | null = null;
+    /** Lowest point of each elevation tile held, before exaggeration; `null` while it loads. */
+    static held: (number | null)[] = [];
+    exaggeration = 1;
+    tileManager = {
+        tileManager: {
+            getRenderableIds: (): string[] => EngineTerrain.held.map((_, at) => String(at)),
+            getTileByID: (id: string): { dem?: { min: number } } => {
+                const min = EngineTerrain.held[Number(id)];
+                return min == null ? {} : { dem: { min } };
+            },
+        },
+    };
+    getMinTileElevationForLngLatZoom(_lngLat?: unknown, _zoom?: number): number {
+        return EngineTerrain.underCenter;
+    }
+    getCoverageIndex(): { minElevation: number } | null {
+        return EngineTerrain.drawn === null ? null : { minElevation: EngineTerrain.drawn };
+    }
+    getMinMaxElevation(_tileId?: unknown): { minElevation: null; maxElevation: null } {
+        return { minElevation: null, maxElevation: null };
+    }
+}
+
 /**
  * Builds a fake engine. The events, controls, camera and images come from the shared mock.
  *
@@ -116,7 +147,14 @@ export function createStyleEngine() {
         map.fire("style.load");
     }
 
+    /** The engine builds its terrain anew at each write, then says so. */
+    function landTerrain(): void {
+        styled.terrain = terrain ? new EngineTerrain() : null;
+        map.fire("terrain", { terrain, target: map });
+    }
+
     const styled = Object.assign(map, {
+        terrain: null as EngineTerrain | null,
         isStyleLoaded: vi.fn(() => loaded),
         loaded: vi.fn(() => loaded),
         getStyle: vi.fn(() => clone(style)),
@@ -204,7 +242,7 @@ export function createStyleEngine() {
                 );
             }
             terrain = options ? clone(options) : null;
-            map.fire("terrain", { terrain: options, target: map });
+            landTerrain();
             return map;
         }),
         getTerrain: vi.fn(() => (terrain ? clone(terrain) : null)),
@@ -314,7 +352,7 @@ export function createStyleEngine() {
             style = clone(json);
             rebuilding = false;
             terrain = null;
-            map.fire("terrain", { terrain: null, target: map });
+            landTerrain();
             map.fire("styledata", { dataType: "style" });
             map.fire("style.load");
         },
@@ -326,6 +364,7 @@ export function createStyleEngine() {
         /** The context is back, the style replayed as it was — its terrain included. */
         restoreContext(): void {
             rebuilding = false;
+            if (terrain) landTerrain();
             map.fire("styledata", { dataType: "style" });
             map.fire("style.load");
         },

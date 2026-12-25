@@ -69,6 +69,32 @@ export function decodePolyline(encoded: string, precision: PolylinePrecision): [
 }
 
 /**
+ * Brings every longitude within half a turn of the one before it, so that a line across the
+ * antimeridian goes on past ±180 instead of jumping to the other edge of the world.
+ *
+ * `179.99` then `-179.97` reads `179.99`, `180.03`: the map draws the short segment, and a box
+ * built on the result is the box of the route. A line that crosses nothing comes back with the
+ * same numbers. For DRAWING and FRAMING only — a position compared with a GPS fix keeps the
+ * longitude the engine answered.
+ *
+ * @param positions The positions, in travel order.
+ * @param from The longitude the first position goes next to. Omitted, the first one stays as is.
+ * @returns New positions, one per entry; a non-finite longitude is left as it was and moves nothing.
+ */
+export function unrollLongitudes(
+    positions: readonly (readonly [number, number])[],
+    from?: number
+): [number, number][] {
+    let previous = from;
+    return positions.map(([lon, lat]) => {
+        if (!Number.isFinite(lon)) return [lon, lat];
+        const turns = previous === undefined ? 0 : Math.round((lon - previous) / 360);
+        previous = lon - turns * 360;
+        return [previous, lat];
+    });
+}
+
+/**
  * Encodes `[longitude, latitude]` pairs into an encoded polyline.
  *
  * @param coordinates Coordinates in GeoJSON order.

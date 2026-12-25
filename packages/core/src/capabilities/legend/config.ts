@@ -45,7 +45,7 @@ const DEFAULTS: Omit<LegendModuleConfig, "title"> = {
  * would freeze the fallback language for the process. The boot order makes that a real
  * hazard, not a theoretical one.
  *
- * Was the English literal `"Legend"` until B.24/B.38 surfaced it: the schema advertised no
+ * Was the English literal `"Legend"` until an audit surfaced it: the schema advertised no
  * default at all, so a French interface served an English title to all six locales and
  * nothing failed. The key exists in the six dictionaries and is enforced by
  * `__tests__/i18n/requested-keys-exist.test.ts`.
@@ -58,7 +58,7 @@ function _defaultTitle(): string {
  * Reads `modules.legend.*` from the running core config and merges it over the
  * built-in defaults.
  *
- * **Single accessor (B.29).** This module used to export a second, boolean one —
+ * **Single accessor.** This module used to export a second, boolean one —
  * `isLegendEnabled()`, `getLegendConfig().enabled !== false` under another name.
  * Legend was the ONLY capability doing so: every sibling late-gate reads its own
  * `getXConfig()` inline (`scale/lifecycle.ts`, `coordinates/lifecycle.ts`,

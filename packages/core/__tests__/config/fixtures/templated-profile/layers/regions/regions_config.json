@@ -1,0 +1,26 @@
+{
+    "id": "regions",
+    "label": "Regions",
+    "zIndex": 30,
+    "geometry": "polygon",
+    "data": {
+        "directory": "data",
+        "file": "regions.geojson"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "defaut.json",
+        "available": [
+            {
+                "id": "defaut",
+                "label": "defaut",
+                "file": "defaut.json"
+            },
+            {
+                "id": "by_population",
+                "label": "by_population",
+                "file": "by_population.json"
+            }
+        ]
+    }
+}

@@ -48,6 +48,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => _mockHatchCtx) as never;
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { MaplibreAdapter } from "../../src/adapters/maplibre/maplibre-adapter.js";
 import { DOMSecurity } from "../../src/kernel/security/dom-security.js";
+import { currentClusterStyle } from "../../src/kernel/shared/cluster-style-slot.js";
 
 // ── Mock MapLibre GL ─────────────────────────────────────────────────────────
 
@@ -675,6 +676,53 @@ describe("MaplibreAdapter — Layers", () => {
             expect(at("gl-B-clusters")).toBeGreaterThan(at("gl-A-clusters"));
         });
 
+        describe("couche regroupée — ce que la création pose", () => {
+            const spec = (subId: string): Record<string, unknown> | undefined =>
+                mockMapInstance.addLayer.mock.calls
+                    .map((c) => c[0] as unknown as Record<string, unknown>)
+                    .find((layer) => layer["id"] === subId);
+
+            it("sans aucun point, aucune bulle ni compteur n'est créé", () => {
+                const adapter = createInitedAdapter();
+                adapter.addGeoJSONLayer("L", fc("Polygon"), { cluster: true });
+                expect(drawn("L").filter((id) => id.includes("cluster"))).toEqual([]);
+            });
+
+            it("les bornes de zoom de la couche valent pour les bulles et leur compteur", () => {
+                const adapter = createInitedAdapter();
+                adapter.addGeoJSONLayer("L", fc("Point"), {
+                    cluster: true,
+                    minZoom: 5,
+                    maxZoom: 12,
+                });
+                for (const sub of ["gl-L-circle", "gl-L-clusters", "gl-L-cluster-count"]) {
+                    expect(spec(sub), sub).toMatchObject({ minzoom: 5, maxzoom: 12 });
+                }
+            });
+
+            it("le style de grappe de la couche dessine son compteur", () => {
+                const adapter = createInitedAdapter();
+                const look = currentClusterStyle();
+                adapter.addGeoJSONLayer("L", fc("Point"), {
+                    cluster: true,
+                    clusterStyle: { ...look, label: { ...look.label, color: "#123456" } },
+                });
+                expect(spec("gl-L-cluster-count")?.["paint"]).toMatchObject({
+                    "text-color": "#123456",
+                });
+            });
+
+            it("le clic sur une bulle est écouté", () => {
+                const adapter = createInitedAdapter();
+                adapter.addGeoJSONLayer("L", fc("Point"), { cluster: true });
+                expect(mockMapInstance.on).toHaveBeenCalledWith(
+                    "click",
+                    "gl-L-clusters",
+                    expect.any(Function)
+                );
+            });
+        });
+
         it("une couche recréée sous le même id repart de ses propres options", () => {
             const adapter = createInitedAdapter();
             adapter.addGeoJSONLayer("L", fc("Point"));
@@ -1012,10 +1060,18 @@ describe("MaplibreAdapter — Markers", () => {
 
 describe("MaplibreAdapter — Popups", () => {
     describe("createPopup", () => {
-        it("creates popup with string content via setHTML", () => {
+        it("hands string content to the engine as nodes, never through setHTML", () => {
             const adapter = createInitedAdapter();
-            adapter.createPopup("<p>Hello</p>");
-            expect(popupAt(0).setHTML).toHaveBeenCalledWith("<p>Hello</p>");
+            adapter.createPopup('<p class="x">Hello <b>you</b></p>');
+
+            // `setHTML` assigns a string to `innerHTML` — the sink a host enforcing Trusted
+            // Types would have to open its `default` policy to.
+            expect(popupAt(0).setHTML).not.toHaveBeenCalled();
+            const [content] = popupAt(0).setDOMContent.mock.calls[0] as [DocumentFragment];
+            const holder = document.createElement("div");
+            holder.appendChild(content);
+            // The markup as written, like `setHTML` gave it: not sanitised here.
+            expect(holder.innerHTML).toBe('<p class="x">Hello <b>you</b></p>');
         });
 
         it("creates popup with HTMLElement via setDOMContent", () => {

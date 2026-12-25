@@ -46,7 +46,7 @@ C.loadUrl = function (url: string, options: LoadUrlOptions = {}): Promise<GeoLea
             this._maybeFireLoadedEvent();
             return this._config;
         })
-        .catch((err) => {
+        .catch((err: unknown) => {
             // 🛑 THIS `catch` REJECTS — decided on 19/08/2026, and it is an ASSUMED
             // BREAK.
             //

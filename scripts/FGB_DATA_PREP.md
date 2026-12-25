@@ -38,11 +38,9 @@ node scripts/check-fgb-index.mjs out.fgb
 
 ## Repo demo datasets (regenerated indexed for S10)
 
-| File                                                           | Mode used by the profile        |
-| -------------------------------------------------------------- | ------------------------------- |
-| `profiles/france-rail/data/zones_desserte_sncf.fgb`            | bbox + HTTP Range + autoRefresh |
-| `profiles/tourism/layers/eco_regions_fgb/data/eco_regions.fgb` | full-file (no bbox)             |
-
-Both were re-indexed via the `ogr2ogr` command above (validated S10). The server hosting
+The two datasets re-indexed via the `ogr2ogr` command above (validated S10) have left the
+repository with their profiles. The shipped profiles each carry at least one `.fgb`
+(`git ls-files 'profiles/**/*.fgb'`), all read full-file, without `bbox` nor `autoRefresh`:
+`profiles/monde/layers/plaques/data/plaques.fgb` is one of them. The server hosting
 `.fgb` files must answer HTTP Range requests (206 Partial Content) — most static servers
 (`http-server`, Nginx, Apache, S3, GitHub Pages) do by default.

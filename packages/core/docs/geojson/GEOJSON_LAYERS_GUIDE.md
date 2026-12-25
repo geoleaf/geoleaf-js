@@ -16,7 +16,7 @@ The `GeoLeaf.GeoJSON` module supports **several independent GeoJSON layers**, wi
 - Automatic integration into the legend
 - Unified popups compatible with the existing POI system
 - Smart clustering for points
-- Configuration per business profile (tourism, etc.)
+- Configuration per business profile
 
 ---
 
@@ -28,14 +28,14 @@ Add a `geojsonLayers` section to `data/profiles/[profile]/profile.json`:
 
 ```json
 {
-    "id": "tourism",
-    "label": "Profil tourisme",
+    "id": "my-profile",
+    "label": "My profile",
 
     "geojsonLayers": [
         {
-            "id": "tourism-routes",
+            "id": "routes",
             "label": "Itinéraires touristiques",
-            "url": "../data/profiles/tourism/geojson/itineraries.geojson",
+            "url": "../data/profiles/my-profile/geojson/itineraries.geojson",
             "visible": true,
             "fitBoundsOnLoad": false,
             "maxZoomOnFit": 12,
@@ -49,9 +49,9 @@ Add a `geojsonLayers` section to `data/profiles/[profile]/profile.json`:
             "detailProfileId": "route_default"
         },
         {
-            "id": "tourism-zones",
+            "id": "zones",
             "label": "Zones touristiques",
-            "url": "../data/profiles/tourism/geojson/zone-test.geojson",
+            "url": "../data/profiles/my-profile/geojson/zone-test.geojson",
             "visible": true,
             "clustering": false,
             "style": {
@@ -63,9 +63,9 @@ Add a `geojsonLayers` section to `data/profiles/[profile]/profile.json`:
             "popupTemplate": "default"
         },
         {
-            "id": "tourism-poi-nature",
+            "id": "poi-nature",
             "label": "POI Nature",
-            "url": "../data/profiles/tourism/geojson/poi-naturels.geojson",
+            "url": "../data/profiles/my-profile/geojson/poi-naturels.geojson",
             "visible": true,
             "clustering": true,
             "pointStyle": {
@@ -173,7 +173,7 @@ GeoJSON layers defined in `geojsonLayers` are loaded automatically when
 `GeoLeaf.loadConfig()` is called — no extra call is required:
 
 ```javascript
-GeoLeaf.loadConfig({ url: "./geoleaf.config.json", profileId: "tourism" }).then(() => {
+GeoLeaf.loadConfig({ url: "./geoleaf.config.json", profileId: "my-profile" }).then(() => {
     // geojsonLayers layers are already loaded and visible
     console.log("Map ready with the profile GeoJSON layers.");
 });
@@ -183,10 +183,10 @@ GeoLeaf.loadConfig({ url: "./geoleaf.config.json", profileId: "tourism" }).then(
 
 ```javascript
 // Hide a layer
-GeoLeaf.Legend.setLayerVisibility("tourism-routes", false);
+GeoLeaf.Legend.setLayerVisibility("routes", false);
 
 // Show a layer
-GeoLeaf.Legend.setLayerVisibility("tourism-routes", true);
+GeoLeaf.Legend.setLayerVisibility("routes", true);
 
 // List all active layers
 const allLayers = GeoLeaf.Legend.getAllLayers();
@@ -326,7 +326,7 @@ Clustering is enabled when:
   {
     "id": "poi-restaurants",
     "label": "Restaurants",
-    "url": "../data/profiles/tourism/geojson/restaurants.geojson",
+    "url": "../data/profiles/my-profile/geojson/restaurants.geojson",
     "visible": true,
     "clustering": true,
     "pointStyle": {
@@ -340,7 +340,7 @@ Clustering is enabled when:
   {
     "id": "routes-velo",
     "label": "Pistes cyclables",
-    "url": "../data/profiles/tourism/geojson/routes-velo.geojson",
+    "url": "../data/profiles/my-profile/geojson/routes-velo.geojson",
     "visible": false,
     "clustering": false,
     "style": {
@@ -352,7 +352,7 @@ Clustering is enabled when:
   {
     "id": "zones-protection",
     "label": "Zones protégées",
-    "url": "../data/profiles/tourism/geojson/zones-protection.geojson",
+    "url": "../data/profiles/my-profile/geojson/zones-protection.geojson",
     "visible": true,
     "style": {
       "color": "#3b82f6",
@@ -455,7 +455,7 @@ visible extent.
 
 - **Internal module**: `packages/core/src/modules/geojson/`
 - **Legend facade**: `packages/core/src/geoleaf.legend.ts`
-- **Tourism profile**: `profiles/tourism/profile.json`
+- **A shipped profile**: `profiles/monde/profile.json`
 - **MVT guide**: [geojson/MVT_GUIDE.md](MVT_GUIDE.md)
 
 ---

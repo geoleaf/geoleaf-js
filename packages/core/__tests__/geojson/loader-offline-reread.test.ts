@@ -264,6 +264,7 @@ describe("la relecture d'une couche affichée après un rapatriement", () => {
                     }[]) {
                         f.properties["joinedBy"] = reason;
                     }
+                    return undefined;
                 }
             );
             provideLayerDataEnricher({ enrich });
@@ -283,6 +284,7 @@ describe("la relecture d'une couche affichée après un rapatriement", () => {
             provideLayerDataEnricher({
                 enrich: async () => {
                     GeoJSONShared.state.layers.delete(LAYER);
+                    return undefined;
                 },
             });
             loadLayer({ offline: { enabled: true }, join: {} });

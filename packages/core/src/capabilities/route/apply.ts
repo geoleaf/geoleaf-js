@@ -15,9 +15,16 @@
  * No-op when the layer has no binding or carries no line geometry.
  */
 
-import type { RouteConfig, RouteMapAdapter, RouteEndpointStyle } from "./types.js";
+import type {
+    ResolvedEndpointConfig,
+    RouteConfig,
+    RouteEndpointStyle,
+    RouteMapAdapter,
+} from "./types.js";
 import { resolveLayerBinding, resolveEndpointConfig } from "./resolver.js";
 import { deriveEndpoints, collectRoledPoints } from "./endpoint-deriver.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
+import { setLayerDecorations } from "../../kernel/shared/index.js";
 import { Layers } from "../../api/geoleaf.layers.js";
 
 /** GeoJSON geometry types the capability decorates. */
@@ -37,6 +44,30 @@ export function endpointsLayerId(layerId: string): string {
     // No `gl-` here: the adapter prefixes every engine sub-layer id with it. Built
     // `gl-route-…` until 3.20.6, the style read `gl-gl-route-<id>-endpoints-circle`.
     return `route-${layerId}-endpoints`;
+}
+
+/** The name the legend gives each marker. */
+const ROLE_LABELS = [
+    ["start", "legend.route.start"],
+    ["via", "legend.route.via"],
+    ["end", "legend.route.end"],
+] as const;
+
+/** Tells the legend the markers drawn over the layer, each role once. */
+function sayMarkers(
+    layerId: string,
+    endpoints: readonly GeoJSON.Feature[],
+    cfg: Pick<ResolvedEndpointConfig, "startStyle" | "endStyle" | "viaStyle">
+): void {
+    const drawn = new Set<unknown>(endpoints.map((f): unknown => f.properties?.["role"]));
+    const styles = { start: cfg.startStyle, via: cfg.viaStyle, end: cfg.endStyle };
+    setLayerDecorations(
+        layerId,
+        ROLE_LABELS.filter(([role]) => drawn.has(role)).map(([role, label]) => ({
+            label: getLabel(label),
+            symbol: { type: "circle", ...toLayerStyle(styles[role]) },
+        }))
+    );
 }
 
 /** Maps an endpoint style to the adapter's circle-layer style bag. */
@@ -81,8 +112,20 @@ function toEndpointStyleOptions(cfg: {
     };
 }
 
+/** Layers whose markers were drawn from what a filter kept of them. */
+const _filtered = new Set<string>();
+
+/**
+ * Whether a filter pass changes the markers of a layer: it filters the layer, or lifts the
+ * filter its markers were drawn under.
+ */
+export function followsFilter(layerId: string): boolean {
+    return _filtered.has(layerId) || Layers.getVisibleSubset(layerId) !== null;
+}
+
 /** Removes the derived endpoint sub-layer of a layer (idempotent). */
 export function clearEndpoints(adapter: RouteMapAdapter, layerId: string): void {
+    _filtered.delete(layerId);
     adapter.removeLayer?.(endpointsLayerId(layerId));
 }
 
@@ -111,6 +154,11 @@ export function applyToLayer(
     // Idempotent refresh: drop any previously derived endpoints first.
     clearEndpoints(adapter, layerId);
 
+    // What the map shows of the layer: a filtered-out line keeps no marker at its ends.
+    const subset = Layers.getVisibleSubset(layerId);
+    const shown = subset ?? features;
+    if (subset) _filtered.add(layerId);
+
     // 🛑 TWO SOURCES FOR THE MARKERS, AND NEVER BOTH AT ONCE.
     //
     // A layer that already carries roled `Point` features has them used verbatim — that is what a
@@ -121,19 +169,20 @@ export function applyToLayer(
     //
     // Doing both would render two superposed markers at each end: indistinguishable by eye,
     // doubled on click, and impossible to explain from the data.
-    const published = collectRoledPoints(features);
+    // Which of the two is asked of the whole layer, not of what the filter keeps of it.
     const endpoints =
-        published.length > 0
-            ? published.filter((f) => {
+        collectRoledPoints(features).length > 0
+            ? collectRoledPoints(shown).filter((f) => {
                   const role = (f.properties as { role?: string } | null)?.role;
                   if (role === "start") return cfg.showStart;
                   if (role === "end") return cfg.showEnd;
                   return cfg.showVia;
               })
             : [
-                  ...(cfg.showStart ? deriveEndpoints(features, "start").features : []),
-                  ...(cfg.showEnd ? deriveEndpoints(features, "end").features : []),
+                  ...(cfg.showStart ? deriveEndpoints(shown, "start").features : []),
+                  ...(cfg.showEnd ? deriveEndpoints(shown, "end").features : []),
               ];
+    sayMarkers(layerId, endpoints, cfg);
     if (endpoints.length === 0) return;
 
     // Rank and visibility of the DECORATED layer. With no `zIndex` the adapter ranked the

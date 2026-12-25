@@ -12,6 +12,7 @@
 import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "./validators.js";
 import { parseInertHtml, parseInertSvg } from "./trusted-parse.js";
+import { errorMessage } from "../../utils/errors/error-message.js";
 
 // ── Types ──
 
@@ -183,14 +184,17 @@ const SVG_PRESENTATION_PROPERTIES: ReadonlySet<string> = new Set(
  * dropping any carrier the source wrote itself. Text, comments and CDATA are left alone: only what
  * lies between `<name` and the next `>` is touched, and never inside a quoted value. A tag holding
  * a `>` in one of its values escapes the renaming: its `style` is then parsed — reported by the
- * CSP — and dropped by the allowlist.
+ * CSP — and dropped by the allowlist. A `<` in a value is not well-formed, and the whole drawing is
+ * refused by the parse.
  */
 function _hideStyleAttributes(source: string): string {
     const attribute = new RegExp(
         `("[^"]*"|'[^']*')|(\\s)(style|${SVG_STYLE_CARRIER})(\\s*=\\s*)("[^"]*"|'[^']*')?`,
         "gi"
     );
-    return source.replace(/<[A-Za-z][^>]*>/g, (tag) =>
+    // Neither `<` nor `>` inside a tag: with `<` allowed, a source that opens tags without ever
+    // closing one was walked to its end from each of them.
+    return source.replace(/<[A-Za-z][^<>]*>/g, (tag) =>
         tag.replace(
             attribute,
             (
@@ -298,7 +302,7 @@ export function sanitizeSvgContent(svgContent: string | null | undefined): SVGEl
         _cleanSvgElement(svgEl);
         return svgEl as unknown as SVGElement;
     } catch (e) {
-        Log.warn("[Security] SVG sanitization error:", (e as Error).message);
+        Log.warn("[Security] SVG sanitization error:", errorMessage(e));
         return null;
     }
 }
@@ -450,7 +454,7 @@ export function parseHtmlSafely(
             if (cleanChild) fragment.appendChild(cleanChild);
         });
     } catch (e) {
-        Log.warn("[Security] Error parsing safe HTML:", (e as Error).message);
+        Log.warn("[Security] Error parsing safe HTML:", errorMessage(e));
     }
 
     return fragment;

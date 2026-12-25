@@ -68,6 +68,7 @@ import {
     EDIT_ACTION_OP,
     type EditorWiringContext,
 } from "../events.js";
+import { resumeDrawnShape } from "../local-draft-restore.js";
 import { setSelection, clearSelection, getSelection } from "../selection/selection-state.js";
 import { getUndoDepth, clearHistory } from "../history/undo-stack.js";
 import type { EditorConfig } from "../types.js";
@@ -653,5 +654,79 @@ describe("EDIT_ACTION_OP — anti-drift vs Terra Draw FinishActions", () => {
 
     it("has no keys beyond the documented gesture vocabulary", () => {
         expect(Object.keys(EDIT_ACTION_OP).sort()).toEqual([...editActions].sort());
+    });
+});
+
+describe("resumeDrawnShape — a shape found again after a reload", () => {
+    const KEPT = {
+        kind: "shape" as const,
+        geometryType: "LineString",
+        geometry: {
+            type: "LineString" as const,
+            coordinates: [
+                [55.5, -21.1],
+                [55.6, -21.2],
+            ],
+        },
+        properties: { mode: "linestring" },
+        layerId: "sentiers",
+        values: { nom: "GR R2" },
+        fingerprint: "nom:text",
+        dropped: [],
+    };
+    let adapter: Awaited<ReturnType<typeof createTerraDrawAdapter>>;
+    const openForm = vi.fn();
+
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        clearSelection();
+        clearHistory();
+        adapter = await createTerraDrawAdapter(_mockMap(), _cfg(), adapterCallbacks);
+        adapter.start();
+        initEventsBridge(adapter, openForm);
+    });
+
+    it("🛑 gives the shape back to the engine and reopens its form, layer and values", () => {
+        const added = vi.spyOn(adapter, "addFeature").mockReturnValue("td-9");
+        vi.spyOn(adapter, "getFeature").mockReturnValue({
+            id: "td-9",
+            type: "Feature",
+            geometry: KEPT.geometry,
+            properties: KEPT.properties,
+        } as ReturnType<typeof adapter.getFeature>);
+        expect(resumeDrawnShape(adapter, KEPT)).toBe(true);
+        expect(added.mock.calls[0]?.[0]).toMatchObject({
+            type: "Feature",
+            geometry: KEPT.geometry,
+            properties: { mode: "linestring" },
+        });
+        expect(openForm).toHaveBeenCalledTimes(1);
+        expect(openForm.mock.calls[0]?.[0]).toMatchObject({
+            geometryType: "LineString",
+            restore: { layerId: "sentiers", values: { nom: "GR R2" } },
+        });
+        // A draft like any other: it can be undone.
+        expect(getUndoDepth()).toBe(1);
+    });
+
+    it("opens nothing when the engine refuses the shape", () => {
+        vi.spyOn(adapter, "addFeature").mockReturnValue(null);
+        expect(resumeDrawnShape(adapter, KEPT)).toBe(false);
+        expect(openForm).not.toHaveBeenCalled();
+    });
+
+    it("takes the shape back when no bridge is wired to open its form", () => {
+        initEventsBridge(adapter, null as never);
+        vi.spyOn(adapter, "addFeature").mockReturnValue("td-9");
+        const removed = vi.spyOn(adapter, "removeFeatures");
+        expect(resumeDrawnShape(adapter, KEPT)).toBe(false);
+        expect(removed).toHaveBeenCalledWith(["td-9"]);
+    });
+
+    it("refuses a geometry the engine does not draw, without asking it", () => {
+        const added = vi.spyOn(adapter, "addFeature");
+        const kept = { ...KEPT, geometry: { type: "MultiPoint" as const, coordinates: [] } };
+        expect(resumeDrawnShape(adapter, kept)).toBe(false);
+        expect(added).not.toHaveBeenCalled();
     });
 });

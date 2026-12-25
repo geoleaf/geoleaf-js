@@ -17,6 +17,7 @@ import type {
     TilePreparationTrace,
 } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
+import { errorMessage, errorName } from "../../../utils/errors/error-message.js";
 import { Downloader } from "./downloader.js";
 import { ResourceEnumerator } from "./resource-enumerator.js";
 import { CacheMetrics } from "./metrics.js";
@@ -212,7 +213,7 @@ const CacheManager = {
                 profileId,
                 profile as Record<string, unknown>,
                 await this._keepOptionLists(resources),
-                options as { onProgress?: (p: Record<string, unknown>) => void }
+                options
             );
 
             // A stop pressed DURING the resources: same rule as before them — no entities
@@ -247,11 +248,11 @@ const CacheManager = {
 
             return result;
         } catch (error) {
-            const err = error as Error;
+            const message = errorMessage(error);
             const isQuotaError =
-                err.name === "QuotaExceededError" ||
-                err.message.includes("quota") ||
-                err.message.includes("QuotaExceeded");
+                errorName(error) === "QuotaExceededError" ||
+                message.includes("quota") ||
+                message.includes("QuotaExceeded");
 
             const errorMsg = isQuotaError
                 ? `[CacheManager] QUOTA EXCEEDED while caching profile ${profileId}. Clear cache or reduce selection.`
@@ -260,7 +261,7 @@ const CacheManager = {
             Log.error(errorMsg, error);
 
             const enhancedError = new Error(
-                isQuotaError ? "Storage quota exceeded" : err.message
+                isQuotaError ? "Storage quota exceeded" : message
             ) as QuotaError;
             enhancedError.isQuotaError = isQuotaError;
             enhancedError.originalError = error;
@@ -681,7 +682,6 @@ const CacheManager = {
                 version: manifest.version ?? null,
             };
         } catch (error) {
-            const err = error as Error;
             Log.error("[CacheManager] Failed to get cache status:", error);
             return {
                 cached: false,
@@ -689,7 +689,7 @@ const CacheManager = {
                 resourcesCount: 0,
                 resources: [],
                 cachedAt: null,
-                error: err.message,
+                error: errorMessage(error),
             };
         }
     },

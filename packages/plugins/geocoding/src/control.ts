@@ -165,7 +165,7 @@ export function mountGeocodingControl(
     function _showResults(results: GeocodingResult[]): void {
         _currentResults = results;
         // Clear previous items — textContent will be used for each new item (no XSS risk)
-        resultsList.innerHTML = "";
+        resultsList.replaceChildren();
         resultsList.hidden = results.length === 0;
         input.setAttribute("aria-expanded", results.length > 0 ? "true" : "false");
         input.removeAttribute("aria-activedescendant");
@@ -191,7 +191,7 @@ export function mountGeocodingControl(
 
     function _clearResults(): void {
         _currentResults = [];
-        resultsList.innerHTML = "";
+        resultsList.replaceChildren();
         resultsList.hidden = true;
         noResults.hidden = true;
         input.setAttribute("aria-expanded", "false");

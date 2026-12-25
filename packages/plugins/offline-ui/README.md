@@ -16,8 +16,8 @@ panel. The engine (IndexedDB, cache, download, sync) lives in `@geoleaf/core`, a
   the download (`GeoLeaf.Storage.CacheManager.cacheProfile`). A basemap whose origin is not
   declared for offline preparation is greyed and says why (core ≥ 3.15.0), and the closing notice
   names what a download left out. A layer's « Cache » mark is judged on its data file: a layer
-  whose configuration alone is stored reads « not downloaded » (a layer with no file of its own —
-  tiles, a raster service, a live source — keeps the mark of its configuration). A plugin layer
+  whose configuration alone is stored reads « not downloaded ». A layer read online only (a
+  service, a remote address, a live feed) is greyed, unticked and reads « online only ». A plugin layer
   read by window (`data.bbox` on a FlatGeobuf file) is greyed, unticked and reads « not available
   offline »: the preparation downloads whole files only
 - **Synchronisation panel** — the state of the write queue the core holds, and a button to send
@@ -61,7 +61,7 @@ import "@geoleaf-plugins/offline-ui";
 
 // The plugin registers its interface on import; `GeoLeaf.Storage` is the core's facade
 GeoLeaf.boot({
-    config: { data: { activeProfile: "tourism", profilesBasePath: "./profiles/" } },
+    config: { data: { activeProfile: "reunion", profilesBasePath: "./profiles/" } },
 });
 
 // Check offline status — the facade's members are optional: it is inert until the engine loads
@@ -94,7 +94,7 @@ Load it **after** `@geoleaf/core`:
 ></script>
 <script type="module">
     GeoLeaf.boot({
-        config: { data: { activeProfile: "tourism", profilesBasePath: "./profiles/" } },
+        config: { data: { activeProfile: "reunion", profilesBasePath: "./profiles/" } },
     });
     console.log("Offline ready:", GeoLeaf.Storage.isOffline());
 </script>
@@ -111,8 +111,8 @@ offers its own button. It is the plugin's only public member, added to the core'
 
 `{ mode: "simple" }` (since 1.8.0) opens the field window instead: the choice of zone, the
 download with its progress and its stop, the state in one line (« Zone ready for offline use,
-updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data, the storage
-warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
+updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data or refuses the
+storage, a warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
 full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
 list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
 layer, and no basemap. In both windows, a download over an empty layer list asks first (« No

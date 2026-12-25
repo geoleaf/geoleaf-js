@@ -74,12 +74,12 @@
                 "operator": "between",
                 "value": [2.5, 5]
             },
-            "label": "2.5 – 5 t",
+            "label": "2,5 – 5 t",
             "style": {
                 "fillColor": "#fc8d59"
             },
             "legend": {
-                "label": "2.5 – 5 t",
+                "label": "2,5 – 5 t",
                 "order": 4
             }
         },
@@ -89,12 +89,12 @@
                 "operator": "between",
                 "value": [1, 2.5]
             },
-            "label": "1 – 2.5 t",
+            "label": "1 – 2,5 t",
             "style": {
                 "fillColor": "#fdd49e"
             },
             "legend": {
-                "label": "1 – 2.5 t",
+                "label": "1 – 2,5 t",
                 "order": 5
             }
         },

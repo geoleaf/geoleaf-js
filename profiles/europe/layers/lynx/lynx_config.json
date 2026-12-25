@@ -123,7 +123,7 @@
                 "field": "properties.eventDate",
                 "label": "Date",
                 "primitive": "string",
-                "widget": "text",
+                "widget": "date",
                 "display": {
                     "surfaces": ["popup", "sidepanel"],
                     "presentation": {

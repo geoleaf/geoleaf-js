@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/print",
-    "version": "1.4.6",
+    "version": "1.4.7",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Print Plugin — Map at scale → paper format → PDF / JPG at 300 DPI",
@@ -35,6 +35,7 @@
     "files": [
         "dist/",
         "src/",
+        "!src/__tests__/",
         "LICENSE",
         "README.md",
         "THIRD_PARTY_LICENSES.txt"

@@ -156,10 +156,59 @@ describe("importFile — converted, or refused with the reason", () => {
         const result = await importFile(file, "layer", ROOMY, { convert });
         expect(result).toMatchObject({
             ok: false,
+            reason: { key: "studio.import.convertFailed" },
+            notices: [
+                {
+                    key: "studio.import.converterSaid",
+                    params: { text: "Conversion failed for a.csv" },
+                },
+            ],
+        });
+    });
+
+    it("says what file-import said in the reader's language, by its code", async () => {
+        const convert = () =>
+            Promise.resolve({
+                data: COLLECTION,
+                warnings: ["Row 3: invalid coordinates, skipped", "Something new"],
+                issues: [
+                    { code: "rowCoordinates", params: { row: "3" } },
+                    { code: "notYetKnown", params: {} },
+                ],
+            });
+        const { file } = dropped("a.csv", "x");
+        const result = await importFile(file, "layer", ROOMY, { convert });
+        expect(result.ok && result.notices).toEqual([
+            { key: "studio.convert.rowCoordinates", params: { row: "3" } },
+            { key: "studio.import.converterSaid", params: { text: "Something new" } },
+        ]);
+    });
+});
+
+describe("importFile — data that is not in longitudes and latitudes", () => {
+    const lambert = {
+        type: "FeatureCollection",
+        crs: { type: "name", properties: { name: "urn:ogc:def:crs:EPSG::2154" } },
+        features: [{ ...POINT, geometry: { type: "Point", coordinates: [652000, 6862000] } }],
+    };
+
+    it("refuses a projected GeoJSON, and names the system it declares", async () => {
+        const { file } = dropped("a.geojson", JSON.stringify(lambert));
+        expect(await importFile(file, "layer", ROOMY, {})).toEqual({
+            ok: false,
             reason: {
-                key: "studio.import.convertFailed",
-                params: { detail: "Conversion failed for a.csv" },
+                key: "studio.import.projected",
+                params: { detail: "urn:ogc:def:crs:EPSG::2154" },
             },
+        });
+    });
+
+    it("refuses one that names no system: the detail gives where it starts", async () => {
+        const { crs: _crs, ...unnamed } = lambert;
+        const { file } = dropped("a.geojson", JSON.stringify(unnamed));
+        expect(await importFile(file, "layer", ROOMY, {})).toMatchObject({
+            ok: false,
+            reason: { key: "studio.import.projected", params: { detail: "652000, 6862000" } },
         });
     });
 });

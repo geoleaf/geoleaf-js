@@ -97,12 +97,15 @@
     // `storage-write-cycle.ts` calls every write-cycle member of the ambient `GeoLeaf.Storage`
     // the way an integrator does: it stops compiling if one falls back into the `unknown`
     // tail. Compiled, never bundled.
+    // `namespace-closed.ts` reads a misspelled name on every facade that used to end with a
+    // tail, each under a `@ts-expect-error`: a tail that comes back stops it compiling.
     "include": [
         "entry.ts",
         "published-types.ts",
         "extension-contract.ts",
         "profile-types.ts",
-        "storage-write-cycle.ts"
+        "storage-write-cycle.ts",
+        "namespace-closed.ts"
     ],
     "exclude": []
 }

@@ -95,6 +95,41 @@ function isMarkerObject(marker: unknown): boolean {
     return typeof marker === "object" && marker !== null;
 }
 
+/** The disc a category gives its points; a value left out is the layer's own. */
+export interface ResolvedMarker {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+    /** `0` for a bare icon. */
+    opacity?: number;
+}
+
+/**
+ * The disc of the points of a category, by the cascade {@link buildMarkerPaint} paints with — for
+ * what shows a marker outside the map, the legend first.
+ *
+ * @param category - The category, or `null`.
+ * @param sub - The sub-category, or `null`.
+ * @returns What the taxonomy says of the disc; empty when it says nothing.
+ */
+export function resolveMarker(
+    category: TaxonomyCategory | null,
+    sub: TaxonomyCategory | null
+): ResolvedMarker {
+    const isReset = category?.marker === false && isMarkerObject(sub?.marker);
+    const [fill, stroke, strokeWidth, opacity] = MARKER_ROLES.map((role) => {
+        const own = sub ? role.pick(sub) : undefined;
+        if (own !== undefined || !category || (role.bareOnly && isReset)) return own;
+        return role.pick(category);
+    });
+    return {
+        ...(typeof fill === "string" && { fill }),
+        ...(typeof stroke === "string" && { stroke }),
+        ...(typeof strokeWidth === "number" && { strokeWidth }),
+        ...(typeof opacity === "number" && { opacity }),
+    };
+}
+
 /** Case-folded MapLibre getter for a feature field — mirrors `resolveCategoryKey`. */
 function fieldGetter(field: string): StyleExpression {
     return ["downcase", ["to-string", ["get", field]]];
@@ -104,7 +139,7 @@ function fieldGetter(field: string): StyleExpression {
  * Builds the `match` branches for one role, nested BY CATEGORY.
  *
  * The nesting is not cosmetic. Sub-category labels are only unique *within* a
- * category: `tourism` declares both `nature.parc` and `Environnement.PARC`, which
+ * category: the former test-bench profile declared both `nature.parc` and `Environnement.PARC`, which
  * case-fold to the same `"parc"`. A flat `match` on the sub-category column would
  * collide and silently give one of them the other's colour. Matching the category
  * first, then the sub-category inside that branch, keeps them apart.

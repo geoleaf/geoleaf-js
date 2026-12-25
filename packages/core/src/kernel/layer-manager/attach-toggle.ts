@@ -14,8 +14,8 @@
 
 import { Log } from "../../utils/log/index.js";
 import { GeoJSONCore } from "../geojson/core.js";
+import { announceLayerFailures, layerFailureMessage } from "../geojson/loader/load-failures.js";
 import { resolveLayerLabelConfig } from "../geojson/layer-labels.js";
-import type { LabelSourceEntry } from "../geojson/layer-labels.js";
 import { ThemeApplierCore } from "../themes/theme-applier/core.js";
 import { notifyPrimitive } from "../../utils/notify/notify.primitive.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
@@ -48,7 +48,7 @@ function _enableLabelBtnIfApplicable(labelBtn: Element, itemId: string) {
     if (!ld) return;
     // The style's `label` object, else the definition's `labels` block — one resolver for every
     // reader: `currentStyle` is `null` when the layer's style file is missing.
-    const labelEnabled = resolveLayerLabelConfig(ld as LabelSourceEntry)?.enabled === true;
+    const labelEnabled = resolveLayerLabelConfig(ld)?.enabled === true;
     if (!labelEnabled) return;
     (labelBtn as HTMLButtonElement).disabled = false;
     labelBtn.classList.remove("gl-layer-manager__label-toggle--disabled");
@@ -66,7 +66,7 @@ function _handleLayerHide(toggleBtn: ToggleBtn, layerItem: Element | null, itemI
         labelBtn.classList.remove("gl-layer-manager__label-toggle--on");
         labelBtn.setAttribute("aria-pressed", "false");
     } else {
-        if (Log) Log.warn("[LayerManager] Label button NOT FOUND for deactivation:", itemId);
+        Log.warn("[LayerManager] Label button NOT FOUND for deactivation:", itemId);
     }
 }
 
@@ -86,10 +86,7 @@ function _handleLayerShow(toggleBtn: ToggleBtn, layerItem: Element | null, itemI
  * The button stays off: without this, the click looked ignored.
  */
 function _notifyLoadFailed(toggleBtn: ToggleBtn, itemId: string) {
-    notifyPrimitive.notify(
-        getLabel("toast.layer.load_failed", _layerLabel(toggleBtn, itemId)),
-        "error"
-    );
+    notifyPrimitive.notify(layerFailureMessage(itemId, _layerLabel(toggleBtn, itemId)), "error");
 }
 
 /** The label the manager shows for the layer, else its id. */
@@ -115,12 +112,14 @@ function _afterLazyLoadSuccess(toggleBtn: ToggleBtn, itemId: string, loadedLayer
     toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
     setBusy(toggleBtn, false);
     if (!loadedLayer) {
-        if (Log) Log.warn("[LayerManager] Layer loading failed:", itemId);
+        Log.warn("[LayerManager] Layer loading failed:", itemId);
         _notifyLoadFailed(toggleBtn, itemId);
         return;
     }
-    if (Log) Log.info("[LayerManager] Layer loaded successfully:", itemId);
+    Log.info("[LayerManager] Layer loaded successfully:", itemId);
     _announceLoad(toggleBtn, itemId, "loaded");
+    // Loaded, but perhaps without the values of its joined table.
+    announceLayerFailures([itemId]);
     // A plugin-backed layer is drawn by its plugin, visible, and never enters the GeoJSON
     // registry: `showLayer` would only log « layer not found » for it.
     if (GeoJSONCore.getLayerById(itemId)) GeoJSONCore.showLayer(itemId);
@@ -133,7 +132,7 @@ function _afterLazyLoadSuccess(toggleBtn: ToggleBtn, itemId: string, loadedLayer
 }
 
 function _handleLazyLoad(toggleBtn: ToggleBtn, itemId: string) {
-    if (Log) Log.info("[LayerManager] Layer not loaded, loading on demand:", itemId);
+    Log.info("[LayerManager] Layer not loaded, loading on demand:", itemId);
     toggleBtn.classList.add("gl-layer-manager__item-toggle--loading");
     // Busy, never `disabled`: the user has just pressed this button, and a focused button that
     // becomes disabled drops the focus to <body> — the list lost its place on every lazy load.
@@ -146,7 +145,7 @@ function _handleLazyLoad(toggleBtn: ToggleBtn, itemId: string) {
     if (!loader) {
         toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
         setBusy(toggleBtn, false);
-        if (Log) Log.warn("[LayerManager] ThemeApplierCore not available for loading:", itemId);
+        Log.warn("[LayerManager] ThemeApplierCore not available for loading:", itemId);
         return;
     }
     loader
@@ -157,7 +156,7 @@ function _handleLazyLoad(toggleBtn: ToggleBtn, itemId: string) {
         .catch((err: unknown) => {
             toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
             setBusy(toggleBtn, false);
-            if (Log) Log.error("[LayerManager] Error loading layer:", itemId, err);
+            Log.error("[LayerManager] Error loading layer:", itemId, err);
             _notifyLoadFailed(toggleBtn, itemId);
         });
 }
@@ -183,7 +182,7 @@ function attachToggleHandler(
 
     const onToggle = function (ev: Event) {
         if (toggleBtn._isToggling) {
-            if (Log) Log.warn("[LayerManager] Toggle already in progress, blocked:", itemId);
+            Log.warn("[LayerManager] Toggle already in progress, blocked:", itemId);
             _stopEventPropagation(ev);
             return;
         }
@@ -207,7 +206,7 @@ function attachToggleHandler(
                 _handleLayerShow(toggleBtn, layerItem, itemId);
             }
         } catch (err) {
-            if (Log) Log.warn("[LayerManager] Toggle error:", err);
+            Log.warn("[LayerManager] Toggle error:", err);
         }
     };
 

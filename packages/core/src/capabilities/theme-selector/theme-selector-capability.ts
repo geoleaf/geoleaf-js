@@ -24,7 +24,7 @@
  * decision is opt-IN — a profile omitting the key gets no bar.
  * ⚠️ The two values answer different questions and are not meant to match. What must match
  * is the SCHEMA and the RUNTIME: the schema therefore declares `default: false`
- * (CAPACITÉS S11 / B.23 — it used to declare `true`, promising a bar nothing rendered).
+ * (it used to declare `true`, promising a bar nothing rendered).
  * Migrated from the former `ui.showThemeSelector` UI flag (extraction roadmap
  * theme-selector S8/F3).
  */
@@ -49,7 +49,7 @@ export const THEME_SELECTOR_CAPABILITY: ICapabilityDeclaration = {
     configSchema: {
         enabled: {
             type: "boolean",
-            // ⚠️ `false`, NOT the gate's `true` (CAPACITÉS S11 / B.23). The schema is what
+            // ⚠️ `false`, NOT the gate's `true`. The schema is what
             // `getCapabilitySchema('theme-selector')` publishes to integrators and to the
             // no-code studio: it must state what the runtime DOES, and the runtime is
             // opt-IN. Announcing `true` promised a bar that a profile omitting the key never

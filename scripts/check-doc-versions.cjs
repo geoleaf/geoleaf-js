@@ -67,7 +67,7 @@
 
 "use strict";
 
-const { execSync } = require("node:child_process");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const docsPaths = require("./lib/docs-paths.cjs");
@@ -109,7 +109,8 @@ const INTERNAL_REL = path
  */
 function trackedMarkdown() {
     try {
-        const out = execSync(`git ls-files -- '${INTERNAL_REL}/**/*.md' '${INTERNAL_REL}/*.md'`, {
+        const pathspecs = [`${INTERNAL_REL}/**/*.md`, `${INTERNAL_REL}/*.md`];
+        const out = execFileSync("git", ["ls-files", "--", ...pathspecs], {
             cwd: docsPaths.REPO_ROOT,
             encoding: "utf8",
             maxBuffer: 1 << 26,
