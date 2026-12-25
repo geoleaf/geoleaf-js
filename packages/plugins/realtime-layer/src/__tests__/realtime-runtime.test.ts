@@ -66,6 +66,9 @@ class NoOpDecoder implements IDecoder {
 
 beforeEach(() => {
     stopAll();
+    // No test of this file reaches the network: a real request refused late was logged into the
+    // warnings a later test counts. A test that needs an answer stubs its own.
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
     _layers = {};
     mockGeoJSON.getAllLayers.mockClear();
     mockGeoJSON.getLayerData.mockClear();

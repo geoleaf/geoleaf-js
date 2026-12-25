@@ -4,7 +4,7 @@ title: realtime-layer — les couches qui se mettent à jour toutes seules
 plugin_id: realtime-layer
 package: "@geoleaf-plugins/realtime-layer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3d169ac78
+verifie_contre: bb95dde2b
 date: 25 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 25 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/realtime-layer` ·
 **Code :** `packages/plugins/realtime-layer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (bb95dde2b).** Une suite de tests ne sonde plus le réseau : aucun comportement ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (4a44f530f, 3d169ac78).** Une panne SSE ou WebSocket se dit (RT-29). Relu et inchangé : le reste.
 >
