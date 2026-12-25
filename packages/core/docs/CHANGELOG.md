@@ -15,6 +15,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.33.1] - 2026-12-25
+
+### Added
+
+- **A change made elsewhere and replaced by the device's is said on screen** (core 3.33.1). When a
+  queued write settles a conflict, the device wins and the server's version is archived: nothing
+  told the person, who could replace a colleague's title by moving a point. One warning now closes
+  the pass, with the number of versions replaced. It stays silent when the row had not changed,
+  which is how some servers answer a marker compared as text or a soft delete.
+
+---
+
 ## [3.33.0] - 2026-12-25
 
 ### Added

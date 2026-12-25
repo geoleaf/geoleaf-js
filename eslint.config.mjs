@@ -180,14 +180,6 @@ export default [
             // directory, so without this line `npm run lint` judges ~40,000 minified
             // findings. The cell TOOLING beside it stays linted.
             "docs/recette/cellules/",
-            // Gestures the acceptance agents of the demo profiles wrote for one session: a
-            // git-ignored directory (its own `.gitignore` says so), read again by the
-            // counter-acceptance, deleted with the acceptance once it is validated. Flat
-            // config does not skip a gitignored directory: with them on disk `npm run lint`
-            // reports their findings on a checkout no clone can reproduce. One named
-            // directory, not `docs/recette/**/scripts/`: the committed gestures of every
-            // other acceptance stay linted.
-            "docs/recette/profils-demo/scripts/",
             // Moved out of `packages/`. ⚠️ MANDATORY, non-obvious edit: this
             // directory carries 129 `.js` files (hashed VitePress chunks) that no
             // other `ignores` covers — `**/dist/` does not match the `docs-dist`

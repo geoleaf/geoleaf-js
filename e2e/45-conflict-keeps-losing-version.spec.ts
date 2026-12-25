@@ -355,6 +355,12 @@ test("[offline] un conflit tranché conserve la version qu'il écrase", async ({
 
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.Storage.pushOutbox());
 
+    // The person is told, on the shipped bundle: a colleague's version was just replaced.
+    await expect(
+        page.locator(".gl-toast--warning", { hasText: "faite ailleurs" }),
+        "le remplacement n'est pas dit à l'écran"
+    ).toBeVisible({ timeout: 5000 });
+
     // THE SUBJECT: the version the overwrite destroyed is still on the device.
     await expect
         .poll(

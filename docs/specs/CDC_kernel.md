@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 84e65a749
+verifie_contre: 51cbde73b
 date: 25 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (952824b34, 51cbde73b).** Hors du noyau : la capacité `offline`, et deux libellés dans chacune des six langues. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (84e65a749).** Hors du noyau : la capacité permalink seule. Relu et inchangé : le reste.
 

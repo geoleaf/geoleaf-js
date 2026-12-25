@@ -271,6 +271,24 @@ export async function clearConflicts(
 }
 
 /**
+ * Whether the settled write replaced a version written elsewhere since the capture.
+ *
+ * A row the server no longer holds was replaced by nobody. A row read back with the marker the
+ * capture was based on did not change either: the filter failed for the server's own reasons — a
+ * marker compared as text, a delete answered with an empty body — and telling the person that
+ * someone's work was replaced would be false. Two spellings of one instant are one marker.
+ *
+ * A row that could not be read back counts: the filter matched nothing, and that is all we know.
+ */
+function _replacedAnother(base: VersionMarker | null, snapshot: ServerSnapshot): boolean {
+    if (snapshot.outcome === "absent") return false;
+    const found = snapshot.version;
+    if (!base || !found) return true;
+    if (found.value === base.value) return false;
+    return Date.parse(String(found.value)) !== Date.parse(String(base.value));
+}
+
+/**
  * Stores one settled conflict and announces it.
  *
  * ⚠️ **CALLED AFTER THE OVERWRITE SUCCEEDED, never before.** A record written for a write
@@ -284,13 +302,14 @@ export async function clearConflicts(
  * @param entry - The queue entry whose send met the conflict.
  * @param record - The entity it names.
  * @param snapshot - What the re-read established about the crushed row.
- * @returns Nothing — the outcome is the stored record and the event.
+ * @returns `true` when a version written elsewhere was replaced — what the screen has to say.
+ *   The record and the event are the same either way.
  */
 export async function recordConflict(
     entry: OutboxEntry,
     record: FeatureRecord,
     snapshot: ServerSnapshot
-): Promise<void> {
+): Promise<boolean> {
     const conflict: ConflictRecord = {
         layerId: entry.layerId,
         localId: entry.localId,
@@ -318,6 +337,7 @@ export async function recordConflict(
     }
 
     _announceConflict(conflict);
+    return _replacedAnother(conflict.baseVersion, snapshot);
 }
 
 /**

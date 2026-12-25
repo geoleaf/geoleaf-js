@@ -316,6 +316,11 @@ last write wins**, and it is the device's. The pass counts it in `conflicts`,
 the older — until `clearConflicts(layerId?)`. A row that could not be read is overwritten all the
 same, and the record's `readOutcome` says so. No other policy exists today.
 
+The person is told (since 3.33.1): at the end of the pass, one warning says how many changes made
+elsewhere were replaced. It goes through `GeoLeaf.notify`, whether the sync strip is shown or not.
+Nothing is said when the row read back carries the marker the capture was based on, or when the
+server no longer holds the row: nobody's work was replaced.
+
 A conflict carries the profile its write was queued under (`profileId`, since 3.18.0): both
 methods read and purge the active profile's conflicts only, and `{ allProfiles: true }` covers
 every profile's. A conflict archived before 3.18.0 has no profile, and every profile sees it.

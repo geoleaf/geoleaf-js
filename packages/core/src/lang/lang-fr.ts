@@ -421,6 +421,10 @@ const lang_fr: LangDict = {
     "ui.sync.unit_day": "{0} j",
     "ui.sync.action": "Synchroniser",
     "ui.sync.dismiss": "Masquer ce bandeau",
+    "toast.sync.replaced":
+        "{0} modifications faites ailleurs entre-temps ont été remplacées par les vôtres.",
+    "toast.sync.replaced_one":
+        "Une modification faite ailleurs entre-temps a été remplacée par la vôtre.",
     "aria.sync.banner": "État de la synchronisation",
     // ── UI texts / Themes ────────────────────────────────────────────────────
     "ui.theme.select_placeholder": "S\u00e9lectionner un th\u00e8me...",

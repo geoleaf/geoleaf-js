@@ -17,6 +17,11 @@
  */
 
 import { describe, test, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import type { Mock } from "vitest";
+
+import { getLabel } from "../../../src/utils/i18n/i18n.js";
+import { notifyPrimitive } from "../../../src/utils/notify/notify.primitive.js";
+import type { NotifyRenderer } from "../../../src/utils/notify/notify.primitive.js";
 
 const DB_NAME = "geoleaf-conflict-store";
 const OGC = "https://backend.test/ogc";
@@ -307,5 +312,107 @@ describe("une SUPPRESSION que le serveur a devancée", () => {
         await pushOutbox();
         expect(await readAll("features")).toHaveLength(0);
         expect(await readAll("conflicts")).toHaveLength(1);
+    });
+});
+
+/**
+ * The person is TOLD. The archive and the event served a host that listens; the screen said
+ * nothing: moving a point also replaced the title a colleague had changed in between.
+ */
+describe("le remplacement est DIT à l'écran", () => {
+    let said: Mock<NotifyRenderer>;
+
+    beforeEach(() => {
+        said = vi.fn<NotifyRenderer>();
+        // Registering replays what the tests above left in the buffer: not this group's subject.
+        notifyPrimitive.registerRenderer(said);
+        said.mockClear();
+    });
+    afterEach(() => notifyPrimitive.unregisterRenderer(said));
+
+    /** Captures an update of each entity; the server moved every one of them to T2. */
+    async function capture(ids: number[], reread: (id: number) => Reply): Promise<void> {
+        for (const id of ids) {
+            const localId = await stored(id);
+            await applyEdit({
+                layerId: "sites",
+                kind: "update",
+                localId,
+                feature: {
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [-60.64, -32.94] },
+                    properties: { id, title: "terrain" },
+                },
+            });
+        }
+        serve((url, init) => {
+            const id = Number(/[?&]id=eq\.(\d+)/.exec(url)?.[1]);
+            if (String(init?.method ?? "GET") === "GET") return reread(id);
+            if (url.includes("updated_at=eq.")) return { body: [] };
+            return { body: [serverRow(id, "terrain", T3)] };
+        });
+    }
+
+    test("🛑 un conflit : un avertissement", async () => {
+        await capture([7], (id) => ({ body: [serverRow(id, "bureau", T2)] }));
+        await pushOutbox();
+        expect(said).toHaveBeenCalledTimes(1);
+        expect(said).toHaveBeenCalledWith(getLabel("toast.sync.replaced_one"), "warning");
+    });
+
+    test("🛑 trois conflits dans une passe : UN avertissement, qui les compte", async () => {
+        await capture([7, 8, 9], (id) => ({ body: [serverRow(id, "bureau", T2)] }));
+        await pushOutbox();
+        expect(said).toHaveBeenCalledTimes(1);
+        expect(said).toHaveBeenCalledWith(getLabel("toast.sync.replaced", "3"), "warning");
+    });
+
+    test("🛑 une version qu'on n'a pas pu relire est dite aussi", async () => {
+        await capture([7], () => ({ status: 500 }));
+        await pushOutbox();
+        expect(said).toHaveBeenCalledTimes(1);
+    });
+
+    test("une ligne que le serveur n'a plus n'a rien perdu : rien n'est dit", async () => {
+        await capture([7], () => ({ body: [] }));
+        await pushOutbox();
+        expect(said).not.toHaveBeenCalled();
+    });
+
+    // The two servers the contract warns about: the filter fails, and nobody wrote anything.
+    test.each([
+        ["la même chaîne", T1],
+        ["le même instant, écrit autrement", "2026-09-01T10:00:00.000000+02:00"],
+    ])("🛑 le marqueur n'a pas bougé (%s) : personne n'est accusé", async (_what, marker) => {
+        await capture([7], (id) => ({ body: [serverRow(id, "le même", marker)] }));
+        const report = await pushOutbox();
+        expect(report.conflicts).toBe(1);
+        expect(said).not.toHaveBeenCalled();
+    });
+
+    test("un renvoi refusé n'a rien remplacé : rien n'est dit", async () => {
+        await capture([7], (id) => ({ body: [serverRow(id, "bureau", T2)] }));
+        const answer = globalThis.fetch;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (input: string, init: RequestInit = {}): Promise<unknown> => {
+                const plain = init.method === "PATCH" && !input.includes("updated_at=eq.");
+                return plain
+                    ? { ok: false, status: 503, json: async () => null }
+                    : answer(input, init);
+            })
+        );
+        const report = await pushOutbox();
+        expect(report.conflicts).toBe(1);
+        expect(report.failed).toBe(1);
+        expect(said).not.toHaveBeenCalled();
+    });
+
+    test("un envoi sans conflit ne dit rien", async () => {
+        await capture([7], () => undefined);
+        serve(() => ({ body: [serverRow(7, "terrain", T3)] }));
+        const report = await pushOutbox();
+        expect(report.pushed).toBe(1);
+        expect(said).not.toHaveBeenCalled();
     });
 });

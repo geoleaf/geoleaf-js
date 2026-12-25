@@ -58,7 +58,8 @@ import { clearRestoredStatus } from "../poi-restore/poi-restore.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import { authMark, type MarkedRequestInit } from "./write-auth-mark.js";
 import { filteredUrl, judgeWriteAddress } from "./write-address.js";
-import { drainReport, logDrain, newDrainTally, type DrainTally } from "./push-drain-tally.js";
+import { drainReport, logDrain, newDrainTally, notifyReplaced } from "./push-drain-tally.js";
+import type { DrainTally } from "./push-drain-tally.js";
 import type {
     FeatureRecord,
     OutboxEntry,
@@ -801,13 +802,13 @@ async function settleAccepted(
  * @param entry - The queue entry whose send met a conflict.
  * @param record - The entity it names.
  * @param target - The layer's write target.
- * @returns The outcome of the unfiltered re-send.
+ * @returns The outcome of the unfiltered re-send, and whether it replaced someone's version.
  */
 async function settleByLastWrite(
     entry: OutboxEntry,
     record: FeatureRecord,
     target: WriteTarget
-): Promise<PushOutcome> {
+): Promise<{ result: PushOutcome; replaced: boolean }> {
     const settles =
         entry.kind === "delete" ? "the deletion wins." : "the local version overwrites.";
     Log.warn(
@@ -823,8 +824,8 @@ async function settleByLastWrite(
     // ⚠️ AFTER the overwrite, and only when it landed. A conflict archived for a write that
     // never happened would be an observation about nothing — and the entry is still queued at
     // that point, so it comes back and is settled again.
-    if (result.ok) await recordConflict(entry, record, snapshot);
-    return result;
+    const hasReplaced = result.ok && (await recordConflict(entry, record, snapshot));
+    return { result, replaced: hasReplaced };
 }
 
 /**
@@ -1562,7 +1563,9 @@ async function _drainEntry(entry: OutboxEntry, stores: DrainStores, run: DrainRu
 
     if (result.conflicted) {
         tally.conflicts += 1;
-        result = await settleByLastWrite(entry, record, target);
+        const settled = await settleByLastWrite(entry, record, target);
+        if (settled.replaced) tally.replaced += 1;
+        result = settled.result;
     }
 
     if (!result.ok) {
@@ -1652,5 +1655,6 @@ async function _drainOnce(isAskedFor: boolean): Promise<PushReport> {
     // and that is exactly the pair a sync banner exists to separate. The early
     // `engineUnavailable` return above stays silent on purpose — no pass happened.
     _announceDrained(report);
+    notifyReplaced(tally);
     return report;
 }

@@ -339,6 +339,10 @@ const lang_pt: LangDict = {
     "ui.sync.unit_day": "{0} d",
     "ui.sync.action": "Sincronizar",
     "ui.sync.dismiss": "Ocultar esta barra",
+    "toast.sync.replaced":
+        "{0} alterações feitas entretanto noutro local foram substituídas pelas suas.",
+    "toast.sync.replaced_one":
+        "Uma alteração feita entretanto noutro local foi substituída pela sua.",
     "aria.sync.banner": "Estado da sincronização",
     "ui.theme.select_placeholder": "Selecionar um tema...",
     "ui.themes.nav_prev_char": "\u276e",

@@ -3240,7 +3240,7 @@ CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.clear
 CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.listConflicts.listConflicts | doc:13132a2e7488
 CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.markerOf.markerOf | doc:5ef49c9b697c
 CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.readServerVersion.readServerVersion | doc:fb079d185050
-CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.recordConflict.recordConflict | doc:3f4b819cba9b
+CallSignature | GeoLeaf Core API.capabilities/offline/write/conflict-store.recordConflict.recordConflict | doc:933d5b385718
 CallSignature | GeoLeaf Core API.capabilities/offline/write/drain-lock.drainNow.drainNow | doc:0dc38af07d4c
 CallSignature | GeoLeaf Core API.capabilities/offline/write/drain-lock.isDraining.isDraining | doc:c6185dfc8824
 CallSignature | GeoLeaf Core API.capabilities/offline/write/drain-lock.joinDrain.joinDrain | doc:8cab8d1377b3
@@ -3253,6 +3253,7 @@ CallSignature | GeoLeaf Core API.capabilities/offline/write/outbox-drain-trigger
 CallSignature | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainReport.drainReport | doc:5195d81778a7
 CallSignature | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.logDrain.logDrain | doc:3aecea488cdf
 CallSignature | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.newDrainTally.newDrainTally | doc:a0f4281e6628
+CallSignature | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.notifyReplaced.notifyReplaced | doc:4f8ef2f9094f
 CallSignature | GeoLeaf Core API.capabilities/offline/write/push-engine.pushOutbox.pushOutbox | doc:be4e7b89c695
 CallSignature | GeoLeaf Core API.capabilities/offline/write/push-engine.pushOutboxNow.pushOutboxNow | doc:db736e8298ee
 CallSignature | GeoLeaf Core API.capabilities/offline/write/quarantine-api.discardQuarantined.discardQuarantined | doc:8200f225bbe0
@@ -7396,6 +7397,7 @@ Function | GeoLeaf Core API.capabilities/offline/write/outbox-drain-triggers.req
 Function | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainReport | doc:-
 Function | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.logDrain | doc:-
 Function | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.newDrainTally | doc:-
+Function | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.notifyReplaced | doc:-
 Function | GeoLeaf Core API.capabilities/offline/write/push-engine.pushOutbox | doc:-
 Function | GeoLeaf Core API.capabilities/offline/write/push-engine.pushOutboxNow | doc:-
 Function | GeoLeaf Core API.capabilities/offline/write/quarantine-api.discardQuarantined | doc:-
@@ -16573,6 +16575,7 @@ Parameter | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainRe
 Parameter | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.logDrain.logDrain.deferred | doc:5271200135d7
 Parameter | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.logDrain.logDrain.due | doc:8d8a7165ba4b
 Parameter | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.logDrain.logDrain.tally | doc:8ee8e34674fe
+Parameter | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.notifyReplaced.notifyReplaced.tally | doc:8ee8e34674fe
 Parameter | GeoLeaf Core API.capabilities/offline/write/quarantine-api.discardQuarantined.discardQuarantined.confirmedLocalId | doc:3963498fe237
 Parameter | GeoLeaf Core API.capabilities/offline/write/quarantine-api.discardQuarantined.discardQuarantined.id | doc:befdb26a2cdd
 Parameter | GeoLeaf Core API.capabilities/offline/write/quarantine-api.requeueAll.requeueAll.reason | doc:452457f246fa
@@ -25472,6 +25475,7 @@ Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.DrainTal
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.DrainTally.held.__type.owner | doc:-
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.DrainTally.held.__type.session | doc:-
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.DrainTally.pushed | doc:-
+Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.DrainTally.replaced | doc:fe0826d943f4
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainReport.drainReport.__type.alreadyPresent | doc:-
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainReport.drainReport.__type.attempted | doc:-
 Property | GeoLeaf Core API.capabilities/offline/write/push-drain-tally.drainReport.drainReport.__type.conflicts | doc:-
