@@ -207,7 +207,17 @@ function publishedFileHashes(name, version, tmpDir) {
         fs.mkdirSync(dest, { recursive: true });
         execFileSync(
             "npm",
-            ["pack", `${name}@${version}`, "--silent", "--pack-destination", dest],
+            [
+                "pack",
+                `${name}@${version}`,
+                "--silent",
+                // The quarantine of `.npmrc` protects what gets INSTALLED. Here the tarball is only
+                // read, and it is ours: under an npm that honours the delay (the publication
+                // runner's), every package of the last seven days came back as unreachable.
+                "--min-release-age=0",
+                "--pack-destination",
+                dest,
+            ],
             {
                 stdio: ["ignore", "ignore", "ignore"],
             }
