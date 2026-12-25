@@ -613,7 +613,7 @@ sans attendre cet annuaire.
   l'utilisateur a déjà, et peut lui en proposer un.
 
 La compétence `make-a-map` nomme `set_fields`, `set_map` et `set_basemap`, et porte les consignes de
-sobriété en tours, depuis le plugin 0.1.3 ; le plugin 0.1.5 installe le serveur 0.4.0.
+sobriété en tours, depuis le plugin 0.1.3 ; le plugin 0.1.7 installe le serveur 0.5.0.
 
 **À chaque version du serveur**, après npm : monter la dépendance et la version du plugin (Claude
 garde l'ancienne copie si elle ne bouge pas), réécrire le verrou par

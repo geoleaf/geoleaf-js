@@ -31,22 +31,27 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.32.0 <Badge type="tip" text="2026-12-23" />
+## Release v3.33.0 <Badge type="tip" text="2026-12-25" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.4.0 and eighteen plugins.
+A minor release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.5.0,
+`@geoleaf/field-renderer` 1.6.0 and nineteen plugins.
 
 **Highlights:**
 
-- **Added** — five demonstration profiles (`reunion`, `guyane`, `metropole`, `europe`, `monde`)
-  replace the former showcase, each crossing open public data and listing its sources and licences.
-- **Added** — proportional circles can follow the zoom (`radiusByZoom`), a profile can stay
-  deployed out of the switcher's list (`listed`, `listOrder`), and a layer added by code carries a name.
-- **Added** — the MCP server finds, filters, pivots and links the data a map asks for.
-- **Security** — a file or a data host can no longer hold the page or exhaust its memory, a
-  profile from a third party can no longer insert active content, and on a device several people
-  use, what one person leaves no longer stays for the next.
+- **Added** — a shared link opens the very view it was made from, an entry being typed in the
+  editor survives a reload, and `GeoLeaf.Layers.readDeclared` reads a layer without showing it.
+- **Added** — the MCP server exports a map as a whole site.
+- **Changed** — every member of the ambient namespace facades is named: the
+  `[key: string]: unknown` tail of nineteen of them is gone, a change of types only.
+- **Fixed** — layers and basemaps that cannot be loaded are named on screen, a capture whose
+  sending was cut by a reload leaves by itself, and a printed sheet is drawn at the scale it states
+  on a basemap in relief too.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.32.0 (2026-12-23) — a minor release of `@geoleaf/core`, published with `@geoleaf/mcp`
+0.4.0 and eighteen plugins: five demonstration profiles, proportional circles that follow the zoom,
+and bounds on what a file, a data host or a third-party profile can do to the page.
 
 Release v3.31.2 (2026-12-21) — a patch release of `@geoleaf/core`: a map whose window gets no
 animation frame finishes booting when the frames come back, and the MCP server no longer reports a
