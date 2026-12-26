@@ -242,7 +242,7 @@
         "@rollup/plugin-typescript": "^12.4.0",
         "@types/geojson": "^7946.0.16",
         "@types/node": "^22.20.8",
-        "@types/papaparse": "^5.5.2",
+        "@types/papaparse": "^5.5.3",
         "@vitest/coverage-istanbul": "^4.1.11",
         "ajv": "^8.20.0",
         "eslint": "^10.17.0",

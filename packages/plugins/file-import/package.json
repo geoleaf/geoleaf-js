@@ -49,8 +49,8 @@
         "prepublishOnly": "npm run build"
     },
     "dependencies": {
-        "@types/geojson": "^7946.0.16",
         "@tmcw/togeojson": "^7.1.4",
+        "@types/geojson": "^7946.0.16",
         "fflate": "^0.8.4",
         "papaparse": "^5.7.1",
         "topojson-client": "^3.1.0"
@@ -59,10 +59,10 @@
         "@geoleaf/core": "^3.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
         "@geoleaf/build-config": "*",
+        "@geoleaf/core": "^3.0.0",
         "@geoleaf/host-runtime": "*",
-        "@types/papaparse": "^5.3.14",
+        "@types/papaparse": "^5.5.3",
         "@types/topojson-client": "^3.1.4",
         "@vitest/coverage-istanbul": "^4.1.11",
         "rimraf": "^6.1.5",
