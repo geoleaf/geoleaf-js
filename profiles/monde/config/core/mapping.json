@@ -1,0 +1,20 @@
+{
+    "villes": {
+        "description": "Normalise la table plate des villes (Natural Earth, une ligne par ville, latitude et longitude en colonnes) vers des entités ponctuelles.",
+        "source": "layers/villes/data/villes.json",
+        "mapping": {
+            "id": "ne_id",
+            "title": "name",
+            "category": "categoryId",
+            "location.lat": "latitude",
+            "location.lng": "longitude",
+            "attributes.nom": "name",
+            "attributes.pays": "pays_fr",
+            "attributes.pays_en": "adm0name",
+            "attributes.code_pays": "iso_a2",
+            "attributes.population": "pop_max",
+            "attributes.statut": "statut",
+            "attributes.categoryId": "categoryId"
+        }
+    }
+}

@@ -1,0 +1,73 @@
+{
+    "layers": [
+        {
+            "id": "routes",
+            "configFile": "layers/routes/routes_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "fleuves",
+            "configFile": "layers/fleuves/fleuves_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "aerodromes",
+            "configFile": "layers/aerodromes/aerodromes_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "communes",
+            "configFile": "layers/communes/communes_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "espaces_proteges",
+            "configFile": "layers/espaces_proteges/espaces_proteges_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "tortues",
+            "configFile": "layers/tortues/tortues_config.json",
+            "layerManagerId": "data-decouverte"
+        },
+        {
+            "id": "sentiers",
+            "configFile": "layers/sentiers/sentiers_config.json",
+            "layerManagerId": "data-decouverte"
+        },
+        {
+            "id": "sites",
+            "configFile": "layers/sites/sites_config.json",
+            "layerManagerId": "data-decouverte"
+        },
+        {
+            "id": "bus_lignes",
+            "configFile": "layers/bus_lignes/bus_lignes_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "bus_arrets",
+            "configFile": "layers/bus_arrets/bus_arrets_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "hydrometrie",
+            "configFile": "layers/hydrometrie/hydrometrie_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "faune_gbif",
+            "configFile": "layers/faune_gbif/faune_gbif_config.json",
+            "layerManagerId": "data-decouverte"
+        },
+        {
+            "id": "bati_vt",
+            "configFile": "layers/bati_vt/bati_vt_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json"
+        }
+    ]
+}

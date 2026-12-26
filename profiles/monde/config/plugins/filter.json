@@ -1,0 +1,58 @@
+{
+    "enabled": true,
+    "fields": [
+        {
+            "id": "nom",
+            "kind": "text",
+            "label": "Bien ou État",
+            "placeholder": "Nom d'un bien ou d'un pays…",
+            "searchFields": ["properties.nom", "properties.etats_fr", "properties.etats"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "categorie",
+            "kind": "tag",
+            "label": "Catégorie",
+            "field": "properties.categorie",
+            "options": ["Culturel", "Naturel", "Mixte"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "en_peril",
+            "kind": "tag",
+            "label": "En péril",
+            "field": "properties.en_peril",
+            "options": ["oui", "non"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "inscription",
+            "kind": "range",
+            "label": "Année d'inscription",
+            "field": "properties.inscription",
+            "min": 1978,
+            "max": 2026,
+            "step": 1,
+            "bounds": "both",
+            "layers": ["unesco"]
+        },
+        {
+            "id": "proximite",
+            "kind": "proximity",
+            "label": "Autour d'un point",
+            "radiusMin": 10,
+            "radiusMax": 2000,
+            "radiusStep": 10,
+            "radiusDefault": 500
+        },
+        {
+            "id": "type_lieu",
+            "kind": "taxonomy",
+            "taxonomyRef": "lieux",
+            "label": "Lieux du carnet",
+            "field": "categoryId",
+            "subField": "subCategoryId",
+            "layers": ["carnet"]
+        }
+    ]
+}

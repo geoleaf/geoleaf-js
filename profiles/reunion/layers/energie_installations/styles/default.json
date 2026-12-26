@@ -1,0 +1,19 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#ffffff",
+        "fillOpacity": 0,
+        "color": "#5b6470",
+        "opacity": 0.6,
+        "weight": 0.5
+    },
+    "proportional": {
+        "field": "puissance_kw",
+        "maxRadius": 34,
+        "minRadius": 2,
+        "fillColor": "#2e7dd1",
+        "fillOpacity": 0.75,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    }
+}

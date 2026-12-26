@@ -1,0 +1,176 @@
+{
+    "id": "stations_hydro",
+    "label": "Stations hydrométriques",
+    "zIndex": 72,
+    "geometry": "point",
+    "data": {
+        "directory": "data",
+        "file": "stations-hydrometriques.json",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — référentiel hydrométrique (Schapi, OFB), extraction du 22/12/2026",
+        "mapping": "hubeau-stations",
+        "itemsPath": "data"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Stations",
+                "file": "default.json"
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.libelle_station",
+                "label": "Station",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.cours_eau",
+                "label": "Cours d'eau",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.commune",
+                "label": "Commune",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.departement",
+                "label": "Département",
+                "sortable": true,
+                "width": "10%"
+            },
+            {
+                "field": "properties.ouverture",
+                "label": "Ouverte le",
+                "sortable": true,
+                "width": "10%"
+            }
+        ],
+        "searchFields": [
+            "properties.libelle_station",
+            "properties.cours_eau",
+            "properties.commune"
+        ],
+        "defaultSort": {
+            "field": "properties.libelle_station",
+            "order": "asc"
+        }
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 45,
+        "disableClusteringAtZoom": 9,
+        "style": {
+            "steps": [
+                {
+                    "from": 0,
+                    "fillColor": "#0b7285",
+                    "radius": 12
+                },
+                {
+                    "from": 50,
+                    "fillColor": "#0b7285",
+                    "radius": 18
+                },
+                {
+                    "from": 300,
+                    "fillColor": "#0b7285",
+                    "radius": 24
+                }
+            ],
+            "fillOpacity": 0.85,
+            "color": "#ffffff",
+            "weight": 2,
+            "label": {
+                "color": "#ffffff"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.libelle_station",
+        "fields": [
+            {
+                "field": "properties.libelle_station",
+                "label": "Station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.cours_eau",
+                "label": "Cours d'eau",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.commune",
+                "label": "Commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.departement",
+                "label": "Département",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ouverture",
+                "label": "Ouverte le",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code_station",
+                "label": "Code de la station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

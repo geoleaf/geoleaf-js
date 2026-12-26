@@ -1,0 +1,172 @@
+{
+    "id": "faune_gbif",
+    "label": "Faune emblématique observée",
+    "geometry": "point",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par espèce",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "_comment": "Fichier à la forme de l'API GBIF (enveloppe `results`), normalisé à la lecture par le bloc `gbif` de config/core/mapping.json.",
+        "file": "faune-gbif-973.json",
+        "mapping": "gbif",
+        "itemsPath": "results",
+        "licence": "CC BY 4.0",
+        "attribution": "GBIF.org — occurrences sous CC BY 4.0, jeux de données dans LICENSE-DATA.md"
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 10
+    },
+    "attributes": {
+        "titleField": "properties.vernacularName",
+        "fields": [
+            {
+                "field": "properties.vernacularName",
+                "label": "Espèce",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.scientificName",
+                "label": "Nom scientifique",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.class",
+                "label": "Classe",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.family",
+                "label": "Famille",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.year",
+                "label": "Année",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.eventDate",
+                "label": "Date de l'observation",
+                "primitive": "string",
+                "widget": "date",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.iucnRedListCategory",
+                "label": "Liste rouge UICN",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.jeu_gbif",
+                "label": "Jeu de données GBIF",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.vernacularName",
+                "label": "Espèce",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.species",
+                "label": "Nom scientifique",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.year",
+                "label": "Année",
+                "sortable": true,
+                "width": "15%",
+                "type": "string"
+            },
+            {
+                "field": "properties.iucnRedListCategory",
+                "label": "UICN",
+                "sortable": true,
+                "width": "10%"
+            },
+            {
+                "field": "properties.family",
+                "label": "Famille",
+                "sortable": true,
+                "width": "15%"
+            }
+        ],
+        "searchFields": ["properties.vernacularName", "properties.species"],
+        "defaultSort": {
+            "field": "properties.year",
+            "order": "desc"
+        }
+    },
+    "zIndex": 82
+}

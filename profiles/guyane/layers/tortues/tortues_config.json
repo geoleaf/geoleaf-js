@@ -1,0 +1,96 @@
+{
+    "id": "tortues",
+    "label": "Tortues marines observées",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "tortues-973.geojson",
+        "licence": "CC BY 4.0 et CC0",
+        "attribution": "GBIF.org — occurrences sous CC0 et CC BY 4.0, jeux de données dans LICENSE-DATA.md"
+    },
+    "attributes": {
+        "titleField": "properties.species",
+        "fields": [
+            {
+                "field": "properties.species",
+                "label": "Espèce",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.year",
+                "label": "Année",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.basisOfRecord",
+                "label": "Nature de l'observation",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 80,
+    "geometry": "point",
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.species",
+                "label": "Espèce",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.year",
+                "label": "Année",
+                "sortable": true,
+                "width": "20%",
+                "type": "string"
+            },
+            {
+                "field": "properties.basisOfRecord",
+                "label": "Nature de l'observation",
+                "sortable": true,
+                "width": "30%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.year",
+            "order": "desc"
+        }
+    }
+}

@@ -1,0 +1,135 @@
+{
+    "id": "esperance_1950",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "==",
+                "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+                "fillColor": "#cccccc"
+            },
+            "legend": {
+                "label": "Sans donnée",
+                "order": 8
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [80, 1000000000000.0]
+            },
+            "label": "80 ans et plus",
+            "style": {
+                "fillColor": "#014636"
+            },
+            "legend": {
+                "label": "80 ans et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [75, 80]
+            },
+            "label": "75 – 80 ans",
+            "style": {
+                "fillColor": "#02818a"
+            },
+            "legend": {
+                "label": "75 – 80 ans",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [70, 75]
+            },
+            "label": "70 – 75 ans",
+            "style": {
+                "fillColor": "#3690c0"
+            },
+            "legend": {
+                "label": "70 – 75 ans",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [60, 70]
+            },
+            "label": "60 – 70 ans",
+            "style": {
+                "fillColor": "#67a9cf"
+            },
+            "legend": {
+                "label": "60 – 70 ans",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [50, 60]
+            },
+            "label": "50 – 60 ans",
+            "style": {
+                "fillColor": "#a6bddb"
+            },
+            "legend": {
+                "label": "50 – 60 ans",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [40, 50]
+            },
+            "label": "40 – 50 ans",
+            "style": {
+                "fillColor": "#fdd49e"
+            },
+            "legend": {
+                "label": "40 – 50 ans",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "esperance_1950",
+                "operator": "between",
+                "value": [0, 40]
+            },
+            "label": "0 – 40 ans",
+            "style": {
+                "fillColor": "#fef0d9"
+            },
+            "legend": {
+                "label": "0 – 40 ans",
+                "order": 7
+            }
+        }
+    ],
+    "legend": {
+        "label": "Espérance de vie à la naissance en 1950 (ans)"
+    }
+}

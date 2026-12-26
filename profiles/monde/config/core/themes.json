@@ -1,0 +1,950 @@
+{
+    "defaultTheme": "planete",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "showNavigationButtons": true,
+            "position": "top-layermanager",
+            "placeholder": "Une autre carte…"
+        }
+    },
+    "themes": [
+        {
+            "id": "planete",
+            "label": "Planète en direct",
+            "type": "primary",
+            "icon": "🌋",
+            "description": "Les séismes de magnitude 4,5 et plus des sept derniers jours, relus chaque minute au flux de l'USGS, et les feux actifs détectés par satellite en 24 heures (NASA FIRMS, instantané du 21/12/2026)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux_actifs",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "planete-seismes",
+            "label": "Séismes en direct",
+            "type": "secondary",
+            "description": "Les séismes de magnitude 4,5 et plus des sept derniers jours, relus chaque minute au flux de l'USGS ; un instantané prend le relais si le flux ne répond pas",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "planete-feux",
+            "label": "Feux actifs",
+            "type": "secondary",
+            "description": "Les feux actifs détectés en 24 heures par l'instrument VIIRS du satellite NOAA-21, détections de confiance haute, selon leur puissance radiative (NASA FIRMS, instantané du 21/12/2026 : le flux n'autorise pas la lecture depuis un navigateur)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux_actifs",
+                    "visible": true,
+                    "style": "puissance"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "planete-plaques",
+            "label": "Séismes et plaques tectoniques",
+            "type": "secondary",
+            "description": "Les séismes des sept derniers jours sur les limites des plaques tectoniques (modèle PB2002 de Peter Bird, 2003), lues dans un fichier FlatGeobuf",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "plaques",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat",
+            "label": "Climat",
+            "type": "primary",
+            "icon": "🌡️",
+            "description": "L'écart de température de 2025 à la moyenne de 1991-2020, pays par pays (Copernicus ERA5, par Our World in Data), et les cyclones des saisons 2024 à 2026 selon la plus haute catégorie atteinte (NOAA IBTrACS)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "temp_2025"
+                },
+                {
+                    "id": "cyclones",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-temperature-1950",
+            "label": "Écart de température en 1950",
+            "type": "secondary",
+            "description": "L'écart de la température moyenne de 1950 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "temp_1950"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-temperature-1970",
+            "label": "Écart de température en 1970",
+            "type": "secondary",
+            "description": "L'écart de la température moyenne de 1970 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "temp_1970"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-temperature-1990",
+            "label": "Écart de température en 1990",
+            "type": "secondary",
+            "description": "L'écart de la température moyenne de 1990 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "temp_1990"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-temperature-2010",
+            "label": "Écart de température en 2010",
+            "type": "secondary",
+            "description": "L'écart de la température moyenne de 2010 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "temp_2010"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-co2-1970",
+            "label": "CO₂ par habitant en 1970",
+            "type": "secondary",
+            "description": "Les émissions de CO₂ d'origine fossile par habitant en 1970, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "co2_1970"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-co2-1990",
+            "label": "CO₂ par habitant en 1990",
+            "type": "secondary",
+            "description": "Les émissions de CO₂ d'origine fossile par habitant en 1990, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "co2_1990"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-co2-2010",
+            "label": "CO₂ par habitant en 2010",
+            "type": "secondary",
+            "description": "Les émissions de CO₂ d'origine fossile par habitant en 2010, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "co2_2010"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-co2-2024",
+            "label": "CO₂ par habitant en 2024",
+            "type": "secondary",
+            "description": "Les émissions de CO₂ d'origine fossile par habitant en 2024, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "co2_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-cyclones",
+            "label": "Cyclones 2024 à 2026",
+            "type": "secondary",
+            "description": "Les trajectoires des cyclones et tempêtes tropicales des saisons 2024 à 2026, selon la plus haute catégorie atteinte sur l'échelle de Saffir-Simpson (NOAA IBTrACS)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "cyclones",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-mer",
+            "label": "Température de la mer aujourd'hui",
+            "type": "secondary",
+            "description": "La température de surface de la mer, analyse quotidienne à 1 km du JPL (MUR, GHRSST), servie en tuiles par NASA GIBS : la plus récente disponible, et les cyclones des saisons 2024 à 2026",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "temperature_mer",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "cyclones",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie",
+            "label": "Énergie",
+            "type": "primary",
+            "icon": "⚡",
+            "description": "La part des renouvelables dans la production d'électricité en 2024 (Ember), et les centrales de 500 MW et plus par filière (WRI, base figée en 2021)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2024"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-acces",
+            "label": "Accès à l'électricité",
+            "type": "secondary",
+            "description": "La part de la population qui a accès à l'électricité, dernière année publiée — 2024 pour presque tous les pays (Banque mondiale)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "acces_elec"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2015",
+            "label": "Électricité renouvelable en 2015",
+            "type": "secondary",
+            "description": "La part des renouvelables (hydraulique, éolien, solaire, bioénergie et autres) dans la production d'électricité en 2015 (Ember) ; mêmes seuils pour les deux années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2015"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2024",
+            "label": "Électricité renouvelable en 2024",
+            "type": "secondary",
+            "description": "La part des renouvelables (hydraulique, éolien, solaire, bioénergie et autres) dans la production d'électricité en 2024 (Ember) ; mêmes seuils pour les deux années",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales-puissance",
+            "label": "Centrales par puissance",
+            "type": "secondary",
+            "description": "Les centrales de 500 MW et plus, en cercles proportionnels à leur puissance ; base du WRI figée en 2021, qui ne voit ni les fermetures ni les mises en service depuis",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "puissance"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "patrimoine",
+            "label": "Patrimoine mondial",
+            "type": "primary",
+            "icon": "🏛️",
+            "description": "Les 1 271 biens inscrits au patrimoine mondial de l'UNESCO, culturels, naturels ou mixtes ; un bien en plusieurs sites a un point par composante (UNESCO, CC BY-SA 4.0)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "unesco",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "patrimoine-peril",
+            "label": "Patrimoine en péril",
+            "type": "secondary",
+            "description": "Les biens inscrits sur la liste du patrimoine mondial en péril, au milieu des autres en gris (UNESCO)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "unesco",
+                    "visible": true,
+                    "style": "peril"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "patrimoine-inscription",
+            "label": "Patrimoine par date d'inscription",
+            "type": "secondary",
+            "description": "Les biens du patrimoine mondial selon la décennie de leur inscription, depuis la première liste de 1978 (UNESCO)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "unesco",
+                    "visible": true,
+                    "style": "inscription"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population",
+            "label": "Population et villes",
+            "type": "primary",
+            "icon": "🏙️",
+            "description": "L'espérance de vie à la naissance en 2023 en cinq classes calculées par quantiles sur les valeurs jointes (Nations unies, par Our World in Data), et les 1 149 grands aéroports à vols réguliers, étiquetés par leur code IATA (OurAirports)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_esperance_vie",
+                    "visible": true,
+                    "style": "quantiles"
+                },
+                {
+                    "id": "aeroports",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population-esperance-1950",
+            "label": "Espérance de vie en 1950",
+            "type": "secondary",
+            "description": "L'espérance de vie à la naissance en 1950, à seuils fixes (Nations unies, par Our World in Data)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "esperance_1950"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population-esperance-seuils-naturels",
+            "label": "Espérance de vie, seuils naturels",
+            "type": "secondary",
+            "description": "L'espérance de vie de 2023, en cinq classes calculées par seuils naturels (Jenks) : la même table, une autre méthode",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_esperance_vie",
+                    "visible": true,
+                    "style": "seuils-naturels"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population-esperance-intervalles",
+            "label": "Espérance de vie, intervalles égaux",
+            "type": "secondary",
+            "description": "L'espérance de vie de 2023, en cinq classes d'égale amplitude calculées sur les valeurs jointes",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_esperance_vie",
+                    "visible": true,
+                    "style": "intervalles-egaux"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population-aeroports",
+            "label": "Grands aéroports",
+            "type": "secondary",
+            "description": "Les grands aéroports à vols réguliers d'OurAirports, étiquetés par leur code IATA ; les étiquettes qui se chevauchent sont masquées jusqu'au zoom qui les sépare",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "aeroports",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "population-aeroports-pays",
+            "label": "Grands aéroports par pays",
+            "type": "secondary",
+            "description": "Le nombre de grands aéroports de chaque pays, compté dans le navigateur par une jointure spatiale entre les aéroports (OurAirports) et les contours des pays",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "aeroports"
+                },
+                {
+                    "id": "aeroports",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "atelier",
+            "label": "Atelier",
+            "type": "primary",
+            "icon": "🧭",
+            "description": "Tous les outils sur une seule carte : un carnet de voyage et des zones d'étude à modifier, des sentiers célèbres avec leur profil altimétrique, les grandes villes regroupées, un itinéraire, des isochrones, la mesure, l'impression et le mode hors ligne",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "geolignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "zones_etude",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "villes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "carnet",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "atelier-sentiers",
+            "label": "Sentiers célèbres",
+            "type": "secondary",
+            "description": "Quatre sentiers de randonnée célèbres tracés par les contributeurs d'OpenStreetMap : Tongariro, Annapurna, Kumano Kodō, Salkantay. Leur fiche ouvre le profil altimétrique",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "atelier-relief",
+            "label": "Relief de l'Annapurna (GeoTIFF)",
+            "type": "secondary",
+            "description": "Les altitudes du massif de l'Annapurna lues directement dans un GeoTIFF optimisé pour le nuage (COG) des Terrain Tiles, sous le sentier du camp de base",
+            "view": {
+                "bounds": [
+                    [28.32, 83.45],
+                    [28.82, 84.2]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "relief_annapurna",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "atelier-villes",
+            "label": "Capitales et grandes villes",
+            "type": "secondary",
+            "description": "Les capitales et grandes villes de Natural Earth, lues dans une table plate par une correspondance de champs, regroupées en grappes, et les grands cercles de la Terre en tuiles vectorielles",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "geolignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "villes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        }
+    ]
+}

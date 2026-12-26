@@ -1,0 +1,132 @@
+{
+    "id": "pluie_2025",
+    "label": "Pluie tombée en 2025",
+    "zIndex": 60,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "stations.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Météo-France"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/reunion/layers/pluie_2025/data/pluie-2025.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "NUM_POSTE",
+            "table": "NUM_POSTE"
+        },
+        "fields": {
+            "pluie_mm": {
+                "column": "pluie_mm",
+                "type": "number",
+                "kind": "count"
+            },
+            "jours": {
+                "column": "jours",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.NOM_USUEL",
+        "fields": [
+            {
+                "field": "properties.NOM_USUEL",
+                "label": "Station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.pluie_mm",
+                "label": "Cumul 2025 (mm)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.jours",
+                "label": "Jours mesurés",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ALTI",
+                "label": "Altitude (m)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.NOM_USUEL",
+                "label": "Station",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.pluie_mm",
+                "label": "Pluie en 2025 (mm)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.jours",
+                "label": "Jours mesurés",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.ALTI",
+                "label": "Altitude (m)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.pluie_mm",
+            "order": "desc"
+        }
+    }
+}

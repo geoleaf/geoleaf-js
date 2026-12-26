@@ -1,0 +1,60 @@
+{
+  "id": "metropole",
+  "label": "La France en transitions",
+  "displayLabel": "Métropole",
+  "icon": "🇫🇷",
+  "description": "Profil de démonstration — la France métropolitaine en transitions : énergie, mobilités, climat et risques, bâti, territoires, tourisme. Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
+  "version": "1.0.0",
+  "listed": true,
+  "listOrder": 3,
+  "map": {
+    "bounds": [
+      [
+        41.3,
+        -5.3
+      ],
+      [
+        51.2,
+        9.7
+      ]
+    ],
+    "initialMaxZoom": 12,
+    "padding": {
+      "top": 40,
+      "bottom": 120,
+      "left": 40,
+      "right": 40
+    },
+    "boundsMargin": 0.5
+  },
+  "Files": {
+    "themesFile": "config/core/themes.json",
+    "layersFile": "config/core/layers.json",
+    "basemapsFile": "config/core/basemaps.json",
+    "uiFile": "config/core/ui.json",
+    "featuresFile": "config/core/features.json",
+    "modules": {
+      "theme-selector": "config/plugins/theme-selector.json",
+      "legend": "config/plugins/legend.json",
+      "feature-info": "config/plugins/feature-info.json",
+      "table": "config/plugins/table.json",
+      "geocoding": "config/plugins/geocoding.json",
+      "print": "config/plugins/print.json",
+      "taxonomy": "config/plugins/taxonomy.json",
+      "filter": "config/plugins/filter.json",
+      "offline": "config/plugins/offline.json",
+      "isochrone": "config/plugins/isochrone.json",
+      "cluster": "config/plugins/cluster.json",
+      "routing": "config/plugins/routing.json",
+      "elevation-profile": "config/plugins/elevation-profile.json",
+      "navigation": "config/plugins/navigation.json",
+      "position-share": "config/plugins/position-share.json",
+      "spatial-join": "config/plugins/spatial-join.json",
+      "measure": "config/plugins/measure.json",
+      "editor": "config/plugins/editor.json",
+      "studio": "config/plugins/studio.json"
+    },
+    "mappingFile": "config/core/mapping.json"
+  },
+  "bundleFile": "profile-bundle.json"
+}

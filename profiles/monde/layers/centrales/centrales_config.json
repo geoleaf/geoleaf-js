@@ -1,0 +1,133 @@
+{
+    "id": "centrales",
+    "label": "Centrales électriques de 500 MW et plus (2021)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par filière",
+                "file": "default.json"
+            },
+            {
+                "id": "puissance",
+                "label": "Par puissance",
+                "file": "puissance.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "centrales.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "World Resources Institute — Global Power Plant Database"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.pays_fr",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.filiere",
+                "label": "Filière",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_mw",
+                "label": "Puissance (MW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.mise_en_service",
+                "label": "Mise en service",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 80,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Centrale",
+                "sortable": true,
+                "width": "34%"
+            },
+            {
+                "field": "properties.pays_fr",
+                "label": "Pays",
+                "sortable": true,
+                "width": "22%"
+            },
+            {
+                "field": "properties.filiere",
+                "label": "Filière",
+                "sortable": true,
+                "width": "16%"
+            },
+            {
+                "field": "properties.puissance_mw",
+                "label": "Puissance (MW)",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.mise_en_service",
+                "label": "Mise en service",
+                "sortable": true,
+                "width": "14%",
+                "type": "string"
+            }
+        ],
+        "searchFields": ["properties.nom", "properties.pays_fr", "properties.pays"],
+        "defaultSort": {
+            "field": "properties.puissance_mw",
+            "order": "desc"
+        }
+    }
+}

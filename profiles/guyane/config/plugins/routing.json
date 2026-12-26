@@ -1,0 +1,6 @@
+{
+    "showButton": true,
+    "modes": ["car", "foot", "hike"],
+    "labelField": ["name", "toponyme", "nom"],
+    "enabled": true
+}

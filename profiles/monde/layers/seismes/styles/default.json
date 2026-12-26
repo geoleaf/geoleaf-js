@@ -1,0 +1,81 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 5,
+        "fillColor": "#f97316",
+        "fillOpacity": 0.85,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "mag",
+                "operator": "between",
+                "value": [7.5, 99]
+            },
+            "label": "7,5 et plus",
+            "style": {
+                "radius": 13,
+                "fillColor": "#7f1d1d"
+            },
+            "legend": {
+                "label": "7,5 et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "mag",
+                "operator": "between",
+                "value": [6.5, 7.5]
+            },
+            "label": "6,5 – 7,5",
+            "style": {
+                "radius": 10,
+                "fillColor": "#dc2626"
+            },
+            "legend": {
+                "label": "6,5 – 7,5",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "mag",
+                "operator": "between",
+                "value": [5.5, 6.5]
+            },
+            "label": "5,5 – 6,5",
+            "style": {
+                "radius": 7,
+                "fillColor": "#f97316"
+            },
+            "legend": {
+                "label": "5,5 – 6,5",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "mag",
+                "operator": "between",
+                "value": [0, 5.5]
+            },
+            "label": "4,5 – 5,5",
+            "style": {
+                "radius": 4.5,
+                "fillColor": "#fbbf24"
+            },
+            "legend": {
+                "label": "4,5 – 5,5",
+                "order": 4
+            }
+        }
+    ],
+    "legend": {
+        "label": "Magnitude des séismes (USGS)"
+    }
+}

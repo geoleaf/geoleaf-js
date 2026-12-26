@@ -1,0 +1,98 @@
+{
+    "id": "usage",
+    "style": {
+        "fillColor": "#bdbdbd",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "weight": 0.3,
+        "fillExtrusionColor": "#bdbdbd",
+        "fillExtrusionOpacity": 0.9,
+        "fillExtrusionHeight": "hauteur",
+        "fillExtrusionBase": 0
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "usage",
+                "operator": "==",
+                "value": "Résidentiel collectif"
+            },
+            "label": "Logements collectifs",
+            "style": {
+                "fillColor": "#ff7f00",
+                "fillExtrusionColor": "#ff7f00"
+            },
+            "legend": {
+                "label": "Logements collectifs",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "usage",
+                "operator": "==",
+                "value": "Résidentiel individuel"
+            },
+            "label": "Maisons",
+            "style": {
+                "fillColor": "#fdbf6f",
+                "fillExtrusionColor": "#fdbf6f"
+            },
+            "legend": {
+                "label": "Maisons",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "usage",
+                "operator": "==",
+                "value": "Tertiaire"
+            },
+            "label": "Tertiaire (bureaux, commerces, services)",
+            "style": {
+                "fillColor": "#1f78b4",
+                "fillExtrusionColor": "#1f78b4"
+            },
+            "legend": {
+                "label": "Tertiaire (bureaux, commerces, services)",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "usage",
+                "operator": "==",
+                "value": "Secondaire"
+            },
+            "label": "Industrie et artisanat",
+            "style": {
+                "fillColor": "#6a3d9a",
+                "fillExtrusionColor": "#6a3d9a"
+            },
+            "legend": {
+                "label": "Industrie et artisanat",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "usage",
+                "operator": "==",
+                "value": "Dépendance"
+            },
+            "label": "Dépendances",
+            "style": {
+                "fillColor": "#cab2d6",
+                "fillExtrusionColor": "#cab2d6"
+            },
+            "legend": {
+                "label": "Dépendances",
+                "order": 5
+            }
+        }
+    ],
+    "legend": {
+        "label": "Usage principal du bâtiment (BDNB ; gris : inconnu)"
+    }
+}

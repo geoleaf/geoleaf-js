@@ -1,0 +1,13 @@
+{
+    "_comment": "Le bouton est l'interrupteur : rien n'est émis au démarrage (`enabled: false`), et aucun serveur n'est déclaré dans la démonstration.",
+    "enabled": false,
+    "mode": "manual",
+    "transport": "websocket",
+    "channel": "positions",
+    "intervalMs": 30000,
+    "minDistanceM": 10,
+    "showButton": true,
+    "receive": {
+        "enabled": false
+    }
+}

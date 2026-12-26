@@ -1,0 +1,123 @@
+{
+    "id": "gares",
+    "label": "Gares de voyageurs",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Fréquentation",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "gares.geojson",
+        "licence": "ODbL",
+        "attribution": "SNCF — gares de voyageurs · SNCF — fréquentation en gare 2025"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/metropole/layers/gares/data/gares-frequentation.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "codes_uic",
+            "table": "codes_uic"
+        },
+        "fields": {
+            "voyageurs_2025": {
+                "column": "voyageurs_2025",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.voyageurs_2025",
+                "label": "Voyageurs en 2025",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.segment_drg",
+                "label": "Catégorie de gare (A, B, C)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Go",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 75,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Gare",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.voyageurs_2025",
+                "label": "Voyageurs en 2025",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            },
+            {
+                "field": "properties.segment_drg",
+                "label": "Catégorie",
+                "sortable": true,
+                "width": "20%"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.voyageurs_2025",
+            "order": "desc"
+        }
+    }
+}

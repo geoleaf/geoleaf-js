@@ -1,0 +1,19 @@
+{
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "meubles",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"]
+    },
+    "legend": {
+        "label": "Meublés et gîtes déclarés à DATAtourisme"
+    },
+    "id": "meubles"
+}

@@ -1,0 +1,11 @@
+{
+    "_comment": "The editable layers keep their edits on the device (offline capability) wherever the profile is delivered: the only write binding names the proof backend of the development bench, and the build removes it.",
+    "enabled": true,
+    "showButton": true,
+    "showAddPoi": true,
+    "showExport": true,
+    "defaultLayer": "carnet",
+    "persistence": {
+        "mode": "auto"
+    }
+}

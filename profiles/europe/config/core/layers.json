@@ -1,0 +1,59 @@
+{
+    "layers": [
+        {
+            "id": "pays",
+            "configFile": "layers/pays/pays_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "centrales",
+            "configFile": "layers/centrales/centrales_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "feux",
+            "configFile": "layers/feux/feux_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "aeroports",
+            "configFile": "layers/aeroports/aeroports_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "axes_routiers",
+            "configFile": "layers/axes_routiers/axes_routiers_config.json",
+            "layerManagerId": "data-transport"
+        },
+        {
+            "id": "capitales",
+            "configFile": "layers/capitales/capitales_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "fleuves",
+            "configFile": "layers/fleuves/fleuves_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "lacs",
+            "configFile": "layers/lacs/lacs_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json",
+            "layerManagerId": "data-territoire"
+        },
+        {
+            "id": "seismes",
+            "configFile": "layers/seismes/seismes_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "lynx",
+            "configFile": "layers/lynx/lynx_config.json",
+            "layerManagerId": "data-direct"
+        }
+    ]
+}

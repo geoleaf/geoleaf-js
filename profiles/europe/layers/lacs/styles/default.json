@@ -1,0 +1,13 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#38bdf8",
+        "fillOpacity": 0.75,
+        "color": "#0369a1",
+        "opacity": 0.9,
+        "weight": 0.8
+    },
+    "legend": {
+        "label": "Lac"
+    }
+}

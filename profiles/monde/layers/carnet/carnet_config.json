@@ -1,0 +1,469 @@
+{
+  "_comment": "Demo layer for edition: every right granted. The write and pull bindings name the proof backend of the development bench (docker/backend/README.md); the build removes them from every deliverable, where `write.enabled` is false again and an edit is kept on the device. `write.properties` mirrors the fields that declare `edit`.",
+  "id": "carnet",
+  "label": "Carnet de voyage (démo édition)",
+  "zIndex": 96,
+  "geometry": "point",
+  "geometryType": "point",
+  "interactiveShape": true,
+  "showIconsOnMap": true,
+  "edition": {
+    "create": true,
+    "update": true,
+    "delete": true
+  },
+  "editableGeometryTypes": [
+    "Point"
+  ],
+  "write": {
+    "enabled": false,
+    "dialect": "collection",
+    "auth": "bearer",
+    "geometryProperty": "geom",
+    "properties": [
+      "titre",
+      "categoryId",
+      "subCategoryId",
+      "statut",
+      "description",
+      "description_longue",
+      "services",
+      "mots_cles",
+      "horaires",
+      "site_web",
+      "photo",
+      "photos"
+    ]
+  },
+  "styles": {
+    "directory": "styles",
+    "default": "default.json",
+    "available": [
+      {
+        "id": "default",
+        "label": "Carnet",
+        "file": "default.json"
+      }
+    ]
+  },
+  "data": {
+    "directory": "data",
+    "file": "carnet.geojson",
+    "licence": "Jeu de démonstration rédigé pour le profil ; vues satellite : NASA, domaine public",
+    "attribution": "GeoLeaf (démonstration) · NASA Blue Marble"
+  },
+  "attributes": {
+    "titleField": "properties.titre",
+    "fields": [
+      {
+        "field": "properties.titre",
+        "label": "Titre",
+        "primitive": "string",
+        "widget": "text",
+        "display": {
+          "surfaces": [
+            "tooltip",
+            "popup",
+            "sidepanel"
+          ],
+          "presentation": {
+            "emphasis": "title"
+          }
+        },
+        "edit": {
+          "required": true
+        }
+      },
+      {
+        "field": "properties.vue_satellite",
+        "label": "Vue satellite",
+        "primitive": "string",
+        "widget": "image",
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "hero": true
+          }
+        }
+      },
+      {
+        "field": "properties.categoryId",
+        "label": "Catégorie",
+        "primitive": "string",
+        "widget": "badge",
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ],
+          "presentation": {
+            "emphasis": "category"
+          }
+        },
+        "edit": {
+          "widget": "dropdown",
+          "options": {
+            "options": [
+              {
+                "value": "nature",
+                "label": "Nature"
+              },
+              {
+                "value": "culture",
+                "label": "Culture"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "field": "properties.subCategoryId",
+        "label": "Type de lieu",
+        "primitive": "string",
+        "widget": "badge",
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ],
+          "presentation": {
+            "emphasis": "subcategory"
+          }
+        },
+        "edit": {
+          "widget": "dropdown",
+          "options": {
+            "options": [
+              {
+                "value": "cascade",
+                "label": "Cascade"
+              },
+              {
+                "value": "volcan",
+                "label": "Volcan"
+              },
+              {
+                "value": "desert",
+                "label": "Désert"
+              },
+              {
+                "value": "fjord",
+                "label": "Fjord"
+              },
+              {
+                "value": "ville",
+                "label": "Ville historique"
+              },
+              {
+                "value": "site",
+                "label": "Site archéologique"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "field": "properties.statut",
+        "label": "Statut",
+        "primitive": "string",
+        "widget": "badge",
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ]
+        },
+        "edit": {
+          "widget": "dropdown",
+          "options": {
+            "options": [
+              {
+                "value": "Visité",
+                "label": "Visité"
+              },
+              {
+                "value": "À visiter",
+                "label": "À visiter"
+              },
+              {
+                "value": "En projet",
+                "label": "En projet"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "field": "properties.note",
+        "label": "Note personnelle",
+        "primitive": "number",
+        "widget": "rating",
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ]
+        }
+      },
+      {
+        "field": "properties.description",
+        "label": "Résumé",
+        "primitive": "string",
+        "widget": "longtext",
+        "options": {
+          "rows": 3
+        },
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ]
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.description_longue",
+        "label": "Description",
+        "primitive": "string",
+        "widget": "longtext",
+        "options": {
+          "rows": 6
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "accordion": true,
+            "defaultOpen": true
+          }
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.services",
+        "label": "Sur place",
+        "primitive": "string[]",
+        "widget": "list",
+        "options": {
+          "maxItems": 12
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "accordion": true
+          }
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.horaires",
+        "label": "Périodes d'ouverture",
+        "primitive": "object[]",
+        "widget": "table",
+        "options": {
+          "columns": [
+            {
+              "key": "periode",
+              "label": "Période"
+            },
+            {
+              "key": "horaire",
+              "label": "Horaire"
+            }
+          ]
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "accordion": true
+          }
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.galerie",
+        "label": "Vues satellite à trois échelles",
+        "primitive": "string[]",
+        "widget": "gallery",
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "accordion": true
+          }
+        }
+      },
+      {
+        "field": "properties.photo",
+        "label": "Ma photo",
+        "primitive": "string",
+        "widget": "image",
+        "options": {
+          "maxSizeMb": 5
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ]
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.photos",
+        "label": "Mes photos",
+        "primitive": "string[]",
+        "widget": "gallery",
+        "options": {
+          "maxCount": 8,
+          "maxSizeMb": 5
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ],
+          "presentation": {
+            "accordion": true
+          }
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.mots_cles",
+        "label": "Mots-clés",
+        "primitive": "string[]",
+        "widget": "tags",
+        "options": {
+          "options": [
+            {
+              "value": "nature",
+              "label": "nature"
+            },
+            {
+              "value": "culture",
+              "label": "culture"
+            },
+            {
+              "value": "histoire",
+              "label": "histoire"
+            },
+            {
+              "value": "eau",
+              "label": "eau"
+            },
+            {
+              "value": "volcan",
+              "label": "volcan"
+            },
+            {
+              "value": "montagne",
+              "label": "montagne"
+            },
+            {
+              "value": "desert",
+              "label": "desert"
+            },
+            {
+              "value": "ocean",
+              "label": "ocean"
+            },
+            {
+              "value": "faune",
+              "label": "faune"
+            },
+            {
+              "value": "frontiere",
+              "label": "frontiere"
+            }
+          ]
+        },
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ]
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.site_web",
+        "label": "En savoir plus",
+        "primitive": "string",
+        "widget": "url",
+        "display": {
+          "surfaces": [
+            "sidepanel"
+          ]
+        },
+        "edit": {}
+      },
+      {
+        "field": "properties.titre",
+        "label": "Y aller",
+        "primitive": "string",
+        "widget": "action",
+        "options": {
+          "actionId": "routing.destination",
+          "labelKey": "routing.action.destination",
+          "requiresPlugin": "routing",
+          "payloadFields": [
+            "titre"
+          ]
+        },
+        "display": {
+          "surfaces": [
+            "popup",
+            "sidepanel"
+          ]
+        }
+      }
+    ]
+  },
+  "table": {
+    "enabled": true,
+    "columns": [
+      {
+        "field": "properties.titre",
+        "label": "Lieu",
+        "sortable": true,
+        "width": "40%"
+      },
+      {
+        "field": "properties.categoryId",
+        "label": "Catégorie",
+        "sortable": true,
+        "width": "20%"
+      },
+      {
+        "field": "properties.statut",
+        "label": "Statut",
+        "sortable": true,
+        "width": "20%"
+      },
+      {
+        "field": "properties.note",
+        "label": "Note",
+        "sortable": true,
+        "width": "20%",
+        "type": "number"
+      }
+    ],
+    "searchFields": [
+      "properties.titre"
+    ],
+    "defaultSort": {
+      "field": "properties.titre",
+      "order": "asc"
+    }
+  },
+  "offline": {
+    "enabled": true,
+    "maxFeatures": 5000
+  }
+}

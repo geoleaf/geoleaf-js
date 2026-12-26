@@ -1,0 +1,4559 @@
+{
+  "_bundleVersion": "1.0",
+  "_profileId": "guyane",
+  "themes": {
+    "defaultTheme": "territoire",
+    "config": {
+      "primaryThemes": {
+        "enabled": true,
+        "position": "top-map"
+      },
+      "secondaryThemes": {
+        "enabled": true,
+        "showNavigationButtons": true,
+        "position": "top-layermanager",
+        "placeholder": "Une autre carte…"
+      }
+    },
+    "themes": [
+      {
+        "id": "territoire",
+        "label": "Territoire et accès",
+        "type": "primary",
+        "description": "Les communes et ce qui les relie : route, fleuve ou avion",
+        "icon": "🛶",
+        "layers": [
+          {
+            "id": "routes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "aerodromes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "hydrometrie",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "demographie",
+        "label": "Démographie",
+        "type": "primary",
+        "icon": "👥",
+        "description": "Une population multipliée par près de sept depuis 1968, tirée par l'île de Cayenne, Kourou et le Maroni",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_2025"
+          },
+          {
+            "id": "routes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "foret",
+        "label": "Forêt et biodiversité",
+        "type": "primary",
+        "icon": "🌳",
+        "description": "Le Parc amazonien, les réserves et le parc régional ; les tortues marines observées sur le littoral",
+        "layers": [
+          {
+            "id": "espaces_proteges",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "tortues",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "faune_gbif",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "energie",
+        "label": "Énergie",
+        "type": "primary",
+        "icon": "⚡",
+        "description": "Ce que consomme un logement, commune par commune, et où se produit l'électricité : Petit-Saut à Sinnamary, les centrales de l'île de Cayenne et de Kourou",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "energie"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tourisme",
+        "label": "Espace et tourisme",
+        "type": "primary",
+        "icon": "🚀",
+        "description": "Le Centre spatial, les musées du bagne et des cultures guyanaises, les sentiers à parcourir et les bus de l'agglomération de Cayenne",
+        "layers": [
+          {
+            "id": "sites",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "sentiers",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "bus_lignes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-1968",
+        "label": "Population en 1968",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 1968 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_1968"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-1975",
+        "label": "Population en 1975",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 1975 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_1975"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-1982",
+        "label": "Population en 1982",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 1982 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_1982"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-1990",
+        "label": "Population en 1990",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 1990 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_1990"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-1999",
+        "label": "Population en 1999",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 1999 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_1999"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-2010",
+        "label": "Population en 2010",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 2010 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_2010"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population-2025",
+        "label": "Population en 2025",
+        "type": "secondary",
+        "icon": "👥",
+        "description": "Population municipale par commune en 2025 (Insee), à l'échelle de 2025",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "pop_2025"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "foret-protegee",
+        "label": "Forêt protégée",
+        "type": "secondary",
+        "icon": "🌳",
+        "description": "Les espaces protégés seuls, par nature",
+        "layers": [
+          {
+            "id": "espaces_proteges",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tortues-pontes",
+        "label": "Tortues marines",
+        "type": "secondary",
+        "icon": "🐢",
+        "description": "Les observations de tortues luth, olivâtre et verte (GBIF), sur les espaces protégés du littoral",
+        "layers": [
+          {
+            "id": "espaces_proteges",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "tortues",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "energie-renouvelable",
+        "label": "Électricité renouvelable",
+        "type": "secondary",
+        "icon": "♻️",
+        "description": "La part renouvelable de la puissance installée par commune (EDF SEI)",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "renouvelable"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "bus",
+        "label": "Bus de l'agglomération",
+        "type": "secondary",
+        "icon": "🚌",
+        "description": "Les huit lignes Agglobus et leurs arrêts (CACL, GTFS)",
+        "layers": [
+          {
+            "id": "bus_lignes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "bus_arrets",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "sites",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "center": [
+            4.92,
+            -52.32
+          ],
+          "zoom": 11.5
+        }
+      },
+      {
+        "id": "sentiers",
+        "label": "Sentiers de randonnée",
+        "type": "secondary",
+        "icon": "🥾",
+        "description": "Les sentiers de la BD TOPO, à parcourir en circuit : profil en long et guidage",
+        "layers": [
+          {
+            "id": "sentiers",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "espaces_proteges",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "sites",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "fleuves-direct",
+        "label": "Niveau des fleuves en direct",
+        "type": "secondary",
+        "icon": "🌊",
+        "description": "La hauteur d'eau relevée aux stations hydrométriques du Maroni, de l'Oyapock et des fleuves côtiers, rafraîchie toutes les minutes (Hub'Eau)",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "hydrometrie",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "faune",
+        "label": "Faune emblématique",
+        "type": "secondary",
+        "icon": "🐆",
+        "description": "Jaguar, tapir, loutre géante, harpie, ara rouge, coq-de-roche et caïman noir : des observations publiées par GBIF, sur les espaces protégés",
+        "layers": [
+          {
+            "id": "espaces_proteges",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "faune_gbif",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "cayenne-bati",
+        "label": "Cayenne, le bâti",
+        "type": "secondary",
+        "icon": "🏘️",
+        "description": "Les bâtiments de la BD TOPO, servis en tuiles vectorielles par la Géoplateforme, avec les lignes de bus et les sites à visiter",
+        "layers": [
+          {
+            "id": "bati_vt",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "bus_lignes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "sites",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "center": [
+            4.9385,
+            -52.332
+          ],
+          "zoom": 15.6
+        }
+      },
+      {
+        "id": "sites-par-commune",
+        "label": "Sites à visiter par commune",
+        "type": "secondary",
+        "icon": "🧮",
+        "description": "Le nombre de sites à visiter compté dans chaque commune, à la volée, par la jointure spatiale",
+        "layers": [
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "sites_obs"
+          },
+          {
+            "id": "sites",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              2.1,
+              -54.65
+            ],
+            [
+              5.85,
+              -51.5
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "basemaps": {
+    "basemaps": {
+      "street": {
+        "id": "street",
+        "label": "Street",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ",
+        "minZoom": 0,
+        "maxZoom": 16,
+        "offline": false
+      },
+      "satellite": {
+        "id": "satellite",
+        "label": "Satellite",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false
+      },
+      "topo": {
+        "id": "topo",
+        "label": "Topographique",
+        "url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "attribution": "Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA)",
+        "minZoom": 0,
+        "maxZoom": 17,
+        "offline": false
+      },
+      "ign-plan-3d": {
+        "id": "ign-plan-3d",
+        "label": "IGN Plan 3D",
+        "_comment": "ACTIVÉ HORS-LIGNE le 07/08/2026. C'est le SEUL fond du dépôt qui puisse survivre à une coupure, et la raison est STRUCTURELLE, pas contractuelle : un fond VECTORIEL est parsé par MapLibre (PBF), donc sa requête est nécessairement en mode `cors` — la réponse porte un `status: 200` et passe la garde du Service Worker (`sw-core.js`), qui refuse toute réponse opaque (`status: 0`). Un fond RASTER cross-origin n'offre pas cette garantie : le serveur a beau servir `Access-Control-Allow-Origin: *` (mesuré le 06/08 sur les 3 origines), c'est le MODE de la requête qui décide, et il n'est pas établi. Basculer un raster à `offline: true` ressemblerait à un correctif et n'en serait pas un. ⚠️ PRIX ASSUMÉ : il n'existe aucun équivalent vectoriel à l'imagerie satellite — `satellite`, `satellite-3d` et `ign-satellite` restent `offline: false`, donc en ligne. Un profil de terrain choisit entre un fond disponible hors réseau et une vue aérienne. ⚠️ Sans zone de téléchargement dessinée dans l'interface (`vectorZone`), le style, les glyphes et le sprite sont tout de même mis en cache, et seules les tuiles vectorielles sont sautées : c'est une dégradation choisie, pas un défaut.",
+        "style": "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json",
+        "attribution": "© IGN France — Geoportail",
+        "offline": true,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 2,
+          "default3D": false,
+          "pitch": 0,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        },
+        "defaultBasemap": true
+      },
+      "satellite-3d": {
+        "id": "satellite-3d",
+        "label": "Satellite 3D",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 1.5,
+          "default3D": true,
+          "pitch": 60,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        }
+      },
+      "ign-satellite": {
+        "id": "ign-satellite",
+        "label": "IGN Satellite",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "ORTHOIMAGERY.ORTHOPHOTOS",
+          "tileMatrixSet": "PM",
+          "format": "image/jpeg"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      },
+      "ign-cadastre": {
+        "id": "ign-cadastre",
+        "label": "IGN Cadastre",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS",
+          "tileMatrixSet": "PM",
+          "format": "image/png"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      }
+    }
+  },
+  "ui": {
+    "ui": {
+      "theme": "light",
+      "language": "fr",
+      "showBaseLayerControls": false,
+      "showLayerManager": true,
+      "showCacheButton": true
+    },
+    "layerManagerConfig": {
+      "collapsedByDefault": false,
+      "sections": [
+        {
+          "id": "data-territoire",
+          "label": "Territoire",
+          "order": 1,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-transport",
+          "label": "Transports",
+          "order": 2,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-decouverte",
+          "label": "Nature et découverte",
+          "order": 3,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "basemap",
+          "label": "Fond de carte",
+          "order": 4,
+          "collapsedByDefault": true
+        }
+      ]
+    }
+  },
+  "features": {
+    "mapOptions": {
+      "preserveDrawingBuffer": true
+    }
+  },
+  "mapping": {
+    "gbif": {
+      "description": "Normalisation des occurrences de l'API GBIF (enveloppe `results`) vers la forme d'entité de GeoLeaf.",
+      "source": "https://api.gbif.org/v1/occurrence/search",
+      "mapping": {
+        "id": "key",
+        "title": "vernacularName",
+        "description": "scientificName",
+        "category": "class",
+        "subcategory": "order",
+        "location.lat": "decimalLatitude",
+        "location.lng": "decimalLongitude",
+        "attributes.vernacularName": "vernacularName",
+        "attributes.species": "species",
+        "attributes.scientificName": "scientificName",
+        "attributes.class": "class",
+        "attributes.order": "order",
+        "attributes.family": "family",
+        "attributes.year": "year",
+        "attributes.eventDate": "eventDate",
+        "attributes.basisOfRecord": "basisOfRecord",
+        "attributes.iucnRedListCategory": "iucnRedListCategory",
+        "attributes.jeu_gbif": "jeu_gbif",
+        "attributes.license": "license"
+      }
+    }
+  },
+  "modules": {
+    "theme-selector": {
+      "_comment": "S8/F3 — modules.theme-selector (in-core capability capabilities/theme-selector). OPT-IN: the theme bar is built only when enabled is exactly true. Double gate, on purpose: the module registers when the key is absent (the boot gate runs before the profile is merged), and the late gate on the merged config decides. Migrated from ui.showThemeSelector.",
+      "enabled": true
+    },
+    "legend": {
+      "_comment": "S10/F2 — modules.legend (capacité in-core capabilities/legend). Migré depuis ui.showLegend. Gate seul (pas de legendConfig dans ce profil) → défauts appliqués (title:Legend, bottomleft, déplié).",
+      "enabled": true
+    },
+    "feature-info": {
+      "_comment": "S2 capacités-extraction — modules.feature-info (plugin @geoleaf-plugins/feature-info). Attribute-rendering capacity: tooltip (hover), popup (click), side-panel (selection) for GeoJSON/VT layers. Per-layer bindings live in layers/<id>/{id}_config.json under capabilities.feature-info. POI rendering stack delegated to this plugin since S2b (see CDC_plugin-feature-info.md).",
+      "enabled": true
+    },
+    "table": {
+      "enabled": true,
+      "showButton": true,
+      "pageSize": 50,
+      "enableExportButton": true
+    },
+    "geocoding": {
+      "enabled": true,
+      "provider": "nominatim",
+      "countrycodes": "fr",
+      "bbox": [
+        -54.65,
+        2.1,
+        -51.5,
+        5.85
+      ]
+    },
+    "print": {
+      "title": "Guyane — l'Amazonie française"
+    },
+    "isochrone": {
+      "enabled": true,
+      "mode": "car",
+      "modes": [
+        "car"
+      ],
+      "durations": [
+        15,
+        30,
+        60
+      ],
+      "zIndex": 96
+    },
+    "routing": {
+      "showButton": true,
+      "modes": [
+        "car",
+        "foot",
+        "hike"
+      ],
+      "labelField": [
+        "name",
+        "toponyme",
+        "nom"
+      ],
+      "enabled": true
+    },
+    "elevation-profile": {},
+    "navigation": {
+      "enabled": true
+    },
+    "taxonomy": {
+      "_comment": "Taxonomie des sites à visiter : la catégorie (`categorie`) donne le disque et le pictogramme, la nature (`nature`) le précise. Les clés sont les valeurs de la donnée, telles qu'écrites.",
+      "enabled": true,
+      "icons": {
+        "spriteUrl": "profiles/guyane/icons/sprite_guyane.svg",
+        "symbolPrefix": "guyane-poi-cat-"
+      },
+      "render": {
+        "popup": {
+          "showIconCategory": true,
+          "showIconSubcategory": true,
+          "colorBadges": true
+        },
+        "tooltip": {
+          "showIconCategory": true,
+          "showIconSubcategory": false
+        },
+        "sidepanel": {
+          "showIconCategory": true,
+          "showIconSubcategory": true,
+          "colorBadges": true
+        }
+      },
+      "layers": {
+        "sites": {
+          "use": "sites-cat"
+        }
+      },
+      "taxonomies": {
+        "sites-cat": {
+          "categoryField": "categorie",
+          "subCategoryField": "nature",
+          "categories": {
+            "Espace": {
+              "svgId": "espace",
+              "iconColor": "#e8eaf6",
+              "marker": {
+                "fill": "#283593",
+                "stroke": "#1a237e",
+                "strokeWidth": 2
+              },
+              "label": "Espace",
+              "subcategories": {
+                "Centre de recherche": {
+                  "svgId": "espace",
+                  "label": "Centre de recherche"
+                },
+                "Divers industriel": {
+                  "svgId": "espace",
+                  "label": "Divers industriel"
+                }
+              }
+            },
+            "Musée et patrimoine": {
+              "svgId": "musee",
+              "iconColor": "#efebe9",
+              "marker": {
+                "fill": "#8e4b2b",
+                "stroke": "#5d2f18",
+                "strokeWidth": 2
+              },
+              "label": "Musée et patrimoine",
+              "subcategories": {
+                "Musée": {
+                  "svgId": "musee",
+                  "label": "Musée"
+                },
+                "Ecomusée": {
+                  "svgId": "musee",
+                  "label": "Ecomusée"
+                },
+                "Monument": {
+                  "svgId": "monument",
+                  "label": "Monument"
+                },
+                "Mémorial": {
+                  "svgId": "monument",
+                  "label": "Mémorial"
+                },
+                "Statue": {
+                  "svgId": "monument",
+                  "label": "Statue"
+                },
+                "Vestige archéologique": {
+                  "svgId": "vestige",
+                  "label": "Vestige archéologique"
+                }
+              }
+            },
+            "Nature": {
+              "svgId": "nature",
+              "iconColor": "#e8f5e9",
+              "marker": {
+                "fill": "#2e7d32",
+                "stroke": "#1b5e20",
+                "strokeWidth": 2
+              },
+              "label": "Nature",
+              "subcategories": {
+                "Maison du parc national": {
+                  "svgId": "maison",
+                  "label": "Maison du parc national"
+                },
+                "Maison de la réserve": {
+                  "svgId": "maison",
+                  "label": "Maison de la réserve"
+                },
+                "Maison du parc naturel régional": {
+                  "svgId": "maison",
+                  "label": "Maison du parc naturel régional"
+                },
+                "Point de vue": {
+                  "svgId": "vue",
+                  "label": "Point de vue"
+                },
+                "Sentier botanique": {
+                  "svgId": "nature",
+                  "label": "Sentier botanique"
+                },
+                "Sentier de découverte": {
+                  "svgId": "nature",
+                  "label": "Sentier de découverte"
+                },
+                "Parc zoologique": {
+                  "svgId": "nature",
+                  "label": "Parc zoologique"
+                },
+                "Baignade surveillée": {
+                  "svgId": "eau",
+                  "label": "Baignade surveillée"
+                },
+                "Base nautique": {
+                  "svgId": "eau",
+                  "label": "Base nautique"
+                },
+                "Camping": {
+                  "svgId": "camping",
+                  "label": "Camping"
+                }
+              }
+            },
+            "Information touristique": {
+              "svgId": "info",
+              "iconColor": "#e0f7fa",
+              "marker": {
+                "fill": "#00838f",
+                "stroke": "#005662",
+                "strokeWidth": 2
+              },
+              "label": "Information touristique",
+              "subcategories": {
+                "Office de tourisme": {
+                  "svgId": "info",
+                  "label": "Office de tourisme"
+                },
+                "Point d'information touristique": {
+                  "svgId": "info",
+                  "label": "Point d'information touristique"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "filter": {
+      "_comment": "Filtres : recherche de texte sur les noms des couches de points et de lignes, proximité, et catégories des sites (taxonomie `sites-cat`).",
+      "enabled": true,
+      "fields": [
+        {
+          "id": "searchText",
+          "kind": "text",
+          "label": "Recherche textuelle",
+          "placeholder": "Musée, sentier, arrêt, espèce…",
+          "searchFields": [
+            "properties.nom",
+            "properties.toponyme",
+            "properties.stop_name",
+            "properties.species",
+            "properties.vernacularName",
+            "properties.nature"
+          ]
+        },
+        {
+          "id": "proximity",
+          "kind": "proximity",
+          "label": "Recherche par proximité",
+          "radiusMin": 1,
+          "radiusMax": 100,
+          "radiusStep": 1,
+          "radiusDefault": 10
+        },
+        {
+          "id": "categories",
+          "kind": "taxonomy",
+          "taxonomyRef": "sites-cat",
+          "label": "Catégories de sites",
+          "field": "categorie",
+          "subField": "nature",
+          "layers": [
+            "sites"
+          ]
+        }
+      ]
+    },
+    "cluster": {
+      "_comment": "Aspect des regroupements ; ce qui se regroupe est décidé par le bloc `clustering` de chaque couche.",
+      "style": {
+        "steps": [
+          {
+            "from": 0,
+            "fillColor": "#a5d6a7",
+            "radius": 14,
+            "color": "#a5d6a7"
+          },
+          {
+            "from": 25,
+            "fillColor": "#66bb6a",
+            "radius": 19,
+            "color": "#66bb6a"
+          },
+          {
+            "from": 100,
+            "fillColor": "#388e3c",
+            "radius": 25,
+            "color": "#388e3c"
+          }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.2,
+        "weight": 8,
+        "opacity": 0.45,
+        "label": {
+          "color": "#1b1b1b"
+        }
+      }
+    },
+    "offline": {
+      "_comment": "Capacité hors ligne allumée. `dataOrigins` déclare l'origine du fond `ign-plan-3d` (style, glyphes, sprite et tuiles vectorielles sur data.geopf.fr) : une origine tierce n'est rapatriée que déclarée `cacheable` et `prefetch`. Les conditions de la Géoplateforme (cartes.gouv.fr/cgu, art. 3.2) limitent le débit et n'interdisent pas le téléchargement avant usage.",
+      "enabled": true,
+      "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": false
+      },
+      "dataOrigins": [
+        {
+          "origin": "https://data.geopf.fr",
+          "roles": [
+            "tiles",
+            "glyphs",
+            "sprites"
+          ],
+          "cacheable": true,
+          "prefetch": true
+        }
+      ]
+    },
+    "offline-ui": {
+      "showButton": true
+    },
+    "editor": {
+      "_comment": "Édition de démonstration, sans serveur : la couche `sites` est éditable et sa cible d'écriture est éteinte (`write.enabled: false`). Une saisie reste sur l'appareil.",
+      "enabled": true,
+      "showButton": true,
+      "showAddPoi": true,
+      "showExport": true,
+      "menuPosition": "top-right",
+      "defaultLayer": "sites",
+      "persistence": {
+        "mode": "auto"
+      }
+    },
+    "measure": {
+      "enabled": true,
+      "showButton": true
+    },
+    "position-share": {
+      "_comment": "Le bouton est l'interrupteur : rien n'est émis au démarrage (`enabled: false`), et aucun serveur n'est déclaré dans la démonstration.",
+      "enabled": false,
+      "mode": "manual",
+      "transport": "websocket",
+      "channel": "positions",
+      "intervalMs": 30000,
+      "minDistanceM": 10,
+      "showButton": true,
+      "receive": {
+        "enabled": false
+      }
+    },
+    "spatial-join": {
+      "_comment": "Un compte écrit sur les communes : les sites à visiter qu'elles contiennent. Le style `sites_obs` des communes le lit.",
+      "enabled": true,
+      "joins": [
+        {
+          "id": "sites-par-commune",
+          "points": "sites",
+          "contours": "communes",
+          "aggregates": [
+            {
+              "op": "count",
+              "as": "nb_sites"
+            }
+          ]
+        }
+      ]
+    },
+    "route": {
+      "_comment": "Capacité route : marque le départ et l'arrivée des lignes d'une couche. Liée aux sentiers seulement.",
+      "enabled": true,
+      "layers": {
+        "sentiers": {
+          "start": {
+            "fillColor": "#2b7cff",
+            "color": "#ffffff",
+            "radius": 5,
+            "weight": 2
+          },
+          "end": {
+            "fillColor": "#ff7b32",
+            "color": "#ffffff",
+            "radius": 5,
+            "weight": 2
+          }
+        }
+      }
+    }
+  },
+  "layersFile": {
+    "layers": [
+      {
+        "id": "routes",
+        "configFile": "layers/routes/routes_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "fleuves",
+        "configFile": "layers/fleuves/fleuves_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "aerodromes",
+        "configFile": "layers/aerodromes/aerodromes_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "communes",
+        "configFile": "layers/communes/communes_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "espaces_proteges",
+        "configFile": "layers/espaces_proteges/espaces_proteges_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "tortues",
+        "configFile": "layers/tortues/tortues_config.json",
+        "layerManagerId": "data-decouverte"
+      },
+      {
+        "id": "sentiers",
+        "configFile": "layers/sentiers/sentiers_config.json",
+        "layerManagerId": "data-decouverte"
+      },
+      {
+        "id": "sites",
+        "configFile": "layers/sites/sites_config.json",
+        "layerManagerId": "data-decouverte"
+      },
+      {
+        "id": "bus_lignes",
+        "configFile": "layers/bus_lignes/bus_lignes_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "bus_arrets",
+        "configFile": "layers/bus_arrets/bus_arrets_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "hydrometrie",
+        "configFile": "layers/hydrometrie/hydrometrie_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "faune_gbif",
+        "configFile": "layers/faune_gbif/faune_gbif_config.json",
+        "layerManagerId": "data-decouverte"
+      },
+      {
+        "id": "bati_vt",
+        "configFile": "layers/bati_vt/bati_vt_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "routing-route",
+        "configFile": "layers/routing-route/routing-route_config.json"
+      }
+    ]
+  },
+  "layerConfigs": {
+    "routes": {
+      "id": "routes",
+      "label": "Routes principales",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "plugin": "flatgeobuf",
+      "data": {
+        "url": "layers/routes/data/routes12-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+      },
+      "attributes": {
+        "titleField": "properties.cpx_numero",
+        "fields": [
+          {
+            "field": "properties.cpx_numero",
+            "label": "Route",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.importance",
+            "label": "Importance (1 = la plus haute)",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 60
+    },
+    "fleuves": {
+      "id": "fleuves",
+      "label": "Grands fleuves",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "plugin": "flatgeobuf",
+      "data": {
+        "url": "layers/fleuves/data/fleuves-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+      },
+      "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+          {
+            "field": "properties.toponyme",
+            "label": "Fleuve",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 50
+    },
+    "aerodromes": {
+      "id": "aerodromes",
+      "label": "Aérodromes en service",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "plugin": "flatgeobuf",
+      "data": {
+        "url": "layers/aerodromes/data/aerodromes-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+      },
+      "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+          {
+            "field": "properties.toponyme",
+            "label": "Aérodrome",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.categorie",
+            "label": "Catégorie",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.usage",
+            "label": "Usage",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_icao",
+            "label": "Code OACI",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 70,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.toponyme",
+            "label": "Aérodrome",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.categorie",
+            "label": "Catégorie",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.usage",
+            "label": "Usage",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.code_icao",
+            "label": "Code OACI",
+            "sortable": true,
+            "width": "20%"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.toponyme",
+          "order": "asc"
+        }
+      }
+    },
+    "communes": {
+      "id": "communes",
+      "label": "Communes",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Accès",
+            "file": "default.json"
+          },
+          {
+            "id": "pop_1968",
+            "label": "Population 1968",
+            "file": "pop_1968.json"
+          },
+          {
+            "id": "pop_1975",
+            "label": "Population 1975",
+            "file": "pop_1975.json"
+          },
+          {
+            "id": "pop_1982",
+            "label": "Population 1982",
+            "file": "pop_1982.json"
+          },
+          {
+            "id": "pop_1990",
+            "label": "Population 1990",
+            "file": "pop_1990.json"
+          },
+          {
+            "id": "pop_1999",
+            "label": "Population 1999",
+            "file": "pop_1999.json"
+          },
+          {
+            "id": "pop_2010",
+            "label": "Population 2010",
+            "file": "pop_2010.json"
+          },
+          {
+            "id": "pop_2025",
+            "label": "Population 2025",
+            "file": "pop_2025.json"
+          },
+          {
+            "id": "energie",
+            "label": "Énergie",
+            "file": "energie.json"
+          },
+          {
+            "id": "renouvelable",
+            "label": "Renouvelable",
+            "file": "renouvelable.json"
+          },
+          {
+            "id": "sites_obs",
+            "label": "Sites à visiter",
+            "file": "sites_obs.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "communes-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN, Insee — geo.api.gouv.fr · Insee (Melodi) · EDF SEI · Agence ORE · accès : GeoLeaf, d'après IGN BD TOPO et geo.api.gouv.fr"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/guyane/layers/communes/data/communes-973.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "code",
+          "table": "code"
+        },
+        "fields": {
+          "acces": {
+            "column": "acces",
+            "type": "string"
+          },
+          "pop_1968": {
+            "column": "pop_1968",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_1975": {
+            "column": "pop_1975",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_1982": {
+            "column": "pop_1982",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_1990": {
+            "column": "pop_1990",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_1999": {
+            "column": "pop_1999",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_2010": {
+            "column": "pop_2010",
+            "type": "number",
+            "kind": "count"
+          },
+          "pop_2025": {
+            "column": "pop_2025",
+            "type": "number",
+            "kind": "count"
+          },
+          "puissance_kw": {
+            "column": "puissance_kw",
+            "type": "number",
+            "kind": "count"
+          },
+          "installations": {
+            "column": "installations",
+            "type": "number",
+            "kind": "count"
+          },
+          "renouvelable_kw": {
+            "column": "renouvelable_kw",
+            "type": "number",
+            "kind": "count"
+          },
+          "part_renouvelable": {
+            "column": "part_renouvelable",
+            "type": "number",
+            "kind": "rate"
+          },
+          "conso_menage_mwh": {
+            "column": "conso_menage_mwh",
+            "type": "number",
+            "kind": "rate"
+          },
+          "logements": {
+            "column": "logements",
+            "type": "number",
+            "kind": "count"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.acces",
+            "label": "Accès depuis Cayenne",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.pop_2025",
+            "label": "Population (2025)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.pop_1968",
+            "label": "Population (1968)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.puissance_kw",
+            "label": "Puissance de production installée",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " kW"
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.renouvelable_kw",
+            "label": "Puissance renouvelable installée",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " kW"
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_renouvelable",
+            "label": "dont renouvelable",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " %"
+            },
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.conso_menage_mwh",
+            "label": "Consommation moyenne d'un logement",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " MWh"
+            },
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nb_sites",
+            "label": "Sites à visiter (jointure spatiale)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code",
+            "label": "Code Insee",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 40,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Commune",
+            "sortable": true,
+            "width": "22%"
+          },
+          {
+            "field": "properties.acces",
+            "label": "Accès",
+            "sortable": true,
+            "width": "12%"
+          },
+          {
+            "field": "properties.pop_2025",
+            "label": "Population 2025",
+            "sortable": true,
+            "width": "14%",
+            "type": "number"
+          },
+          {
+            "field": "properties.pop_1968",
+            "label": "Population 1968",
+            "sortable": true,
+            "width": "14%",
+            "type": "number"
+          },
+          {
+            "field": "properties.puissance_kw",
+            "label": "Puissance installée (kW)",
+            "sortable": true,
+            "width": "14%",
+            "type": "number"
+          },
+          {
+            "field": "properties.part_renouvelable",
+            "label": "Renouvelable (%)",
+            "sortable": true,
+            "width": "12%",
+            "type": "number"
+          },
+          {
+            "field": "properties.nb_sites",
+            "label": "Sites à visiter",
+            "sortable": true,
+            "width": "12%",
+            "type": "number"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.pop_2025",
+          "order": "desc"
+        }
+      }
+    },
+    "espaces_proteges": {
+      "id": "espaces_proteges",
+      "label": "Espaces protégés",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "plugin": "flatgeobuf",
+      "data": {
+        "url": "layers/espaces_proteges/data/espaces-proteges-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO, d'après MNHN (INPN)"
+      },
+      "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+          {
+            "field": "properties.toponyme",
+            "label": "Espace",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nature_detaillee",
+            "label": "Précision",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 35,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.toponyme",
+            "label": "Espace",
+            "sortable": true,
+            "width": "50%"
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "sortable": true,
+            "width": "25%"
+          },
+          {
+            "field": "properties.nature_detaillee",
+            "label": "Précision",
+            "sortable": true,
+            "width": "25%"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.toponyme",
+          "order": "asc"
+        }
+      }
+    },
+    "tortues": {
+      "id": "tortues",
+      "label": "Tortues marines observées",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "tortues-973.geojson",
+        "licence": "CC BY 4.0 et CC0",
+        "attribution": "GBIF.org — occurrences sous CC0 et CC BY 4.0, jeux de données dans LICENSE-DATA.md"
+      },
+      "attributes": {
+        "titleField": "properties.species",
+        "fields": [
+          {
+            "field": "properties.species",
+            "label": "Espèce",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.year",
+            "label": "Année",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.basisOfRecord",
+            "label": "Nature de l'observation",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 80,
+      "geometry": "point",
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.species",
+            "label": "Espèce",
+            "sortable": true,
+            "width": "50%"
+          },
+          {
+            "field": "properties.year",
+            "label": "Année",
+            "sortable": true,
+            "width": "20%",
+            "type": "string"
+          },
+          {
+            "field": "properties.basisOfRecord",
+            "label": "Nature de l'observation",
+            "sortable": true,
+            "width": "30%"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.year",
+          "order": "desc"
+        }
+      }
+    },
+    "sentiers": {
+      "id": "sentiers",
+      "label": "Sentiers de randonnée",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "sentiers-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®"
+      },
+      "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+          {
+            "field": "properties.toponyme",
+            "label": "Sentier",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.toponyme",
+            "label": "Go",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "toponyme"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.toponyme",
+            "label": "Profile",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "elevation-profile.open",
+              "labelKey": "elevation-profile.action.open",
+              "requiresPlugin": "elevation-profile",
+              "payloadFields": [
+                "toponyme"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.toponyme",
+            "label": "Start",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.circuit",
+              "labelKey": "routing.action.circuit",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "toponyme"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 65,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.toponyme",
+            "label": "Sentier",
+            "sortable": true,
+            "width": "100%"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.toponyme",
+          "order": "asc"
+        }
+      }
+    },
+    "sites": {
+      "id": "sites",
+      "label": "Sites à visiter",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "sites-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO® (zones d'activité ou d'intérêt, ramenées à un point par GeoLeaf)"
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            },
+            "edit": {
+              "required": true
+            }
+          },
+          {
+            "field": "properties.categorie",
+            "label": "Catégorie",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {
+              "widget": "dropdown",
+              "options": {
+                "options": [
+                  {
+                    "value": "Espace",
+                    "label": "Espace"
+                  },
+                  {
+                    "value": "Musée et patrimoine",
+                    "label": "Musée et patrimoine"
+                  },
+                  {
+                    "value": "Nature",
+                    "label": "Nature"
+                  },
+                  {
+                    "value": "Information touristique",
+                    "label": "Information touristique"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {}
+          },
+          {
+            "field": "properties.nom",
+            "label": "Itinéraire",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "nom"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 85,
+      "geometry": "point",
+      "geometryType": "point",
+      "interactiveShape": true,
+      "showIconsOnMap": true,
+      "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+      },
+      "editableGeometryTypes": [
+        "Point"
+      ],
+      "_comment_write": "Démonstration sans serveur : la cible d'écriture est déclarée éteinte, sans adresse. Une saisie est gardée sur l'appareil et n'est envoyée nulle part.",
+      "write": {
+        "enabled": false,
+        "properties": [
+          "nom",
+          "categorie",
+          "nature"
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Nom",
+            "sortable": true,
+            "width": "50%"
+          },
+          {
+            "field": "properties.categorie",
+            "label": "Catégorie",
+            "sortable": true,
+            "width": "25%"
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "sortable": true,
+            "width": "25%"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.nom",
+          "order": "asc"
+        }
+      }
+    },
+    "bus_lignes": {
+      "id": "bus_lignes",
+      "label": "Lignes Agglobus",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "agglobus-lignes.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CACL — réseau Agglobus (GTFS), via transport.data.gouv.fr"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/guyane/layers/bus_lignes/data/agglobus-shapes.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "shape_id",
+          "table": "shape_id"
+        },
+        "fields": {
+          "ligne": {
+            "column": "ligne",
+            "type": "string"
+          },
+          "trajet": {
+            "column": "trajet",
+            "type": "string"
+          },
+          "couleur": {
+            "column": "couleur",
+            "type": "string"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.trajet",
+        "fields": [
+          {
+            "field": "properties.trajet",
+            "label": "Trajet",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.ligne",
+            "label": "Ligne",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 55
+    },
+    "bus_arrets": {
+      "id": "bus_arrets",
+      "label": "Arrêts Agglobus",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "agglobus-arrets.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CACL — réseau Agglobus (GTFS), via transport.data.gouv.fr"
+      },
+      "attributes": {
+        "titleField": "properties.stop_name",
+        "fields": [
+          {
+            "field": "properties.stop_name",
+            "label": "Arrêt",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 75,
+      "geometry": "point",
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 40,
+        "disableClusteringAtZoom": 14
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.stop_name",
+            "label": "Arrêt",
+            "sortable": true,
+            "width": "70%"
+          },
+          {
+            "field": "properties.stop_id",
+            "label": "Identifiant",
+            "sortable": true,
+            "width": "30%"
+          }
+        ],
+        "searchFields": [
+          "properties.stop_name"
+        ],
+        "defaultSort": {
+          "field": "properties.stop_name",
+          "order": "asc"
+        }
+      }
+    },
+    "hydrometrie": {
+      "id": "hydrometrie",
+      "label": "Hauteurs d'eau des fleuves (en direct)",
+      "geometry": "point",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Hauteur d'eau",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "stations-hydro-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — hydrométrie temps réel (Vigicrues, DGTM Guyane)",
+        "_comment_realtime": "Les 18 relevés les plus récents de l'emprise, relus chaque minute et fusionnés sur les stations par `code_station` : la station garde son nom, le relevé apporte la hauteur et son heure. Une station muette garde l'instantané embarqué.",
+        "realtime": {
+          "enabled": true,
+          "source": "polling",
+          "url": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?bbox=-54.65,2.1,-51.5,5.85&grandeur_hydro=H&sort=desc&size=12&format=geojson&fields=code_station,date_obs,resultat_obs,libelle_statut",
+          "intervalMs": 60000,
+          "decoder": "json",
+          "updateMode": "merge",
+          "idField": "code_station",
+          "timeField": "date_obs",
+          "fallbackUrl": "layers/hydrometrie/data/stations-hydro-973.geojson"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.resultat_obs",
+            "label": "Hauteur d'eau",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " mm"
+            },
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.date_obs",
+            "label": "Relevé du",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.libelle_statut",
+            "label": "Statut de la mesure",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_station",
+            "label": "Code de la station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Station",
+            "sortable": true,
+            "width": "50%"
+          },
+          {
+            "field": "properties.resultat_obs",
+            "label": "Hauteur d'eau (mm)",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.date_obs",
+            "label": "Relevé",
+            "sortable": true,
+            "width": "30%",
+            "type": "date"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.nom",
+          "order": "asc"
+        }
+      },
+      "zIndex": 88
+    },
+    "faune_gbif": {
+      "id": "faune_gbif",
+      "label": "Faune emblématique observée",
+      "geometry": "point",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Par espèce",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "_comment": "Fichier à la forme de l'API GBIF (enveloppe `results`), normalisé à la lecture par le bloc `gbif` de config/core/mapping.json.",
+        "file": "faune-gbif-973.json",
+        "mapping": "gbif",
+        "itemsPath": "results",
+        "licence": "CC BY 4.0",
+        "attribution": "GBIF.org — occurrences sous CC BY 4.0, jeux de données dans LICENSE-DATA.md"
+      },
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 10
+      },
+      "attributes": {
+        "titleField": "properties.vernacularName",
+        "fields": [
+          {
+            "field": "properties.vernacularName",
+            "label": "Espèce",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.scientificName",
+            "label": "Nom scientifique",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.class",
+            "label": "Classe",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.family",
+            "label": "Famille",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.year",
+            "label": "Année",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.eventDate",
+            "label": "Date de l'observation",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.iucnRedListCategory",
+            "label": "Liste rouge UICN",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.jeu_gbif",
+            "label": "Jeu de données GBIF",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.vernacularName",
+            "label": "Espèce",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.species",
+            "label": "Nom scientifique",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.year",
+            "label": "Année",
+            "sortable": true,
+            "width": "15%",
+            "type": "string"
+          },
+          {
+            "field": "properties.iucnRedListCategory",
+            "label": "UICN",
+            "sortable": true,
+            "width": "10%"
+          },
+          {
+            "field": "properties.family",
+            "label": "Famille",
+            "sortable": true,
+            "width": "15%"
+          }
+        ],
+        "searchFields": [
+          "properties.vernacularName",
+          "properties.species"
+        ],
+        "defaultSort": {
+          "field": "properties.year",
+          "order": "desc"
+        }
+      },
+      "zIndex": 82
+    },
+    "bati_vt": {
+      "id": "bati_vt",
+      "label": "Bâtiments (BD TOPO, tuiles vectorielles)",
+      "geometry": "polygon",
+      "interactiveShape": true,
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Bâtiments",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO® (tuiles vectorielles de la Géoplateforme)",
+        "vectorTiles": {
+          "_comment": "Lue en direct : la couche `batiment` des tuiles BD TOPO n'existe qu'à partir du zoom 15.",
+          "enabled": true,
+          "tilesUrl": "https://data.geopf.fr/tms/1.0.0/BDTOPO/{z}/{x}/{y}.pbf",
+          "layerName": "batiment",
+          "minZoom": 15,
+          "maxNativeZoom": 18,
+          "maxZoom": 22,
+          "interactive": true,
+          "scheme": "xyz"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.usage_1",
+        "fields": [
+          {
+            "field": "properties.usage_1",
+            "label": "Usage",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.nature",
+            "label": "Nature",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.hauteur",
+            "label": "Hauteur",
+            "primitive": "number",
+            "widget": "metric",
+            "options": {
+              "suffix": " m"
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nombre_d_etages",
+            "label": "Nombre d'étages",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.materiaux_des_murs",
+            "label": "Matériaux des murs",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": false
+      },
+      "zIndex": 45
+    },
+    "routing-route": {
+      "id": "routing-route",
+      "label": "Itinéraire",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+      },
+      "geometryType": "polyline",
+      "zIndex": 97,
+      "interactiveShape": false,
+      "showInLayerManager": false
+    }
+  },
+  "layerStyleDocuments": {
+    "aerodromes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#1d3f72",
+          "color": "#ffffff",
+          "fillOpacity": 0.9,
+          "weight": 2
+        },
+        "legend": {
+          "label": "Aérodromes en service"
+        }
+      }
+    },
+    "bati_vt": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#b08968",
+          "fillOpacity": 0.75,
+          "color": "#7f5539",
+          "weight": 0.6
+        },
+        "legend": {
+          "label": "Bâtiments (BD TOPO)"
+        }
+      }
+    },
+    "bus_arrets": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#ffffff",
+          "radius": 4,
+          "fillColor": "#37474f",
+          "fillOpacity": 0.9,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Arrêt Agglobus"
+        }
+      }
+    },
+    "bus_lignes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.7,
+          "color": "#1a365d",
+          "weight": 3,
+          "radius": 6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "A"
+            },
+            "label": "Ligne A — Palmistes - Maringouins",
+            "style": {
+              "fillColor": "#1290CB",
+              "color": "#1290CB"
+            },
+            "legend": {
+              "label": "Ligne A — Palmistes - Maringouins",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "B"
+            },
+            "label": "Ligne B — Palmistes - Mont Lucas",
+            "style": {
+              "fillColor": "#CE8ADB",
+              "color": "#CE8ADB"
+            },
+            "legend": {
+              "label": "Ligne B — Palmistes - Mont Lucas",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "1"
+            },
+            "label": "Ligne 1 — Marché - Mont-Lucas",
+            "style": {
+              "fillColor": "#A018E4",
+              "color": "#A018E4"
+            },
+            "legend": {
+              "label": "Ligne 1 — Marché - Mont-Lucas",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "2"
+            },
+            "label": "Ligne 2 — Lycée L.G. Damas - Encre",
+            "style": {
+              "fillColor": "#D777CB",
+              "color": "#D777CB"
+            },
+            "legend": {
+              "label": "Ligne 2 — Lycée L.G. Damas - Encre",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "3"
+            },
+            "label": "Ligne 3 — Gare Routière - Encre",
+            "style": {
+              "fillColor": "#23A40E",
+              "color": "#23A40E"
+            },
+            "legend": {
+              "label": "Ligne 3 — Gare Routière - Encre",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "4"
+            },
+            "label": "Ligne 4 — Lycée G. Othily - Annexe Mairie Mandela",
+            "style": {
+              "fillColor": "#DF58E8",
+              "color": "#DF58E8"
+            },
+            "legend": {
+              "label": "Ligne 4 — Lycée G. Othily - Annexe Mairie Mandela",
+              "order": 6
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "5"
+            },
+            "label": "Ligne 5 — Port du Larivot - Maringouins",
+            "style": {
+              "fillColor": "#B6A0A0",
+              "color": "#B6A0A0"
+            },
+            "legend": {
+              "label": "Ligne 5 — Port du Larivot - Maringouins",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ligne",
+              "operator": "==",
+              "value": "6"
+            },
+            "label": "Ligne 6 — Lycée F. Eboué - Lycée L.G. Damas",
+            "style": {
+              "fillColor": "#5BD3EE",
+              "color": "#5BD3EE"
+            },
+            "legend": {
+              "label": "Ligne 6 — Lycée F. Eboué - Lycée L.G. Damas",
+              "order": 8
+            }
+          }
+        ],
+        "legend": {
+          "label": "Lignes Agglobus"
+        }
+      }
+    },
+    "communes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.55,
+          "color": "#ffffff",
+          "weight": 1,
+          "radius": 6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "acces",
+              "operator": "==",
+              "value": "Route"
+            },
+            "label": "Route",
+            "style": {
+              "fillColor": "#d9c27a",
+              "color": "#d9c27a"
+            },
+            "legend": {
+              "label": "Route",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "acces",
+              "operator": "==",
+              "value": "Avion"
+            },
+            "label": "Avion",
+            "style": {
+              "fillColor": "#5b8fd1",
+              "color": "#5b8fd1"
+            },
+            "legend": {
+              "label": "Avion",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "acces",
+              "operator": "==",
+              "value": "Fleuve ou piste"
+            },
+            "label": "Fleuve ou piste",
+            "style": {
+              "fillColor": "#2e9c8a",
+              "color": "#2e9c8a"
+            },
+            "legend": {
+              "label": "Fleuve ou piste",
+              "order": 3
+            }
+          }
+        ],
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "legend": {
+          "label": "Accès au bourg depuis Cayenne"
+        }
+      },
+      "energie": {
+        "id": "energie",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.7,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.8
+        },
+        "classes": {
+          "field": "conso_menage_mwh",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fff5d6",
+            "#fdd88a",
+            "#f7a947",
+            "#e0702a",
+            "#a8431c"
+          ]
+        },
+        "proportional": {
+          "field": "puissance_kw",
+          "maxRadius": 40,
+          "maxValue": 168090,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#2e7dd1",
+          "fillOpacity": 0.75,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Consommation moyenne d'un logement en 2024 (MWh) · puissance installée (kW)"
+        }
+      },
+      "pop_1968": {
+        "id": "pop_1968",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_1968",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 1968"
+        }
+      },
+      "pop_1975": {
+        "id": "pop_1975",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_1975",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 1975"
+        }
+      },
+      "pop_1982": {
+        "id": "pop_1982",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_1982",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 1982"
+        }
+      },
+      "pop_1990": {
+        "id": "pop_1990",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_1990",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 1990"
+        }
+      },
+      "pop_1999": {
+        "id": "pop_1999",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_1999",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 1999"
+        }
+      },
+      "pop_2010": {
+        "id": "pop_2010",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_2010",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 2010"
+        }
+      },
+      "pop_2025": {
+        "id": "pop_2025",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "pop_2025",
+          "maxRadius": 40,
+          "maxValue": 61329,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#b5532f",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Population municipale en 2025"
+        }
+      },
+      "renouvelable": {
+        "id": "renouvelable",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.7,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.8
+        },
+        "classes": {
+          "field": "part_renouvelable",
+          "method": "quantile",
+          "count": 4,
+          "colors": [
+            "#e8f5e9",
+            "#a5d6a7",
+            "#4caf50",
+            "#1b5e20"
+          ]
+        },
+        "proportional": {
+          "field": "renouvelable_kw",
+          "maxRadius": 40,
+          "maxValue": 168090,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#2e7d32",
+          "fillOpacity": 0.75,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Part renouvelable de la puissance installée (%) · puissance renouvelable (kW)"
+        }
+      },
+      "sites_obs": {
+        "id": "sites_obs",
+        "label": {
+          "enabled": true,
+          "field": "nom",
+          "visibleByDefault": true,
+          "color": "#1a1a1a",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 10
+          }
+        },
+        "style": {
+          "fillColor": "#f3efe4",
+          "fillOpacity": 0.5,
+          "color": "#9a8f7a",
+          "opacity": 0.8,
+          "weight": 0.8
+        },
+        "proportional": {
+          "field": "nb_sites",
+          "maxRadius": 40,
+          "maxValue": 20,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 6,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 28
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#00695c",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Sites à visiter par commune (jointure spatiale)"
+        }
+      }
+    },
+    "espaces_proteges": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.35,
+          "color": "#ffffff",
+          "weight": 1,
+          "radius": 6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Parc national"
+            },
+            "label": "Parc national",
+            "style": {
+              "fillColor": "#1b5e20",
+              "color": "#1b5e20"
+            },
+            "legend": {
+              "label": "Parc national",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Parc naturel régional"
+            },
+            "label": "Parc naturel régional",
+            "style": {
+              "fillColor": "#7cb342",
+              "color": "#7cb342"
+            },
+            "legend": {
+              "label": "Parc naturel régional",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Réserve naturelle"
+            },
+            "label": "Réserve naturelle",
+            "style": {
+              "fillColor": "#2e7d32",
+              "color": "#2e7d32"
+            },
+            "legend": {
+              "label": "Réserve naturelle",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Réserve biologique"
+            },
+            "label": "Réserve biologique",
+            "style": {
+              "fillColor": "#00897b",
+              "color": "#00897b"
+            },
+            "legend": {
+              "label": "Réserve biologique",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Arrêté de protection"
+            },
+            "label": "Arrêté de protection",
+            "style": {
+              "fillColor": "#8e6cbf",
+              "color": "#8e6cbf"
+            },
+            "legend": {
+              "label": "Arrêté de protection",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Terrain du Conservatoire du Littoral"
+            },
+            "label": "Terrain du Conservatoire du Littoral",
+            "style": {
+              "fillColor": "#c98b2b",
+              "color": "#c98b2b"
+            },
+            "legend": {
+              "label": "Terrain du Conservatoire du Littoral",
+              "order": 6
+            }
+          },
+          {
+            "when": {
+              "field": "nature",
+              "operator": "==",
+              "value": "Site Ramsar"
+            },
+            "label": "Site Ramsar",
+            "style": {
+              "fillColor": "#3a8fb7",
+              "color": "#3a8fb7"
+            },
+            "legend": {
+              "label": "Site Ramsar",
+              "order": 7
+            }
+          }
+        ],
+        "legend": {
+          "label": "Espaces protégés, par nature"
+        }
+      }
+    },
+    "faune_gbif": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#757575",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "weight": 1,
+          "radius": 5
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Panthera onca"
+            },
+            "label": "Jaguar (Panthera onca)",
+            "style": {
+              "fillColor": "#f9a825",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Jaguar (Panthera onca)",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Tapirus terrestris"
+            },
+            "label": "Tapir du Brésil (Tapirus terrestris)",
+            "style": {
+              "fillColor": "#6d4c41",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Tapir du Brésil (Tapirus terrestris)",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Pteronura brasiliensis"
+            },
+            "label": "Loutre géante (Pteronura brasiliensis)",
+            "style": {
+              "fillColor": "#00838f",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Loutre géante (Pteronura brasiliensis)",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Harpia harpyja"
+            },
+            "label": "Harpie féroce (Harpia harpyja)",
+            "style": {
+              "fillColor": "#455a64",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Harpie féroce (Harpia harpyja)",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Ara macao"
+            },
+            "label": "Ara rouge (Ara macao)",
+            "style": {
+              "fillColor": "#c62828",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Ara rouge (Ara macao)",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Rupicola rupicola"
+            },
+            "label": "Coq-de-roche orange (Rupicola rupicola)",
+            "style": {
+              "fillColor": "#ef6c00",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Coq-de-roche orange (Rupicola rupicola)",
+              "order": 6
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Melanosuchus niger"
+            },
+            "label": "Caïman noir (Melanosuchus niger)",
+            "style": {
+              "fillColor": "#1b5e20",
+              "color": "#ffffff"
+            },
+            "legend": {
+              "label": "Caïman noir (Melanosuchus niger)",
+              "order": 7
+            }
+          }
+        ],
+        "legend": {
+          "label": "Faune emblématique observée (GBIF)"
+        }
+      }
+    },
+    "fleuves": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#1f78b4",
+          "weight": 3
+        },
+        "legend": {
+          "label": "Maroni, Oyapock et grands fleuves"
+        }
+      }
+    },
+    "hydrometrie": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#0277bd",
+          "fillOpacity": 0.95,
+          "color": "#ffffff",
+          "weight": 2,
+          "radius": 7
+        },
+        "label": {
+          "enabled": true,
+          "field": "resultat_obs",
+          "visibleByDefault": false,
+          "color": "#01579b",
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "font": {
+            "sizePt": 9
+          }
+        },
+        "legend": {
+          "label": "Station hydrométrique (hauteur d'eau en mm)"
+        }
+      }
+    },
+    "routes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.7,
+          "color": "#1a365d",
+          "weight": 2,
+          "radius": 6,
+          "opacity": 0.9
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "importance",
+              "operator": "==",
+              "value": "1"
+            },
+            "label": "Grands axes (RN1, RN2)",
+            "style": {
+              "fillColor": "#c0392b",
+              "color": "#c0392b",
+              "weight": 3.5
+            },
+            "legend": {
+              "label": "Grands axes (RN1, RN2)",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "importance",
+              "operator": "==",
+              "value": "2"
+            },
+            "label": "Liaisons principales",
+            "style": {
+              "fillColor": "#e67e22",
+              "color": "#e67e22",
+              "weight": 2
+            },
+            "legend": {
+              "label": "Liaisons principales",
+              "order": 2
+            }
+          }
+        ],
+        "legend": {
+          "label": "Routes, par importance"
+        }
+      }
+    },
+    "routing-route": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#1a73e8",
+          "opacity": 1,
+          "weight": 6,
+          "fillColor": "#ffffff",
+          "fillOpacity": 1,
+          "radius": 9
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "properties.direct",
+              "operator": "==",
+              "value": true
+            },
+            "style": {
+              "dashArray": "1 1"
+            }
+          }
+        ],
+        "legend": {
+          "label": "Itinéraire"
+        }
+      }
+    },
+    "sentiers": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#c62828",
+          "weight": 2.5
+        },
+        "legend": {
+          "label": "Sentier de randonnée (BD TOPO)"
+        }
+      }
+    },
+    "sites": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.95,
+          "color": "#ffffff",
+          "weight": 1.5,
+          "radius": 6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "categorie",
+              "operator": "==",
+              "value": "Espace"
+            },
+            "label": "Espace",
+            "style": {
+              "fillColor": "#283593",
+              "color": "#283593"
+            },
+            "legend": {
+              "label": "Espace",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "categorie",
+              "operator": "==",
+              "value": "Musée et patrimoine"
+            },
+            "label": "Musée et patrimoine",
+            "style": {
+              "fillColor": "#8e4b2b",
+              "color": "#8e4b2b"
+            },
+            "legend": {
+              "label": "Musée et patrimoine",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "categorie",
+              "operator": "==",
+              "value": "Nature"
+            },
+            "label": "Nature",
+            "style": {
+              "fillColor": "#2e7d32",
+              "color": "#2e7d32"
+            },
+            "legend": {
+              "label": "Nature",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "categorie",
+              "operator": "==",
+              "value": "Information touristique"
+            },
+            "label": "Information touristique",
+            "style": {
+              "fillColor": "#00838f",
+              "color": "#00838f"
+            },
+            "legend": {
+              "label": "Information touristique",
+              "order": 4
+            }
+          }
+        ],
+        "legend": {
+          "label": "Sites à visiter"
+        }
+      }
+    },
+    "tortues": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#2b6cb0",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "weight": 1,
+          "radius": 5
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Dermochelys coriacea"
+            },
+            "label": "Tortue luth (Dermochelys coriacea)",
+            "style": {
+              "fillColor": "#263238",
+              "color": "#263238"
+            },
+            "legend": {
+              "label": "Tortue luth (Dermochelys coriacea)",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Lepidochelys olivacea"
+            },
+            "label": "Tortue olivâtre (Lepidochelys olivacea)",
+            "style": {
+              "fillColor": "#8d6e63",
+              "color": "#8d6e63"
+            },
+            "legend": {
+              "label": "Tortue olivâtre (Lepidochelys olivacea)",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "species",
+              "operator": "==",
+              "value": "Chelonia mydas"
+            },
+            "label": "Tortue verte (Chelonia mydas)",
+            "style": {
+              "fillColor": "#43a047",
+              "color": "#43a047"
+            },
+            "legend": {
+              "label": "Tortue verte (Chelonia mydas)",
+              "order": 3
+            }
+          }
+        ],
+        "legend": {
+          "label": "Tortues marines observées (GBIF)"
+        }
+      }
+    }
+  }
+}

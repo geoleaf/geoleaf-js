@@ -1,0 +1,6534 @@
+{
+  "_bundleVersion": "1.0",
+  "_profileId": "europe",
+  "themes": {
+    "defaultTheme": "energie",
+    "config": {
+      "primaryThemes": {
+        "enabled": true,
+        "position": "top-map"
+      },
+      "secondaryThemes": {
+        "enabled": true,
+        "showNavigationButtons": true,
+        "position": "top-layermanager",
+        "placeholder": "Une autre carte…"
+      }
+    },
+    "themes": [
+      {
+        "id": "energie",
+        "label": "Énergie",
+        "type": "primary",
+        "icon": "⚡",
+        "description": "La part des renouvelables dans la consommation d'énergie en 2024 (Eurostat), et l'électricité que chaque pays importe ; les grandes centrales sont dans les cartes secondaires",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "energie"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-renouvelables-2005",
+        "label": "Renouvelables en 2005",
+        "type": "secondary",
+        "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2005 (Eurostat), mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "ren_2005"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-renouvelables-2010",
+        "label": "Renouvelables en 2010",
+        "type": "secondary",
+        "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2010 (Eurostat), mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "ren_2010"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-renouvelables-2015",
+        "label": "Renouvelables en 2015",
+        "type": "secondary",
+        "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2015 (Eurostat), mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "ren_2015"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-renouvelables-2020",
+        "label": "Renouvelables en 2020",
+        "type": "secondary",
+        "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2020 (Eurostat), mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "ren_2020"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-renouvelables-2024",
+        "label": "Renouvelables en 2024",
+        "type": "secondary",
+        "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2024 (Eurostat), mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "ren_2024"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-importations",
+        "label": "Électricité importée",
+        "type": "secondary",
+        "description": "L'électricité importée en 2024, tous pays partenaires confondus, en gigawattheures (Eurostat)",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "importations"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-centrales",
+        "label": "Centrales par filière",
+        "type": "secondary",
+        "description": "Les centrales électriques de 50 MW et plus, par filière ; base du WRI figée en 2021, qui ne voit ni les fermetures ni les mises en service depuis",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "centrales",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-centrales-puissance",
+        "label": "Centrales par puissance",
+        "type": "secondary",
+        "description": "Les centrales électriques de 50 MW et plus, en cercles proportionnels à leur puissance (WRI, 2021)",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "centrales",
+            "visible": true,
+            "style": "puissance"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-centrales-pays",
+        "label": "Centrales par pays",
+        "type": "secondary",
+        "description": "Le nombre de centrales de 50 MW et plus dans chaque pays, compté dans le navigateur par la jointure spatiale entre les centrales affichées (WRI, 2021) et les contours des pays",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "centrales_pays"
+          },
+          {
+            "id": "centrales",
+            "visible": true,
+            "style": "points"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat",
+        "label": "Climat",
+        "type": "primary",
+        "icon": "🌡️",
+        "description": "Les besoins de chauffage de 2024 en degrés-jours (Eurostat), et les feux de forêt de 2 000 ha et plus de la saison 2026 (EFFIS, extraction du 22/12/2026)",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chauffage_2024"
+          },
+          {
+            "id": "feux",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-chauffage-2005",
+        "label": "Chauffage en 2005",
+        "type": "secondary",
+        "description": "Degrés-jours de chauffage en 2005 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chauffage_2005"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-chauffage-2015",
+        "label": "Chauffage en 2015",
+        "type": "secondary",
+        "description": "Degrés-jours de chauffage en 2015 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chauffage_2015"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-chauffage-2024",
+        "label": "Chauffage en 2024",
+        "type": "secondary",
+        "description": "Degrés-jours de chauffage en 2024 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chauffage_2024"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-climatisation-2005",
+        "label": "Climatisation en 2005",
+        "type": "secondary",
+        "description": "Degrés-jours de climatisation en 2005 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "climatisation_2005"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-climatisation-2015",
+        "label": "Climatisation en 2015",
+        "type": "secondary",
+        "description": "Degrés-jours de climatisation en 2015 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "climatisation_2015"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-climatisation-2024",
+        "label": "Climatisation en 2024",
+        "type": "secondary",
+        "description": "Degrés-jours de climatisation en 2024 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "climatisation_2024"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "climat-feux-natura2000",
+        "label": "Feux en site Natura 2000",
+        "type": "secondary",
+        "description": "Les feux de 2 000 ha et plus de la saison 2026, selon la part de leur surface en site Natura 2000 (EFFIS)",
+        "view": {
+          "center": [
+            40,
+            -5
+          ],
+          "zoom": 5.5
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "feux",
+            "visible": true,
+            "style": "natura2000"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie",
+        "label": "Économie et société",
+        "type": "primary",
+        "icon": "📈",
+        "description": "Le PIB par habitant en standard de pouvoir d'achat en 2024, indice 100 pour l'Union européenne (Eurostat) ; le filtre garde les pays d'une fourchette de PIB ou de chômage",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "pib_2024"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie-pib-2005",
+        "label": "PIB par habitant en 2005",
+        "type": "secondary",
+        "description": "Le PIB par habitant en standard de pouvoir d'achat en 2005, indice 100 pour l'Union européenne (Eurostat) ; mêmes seuils qu'en 2024",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "pib_2005"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie-chomage-2013",
+        "label": "Chômage en 2013",
+        "type": "secondary",
+        "description": "Le taux de chômage des 15 à 74 ans en 2013, au plus fort de la crise de la zone euro (Eurostat)",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chomage_2013"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie-chomage-2025",
+        "label": "Chômage en 2025",
+        "type": "secondary",
+        "description": "Le taux de chômage des 15 à 74 ans en 2025 (Eurostat) ; mêmes seuils qu'en 2013",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "chomage_2025"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie-esperance-2005",
+        "label": "Espérance de vie en 2005",
+        "type": "secondary",
+        "description": "L'espérance de vie à la naissance en 2005, femmes et hommes ensemble (Eurostat)",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "esperance_2005"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "economie-esperance-2024",
+        "label": "Espérance de vie en 2024",
+        "type": "secondary",
+        "description": "L'espérance de vie à la naissance en 2024, femmes et hommes ensemble (Eurostat) ; mêmes seuils qu'en 2005",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "esperance_2024"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "transport",
+        "label": "Transport et tourisme",
+        "type": "primary",
+        "icon": "✈️",
+        "description": "Les aéroports d'un million de passagers et plus en 2024, en cercles proportionnels à leur trafic (Eurostat, positions d'OurAirports) ; Eurostat ne publie plus le trafic des aéroports britanniques depuis le Brexit ; les nuitées par pays sont dans les cartes secondaires",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "aeroports",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-nuitees-2019",
+        "label": "Nuitées en 2019",
+        "type": "secondary",
+        "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2019, dernière année avant la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "nuitees_2019"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-nuitees-2020",
+        "label": "Nuitées en 2020",
+        "type": "secondary",
+        "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2020, l'année de la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "nuitees_2020"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-nuitees-2025",
+        "label": "Nuitées en 2025",
+        "type": "secondary",
+        "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2025 (Eurostat) ; cercles à la même échelle pour toutes les années",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "nuitees_2025"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoire",
+        "label": "Territoire",
+        "type": "primary",
+        "icon": "🧭",
+        "description": "Capitales, grands fleuves et lacs et, en zoomant, autoroutes et voies rapides : le terrain d'essai des outils — itinéraire et guidage, isochrones, profil altimétrique, édition des capitales, préparation hors ligne",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "lacs",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "fleuves",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "axes_routiers",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "capitales",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoire-seismes",
+        "label": "Séismes en direct",
+        "type": "secondary",
+        "description": "Les séismes de magnitude 4 et plus des trente derniers jours en Europe et en Méditerranée, relus toutes les deux minutes auprès de l'USGS",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "seismes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoire-lynx",
+        "label": "Lynx boréal",
+        "type": "secondary",
+        "description": "Des observations de lynx boréal publiées sur GBIF depuis 2020 sous licence CC BY 4.0 ou CC0, regroupées quand elles se touchent ; extraction du 22/12/2026, 25 au plus par pays",
+        "view": {
+          "bounds": [
+            [
+              34,
+              -25
+            ],
+            [
+              71,
+              45
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "pays",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "lynx",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      }
+    ]
+  },
+  "basemaps": {
+    "basemaps": {
+      "street": {
+        "id": "street",
+        "label": "Street",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ",
+        "minZoom": 0,
+        "maxZoom": 16,
+        "offline": false,
+        "defaultBasemap": true
+      },
+      "satellite": {
+        "id": "satellite",
+        "label": "Satellite",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false
+      },
+      "topo": {
+        "id": "topo",
+        "label": "Topographique",
+        "url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "attribution": "Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA)",
+        "minZoom": 0,
+        "maxZoom": 17,
+        "offline": false
+      },
+      "ign-plan-3d": {
+        "id": "ign-plan-3d",
+        "label": "IGN Plan 3D",
+        "_comment": "ACTIVÉ HORS-LIGNE le 07/08/2026. C'est le SEUL fond du dépôt qui puisse survivre à une coupure, et la raison est STRUCTURELLE, pas contractuelle : un fond VECTORIEL est parsé par MapLibre (PBF), donc sa requête est nécessairement en mode `cors` — la réponse porte un `status: 200` et passe la garde du Service Worker (`sw-core.js`), qui refuse toute réponse opaque (`status: 0`). Un fond RASTER cross-origin n'offre pas cette garantie : le serveur a beau servir `Access-Control-Allow-Origin: *` (mesuré le 06/08 sur les 3 origines), c'est le MODE de la requête qui décide, et il n'est pas établi. Basculer un raster à `offline: true` ressemblerait à un correctif et n'en serait pas un. ⚠️ PRIX ASSUMÉ : il n'existe aucun équivalent vectoriel à l'imagerie satellite — `satellite`, `satellite-3d` et `ign-satellite` restent `offline: false`, donc en ligne. Un profil de terrain choisit entre un fond disponible hors réseau et une vue aérienne. ⚠️ Sans zone de téléchargement dessinée dans l'interface (`vectorZone`), le style, les glyphes et le sprite sont tout de même mis en cache, et seules les tuiles vectorielles sont sautées : c'est une dégradation choisie, pas un défaut.",
+        "style": "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json",
+        "attribution": "© IGN France — Geoportail",
+        "offline": true,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 2,
+          "default3D": false,
+          "pitch": 0,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        }
+      },
+      "satellite-3d": {
+        "id": "satellite-3d",
+        "label": "Satellite 3D",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 1.5,
+          "default3D": true,
+          "pitch": 60,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        }
+      },
+      "ign-satellite": {
+        "id": "ign-satellite",
+        "label": "IGN Satellite",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "ORTHOIMAGERY.ORTHOPHOTOS",
+          "tileMatrixSet": "PM",
+          "format": "image/jpeg"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      },
+      "ign-cadastre": {
+        "id": "ign-cadastre",
+        "label": "IGN Cadastre",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS",
+          "tileMatrixSet": "PM",
+          "format": "image/png"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      }
+    }
+  },
+  "ui": {
+    "ui": {
+      "theme": "light",
+      "language": "fr",
+      "showBaseLayerControls": false,
+      "showLayerManager": true,
+      "showCacheButton": true
+    },
+    "layerManagerConfig": {
+      "collapsedByDefault": false,
+      "sections": [
+        {
+          "id": "data-pays",
+          "label": "Pays",
+          "order": 1,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-energie",
+          "label": "Énergie et climat",
+          "order": 2,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-transport",
+          "label": "Transport",
+          "order": 3,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-territoire",
+          "label": "Territoire",
+          "order": 4,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-direct",
+          "label": "En direct et sources externes",
+          "order": 5,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "basemap",
+          "label": "Fond de carte",
+          "order": 6,
+          "collapsedByDefault": true
+        }
+      ]
+    }
+  },
+  "features": {},
+  "mapping": {
+    "gbif": {
+      "description": "Normalisation de la réponse de l'API d'occurrences de GBIF vers des points GeoLeaf.",
+      "source": "https://api.gbif.org/v1/occurrence/search",
+      "mapping": {
+        "id": "key",
+        "title": "vernacularName",
+        "description": "scientificName",
+        "location.lat": "decimalLatitude",
+        "location.lng": "decimalLongitude",
+        "attributes.species": "species",
+        "attributes.vernacularName": "vernacularName",
+        "attributes.scientificName": "scientificName",
+        "attributes.country": "country",
+        "attributes.stateProvince": "stateProvince",
+        "attributes.eventDate": "eventDate",
+        "attributes.basisOfRecord": "basisOfRecord",
+        "attributes.datasetName": "datasetName",
+        "attributes.license": "license"
+      }
+    }
+  },
+  "modules": {
+    "theme-selector": {
+      "_comment": "S8/F3 — modules.theme-selector (in-core capability capabilities/theme-selector). OPT-IN: the theme bar is built only when enabled is exactly true. Double gate, on purpose: the module registers when the key is absent (the boot gate runs before the profile is merged), and the late gate on the merged config decides. Migrated from ui.showThemeSelector.",
+      "enabled": true
+    },
+    "legend": {
+      "_comment": "S10/F2 — modules.legend (capacité in-core capabilities/legend). Migré depuis ui.showLegend. Gate seul (pas de legendConfig dans ce profil) → défauts appliqués (title:Legend, bottomleft, déplié).",
+      "enabled": true
+    },
+    "feature-info": {
+      "_comment": "S2 capacités-extraction — modules.feature-info (plugin @geoleaf-plugins/feature-info). Attribute-rendering capacity: tooltip (hover), popup (click), side-panel (selection) for GeoJSON/VT layers. Per-layer bindings live in layers/<id>/{id}_config.json under capabilities.feature-info. POI rendering stack delegated to this plugin since S2b (see CDC_plugin-feature-info.md).",
+      "enabled": true
+    },
+    "table": {
+      "showButton": true
+    },
+    "geocoding": {
+      "enabled": true,
+      "provider": "nominatim",
+      "countrycodes": "at,be,bg,cy,cz,de,dk,ee,es,fi,fr,gr,hr,hu,ie,it,lt,lu,lv,mt,nl,pl,pt,ro,se,si,sk,is,no,ch,li,gb,me,mk,al,rs,ba,xk,tr,md,ua",
+      "bbox": [
+        -25,
+        34,
+        45,
+        71
+      ]
+    },
+    "print": {
+      "title": "L'Europe des transitions"
+    },
+    "filter": {
+      "enabled": true,
+      "fields": [
+        {
+          "id": "nom",
+          "kind": "text",
+          "label": "Pays",
+          "placeholder": "Nom d'un pays…",
+          "searchFields": [
+            "properties.nom"
+          ],
+          "layers": [
+            "pays"
+          ]
+        },
+        {
+          "id": "pib",
+          "kind": "range",
+          "label": "PIB par habitant en 2024 (indice, UE = 100)",
+          "field": "properties.pib_2024",
+          "min": 0,
+          "max": 260,
+          "step": 5,
+          "bounds": "both",
+          "layers": [
+            "pays"
+          ]
+        },
+        {
+          "id": "chomage",
+          "kind": "range",
+          "label": "Chômage en 2025 (%)",
+          "field": "properties.chomage_2025",
+          "min": 0,
+          "max": 30,
+          "step": 0.5,
+          "bounds": "both",
+          "layers": [
+            "pays"
+          ]
+        },
+        {
+          "id": "filiere",
+          "kind": "taxonomy",
+          "taxonomyRef": "filieres",
+          "label": "Filière des centrales",
+          "field": "filiere",
+          "layers": [
+            "centrales"
+          ]
+        }
+      ]
+    },
+    "taxonomy": {
+      "_comment": "Taxonomy — `lieux` puts a star on the capitals, on the map; `filieres` gives each power source (`filiere`) its icon in the popup, the side panel and the filter. No `marker`: a disc keeps the colour and the size its layer style gives it. The 1 914 power plants carry no icon on the map (`showIconsOnMap` is off in their layer): at the scale of the continent the glyphs hid the colours.",
+      "enabled": true,
+      "icons": {
+        "spriteUrl": "profiles/europe/icons/sprite_europe.svg",
+        "symbolPrefix": "europe-icone-",
+        "iconSize": 0.45
+      },
+      "render": {
+        "popup": {
+          "showIconCategory": true,
+          "colorBadges": true
+        },
+        "sidepanel": {
+          "showIconCategory": true,
+          "colorBadges": true
+        }
+      },
+      "layers": {
+        "centrales": {
+          "use": "filieres"
+        },
+        "capitales": {
+          "use": "lieux"
+        }
+      },
+      "taxonomies": {
+        "lieux": {
+          "categoryField": "categorie",
+          "categories": {
+            "capitale": {
+              "svgId": "capitale",
+              "iconColor": "#ffffff",
+              "label": "Capitale"
+            }
+          }
+        },
+        "filieres": {
+          "categoryField": "filiere",
+          "categories": {
+            "Hydraulique": {
+              "svgId": "hydraulique",
+              "iconColor": "#ffffff",
+              "label": "Hydraulique"
+            },
+            "Gaz": {
+              "svgId": "gaz",
+              "iconColor": "#ffffff",
+              "label": "Gaz"
+            },
+            "Charbon": {
+              "svgId": "charbon",
+              "iconColor": "#ffffff",
+              "label": "Charbon"
+            },
+            "Éolien": {
+              "svgId": "eolien",
+              "iconColor": "#ffffff",
+              "label": "Éolien"
+            },
+            "Fioul": {
+              "svgId": "fioul",
+              "iconColor": "#ffffff",
+              "label": "Fioul"
+            },
+            "Solaire": {
+              "svgId": "solaire",
+              "iconColor": "#ffffff",
+              "label": "Solaire"
+            },
+            "Nucléaire": {
+              "svgId": "nucleaire",
+              "iconColor": "#ffffff",
+              "label": "Nucléaire"
+            },
+            "Biomasse": {
+              "svgId": "biomasse",
+              "iconColor": "#ffffff",
+              "label": "Biomasse"
+            },
+            "Autre": {
+              "svgId": "autre",
+              "iconColor": "#ffffff",
+              "label": "Autre"
+            }
+          }
+        }
+      }
+    },
+    "cluster": {
+      "_comment": "modules.cluster — the look of the clusters only: which layers cluster is decided by each layer's own clustering block (here: lynx).",
+      "style": {
+        "steps": [
+          {
+            "from": 0,
+            "fillColor": "#c7d2fe",
+            "radius": 14,
+            "color": "#c7d2fe"
+          },
+          {
+            "from": 10,
+            "fillColor": "#a5b4fc",
+            "radius": 18,
+            "color": "#a5b4fc"
+          },
+          {
+            "from": 50,
+            "fillColor": "#818cf8",
+            "radius": 24,
+            "color": "#818cf8"
+          }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.25,
+        "weight": 8,
+        "opacity": 0.5,
+        "label": {
+          "color": "#1e1b4b"
+        }
+      }
+    },
+    "offline": {
+      "_comment": "modules.offline — the offline engine and its cache button. The vector basemap `ign-plan-3d` lives on https://data.geopf.fr (style, glyphs, sprite, tiles); the default one, `street`, covers Europe and is read live: a third-party origin is only fetched ahead of use when declared `cacheable` and `prefetch` here.",
+      "enabled": true,
+      "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": false
+      },
+      "dataOrigins": [
+        {
+          "origin": "https://data.geopf.fr",
+          "roles": [
+            "tiles",
+            "glyphs",
+            "sprites"
+          ],
+          "cacheable": true,
+          "prefetch": true
+        }
+      ]
+    },
+    "routing": {
+      "_comment": "labelField lists the label property of every layer that offers the « Itinéraire » action: `nom` (capitales, aéroports, centrales), `place` (séismes). Each must also be in that layer's action `payloadFields`.",
+      "enabled": true,
+      "showButton": true,
+      "profile": "car",
+      "modes": [
+        "car",
+        "bike",
+        "foot"
+      ],
+      "labelField": [
+        "nom",
+        "place"
+      ]
+    },
+    "navigation": {
+      "enabled": true
+    },
+    "isochrone": {
+      "enabled": true,
+      "mode": "car",
+      "modes": [
+        "car",
+        "bike",
+        "foot"
+      ],
+      "durations": [
+        15,
+        30,
+        60
+      ],
+      "zIndex": 96
+    },
+    "elevation-profile": {
+      "enabled": true
+    },
+    "editor": {
+      "_comment": "modules.editor — the editable layer is `capitales` (edition block in its layer file). No write endpoint anywhere in this profile: the demo has no backend.",
+      "enabled": true,
+      "showButton": true,
+      "showAddPoi": true,
+      "showExport": true,
+      "defaultLayer": "capitales"
+    },
+    "measure": {
+      "enabled": true,
+      "showButton": true
+    },
+    "position-share": {
+      "_comment": "modules.position-share — the button is offered, nothing is emitted at boot: `enabled` governs the emission in `auto` mode, and the profile names no server to send a position to. The `positions` channel waits for a WebSocket transport the demonstration does not connect.",
+      "enabled": false,
+      "mode": "manual",
+      "transport": "websocket",
+      "channel": "positions",
+      "intervalMs": 30000,
+      "minDistanceM": 10,
+      "showButton": true,
+      "receive": {
+        "enabled": false
+      }
+    },
+    "spatial-join": {
+      "_comment": "modules.spatial-join — counts the power plants of each country and sums their capacity, written on the countries as they load. The style `centrales_pays` of `pays` reads the count.",
+      "enabled": true,
+      "joins": [
+        {
+          "id": "centrales-par-pays",
+          "points": "centrales",
+          "contours": "pays",
+          "aggregates": [
+            {
+              "op": "count",
+              "as": "nb_centrales"
+            },
+            {
+              "op": "sum",
+              "field": "puissance_mw",
+              "as": "puissance_installee_mw"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "layersFile": {
+    "layers": [
+      {
+        "id": "pays",
+        "configFile": "layers/pays/pays_config.json",
+        "layerManagerId": "data-pays"
+      },
+      {
+        "id": "centrales",
+        "configFile": "layers/centrales/centrales_config.json",
+        "layerManagerId": "data-energie"
+      },
+      {
+        "id": "feux",
+        "configFile": "layers/feux/feux_config.json",
+        "layerManagerId": "data-energie"
+      },
+      {
+        "id": "aeroports",
+        "configFile": "layers/aeroports/aeroports_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "axes_routiers",
+        "configFile": "layers/axes_routiers/axes_routiers_config.json",
+        "layerManagerId": "data-transport"
+      },
+      {
+        "id": "capitales",
+        "configFile": "layers/capitales/capitales_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "fleuves",
+        "configFile": "layers/fleuves/fleuves_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "lacs",
+        "configFile": "layers/lacs/lacs_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "routing-route",
+        "configFile": "layers/routing-route/routing-route_config.json",
+        "layerManagerId": "data-territoire"
+      },
+      {
+        "id": "seismes",
+        "configFile": "layers/seismes/seismes_config.json",
+        "layerManagerId": "data-direct"
+      },
+      {
+        "id": "lynx",
+        "configFile": "layers/lynx/lynx_config.json",
+        "layerManagerId": "data-direct"
+      }
+    ]
+  },
+  "layerConfigs": {
+    "pays": {
+      "id": "pays",
+      "label": "Pays",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Pays",
+            "file": "default.json"
+          },
+          {
+            "id": "energie",
+            "label": "Renouvelables et importations",
+            "file": "energie.json"
+          },
+          {
+            "id": "ren_2005",
+            "label": "Renouvelables 2005",
+            "file": "ren_2005.json"
+          },
+          {
+            "id": "ren_2010",
+            "label": "Renouvelables 2010",
+            "file": "ren_2010.json"
+          },
+          {
+            "id": "ren_2015",
+            "label": "Renouvelables 2015",
+            "file": "ren_2015.json"
+          },
+          {
+            "id": "ren_2020",
+            "label": "Renouvelables 2020",
+            "file": "ren_2020.json"
+          },
+          {
+            "id": "ren_2024",
+            "label": "Renouvelables 2024",
+            "file": "ren_2024.json"
+          },
+          {
+            "id": "importations",
+            "label": "Électricité importée",
+            "file": "importations.json"
+          },
+          {
+            "id": "chauffage_2005",
+            "label": "Chauffage 2005",
+            "file": "chauffage_2005.json"
+          },
+          {
+            "id": "climatisation_2005",
+            "label": "Climatisation 2005",
+            "file": "climatisation_2005.json"
+          },
+          {
+            "id": "chauffage_2015",
+            "label": "Chauffage 2015",
+            "file": "chauffage_2015.json"
+          },
+          {
+            "id": "climatisation_2015",
+            "label": "Climatisation 2015",
+            "file": "climatisation_2015.json"
+          },
+          {
+            "id": "chauffage_2024",
+            "label": "Chauffage 2024",
+            "file": "chauffage_2024.json"
+          },
+          {
+            "id": "climatisation_2024",
+            "label": "Climatisation 2024",
+            "file": "climatisation_2024.json"
+          },
+          {
+            "id": "pib_2005",
+            "label": "PIB 2005",
+            "file": "pib_2005.json"
+          },
+          {
+            "id": "esperance_2005",
+            "label": "Espérance de vie 2005",
+            "file": "esperance_2005.json"
+          },
+          {
+            "id": "pib_2024",
+            "label": "PIB 2024",
+            "file": "pib_2024.json"
+          },
+          {
+            "id": "esperance_2024",
+            "label": "Espérance de vie 2024",
+            "file": "esperance_2024.json"
+          },
+          {
+            "id": "chomage_2013",
+            "label": "Chômage 2013",
+            "file": "chomage_2013.json"
+          },
+          {
+            "id": "chomage_2025",
+            "label": "Chômage 2025",
+            "file": "chomage_2025.json"
+          },
+          {
+            "id": "nuitees_2019",
+            "label": "Nuitées 2019",
+            "file": "nuitees_2019.json"
+          },
+          {
+            "id": "nuitees_2020",
+            "label": "Nuitées 2020",
+            "file": "nuitees_2020.json"
+          },
+          {
+            "id": "nuitees_2025",
+            "label": "Nuitées 2025",
+            "file": "nuitees_2025.json"
+          },
+          {
+            "id": "centrales_pays",
+            "label": "Centrales par pays",
+            "file": "centrales_pays.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "pays.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Eurostat"
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.pib_2024",
+            "label": "PIB par habitant en 2024 (indice, UE = 100)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.chomage_2025",
+            "label": "Chômage en 2025 (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.esperance_2024",
+            "label": "Espérance de vie à la naissance en 2024 (ans)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.ren_2024",
+            "label": "Renouvelables en 2024 (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.import_2024",
+            "label": "Électricité importée en 2024 (GWh)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nb_centrales",
+            "label": "Centrales de 50 MW et plus",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.puissance_installee_mw",
+            "label": "Puissance de ces centrales (MW)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "join": {
+        "table": {
+          "url": "profiles/europe/layers/pays/data/pays-eu.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "geo",
+          "table": "geo"
+        },
+        "fields": {
+          "ren_2005": {
+            "column": "ren_2005",
+            "type": "number",
+            "kind": "rate"
+          },
+          "ren_2010": {
+            "column": "ren_2010",
+            "type": "number",
+            "kind": "rate"
+          },
+          "ren_2015": {
+            "column": "ren_2015",
+            "type": "number",
+            "kind": "rate"
+          },
+          "ren_2020": {
+            "column": "ren_2020",
+            "type": "number",
+            "kind": "rate"
+          },
+          "ren_2024": {
+            "column": "ren_2024",
+            "type": "number",
+            "kind": "rate"
+          },
+          "hdd_2005": {
+            "column": "hdd_2005",
+            "type": "number",
+            "kind": "rate"
+          },
+          "hdd_2015": {
+            "column": "hdd_2015",
+            "type": "number",
+            "kind": "rate"
+          },
+          "hdd_2024": {
+            "column": "hdd_2024",
+            "type": "number",
+            "kind": "rate"
+          },
+          "cdd_2005": {
+            "column": "cdd_2005",
+            "type": "number",
+            "kind": "rate"
+          },
+          "cdd_2015": {
+            "column": "cdd_2015",
+            "type": "number",
+            "kind": "rate"
+          },
+          "cdd_2024": {
+            "column": "cdd_2024",
+            "type": "number",
+            "kind": "rate"
+          },
+          "pib_2005": {
+            "column": "pib_2005",
+            "type": "number",
+            "kind": "rate"
+          },
+          "pib_2024": {
+            "column": "pib_2024",
+            "type": "number",
+            "kind": "rate"
+          },
+          "chomage_2013": {
+            "column": "chomage_2013",
+            "type": "number",
+            "kind": "rate"
+          },
+          "chomage_2025": {
+            "column": "chomage_2025",
+            "type": "number",
+            "kind": "rate"
+          },
+          "esperance_2005": {
+            "column": "esperance_2005",
+            "type": "number",
+            "kind": "rate"
+          },
+          "esperance_2024": {
+            "column": "esperance_2024",
+            "type": "number",
+            "kind": "rate"
+          },
+          "import_2024": {
+            "column": "import_2024",
+            "type": "number",
+            "kind": "count"
+          },
+          "nuitees_2019": {
+            "column": "nuitees_2019",
+            "type": "number",
+            "kind": "count"
+          },
+          "nuitees_2020": {
+            "column": "nuitees_2020",
+            "type": "number",
+            "kind": "count"
+          },
+          "nuitees_2025": {
+            "column": "nuitees_2025",
+            "type": "number",
+            "kind": "count"
+          }
+        }
+      },
+      "geometry": "polygon",
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Pays",
+            "sortable": true,
+            "width": "24%"
+          },
+          {
+            "field": "properties.ren_2024",
+            "label": "Renouvelables 2024 (%)",
+            "sortable": true,
+            "width": "19%",
+            "type": "number"
+          },
+          {
+            "field": "properties.pib_2024",
+            "label": "PIB par habitant 2024 (UE = 100)",
+            "sortable": true,
+            "width": "19%",
+            "type": "number"
+          },
+          {
+            "field": "properties.chomage_2025",
+            "label": "Chômage 2025 (%)",
+            "sortable": true,
+            "width": "19%",
+            "type": "number"
+          },
+          {
+            "field": "properties.esperance_2024",
+            "label": "Espérance de vie 2024 (ans)",
+            "sortable": true,
+            "width": "19%",
+            "type": "number"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.nom",
+          "order": "asc"
+        }
+      }
+    },
+    "centrales": {
+      "id": "centrales",
+      "label": "Centrales électriques",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Filière",
+            "file": "default.json"
+          },
+          {
+            "id": "puissance",
+            "label": "Puissance",
+            "file": "puissance.json"
+          },
+          {
+            "id": "points",
+            "label": "Points discrets",
+            "file": "points.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "centrales.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "WRI — Global Power Plant Database v1.3 (2021)"
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.filiere",
+            "label": "Filière",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.puissance_mw",
+            "label": "Puissance (MW)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.mise_en_service",
+            "label": "Mise en service",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nom",
+            "label": "Itinéraire",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "nom"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 80,
+      "geometry": "point",
+      "showIconsOnMap": false,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Centrale",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.filiere",
+            "label": "Filière",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.puissance_mw",
+            "label": "Puissance (MW)",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.mise_en_service",
+            "label": "Mise en service",
+            "sortable": true,
+            "width": "20%"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.puissance_mw",
+          "order": "desc"
+        }
+      }
+    },
+    "feux": {
+      "id": "feux",
+      "label": "Feux de forêt de 2 000 ha et plus (saison 2026)",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Feux",
+            "file": "default.json"
+          },
+          {
+            "id": "natura2000",
+            "label": "Part en Natura 2000",
+            "file": "natura2000.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "feux-2026.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "Copernicus EMS — EFFIS, surfaces brûlées, extraction du 22/12/2026"
+      },
+      "attributes": {
+        "titleField": "properties.province",
+        "fields": [
+          {
+            "field": "properties.province",
+            "label": "province",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.date",
+            "label": "Début du feu",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.pays",
+            "label": "Pays (code)",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.surface_ha",
+            "label": "Surface brûlée (ha)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_natura2000",
+            "label": "Part en site Natura 2000 (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 70,
+      "geometry": "polygon",
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.province",
+            "label": "Province ou région",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.pays",
+            "label": "Pays (code)",
+            "sortable": true,
+            "width": "12%"
+          },
+          {
+            "field": "properties.date",
+            "label": "Début du feu",
+            "sortable": true,
+            "width": "18%",
+            "type": "date"
+          },
+          {
+            "field": "properties.surface_ha",
+            "label": "Surface brûlée (ha)",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.part_natura2000",
+            "label": "Part en Natura 2000 (%)",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          }
+        ],
+        "searchFields": [
+          "properties.province",
+          "properties.pays"
+        ],
+        "defaultSort": {
+          "field": "properties.surface_ha",
+          "order": "desc"
+        }
+      }
+    },
+    "aeroports": {
+      "id": "aeroports",
+      "label": "Aéroports d'un million de passagers et plus (2024)",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Passagers",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "aeroports.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "OurAirports · Eurostat (avia_paoa)"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/europe/layers/aeroports/data/passagers-2024.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "ident",
+          "table": "icao"
+        },
+        "fields": {
+          "passagers_2024": {
+            "column": "passagers_2024",
+            "type": "number",
+            "kind": "count"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.ville",
+            "label": "Ville",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.ident",
+            "label": "Code OACI",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.passagers_2024",
+            "label": "Passagers en 2024",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nom",
+            "label": "Itinéraire",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "nom"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 85,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Aéroport",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.ville",
+            "label": "Ville",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.ident",
+            "label": "Code OACI",
+            "sortable": true,
+            "width": "15%"
+          },
+          {
+            "field": "properties.passagers_2024",
+            "label": "Passagers en 2024",
+            "sortable": true,
+            "width": "25%",
+            "type": "number"
+          }
+        ],
+        "searchFields": [
+          "properties.nom",
+          "properties.ville"
+        ],
+        "defaultSort": {
+          "field": "properties.passagers_2024",
+          "order": "desc"
+        }
+      },
+      "geometry": "point"
+    },
+    "axes_routiers": {
+      "id": "axes_routiers",
+      "label": "Grands axes routiers et ferrés (tuiles vectorielles)",
+      "zIndex": 65,
+      "geometry": "line",
+      "interactiveShape": false,
+      "data": {
+        "licence": "ODbL",
+        "attribution": "© OpenStreetMap contributors · tuiles VersaTiles",
+        "vectorTiles": {
+          "enabled": true,
+          "tilesUrl": "https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}",
+          "layerName": "streets",
+          "minZoom": 0,
+          "maxNativeZoom": 14,
+          "maxZoom": 18,
+          "interactive": false
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Axes",
+            "file": "default.json"
+          }
+        ]
+      },
+      "table": {
+        "enabled": false
+      },
+      "attributes": {
+        "titleField": "properties.kind",
+        "fields": [
+          {
+            "field": "properties.kind",
+            "label": "Type",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "capitales": {
+      "id": "capitales",
+      "label": "Capitales",
+      "zIndex": 92,
+      "geometry": "point",
+      "geometryType": "point",
+      "interactiveShape": true,
+      "showIconsOnMap": true,
+      "_comment_edition": "The editable layer of the profile. `write.enabled: false`: no backend — what a visitor draws stays in the browser.",
+      "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+      },
+      "editableGeometryTypes": [
+        "Point"
+      ],
+      "write": {
+        "enabled": false
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Capitales",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "capitales.geojson",
+        "licence": "Domaine public",
+        "attribution": "Natural Earth — populated places"
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Capitale",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.pays",
+            "label": "Pays",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.population",
+            "label": "Population de l'agglomération",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.note",
+            "label": "Note",
+            "sortable": false,
+            "width": "20%"
+          }
+        ],
+        "searchFields": [
+          "properties.nom",
+          "properties.pays"
+        ],
+        "defaultSort": {
+          "field": "properties.nom",
+          "order": "asc"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Capitale",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            },
+            "edit": {
+              "required": true
+            }
+          },
+          {
+            "field": "properties.pays",
+            "label": "Pays",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {}
+          },
+          {
+            "field": "properties.population",
+            "label": "Population de l'agglomération",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {}
+          },
+          {
+            "field": "properties.note",
+            "label": "Note",
+            "primitive": "string",
+            "widget": "longtext",
+            "options": {
+              "rows": 3
+            },
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {}
+          },
+          {
+            "field": "properties.nom",
+            "label": "Itinéraire",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "nom"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fleuves": {
+      "id": "fleuves",
+      "label": "Grands fleuves",
+      "zIndex": 60,
+      "geometry": "line",
+      "interactiveShape": true,
+      "data": {
+        "file": "fleuves.geojson",
+        "licence": "Domaine public",
+        "attribution": "Natural Earth — rivers and lake centerlines"
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Fleuves",
+            "file": "default.json"
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Fleuve ou tronçon",
+            "sortable": true,
+            "width": "70%"
+          },
+          {
+            "field": "properties.rang",
+            "label": "Rang Natural Earth",
+            "sortable": true,
+            "width": "30%",
+            "type": "number"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.nom",
+          "order": "asc"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Fleuve",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.rang",
+            "label": "Rang Natural Earth (0 : les plus grands)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nom",
+            "label": "Profil altimétrique",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "elevation-profile.open",
+              "labelKey": "elevation-profile.action.open",
+              "requiresPlugin": "elevation-profile",
+              "payloadFields": [
+                "nom",
+                "id"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "lacs": {
+      "id": "lacs",
+      "label": "Grands lacs (FlatGeobuf)",
+      "plugin": "flatgeobuf",
+      "zIndex": 55,
+      "geometry": "polygon",
+      "data": {
+        "url": "layers/lacs/data/lacs.fgb",
+        "limit": 5000,
+        "autoRefresh": false,
+        "licence": "Domaine public",
+        "attribution": "Natural Earth — lakes"
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Lacs",
+            "file": "default.json"
+          }
+        ]
+      },
+      "table": {
+        "enabled": false
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "Lac",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "routing-route": {
+      "id": "routing-route",
+      "label": "Itinéraire",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+      },
+      "geometryType": "polyline",
+      "zIndex": 97,
+      "interactiveShape": false,
+      "showInLayerManager": false
+    },
+    "seismes": {
+      "id": "seismes",
+      "label": "Séismes de magnitude 4 et plus (30 jours, en direct)",
+      "zIndex": 90,
+      "geometry": "point",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Par magnitude",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "_comment": "Boot source: the local snapshot (extraction du 22/12/2026). The live feed is polled after the boot and never blocks it.",
+        "file": "seismes-snapshot.geojson",
+        "licence": "Domaine public",
+        "attribution": "USGS Earthquake Hazards Program",
+        "realtime": {
+          "enabled": true,
+          "source": "polling",
+          "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34&maxlatitude=71&minlongitude=-25&maxlongitude=45&minmagnitude=4",
+          "intervalMs": 120000,
+          "decoder": "json",
+          "updateMode": "replace",
+          "idField": "id",
+          "fallbackUrl": "layers/seismes/data/seismes-snapshot.geojson"
+        }
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.place",
+            "label": "Lieu",
+            "sortable": true,
+            "width": "55%"
+          },
+          {
+            "field": "properties.mag",
+            "label": "Magnitude",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.time",
+            "label": "Date",
+            "sortable": true,
+            "width": "25%",
+            "type": "date"
+          }
+        ],
+        "searchFields": [
+          "properties.place"
+        ],
+        "defaultSort": {
+          "field": "properties.mag",
+          "order": "desc"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.place",
+        "fields": [
+          {
+            "field": "properties.place",
+            "label": "Lieu",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.mag",
+            "label": "Magnitude",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.time",
+            "label": "Date",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.magType",
+            "label": "Type de magnitude",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.url",
+            "label": "Fiche USGS",
+            "primitive": "string",
+            "widget": "url",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.place",
+            "label": "Itinéraire",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "place"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "lynx": {
+      "id": "lynx",
+      "label": "Lynx boréal — observations (GBIF)",
+      "zIndex": 88,
+      "geometry": "point",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Observations",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "_comment": "Local extract in the very shape the GBIF occurrence API answers (`results[]`), read through `mapping` + `itemsPath`. Personal fields (recordedBy, identifiedBy, rightsHolder, media) are not in the file.",
+        "file": "lynx-gbif.json",
+        "licence": "CC BY 4.0 et CC0 1.0, par enregistrement",
+        "attribution": "GBIF.org — occurrences de Lynx lynx, extraction du 22/12/2026",
+        "mapping": "gbif",
+        "itemsPath": "results"
+      },
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 7
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.country",
+            "label": "Pays",
+            "sortable": true,
+            "width": "18%"
+          },
+          {
+            "field": "properties.stateProvince",
+            "label": "Région",
+            "sortable": true,
+            "width": "22%"
+          },
+          {
+            "field": "properties.eventDate",
+            "label": "Date",
+            "sortable": true,
+            "width": "15%",
+            "type": "date"
+          },
+          {
+            "field": "properties.datasetName",
+            "label": "Jeu de données",
+            "sortable": true,
+            "width": "35%"
+          },
+          {
+            "field": "properties.license",
+            "label": "Licence",
+            "sortable": true,
+            "width": "10%"
+          }
+        ],
+        "searchFields": [
+          "properties.country",
+          "properties.datasetName"
+        ],
+        "defaultSort": {
+          "field": "properties.eventDate",
+          "order": "desc"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.vernacularName",
+        "fields": [
+          {
+            "field": "properties.vernacularName",
+            "label": "Espèce",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.scientificName",
+            "label": "Nom scientifique",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.country",
+            "label": "Pays",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.stateProvince",
+            "label": "Région",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.eventDate",
+            "label": "Date",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.basisOfRecord",
+            "label": "Type d'enregistrement",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.datasetName",
+            "label": "Jeu de données",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.license",
+            "label": "Licence",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layerStyleDocuments": {
+    "aeroports": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 3,
+          "fillColor": "#ea580c",
+          "fillOpacity": 0.65,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "passagers_2024",
+          "maxRadius": 24,
+          "maxValue": 81000000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 24
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 38
+            }
+          ],
+          "fillColor": "#ea580c",
+          "fillOpacity": 0.65,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 0.8
+        },
+        "legend": {
+          "label": "Passagers en 2024 (Eurostat)"
+        }
+      }
+    },
+    "axes_routiers": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#9ca3af",
+          "opacity": 0.8,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "kind",
+              "operator": "==",
+              "value": "motorway"
+            },
+            "label": "Autoroute",
+            "style": {
+              "color": "#b45309",
+              "weight": 1.6
+            },
+            "legend": {
+              "label": "Autoroute",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "kind",
+              "operator": "==",
+              "value": "trunk"
+            },
+            "label": "Voie rapide",
+            "style": {
+              "color": "#d97706",
+              "weight": 1.1
+            },
+            "legend": {
+              "label": "Voie rapide",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "kind",
+              "operator": "==",
+              "value": "rail"
+            },
+            "label": "Voie ferrée",
+            "style": {
+              "color": "#374151",
+              "weight": 1,
+              "dashArray": "4 2"
+            },
+            "legend": {
+              "label": "Voie ferrée",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "kind",
+              "operator": "notIn",
+              "value": [
+                "motorway",
+                "trunk",
+                "rail"
+              ]
+            },
+            "label": "Autre voie",
+            "style": {
+              "color": "#9ca3af",
+              "weight": 0.6
+            },
+            "legend": {
+              "label": "Autre voie",
+              "order": 4
+            }
+          }
+        ],
+        "legend": {
+          "label": "Type de voie"
+        }
+      }
+    },
+    "capitales": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 8,
+          "fillColor": "#be123c",
+          "fillOpacity": 0.95,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1.5
+        },
+        "label": {
+          "enabled": true,
+          "visibleByDefault": true,
+          "field": "nom",
+          "font": {
+            "sizePt": 8
+          },
+          "color": "#1f2937",
+          "opacity": 1,
+          "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+          },
+          "offset": {
+            "placement": "right",
+            "distancePx": 13
+          }
+        },
+        "legend": {
+          "label": "Capitale"
+        }
+      }
+    },
+    "centrales": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 4.5,
+          "fillColor": "#94a3b8",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 0.8
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Hydraulique"
+            },
+            "label": "Hydraulique",
+            "style": {
+              "fillColor": "#0284c7"
+            },
+            "legend": {
+              "label": "Hydraulique",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Gaz"
+            },
+            "label": "Gaz",
+            "style": {
+              "fillColor": "#f59e0b"
+            },
+            "legend": {
+              "label": "Gaz",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Charbon"
+            },
+            "label": "Charbon",
+            "style": {
+              "fillColor": "#44403c"
+            },
+            "legend": {
+              "label": "Charbon",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Éolien"
+            },
+            "label": "Éolien",
+            "style": {
+              "fillColor": "#14b8a6"
+            },
+            "legend": {
+              "label": "Éolien",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Fioul"
+            },
+            "label": "Fioul",
+            "style": {
+              "fillColor": "#9a3412"
+            },
+            "legend": {
+              "label": "Fioul",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Solaire"
+            },
+            "label": "Solaire",
+            "style": {
+              "fillColor": "#facc15"
+            },
+            "legend": {
+              "label": "Solaire",
+              "order": 6
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Nucléaire"
+            },
+            "label": "Nucléaire",
+            "style": {
+              "fillColor": "#a21caf"
+            },
+            "legend": {
+              "label": "Nucléaire",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Biomasse"
+            },
+            "label": "Biomasse",
+            "style": {
+              "fillColor": "#65a30d"
+            },
+            "legend": {
+              "label": "Biomasse",
+              "order": 8
+            }
+          },
+          {
+            "when": {
+              "field": "filiere",
+              "operator": "==",
+              "value": "Autre"
+            },
+            "label": "Autre",
+            "style": {
+              "fillColor": "#94a3b8"
+            },
+            "legend": {
+              "label": "Autre",
+              "order": 9
+            }
+          }
+        ],
+        "legend": {
+          "label": "Centrales électriques de 50 MW et plus, par filière (WRI, 2021)"
+        }
+      },
+      "points": {
+        "id": "points",
+        "style": {
+          "shape": "circle",
+          "radius": 2,
+          "fillColor": "#0f172a",
+          "fillOpacity": 0.55,
+          "color": "#ffffff",
+          "opacity": 0.6,
+          "weight": 0.3
+        },
+        "legend": {
+          "label": "Centrale de 50 MW et plus (WRI, 2021)"
+        }
+      },
+      "puissance": {
+        "id": "puissance",
+        "style": {
+          "shape": "circle",
+          "radius": 3,
+          "fillColor": "#7c3aed",
+          "fillOpacity": 0.6,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "puissance_mw",
+          "maxRadius": 26,
+          "maxValue": 7000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 14
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 26
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 40
+            }
+          ],
+          "fillColor": "#7c3aed",
+          "fillOpacity": 0.6,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 0.8
+        },
+        "legend": {
+          "label": "Puissance des centrales (MW, WRI, 2021)"
+        }
+      }
+    },
+    "feux": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#dc2626",
+          "fillOpacity": 0.75,
+          "color": "#7f1d1d",
+          "opacity": 0.9,
+          "weight": 0.8
+        },
+        "legend": {
+          "label": "Feux de 2 000 ha et plus, saison 2026 (EFFIS)"
+        }
+      },
+      "natura2000": {
+        "id": "natura2000",
+        "style": {
+          "fillColor": "#fca5a5",
+          "fillOpacity": 0.85,
+          "color": "#7f1d1d",
+          "opacity": 0.9,
+          "weight": 0.8
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "part_natura2000",
+              "operator": "between",
+              "value": [
+                50,
+                101
+              ]
+            },
+            "label": "Plus de la moitié en Natura 2000",
+            "style": {
+              "fillColor": "#7f1d1d"
+            },
+            "legend": {
+              "label": "Plus de la moitié en Natura 2000",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "part_natura2000",
+              "operator": "between",
+              "value": [
+                10,
+                50
+              ]
+            },
+            "label": "Un dixième à la moitié",
+            "style": {
+              "fillColor": "#ef4444"
+            },
+            "legend": {
+              "label": "Un dixième à la moitié",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "part_natura2000",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "Moins d'un dixième",
+            "style": {
+              "fillColor": "#fca5a5"
+            },
+            "legend": {
+              "label": "Moins d'un dixième",
+              "order": 3
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part de la surface brûlée en site Natura 2000"
+        }
+      }
+    },
+    "fleuves": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#0369a1",
+          "opacity": 0.9,
+          "weight": 2.5
+        },
+        "legend": {
+          "label": "Fleuve"
+        }
+      }
+    },
+    "lacs": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#38bdf8",
+          "fillOpacity": 0.75,
+          "color": "#0369a1",
+          "opacity": 0.9,
+          "weight": 0.8
+        },
+        "legend": {
+          "label": "Lac"
+        }
+      }
+    },
+    "lynx": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 5.5,
+          "fillColor": "#4f46e5",
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Observation de lynx boréal"
+        }
+      }
+    },
+    "pays": {
+      "centrales_pays": {
+        "id": "centrales_pays",
+        "label": "Centrales par pays",
+        "description": "Nombre de centrales de 50 MW et plus de la couche « Centrales électriques » dans chaque pays, compté dans le navigateur par la jointure spatiale.",
+        "style": {
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "nb_centrales",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f1eef6",
+            "#bdc9e1",
+            "#74a9cf",
+            "#2b8cbe",
+            "#045a8d"
+          ],
+          "decimals": 0
+        },
+        "legend": {
+          "label": "Centrales de 50 MW et plus par pays (WRI, 2021)"
+        }
+      },
+      "chauffage_2005": {
+        "id": "chauffage_2005",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                5000,
+                1000000000000
+              ]
+            },
+            "label": "5 000 et plus",
+            "style": {
+              "fillColor": "#173e75"
+            },
+            "legend": {
+              "label": "5 000 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                4000,
+                5000
+              ]
+            },
+            "label": "4 000 – 5 000",
+            "style": {
+              "fillColor": "#2563a8"
+            },
+            "legend": {
+              "label": "4 000 – 5 000",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                3000,
+                4000
+              ]
+            },
+            "label": "3 000 – 4 000",
+            "style": {
+              "fillColor": "#4a8fd4"
+            },
+            "legend": {
+              "label": "3 000 – 4 000",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                2000,
+                3000
+              ]
+            },
+            "label": "2 000 – 3 000",
+            "style": {
+              "fillColor": "#7fb3e8"
+            },
+            "legend": {
+              "label": "2 000 – 3 000",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                1000,
+                2000
+              ]
+            },
+            "label": "1 000 – 2 000",
+            "style": {
+              "fillColor": "#bfdbfe"
+            },
+            "legend": {
+              "label": "1 000 – 2 000",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2005",
+              "operator": "between",
+              "value": [
+                0,
+                1000
+              ]
+            },
+            "label": "0 – 1 000",
+            "style": {
+              "fillColor": "#eff6ff"
+            },
+            "legend": {
+              "label": "0 – 1 000",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de chauffage en 2005"
+        }
+      },
+      "chauffage_2015": {
+        "id": "chauffage_2015",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                5000,
+                1000000000000
+              ]
+            },
+            "label": "5 000 et plus",
+            "style": {
+              "fillColor": "#173e75"
+            },
+            "legend": {
+              "label": "5 000 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                4000,
+                5000
+              ]
+            },
+            "label": "4 000 – 5 000",
+            "style": {
+              "fillColor": "#2563a8"
+            },
+            "legend": {
+              "label": "4 000 – 5 000",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                3000,
+                4000
+              ]
+            },
+            "label": "3 000 – 4 000",
+            "style": {
+              "fillColor": "#4a8fd4"
+            },
+            "legend": {
+              "label": "3 000 – 4 000",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                2000,
+                3000
+              ]
+            },
+            "label": "2 000 – 3 000",
+            "style": {
+              "fillColor": "#7fb3e8"
+            },
+            "legend": {
+              "label": "2 000 – 3 000",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                1000,
+                2000
+              ]
+            },
+            "label": "1 000 – 2 000",
+            "style": {
+              "fillColor": "#bfdbfe"
+            },
+            "legend": {
+              "label": "1 000 – 2 000",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2015",
+              "operator": "between",
+              "value": [
+                0,
+                1000
+              ]
+            },
+            "label": "0 – 1 000",
+            "style": {
+              "fillColor": "#eff6ff"
+            },
+            "legend": {
+              "label": "0 – 1 000",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de chauffage en 2015"
+        }
+      },
+      "chauffage_2024": {
+        "id": "chauffage_2024",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                5000,
+                1000000000000
+              ]
+            },
+            "label": "5 000 et plus",
+            "style": {
+              "fillColor": "#173e75"
+            },
+            "legend": {
+              "label": "5 000 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                4000,
+                5000
+              ]
+            },
+            "label": "4 000 – 5 000",
+            "style": {
+              "fillColor": "#2563a8"
+            },
+            "legend": {
+              "label": "4 000 – 5 000",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                3000,
+                4000
+              ]
+            },
+            "label": "3 000 – 4 000",
+            "style": {
+              "fillColor": "#4a8fd4"
+            },
+            "legend": {
+              "label": "3 000 – 4 000",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                2000,
+                3000
+              ]
+            },
+            "label": "2 000 – 3 000",
+            "style": {
+              "fillColor": "#7fb3e8"
+            },
+            "legend": {
+              "label": "2 000 – 3 000",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                1000,
+                2000
+              ]
+            },
+            "label": "1 000 – 2 000",
+            "style": {
+              "fillColor": "#bfdbfe"
+            },
+            "legend": {
+              "label": "1 000 – 2 000",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "hdd_2024",
+              "operator": "between",
+              "value": [
+                0,
+                1000
+              ]
+            },
+            "label": "0 – 1 000",
+            "style": {
+              "fillColor": "#eff6ff"
+            },
+            "legend": {
+              "label": "0 – 1 000",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de chauffage en 2024"
+        }
+      },
+      "chomage_2013": {
+        "id": "chomage_2013",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                18,
+                1000000000000
+              ]
+            },
+            "label": "18 % et plus",
+            "style": {
+              "fillColor": "#67000d"
+            },
+            "legend": {
+              "label": "18 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                12,
+                18
+              ]
+            },
+            "label": "12 – 18 %",
+            "style": {
+              "fillColor": "#cb181d"
+            },
+            "legend": {
+              "label": "12 – 18 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                8,
+                12
+              ]
+            },
+            "label": "8 – 12 %",
+            "style": {
+              "fillColor": "#ef3b2c"
+            },
+            "legend": {
+              "label": "8 – 12 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                6,
+                8
+              ]
+            },
+            "label": "6 – 8 %",
+            "style": {
+              "fillColor": "#fc9272"
+            },
+            "legend": {
+              "label": "6 – 8 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                4,
+                6
+              ]
+            },
+            "label": "4 – 6 %",
+            "style": {
+              "fillColor": "#fcbba1"
+            },
+            "legend": {
+              "label": "4 – 6 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2013",
+              "operator": "between",
+              "value": [
+                0,
+                4
+              ]
+            },
+            "label": "0 – 4 %",
+            "style": {
+              "fillColor": "#fff5f0"
+            },
+            "legend": {
+              "label": "0 – 4 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Taux de chômage des 15 à 74 ans en 2013 (%)"
+        }
+      },
+      "chomage_2025": {
+        "id": "chomage_2025",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                18,
+                1000000000000
+              ]
+            },
+            "label": "18 % et plus",
+            "style": {
+              "fillColor": "#67000d"
+            },
+            "legend": {
+              "label": "18 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                12,
+                18
+              ]
+            },
+            "label": "12 – 18 %",
+            "style": {
+              "fillColor": "#cb181d"
+            },
+            "legend": {
+              "label": "12 – 18 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                8,
+                12
+              ]
+            },
+            "label": "8 – 12 %",
+            "style": {
+              "fillColor": "#ef3b2c"
+            },
+            "legend": {
+              "label": "8 – 12 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                6,
+                8
+              ]
+            },
+            "label": "6 – 8 %",
+            "style": {
+              "fillColor": "#fc9272"
+            },
+            "legend": {
+              "label": "6 – 8 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                4,
+                6
+              ]
+            },
+            "label": "4 – 6 %",
+            "style": {
+              "fillColor": "#fcbba1"
+            },
+            "legend": {
+              "label": "4 – 6 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "chomage_2025",
+              "operator": "between",
+              "value": [
+                0,
+                4
+              ]
+            },
+            "label": "0 – 4 %",
+            "style": {
+              "fillColor": "#fff5f0"
+            },
+            "legend": {
+              "label": "0 – 4 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Taux de chômage des 15 à 74 ans en 2025 (%)"
+        }
+      },
+      "climatisation_2005": {
+        "id": "climatisation_2005",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                400,
+                1000000000000
+              ]
+            },
+            "label": "400 et plus",
+            "style": {
+              "fillColor": "#7c2d12"
+            },
+            "legend": {
+              "label": "400 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                200,
+                400
+              ]
+            },
+            "label": "200 – 400",
+            "style": {
+              "fillColor": "#c2410c"
+            },
+            "legend": {
+              "label": "200 – 400",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                100,
+                200
+              ]
+            },
+            "label": "100 – 200",
+            "style": {
+              "fillColor": "#f97316"
+            },
+            "legend": {
+              "label": "100 – 200",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                50,
+                100
+              ]
+            },
+            "label": "50 – 100",
+            "style": {
+              "fillColor": "#fdba74"
+            },
+            "legend": {
+              "label": "50 – 100",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                25,
+                50
+              ]
+            },
+            "label": "25 – 50",
+            "style": {
+              "fillColor": "#fed7aa"
+            },
+            "legend": {
+              "label": "25 – 50",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2005",
+              "operator": "between",
+              "value": [
+                0,
+                25
+              ]
+            },
+            "label": "0 – 25",
+            "style": {
+              "fillColor": "#fff7ed"
+            },
+            "legend": {
+              "label": "0 – 25",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de climatisation en 2005"
+        }
+      },
+      "climatisation_2015": {
+        "id": "climatisation_2015",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                400,
+                1000000000000
+              ]
+            },
+            "label": "400 et plus",
+            "style": {
+              "fillColor": "#7c2d12"
+            },
+            "legend": {
+              "label": "400 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                200,
+                400
+              ]
+            },
+            "label": "200 – 400",
+            "style": {
+              "fillColor": "#c2410c"
+            },
+            "legend": {
+              "label": "200 – 400",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                100,
+                200
+              ]
+            },
+            "label": "100 – 200",
+            "style": {
+              "fillColor": "#f97316"
+            },
+            "legend": {
+              "label": "100 – 200",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                50,
+                100
+              ]
+            },
+            "label": "50 – 100",
+            "style": {
+              "fillColor": "#fdba74"
+            },
+            "legend": {
+              "label": "50 – 100",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                25,
+                50
+              ]
+            },
+            "label": "25 – 50",
+            "style": {
+              "fillColor": "#fed7aa"
+            },
+            "legend": {
+              "label": "25 – 50",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2015",
+              "operator": "between",
+              "value": [
+                0,
+                25
+              ]
+            },
+            "label": "0 – 25",
+            "style": {
+              "fillColor": "#fff7ed"
+            },
+            "legend": {
+              "label": "0 – 25",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de climatisation en 2015"
+        }
+      },
+      "climatisation_2024": {
+        "id": "climatisation_2024",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                400,
+                1000000000000
+              ]
+            },
+            "label": "400 et plus",
+            "style": {
+              "fillColor": "#7c2d12"
+            },
+            "legend": {
+              "label": "400 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                200,
+                400
+              ]
+            },
+            "label": "200 – 400",
+            "style": {
+              "fillColor": "#c2410c"
+            },
+            "legend": {
+              "label": "200 – 400",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                100,
+                200
+              ]
+            },
+            "label": "100 – 200",
+            "style": {
+              "fillColor": "#f97316"
+            },
+            "legend": {
+              "label": "100 – 200",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                50,
+                100
+              ]
+            },
+            "label": "50 – 100",
+            "style": {
+              "fillColor": "#fdba74"
+            },
+            "legend": {
+              "label": "50 – 100",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                25,
+                50
+              ]
+            },
+            "label": "25 – 50",
+            "style": {
+              "fillColor": "#fed7aa"
+            },
+            "legend": {
+              "label": "25 – 50",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "cdd_2024",
+              "operator": "between",
+              "value": [
+                0,
+                25
+              ]
+            },
+            "label": "0 – 25",
+            "style": {
+              "fillColor": "#fff7ed"
+            },
+            "legend": {
+              "label": "0 – 25",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Degrés-jours de climatisation en 2024"
+        }
+      },
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#dfe6ee",
+          "color": "#ffffff",
+          "fillOpacity": 0.2,
+          "weight": 1
+        }
+      },
+      "energie": {
+        "id": "energie",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables en 2024"
+        },
+        "proportional": {
+          "field": "import_2024",
+          "maxRadius": 34,
+          "maxValue": 60000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 22
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 38
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#2563eb",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        }
+      },
+      "esperance_2005": {
+        "id": "esperance_2005",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                82,
+                1000000000000
+              ]
+            },
+            "label": "82 ans et plus",
+            "style": {
+              "fillColor": "#0b4d48"
+            },
+            "legend": {
+              "label": "82 ans et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                80,
+                82
+              ]
+            },
+            "label": "80 – 82 ans",
+            "style": {
+              "fillColor": "#1b7a72"
+            },
+            "legend": {
+              "label": "80 – 82 ans",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                78,
+                80
+              ]
+            },
+            "label": "78 – 80 ans",
+            "style": {
+              "fillColor": "#3fa49a"
+            },
+            "legend": {
+              "label": "78 – 80 ans",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                75,
+                78
+              ]
+            },
+            "label": "75 – 78 ans",
+            "style": {
+              "fillColor": "#7cc6bd"
+            },
+            "legend": {
+              "label": "75 – 78 ans",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                72,
+                75
+              ]
+            },
+            "label": "72 – 75 ans",
+            "style": {
+              "fillColor": "#b2e2dc"
+            },
+            "legend": {
+              "label": "72 – 75 ans",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2005",
+              "operator": "between",
+              "value": [
+                0,
+                72
+              ]
+            },
+            "label": "0 – 72 ans",
+            "style": {
+              "fillColor": "#f0f9f8"
+            },
+            "legend": {
+              "label": "0 – 72 ans",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Espérance de vie à la naissance en 2005 (ans)"
+        }
+      },
+      "esperance_2024": {
+        "id": "esperance_2024",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                82,
+                1000000000000
+              ]
+            },
+            "label": "82 ans et plus",
+            "style": {
+              "fillColor": "#0b4d48"
+            },
+            "legend": {
+              "label": "82 ans et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                80,
+                82
+              ]
+            },
+            "label": "80 – 82 ans",
+            "style": {
+              "fillColor": "#1b7a72"
+            },
+            "legend": {
+              "label": "80 – 82 ans",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                78,
+                80
+              ]
+            },
+            "label": "78 – 80 ans",
+            "style": {
+              "fillColor": "#3fa49a"
+            },
+            "legend": {
+              "label": "78 – 80 ans",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                75,
+                78
+              ]
+            },
+            "label": "75 – 78 ans",
+            "style": {
+              "fillColor": "#7cc6bd"
+            },
+            "legend": {
+              "label": "75 – 78 ans",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                72,
+                75
+              ]
+            },
+            "label": "72 – 75 ans",
+            "style": {
+              "fillColor": "#b2e2dc"
+            },
+            "legend": {
+              "label": "72 – 75 ans",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "esperance_2024",
+              "operator": "between",
+              "value": [
+                0,
+                72
+              ]
+            },
+            "label": "0 – 72 ans",
+            "style": {
+              "fillColor": "#f0f9f8"
+            },
+            "legend": {
+              "label": "0 – 72 ans",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Espérance de vie à la naissance en 2024 (ans)"
+        }
+      },
+      "importations": {
+        "id": "importations",
+        "style": {
+          "fillColor": "#f3f4f6",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "import_2024",
+          "maxRadius": 34,
+          "maxValue": 60000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 22
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 38
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#2563eb",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Électricité importée en 2024 (GWh)"
+        }
+      },
+      "nuitees_2019": {
+        "id": "nuitees_2019",
+        "style": {
+          "fillColor": "#f3f4f6",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "nuitees_2019",
+          "maxRadius": 34,
+          "maxValue": 540000000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 24
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 40
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#0d9488",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Nuitées en hébergement touristique en 2019"
+        }
+      },
+      "nuitees_2020": {
+        "id": "nuitees_2020",
+        "style": {
+          "fillColor": "#f3f4f6",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "nuitees_2020",
+          "maxRadius": 34,
+          "maxValue": 540000000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 24
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 40
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#0d9488",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Nuitées en hébergement touristique en 2020"
+        }
+      },
+      "nuitees_2025": {
+        "id": "nuitees_2025",
+        "style": {
+          "fillColor": "#f3f4f6",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "proportional": {
+          "field": "nuitees_2025",
+          "maxRadius": 34,
+          "maxValue": 540000000,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 3,
+              "maxRadius": 24
+            },
+            {
+              "zoom": 5,
+              "maxRadius": 40
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#0d9488",
+          "fillOpacity": 0.7,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Nuitées en hébergement touristique en 2025"
+        }
+      },
+      "pib_2005": {
+        "id": "pib_2005",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                130,
+                1000000000000
+              ]
+            },
+            "label": "130 et plus",
+            "style": {
+              "fillColor": "#3f007d"
+            },
+            "legend": {
+              "label": "130 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                110,
+                130
+              ]
+            },
+            "label": "110 – 130",
+            "style": {
+              "fillColor": "#54278f"
+            },
+            "legend": {
+              "label": "110 – 130",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                90,
+                110
+              ]
+            },
+            "label": "90 – 110",
+            "style": {
+              "fillColor": "#756bb1"
+            },
+            "legend": {
+              "label": "90 – 110",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                75,
+                90
+              ]
+            },
+            "label": "75 – 90",
+            "style": {
+              "fillColor": "#9e9ac8"
+            },
+            "legend": {
+              "label": "75 – 90",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                50,
+                75
+              ]
+            },
+            "label": "50 – 75",
+            "style": {
+              "fillColor": "#cbc9e2"
+            },
+            "legend": {
+              "label": "50 – 75",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2005",
+              "operator": "between",
+              "value": [
+                0,
+                50
+              ]
+            },
+            "label": "0 – 50",
+            "style": {
+              "fillColor": "#f2f0f7"
+            },
+            "legend": {
+              "label": "0 – 50",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "PIB par habitant en SPA en 2005 (indice, UE = 100)"
+        }
+      },
+      "pib_2024": {
+        "id": "pib_2024",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                130,
+                1000000000000
+              ]
+            },
+            "label": "130 et plus",
+            "style": {
+              "fillColor": "#3f007d"
+            },
+            "legend": {
+              "label": "130 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                110,
+                130
+              ]
+            },
+            "label": "110 – 130",
+            "style": {
+              "fillColor": "#54278f"
+            },
+            "legend": {
+              "label": "110 – 130",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                90,
+                110
+              ]
+            },
+            "label": "90 – 110",
+            "style": {
+              "fillColor": "#756bb1"
+            },
+            "legend": {
+              "label": "90 – 110",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                75,
+                90
+              ]
+            },
+            "label": "75 – 90",
+            "style": {
+              "fillColor": "#9e9ac8"
+            },
+            "legend": {
+              "label": "75 – 90",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                50,
+                75
+              ]
+            },
+            "label": "50 – 75",
+            "style": {
+              "fillColor": "#cbc9e2"
+            },
+            "legend": {
+              "label": "50 – 75",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "pib_2024",
+              "operator": "between",
+              "value": [
+                0,
+                50
+              ]
+            },
+            "label": "0 – 50",
+            "style": {
+              "fillColor": "#f2f0f7"
+            },
+            "legend": {
+              "label": "0 – 50",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "PIB par habitant en SPA en 2024 (indice, UE = 100)"
+        }
+      },
+      "ren_2005": {
+        "id": "ren_2005",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2005",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables dans la consommation d'énergie en 2005 (%)"
+        }
+      },
+      "ren_2010": {
+        "id": "ren_2010",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2010",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables dans la consommation d'énergie en 2010 (%)"
+        }
+      },
+      "ren_2015": {
+        "id": "ren_2015",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2015",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables dans la consommation d'énergie en 2015 (%)"
+        }
+      },
+      "ren_2020": {
+        "id": "ren_2020",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2020",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables dans la consommation d'énergie en 2020 (%)"
+        }
+      },
+      "ren_2024": {
+        "id": "ren_2024",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "==",
+              "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+              "fillColor": "#cccccc"
+            },
+            "legend": {
+              "label": "Sans donnée",
+              "order": 7
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                60,
+                1000000000000
+              ]
+            },
+            "label": "60 % et plus",
+            "style": {
+              "fillColor": "#14532d"
+            },
+            "legend": {
+              "label": "60 % et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                45,
+                60
+              ]
+            },
+            "label": "45 – 60 %",
+            "style": {
+              "fillColor": "#33803a"
+            },
+            "legend": {
+              "label": "45 – 60 %",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                30,
+                45
+              ]
+            },
+            "label": "30 – 45 %",
+            "style": {
+              "fillColor": "#66a843"
+            },
+            "legend": {
+              "label": "30 – 45 %",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                20,
+                30
+              ]
+            },
+            "label": "20 – 30 %",
+            "style": {
+              "fillColor": "#9ccc65"
+            },
+            "legend": {
+              "label": "20 – 30 %",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                10,
+                20
+              ]
+            },
+            "label": "10 – 20 %",
+            "style": {
+              "fillColor": "#c5e1a5"
+            },
+            "legend": {
+              "label": "10 – 20 %",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "ren_2024",
+              "operator": "between",
+              "value": [
+                0,
+                10
+              ]
+            },
+            "label": "0 – 10 %",
+            "style": {
+              "fillColor": "#f1f8e9"
+            },
+            "legend": {
+              "label": "0 – 10 %",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Part des renouvelables dans la consommation d'énergie en 2024 (%)"
+        }
+      }
+    },
+    "routing-route": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#1a73e8",
+          "opacity": 1,
+          "weight": 6,
+          "fillColor": "#ffffff",
+          "fillOpacity": 1,
+          "radius": 9
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "properties.direct",
+              "operator": "==",
+              "value": true
+            },
+            "style": {
+              "dashArray": "1 1"
+            }
+          }
+        ],
+        "legend": {
+          "label": "Itinéraire"
+        }
+      }
+    },
+    "seismes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 5,
+          "fillColor": "#fbbf24",
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "mag",
+              "operator": "between",
+              "value": [
+                6,
+                99
+              ]
+            },
+            "label": "6 et plus",
+            "style": {
+              "radius": 13,
+              "fillColor": "#7f1d1d"
+            },
+            "legend": {
+              "label": "6 et plus",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "mag",
+              "operator": "between",
+              "value": [
+                5,
+                6
+              ]
+            },
+            "label": "5 – 6",
+            "style": {
+              "radius": 9,
+              "fillColor": "#dc2626"
+            },
+            "legend": {
+              "label": "5 – 6",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "mag",
+              "operator": "between",
+              "value": [
+                4.5,
+                5
+              ]
+            },
+            "label": "4,5 – 5",
+            "style": {
+              "radius": 6.5,
+              "fillColor": "#f97316"
+            },
+            "legend": {
+              "label": "4,5 – 5",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "mag",
+              "operator": "between",
+              "value": [
+                0,
+                4.5
+              ]
+            },
+            "label": "4 – 4,5",
+            "style": {
+              "radius": 4.5,
+              "fillColor": "#fbbf24"
+            },
+            "legend": {
+              "label": "4 – 4,5",
+              "order": 4
+            }
+          }
+        ],
+        "legend": {
+          "label": "Magnitude"
+        }
+      }
+    }
+  }
+}

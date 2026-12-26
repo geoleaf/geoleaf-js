@@ -1,0 +1,68 @@
+{
+    "ui": {
+        "theme": "light",
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true,
+        "showCacheButton": true
+    },
+    "layerManagerConfig": {
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-relief",
+                "label": "Relief et espaces protégés",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-randonnee",
+                "label": "Randonnée",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-energie",
+                "label": "Électricité",
+                "order": 3,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-risques",
+                "label": "Risques et climat",
+                "order": 4,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-societe",
+                "label": "Société",
+                "order": 5,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-mobilites",
+                "label": "Se déplacer",
+                "order": 6,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-eclairage",
+                "label": "Éclairage public",
+                "order": 7,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-administration",
+                "label": "Administration",
+                "order": 8,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 9,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

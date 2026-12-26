@@ -1,0 +1,32 @@
+{
+    "_comment": "modules.cluster — the look of the clusters only: which layers cluster is decided by each layer's own clustering block.",
+    "style": {
+        "steps": [
+            {
+                "from": 0,
+                "fillColor": "#2563eb",
+                "radius": 13,
+                "color": "#93c5fd"
+            },
+            {
+                "from": 25,
+                "fillColor": "#1d4ed8",
+                "radius": 18,
+                "color": "#93c5fd"
+            },
+            {
+                "from": 100,
+                "fillColor": "#1e3a8a",
+                "radius": 24,
+                "color": "#93c5fd"
+            }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.1,
+        "weight": 6,
+        "opacity": 0.6,
+        "label": {
+            "color": "#ffffff"
+        }
+    }
+}

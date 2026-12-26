@@ -1,0 +1,5442 @@
+{
+  "_bundleVersion": "1.0",
+  "_profileId": "metropole",
+  "themes": {
+    "defaultTheme": "energie",
+    "config": {
+      "primaryThemes": {
+        "enabled": true,
+        "position": "top-map"
+      },
+      "secondaryThemes": {
+        "enabled": true,
+        "showNavigationButtons": true,
+        "position": "top-layermanager",
+        "placeholder": "Une autre carte…"
+      }
+    },
+    "themes": [
+      {
+        "id": "energie",
+        "label": "Énergie",
+        "type": "primary",
+        "icon": "⚡",
+        "description": "L'électricité consommée par habitant, département par département, et les points de recharge publics pour les véhicules",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "energie"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "mobilites",
+        "label": "Mobilités",
+        "type": "primary",
+        "icon": "🚆",
+        "description": "Le réseau ferré exploité et les 2 792 gares de voyageurs, à la mesure de leur fréquentation en 2025 : Paris-Nord en tête, 263 millions de voyageurs",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "reseau_ferre",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "gares",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "risques",
+        "label": "Climat et risques",
+        "type": "primary",
+        "icon": "🌊",
+        "description": "Les arrêtés de catastrophe naturelle pris pour chaque commune depuis 1982, cumulés par département : inondations, sécheresse, mouvements de terrain",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "arretes"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "bati",
+        "label": "Bâti",
+        "type": "primary",
+        "icon": "🏙️",
+        "description": "Les 3 498 bâtiments de la Presqu'île de Lyon (1er et 2e arrondissements) en volume, à leur hauteur, colorés par leur étiquette énergétique ; inclinez la carte pour les voir en 3D",
+        "view": {
+          "center": [
+            45.7605,
+            4.8335
+          ],
+          "zoom": 15
+        },
+        "layers": [
+          {
+            "id": "bati",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoires",
+        "label": "Territoires",
+        "type": "primary",
+        "icon": "🏘️",
+        "description": "Le niveau de vie médian de chaque département en 2023, de 21 250 euros en Seine-Saint-Denis à 33 790 dans les Hauts-de-Seine (Insee, Filosofi)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "revenu"
+          },
+          {
+            "id": "communes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme",
+        "label": "Tourisme",
+        "type": "primary",
+        "icon": "🏨",
+        "description": "119 641 hébergements touristiques déclarés à DATAtourisme, soit 16 pour 10 000 habitants dans le département médian ; hôtels et campings en agrégats. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "hebergements"
+          },
+          {
+            "id": "hotels",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "campings",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "chambres_hotes",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "hebergements_collectifs",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-logements",
+        "label": "Électricité des logements",
+        "type": "secondary",
+        "icon": "🏠",
+        "description": "Électricité consommée par les logements en 2024, rapportée à la population du département (Agence ORE, Insee)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "logements"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "energie-recharge",
+        "label": "Recharge des véhicules",
+        "type": "secondary",
+        "icon": "🔌",
+        "description": "Points de recharge publics pour 10 000 habitants, et les stations, rapides ou non",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "recharge"
+          },
+          {
+            "id": "bornes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production",
+        "label": "Produire ou importer",
+        "type": "secondary",
+        "icon": "🏭",
+        "description": "Ce que chaque région produisait, rapporté à ce qu'elle consommait, le 21 décembre 2026 à 13 h (RTE, éCO2mix)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production-renouvelable",
+        "label": "Production renouvelable",
+        "type": "secondary",
+        "icon": "🌱",
+        "description": "Part de l'éolien, du solaire, de l'hydraulique et des bioénergies dans la production, le 21/12/2026 à 13 h",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "renouvelable"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production-nucleaire",
+        "label": "Production nucléaire",
+        "type": "secondary",
+        "icon": "⚛️",
+        "description": "Part du nucléaire dans la production de chaque région, le 21/12/2026 à 13 h",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "nucleaire"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production-eolien",
+        "label": "Production éolienne",
+        "type": "secondary",
+        "icon": "🌬️",
+        "description": "Part de l'éolien dans la production de chaque région, le 21/12/2026 à 13 h",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "eolien"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production-solaire",
+        "label": "Production solaire",
+        "type": "secondary",
+        "icon": "☀️",
+        "description": "Part du solaire dans la production de chaque région, le 21/12/2026 à 13 h",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "solaire"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "production-hydraulique",
+        "label": "Production hydraulique",
+        "type": "secondary",
+        "icon": "💧",
+        "description": "Part de l'hydraulique dans la production de chaque région, le 21/12/2026 à 13 h",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "regions",
+            "visible": true,
+            "style": "hydraulique"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "mobilite-voiture",
+        "label": "Aller au travail en voiture",
+        "type": "secondary",
+        "icon": "🚗",
+        "description": "Part de la voiture dans les trajets domicile-travail, par département (Insee, recensement 2023)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "voiture"
+          },
+          {
+            "id": "reseau_ferre",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "mobilite-transports-commun",
+        "label": "Aller au travail en transports en commun",
+        "type": "secondary",
+        "icon": "🚌",
+        "description": "Part des transports en commun dans les trajets domicile-travail (Insee, recensement 2023)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "transports_commun"
+          },
+          {
+            "id": "reseau_ferre",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "mobilite-velo",
+        "label": "Aller au travail à vélo",
+        "type": "secondary",
+        "icon": "🚲",
+        "description": "Part du vélo dans les trajets domicile-travail (Insee, recensement 2023)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "velo"
+          },
+          {
+            "id": "reseau_ferre",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "mobilite-marche",
+        "label": "Aller au travail à pied",
+        "type": "secondary",
+        "icon": "🚶",
+        "description": "Part de la marche dans les trajets domicile-travail (Insee, recensement 2023)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "marche"
+          },
+          {
+            "id": "reseau_ferre",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "risques-inondation",
+        "label": "Inondations reconnues",
+        "type": "secondary",
+        "icon": "🌧️",
+        "description": "Les arrêtés de catastrophe naturelle pour inondation, par département, et la dernière hauteur d'eau mesurée aux stations hydrométriques, lue en direct sur Hub'Eau toutes les cinq minutes",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "inondation"
+          },
+          {
+            "id": "niveaux_eau",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "stations_hydro",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "risques-secheresse",
+        "label": "Sécheresse reconnue",
+        "type": "secondary",
+        "icon": "🏜️",
+        "description": "Arrêtés « sécheresse » (retrait-gonflement des argiles) par commune depuis 1982, cumulés par département (Géorisques, Gaspar)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "secheresse"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "risques-argiles",
+        "label": "Sols argileux",
+        "type": "secondary",
+        "icon": "🧱",
+        "description": "L'exposition des sols au retrait-gonflement des argiles, de faible à forte (BRGM, Géorisques) ; la carte nationale du BRGM se dessine du zoom 5 au zoom 10, la carte détaillée au-delà",
+        "view": {
+          "center": [
+            46.6,
+            2.4
+          ],
+          "zoom": 5
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "argiles",
+            "visible": true
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "risques-air",
+        "label": "Qualité de l'air du jour",
+        "type": "secondary",
+        "icon": "🌫️",
+        "description": "L'indice ATMO le plus fréquent dans les communes de chaque département, le 22 décembre 2026 (instantané)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "air"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoires-pauvrete",
+        "label": "Pauvreté",
+        "type": "secondary",
+        "icon": "📉",
+        "description": "Taux de pauvreté en 2023, au seuil de 60 % du niveau de vie médian (Insee, Filosofi)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "pauvrete"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoires-maisons",
+        "label": "Prix des maisons",
+        "type": "secondary",
+        "icon": "🏡",
+        "description": "Prix médian d'une maison au m², ventes publiées par DVF (DGFiP) ; l'Alsace-Moselle n'y est pas (livre foncier)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "immobilier"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "territoires-appartements",
+        "label": "Prix des appartements",
+        "type": "secondary",
+        "icon": "🏢",
+        "description": "Prix médian d'un appartement au m², ventes publiées par DVF (DGFiP) ; l'Alsace-Moselle n'y est pas (livre foncier)",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "immobilier_appartement"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "bati-periode",
+        "label": "Âge des bâtiments",
+        "type": "secondary",
+        "icon": "🏛️",
+        "description": "Période de construction des bâtiments de la Presqu'île de Lyon (BDNB)",
+        "view": {
+          "center": [
+            45.7605,
+            4.8335
+          ],
+          "zoom": 15
+        },
+        "layers": [
+          {
+            "id": "bati",
+            "visible": true,
+            "style": "periode"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "bati-usage",
+        "label": "Usage des bâtiments",
+        "type": "secondary",
+        "icon": "🏢",
+        "description": "Usage principal des bâtiments de la Presqu'île de Lyon : logements, bureaux et commerces (BDNB)",
+        "view": {
+          "center": [
+            45.7605,
+            4.8335
+          ],
+          "zoom": 15
+        },
+        "layers": [
+          {
+            "id": "bati",
+            "visible": true,
+            "style": "usage"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-hotels",
+        "label": "Hôtels",
+        "type": "secondary",
+        "icon": "🛎️",
+        "description": "12 488 hôtels et hôtels-restaurants déclarés à DATAtourisme, en agrégats, sur le nombre d'hébergements par habitant. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "hebergements"
+          },
+          {
+            "id": "hotels",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "campings",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "chambres_hotes",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "hebergements_collectifs",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-chambres-hotes",
+        "label": "Chambres d'hôtes",
+        "type": "secondary",
+        "icon": "🛏️",
+        "description": "12 727 chambres d'hôtes déclarées à DATAtourisme. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "hebergements"
+          },
+          {
+            "id": "hotels",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "campings",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "chambres_hotes",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "hebergements_collectifs",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-collectifs",
+        "label": "Hébergements collectifs",
+        "type": "secondary",
+        "icon": "🏕️",
+        "description": "5 417 villages et centres de vacances, gîtes d'étape et de groupe déclarés à DATAtourisme. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "hebergements"
+          },
+          {
+            "id": "hotels",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "campings",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "chambres_hotes",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "hebergements_collectifs",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-campings",
+        "label": "Campings comptés sur la carte",
+        "type": "secondary",
+        "icon": "⛺",
+        "description": "Les campings et aires de camping-car de la couche, comptés département par département par la jointure spatiale. La couche est modifiable : un point ajouté, déplacé ou supprimé change le compte de son département.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "campings_carte"
+          },
+          {
+            "id": "campings",
+            "visible": true,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "tourisme-meubles",
+        "label": "Meublés et gîtes",
+        "type": "secondary",
+        "icon": "🏡",
+        "description": "79 528 meublés de tourisme et gîtes déclarés à DATAtourisme, comptés par département : ils sont trop nombreux pour être montrés un à un. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+        "view": {
+          "bounds": [
+            [
+              41.3,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        },
+        "layers": [
+          {
+            "id": "departements",
+            "visible": true,
+            "style": "meubles"
+          },
+          {
+            "id": "hotels",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "campings",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "chambres_hotes",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "hebergements_collectifs",
+            "visible": false,
+            "style": "default"
+          },
+          {
+            "id": "routing-route",
+            "visible": true,
+            "style": "default"
+          }
+        ]
+      }
+    ]
+  },
+  "basemaps": {
+    "basemaps": {
+      "street": {
+        "id": "street",
+        "label": "Street",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ",
+        "minZoom": 0,
+        "maxZoom": 16,
+        "offline": false
+      },
+      "satellite": {
+        "id": "satellite",
+        "label": "Satellite",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false
+      },
+      "topo": {
+        "id": "topo",
+        "label": "Topographique",
+        "url": "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        "attribution": "Map data: © OpenStreetMap contributors, SRTM | Map style: © OpenTopoMap (CC-BY-SA)",
+        "minZoom": 0,
+        "maxZoom": 17,
+        "offline": false
+      },
+      "ign-plan-3d": {
+        "id": "ign-plan-3d",
+        "label": "IGN Plan 3D",
+        "_comment": "ACTIVÉ HORS-LIGNE le 07/08/2026. C'est le SEUL fond du dépôt qui puisse survivre à une coupure, et la raison est STRUCTURELLE, pas contractuelle : un fond VECTORIEL est parsé par MapLibre (PBF), donc sa requête est nécessairement en mode `cors` — la réponse porte un `status: 200` et passe la garde du Service Worker (`sw-core.js`), qui refuse toute réponse opaque (`status: 0`). Un fond RASTER cross-origin n'offre pas cette garantie : le serveur a beau servir `Access-Control-Allow-Origin: *` (mesuré le 06/08 sur les 3 origines), c'est le MODE de la requête qui décide, et il n'est pas établi. Basculer un raster à `offline: true` ressemblerait à un correctif et n'en serait pas un. ⚠️ PRIX ASSUMÉ : il n'existe aucun équivalent vectoriel à l'imagerie satellite — `satellite`, `satellite-3d` et `ign-satellite` restent `offline: false`, donc en ligne. Un profil de terrain choisit entre un fond disponible hors réseau et une vue aérienne. ⚠️ Sans zone de téléchargement dessinée dans l'interface (`vectorZone`), le style, les glyphes et le sprite sont tout de même mis en cache, et seules les tuiles vectorielles sont sautées : c'est une dégradation choisie, pas un défaut.",
+        "style": "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json",
+        "attribution": "© IGN France — Geoportail",
+        "offline": true,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 2,
+          "default3D": false,
+          "pitch": 0,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        },
+        "defaultBasemap": true
+      },
+      "satellite-3d": {
+        "id": "satellite-3d",
+        "label": "Satellite 3D",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, Maxar, GeoEye, Earthstar Geographics",
+        "minZoom": 0,
+        "maxZoom": 18,
+        "offline": false,
+        "terrain": {
+          "enabled": true,
+          "demUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+          "demEncoding": "terrarium",
+          "demAttribution": "<a href='https://github.com/tilezen/joerd/blob/master/docs/attribution.md'>Terrain Tiles</a>",
+          "exaggeration": 1.5,
+          "default3D": true,
+          "pitch": 60,
+          "bearing": 0
+        },
+        "sky": {
+          "skyColor": "#1e2a4a",
+          "horizonColor": "#f2a65a",
+          "fogColor": "#c7b6c9",
+          "fogGroundBlend": 0.6,
+          "horizonFogBlend": 0.7,
+          "skyHorizonBlend": 0.6,
+          "atmosphereBlend": 0.8
+        }
+      },
+      "ign-satellite": {
+        "id": "ign-satellite",
+        "label": "IGN Satellite",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "ORTHOIMAGERY.ORTHOPHOTOS",
+          "tileMatrixSet": "PM",
+          "format": "image/jpeg"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      },
+      "ign-cadastre": {
+        "id": "ign-cadastre",
+        "label": "IGN Cadastre",
+        "type": "wmts",
+        "wmts": {
+          "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+          "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS",
+          "tileMatrixSet": "PM",
+          "format": "image/png"
+        },
+        "attribution": "Geoportail France",
+        "offline": false
+      }
+    }
+  },
+  "ui": {
+    "ui": {
+      "language": "fr",
+      "showBaseLayerControls": false,
+      "showLayerManager": true,
+      "showCacheButton": true
+    },
+    "layerManagerConfig": {
+      "collapsedByDefault": false,
+      "sections": [
+        {
+          "id": "data-territoires",
+          "label": "Territoires et risques",
+          "order": 1,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-mobilites",
+          "label": "Énergie et mobilités",
+          "order": 2,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-bati",
+          "label": "Bâti",
+          "order": 3,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-tourisme",
+          "label": "Hébergement touristique",
+          "order": 4,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "basemap",
+          "label": "Fond de carte",
+          "order": 5,
+          "collapsedByDefault": true
+        }
+      ]
+    }
+  },
+  "features": {},
+  "mapping": {
+    "hubeau-stations": {
+      "description": "Référentiel des stations hydrométriques de Hub'Eau (enveloppe {data: […]}, champs plats) vers la forme POI de GeoLeaf.",
+      "source": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations",
+      "mapping": {
+        "id": "code_station",
+        "title": "libelle_station",
+        "description": "libelle_cours_eau",
+        "location.lat": "latitude_station",
+        "location.lng": "longitude_station",
+        "attributes.code_station": "code_station",
+        "attributes.libelle_station": "libelle_station",
+        "attributes.cours_eau": "libelle_cours_eau",
+        "attributes.commune": "libelle_commune",
+        "attributes.departement": "code_departement",
+        "attributes.ouverture": "date_ouverture_station"
+      }
+    }
+  },
+  "modules": {
+    "theme-selector": {
+      "_comment": "S8/F3 — modules.theme-selector (in-core capability capabilities/theme-selector). OPT-IN: the theme bar is built only when enabled is exactly true. Double gate, on purpose: the module registers when the key is absent (the boot gate runs before the profile is merged), and the late gate on the merged config decides. Migrated from ui.showThemeSelector.",
+      "enabled": true
+    },
+    "legend": {
+      "_comment": "S10/F2 — modules.legend (capacité in-core capabilities/legend). Migré depuis ui.showLegend. Gate seul (pas de legendConfig dans ce profil) → défauts appliqués (title:Legend, bottomleft, déplié).",
+      "enabled": true
+    },
+    "feature-info": {
+      "_comment": "S2 capacités-extraction — modules.feature-info (plugin @geoleaf-plugins/feature-info). Attribute-rendering capacity: tooltip (hover), popup (click), side-panel (selection) for GeoJSON/VT layers. Per-layer bindings live in layers/<id>/{id}_config.json under capabilities.feature-info. POI rendering stack delegated to this plugin since S2b (see CDC_plugin-feature-info.md).",
+      "enabled": true
+    },
+    "table": {
+      "showButton": true
+    },
+    "geocoding": {
+      "enabled": true,
+      "provider": "nominatim",
+      "countrycodes": "fr",
+      "bbox": [
+        -5.3,
+        41.3,
+        9.7,
+        51.2
+      ]
+    },
+    "print": {
+      "title": "La France en transitions"
+    },
+    "taxonomy": {
+      "_comment": "The capability owns the point SYMBOL of the accommodation layers: one glyph per value of `type`. No `marker`: the layer styles keep their colours.",
+      "enabled": true,
+      "icons": {
+        "spriteUrl": "profiles/metropole/icons/sprite_metropole.svg",
+        "symbolPrefix": "metropole-heb-",
+        "defaultIcon": "lit"
+      },
+      "render": {
+        "popup": {
+          "showIconCategory": true,
+          "colorBadges": false
+        },
+        "sidepanel": {
+          "showIconCategory": true,
+          "colorBadges": false
+        }
+      },
+      "layers": {
+        "hotels": {
+          "use": "hebergement"
+        },
+        "campings": {
+          "use": "hebergement"
+        },
+        "hebergements_collectifs": {
+          "use": "hebergement"
+        }
+      },
+      "taxonomies": {
+        "hebergement": {
+          "categoryField": "type",
+          "categories": {
+            "Hôtel": {
+              "svgId": "lit",
+              "iconColor": "#ffffff",
+              "label": "Hôtel"
+            },
+            "Hôtel-restaurant": {
+              "svgId": "couvert",
+              "iconColor": "#ffffff",
+              "label": "Hôtel-restaurant"
+            },
+            "Camping": {
+              "svgId": "tente",
+              "iconColor": "#ffffff",
+              "label": "Camping"
+            },
+            "Aire de camping-car": {
+              "svgId": "camping-car",
+              "iconColor": "#ffffff",
+              "label": "Aire de camping-car"
+            },
+            "Parc résidentiel de loisirs": {
+              "svgId": "chalet",
+              "iconColor": "#ffffff",
+              "label": "Parc résidentiel de loisirs"
+            },
+            "Gîte d'étape ou de groupe": {
+              "svgId": "sac",
+              "iconColor": "#ffffff",
+              "label": "Gîte d'étape ou de groupe"
+            },
+            "Village vacances": {
+              "svgId": "chalet",
+              "iconColor": "#ffffff",
+              "label": "Village vacances"
+            },
+            "Hébergement collectif": {
+              "svgId": "groupe",
+              "iconColor": "#ffffff",
+              "label": "Hébergement collectif"
+            },
+            "Centre de vacances": {
+              "svgId": "groupe",
+              "iconColor": "#ffffff",
+              "label": "Centre de vacances"
+            }
+          }
+        }
+      }
+    },
+    "filter": {
+      "enabled": true,
+      "fields": [
+        {
+          "id": "searchText",
+          "kind": "text",
+          "label": "Recherche",
+          "placeholder": "Commune, gare, station…",
+          "searchFields": [
+            "properties.commune",
+            "properties.nom",
+            "properties.station",
+            "properties.libelle_station",
+            "properties.cours_eau"
+          ]
+        },
+        {
+          "id": "categories",
+          "kind": "taxonomy",
+          "taxonomyRef": "hebergement",
+          "label": "Type d'hébergement",
+          "field": "properties.type",
+          "layers": [
+            "hotels",
+            "campings",
+            "hebergements_collectifs"
+          ]
+        },
+        {
+          "id": "classement",
+          "kind": "tag",
+          "label": "Classement",
+          "field": "properties.classement",
+          "options": [
+            "1 étoile",
+            "2 étoiles",
+            "3 étoiles",
+            "4 étoiles",
+            "5 étoiles"
+          ],
+          "layers": [
+            "hotels",
+            "campings"
+          ]
+        },
+        {
+          "id": "voyageurs",
+          "kind": "range",
+          "label": "Voyageurs en gare en 2025 (au moins)",
+          "field": "properties.voyageurs_2025",
+          "min": 0,
+          "max": 10000000,
+          "step": 100000,
+          "layers": [
+            "gares"
+          ]
+        }
+      ]
+    },
+    "offline": {
+      "_comment": "Offline engine on: the cache button downloads the profile and, inside a drawn zone, the vector tiles of the IGN basemap. The origin is declared cacheable and prefetchable (Géoplateforme terms of use, art. 3.2).",
+      "enabled": true,
+      "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": false
+      },
+      "dataOrigins": [
+        {
+          "origin": "https://data.geopf.fr",
+          "roles": [
+            "tiles",
+            "glyphs",
+            "sprites"
+          ],
+          "cacheable": true,
+          "prefetch": true
+        }
+      ]
+    },
+    "isochrone": {
+      "enabled": true,
+      "mode": "car",
+      "durations": [
+        15,
+        30,
+        60
+      ],
+      "zIndex": 96
+    },
+    "cluster": {
+      "_comment": "The look of the clusters only: which layers cluster is decided by each layer's own clustering block.",
+      "style": {
+        "steps": [
+          {
+            "from": 0,
+            "fillColor": "#b5d3d9",
+            "radius": 15,
+            "color": "#b5d3d9"
+          },
+          {
+            "from": 100,
+            "fillColor": "#8dbac6",
+            "radius": 20,
+            "color": "#8dbac6"
+          },
+          {
+            "from": 750,
+            "fillColor": "#6fa3b3",
+            "radius": 27,
+            "color": "#6fa3b3"
+          }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.25,
+        "weight": 9,
+        "opacity": 0.5,
+        "label": {
+          "color": "#333333"
+        }
+      }
+    },
+    "routing": {
+      "showButton": true,
+      "profile": "car",
+      "modes": [
+        "car",
+        "bike",
+        "foot"
+      ],
+      "labelField": [
+        "nom",
+        "commune"
+      ]
+    },
+    "elevation-profile": {},
+    "navigation": {},
+    "position-share": {
+      "_comment": "The button is the switch: nothing is sent at start-up, and the demo declares no server.",
+      "enabled": false,
+      "mode": "manual",
+      "transport": "websocket",
+      "channel": "positions",
+      "intervalMs": 30000,
+      "minDistanceM": 10,
+      "showButton": true,
+      "receive": {
+        "enabled": false
+      }
+    },
+    "spatial-join": {
+      "_comment": "Counts the points of `campings` in each department, written on the departments as they load and again after any edit of either layer. The style `campings_carte` of `departements` reads the count.",
+      "enabled": true,
+      "joins": [
+        {
+          "id": "campings-par-departement",
+          "points": "campings",
+          "contours": "departements",
+          "aggregates": [
+            {
+              "op": "count",
+              "as": "nb_campings"
+            }
+          ]
+        }
+      ]
+    },
+    "measure": {
+      "enabled": true,
+      "showButton": true
+    },
+    "editor": {
+      "enabled": true,
+      "showButton": true,
+      "showAddPoi": true,
+      "showExport": true,
+      "defaultLayer": "campings"
+    },
+    "studio": {
+      "enabled": true,
+      "showButton": true
+    }
+  },
+  "layersFile": {
+    "layers": [
+      {
+        "id": "departements",
+        "configFile": "layers/departements/departements_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "regions",
+        "configFile": "layers/regions/regions_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "bornes",
+        "configFile": "layers/bornes/bornes_config.json",
+        "layerManagerId": "data-mobilites"
+      },
+      {
+        "id": "reseau_ferre",
+        "configFile": "layers/reseau_ferre/reseau_ferre_config.json",
+        "layerManagerId": "data-mobilites"
+      },
+      {
+        "id": "gares",
+        "configFile": "layers/gares/gares_config.json",
+        "layerManagerId": "data-mobilites"
+      },
+      {
+        "id": "argiles",
+        "configFile": "layers/argiles/argiles_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "bati",
+        "configFile": "layers/bati/bati_config.json",
+        "layerManagerId": "data-bati"
+      },
+      {
+        "id": "hotels",
+        "configFile": "layers/hotels/hotels_config.json",
+        "layerManagerId": "data-tourisme"
+      },
+      {
+        "id": "campings",
+        "configFile": "layers/campings/campings_config.json",
+        "layerManagerId": "data-tourisme"
+      },
+      {
+        "id": "chambres_hotes",
+        "configFile": "layers/chambres_hotes/chambres_hotes_config.json",
+        "layerManagerId": "data-tourisme"
+      },
+      {
+        "id": "hebergements_collectifs",
+        "configFile": "layers/hebergements_collectifs/hebergements_collectifs_config.json",
+        "layerManagerId": "data-tourisme"
+      },
+      {
+        "id": "communes",
+        "configFile": "layers/communes/communes_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "stations_hydro",
+        "configFile": "layers/stations_hydro/stations_hydro_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "niveaux_eau",
+        "configFile": "layers/niveaux_eau/niveaux_eau_config.json",
+        "layerManagerId": "data-territoires"
+      },
+      {
+        "id": "routing-route",
+        "configFile": "layers/routing-route/routing-route_config.json"
+      }
+    ]
+  },
+  "layerConfigs": {
+    "departements": {
+      "id": "departements",
+      "label": "Départements",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Départements",
+            "file": "default.json"
+          },
+          {
+            "id": "energie",
+            "label": "Consommation et recharge",
+            "file": "energie.json"
+          },
+          {
+            "id": "logements",
+            "label": "Logements",
+            "file": "logements.json"
+          },
+          {
+            "id": "recharge",
+            "label": "Recharge",
+            "file": "recharge.json"
+          },
+          {
+            "id": "voiture",
+            "label": "Voiture",
+            "file": "voiture.json"
+          },
+          {
+            "id": "transports_commun",
+            "label": "Transports en commun",
+            "file": "transports_commun.json"
+          },
+          {
+            "id": "velo",
+            "label": "Vélo",
+            "file": "velo.json"
+          },
+          {
+            "id": "marche",
+            "label": "Marche",
+            "file": "marche.json"
+          },
+          {
+            "id": "arretes",
+            "label": "Arrêtés",
+            "file": "arretes.json"
+          },
+          {
+            "id": "inondation",
+            "label": "Inondations",
+            "file": "inondation.json"
+          },
+          {
+            "id": "secheresse",
+            "label": "Sécheresse",
+            "file": "secheresse.json"
+          },
+          {
+            "id": "air",
+            "label": "Air du jour",
+            "file": "air.json"
+          },
+          {
+            "id": "revenu",
+            "label": "Revenu médian",
+            "file": "revenu.json"
+          },
+          {
+            "id": "pauvrete",
+            "label": "Pauvreté",
+            "file": "pauvrete.json"
+          },
+          {
+            "id": "immobilier",
+            "label": "Prix des maisons",
+            "file": "immobilier.json"
+          },
+          {
+            "id": "immobilier_appartement",
+            "label": "Prix des appartements",
+            "file": "immobilier_appartement.json"
+          },
+          {
+            "id": "hebergements",
+            "label": "Hébergements touristiques",
+            "file": "hebergements.json"
+          },
+          {
+            "id": "meubles",
+            "label": "Meublés et gîtes",
+            "file": "meubles.json"
+          },
+          {
+            "id": "campings_carte",
+            "label": "Campings comptés sur la carte",
+            "file": "campings_carte.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "departements.geojson",
+        "licence": "Licence Ouverte 2.0 ; ODbL pour l'indice ATMO",
+        "attribution": "IGN — ADMIN EXPRESS · Agence ORE · Insee — geo.api.gouv.fr · IRVE (data.gouv.fr) · Insee (Melodi), recensement 2023 · Géorisques — Gaspar · Atmo France, indice du 22/12/2026 · Insee — Filosofi 2023 · DGFiP — DVF (statistiques Etalab)"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/metropole/layers/departements/data/departements.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "code",
+          "table": "code"
+        },
+        "fields": {
+          "population": {
+            "column": "population",
+            "type": "number",
+            "kind": "count"
+          },
+          "conso_mwh": {
+            "column": "conso_mwh",
+            "type": "number",
+            "kind": "count"
+          },
+          "conso_res_mwh": {
+            "column": "conso_res_mwh",
+            "type": "number",
+            "kind": "count"
+          },
+          "stations": {
+            "column": "stations",
+            "type": "number",
+            "kind": "count"
+          },
+          "points_de_charge": {
+            "column": "points_de_charge",
+            "type": "number",
+            "kind": "count"
+          },
+          "points_rapides": {
+            "column": "points_rapides",
+            "type": "number",
+            "kind": "count"
+          },
+          "conso_kwh_hab": {
+            "column": "conso_kwh_hab",
+            "type": "number",
+            "kind": "rate"
+          },
+          "conso_res_kwh_hab": {
+            "column": "conso_res_kwh_hab",
+            "type": "number",
+            "kind": "rate"
+          },
+          "pdc_10000_hab": {
+            "column": "pdc_10000_hab",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_voiture": {
+            "column": "part_voiture",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_transports_commun": {
+            "column": "part_transports_commun",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_velo": {
+            "column": "part_velo",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_marche": {
+            "column": "part_marche",
+            "type": "number",
+            "kind": "rate"
+          },
+          "arretes_catnat": {
+            "column": "arretes_catnat",
+            "type": "number",
+            "kind": "count"
+          },
+          "arretes_inondation": {
+            "column": "arretes_inondation",
+            "type": "number",
+            "kind": "count"
+          },
+          "arretes_secheresse": {
+            "column": "arretes_secheresse",
+            "type": "number",
+            "kind": "count"
+          },
+          "arretes_mouvement": {
+            "column": "arretes_mouvement",
+            "type": "number",
+            "kind": "count"
+          },
+          "air_indice_moyen": {
+            "column": "air_indice_moyen",
+            "type": "number",
+            "kind": "rate"
+          },
+          "air_qualite": {
+            "column": "air_qualite",
+            "type": "string"
+          },
+          "revenu_median": {
+            "column": "revenu_median",
+            "type": "number",
+            "kind": "rate"
+          },
+          "taux_pauvrete": {
+            "column": "taux_pauvrete",
+            "type": "number",
+            "kind": "rate"
+          },
+          "prix_m2_appartement": {
+            "column": "prix_m2_appartement",
+            "type": "number",
+            "kind": "rate"
+          },
+          "prix_m2_maison": {
+            "column": "prix_m2_maison",
+            "type": "number",
+            "kind": "rate"
+          },
+          "hebergements": {
+            "column": "hebergements",
+            "type": "number",
+            "kind": "count"
+          },
+          "hotels": {
+            "column": "hotels",
+            "type": "number",
+            "kind": "count"
+          },
+          "campings": {
+            "column": "campings",
+            "type": "number",
+            "kind": "count"
+          },
+          "chambres_hotes": {
+            "column": "chambres_hotes",
+            "type": "number",
+            "kind": "count"
+          },
+          "hebergements_collectifs": {
+            "column": "hebergements_collectifs",
+            "type": "number",
+            "kind": "count"
+          },
+          "meubles": {
+            "column": "meubles",
+            "type": "number",
+            "kind": "count"
+          },
+          "hebergements_10000_hab": {
+            "column": "hebergements_10000_hab",
+            "type": "number",
+            "kind": "rate"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.conso_kwh_hab",
+            "label": "Électricité consommée par habitant (kWh, 2024)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.points_de_charge",
+            "label": "Points de recharge publics",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_voiture",
+            "label": "Trajets domicile-travail en voiture (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_transports_commun",
+            "label": "… en transports en commun (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.arretes_catnat",
+            "label": "Arrêtés de catastrophe naturelle depuis 1982",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.air_qualite",
+            "label": "Air, le 22/12/2026",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.revenu_median",
+            "label": "Niveau de vie médian (euros, 2023)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.taux_pauvrete",
+            "label": "Taux de pauvreté (%, 2023)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.prix_m2_maison",
+            "label": "Prix médian d'une maison (euros/m²)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.prix_m2_appartement",
+            "label": "Prix médian d'un appartement (euros/m²)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.population",
+            "label": "Population",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nb_campings",
+            "label": "Campings et aires comptés sur la carte (jointure spatiale)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 20
+    },
+    "regions": {
+      "id": "regions",
+      "label": "Production d'électricité des régions",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Production / consommation",
+            "file": "default.json"
+          },
+          {
+            "id": "renouvelable",
+            "label": "Renouvelable",
+            "file": "renouvelable.json"
+          },
+          {
+            "id": "nucleaire",
+            "label": "Nucléaire",
+            "file": "nucleaire.json"
+          },
+          {
+            "id": "eolien",
+            "label": "Éolien",
+            "file": "eolien.json"
+          },
+          {
+            "id": "solaire",
+            "label": "Solaire",
+            "file": "solaire.json"
+          },
+          {
+            "id": "hydraulique",
+            "label": "Hydraulique",
+            "file": "hydraulique.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "regions.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — ADMIN EXPRESS · RTE — éCO2mix (ODRÉ), 21/12/2026 à 13 h"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/metropole/layers/regions/data/production-regions.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "code",
+          "table": "code"
+        },
+        "fields": {
+          "production_mw": {
+            "column": "production_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "consommation_mw": {
+            "column": "consommation_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "solde_mw": {
+            "column": "solde_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "nucleaire_mw": {
+            "column": "nucleaire_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "eolien_mw": {
+            "column": "eolien_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "solaire_mw": {
+            "column": "solaire_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "hydraulique_mw": {
+            "column": "hydraulique_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "thermique_mw": {
+            "column": "thermique_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "bioenergies_mw": {
+            "column": "bioenergies_mw",
+            "type": "number",
+            "kind": "count"
+          },
+          "couverture_pct": {
+            "column": "couverture_pct",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_renouvelable": {
+            "column": "part_renouvelable",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_nucleaire": {
+            "column": "part_nucleaire",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_eolien": {
+            "column": "part_eolien",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_solaire": {
+            "column": "part_solaire",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_hydraulique": {
+            "column": "part_hydraulique",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_thermique": {
+            "column": "part_thermique",
+            "type": "number",
+            "kind": "rate"
+          },
+          "part_bioenergies": {
+            "column": "part_bioenergies",
+            "type": "number",
+            "kind": "rate"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.production_mw",
+            "label": "Production (MW, 21/12/2026 à 13 h)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.consommation_mw",
+            "label": "Consommation (MW)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.couverture_pct",
+            "label": "Production / consommation (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_renouvelable",
+            "label": "Part renouvelable (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_nucleaire",
+            "label": "Nucléaire (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_eolien",
+            "label": "Éolien (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_solaire",
+            "label": "Solaire (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_hydraulique",
+            "label": "Hydraulique (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_thermique",
+            "label": "Thermique (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.part_bioenergies",
+            "label": "Bioénergies (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 25
+    },
+    "bornes": {
+      "id": "bornes",
+      "label": "Stations de recharge",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Stations",
+            "file": "default.json"
+          }
+        ]
+      },
+      "plugin": "flatgeobuf",
+      "data": {
+        "url": "layers/bornes/data/irve-stations.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "data.gouv.fr — fichier consolidé des bornes de recharge (IRVE)"
+      },
+      "attributes": {
+        "titleField": "properties.station",
+        "fields": [
+          {
+            "field": "properties.station",
+            "label": "station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.points_de_charge",
+            "label": "Points de charge",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.puissance_max_kw",
+            "label": "Puissance la plus forte (kW)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.departement",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "zIndex": 70
+    },
+    "reseau_ferre": {
+      "id": "reseau_ferre",
+      "label": "Réseau ferré national",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Lignes",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "reseau-ferre.geojson",
+        "licence": "ODbL",
+        "attribution": "SNCF Réseau — formes des lignes du RFN"
+      },
+      "attributes": {
+        "titleField": "properties.statut",
+        "fields": [
+          {
+            "field": "properties.statut",
+            "label": "statut",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.code_ligne",
+            "label": "Ligne",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_ligne",
+            "label": "Profile",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "elevation-profile.open",
+              "labelKey": "elevation-profile.action.open",
+              "requiresPlugin": "elevation-profile",
+              "payloadFields": [
+                "code_ligne"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 40
+    },
+    "gares": {
+      "id": "gares",
+      "label": "Gares de voyageurs",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Fréquentation",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "gares.geojson",
+        "licence": "ODbL",
+        "attribution": "SNCF — gares de voyageurs · SNCF — fréquentation en gare 2025"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/metropole/layers/gares/data/gares-frequentation.csv",
+          "format": "csv"
+        },
+        "on": {
+          "feature": "codes_uic",
+          "table": "codes_uic"
+        },
+        "fields": {
+          "voyageurs_2025": {
+            "column": "voyageurs_2025",
+            "type": "number",
+            "kind": "count"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+          {
+            "field": "properties.nom",
+            "label": "nom",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.voyageurs_2025",
+            "label": "Voyageurs en 2025",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.segment_drg",
+            "label": "Catégorie de gare (A, B, C)",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.nom",
+            "label": "Go",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "nom"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "zIndex": 75,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom",
+            "label": "Gare",
+            "sortable": true,
+            "width": "50%"
+          },
+          {
+            "field": "properties.voyageurs_2025",
+            "label": "Voyageurs en 2025",
+            "sortable": true,
+            "width": "30%",
+            "type": "number"
+          },
+          {
+            "field": "properties.segment_drg",
+            "label": "Catégorie",
+            "sortable": true,
+            "width": "20%"
+          }
+        ],
+        "searchFields": [
+          "properties.nom"
+        ],
+        "defaultSort": {
+          "field": "properties.voyageurs_2025",
+          "order": "desc"
+        }
+      }
+    },
+    "argiles": {
+      "id": "argiles",
+      "label": "Retrait-gonflement des argiles",
+      "zIndex": 30,
+      "data": {
+        "raster": {
+          "kind": "wms",
+          "url": "https://www.georisques.gouv.fr/services",
+          "layers": "ALEARG,ALEARG_REALISE",
+          "opacity": 0.75,
+          "blend": "multiply",
+          "legendUrl": "https://www.georisques.gouv.fr/services?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&SLD_VERSION=1.1.0&FORMAT=image/png&LAYER=ALEARG_REALISE"
+        },
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Géorisques (BRGM) — retrait-gonflement des argiles"
+      }
+    },
+    "bati": {
+      "id": "bati",
+      "label": "Bâtiments de la Presqu'île de Lyon (1er et 2e arrondissements)",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Étiquette DPE",
+            "file": "default.json"
+          },
+          {
+            "id": "periode",
+            "label": "Période de construction",
+            "file": "periode.json"
+          },
+          {
+            "id": "usage",
+            "label": "Usage",
+            "file": "usage.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "bati-lyon.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CSTB — Base de données nationale des bâtiments (BDNB) 2026-02"
+      },
+      "attributes": {
+        "titleField": "properties.usage",
+        "fields": [
+          {
+            "field": "properties.usage",
+            "label": "Usage principal",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.dpe",
+            "label": "Étiquette énergétique (DPE)",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.annee",
+            "label": "Année de construction",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.hauteur",
+            "label": "Hauteur moyenne (m)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "geometry": "fill-extrusion",
+      "zIndex": 60
+    },
+    "hotels": {
+      "id": "hotels",
+      "label": "Hôtels",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "hotels.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+      },
+      "attributes": {
+        "titleField": "properties.type",
+        "fields": [
+          {
+            "field": "properties.type",
+            "label": "type",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Go",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "commune"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "geometry": "point",
+      "zIndex": 82,
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+          "steps": [
+            {
+              "from": 0,
+              "fillColor": "#c2410c",
+              "radius": 12
+            },
+            {
+              "from": 50,
+              "fillColor": "#c2410c",
+              "radius": 18
+            },
+            {
+              "from": 500,
+              "fillColor": "#c2410c",
+              "radius": 26
+            }
+          ],
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 2,
+          "label": {
+            "color": "#ffffff"
+          }
+        }
+      },
+      "showIconsOnMap": true,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.type",
+            "label": "Type",
+            "sortable": true,
+            "width": "35%"
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "sortable": true,
+            "width": "25%"
+          }
+        ],
+        "searchFields": [
+          "properties.commune",
+          "properties.type"
+        ],
+        "defaultSort": {
+          "field": "properties.commune",
+          "order": "asc"
+        }
+      }
+    },
+    "campings": {
+      "id": "campings",
+      "label": "Campings et aires de camping-car",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "campings.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+      },
+      "attributes": {
+        "titleField": "properties.type",
+        "fields": [
+          {
+            "field": "properties.type",
+            "label": "Type",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            },
+            "edit": {
+              "required": true,
+              "widget": "dropdown",
+              "options": {
+                "options": [
+                  {
+                    "value": "Camping",
+                    "label": "Camping"
+                  },
+                  {
+                    "value": "Aire de camping-car",
+                    "label": "Aire de camping-car"
+                  },
+                  {
+                    "value": "Parc résidentiel de loisirs",
+                    "label": "Parc résidentiel de loisirs"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {
+              "required": true
+            }
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            },
+            "edit": {
+              "widget": "dropdown",
+              "options": {
+                "options": [
+                  {
+                    "value": "1 étoile",
+                    "label": "1 étoile"
+                  },
+                  {
+                    "value": "2 étoiles",
+                    "label": "2 étoiles"
+                  },
+                  {
+                    "value": "3 étoiles",
+                    "label": "3 étoiles"
+                  },
+                  {
+                    "value": "4 étoiles",
+                    "label": "4 étoiles"
+                  },
+                  {
+                    "value": "5 étoiles",
+                    "label": "5 étoiles"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Go",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "commune"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "geometry": "point",
+      "zIndex": 81,
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+          "steps": [
+            {
+              "from": 0,
+              "fillColor": "#15803d",
+              "radius": 12
+            },
+            {
+              "from": 50,
+              "fillColor": "#15803d",
+              "radius": 18
+            },
+            {
+              "from": 500,
+              "fillColor": "#15803d",
+              "radius": 26
+            }
+          ],
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 2,
+          "label": {
+            "color": "#ffffff"
+          }
+        }
+      },
+      "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+      },
+      "editableGeometryTypes": [
+        "Point"
+      ],
+      "write": {
+        "_comment": "No write target on purpose: the demo names no backend. Edits are kept locally by the browser; the drain sets them aside until a target is enabled.",
+        "enabled": false
+      },
+      "showIconsOnMap": true,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.type",
+            "label": "Type",
+            "sortable": true,
+            "width": "35%"
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "sortable": true,
+            "width": "25%"
+          }
+        ],
+        "searchFields": [
+          "properties.commune",
+          "properties.type"
+        ],
+        "defaultSort": {
+          "field": "properties.commune",
+          "order": "asc"
+        }
+      }
+    },
+    "chambres_hotes": {
+      "id": "chambres_hotes",
+      "label": "Chambres d'hôtes",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "chambres_hotes.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+      },
+      "attributes": {
+        "titleField": "properties.commune",
+        "fields": [
+          {
+            "field": "properties.commune",
+            "label": "commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "geometry": "point",
+      "zIndex": 80,
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+          "steps": [
+            {
+              "from": 0,
+              "fillColor": "#be185d",
+              "radius": 12
+            },
+            {
+              "from": 50,
+              "fillColor": "#be185d",
+              "radius": 18
+            },
+            {
+              "from": 500,
+              "fillColor": "#be185d",
+              "radius": 26
+            }
+          ],
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 2,
+          "label": {
+            "color": "#ffffff"
+          }
+        }
+      }
+    },
+    "hebergements_collectifs": {
+      "id": "hebergements_collectifs",
+      "label": "Hébergements collectifs",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "default",
+            "file": "default.json"
+          }
+        ]
+      },
+      "data": {
+        "file": "hebergements_collectifs.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+      },
+      "attributes": {
+        "titleField": "properties.type",
+        "fields": [
+          {
+            "field": "properties.type",
+            "label": "type",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.classement",
+            "label": "Classement",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Go",
+            "primitive": "string",
+            "widget": "action",
+            "options": {
+              "actionId": "routing.destination",
+              "labelKey": "routing.action.destination",
+              "requiresPlugin": "routing",
+              "payloadFields": [
+                "commune"
+              ]
+            },
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ]
+            }
+          }
+        ]
+      },
+      "geometry": "point",
+      "zIndex": 79,
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+          "steps": [
+            {
+              "from": 0,
+              "fillColor": "#1d4ed8",
+              "radius": 12
+            },
+            {
+              "from": 50,
+              "fillColor": "#1d4ed8",
+              "radius": 18
+            },
+            {
+              "from": 500,
+              "fillColor": "#1d4ed8",
+              "radius": 26
+            }
+          ],
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 2,
+          "label": {
+            "color": "#ffffff"
+          }
+        }
+      },
+      "showIconsOnMap": true,
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.type",
+            "label": "Type",
+            "sortable": true,
+            "width": "35%"
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "sortable": true,
+            "width": "40%"
+          }
+        ],
+        "searchFields": [
+          "properties.commune",
+          "properties.type"
+        ],
+        "defaultSort": {
+          "field": "properties.commune",
+          "order": "asc"
+        }
+      }
+    },
+    "communes": {
+      "id": "communes",
+      "label": "Communes (tuiles vectorielles IGN)",
+      "zIndex": 25,
+      "geometry": "polygon",
+      "interactiveShape": true,
+      "data": {
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — ADMIN EXPRESS (tuiles vectorielles de la Géoplateforme)",
+        "vectorTiles": {
+          "enabled": true,
+          "tilesUrl": "https://data.geopf.fr/tms/1.0.0/ADMIN_EXPRESS/{z}/{x}/{y}.pbf",
+          "layerName": "commune",
+          "minZoom": 9,
+          "maxNativeZoom": 16,
+          "maxZoom": 22,
+          "interactive": true
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Limites",
+            "file": "default.json"
+          }
+        ]
+      },
+      "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+          {
+            "field": "properties.nom_officiel",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.code_insee",
+            "label": "Code Insee",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_postal",
+            "label": "Code postal",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.population",
+            "label": "Population",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_insee_du_departement",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    "stations_hydro": {
+      "id": "stations_hydro",
+      "label": "Stations hydrométriques",
+      "zIndex": 72,
+      "geometry": "point",
+      "data": {
+        "directory": "data",
+        "file": "stations-hydrometriques.json",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — référentiel hydrométrique (Schapi, OFB), extraction du 22/12/2026",
+        "mapping": "hubeau-stations",
+        "itemsPath": "data"
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Stations",
+            "file": "default.json"
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.libelle_station",
+            "label": "Station",
+            "sortable": true,
+            "width": "40%"
+          },
+          {
+            "field": "properties.cours_eau",
+            "label": "Cours d'eau",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "sortable": true,
+            "width": "20%"
+          },
+          {
+            "field": "properties.departement",
+            "label": "Département",
+            "sortable": true,
+            "width": "10%"
+          },
+          {
+            "field": "properties.ouverture",
+            "label": "Ouverte le",
+            "sortable": true,
+            "width": "10%"
+          }
+        ],
+        "searchFields": [
+          "properties.libelle_station",
+          "properties.cours_eau",
+          "properties.commune"
+        ],
+        "defaultSort": {
+          "field": "properties.libelle_station",
+          "order": "asc"
+        }
+      },
+      "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 45,
+        "disableClusteringAtZoom": 9,
+        "style": {
+          "steps": [
+            {
+              "from": 0,
+              "fillColor": "#0b7285",
+              "radius": 12
+            },
+            {
+              "from": 50,
+              "fillColor": "#0b7285",
+              "radius": 18
+            },
+            {
+              "from": 300,
+              "fillColor": "#0b7285",
+              "radius": 24
+            }
+          ],
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 2,
+          "label": {
+            "color": "#ffffff"
+          }
+        }
+      },
+      "attributes": {
+        "titleField": "properties.libelle_station",
+        "fields": [
+          {
+            "field": "properties.libelle_station",
+            "label": "Station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.cours_eau",
+            "label": "Cours d'eau",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.commune",
+            "label": "Commune",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.departement",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.ouverture",
+            "label": "Ouverte le",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.code_station",
+            "label": "Code de la station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    "niveaux_eau": {
+      "id": "niveaux_eau",
+      "label": "Hauteurs d'eau en direct",
+      "zIndex": 74,
+      "geometry": "point",
+      "data": {
+        "directory": "data",
+        "file": "niveaux-eau-snapshot.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — hydrométrie en temps réel (Schapi, OFB)",
+        "realtime": {
+          "enabled": true,
+          "source": "polling",
+          "url": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?grandeur_hydro=H&size=1500&sort=desc&format=geojson&fields=code_station,date_obs,resultat_obs,libelle_statut,longitude,latitude",
+          "intervalMs": 300000,
+          "decoder": "json",
+          "updateMode": "upsert",
+          "idField": "code_station",
+          "timeField": "date_obs",
+          "fallbackUrl": "layers/niveaux_eau/data/niveaux-eau-snapshot.geojson"
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Dernière mesure",
+            "file": "default.json"
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.code_station",
+            "label": "Station",
+            "sortable": true,
+            "width": "30%"
+          },
+          {
+            "field": "properties.resultat_obs",
+            "label": "Hauteur (mm)",
+            "sortable": true,
+            "width": "20%",
+            "type": "number"
+          },
+          {
+            "field": "properties.date_obs",
+            "label": "Mesurée le",
+            "sortable": true,
+            "width": "30%",
+            "type": "date"
+          },
+          {
+            "field": "properties.libelle_statut",
+            "label": "Statut",
+            "sortable": true,
+            "width": "20%"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.date_obs",
+          "order": "desc"
+        }
+      },
+      "attributes": {
+        "titleField": "properties.code_station",
+        "fields": [
+          {
+            "field": "properties.code_station",
+            "label": "Station",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "emphasis": "title"
+              }
+            }
+          },
+          {
+            "field": "properties.resultat_obs",
+            "label": "Hauteur d'eau (mm, à l'échelle de la station)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.date_obs",
+            "label": "Mesurée le",
+            "primitive": "string",
+            "widget": "date",
+            "display": {
+              "surfaces": [
+                "popup",
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          },
+          {
+            "field": "properties.libelle_statut",
+            "label": "Statut de la mesure",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "sidepanel"
+              ],
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    "routing-route": {
+      "id": "routing-route",
+      "label": "Itinéraire",
+      "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+          {
+            "id": "default",
+            "label": "Itinéraire",
+            "file": "default.json"
+          }
+        ]
+      },
+      "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+      },
+      "geometryType": "polyline",
+      "zIndex": 97,
+      "interactiveShape": false,
+      "showInLayerManager": false
+    }
+  },
+  "layerStyleDocuments": {
+    "bati": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#bdbdbd",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "weight": 0.3,
+          "fillExtrusionColor": "#bdbdbd",
+          "fillExtrusionOpacity": 0.9,
+          "fillExtrusionHeight": "hauteur",
+          "fillExtrusionBase": 0
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "A"
+            },
+            "label": "Étiquette A",
+            "style": {
+              "fillColor": "#009c6d",
+              "fillExtrusionColor": "#009c6d"
+            },
+            "legend": {
+              "label": "Étiquette A",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "B"
+            },
+            "label": "Étiquette B",
+            "style": {
+              "fillColor": "#52b153",
+              "fillExtrusionColor": "#52b153"
+            },
+            "legend": {
+              "label": "Étiquette B",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "C"
+            },
+            "label": "Étiquette C",
+            "style": {
+              "fillColor": "#a5cc74",
+              "fillExtrusionColor": "#a5cc74"
+            },
+            "legend": {
+              "label": "Étiquette C",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "D"
+            },
+            "label": "Étiquette D",
+            "style": {
+              "fillColor": "#f4e70f",
+              "fillExtrusionColor": "#f4e70f"
+            },
+            "legend": {
+              "label": "Étiquette D",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "E"
+            },
+            "label": "Étiquette E",
+            "style": {
+              "fillColor": "#f0b40f",
+              "fillExtrusionColor": "#f0b40f"
+            },
+            "legend": {
+              "label": "Étiquette E",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "F"
+            },
+            "label": "Étiquette F",
+            "style": {
+              "fillColor": "#eb8235",
+              "fillExtrusionColor": "#eb8235"
+            },
+            "legend": {
+              "label": "Étiquette F",
+              "order": 6
+            }
+          },
+          {
+            "when": {
+              "field": "dpe",
+              "operator": "==",
+              "value": "G"
+            },
+            "label": "Étiquette G",
+            "style": {
+              "fillColor": "#d7221f",
+              "fillExtrusionColor": "#d7221f"
+            },
+            "legend": {
+              "label": "Étiquette G",
+              "order": 7
+            }
+          }
+        ],
+        "legend": {
+          "label": "Étiquette énergétique du bâtiment (DPE ; gris : sans DPE)"
+        }
+      },
+      "periode": {
+        "id": "periode",
+        "style": {
+          "fillColor": "#bdbdbd",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "weight": 0.3,
+          "fillExtrusionColor": "#bdbdbd",
+          "fillExtrusionOpacity": 0.9,
+          "fillExtrusionHeight": "hauteur",
+          "fillExtrusionBase": 0
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "periode",
+              "operator": "==",
+              "value": "avant 1915"
+            },
+            "label": "Avant 1915",
+            "style": {
+              "fillColor": "#3f007d",
+              "fillExtrusionColor": "#3f007d"
+            },
+            "legend": {
+              "label": "Avant 1915",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "periode",
+              "operator": "==",
+              "value": "1915-1945"
+            },
+            "label": "1915-1945",
+            "style": {
+              "fillColor": "#6a51a3",
+              "fillExtrusionColor": "#6a51a3"
+            },
+            "legend": {
+              "label": "1915-1945",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "periode",
+              "operator": "==",
+              "value": "1946-1974"
+            },
+            "label": "1946-1974",
+            "style": {
+              "fillColor": "#9e9ac8",
+              "fillExtrusionColor": "#9e9ac8"
+            },
+            "legend": {
+              "label": "1946-1974",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "periode",
+              "operator": "==",
+              "value": "1975-2000"
+            },
+            "label": "1975-2000",
+            "style": {
+              "fillColor": "#fdae6b",
+              "fillExtrusionColor": "#fdae6b"
+            },
+            "legend": {
+              "label": "1975-2000",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "periode",
+              "operator": "==",
+              "value": "après 2000"
+            },
+            "label": "Après 2000",
+            "style": {
+              "fillColor": "#e6550d",
+              "fillExtrusionColor": "#e6550d"
+            },
+            "legend": {
+              "label": "Après 2000",
+              "order": 5
+            }
+          }
+        ],
+        "legend": {
+          "label": "Période de construction"
+        }
+      },
+      "usage": {
+        "id": "usage",
+        "style": {
+          "fillColor": "#bdbdbd",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "weight": 0.3,
+          "fillExtrusionColor": "#bdbdbd",
+          "fillExtrusionOpacity": 0.9,
+          "fillExtrusionHeight": "hauteur",
+          "fillExtrusionBase": 0
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "usage",
+              "operator": "==",
+              "value": "Résidentiel collectif"
+            },
+            "label": "Logements collectifs",
+            "style": {
+              "fillColor": "#ff7f00",
+              "fillExtrusionColor": "#ff7f00"
+            },
+            "legend": {
+              "label": "Logements collectifs",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "usage",
+              "operator": "==",
+              "value": "Résidentiel individuel"
+            },
+            "label": "Maisons",
+            "style": {
+              "fillColor": "#fdbf6f",
+              "fillExtrusionColor": "#fdbf6f"
+            },
+            "legend": {
+              "label": "Maisons",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "usage",
+              "operator": "==",
+              "value": "Tertiaire"
+            },
+            "label": "Tertiaire (bureaux, commerces, services)",
+            "style": {
+              "fillColor": "#1f78b4",
+              "fillExtrusionColor": "#1f78b4"
+            },
+            "legend": {
+              "label": "Tertiaire (bureaux, commerces, services)",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "usage",
+              "operator": "==",
+              "value": "Secondaire"
+            },
+            "label": "Industrie et artisanat",
+            "style": {
+              "fillColor": "#6a3d9a",
+              "fillExtrusionColor": "#6a3d9a"
+            },
+            "legend": {
+              "label": "Industrie et artisanat",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "usage",
+              "operator": "==",
+              "value": "Dépendance"
+            },
+            "label": "Dépendances",
+            "style": {
+              "fillColor": "#cab2d6",
+              "fillExtrusionColor": "#cab2d6"
+            },
+            "legend": {
+              "label": "Dépendances",
+              "order": 5
+            }
+          }
+        ],
+        "legend": {
+          "label": "Usage principal du bâtiment (BDNB ; gris : inconnu)"
+        }
+      }
+    },
+    "bornes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#1c7ed6",
+          "fillOpacity": 0.85,
+          "color": "#ffffff",
+          "weight": 0.6,
+          "radius": 3.5
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "rapide",
+              "operator": "==",
+              "value": "oui"
+            },
+            "label": "Recharge rapide (50 kW et plus)",
+            "style": {
+              "fillColor": "#d9480f",
+              "color": "#ffffff",
+              "radius": 5
+            },
+            "legend": {
+              "label": "Recharge rapide (50 kW et plus)",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "rapide",
+              "operator": "==",
+              "value": "non"
+            },
+            "label": "Recharge normale",
+            "style": {
+              "fillColor": "#1c7ed6",
+              "color": "#ffffff",
+              "radius": 3.5
+            },
+            "legend": {
+              "label": "Recharge normale",
+              "order": 2
+            }
+          }
+        ],
+        "legend": {
+          "label": "Stations de recharge publiques"
+        }
+      }
+    },
+    "campings": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 8,
+          "fillColor": "#15803d",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Campings et aires de camping-car (DATAtourisme)"
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Camping"
+            },
+            "label": "Camping",
+            "style": {
+              "fillColor": "#15803d"
+            },
+            "legend": {
+              "label": "Camping",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Aire de camping-car"
+            },
+            "label": "Aire de camping-car",
+            "style": {
+              "fillColor": "#65a30d"
+            },
+            "legend": {
+              "label": "Aire de camping-car",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Parc résidentiel de loisirs"
+            },
+            "label": "Parc résidentiel de loisirs",
+            "style": {
+              "fillColor": "#0f766e"
+            },
+            "legend": {
+              "label": "Parc résidentiel de loisirs",
+              "order": 3
+            }
+          }
+        ]
+      }
+    },
+    "chambres_hotes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 5,
+          "fillColor": "#be185d",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Chambres d'hôtes (DATAtourisme)"
+        }
+      }
+    },
+    "communes": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#ffffff",
+          "fillOpacity": 0.05,
+          "color": "#5f3dc4",
+          "opacity": 0.9,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Limites des communes (visibles à partir du zoom 9)"
+        }
+      }
+    },
+    "departements": {
+      "air": {
+        "id": "air",
+        "style": {
+          "fillColor": "#d9d9d9",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Bon"
+            },
+            "label": "Bon",
+            "style": {
+              "fillColor": "#50f0e6"
+            },
+            "legend": {
+              "label": "Bon",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Moyen"
+            },
+            "label": "Moyen",
+            "style": {
+              "fillColor": "#50ccaa"
+            },
+            "legend": {
+              "label": "Moyen",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Dégradé"
+            },
+            "label": "Dégradé",
+            "style": {
+              "fillColor": "#f0e641"
+            },
+            "legend": {
+              "label": "Dégradé",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Mauvais"
+            },
+            "label": "Mauvais",
+            "style": {
+              "fillColor": "#ff5050"
+            },
+            "legend": {
+              "label": "Mauvais",
+              "order": 4
+            }
+          },
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Très mauvais"
+            },
+            "label": "Très mauvais",
+            "style": {
+              "fillColor": "#960032"
+            },
+            "legend": {
+              "label": "Très mauvais",
+              "order": 5
+            }
+          },
+          {
+            "when": {
+              "field": "air_qualite",
+              "operator": "==",
+              "value": "Extrêmement mauvais"
+            },
+            "label": "Extrêmement mauvais",
+            "style": {
+              "fillColor": "#872181"
+            },
+            "legend": {
+              "label": "Extrêmement mauvais",
+              "order": 6
+            }
+          }
+        ],
+        "legend": {
+          "label": "Indice ATMO le plus fréquent dans les communes du département, le 22/12/2026 (gris : non publié à la commune)"
+        }
+      },
+      "arretes": {
+        "id": "arretes",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "arretes_catnat",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fef0d9",
+            "#fdcc8a",
+            "#fc8d59",
+            "#e34a33",
+            "#b30000"
+          ]
+        },
+        "legend": {
+          "label": "Arrêtés de catastrophe naturelle par commune, cumulés depuis 1982"
+        }
+      },
+      "campings_carte": {
+        "id": "campings_carte",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.65,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "nb_campings",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#edf8e9",
+            "#bae4b3",
+            "#74c476",
+            "#31a354",
+            "#006d2c"
+          ],
+          "decimals": 0
+        },
+        "legend": {
+          "label": "Campings et aires de camping-car de la couche, comptés par département"
+        }
+      },
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#dfe6ee",
+          "fillOpacity": 0.2,
+          "color": "#ffffff",
+          "weight": 1
+        },
+        "legend": {
+          "label": "Limite de département"
+        }
+      },
+      "energie": {
+        "id": "energie",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "conso_kwh_hab",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fff5d6",
+            "#fdd88a",
+            "#f7a947",
+            "#e0702a",
+            "#a8431c"
+          ]
+        },
+        "proportional": {
+          "field": "points_de_charge",
+          "maxRadius": 30,
+          "maxValue": 4008,
+          "minRadius": 2,
+          "radiusByZoom": [
+            {
+              "zoom": 5,
+              "maxRadius": 16
+            },
+            {
+              "zoom": 7,
+              "maxRadius": 30
+            },
+            {
+              "zoom": 9,
+              "maxRadius": 48
+            }
+          ],
+          "fillColor": "#2e7dd1",
+          "fillOpacity": 0.75,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        },
+        "legend": {
+          "label": "Électricité consommée par habitant en 2024 (kWh)"
+        }
+      },
+      "hebergements": {
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.6,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "hebergements_10000_hab",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fff3d6",
+            "#fbd38d",
+            "#d9a05b",
+            "#a86a32",
+            "#6b3a12"
+          ],
+          "noDataColor": "#8f8f8f"
+        },
+        "legend": {
+          "label": "Hébergements déclarés à DATAtourisme pour 10 000 habitants"
+        },
+        "id": "hebergements"
+      },
+      "immobilier": {
+        "id": "immobilier",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "prix_m2_maison",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f2f0f7",
+            "#cbc9e2",
+            "#9e9ac8",
+            "#756bb1",
+            "#54278f"
+          ],
+          "noDataColor": "#8f8f8f"
+        },
+        "legend": {
+          "label": "Prix médian d'une maison au m² sur la période publiée par DVF (euros ; sans donnée en Alsace-Moselle)"
+        }
+      },
+      "immobilier_appartement": {
+        "id": "immobilier_appartement",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "prix_m2_appartement",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f1eef6",
+            "#d0d1e6",
+            "#a6bddb",
+            "#74a9cf",
+            "#0570b0"
+          ],
+          "noDataColor": "#8f8f8f"
+        },
+        "legend": {
+          "label": "Prix médian d'un appartement au m² sur la période publiée par DVF (euros ; sans donnée en Alsace-Moselle)"
+        }
+      },
+      "inondation": {
+        "id": "inondation",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "arretes_inondation",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f1eef6",
+            "#bdc9e1",
+            "#74a9cf",
+            "#2b8cbe",
+            "#045a8d"
+          ]
+        },
+        "legend": {
+          "label": "Arrêtés « inondations » par commune, depuis 1982"
+        }
+      },
+      "logements": {
+        "id": "logements",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "conso_res_kwh_hab",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f2f0f7",
+            "#cbc9e2",
+            "#9e9ac8",
+            "#756bb1",
+            "#54278f"
+          ]
+        },
+        "legend": {
+          "label": "Électricité consommée par les logements, par habitant, en 2024 (kWh)"
+        }
+      },
+      "marche": {
+        "id": "marche",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "part_marche",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#feedde",
+            "#fdbe85",
+            "#fd8d3c",
+            "#e6550d",
+            "#a63603"
+          ]
+        },
+        "legend": {
+          "label": "Part de la marche dans les trajets domicile-travail, 2023 (%)"
+        }
+      },
+      "meubles": {
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "meubles",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f2f0f7",
+            "#cbc9e2",
+            "#9e9ac8",
+            "#756bb1",
+            "#54278f"
+          ]
+        },
+        "legend": {
+          "label": "Meublés et gîtes déclarés à DATAtourisme"
+        },
+        "id": "meubles"
+      },
+      "pauvrete": {
+        "id": "pauvrete",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "taux_pauvrete",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fee5d9",
+            "#fcae91",
+            "#fb6a4a",
+            "#de2d26",
+            "#a50f15"
+          ]
+        },
+        "legend": {
+          "label": "Taux de pauvreté en 2023 (%, seuil à 60 % du niveau de vie médian)"
+        }
+      },
+      "recharge": {
+        "id": "recharge",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "pdc_10000_hab",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#edf8e9",
+            "#bae4b3",
+            "#74c476",
+            "#31a354",
+            "#006d2c"
+          ]
+        },
+        "legend": {
+          "label": "Points de recharge publics pour 10 000 habitants"
+        }
+      },
+      "revenu": {
+        "id": "revenu",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "revenu_median",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f7fcf5",
+            "#c7e9c0",
+            "#74c476",
+            "#238b45",
+            "#00441b"
+          ]
+        },
+        "legend": {
+          "label": "Niveau de vie médian en 2023 (euros par an et par unité de consommation)"
+        }
+      },
+      "secheresse": {
+        "id": "secheresse",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "arretes_secheresse",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#ffffd4",
+            "#fed98e",
+            "#fe9929",
+            "#d95f0e",
+            "#993404"
+          ]
+        },
+        "legend": {
+          "label": "Arrêtés « sécheresse » (retrait-gonflement des argiles) par commune, depuis 1982"
+        }
+      },
+      "transports_commun": {
+        "id": "transports_commun",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "part_transports_commun",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#eff3ff",
+            "#bdd7e7",
+            "#6baed6",
+            "#3182bd",
+            "#08519c"
+          ]
+        },
+        "legend": {
+          "label": "Part des transports en commun dans les trajets domicile-travail, 2023 (%)"
+        }
+      },
+      "velo": {
+        "id": "velo",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "part_velo",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#edf8e9",
+            "#bae4b3",
+            "#74c476",
+            "#31a354",
+            "#006d2c"
+          ]
+        },
+        "legend": {
+          "label": "Part du vélo dans les trajets domicile-travail, 2023 (%)"
+        }
+      },
+      "voiture": {
+        "id": "voiture",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.6
+        },
+        "classes": {
+          "field": "part_voiture",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fee5d9",
+            "#fcae91",
+            "#fb6a4a",
+            "#de2d26",
+            "#a50f15"
+          ]
+        },
+        "legend": {
+          "label": "Part de la voiture dans les trajets domicile-travail, 2023 (%)"
+        }
+      }
+    },
+    "gares": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#c2185b",
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "weight": 0.5,
+          "radius": 2
+        },
+        "proportional": {
+          "field": "voyageurs_2025",
+          "maxRadius": 30,
+          "maxValue": 263160032,
+          "minRadius": 1.5,
+          "radiusByZoom": [
+            {
+              "zoom": 5,
+              "maxRadius": 32
+            },
+            {
+              "zoom": 8,
+              "maxRadius": 40
+            },
+            {
+              "zoom": 11,
+              "maxRadius": 60
+            }
+          ],
+          "fillColor": "#c2185b",
+          "fillOpacity": 0.6,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 0.8
+        },
+        "legend": {
+          "label": "Voyageurs en gare en 2025"
+        }
+      }
+    },
+    "hebergements_collectifs": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 8,
+          "fillColor": "#1d4ed8",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Hébergements collectifs (DATAtourisme)"
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Village vacances"
+            },
+            "label": "Village vacances",
+            "style": {
+              "fillColor": "#1d4ed8"
+            },
+            "legend": {
+              "label": "Village vacances",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Centre de vacances"
+            },
+            "label": "Centre de vacances",
+            "style": {
+              "fillColor": "#0369a1"
+            },
+            "legend": {
+              "label": "Centre de vacances",
+              "order": 2
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Gîte d'étape ou de groupe"
+            },
+            "label": "Gîte d'étape ou de groupe",
+            "style": {
+              "fillColor": "#6d28d9"
+            },
+            "legend": {
+              "label": "Gîte d'étape ou de groupe",
+              "order": 3
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Hébergement collectif"
+            },
+            "label": "Autre hébergement collectif",
+            "style": {
+              "fillColor": "#475569"
+            },
+            "legend": {
+              "label": "Autre hébergement collectif",
+              "order": 4
+            }
+          }
+        ]
+      }
+    },
+    "hotels": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 8,
+          "fillColor": "#c2410c",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Hôtels (DATAtourisme)"
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Hôtel"
+            },
+            "label": "Hôtel",
+            "style": {
+              "fillColor": "#c2410c"
+            },
+            "legend": {
+              "label": "Hôtel",
+              "order": 1
+            }
+          },
+          {
+            "when": {
+              "field": "type",
+              "operator": "==",
+              "value": "Hôtel-restaurant"
+            },
+            "label": "Hôtel-restaurant",
+            "style": {
+              "fillColor": "#7c2d12"
+            },
+            "legend": {
+              "label": "Hôtel-restaurant",
+              "order": 2
+            }
+          }
+        ]
+      }
+    },
+    "niveaux_eau": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 4,
+          "fillColor": "#1971c2",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Dernière hauteur d'eau mesurée (Hub'Eau, en direct)"
+        }
+      }
+    },
+    "regions": {
+      "default": {
+        "id": "default",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "couverture_pct",
+          "method": "jenks",
+          "count": 6,
+          "colors": [
+            "#b2182b",
+            "#ef8a62",
+            "#fddbc7",
+            "#d1e5f0",
+            "#67a9cf",
+            "#2166ac"
+          ]
+        },
+        "legend": {
+          "label": "Production rapportée à la consommation, le 21/12/2026 à 13 h (%)"
+        }
+      },
+      "eolien": {
+        "id": "eolien",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "part_eolien",
+          "method": "jenks",
+          "count": 5,
+          "colors": [
+            "#f7fbff",
+            "#c6dbef",
+            "#6baed6",
+            "#2171b5",
+            "#08306b"
+          ]
+        },
+        "legend": {
+          "label": "Part de l'éolien dans la production, le 21/12/2026 à 13 h (%)"
+        }
+      },
+      "hydraulique": {
+        "id": "hydraulique",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "part_hydraulique",
+          "method": "jenks",
+          "count": 5,
+          "colors": [
+            "#f7fcfd",
+            "#ccece6",
+            "#66c2a4",
+            "#238b45",
+            "#00441b"
+          ]
+        },
+        "legend": {
+          "label": "Part de l'hydraulique dans la production, le 21/12/2026 à 13 h (%)"
+        }
+      },
+      "nucleaire": {
+        "id": "nucleaire",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "part_nucleaire",
+          "method": "jenks",
+          "count": 5,
+          "colors": [
+            "#f7f4f9",
+            "#d4b9da",
+            "#c994c7",
+            "#df65b0",
+            "#980043"
+          ]
+        },
+        "legend": {
+          "label": "Part du nucléaire dans la production, le 21/12/2026 à 13 h (%)"
+        }
+      },
+      "renouvelable": {
+        "id": "renouvelable",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "part_renouvelable",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#f7fcf5",
+            "#c7e9c0",
+            "#74c476",
+            "#31a354",
+            "#006d2c"
+          ]
+        },
+        "legend": {
+          "label": "Part renouvelable de la production, le 21/12/2026 à 13 h (%)"
+        }
+      },
+      "solaire": {
+        "id": "solaire",
+        "style": {
+          "fillColor": "#eeeeee",
+          "fillOpacity": 0.75,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 1.2
+        },
+        "classes": {
+          "field": "part_solaire",
+          "method": "jenks",
+          "count": 5,
+          "colors": [
+            "#ffffe5",
+            "#fee391",
+            "#fec44f",
+            "#ec7014",
+            "#993404"
+          ]
+        },
+        "legend": {
+          "label": "Part du solaire dans la production, le 21/12/2026 à 13 h (%)"
+        }
+      }
+    },
+    "reseau_ferre": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#b0b0b0",
+          "weight": 0.8,
+          "opacity": 0.8
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "statut",
+              "operator": "==",
+              "value": "Exploitée"
+            },
+            "label": "Ligne exploitée",
+            "style": {
+              "color": "#3d3d3d",
+              "weight": 1.6,
+              "opacity": 0.9
+            },
+            "legend": {
+              "label": "Ligne exploitée",
+              "order": 1
+            }
+          }
+        ],
+        "legend": {
+          "label": "Réseau ferré national (les autres lignes : neutralisées, fermées, déclassées)"
+        }
+      }
+    },
+    "routing-route": {
+      "default": {
+        "id": "default",
+        "style": {
+          "color": "#1a73e8",
+          "opacity": 1,
+          "weight": 6,
+          "fillColor": "#ffffff",
+          "fillOpacity": 1,
+          "radius": 9
+        },
+        "styleRules": [
+          {
+            "when": {
+              "field": "properties.direct",
+              "operator": "==",
+              "value": true
+            },
+            "style": {
+              "dashArray": "1 1"
+            }
+          }
+        ],
+        "legend": {
+          "label": "Itinéraire"
+        }
+      }
+    },
+    "stations_hydro": {
+      "default": {
+        "id": "default",
+        "style": {
+          "shape": "circle",
+          "radius": 4.5,
+          "fillColor": "#0b7285",
+          "fillOpacity": 0.9,
+          "color": "#ffffff",
+          "opacity": 1,
+          "weight": 1
+        },
+        "legend": {
+          "label": "Stations hydrométriques en service (Hub'Eau)"
+        }
+      }
+    }
+  }
+}

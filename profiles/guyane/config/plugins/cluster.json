@@ -1,0 +1,32 @@
+{
+    "_comment": "Aspect des regroupements ; ce qui se regroupe est décidé par le bloc `clustering` de chaque couche.",
+    "style": {
+        "steps": [
+            {
+                "from": 0,
+                "fillColor": "#a5d6a7",
+                "radius": 14,
+                "color": "#a5d6a7"
+            },
+            {
+                "from": 25,
+                "fillColor": "#66bb6a",
+                "radius": 19,
+                "color": "#66bb6a"
+            },
+            {
+                "from": 100,
+                "fillColor": "#388e3c",
+                "radius": 25,
+                "color": "#388e3c"
+            }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.2,
+        "weight": 8,
+        "opacity": 0.45,
+        "label": {
+            "color": "#1b1b1b"
+        }
+    }
+}

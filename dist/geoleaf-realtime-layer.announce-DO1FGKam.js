@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/realtime-layer v1.1.0
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+const m={polite:"gl-live-polite",assertive:"gl-live-assertive"},f=1e3,p=50,g=7e3,v=3,h={position:"absolute",width:"1px",height:"1px",margin:"-1px",padding:"0",border:"0",overflow:"hidden",clip:"rect(0 0 0 0)",clipPath:"inset(50%)",whiteSpace:"nowrap"};function s(i){const o=m[i],e=document.getElementById(o);if(e)return e;const t=document.createElement("div");return t.id=o,t.setAttribute("role",i==="assertive"?"alert":"status"),t.setAttribute("aria-live",i),t.setAttribute("aria-atomic","false"),t.setAttribute("aria-relevant","additions text"),Object.assign(t.style,h),document.body.appendChild(t),t}function x(){s("polite"),s("assertive")}function b(i,o){for(const e of Array.from(i.children))if(e instanceof HTMLElement&&e.dataset.glKey===o)return e}function u(i,o,e){const t=document.createElement("div");for(t.dataset.glKey=o,t.dataset.glAt=String(Date.now()),t.dataset.glText=e,i.appendChild(t);i.childElementCount>v;)i.firstElementChild?.remove();setTimeout(()=>{t.textContent=e},p),setTimeout(()=>t.remove(),g)}function A(i,o={}){const e=i.trim();if(!e)return;x();const t=s(o.politeness??"polite"),a=o.key??e,l=o.throttleMs??f,n=b(t,a);if(n){const d=Date.now()-Number(n.dataset.glAt);if(d<l){const c=n.dataset.glNext;if(c===void 0&&n.dataset.glText===e)return;n.dataset.glNext=e,c===void 0&&setTimeout(()=>{const r=n.dataset.glNext;n.remove(),r!==void 0&&r!==n.dataset.glText&&u(t,a,r)},l-d);return}n.remove()}u(t,a,e)}export{A};

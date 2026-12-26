@@ -1,0 +1,27 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#f97316",
+        "fillOpacity": 0.2,
+        "color": "#c2410c",
+        "opacity": 1,
+        "weight": 2
+    },
+    "label": {
+        "enabled": true,
+        "visibleByDefault": false,
+        "field": "nom",
+        "color": "#7c2d12",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 8
+        }
+    },
+    "legend": {
+        "label": "Zone d'étude (démonstration)"
+    }
+}

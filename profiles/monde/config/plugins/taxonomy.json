@@ -1,0 +1,113 @@
+{
+    "_comment": "The taxonomy owns the point symbol (icon, icon colour, marker disc) of the layers bound below; size stays with each layer's style.",
+    "enabled": true,
+    "icons": {
+        "spriteUrl": "profiles/monde/icons/sprite_monde.svg",
+        "symbolPrefix": "monde-"
+    },
+    "render": {
+        "popup": {
+            "showIconCategory": true,
+            "showIconSubcategory": true,
+            "colorBadges": true
+        },
+        "tooltip": {
+            "showIconCategory": true,
+            "showIconSubcategory": false
+        },
+        "sidepanel": {
+            "showIconCategory": true,
+            "showIconSubcategory": true,
+            "colorBadges": true
+        }
+    },
+    "layers": {
+        "carnet": {
+            "use": "lieux"
+        },
+        "villes": {
+            "use": "villes"
+        }
+    },
+    "taxonomies": {
+        "lieux": {
+            "categoryField": "categoryId",
+            "subCategoryField": "subCategoryId",
+            "categories": {
+                "nature": {
+                    "svgId": "nature",
+                    "iconColor": "#dcfce7",
+                    "marker": {
+                        "fill": "#15803d",
+                        "stroke": "#14532d",
+                        "strokeWidth": 1.5
+                    },
+                    "label": "Nature",
+                    "subcategories": {
+                        "cascade": {
+                            "svgId": "eau",
+                            "label": "Cascade"
+                        },
+                        "volcan": {
+                            "svgId": "volcan",
+                            "label": "Volcan"
+                        },
+                        "desert": {
+                            "svgId": "nature",
+                            "label": "Désert"
+                        },
+                        "fjord": {
+                            "svgId": "eau",
+                            "label": "Fjord"
+                        }
+                    }
+                },
+                "culture": {
+                    "svgId": "culture",
+                    "iconColor": "#fef3c7",
+                    "marker": {
+                        "fill": "#b45309",
+                        "stroke": "#78350f",
+                        "strokeWidth": 1.5
+                    },
+                    "label": "Culture",
+                    "subcategories": {
+                        "ville": {
+                            "svgId": "ville",
+                            "label": "Ville historique"
+                        },
+                        "site": {
+                            "svgId": "culture",
+                            "label": "Site archéologique"
+                        }
+                    }
+                }
+            }
+        },
+        "villes": {
+            "categoryField": "categoryId",
+            "categories": {
+                "capitale": {
+                    "svgId": "capitale",
+                    "iconColor": "#fee2e2",
+                    "marker": {
+                        "fill": "#b91c1c",
+                        "stroke": "#7f1d1d",
+                        "strokeWidth": 1.5
+                    },
+                    "label": "Capitale"
+                },
+                "ville": {
+                    "svgId": "ville",
+                    "iconColor": "#e0e7ff",
+                    "marker": {
+                        "fill": "#4338ca",
+                        "stroke": "#312e81",
+                        "strokeWidth": 1.5
+                    },
+                    "label": "Grande ville"
+                }
+            }
+        }
+    }
+}

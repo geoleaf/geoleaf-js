@@ -1,0 +1,115 @@
+{
+    "id": "cyclones",
+    "label": "Cyclones des saisons 2024 à 2026",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par catégorie",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "cyclones.geojson",
+        "licence": "Domaine public",
+        "attribution": "NOAA NCEI — IBTrACS v04r01"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/monde/layers/cyclones/data/cyclones-categories.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "SID",
+            "table": "SID"
+        },
+        "fields": {
+            "cat_1": {
+                "column": "cat_1",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cat_2": {
+                "column": "cat_2",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cat_3": {
+                "column": "cat_3",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cat_4": {
+                "column": "cat_4",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cat_5": {
+                "column": "cat_5",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.NAME",
+        "fields": [
+            {
+                "field": "properties.NAME",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.SEASON",
+                "label": "Saison",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 85,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.NAME",
+                "label": "Nom",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.SEASON",
+                "label": "Saison",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.SID",
+                "label": "Identifiant",
+                "sortable": true,
+                "width": "25%"
+            }
+        ],
+        "searchFields": ["properties.NAME"],
+        "defaultSort": {
+            "field": "properties.SEASON",
+            "order": "desc"
+        }
+    }
+}

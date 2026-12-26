@@ -1,0 +1,137 @@
+{
+    "id": "energie_consommation",
+    "label": "Électricité consommée par ménage (2024)",
+    "zIndex": 20,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes-energie.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — Admin Express, via geo.api.gouv.fr · Agence ORE"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/reunion/layers/energie_consommation/data/conso-menages-2024.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "conso_menage_mwh": {
+                "column": "conso_menage_mwh",
+                "type": "number",
+                "kind": "rate"
+            },
+            "conso_res_mwh": {
+                "column": "conso_res_mwh",
+                "type": "number",
+                "kind": "count"
+            },
+            "logements": {
+                "column": "logements",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.conso_menage_mwh",
+                "label": "Consommation moyenne d'un logement (MWh)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.conso_res_mwh",
+                "label": "Consommation résidentielle totale (MWh)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.logements",
+                "label": "Logements desservis",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.conso_menage_mwh",
+                "label": "MWh par ménage",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.conso_res_mwh",
+                "label": "MWh résidentiels",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.logements",
+                "label": "Logements",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.conso_menage_mwh",
+            "order": "desc"
+        }
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "_comment": "Counts the large airports of each country and sums the capacity of its power plants of 500 MW and more, written on the countries as they load. The style `aeroports` of `pays` reads the count.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "aeroports-par-pays",
+            "points": "aeroports",
+            "contours": "pays",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_aeroports"
+                }
+            ]
+        },
+        {
+            "id": "centrales-par-pays",
+            "points": "centrales",
+            "contours": "pays",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_centrales"
+                },
+                {
+                    "op": "sum",
+                    "field": "puissance_mw",
+                    "as": "puissance_centrales_mw"
+                }
+            ]
+        }
+    ]
+}

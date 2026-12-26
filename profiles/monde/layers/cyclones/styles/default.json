@@ -1,0 +1,109 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#60a5fa",
+        "weight": 1.2,
+        "opacity": 0.85
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "cat_5",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Catégorie 5",
+            "style": {
+                "color": "#7f1d1d",
+                "weight": 3.2
+            },
+            "legend": {
+                "label": "Catégorie 5",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "cat_4",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Catégorie 4",
+            "style": {
+                "color": "#c2410c",
+                "weight": 2.8
+            },
+            "legend": {
+                "label": "Catégorie 4",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "cat_3",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Catégorie 3",
+            "style": {
+                "color": "#ea580c",
+                "weight": 2.4
+            },
+            "legend": {
+                "label": "Catégorie 3",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "cat_2",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Catégorie 2",
+            "style": {
+                "color": "#f59e0b",
+                "weight": 2
+            },
+            "legend": {
+                "label": "Catégorie 2",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "cat_1",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Catégorie 1",
+            "style": {
+                "color": "#facc15",
+                "weight": 1.7
+            },
+            "legend": {
+                "label": "Catégorie 1",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "SID",
+                "operator": "!=",
+                "value": null
+            },
+            "label": "Tempête tropicale ou moins",
+            "style": {
+                "color": "#60a5fa",
+                "weight": 1.2
+            },
+            "legend": {
+                "label": "Tempête tropicale ou moins",
+                "order": 6
+            }
+        }
+    ],
+    "legend": {
+        "label": "Plus haute catégorie atteinte (Saffir-Simpson)"
+    }
+}

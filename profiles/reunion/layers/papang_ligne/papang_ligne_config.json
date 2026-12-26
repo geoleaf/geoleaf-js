@@ -1,0 +1,21 @@
+{
+    "id": "papang_ligne",
+    "label": "Téléphérique Papang",
+    "zIndex": 45,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "papang-ligne.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CINOR — Citalis, via transport.data.gouv.fr"
+    }
+}

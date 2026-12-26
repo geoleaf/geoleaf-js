@@ -1,0 +1,8 @@
+{
+    "_comment": "modules.editor — the editable layer is `capitales` (edition block in its layer file). No write endpoint anywhere in this profile: the demo has no backend.",
+    "enabled": true,
+    "showButton": true,
+    "showAddPoi": true,
+    "showExport": true,
+    "defaultLayer": "capitales"
+}

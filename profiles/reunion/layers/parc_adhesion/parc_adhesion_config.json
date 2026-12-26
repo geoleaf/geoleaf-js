@@ -1,0 +1,64 @@
+{
+    "id": "parc_adhesion",
+    "label": "Parc national — aire d'adhésion",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/parc_adhesion/data/parc-adhesion.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nature_detaillee",
+                "label": "Précision",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "geometry": "polygon",
+    "zIndex": 21
+}

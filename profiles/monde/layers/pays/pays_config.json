@@ -1,0 +1,372 @@
+{
+    "id": "pays",
+    "label": "Pays",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Pays",
+                "file": "default.json"
+            },
+            {
+                "id": "co2_1970",
+                "label": "CO₂ 1970",
+                "file": "co2_1970.json"
+            },
+            {
+                "id": "co2_1990",
+                "label": "CO₂ 1990",
+                "file": "co2_1990.json"
+            },
+            {
+                "id": "co2_2010",
+                "label": "CO₂ 2010",
+                "file": "co2_2010.json"
+            },
+            {
+                "id": "co2_2024",
+                "label": "CO₂ 2024",
+                "file": "co2_2024.json"
+            },
+            {
+                "id": "temp_1950",
+                "label": "Température 1950",
+                "file": "temp_1950.json"
+            },
+            {
+                "id": "temp_1970",
+                "label": "Température 1970",
+                "file": "temp_1970.json"
+            },
+            {
+                "id": "temp_1990",
+                "label": "Température 1990",
+                "file": "temp_1990.json"
+            },
+            {
+                "id": "temp_2010",
+                "label": "Température 2010",
+                "file": "temp_2010.json"
+            },
+            {
+                "id": "temp_2025",
+                "label": "Température 2025",
+                "file": "temp_2025.json"
+            },
+            {
+                "id": "ren_2015",
+                "label": "Renouvelables 2015",
+                "file": "ren_2015.json"
+            },
+            {
+                "id": "ren_2024",
+                "label": "Renouvelables 2024",
+                "file": "ren_2024.json"
+            },
+            {
+                "id": "acces_elec",
+                "label": "Accès à l'électricité",
+                "file": "acces_elec.json"
+            },
+            {
+                "id": "esperance_1950",
+                "label": "Espérance de vie 1950",
+                "file": "esperance_1950.json"
+            },
+            {
+                "id": "aeroports",
+                "label": "Grands aéroports par pays",
+                "file": "aeroports.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "pays-monde.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Our World in Data — Global Carbon Budget, Copernicus C3S (ERA5), UN WPP · Ember · Banque mondiale (WDI)"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.continent",
+                "label": "Continent",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.co2_2024",
+                "label": "CO₂ par habitant en 2024",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " t"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.temp_2025",
+                "label": "Écart de température en 2025",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " °C"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ren_2024",
+                "label": "Électricité renouvelable en 2024",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.acces_elec",
+                "label": "Accès à l'électricité",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.esperance_2023",
+                "label": "Espérance de vie en 2023",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " ans"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nb_aeroports",
+                "label": "Grands aéroports",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nb_centrales",
+                "label": "Centrales de 500 MW et plus",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_centrales_mw",
+                "label": "Puissance de ces centrales",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " MW"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "join": {
+        "table": {
+            "url": "profiles/monde/layers/pays/data/pays-monde.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "co2_1970": {
+                "column": "co2_1970",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1990": {
+                "column": "co2_1990",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2010": {
+                "column": "co2_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2024": {
+                "column": "co2_2024",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1950": {
+                "column": "temp_1950",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1970": {
+                "column": "temp_1970",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1990": {
+                "column": "temp_1990",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2010": {
+                "column": "temp_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2025": {
+                "column": "temp_2025",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2015": {
+                "column": "ren_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2024": {
+                "column": "ren_2024",
+                "type": "number",
+                "kind": "rate"
+            },
+            "acces_elec": {
+                "column": "acces_elec",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_1950": {
+                "column": "esperance_1950",
+                "type": "number",
+                "kind": "rate"
+            },
+            "esperance_2023": {
+                "column": "esperance_2023",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "zIndex": 40,
+    "geometry": "polygon",
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "sortable": true,
+                "width": "28%"
+            },
+            {
+                "field": "properties.continent",
+                "label": "Continent",
+                "sortable": true,
+                "width": "16%"
+            },
+            {
+                "field": "properties.co2_2024",
+                "label": "CO₂ 2024 (t/hab.)",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.ren_2024",
+                "label": "Renouvelables 2024 (%)",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.esperance_2023",
+                "label": "Espérance de vie 2023 (ans)",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.nb_aeroports",
+                "label": "Grands aéroports",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    }
+}

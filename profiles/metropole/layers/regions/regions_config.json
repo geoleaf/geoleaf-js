@@ -1,0 +1,280 @@
+{
+    "id": "regions",
+    "label": "Production d'électricité des régions",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Production / consommation",
+                "file": "default.json"
+            },
+            {
+                "id": "renouvelable",
+                "label": "Renouvelable",
+                "file": "renouvelable.json"
+            },
+            {
+                "id": "nucleaire",
+                "label": "Nucléaire",
+                "file": "nucleaire.json"
+            },
+            {
+                "id": "eolien",
+                "label": "Éolien",
+                "file": "eolien.json"
+            },
+            {
+                "id": "solaire",
+                "label": "Solaire",
+                "file": "solaire.json"
+            },
+            {
+                "id": "hydraulique",
+                "label": "Hydraulique",
+                "file": "hydraulique.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "regions.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — ADMIN EXPRESS · RTE — éCO2mix (ODRÉ), 21/12/2026 à 13 h"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/metropole/layers/regions/data/production-regions.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "production_mw": {
+                "column": "production_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "consommation_mw": {
+                "column": "consommation_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "solde_mw": {
+                "column": "solde_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "nucleaire_mw": {
+                "column": "nucleaire_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "eolien_mw": {
+                "column": "eolien_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "solaire_mw": {
+                "column": "solaire_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "hydraulique_mw": {
+                "column": "hydraulique_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "thermique_mw": {
+                "column": "thermique_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "bioenergies_mw": {
+                "column": "bioenergies_mw",
+                "type": "number",
+                "kind": "count"
+            },
+            "couverture_pct": {
+                "column": "couverture_pct",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_renouvelable": {
+                "column": "part_renouvelable",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_nucleaire": {
+                "column": "part_nucleaire",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_eolien": {
+                "column": "part_eolien",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_solaire": {
+                "column": "part_solaire",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_hydraulique": {
+                "column": "part_hydraulique",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_thermique": {
+                "column": "part_thermique",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_bioenergies": {
+                "column": "part_bioenergies",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.production_mw",
+                "label": "Production (MW, 21/12/2026 à 13 h)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.consommation_mw",
+                "label": "Consommation (MW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.couverture_pct",
+                "label": "Production / consommation (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_renouvelable",
+                "label": "Part renouvelable (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_nucleaire",
+                "label": "Nucléaire (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_eolien",
+                "label": "Éolien (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_solaire",
+                "label": "Solaire (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_hydraulique",
+                "label": "Hydraulique (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_thermique",
+                "label": "Thermique (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_bioenergies",
+                "label": "Bioénergies (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 25
+}

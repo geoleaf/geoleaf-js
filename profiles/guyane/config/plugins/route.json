@@ -1,0 +1,20 @@
+{
+    "_comment": "Capacité route : marque le départ et l'arrivée des lignes d'une couche. Liée aux sentiers seulement.",
+    "enabled": true,
+    "layers": {
+        "sentiers": {
+            "start": {
+                "fillColor": "#2b7cff",
+                "color": "#ffffff",
+                "radius": 5,
+                "weight": 2
+            },
+            "end": {
+                "fillColor": "#ff7b32",
+                "color": "#ffffff",
+                "radius": 5,
+                "weight": 2
+            }
+        }
+    }
+}

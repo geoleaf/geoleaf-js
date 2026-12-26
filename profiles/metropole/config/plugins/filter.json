@@ -1,0 +1,44 @@
+{
+    "enabled": true,
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Recherche",
+            "placeholder": "Commune, gare, station…",
+            "searchFields": [
+                "properties.commune",
+                "properties.nom",
+                "properties.station",
+                "properties.libelle_station",
+                "properties.cours_eau"
+            ]
+        },
+        {
+            "id": "categories",
+            "kind": "taxonomy",
+            "taxonomyRef": "hebergement",
+            "label": "Type d'hébergement",
+            "field": "properties.type",
+            "layers": ["hotels", "campings", "hebergements_collectifs"]
+        },
+        {
+            "id": "classement",
+            "kind": "tag",
+            "label": "Classement",
+            "field": "properties.classement",
+            "options": ["1 étoile", "2 étoiles", "3 étoiles", "4 étoiles", "5 étoiles"],
+            "layers": ["hotels", "campings"]
+        },
+        {
+            "id": "voyageurs",
+            "kind": "range",
+            "label": "Voyageurs en gare en 2025 (au moins)",
+            "field": "properties.voyageurs_2025",
+            "min": 0,
+            "max": 10000000,
+            "step": 100000,
+            "layers": ["gares"]
+        }
+    ]
+}

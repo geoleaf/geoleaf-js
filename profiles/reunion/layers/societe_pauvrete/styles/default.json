@@ -1,0 +1,16 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 2,
+        "radius": 6
+    },
+    "classes": {
+        "field": "pauvrete_pct",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"]
+    }
+}

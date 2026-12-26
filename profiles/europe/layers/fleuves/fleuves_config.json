@@ -1,0 +1,90 @@
+{
+    "id": "fleuves",
+    "label": "Grands fleuves",
+    "zIndex": 60,
+    "geometry": "line",
+    "interactiveShape": true,
+    "data": {
+        "file": "fleuves.geojson",
+        "licence": "Domaine public",
+        "attribution": "Natural Earth — rivers and lake centerlines"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Fleuves",
+                "file": "default.json"
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Fleuve ou tronçon",
+                "sortable": true,
+                "width": "70%"
+            },
+            {
+                "field": "properties.rang",
+                "label": "Rang Natural Earth",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Fleuve",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.rang",
+                "label": "Rang Natural Earth (0 : les plus grands)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Profil altimétrique",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "elevation-profile.open",
+                    "labelKey": "elevation-profile.action.open",
+                    "requiresPlugin": "elevation-profile",
+                    "payloadFields": ["nom", "id"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    }
+}

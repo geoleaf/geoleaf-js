@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2f7d32",
+        "color": "#1b5e20",
+        "fillOpacity": 0.35,
+        "weight": 1.5
+    },
+    "legend": {
+        "label": "Cœur du parc national"
+    }
+}

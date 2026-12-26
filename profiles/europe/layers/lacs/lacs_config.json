@@ -1,0 +1,45 @@
+{
+    "id": "lacs",
+    "label": "Grands lacs (FlatGeobuf)",
+    "plugin": "flatgeobuf",
+    "zIndex": 55,
+    "geometry": "polygon",
+    "data": {
+        "url": "layers/lacs/data/lacs.fgb",
+        "limit": 5000,
+        "autoRefresh": false,
+        "licence": "Domaine public",
+        "attribution": "Natural Earth — lakes"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Lacs",
+                "file": "default.json"
+            }
+        ]
+    },
+    "table": {
+        "enabled": false
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Lac",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    }
+}

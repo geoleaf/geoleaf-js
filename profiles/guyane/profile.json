@@ -1,0 +1,61 @@
+{
+  "id": "guyane",
+  "label": "Guyane — l'Amazonie française",
+  "displayLabel": "Guyane",
+  "icon": "🌳",
+  "description": "Profil de démonstration — la Guyane, Amazonie française : territoire et accès, démographie, forêt et biodiversité, énergie, espace et tourisme. Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
+  "version": "1.1.0",
+  "listed": true,
+  "listOrder": 2,
+  "map": {
+    "bounds": [
+      [
+        2.1,
+        -54.65
+      ],
+      [
+        5.85,
+        -51.5
+      ]
+    ],
+    "initialMaxZoom": 12,
+    "padding": {
+      "top": 40,
+      "bottom": 120,
+      "left": 40,
+      "right": 40
+    },
+    "boundsMargin": 0.5
+  },
+  "Files": {
+    "themesFile": "config/core/themes.json",
+    "layersFile": "config/core/layers.json",
+    "basemapsFile": "config/core/basemaps.json",
+    "uiFile": "config/core/ui.json",
+    "featuresFile": "config/core/features.json",
+    "modules": {
+      "theme-selector": "config/plugins/theme-selector.json",
+      "legend": "config/plugins/legend.json",
+      "feature-info": "config/plugins/feature-info.json",
+      "table": "config/plugins/table.json",
+      "geocoding": "config/plugins/geocoding.json",
+      "print": "config/plugins/print.json",
+      "isochrone": "config/plugins/isochrone.json",
+      "routing": "config/plugins/routing.json",
+      "elevation-profile": "config/plugins/elevation-profile.json",
+      "navigation": "config/plugins/navigation.json",
+      "taxonomy": "config/plugins/taxonomy.json",
+      "filter": "config/plugins/filter.json",
+      "cluster": "config/plugins/cluster.json",
+      "offline": "config/plugins/offline.json",
+      "offline-ui": "config/plugins/offline-ui.json",
+      "editor": "config/plugins/editor.json",
+      "measure": "config/plugins/measure.json",
+      "position-share": "config/plugins/position-share.json",
+      "spatial-join": "config/plugins/spatial-join.json",
+      "route": "config/plugins/route.json"
+    },
+    "mappingFile": "config/core/mapping.json"
+  },
+  "bundleFile": "profile-bundle.json"
+}

@@ -1,0 +1,20 @@
+{
+  "_comment": "modules.offline — the offline engine and its cache button. The vector basemap `ign-plan-3d` lives on https://data.geopf.fr (style, glyphs, sprite, tiles); the default one, `street`, covers Europe and is read live: a third-party origin is only fetched ahead of use when declared `cacheable` and `prefetch` here.",
+  "enabled": true,
+  "cache": {
+    "enableProfileCache": true,
+    "enableTileCache": false
+  },
+  "dataOrigins": [
+    {
+      "origin": "https://data.geopf.fr",
+      "roles": [
+        "tiles",
+        "glyphs",
+        "sprites"
+      ],
+      "cacheable": true,
+      "prefetch": true
+    }
+  ]
+}

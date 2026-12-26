@@ -1,0 +1,48 @@
+{
+    "id": "geolignes",
+    "label": "Équateur, tropiques et cercles polaires (tuiles vectorielles)",
+    "zIndex": 44,
+    "geometry": "polyline",
+    "interactiveShape": true,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Grands cercles",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "vectorTiles": {
+            "enabled": true,
+            "tilesUrl": "https://demotiles.maplibre.org/tiles/{z}/{x}/{y}.pbf",
+            "layerName": "geolines",
+            "minZoom": 0,
+            "maxNativeZoom": 6,
+            "maxZoom": 18,
+            "interactive": true
+        },
+        "licence": "Domaine public",
+        "attribution": "Natural Earth, tuiles de démonstration MapLibre"
+    },
+    "attributes": {
+        "titleField": "properties.name",
+        "fields": [
+            {
+                "field": "properties.name",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    }
+}

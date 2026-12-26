@@ -1,0 +1,346 @@
+{
+    "id": "communes",
+    "label": "Communes",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Accès",
+                "file": "default.json"
+            },
+            {
+                "id": "pop_1968",
+                "label": "Population 1968",
+                "file": "pop_1968.json"
+            },
+            {
+                "id": "pop_1975",
+                "label": "Population 1975",
+                "file": "pop_1975.json"
+            },
+            {
+                "id": "pop_1982",
+                "label": "Population 1982",
+                "file": "pop_1982.json"
+            },
+            {
+                "id": "pop_1990",
+                "label": "Population 1990",
+                "file": "pop_1990.json"
+            },
+            {
+                "id": "pop_1999",
+                "label": "Population 1999",
+                "file": "pop_1999.json"
+            },
+            {
+                "id": "pop_2010",
+                "label": "Population 2010",
+                "file": "pop_2010.json"
+            },
+            {
+                "id": "pop_2025",
+                "label": "Population 2025",
+                "file": "pop_2025.json"
+            },
+            {
+                "id": "energie",
+                "label": "Énergie",
+                "file": "energie.json"
+            },
+            {
+                "id": "renouvelable",
+                "label": "Renouvelable",
+                "file": "renouvelable.json"
+            },
+            {
+                "id": "sites_obs",
+                "label": "Sites à visiter",
+                "file": "sites_obs.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN, Insee — geo.api.gouv.fr · Insee (Melodi) · EDF SEI · Agence ORE · accès : GeoLeaf, d'après IGN BD TOPO et geo.api.gouv.fr"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/guyane/layers/communes/data/communes-973.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "acces": {
+                "column": "acces",
+                "type": "string"
+            },
+            "pop_1968": {
+                "column": "pop_1968",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1975": {
+                "column": "pop_1975",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1982": {
+                "column": "pop_1982",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1990": {
+                "column": "pop_1990",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_1999": {
+                "column": "pop_1999",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_2010": {
+                "column": "pop_2010",
+                "type": "number",
+                "kind": "count"
+            },
+            "pop_2025": {
+                "column": "pop_2025",
+                "type": "number",
+                "kind": "count"
+            },
+            "puissance_kw": {
+                "column": "puissance_kw",
+                "type": "number",
+                "kind": "count"
+            },
+            "installations": {
+                "column": "installations",
+                "type": "number",
+                "kind": "count"
+            },
+            "renouvelable_kw": {
+                "column": "renouvelable_kw",
+                "type": "number",
+                "kind": "count"
+            },
+            "part_renouvelable": {
+                "column": "part_renouvelable",
+                "type": "number",
+                "kind": "rate"
+            },
+            "conso_menage_mwh": {
+                "column": "conso_menage_mwh",
+                "type": "number",
+                "kind": "rate"
+            },
+            "logements": {
+                "column": "logements",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.acces",
+                "label": "Accès depuis Cayenne",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pop_2025",
+                "label": "Population (2025)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pop_1968",
+                "label": "Population (1968)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_kw",
+                "label": "Puissance de production installée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " kW"
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.renouvelable_kw",
+                "label": "Puissance renouvelable installée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " kW"
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_renouvelable",
+                "label": "dont renouvelable",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.conso_menage_mwh",
+                "label": "Consommation moyenne d'un logement",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " MWh"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nb_sites",
+                "label": "Sites à visiter (jointure spatiale)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code",
+                "label": "Code Insee",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 40,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "22%"
+            },
+            {
+                "field": "properties.acces",
+                "label": "Accès",
+                "sortable": true,
+                "width": "12%"
+            },
+            {
+                "field": "properties.pop_2025",
+                "label": "Population 2025",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.pop_1968",
+                "label": "Population 1968",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.puissance_kw",
+                "label": "Puissance installée (kW)",
+                "sortable": true,
+                "width": "14%",
+                "type": "number"
+            },
+            {
+                "field": "properties.part_renouvelable",
+                "label": "Renouvelable (%)",
+                "sortable": true,
+                "width": "12%",
+                "type": "number"
+            },
+            {
+                "field": "properties.nb_sites",
+                "label": "Sites à visiter",
+                "sortable": true,
+                "width": "12%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.pop_2025",
+            "order": "desc"
+        }
+    }
+}

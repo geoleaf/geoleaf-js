@@ -1,0 +1,17 @@
+{
+    "_comment": "Un compte écrit sur les communes : les sites à visiter qu'elles contiennent. Le style `sites_obs` des communes le lit.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "sites-par-commune",
+            "points": "sites",
+            "contours": "communes",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_sites"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,91 @@
+{
+    "_comment": "Legend only: the plugin paints the image. One entry per altitude, in the colour the image has there.",
+    "id": "default",
+    "style": {
+        "fillColor": "#040404",
+        "fillOpacity": 1,
+        "color": "#9ca3af",
+        "opacity": 1,
+        "weight": 0.5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 3000
+            },
+            "label": "3 000 m",
+            "style": {
+                "fillColor": "#bfbfbf"
+            },
+            "legend": {
+                "label": "3 000 m",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 1500
+            },
+            "label": "1 500 m",
+            "style": {
+                "fillColor": "#979797"
+            },
+            "legend": {
+                "label": "1 500 m",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": 0
+            },
+            "label": "Niveau de la mer",
+            "style": {
+                "fillColor": "#6f6f6f"
+            },
+            "legend": {
+                "label": "Niveau de la mer",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": -2000
+            },
+            "label": "− 2 000 m",
+            "style": {
+                "fillColor": "#3a3a3a"
+            },
+            "legend": {
+                "label": "− 2 000 m",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "altitude",
+                "operator": ">=",
+                "value": -4000
+            },
+            "label": "− 4 000 m",
+            "style": {
+                "fillColor": "#040404"
+            },
+            "legend": {
+                "label": "− 4 000 m",
+                "order": 5
+            }
+        }
+    ],
+    "legend": {
+        "label": "Altitude et profondeur"
+    }
+}

@@ -1,0 +1,90 @@
+{
+    "id": "espaces_proteges",
+    "label": "Espaces protégés",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/espaces_proteges/data/espaces-proteges-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO, d'après MNHN (INPN)"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Espace",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nature_detaillee",
+                "label": "Précision",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 35,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.toponyme",
+                "label": "Espace",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.nature_detaillee",
+                "label": "Précision",
+                "sortable": true,
+                "width": "25%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.toponyme",
+            "order": "asc"
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "_comment": "The layer the routing plugin publishes the computed route into. It ships empty on purpose.",
+    "id": "routing-route",
+    "label": "Itinéraire calculé",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Itinéraire",
+                "file": "default.json"
+            }
+        ]
+    },
+    "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+    },
+    "geometryType": "polyline",
+    "zIndex": 97,
+    "interactiveShape": false,
+    "showInLayerManager": false
+}

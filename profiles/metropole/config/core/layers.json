@@ -1,0 +1,78 @@
+{
+    "layers": [
+        {
+            "id": "departements",
+            "configFile": "layers/departements/departements_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "regions",
+            "configFile": "layers/regions/regions_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "bornes",
+            "configFile": "layers/bornes/bornes_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "reseau_ferre",
+            "configFile": "layers/reseau_ferre/reseau_ferre_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "gares",
+            "configFile": "layers/gares/gares_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "argiles",
+            "configFile": "layers/argiles/argiles_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "bati",
+            "configFile": "layers/bati/bati_config.json",
+            "layerManagerId": "data-bati"
+        },
+        {
+            "id": "hotels",
+            "configFile": "layers/hotels/hotels_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "campings",
+            "configFile": "layers/campings/campings_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "chambres_hotes",
+            "configFile": "layers/chambres_hotes/chambres_hotes_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "hebergements_collectifs",
+            "configFile": "layers/hebergements_collectifs/hebergements_collectifs_config.json",
+            "layerManagerId": "data-tourisme"
+        },
+        {
+            "id": "communes",
+            "configFile": "layers/communes/communes_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "stations_hydro",
+            "configFile": "layers/stations_hydro/stations_hydro_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "niveaux_eau",
+            "configFile": "layers/niveaux_eau/niveaux_eau_config.json",
+            "layerManagerId": "data-territoires"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json"
+        }
+    ]
+}

@@ -1,0 +1,23 @@
+{
+    "id": "routing-route",
+    "label": "Itinéraire",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "inlineData": {
+        "type": "FeatureCollection",
+        "features": []
+    },
+    "geometryType": "polyline",
+    "zIndex": 97,
+    "interactiveShape": false,
+    "showInLayerManager": false
+}

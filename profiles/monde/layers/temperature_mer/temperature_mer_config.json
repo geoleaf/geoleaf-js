@@ -1,0 +1,17 @@
+{
+    "id": "temperature_mer",
+    "label": "Température de surface de la mer (analyse la plus récente)",
+    "zIndex": 20,
+    "data": {
+        "raster": {
+            "kind": "xyz",
+            "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png",
+            "tileSize": 256,
+            "maxZoom": 7,
+            "opacity": 0.9,
+            "legendUrl": "https://gibs.earthdata.nasa.gov/legends/GHRSST_Sea_Surface_Temperature_H.png"
+        },
+        "licence": "Domaine public",
+        "attribution": "NASA EOSDIS GIBS — JPL MUR, GHRSST"
+    }
+}

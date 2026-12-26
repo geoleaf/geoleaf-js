@@ -1,0 +1,445 @@
+{
+    "id": "departements",
+    "label": "Départements",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Départements",
+                "file": "default.json"
+            },
+            {
+                "id": "energie",
+                "label": "Consommation et recharge",
+                "file": "energie.json"
+            },
+            {
+                "id": "logements",
+                "label": "Logements",
+                "file": "logements.json"
+            },
+            {
+                "id": "recharge",
+                "label": "Recharge",
+                "file": "recharge.json"
+            },
+            {
+                "id": "voiture",
+                "label": "Voiture",
+                "file": "voiture.json"
+            },
+            {
+                "id": "transports_commun",
+                "label": "Transports en commun",
+                "file": "transports_commun.json"
+            },
+            {
+                "id": "velo",
+                "label": "Vélo",
+                "file": "velo.json"
+            },
+            {
+                "id": "marche",
+                "label": "Marche",
+                "file": "marche.json"
+            },
+            {
+                "id": "arretes",
+                "label": "Arrêtés",
+                "file": "arretes.json"
+            },
+            {
+                "id": "inondation",
+                "label": "Inondations",
+                "file": "inondation.json"
+            },
+            {
+                "id": "secheresse",
+                "label": "Sécheresse",
+                "file": "secheresse.json"
+            },
+            {
+                "id": "air",
+                "label": "Air du jour",
+                "file": "air.json"
+            },
+            {
+                "id": "revenu",
+                "label": "Revenu médian",
+                "file": "revenu.json"
+            },
+            {
+                "id": "pauvrete",
+                "label": "Pauvreté",
+                "file": "pauvrete.json"
+            },
+            {
+                "id": "immobilier",
+                "label": "Prix des maisons",
+                "file": "immobilier.json"
+            },
+            {
+                "id": "immobilier_appartement",
+                "label": "Prix des appartements",
+                "file": "immobilier_appartement.json"
+            },
+            {
+                "id": "hebergements",
+                "label": "Hébergements touristiques",
+                "file": "hebergements.json"
+            },
+            {
+                "id": "meubles",
+                "label": "Meublés et gîtes",
+                "file": "meubles.json"
+            },
+            {
+                "id": "campings_carte",
+                "label": "Campings comptés sur la carte",
+                "file": "campings_carte.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "departements.geojson",
+        "licence": "Licence Ouverte 2.0 ; ODbL pour l'indice ATMO",
+        "attribution": "IGN — ADMIN EXPRESS · Agence ORE · Insee — geo.api.gouv.fr · IRVE (data.gouv.fr) · Insee (Melodi), recensement 2023 · Géorisques — Gaspar · Atmo France, indice du 22/12/2026 · Insee — Filosofi 2023 · DGFiP — DVF (statistiques Etalab)"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/metropole/layers/departements/data/departements.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "population": {
+                "column": "population",
+                "type": "number",
+                "kind": "count"
+            },
+            "conso_mwh": {
+                "column": "conso_mwh",
+                "type": "number",
+                "kind": "count"
+            },
+            "conso_res_mwh": {
+                "column": "conso_res_mwh",
+                "type": "number",
+                "kind": "count"
+            },
+            "stations": {
+                "column": "stations",
+                "type": "number",
+                "kind": "count"
+            },
+            "points_de_charge": {
+                "column": "points_de_charge",
+                "type": "number",
+                "kind": "count"
+            },
+            "points_rapides": {
+                "column": "points_rapides",
+                "type": "number",
+                "kind": "count"
+            },
+            "conso_kwh_hab": {
+                "column": "conso_kwh_hab",
+                "type": "number",
+                "kind": "rate"
+            },
+            "conso_res_kwh_hab": {
+                "column": "conso_res_kwh_hab",
+                "type": "number",
+                "kind": "rate"
+            },
+            "pdc_10000_hab": {
+                "column": "pdc_10000_hab",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_voiture": {
+                "column": "part_voiture",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_transports_commun": {
+                "column": "part_transports_commun",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_velo": {
+                "column": "part_velo",
+                "type": "number",
+                "kind": "rate"
+            },
+            "part_marche": {
+                "column": "part_marche",
+                "type": "number",
+                "kind": "rate"
+            },
+            "arretes_catnat": {
+                "column": "arretes_catnat",
+                "type": "number",
+                "kind": "count"
+            },
+            "arretes_inondation": {
+                "column": "arretes_inondation",
+                "type": "number",
+                "kind": "count"
+            },
+            "arretes_secheresse": {
+                "column": "arretes_secheresse",
+                "type": "number",
+                "kind": "count"
+            },
+            "arretes_mouvement": {
+                "column": "arretes_mouvement",
+                "type": "number",
+                "kind": "count"
+            },
+            "air_indice_moyen": {
+                "column": "air_indice_moyen",
+                "type": "number",
+                "kind": "rate"
+            },
+            "air_qualite": {
+                "column": "air_qualite",
+                "type": "string"
+            },
+            "revenu_median": {
+                "column": "revenu_median",
+                "type": "number",
+                "kind": "rate"
+            },
+            "taux_pauvrete": {
+                "column": "taux_pauvrete",
+                "type": "number",
+                "kind": "rate"
+            },
+            "prix_m2_appartement": {
+                "column": "prix_m2_appartement",
+                "type": "number",
+                "kind": "rate"
+            },
+            "prix_m2_maison": {
+                "column": "prix_m2_maison",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hebergements": {
+                "column": "hebergements",
+                "type": "number",
+                "kind": "count"
+            },
+            "hotels": {
+                "column": "hotels",
+                "type": "number",
+                "kind": "count"
+            },
+            "campings": {
+                "column": "campings",
+                "type": "number",
+                "kind": "count"
+            },
+            "chambres_hotes": {
+                "column": "chambres_hotes",
+                "type": "number",
+                "kind": "count"
+            },
+            "hebergements_collectifs": {
+                "column": "hebergements_collectifs",
+                "type": "number",
+                "kind": "count"
+            },
+            "meubles": {
+                "column": "meubles",
+                "type": "number",
+                "kind": "count"
+            },
+            "hebergements_10000_hab": {
+                "column": "hebergements_10000_hab",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.conso_kwh_hab",
+                "label": "Électricité consommée par habitant (kWh, 2024)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.points_de_charge",
+                "label": "Points de recharge publics",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_voiture",
+                "label": "Trajets domicile-travail en voiture (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_transports_commun",
+                "label": "… en transports en commun (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.arretes_catnat",
+                "label": "Arrêtés de catastrophe naturelle depuis 1982",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.air_qualite",
+                "label": "Air, le 22/12/2026",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.revenu_median",
+                "label": "Niveau de vie médian (euros, 2023)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.taux_pauvrete",
+                "label": "Taux de pauvreté (%, 2023)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.prix_m2_maison",
+                "label": "Prix médian d'une maison (euros/m²)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.prix_m2_appartement",
+                "label": "Prix médian d'un appartement (euros/m²)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.population",
+                "label": "Population",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code",
+                "label": "Département",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nb_campings",
+                "label": "Campings et aires comptés sur la carte (jointure spatiale)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 20
+}

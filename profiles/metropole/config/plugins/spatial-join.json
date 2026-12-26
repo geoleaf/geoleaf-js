@@ -1,0 +1,17 @@
+{
+    "_comment": "Counts the points of `campings` in each department, written on the departments as they load and again after any edit of either layer. The style `campings_carte` of `departements` reads the count.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "campings-par-departement",
+            "points": "campings",
+            "contours": "departements",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_campings"
+                }
+            ]
+        }
+    ]
+}

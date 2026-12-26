@@ -1,0 +1,37 @@
+{
+    "id": "nuitees_2019",
+    "style": {
+        "fillColor": "#f3f4f6",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "proportional": {
+        "field": "nuitees_2019",
+        "maxRadius": 34,
+        "maxValue": 540000000,
+        "minRadius": 2,
+        "radiusByZoom": [
+            {
+                "zoom": 3,
+                "maxRadius": 24
+            },
+            {
+                "zoom": 5,
+                "maxRadius": 40
+            },
+            {
+                "zoom": 7,
+                "maxRadius": 60
+            }
+        ],
+        "fillColor": "#0d9488",
+        "fillOpacity": 0.7,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    },
+    "legend": {
+        "label": "Nuitées en hébergement touristique en 2019"
+    }
+}

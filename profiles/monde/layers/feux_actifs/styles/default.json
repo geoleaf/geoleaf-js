@@ -1,0 +1,15 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 2.5,
+        "fillColor": "#ea580c",
+        "fillOpacity": 0.85,
+        "color": "#7c2d12",
+        "opacity": 0.6,
+        "weight": 0.3
+    },
+    "legend": {
+        "label": "Feu actif détecté en 24 h"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "_comment": "S5 F4.3 — modules.filter (capacité in-core). Migration de searchConfig + ui.showFilterPanel. searchConfig = recherche + categories (ni proximité ni tags). Catégories portées par 'candelabres' et 'hebergements' : la seconde en a cinq, d'où un filtre qui change le nombre de lignes de la table.",
+    "enabled": true,
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Recherche textuelle",
+            "placeholder": "Candélabre, gîte, secteur…",
+            "searchFields": [
+                "properties.id",
+                "properties.secteur",
+                "properties.adresse",
+                "properties.nom"
+            ]
+        },
+        {
+            "id": "categories",
+            "kind": "taxonomy",
+            "taxonomyRef": "poi-cat",
+            "label": "Catégories",
+            "field": "categoryId",
+            "subField": "subCategoryId",
+            "layers": ["candelabres", "armoires", "hebergements"]
+        }
+    ]
+}

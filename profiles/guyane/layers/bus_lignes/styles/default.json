@@ -1,0 +1,143 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 3,
+        "radius": 6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "A"
+            },
+            "label": "Ligne A — Palmistes - Maringouins",
+            "style": {
+                "fillColor": "#1290CB",
+                "color": "#1290CB"
+            },
+            "legend": {
+                "label": "Ligne A — Palmistes - Maringouins",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "B"
+            },
+            "label": "Ligne B — Palmistes - Mont Lucas",
+            "style": {
+                "fillColor": "#CE8ADB",
+                "color": "#CE8ADB"
+            },
+            "legend": {
+                "label": "Ligne B — Palmistes - Mont Lucas",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "1"
+            },
+            "label": "Ligne 1 — Marché - Mont-Lucas",
+            "style": {
+                "fillColor": "#A018E4",
+                "color": "#A018E4"
+            },
+            "legend": {
+                "label": "Ligne 1 — Marché - Mont-Lucas",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "2"
+            },
+            "label": "Ligne 2 — Lycée L.G. Damas - Encre",
+            "style": {
+                "fillColor": "#D777CB",
+                "color": "#D777CB"
+            },
+            "legend": {
+                "label": "Ligne 2 — Lycée L.G. Damas - Encre",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "3"
+            },
+            "label": "Ligne 3 — Gare Routière - Encre",
+            "style": {
+                "fillColor": "#23A40E",
+                "color": "#23A40E"
+            },
+            "legend": {
+                "label": "Ligne 3 — Gare Routière - Encre",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "4"
+            },
+            "label": "Ligne 4 — Lycée G. Othily - Annexe Mairie Mandela",
+            "style": {
+                "fillColor": "#DF58E8",
+                "color": "#DF58E8"
+            },
+            "legend": {
+                "label": "Ligne 4 — Lycée G. Othily - Annexe Mairie Mandela",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "5"
+            },
+            "label": "Ligne 5 — Port du Larivot - Maringouins",
+            "style": {
+                "fillColor": "#B6A0A0",
+                "color": "#B6A0A0"
+            },
+            "legend": {
+                "label": "Ligne 5 — Port du Larivot - Maringouins",
+                "order": 7
+            }
+        },
+        {
+            "when": {
+                "field": "ligne",
+                "operator": "==",
+                "value": "6"
+            },
+            "label": "Ligne 6 — Lycée F. Eboué - Lycée L.G. Damas",
+            "style": {
+                "fillColor": "#5BD3EE",
+                "color": "#5BD3EE"
+            },
+            "legend": {
+                "label": "Ligne 6 — Lycée F. Eboué - Lycée L.G. Damas",
+                "order": 8
+            }
+        }
+    ],
+    "legend": {
+        "label": "Lignes Agglobus"
+    }
+}

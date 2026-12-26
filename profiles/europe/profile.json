@@ -1,0 +1,59 @@
+{
+  "id": "europe",
+  "label": "L'Europe des transitions",
+  "displayLabel": "Europe",
+  "icon": "🇪🇺",
+  "description": "Profil de démonstration — l'Europe des transitions, de 2005 à aujourd'hui : énergie, climat, économie et société, transport et tourisme, pays par pays, et un thème « Territoire » qui met en main les outils (itinéraire, isochrone, édition, hors ligne). Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
+  "version": "1.1.0",
+  "listed": true,
+  "listOrder": 4,
+  "map": {
+    "bounds": [
+      [
+        34,
+        -25
+      ],
+      [
+        71,
+        45
+      ]
+    ],
+    "initialMaxZoom": 8,
+    "padding": {
+      "top": 40,
+      "bottom": 120,
+      "left": 40,
+      "right": 40
+    },
+    "boundsMargin": 0.5
+  },
+  "Files": {
+    "themesFile": "config/core/themes.json",
+    "layersFile": "config/core/layers.json",
+    "basemapsFile": "config/core/basemaps.json",
+    "uiFile": "config/core/ui.json",
+    "featuresFile": "config/core/features.json",
+    "modules": {
+      "theme-selector": "config/plugins/theme-selector.json",
+      "legend": "config/plugins/legend.json",
+      "feature-info": "config/plugins/feature-info.json",
+      "table": "config/plugins/table.json",
+      "geocoding": "config/plugins/geocoding.json",
+      "print": "config/plugins/print.json",
+      "filter": "config/plugins/filter.json",
+      "taxonomy": "config/plugins/taxonomy.json",
+      "cluster": "config/plugins/cluster.json",
+      "offline": "config/plugins/offline.json",
+      "routing": "config/plugins/routing.json",
+      "navigation": "config/plugins/navigation.json",
+      "isochrone": "config/plugins/isochrone.json",
+      "elevation-profile": "config/plugins/elevation-profile.json",
+      "editor": "config/plugins/editor.json",
+      "measure": "config/plugins/measure.json",
+      "position-share": "config/plugins/position-share.json",
+      "spatial-join": "config/plugins/spatial-join.json"
+    },
+    "mappingFile": "config/core/mapping.json"
+  },
+  "bundleFile": "profile-bundle.json"
+}

@@ -1,0 +1,20 @@
+{
+    "_comment": "modules.route — start and end markers on the trails.",
+    "enabled": true,
+    "layers": {
+        "sentiers": {
+            "start": {
+                "fillColor": "#16a34a",
+                "color": "#ffffff",
+                "radius": 6,
+                "weight": 2
+            },
+            "end": {
+                "fillColor": "#dc2626",
+                "color": "#ffffff",
+                "radius": 6,
+                "weight": 2
+            }
+        }
+    }
+}

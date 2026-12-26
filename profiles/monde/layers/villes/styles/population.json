@@ -1,0 +1,25 @@
+{
+    "id": "population",
+    "style": {
+        "shape": "circle",
+        "radius": 4,
+        "fillColor": "#4338ca",
+        "fillOpacity": 0.55,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.6
+    },
+    "proportional": {
+        "field": "population",
+        "maxRadius": 24,
+        "maxValue": 36000000,
+        "minRadius": 2,
+        "fillColor": "#4338ca",
+        "fillOpacity": 0.55,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 0.6
+    },
+    "legend": {
+        "label": "Population de l'agglomération (Natural Earth)"
+    }
+}

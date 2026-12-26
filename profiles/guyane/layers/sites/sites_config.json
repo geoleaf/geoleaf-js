@@ -1,0 +1,147 @@
+{
+    "id": "sites",
+    "label": "Sites à visiter",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "sites-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO® (zones d'activité ou d'intérêt, ramenées à un point par GeoLeaf)"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                },
+                "edit": {
+                    "required": true
+                }
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "edit": {
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "Espace",
+                                "label": "Espace"
+                            },
+                            {
+                                "value": "Musée et patrimoine",
+                                "label": "Musée et patrimoine"
+                            },
+                            {
+                                "value": "Nature",
+                                "label": "Nature"
+                            },
+                            {
+                                "value": "Information touristique",
+                                "label": "Information touristique"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "edit": {}
+            },
+            {
+                "field": "properties.nom",
+                "label": "Itinéraire",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 85,
+    "geometry": "point",
+    "geometryType": "point",
+    "interactiveShape": true,
+    "showIconsOnMap": true,
+    "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+    },
+    "editableGeometryTypes": ["Point"],
+    "_comment_write": "Démonstration sans serveur : la cible d'écriture est déclarée éteinte, sans adresse. Une saisie est gardée sur l'appareil et n'est envoyée nulle part.",
+    "write": {
+        "enabled": false,
+        "properties": ["nom", "categorie", "nature"]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "sortable": true,
+                "width": "25%"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    }
+}

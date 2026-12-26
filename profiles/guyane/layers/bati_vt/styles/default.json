@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#b08968",
+        "fillOpacity": 0.75,
+        "color": "#7f5539",
+        "weight": 0.6
+    },
+    "legend": {
+        "label": "Bâtiments (BD TOPO)"
+    }
+}

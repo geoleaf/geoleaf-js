@@ -1,0 +1,39 @@
+{
+    "id": "fleuves",
+    "label": "Grands fleuves",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/fleuves/data/fleuves-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Fleuve",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 50
+}

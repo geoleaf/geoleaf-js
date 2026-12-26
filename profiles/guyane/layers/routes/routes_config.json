@@ -1,0 +1,63 @@
+{
+    "id": "routes",
+    "label": "Routes principales",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/routes/data/routes12-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+    },
+    "attributes": {
+        "titleField": "properties.cpx_numero",
+        "fields": [
+            {
+                "field": "properties.cpx_numero",
+                "label": "Route",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.importance",
+                "label": "Importance (1 = la plus haute)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 60
+}

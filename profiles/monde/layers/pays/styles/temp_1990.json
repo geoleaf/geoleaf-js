@@ -1,0 +1,135 @@
+{
+    "id": "temp_1990",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "==",
+                "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+                "fillColor": "#cccccc"
+            },
+            "legend": {
+                "label": "Sans donnée",
+                "order": 99
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [1.5, 99]
+            },
+            "label": "Plus chaud de 1,5 °C ou davantage",
+            "style": {
+                "fillColor": "#b2182b"
+            },
+            "legend": {
+                "label": "Plus chaud de 1,5 °C ou davantage",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [1, 1.5]
+            },
+            "label": "+1 à +1,5 °C",
+            "style": {
+                "fillColor": "#d6604d"
+            },
+            "legend": {
+                "label": "+1 à +1,5 °C",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [0.5, 1]
+            },
+            "label": "+0,5 à +1 °C",
+            "style": {
+                "fillColor": "#f4a582"
+            },
+            "legend": {
+                "label": "+0,5 à +1 °C",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [0, 0.5]
+            },
+            "label": "0 à +0,5 °C",
+            "style": {
+                "fillColor": "#fddbc7"
+            },
+            "legend": {
+                "label": "0 à +0,5 °C",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [-0.5, 0]
+            },
+            "label": "−0,5 à 0 °C",
+            "style": {
+                "fillColor": "#d1e5f0"
+            },
+            "legend": {
+                "label": "−0,5 à 0 °C",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [-1, -0.5]
+            },
+            "label": "−1 à −0,5 °C",
+            "style": {
+                "fillColor": "#67a9cf"
+            },
+            "legend": {
+                "label": "−1 à −0,5 °C",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "temp_1990",
+                "operator": "between",
+                "value": [-99, -1]
+            },
+            "label": "Plus froid de 1 °C ou davantage",
+            "style": {
+                "fillColor": "#2166ac"
+            },
+            "legend": {
+                "label": "Plus froid de 1 °C ou davantage",
+                "order": 7
+            }
+        }
+    ],
+    "legend": {
+        "label": "Écart de température en 1990 à la moyenne de 1991-2020"
+    }
+}

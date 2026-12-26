@@ -1,0 +1,19 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 1.2
+    },
+    "classes": {
+        "field": "couverture_pct",
+        "method": "jenks",
+        "count": 6,
+        "colors": ["#b2182b", "#ef8a62", "#fddbc7", "#d1e5f0", "#67a9cf", "#2166ac"]
+    },
+    "legend": {
+        "label": "Production rapportée à la consommation, le 21/12/2026 à 13 h (%)"
+    }
+}

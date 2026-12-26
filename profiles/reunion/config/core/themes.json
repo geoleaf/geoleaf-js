@@ -1,0 +1,286 @@
+{
+    "defaultTheme": "relief",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "showNavigationButtons": true,
+            "position": "top-layermanager"
+        }
+    },
+    "themes": [
+        {
+            "id": "relief",
+            "label": "Relief et espaces protégés",
+            "type": "primary",
+            "description": "Le relief de l'île et ses espaces protégés",
+            "icon": "⛰️",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "candelabres",
+                    "visible": false,
+                    "style": "altitude"
+                },
+                {
+                    "id": "armoires",
+                    "visible": false,
+                    "style": "defaut"
+                },
+                {
+                    "id": "reseau_cables",
+                    "visible": false,
+                    "style": "defaut"
+                },
+                {
+                    "id": "secteurs_eclairage",
+                    "visible": false,
+                    "style": "defaut"
+                },
+                {
+                    "id": "parc_coeur",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "parc_adhesion",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "reserves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "bien_unesco",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "observations_papangue",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "relief_geotiff",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "_comment": "Chargée dès le thème par défaut : le greffon realtime-layer ne démarre que les couches présentes au démarrage de l'application.",
+                    "id": "seismes_ocean_indien",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "randonnee",
+            "label": "Randonnée",
+            "type": "primary",
+            "description": "Cent trente-six itinéraires balisés, du littoral aux cirques, et les gîtes, refuges et campings où dormir ; chaque itinéraire a son profil altimétrique et son guidage.",
+            "icon": "🥾",
+            "layers": [
+                {
+                    "id": "hebergements_communes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "randonnees",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "parc_coeur",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "pentes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie",
+            "label": "Électricité",
+            "type": "primary",
+            "description": "D'où vient l'électricité de l'île et où elle se consomme : puissance installée par commune, consommation moyenne d'un logement en 2024.",
+            "icon": "⚡",
+            "layers": [
+                {
+                    "id": "energie_consommation",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "energie_installations",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques",
+            "label": "Risques et climat",
+            "type": "primary",
+            "description": "Une île sous les cyclones et les pluies record : trajectoires des trois dernières saisons, arrêtés de catastrophe naturelle par commune, pluie tombée en 2025.",
+            "icon": "🌀",
+            "layers": [
+                {
+                    "id": "risques_arretes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "cyclones",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "pluie_2025",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes_ocean_indien",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "societe",
+            "label": "Société",
+            "type": "primary",
+            "description": "Une île plus pauvre que la métropole : taux de pauvreté et niveau de vie médian par commune en 2023.",
+            "icon": "🏘️",
+            "layers": [
+                {
+                    "id": "societe_pauvrete",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "intercommunalites",
+                    "visible": false,
+                    "style": "default",
+                    "_comment": "Masquée au départ : ses polygones, posés au-dessus, prendraient le clic destiné aux communes. À allumer depuis le panneau Couches."
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilites",
+            "label": "Se déplacer",
+            "type": "primary",
+            "description": "Le réseau interurbain Car Jaune et le téléphérique urbain Papang ; un clic sur la carte donne les zones atteignables à pied.",
+            "icon": "🚌",
+            "layers": [
+                {
+                    "id": "car_jaune_lignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "car_jaune_arrets",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "papang_ligne",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "papang_stations",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "eclairage",
+            "label": "Éclairage public",
+            "type": "primary",
+            "description": "Affiche l'ensemble des équipements d'éclairage public",
+            "icon": "💡",
+            "layers": [
+                {
+                    "id": "candelabres",
+                    "visible": true,
+                    "style": "altitude"
+                },
+                {
+                    "id": "armoires",
+                    "visible": true,
+                    "style": "defaut"
+                },
+                {
+                    "id": "reseau_cables",
+                    "visible": true,
+                    "style": "defaut"
+                },
+                {
+                    "id": "secteurs_eclairage",
+                    "visible": true,
+                    "style": "defaut"
+                },
+                {
+                    "id": "communes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        }
+    ]
+}

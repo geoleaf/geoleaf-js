@@ -1,0 +1,43 @@
+{
+    "enabled": true,
+    "fields": [
+        {
+            "id": "nom",
+            "kind": "text",
+            "label": "Pays",
+            "placeholder": "Nom d'un pays…",
+            "searchFields": ["properties.nom"],
+            "layers": ["pays"]
+        },
+        {
+            "id": "pib",
+            "kind": "range",
+            "label": "PIB par habitant en 2024 (indice, UE = 100)",
+            "field": "properties.pib_2024",
+            "min": 0,
+            "max": 260,
+            "step": 5,
+            "bounds": "both",
+            "layers": ["pays"]
+        },
+        {
+            "id": "chomage",
+            "kind": "range",
+            "label": "Chômage en 2025 (%)",
+            "field": "properties.chomage_2025",
+            "min": 0,
+            "max": 30,
+            "step": 0.5,
+            "bounds": "both",
+            "layers": ["pays"]
+        },
+        {
+            "id": "filiere",
+            "kind": "taxonomy",
+            "taxonomyRef": "filieres",
+            "label": "Filière des centrales",
+            "field": "filiere",
+            "layers": ["centrales"]
+        }
+    ]
+}

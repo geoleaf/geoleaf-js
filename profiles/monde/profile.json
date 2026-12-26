@@ -1,0 +1,60 @@
+{
+  "id": "monde",
+  "label": "La planète en direct",
+  "displayLabel": "Monde",
+  "icon": "🌍",
+  "description": "Profil de démonstration — la planète en direct : séismes et feux, climat, énergie, patrimoine mondial, population et villes, pays par pays, et un atelier qui montre chaque outil de la bibliothèque. Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
+  "version": "1.1.0",
+  "listed": true,
+  "listOrder": 5,
+  "map": {
+    "bounds": [
+      [
+        -56,
+        -170
+      ],
+      [
+        75,
+        180
+      ]
+    ],
+    "initialMaxZoom": 6,
+    "padding": {
+      "top": 40,
+      "bottom": 120,
+      "left": 40,
+      "right": 40
+    },
+    "boundsMargin": 0.2
+  },
+  "Files": {
+    "themesFile": "config/core/themes.json",
+    "layersFile": "config/core/layers.json",
+    "basemapsFile": "config/core/basemaps.json",
+    "uiFile": "config/core/ui.json",
+    "featuresFile": "config/core/features.json",
+    "modules": {
+      "theme-selector": "config/plugins/theme-selector.json",
+      "legend": "config/plugins/legend.json",
+      "feature-info": "config/plugins/feature-info.json",
+      "table": "config/plugins/table.json",
+      "geocoding": "config/plugins/geocoding.json",
+      "print": "config/plugins/print.json",
+      "filter": "config/plugins/filter.json",
+      "taxonomy": "config/plugins/taxonomy.json",
+      "cluster": "config/plugins/cluster.json",
+      "offline": "config/plugins/offline.json",
+      "routing": "config/plugins/routing.json",
+      "navigation": "config/plugins/navigation.json",
+      "isochrone": "config/plugins/isochrone.json",
+      "elevation-profile": "config/plugins/elevation-profile.json",
+      "spatial-join": "config/plugins/spatial-join.json",
+      "position-share": "config/plugins/position-share.json",
+      "editor": "config/plugins/editor.json",
+      "measure": "config/plugins/measure.json",
+      "route": "config/plugins/route.json"
+    },
+    "mappingFile": "config/core/mapping.json"
+  },
+  "bundleFile": "profile-bundle.json"
+}

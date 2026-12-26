@@ -1,0 +1,50 @@
+{
+    "id": "papang_stations",
+    "label": "Téléphérique Papang — stations",
+    "zIndex": 65,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "papang-stations.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CINOR — Citalis, via transport.data.gouv.fr"
+    },
+    "attributes": {
+        "titleField": "properties.stop_name",
+        "fields": [
+            {
+                "field": "properties.stop_name",
+                "label": "Arrêt",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.stop_id",
+                "label": "Ordre sur la ligne",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

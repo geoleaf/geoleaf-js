@@ -1,0 +1,98 @@
+{
+    "id": "sentiers",
+    "label": "Sentiers de randonnée",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "sentiers-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Sentier",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Go",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Profile",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "elevation-profile.open",
+                    "labelKey": "elevation-profile.action.open",
+                    "requiresPlugin": "elevation-profile",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.toponyme",
+                "label": "Start",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.circuit",
+                    "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["toponyme"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 65,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.toponyme",
+                "label": "Sentier",
+                "sortable": true,
+                "width": "100%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.toponyme",
+            "order": "asc"
+        }
+    }
+}

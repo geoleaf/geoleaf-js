@@ -1,0 +1,154 @@
+{
+    "id": "sentiers",
+    "label": "Sentiers célèbres",
+    "offline": {
+        "enabled": true,
+        "maxFeatures": 500
+    },
+    "zIndex": 86,
+    "geometry": "polyline",
+    "geometryType": "polyline",
+    "interactiveShape": true,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Sentiers",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "sentiers.geojson",
+        "licence": "ODbL",
+        "attribution": "<a href='https://www.openstreetmap.org/copyright'>© les contributeurs d'OpenStreetMap</a>"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.distance_km",
+                "label": "Longueur",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " km"
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.description",
+                "label": "Description",
+                "primitive": "string",
+                "widget": "longtext",
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Y aller",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Profil",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "elevation-profile.open",
+                    "labelKey": "elevation-profile.action.open",
+                    "requiresPlugin": "elevation-profile",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Commencer",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.circuit",
+                    "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Sentier",
+                "sortable": true,
+                "width": "45%"
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.distance_km",
+                "label": "Longueur (km)",
+                "sortable": true,
+                "width": "25%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.distance_km",
+            "order": "desc"
+        }
+    }
+}

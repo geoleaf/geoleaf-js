@@ -1,0 +1,19 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#2b6cb0",
+        "fillOpacity": 0.7,
+        "color": "#1a365d",
+        "weight": 2,
+        "radius": 6
+    },
+    "proportional": {
+        "field": "pluie_mm",
+        "maxRadius": 22,
+        "minRadius": 2,
+        "fillColor": "#1e88e5",
+        "fillOpacity": 0.7,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    }
+}
