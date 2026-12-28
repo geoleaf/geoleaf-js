@@ -62,7 +62,7 @@
         "@geoleaf/profile-kit": "*",
         "@vitest/coverage-istanbul": "^4.1.11",
         "fake-indexeddb": "^6.2.9",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "rollup": "^4.63.1",
         "typescript": "^5.9.3",
         "vitest": "^4.1.8"
