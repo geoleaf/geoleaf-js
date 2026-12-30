@@ -4,7 +4,7 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: a3bcf1dde
+verifie_contre: ad4df7233
 date: 29 décembre 2026
 ---
 

@@ -113,7 +113,7 @@ function _nodeOf(region: HTMLElement, key: string): HTMLElement | undefined {
 
 /** Appends one message: empty first, its text after a delay, gone after a while. */
 function _write(region: HTMLElement, key: string, text: string): void {
-    const node = document.createElement("div");
+    const node = region.ownerDocument.createElement("div");
     node.dataset["glKey"] = key;
     node.dataset["glAt"] = String(Date.now());
     node.dataset["glText"] = text;

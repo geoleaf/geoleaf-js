@@ -117,6 +117,20 @@ describe.each(IMPLS)("%s — announce", (_name, impl) => {
         expect(said()).toEqual([]);
     });
 
+    it("writes a merged message into the page of its region, even once that page is gone", () => {
+        impl.announce("10 m", { key: "distance" });
+        impl.announce("20 m", { key: "distance" });
+        const region = polite()!;
+        // A page torn down with a message still waiting: the timer outlives the global.
+        vi.stubGlobal("document", undefined);
+        try {
+            expect(() => vi.advanceTimersByTime(1050)).not.toThrow();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        expect(said(region)).toEqual(["20 m"]);
+    });
+
     it("ignores blank text", () => {
         impl.announce("   ");
         expect(said()).toEqual([]);
