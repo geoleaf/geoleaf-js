@@ -31,9 +31,12 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.0.1 <Badge type="tip" text="2026-12-30" />
+## Release v4.0.2 <Badge type="tip" text="2026-12-30" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 2.0.1,
+A patch release of `@geoleaf/core`: the "See more" link is back in the popup when the panel
+holds another button, such as the one that follows a trail.
+
+Release v4.0.1 (2026-12-30) — a patch release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 2.0.1,
 `@geoleaf-plugins/timeline` 1.0.1 and `@geoleaf/mcp` 0.6.1: on a phone, the credit of a route no longer
 runs under the credit of the map, and the studio opens a profile whose layers share a data file.
 
