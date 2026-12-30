@@ -90,6 +90,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+const { BENCH_DIR } = require("./lib/bench-dir.cjs");
 const { readableParts } = require("./lib/readable-parts.cjs");
 const { DEV_BACKEND_HOSTS, workstationHostsIn } = require("./lib/dev-backend.cjs");
 
@@ -113,7 +114,7 @@ const C = {
  * (`build-deploy-coverage.cjs`), so it mechanically inherits what a deliverable
  * carries. Excluding it would mean ceasing to watch a deliverable's copy.
  */
-const NON_DELIVERABLE = new Set(["deploy-local"]);
+const NON_DELIVERABLE = new Set(["deploy-local", BENCH_DIR]);
 
 /** Query parameters that carry a credential, by the names tile, data and routing services use. */
 const KEY_PARAMETERS = [

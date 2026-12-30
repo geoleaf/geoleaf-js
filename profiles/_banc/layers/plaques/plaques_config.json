@@ -1,0 +1,76 @@
+{
+    "id": "plaques",
+    "label": "Limites des plaques tectoniques",
+    "plugin": "flatgeobuf",
+    "zIndex": 70,
+    "geometry": "polyline",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Limites de plaques",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "url": "layers/plaques/data/plaques.fgb",
+        "licence": "ODC-By 1.0",
+        "attribution": "Peter Bird (PB2002), Hugo Ahlenius — Nordpil"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Limite",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.plaque_a",
+                "label": "Plaque A",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.plaque_b",
+                "label": "Plaque B",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.source",
+                "label": "Source",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

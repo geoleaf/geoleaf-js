@@ -1,7 +1,7 @@
 # LICENSE-DATA — profil de démonstration « Monde »
 
 > Licences et attributions des jeux de données du profil `profiles/monde/`. Chaque fichier sous
-> `layers/*/data/` est un **instantané** daté du 22/12/2026 (section 21 : 27/12/2026), préparé par le serveur MCP de GeoLeaf
+> `layers/*/data/` est un **instantané** daté du 22/12/2026 (section 17 : 27/12/2026), préparé par le serveur MCP de GeoLeaf
 > (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie et les crues.
 >
 > Emprise : le monde sans l'Antarctique. Les codes de pays sont ceux de l'ISO 3166 à trois lettres ;
@@ -116,7 +116,7 @@ qui garde les colonnes du premier point : une table des catégories 1 à 5 attei
 3 234 centrales. Filières traduites et nombres retypés **à la main** (`points` laisse les cellules en
 texte). Préparées en FlatGeobuf, livrées en GeoJSON : une couche FlatGeobuf visible dans un thème
 perdait sa légende et son restyle. Base figée en 2021, ce que dit la description du thème. Le nom
-français du pays (`pays_fr`) est ajouté à côté de celui de la source : voir la section 20.
+français du pays (`pays_fr`) est ajouté à côté de celui de la source : voir la section 16.
 
 ## 10. UNESCO — World Heritage List
 
@@ -130,7 +130,7 @@ français du pays (`pays_fr`) est ajouté à côté de celui de la source : voir
 Lien `https://whc.unesco.org/fr/list/<id>` ajouté à chaque bien le 22/12/2026 (non vérifié par requête : le site refuse les robots).
 `select` réduit l'export à 624 Ko (24,6 Mo entier). 1 271 biens sur 1 273 (deux sans géométrie),
 en MultiPoint : un point par composante. Catégories, péril et liste des États recodés **à la main**.
-Les noms français des États (`etats_fr`) sont ajoutés à côté de ceux de la source : voir la section 20.
+Les noms français des États (`etats_fr`) sont ajoutés à côté de ceux de la source : voir la section 16.
 Les images de l'UNESCO, sous leur propre droit, ne sont pas reprises. ⚠️ CC BY-SA : un dérivé de ce
 fichier se partage sous la même licence.
 
@@ -158,34 +158,7 @@ Couche reprise telle quelle du profil `statistiques` supprimé : contours au 1:1
 `ADM0_A3`, le seul code sans sentinelle `-99` à cette échelle), table **longue** des années 2000 et
 suivantes, dont la couche lit 2023 par `join.where` et retire le préfixe `OWID_` par `join.keys`.
 
-## 13. OpenStreetMap — sentiers célèbres
-
-| Champ           | Valeur                                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Source**      | `https://api.openstreetmap.org/api/0.6/relation/<id>/full.json`, relations 104369, 17548991, 17130941, 2376237 |
-| **Licence**     | ODbL 1.0                                                                                                       |
-| **Fichier**     | `layers/sentiers/data/sentiers.geojson`                                                                        |
-| **Attribution** | © les contributeurs d'OpenStreetMap (obligatoire)                                                              |
-
-Quatre relations de randonnée lues le 22/12/2026 : Tongariro Alpine Crossing, trek du camp de base de
-l'Annapurna, Kumano Kodō (Akagi-goe), chemin du Salkantay. Tronçons mis bout à bout (aucun écart),
-simplifiés à 8 m, longueur recalculée ; nom français, pays et description ajoutés **à la main**.
-⚠️ ODbL : un dérivé de ce fichier se partage sous la même licence.
-
-## 14. Natural Earth — capitales et grandes villes
-
-| Champ           | Valeur                                                                                                                  |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Source**      | `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_populated_places_simple.geojson` |
-| **Licence**     | Domaine public                                                                                                          |
-| **Fichier**     | `layers/villes/data/villes.json`                                                                                        |
-| **Attribution** | Made with Natural Earth                                                                                                 |
-
-243 villes, remises en table plate (une ligne par ville, latitude et longitude en colonnes) : la couche
-les lit par la correspondance de champs `config/core/mapping.json`. Noms en anglais, tels que la source
-les donne, avec le nom français du pays (`pays_fr`, section 20) ; population de l'agglomération (`pop_max`).
-
-## 15. Peter Bird, Hugo Ahlenius — limites des plaques tectoniques
+## 13. Peter Bird, Hugo Ahlenius — limites des plaques tectoniques
 
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
@@ -197,57 +170,27 @@ les donne, avec le nom français du pays (`pays_fr`, section 20) ; population de
 241 limites du modèle PB2002 (Bird, _An updated digital model of plate boundaries_, 2003), converties
 en FlatGeobuf sans index spatial par la bibliothèque `flatgeobuf` ; colonnes renommées en français.
 
-## 16. NASA GIBS — température de surface de la mer et vues du carnet
+## 14. NASA GIBS — température de surface de la mer
 
-| Champ           | Valeur                                                                                                                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Source**      | `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/` — `GHRSST_L4_MUR_Sea_Surface_Temperature`, `BlueMarble_ShadedRelief_Bathymetry` ; légende `https://gibs.earthdata.nasa.gov/legends/GHRSST_Sea_Surface_Temperature_H.png` |
-| **Licence**     | Domaine public (données de la NASA, sans restriction d'usage)                                                                                                                                                                  |
-| **Fichier**     | aucun : tuiles lues en direct (`layers/temperature_mer/`, images du carnet)                                                                                                                                                    |
-| **Attribution** | NASA EOSDIS GIBS — JPL MUR, GHRSST                                                                                                                                                                                             |
+| Champ           | Valeur                                                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/` — `GHRSST_L4_MUR_Sea_Surface_Temperature` ; légende `https://gibs.earthdata.nasa.gov/legends/GHRSST_Sea_Surface_Temperature_H.png` |
+| **Licence**     | Domaine public (données de la NASA, sans restriction d'usage)                                                                                                                            |
+| **Fichier**     | aucun : tuiles lues en direct (`layers/temperature_mer/`)                                                                                                                                |
+| **Attribution** | NASA EOSDIS GIBS — JPL MUR, GHRSST                                                                                                                                                       |
 
 En-tête `Access-Control-Allow-Origin: *` mesuré le 22/12/2026 sur les tuiles et la légende. La date
 `default` rend l'analyse la plus récente (le 21/12/2026 ce jour-là). L'image VIIRS du jour a été
 écartée : la journée en cours n'y couvre qu'une partie du globe, le reste en noir.
 
-## 17. MapLibre — tuiles vectorielles de démonstration
+## 15. Couches de dessin
 
-| Champ           | Valeur                                                                        |
-| --------------- | ----------------------------------------------------------------------------- |
-| **Source**      | `https://demotiles.maplibre.org/tiles/{z}/{x}/{y}.pbf`, couche `geolines`     |
-| **Licence**     | Domaine public (Natural Earth) ; dépôt `maplibre/demotiles` sous BSD-3-Clause |
-| **Fichier**     | aucun : tuiles lues en direct (`layers/geolignes/`)                           |
-| **Attribution** | Natural Earth, tuiles de démonstration MapLibre                               |
+`layers/carnet/`, `layers/traces/` et `layers/zones_etude/` partent vides : elles reçoivent ce que le visiteur dessine,
+gardé sur son appareil. Aucune donnée n'est livrée.
 
-En-tête `Access-Control-Allow-Origin: *` mesuré le 22/12/2026. Zooms 0 à 6.
+## 16. Natural Earth — noms français des pays
 
-## 18. Terrain Tiles — relief de l'Annapurna (GeoTIFF en ligne)
-
-| Champ           | Valeur                                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Source**      | `https://s3.amazonaws.com/elevation-tiles-prod/geotiff/8/187/106.tif`                                      |
-| **Licence**     | Données ouvertes ; sources et crédits : `https://github.com/tilezen/joerd/blob/master/docs/attribution.md` |
-| **Fichier**     | aucun : image lue en direct par requêtes partielles (`layers/relief_annapurna/`)                           |
-| **Attribution** | Terrain Tiles (Mapzen, Tilezen) et leurs sources (obligatoire)                                             |
-
-Lecture depuis un navigateur mesurée le 22/12/2026 (512 × 512, EPSG:3857, une bande). Même jeu que le
-relief du fond de carte. Une image Sentinel-2 en UTM a été écartée : le greffon ne reprojette pas.
-
-## 19. Jeux de démonstration rédigés pour le profil
-
-| Champ        | Valeur                                                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| **Source**   | rédigés pour le profil, les 22 et 30/12/2026                                                                            |
-| **Licence**  | celle du dépôt (MIT)                                                                                                    |
-| **Fichiers** | `layers/carnet/data/carnet.geojson`, `layers/zones_etude/data/zones-etude.geojson`, `layers/traces/data/traces.geojson` |
-
-Huit lieux d'un carnet de voyage, trois rectangles et deux lignes : ils servent à montrer l'édition, et ne sont pas
-une source. Les statuts et les notes du carnet sont fictifs. Les liens mènent à Wikipédia ; les images
-sont des tuiles NASA Blue Marble (section 16).
-
-## 20. Natural Earth — noms français des pays
-
-Les noms français des couches `unesco`, `villes` et `centrales` viennent du champ `NAME_FR` du fichier
+Les noms français des couches `unesco` et `centrales` viennent du champ `NAME_FR` du fichier
 de la section 1 (domaine public), rapproché des noms anglais de la source (`NAME_EN`, `NAME`,
 `NAME_LONG`, `ADMIN`…). Les noms anglais restent dans la donnée : la recherche trouve les deux. Douze
 graphies que Natural Earth n'a pas (« Bolivia (Plurinational State of) », « Viet Nam », « Congo
@@ -255,7 +198,7 @@ graphies que Natural Earth n'a pas (« Bolivia (Plurinational State of) », « V
 équivalent dans Natural Earth sont traduites **à la main** : « Holy See » et « Jerusalem (Site proposed
 by Jordan) ».
 
-## 21. FAO et Our World in Data — part de forêt, 1990 à 2025
+## 17. FAO et Our World in Data — part de forêt, 1990 à 2025
 
 | Champ           | Valeur                                                                                                                           |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,7 +213,7 @@ les pays : un terrain de plus d'un demi-hectare, couvert à plus de 10 % par des
 les plantations y sont comptées. Les années antérieures, de sources diverses, sont écartées. Neuf
 territoires n'ont aucune valeur et le Soudan du Sud n'en a pas en 1990 : la carte les laisse sans couleur.
 
-## 22. NASA GIBS — pluie observée et eau inhabituelle
+## 18. NASA GIBS — pluie observée et eau inhabituelle
 
 | Champ           | Valeur                                                                                                                                        |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -283,7 +226,7 @@ Lues en direct, une image par jour. La pluie est un débit moyen du jour, en mil
 lendemain. L'eau inhabituelle se déduit de trois jours d'images : le rouge est de l'eau hors de son lit habituel, le gris
 une zone sans donnée, souvent des nuages.
 
-## 23. Environnement et Changement climatique Canada — pluie prévue
+## 19. Environnement et Changement climatique Canada — pluie prévue
 
 | Champ           | Valeur                                                                                           |
 | --------------- | ------------------------------------------------------------------------------------------------ |
@@ -295,7 +238,7 @@ une zone sans donnée, souvent des nuages.
 Lue en direct : le modèle mondial, cumul des six heures précédentes. La politique d'usage du service interdit la copie en
 masse des tuiles : cette couche ne se prépare pas pour le hors ligne.
 
-## 22. Séries annuelles — température, CO₂, électricité renouvelable, espérance de vie
+## 20. Séries annuelles — température, CO₂, électricité renouvelable, espérance de vie
 
 | Champ           | Valeur                                                                                                                                                                                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -325,7 +268,6 @@ Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attri
 | WRI                    | CC BY 4.0      |        ✅        |            Obligatoire             |
 | UNESCO                 | CC BY-SA 4.0   |        ✅        | Obligatoire, partage à l'identique |
 | OurAirports            | Domaine public |        ✅        |            Recommandée             |
-| OpenStreetMap          | ODbL 1.0       |        ✅        | Obligatoire, partage à l'identique |
 | Bird, Ahlenius         | ODC-By 1.0     |        ✅        |            Obligatoire             |
 | NASA GIBS              | Domaine public |        ✅        |            Recommandée             |
 | ECCC GeoMet            | ECCC 2.1       |        ✅        |            Obligatoire             |

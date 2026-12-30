@@ -1,0 +1,8 @@
+{
+    "enabled": true,
+    "showButton": true,
+    "mode": "car",
+    "modes": ["car", "foot", "bike"],
+    "durations": [15, 30, 60],
+    "zIndex": 60
+}

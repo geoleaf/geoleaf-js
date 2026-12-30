@@ -76,7 +76,7 @@ resources:
     carnet:
         type: collection
         title: Carnet de voyage
-        description: Mirrors profiles/monde/layers/carnet — the editable point layer of the profile the end-to-end suite runs on, the one that declares a pull source and a write block
+        description: Mirrors profiles/_banc/layers/carnet — the editable point layer of the profile the end-to-end suite runs on, the one that declares a pull source and a write block
         keywords:
             - poi
         extents:

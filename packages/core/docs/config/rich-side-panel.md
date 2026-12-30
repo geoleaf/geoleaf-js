@@ -6,7 +6,7 @@ title: "GeoLeaf – A rich side panel"
 
 A place described at length (a long text, services, opening hours, a gallery, tags) needs more than a
 list of labels. This page shows how a layer describes such a panel, on a layer the package can
-be read against: `carnet`, a travel notebook, in the demonstration profile `monde`
+be read against: `carnet`, the places a visitor adds, in the demonstration profile `monde`
 (`profiles/monde/layers/carnet/carnet_config.json`).
 
 Everything happens in the layer's configuration, under `attributes.fields`. The options of each

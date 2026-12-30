@@ -1,0 +1,33 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 3.2,
+        "fillColor": "#1d4ed8",
+        "fillOpacity": 0.95,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.8
+    },
+    "label": {
+        "enabled": true,
+        "visibleByDefault": true,
+        "field": "iata",
+        "color": "#1e3a8a",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 9
+        },
+        "offset": {
+            "placement": "top-right",
+            "distancePx": 6
+        }
+    },
+    "legend": {
+        "label": "Grand aéroport à vols réguliers"
+    }
+}

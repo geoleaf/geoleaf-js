@@ -25,7 +25,8 @@ type Live = Win<{ UI: { getOpenPanel(): string | null; getOpenMapTool(): string 
 /** A map whose layers the profile filters by name, unlike the one it opens on. */
 const FILTERED_THEME = (() => {
     const fields = moduleConfig("filter")["fields"] as { kind: string; layers?: string[] }[];
-    return themeShowing(...(fields.find(({ kind }) => kind === "text")?.layers ?? [])).id;
+    return themeShowing(...(fields.find(({ kind }) => kind === "text")?.layers ?? []).slice(0, 1))
+        .id;
 })();
 
 /** What the left pane shows: a panel, a tool, never both. */

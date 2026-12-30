@@ -1,5 +1,5 @@
 {
-    "defaultTheme": "planete",
+    "defaultTheme": "population",
     "config": {
         "primaryThemes": {
             "enabled": true,
@@ -582,6 +582,21 @@
                     "style": "default"
                 },
                 {
+                    "id": "zones_etude",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "traces",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "carnet",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
                     "id": "routing-route",
                     "visible": true,
                     "style": "default"
@@ -708,153 +723,6 @@
                 },
                 {
                     "id": "aeroports",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "atelier",
-            "label": "Atelier",
-            "type": "primary",
-            "icon": "🧭",
-            "description": "Tous les outils sur une seule carte : un carnet de voyage, des zones d'étude et des tracés à modifier, des sentiers célèbres avec leur profil altimétrique, les grandes villes regroupées, un itinéraire, des isochrones, la mesure, l'impression et le mode hors ligne",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "geolignes",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "zones_etude",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "traces",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "sentiers",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "villes",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "carnet",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "atelier-sentiers",
-            "label": "Sentiers célèbres",
-            "type": "secondary",
-            "description": "Quatre sentiers de randonnée célèbres tracés par les contributeurs d'OpenStreetMap : Tongariro, Annapurna, Kumano Kodō, Salkantay. Leur fiche ouvre le profil altimétrique",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "sentiers",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "atelier-relief",
-            "label": "Relief de l'Annapurna (GeoTIFF)",
-            "type": "secondary",
-            "description": "Les altitudes du massif de l'Annapurna lues directement dans un GeoTIFF optimisé pour le nuage (COG) des Terrain Tiles, sous le sentier du camp de base",
-            "view": {
-                "bounds": [
-                    [28.32, 83.45],
-                    [28.82, 84.2]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "relief_annapurna",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "sentiers",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "atelier-villes",
-            "label": "Capitales et grandes villes",
-            "type": "secondary",
-            "description": "Les capitales et grandes villes de Natural Earth, lues dans une table plate par une correspondance de champs, regroupées en grappes, et les grands cercles de la Terre en tuiles vectorielles",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "geolignes",
-                    "visible": true,
-                    "style": "default"
-                },
-                {
-                    "id": "villes",
                     "visible": true,
                     "style": "default"
                 },

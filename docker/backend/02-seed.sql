@@ -1,6 +1,6 @@
 -- GeoLeaf — dev proof backend seed
 --
--- Derived from `profiles/monde/layers/carnet/data/carnet.geojson`, the file the layer
+-- Derived from `profiles/_banc/layers/carnet/data/carnet.geojson`, the file the layer
 -- already ships, row for row and in the file's order. Inventing rows here would let the
 -- pull prove itself against data no other part of the project has ever rendered.
 --

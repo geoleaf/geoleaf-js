@@ -182,7 +182,7 @@ const DOMAIN_EXEMPTIONS = [
     {
         file: "docker/backend/02-seed.sql",
         token: "patrimoine",
-        witness: "profiles/monde/layers/carnet/data/carnet.geojson",
+        witness: "profiles/_banc/layers/carnet/data/carnet.geojson",
         needle: "patrimoine mondial",
         why:
             "The seed of the dev proof backend is a COPY of that demonstration layer's rows " +

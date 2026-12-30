@@ -1,7 +1,7 @@
 {
-    "_comment": "Demo layer for polygon edition: every right granted, no write server (see carnet).",
+    "_comment": "Ships empty and receives what the visitor draws. Demo layer for polygon edition: every right granted, no write server (see carnet).",
     "id": "zones_etude",
-    "label": "Zones d'étude (démo édition)",
+    "label": "Mes zones",
     "zIndex": 45,
     "geometry": "polygon",
     "geometryType": "polygon",
@@ -30,8 +30,8 @@
     "data": {
         "directory": "data",
         "file": "zones-etude.geojson",
-        "licence": "Jeu de démonstration rédigé pour le profil",
-        "attribution": "GeoLeaf (démonstration)"
+        "licence": "Aucune donnée livrée : la couche reçoit les dessins du visiteur",
+        "attribution": "Dessins du visiteur"
     },
     "attributes": {
         "titleField": "properties.nom",

@@ -25,9 +25,6 @@
         "carnet": {
             "use": "lieux"
         },
-        "villes": {
-            "use": "villes"
-        },
         "unesco": {
             "use": "unesco"
         },
@@ -87,32 +84,6 @@
                             "label": "Site archéologique"
                         }
                     }
-                }
-            }
-        },
-        "villes": {
-            "label": "Villes",
-            "categoryField": "categoryId",
-            "categories": {
-                "capitale": {
-                    "svgId": "capitale",
-                    "iconColor": "#fee2e2",
-                    "marker": {
-                        "fill": "#b91c1c",
-                        "stroke": "#7f1d1d",
-                        "strokeWidth": 1.5
-                    },
-                    "label": "Capitale"
-                },
-                "ville": {
-                    "svgId": "ville",
-                    "iconColor": "#e0e7ff",
-                    "marker": {
-                        "fill": "#4338ca",
-                        "stroke": "#312e81",
-                        "strokeWidth": 1.5
-                    },
-                    "label": "Grande ville"
                 }
             }
         },

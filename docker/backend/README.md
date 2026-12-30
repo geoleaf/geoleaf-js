@@ -143,7 +143,7 @@ depuis le 20/09/2026, et la forme retenue n'est pas un détail de montage.
 | `api.carnet_delta` (vue) | tout, pierres tombales **comprises** | collection `carnet_delta`, et son écriture |
 
 La table reflète la couche de preuve du profil de référence
-(`profiles/monde/layers/carnet/carnet_config.json`) : ses colonnes portent les noms de ses attributs,
+(`profiles/_banc/layers/carnet/carnet_config.json`) : ses colonnes portent les noms de ses attributs,
 et sa graine recopie son fichier de données, ligne pour ligne.
 
 🛑 **Deux collections et non un drapeau sur une seule.** Un client qui ne déclare pas de

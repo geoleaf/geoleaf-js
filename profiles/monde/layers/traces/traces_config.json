@@ -1,7 +1,7 @@
 {
-    "_comment": "Demo layer for line edition: every right granted, no write server (see carnet).",
+    "_comment": "Ships empty and receives what the visitor draws. Demo layer for line edition: every right granted, no write server (see carnet).",
     "id": "traces",
-    "label": "Tracés (démo édition)",
+    "label": "Mes tracés",
     "zIndex": 46,
     "geometry": "polyline",
     "geometryType": "polyline",
@@ -30,8 +30,8 @@
     "data": {
         "directory": "data",
         "file": "traces.geojson",
-        "licence": "Jeu de démonstration rédigé pour le profil",
-        "attribution": "GeoLeaf (démonstration)"
+        "licence": "Aucune donnée livrée : la couche reçoit les dessins du visiteur",
+        "attribution": "Dessins du visiteur"
     },
     "attributes": {
         "titleField": "properties.nom",

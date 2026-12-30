@@ -28,6 +28,11 @@ le transpiler : vérifier que la sonde se charge encore après toute retouche.
 
 ### Le profil de référence, nommé une fois
 
+C'est un **banc**, `profiles/_banc`, et non un profil de démonstration : une couche de chaque sorte, compilée
+dans `deploy/bench/` à côté des variantes et absente de tout livrable. Modifier la démo ne casse donc aucune spec.
+Les deux cibles le servent à `/profiles/_banc/` (`scripts/e2e-serve-variant.cjs`, `docker/nginx.dev.conf`) ; une spec
+qui lit le disque passe par `deployedFile()`.
+
 La suite démarre sur **un** profil, le profil de référence, nommé à un seul endroit :
 [`helpers/reference-profile.ts`](helpers/reference-profile.ts). Une spec n'écrit ni nom de profil,
 ni identifiant de couche ou de thème, ni coordonnée du profil : elle demande ce dont elle a besoin

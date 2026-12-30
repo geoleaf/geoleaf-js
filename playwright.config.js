@@ -276,7 +276,7 @@ export default defineConfig({
           // `e2e/helpers/base-url.ts`, which is also where a worktree shifts it.
           // ARCHI S8 — 8767 (deploy-storage) is gone: storage ships in both gated variants.
           /** @type {const} */ (["core", "full", "coverage"]).map((variant) => ({
-              command: `node node_modules/http-server/bin/http-server deploy/deploy-${variant} -p ${new URL(baseURL(variant)).port} -c0 --cors`,
+              command: `node scripts/e2e-serve-variant.cjs ${variant} ${new URL(baseURL(variant)).port}`,
               url: baseURL(variant),
               reuseExistingServer: !process.env.CI,
               timeout: 60 * 1000,

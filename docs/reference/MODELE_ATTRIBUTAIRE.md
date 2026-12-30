@@ -25,10 +25,10 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 92 |
-| Champs déclarés | 401 |
+| Couches portant un bloc `attributes` | 111 |
+| Champs déclarés | 496 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
-| Couches sans aucune déclaration de lecture | 24 |
+| Couches sans aucune déclaration de lecture | 30 |
 
 ✅ **Aucune couche ne reste sur le bloc legacy.** Le compteur de migration est à zéro.
 
@@ -39,6 +39,114 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 
 | Profil | Couche | Champ | Libellé | primitive | widget | I B P | mode | présentation | edit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| _banc | aeroports | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | aeroports | `properties.ville` | Ville | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | aeroports | `properties.pays` | Pays (code ISO) | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | aeroports | `properties.iata` | Code IATA | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | aeroports | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | carnet | `properties.titre ★` | Titre | `string` | `text` | `T P S` | rendered | title | requis |
+| _banc | carnet | `properties.vue_satellite` | Vue satellite | `string` | `image` | `· · S` | rendered | hero | — |
+| _banc | carnet | `properties.categoryId` | Catégorie | `string` | `badge` | `· P S` | rendered | category | oui |
+| _banc | carnet | `properties.subCategoryId` | Type de lieu | `string` | `badge` | `· P S` | rendered | subcategory | oui |
+| _banc | carnet | `properties.statut` | Statut | `string` | `badge` | `· P S` | rendered | — | oui |
+| _banc | carnet | `properties.note` | Note personnelle | `number` | `rating` | `· P S` | rendered | — | — |
+| _banc | carnet | `properties.description` | Résumé | `string` | `longtext` | `· P S` | rendered | — | oui |
+| _banc | carnet | `properties.description_longue` | Description | `string` | `longtext` | `· · S` | rendered | accordéon+ | oui |
+| _banc | carnet | `properties.services` | Sur place | `string[]` | `list` | `· · S` | rendered | accordéon | oui |
+| _banc | carnet | `properties.horaires` | Périodes d'ouverture | `object[]` | `table` | `· · S` | rendered | accordéon | oui |
+| _banc | carnet | `properties.galerie` | Vues satellite à trois échelles | `string[]` | `gallery` | `· · S` | rendered | accordéon | — |
+| _banc | carnet | `properties.photo` | Ma photo | `string` | `image` | `· · S` | rendered | — | oui |
+| _banc | carnet | `properties.photos` | Mes photos | `string[]` | `gallery` | `· · S` | rendered | accordéon | oui |
+| _banc | carnet | `properties.mots_cles` | Mots-clés | `string[]` | `tags` | `· · S` | rendered | — | oui |
+| _banc | carnet | `properties.site_web` | En savoir plus | `string` | `url` | `· · S` | rendered | — | oui |
+| _banc | carnet | `properties.titre ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | centrales | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | centrales | `properties.pays_fr` | Pays | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | centrales | `properties.filiere` | Filière | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | centrales | `properties.puissance_mw` | Puissance (MW) | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | centrales | `properties.mise_en_service` | Mise en service | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | cyclones | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | cyclones | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | cyclones_saisons | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | cyclones_saisons | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | feux_actifs | `properties.periode ★` | Détection | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | feux_actifs | `properties.acq_date` | Date de détection | `string` | `date` | `· P S` | rendered | — | — |
+| _banc | feux_actifs | `properties.heure_utc` | Heure (UTC) | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | feux_actifs | `properties.frp` | Puissance radiative (MW) | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | geolignes | `properties.name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays | `properties.continent` | Continent | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | pays | `properties.co2_2024` | CO₂ par habitant en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.temp_2025` | Écart de température en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.ren_2024` | Électricité renouvelable en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.acces_elec` | Accès à l'électricité | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.esperance_2023` | Espérance de vie en 2023 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.nb_aeroports` | Grands aéroports | `number` | `number` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.nb_centrales` | Centrales de 500 MW et plus | `number` | `number` | `· · S` | rendered | — | — |
+| _banc | pays | `properties.puissance_centrales_mw` | Puissance de ces centrales | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_co2 | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays_co2 | `properties.co2` | CO₂ par habitant, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| _banc | pays_co2 | `properties.co2_1950` | CO₂ par habitant en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_co2 | `properties.co2_2024` | CO₂ par habitant en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_esperance | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays_esperance | `properties.esperance` | Espérance de vie, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| _banc | pays_esperance | `properties.esperance_1950` | Espérance de vie en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_esperance | `properties.esperance_2023` | Espérance de vie en 2023 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_esperance_vie | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
+| _banc | pays_esperance_vie | `properties.esperance_vie` | Espérance de vie (ans) | `number` | `number` | `T P S` | rendered | — | — |
+| _banc | pays_foret | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
+| _banc | pays_foret | `properties.evolution` | Évolution depuis 1990, à la date montrée (points) | `number` | `number` | `T P S` | rendered | — | — |
+| _banc | pays_foret | `properties.foret_1990` | Part de forêt en 1990 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | pays_foret | `properties.foret_2025` | Part de forêt en 2025 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | pays_renouvelables | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays_renouvelables | `properties.ren` | Part des renouvelables, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| _banc | pays_renouvelables | `properties.ren_2000` | Part des renouvelables en 2000 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_renouvelables | `properties.ren_2024` | Part des renouvelables en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_temperature | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | pays_temperature | `properties.temp` | Écart de température, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| _banc | pays_temperature | `properties.temp_1950` | Écart de température en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | pays_temperature | `properties.temp_2025` | Écart de température en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| _banc | plaques | `properties.nom ★` | Limite | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | plaques | `properties.plaque_a` | Plaque A | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | plaques | `properties.plaque_b` | Plaque B | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | plaques | `properties.source` | Source | `string` | `text` | `· · S` | rendered | — | — |
+| _banc | seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | seismes | `properties.mag` | Magnitude | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | seismes | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | sentiers | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | sentiers | `properties.distance_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
+| _banc | sentiers | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | sentiers | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
+| _banc | traces | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
+| _banc | traces | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
+| _banc | traces | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |
+| _banc | unesco | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | unesco | `properties.etats_fr` | États | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco | `properties.inscription` | Inscrit en | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco | `properties.en_peril` | En péril | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco | `properties.surface_ha` | Surface (ha) | `number` | `number` | `· · S` | rendered | — | — |
+| _banc | unesco | `properties.lien` | Fiche sur le site de l'UNESCO | `string` | `link` | `· · S` | rendered | — | — |
+| _banc | unesco | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | unesco_inscription | `properties.etats_fr` | États | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.inscription` | Inscrit en | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.en_peril` | En péril | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.surface_ha` | Surface (ha) | `number` | `number` | `· · S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.lien` | Fiche sur le site de l'UNESCO | `string` | `link` | `· · S` | rendered | — | — |
+| _banc | unesco_inscription | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | villes | `properties.nom ★` | Ville | `string` | `text` | `T P S` | rendered | title | — |
+| _banc | villes | `properties.categoryId` | Statut | `string` | `badge` | `· P S` | rendered | category | — |
+| _banc | villes | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
+| _banc | villes | `properties.population` | Population de l'agglomération | `number` | `number` | `· P S` | rendered | — | — |
+| _banc | villes | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| _banc | zones_etude | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
+| _banc | zones_etude | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
+| _banc | zones_etude | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |
 | _reference | reference-points | `name ★` | Nom | `string` | `text` | `T P S` | rendered | — | requis |
 | _reference | reference-points | `categoryId` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
 | europe | aeroports | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
@@ -280,7 +388,6 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | feux_actifs | `properties.acq_date` | Date de détection | `string` | `date` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.heure_utc` | Heure (UTC) | `string` | `text` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.frp` | Puissance radiative (MW) | `number` | `number` | `· P S` | rendered | — | — |
-| monde | geolignes | `properties.name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | pays | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
 | monde | pays | `properties.continent` | Continent | `string` | `text` | `· P S` | rendered | — | — |
 | monde | pays | `properties.co2_2024` | CO₂ par habitant en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
@@ -320,13 +427,6 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
 | monde | seismes | `properties.mag` | Magnitude | `number` | `number` | `· P S` | rendered | — | — |
 | monde | seismes | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
-| monde | sentiers | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
-| monde | sentiers | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
-| monde | sentiers | `properties.distance_km` | Longueur | `number` | `metric` | `· P S` | rendered | — | — |
-| monde | sentiers | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
-| monde | sentiers | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
-| monde | sentiers | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
-| monde | sentiers | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
 | monde | traces | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
 | monde | traces | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
 | monde | traces | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |
@@ -346,11 +446,6 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | unesco_inscription | `properties.surface_ha` | Surface (ha) | `number` | `number` | `· · S` | rendered | — | — |
 | monde | unesco_inscription | `properties.lien` | Fiche sur le site de l'UNESCO | `string` | `link` | `· · S` | rendered | — | — |
 | monde | unesco_inscription | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
-| monde | villes | `properties.nom ★` | Ville | `string` | `text` | `T P S` | rendered | title | — |
-| monde | villes | `properties.categoryId` | Statut | `string` | `badge` | `· P S` | rendered | category | — |
-| monde | villes | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |
-| monde | villes | `properties.population` | Population de l'agglomération | `number` | `number` | `· P S` | rendered | — | — |
-| monde | villes | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
 | monde | zones_etude | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
 | monde | zones_etude | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
 | monde | zones_etude | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |

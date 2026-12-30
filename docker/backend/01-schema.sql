@@ -56,7 +56,7 @@ GRANT geoleaf_anon, geoleaf_editor TO geoleaf_auth;
 
 -- ── The layer table ──────────────────────────────────────────────────────────
 --
--- Mirrors `profiles/monde/layers/carnet/carnet_config.json` -- the editable point layer of
+-- Mirrors `profiles/_banc/layers/carnet/carnet_config.json` -- the editable point layer of
 -- the profile the end-to-end suite runs on, and the one layer that declares a pull source AND
 -- a write block. Column names are the layer's attribute names, because the `collection`
 -- dialect sends properties FLAT under their own names (`buildCollectionBody`,

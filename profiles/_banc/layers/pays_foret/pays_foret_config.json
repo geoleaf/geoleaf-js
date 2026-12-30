@@ -1,0 +1,150 @@
+{
+    "id": "pays_foret",
+    "label": "Forêt : évolution depuis 1990",
+    "zIndex": 50,
+    "geometry": "polygon",
+    "interactiveShape": true,
+    "data": {
+        "directory": "data",
+        "file": "pays_foret.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · FAO, Global Forest Resources Assessment — traitement Our World in Data"
+    },
+    "time": {
+        "columns": {
+            "1990": "e1990",
+            "1991": "e1991",
+            "1992": "e1992",
+            "1993": "e1993",
+            "1994": "e1994",
+            "1995": "e1995",
+            "1996": "e1996",
+            "1997": "e1997",
+            "1998": "e1998",
+            "1999": "e1999",
+            "2000": "e2000",
+            "2001": "e2001",
+            "2002": "e2002",
+            "2003": "e2003",
+            "2004": "e2004",
+            "2005": "e2005",
+            "2006": "e2006",
+            "2007": "e2007",
+            "2008": "e2008",
+            "2009": "e2009",
+            "2010": "e2010",
+            "2011": "e2011",
+            "2012": "e2012",
+            "2013": "e2013",
+            "2014": "e2014",
+            "2015": "e2015",
+            "2016": "e2016",
+            "2017": "e2017",
+            "2018": "e2018",
+            "2019": "e2019",
+            "2020": "e2020",
+            "2021": "e2021",
+            "2022": "e2022",
+            "2023": "e2023",
+            "2024": "e2024",
+            "2025": "e2025"
+        },
+        "as": "evolution"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Évolution depuis 1990",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.NAME_FR",
+        "fields": [
+            {
+                "field": "properties.NAME_FR",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.evolution",
+                "label": "Évolution depuis 1990, à la date montrée (points)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.foret_1990",
+                "label": "Part de forêt en 1990 (% des terres)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.foret_2025",
+                "label": "Part de forêt en 2025 (% des terres)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.NAME_FR",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.foret_1990",
+                "label": "Forêt en 1990 (%)",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.foret_2025",
+                "label": "Forêt en 2025 (%)",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.e2025",
+                "label": "Évolution 1990-2025 (points)",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.e2025",
+            "order": "asc"
+        }
+    }
+}

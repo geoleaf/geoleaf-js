@@ -40,6 +40,7 @@
  * exact mutation.
  */
 
+const { BENCH_DIR } = require("./bench-dir.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -217,7 +218,7 @@ const apacheSecurity = (indent) =>
  * contract. The defect by excess is benign (one extra file in a working folder); the
  * defect by omission is exactly the 08-09 outage.
  */
-const NO_CONTRACT_VARIANTS = new Set(["deploy-local", "deploy-coverage"]);
+const NO_CONTRACT_VARIANTS = new Set(["deploy-local", "deploy-coverage", BENCH_DIR]);
 
 /**
  * @param {string} variantName Variant directory name (`deploy-core`, `deploy-full`…).

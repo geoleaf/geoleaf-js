@@ -1,0 +1,588 @@
+{
+    "id": "pays_temperature",
+    "label": "Température : évolution depuis 1950",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays-monde.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Copernicus C3S (ERA5) — traitement Our World in Data"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/_banc/layers/pays_temperature/data/pays_temperature.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "temp_1950": {
+                "column": "temp_1950",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1951": {
+                "column": "temp_1951",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1952": {
+                "column": "temp_1952",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1953": {
+                "column": "temp_1953",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1954": {
+                "column": "temp_1954",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1955": {
+                "column": "temp_1955",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1956": {
+                "column": "temp_1956",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1957": {
+                "column": "temp_1957",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1958": {
+                "column": "temp_1958",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1959": {
+                "column": "temp_1959",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1960": {
+                "column": "temp_1960",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1961": {
+                "column": "temp_1961",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1962": {
+                "column": "temp_1962",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1963": {
+                "column": "temp_1963",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1964": {
+                "column": "temp_1964",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1965": {
+                "column": "temp_1965",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1966": {
+                "column": "temp_1966",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1967": {
+                "column": "temp_1967",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1968": {
+                "column": "temp_1968",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1969": {
+                "column": "temp_1969",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1970": {
+                "column": "temp_1970",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1971": {
+                "column": "temp_1971",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1972": {
+                "column": "temp_1972",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1973": {
+                "column": "temp_1973",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1974": {
+                "column": "temp_1974",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1975": {
+                "column": "temp_1975",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1976": {
+                "column": "temp_1976",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1977": {
+                "column": "temp_1977",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1978": {
+                "column": "temp_1978",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1979": {
+                "column": "temp_1979",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1980": {
+                "column": "temp_1980",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1981": {
+                "column": "temp_1981",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1982": {
+                "column": "temp_1982",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1983": {
+                "column": "temp_1983",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1984": {
+                "column": "temp_1984",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1985": {
+                "column": "temp_1985",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1986": {
+                "column": "temp_1986",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1987": {
+                "column": "temp_1987",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1988": {
+                "column": "temp_1988",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1989": {
+                "column": "temp_1989",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1990": {
+                "column": "temp_1990",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1991": {
+                "column": "temp_1991",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1992": {
+                "column": "temp_1992",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1993": {
+                "column": "temp_1993",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1994": {
+                "column": "temp_1994",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1995": {
+                "column": "temp_1995",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1996": {
+                "column": "temp_1996",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1997": {
+                "column": "temp_1997",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1998": {
+                "column": "temp_1998",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_1999": {
+                "column": "temp_1999",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2000": {
+                "column": "temp_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2001": {
+                "column": "temp_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2002": {
+                "column": "temp_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2003": {
+                "column": "temp_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2004": {
+                "column": "temp_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2005": {
+                "column": "temp_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2006": {
+                "column": "temp_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2007": {
+                "column": "temp_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2008": {
+                "column": "temp_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2009": {
+                "column": "temp_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2010": {
+                "column": "temp_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2011": {
+                "column": "temp_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2012": {
+                "column": "temp_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2013": {
+                "column": "temp_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2014": {
+                "column": "temp_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2015": {
+                "column": "temp_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2016": {
+                "column": "temp_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2017": {
+                "column": "temp_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2018": {
+                "column": "temp_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2019": {
+                "column": "temp_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2020": {
+                "column": "temp_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2021": {
+                "column": "temp_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2022": {
+                "column": "temp_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2023": {
+                "column": "temp_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2024": {
+                "column": "temp_2024",
+                "type": "number",
+                "kind": "rate"
+            },
+            "temp_2025": {
+                "column": "temp_2025",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "1950": "temp_1950",
+            "1951": "temp_1951",
+            "1952": "temp_1952",
+            "1953": "temp_1953",
+            "1954": "temp_1954",
+            "1955": "temp_1955",
+            "1956": "temp_1956",
+            "1957": "temp_1957",
+            "1958": "temp_1958",
+            "1959": "temp_1959",
+            "1960": "temp_1960",
+            "1961": "temp_1961",
+            "1962": "temp_1962",
+            "1963": "temp_1963",
+            "1964": "temp_1964",
+            "1965": "temp_1965",
+            "1966": "temp_1966",
+            "1967": "temp_1967",
+            "1968": "temp_1968",
+            "1969": "temp_1969",
+            "1970": "temp_1970",
+            "1971": "temp_1971",
+            "1972": "temp_1972",
+            "1973": "temp_1973",
+            "1974": "temp_1974",
+            "1975": "temp_1975",
+            "1976": "temp_1976",
+            "1977": "temp_1977",
+            "1978": "temp_1978",
+            "1979": "temp_1979",
+            "1980": "temp_1980",
+            "1981": "temp_1981",
+            "1982": "temp_1982",
+            "1983": "temp_1983",
+            "1984": "temp_1984",
+            "1985": "temp_1985",
+            "1986": "temp_1986",
+            "1987": "temp_1987",
+            "1988": "temp_1988",
+            "1989": "temp_1989",
+            "1990": "temp_1990",
+            "1991": "temp_1991",
+            "1992": "temp_1992",
+            "1993": "temp_1993",
+            "1994": "temp_1994",
+            "1995": "temp_1995",
+            "1996": "temp_1996",
+            "1997": "temp_1997",
+            "1998": "temp_1998",
+            "1999": "temp_1999",
+            "2000": "temp_2000",
+            "2001": "temp_2001",
+            "2002": "temp_2002",
+            "2003": "temp_2003",
+            "2004": "temp_2004",
+            "2005": "temp_2005",
+            "2006": "temp_2006",
+            "2007": "temp_2007",
+            "2008": "temp_2008",
+            "2009": "temp_2009",
+            "2010": "temp_2010",
+            "2011": "temp_2011",
+            "2012": "temp_2012",
+            "2013": "temp_2013",
+            "2014": "temp_2014",
+            "2015": "temp_2015",
+            "2016": "temp_2016",
+            "2017": "temp_2017",
+            "2018": "temp_2018",
+            "2019": "temp_2019",
+            "2020": "temp_2020",
+            "2021": "temp_2021",
+            "2022": "temp_2022",
+            "2023": "temp_2023",
+            "2024": "temp_2024",
+            "2025": "temp_2025"
+        },
+        "as": "temp"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Écart de température",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.temp",
+                "label": "Écart de température, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " °C"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.temp_1950",
+                "label": "Écart de température en 1950",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " °C"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.temp_2025",
+                "label": "Écart de température en 2025",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " °C"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.temp_1950",
+                "label": "1950",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.temp_2025",
+                "label": "2025",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.temp_2025",
+            "order": "desc"
+        }
+    }
+}

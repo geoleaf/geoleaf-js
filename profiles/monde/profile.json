@@ -3,7 +3,7 @@
     "label": "La planète en direct",
     "displayLabel": "Monde",
     "icon": "🌍",
-    "description": "Profil de démonstration — la planète en direct : séismes et feux, climat, énergie, patrimoine mondial, population et villes, pays par pays, et un atelier qui montre chaque outil de la bibliothèque. Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
+    "description": "Profil de démonstration — la planète en direct : séismes et feux, climat, énergie, patrimoine mondial, population et villes, pays par pays. Données publiques ouvertes, crédits couche par couche dans LICENSE-DATA.md.",
     "version": "1.1.0",
     "listed": true,
     "listOrder": 5,
@@ -47,9 +47,7 @@
             "position-share": "config/plugins/position-share.json",
             "editor": "config/plugins/editor.json",
             "measure": "config/plugins/measure.json",
-            "route": "config/plugins/route.json",
             "timeline": "config/plugins/timeline.json"
-        },
-        "mappingFile": "config/core/mapping.json"
+        }
     }
 }

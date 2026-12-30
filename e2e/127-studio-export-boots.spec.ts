@@ -37,7 +37,7 @@ import {
     watchCsp,
 } from "./helpers/studio-workstation.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
-import { REFERENCE_PROFILE, profilePath } from "./helpers/reference-profile.js";
+import { otherDeliverableProfile } from "./helpers/reference-profile.js";
 
 /** What `serveExport` hands back: the archive to serve once set, and what was asked of it. */
 interface Served {
@@ -46,8 +46,9 @@ interface Served {
 }
 
 const ORIGIN = "https://studio-export.geoleaf.test";
-const PROFILE = REFERENCE_PROFILE;
-const PROFILE_PATH = `${profilePath()}/`;
+/** A profile the variant lists: the studio offers those, and the bench is not one. */
+const PROFILE = otherDeliverableProfile();
+const PROFILE_PATH = `/profiles/${PROFILE}/`;
 
 test.skip(!hasStudio, NO_STUDIO);
 test.use({ serviceWorkers: "block", locale: "fr-FR" });

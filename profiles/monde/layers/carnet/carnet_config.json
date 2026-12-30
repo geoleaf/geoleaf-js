@@ -1,7 +1,7 @@
 {
-    "_comment": "Demo layer for edition: every right granted. The write and pull bindings name the proof backend of the development bench (docker/backend/README.md); the build removes them from every deliverable, where `write.enabled` is false again and an edit is kept on the device. `write.properties` mirrors the fields that declare `edit`.",
+    "_comment": "Ships empty and receives what the visitor draws, kept on the device: every right granted, no write server.",
     "id": "carnet",
-    "label": "Carnet de voyage (démo édition)",
+    "label": "Mes lieux",
     "zIndex": 96,
     "geometry": "point",
     "geometryType": "point",
@@ -14,11 +14,7 @@
     },
     "editableGeometryTypes": ["Point"],
     "write": {
-        "enabled": true,
-        "endpoint": "https://qgis.geoleaf.dev/carnet",
-        "dialect": "collection",
-        "auth": "bearer",
-        "geometryProperty": "geom",
+        "enabled": false,
         "properties": [
             "titre",
             "categoryId",
@@ -48,8 +44,8 @@
     "data": {
         "directory": "data",
         "file": "carnet.geojson",
-        "licence": "Jeu de démonstration rédigé pour le profil ; vues satellite : NASA, domaine public",
-        "attribution": "GeoLeaf (démonstration) · NASA Blue Marble"
+        "licence": "Aucune donnée livrée : la couche reçoit les dessins du visiteur",
+        "attribution": "Dessins du visiteur"
     },
     "attributes": {
         "titleField": "properties.titre",
@@ -421,9 +417,6 @@
     },
     "offline": {
         "enabled": true,
-        "maxFeatures": 5000,
-        "source": {
-            "url": "https://qgis.geoleaf.dev/ogc"
-        }
+        "maxFeatures": 5000
     }
 }

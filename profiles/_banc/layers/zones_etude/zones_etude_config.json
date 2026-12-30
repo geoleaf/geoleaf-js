@@ -1,0 +1,118 @@
+{
+    "_comment": "Demo layer for polygon edition: every right granted, no write server (see carnet).",
+    "id": "zones_etude",
+    "label": "Zones d'étude (démo édition)",
+    "zIndex": 45,
+    "geometry": "polygon",
+    "geometryType": "polygon",
+    "interactiveShape": true,
+    "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+    },
+    "editableGeometryTypes": ["Polygon"],
+    "write": {
+        "enabled": false,
+        "properties": ["nom", "categorie", "description"]
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Zones",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "directory": "data",
+        "file": "zones-etude.geojson",
+        "licence": "Jeu de démonstration rédigé pour le profil",
+        "attribution": "GeoLeaf (démonstration)"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                },
+                "edit": {
+                    "required": true
+                }
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Milieu",
+                "primitive": "string",
+                "widget": "badge",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                },
+                "edit": {
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "Océan",
+                                "label": "Océan"
+                            },
+                            {
+                                "value": "Terre",
+                                "label": "Terre"
+                            },
+                            {
+                                "value": "Côte",
+                                "label": "Côte"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "field": "properties.description",
+                "label": "Description",
+                "primitive": "string",
+                "widget": "longtext",
+                "options": {
+                    "rows": 4
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                },
+                "edit": {}
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Zone",
+                "sortable": true,
+                "width": "60%"
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Milieu",
+                "sortable": true,
+                "width": "40%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    }
+}

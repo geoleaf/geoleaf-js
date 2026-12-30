@@ -4,7 +4,7 @@
  *
  * ## The fact
  *
- * `profiles/monde/layers/carnet/` is the proof layer of the offline cycle: it declares an
+ * `profiles/_banc/layers/carnet/` is the proof layer of the offline cycle: it declares an
  * offline read, a pull source and a write block. Its
  * three bindings target the backend mounted by `docker-compose.dev.yml` (pygeoapi +
  * PostgREST behind Traefik), which **only resolves on the development machine**.

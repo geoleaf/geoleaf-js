@@ -33,8 +33,8 @@
                 "collapsedByDefault": false
             },
             {
-                "id": "data-atelier",
-                "label": "Atelier",
+                "id": "data-dessins",
+                "label": "Mes dessins et mon itinéraire",
                 "order": 5,
                 "collapsedByDefault": false
             },

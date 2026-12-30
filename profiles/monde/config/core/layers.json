@@ -48,37 +48,22 @@
         {
             "id": "carnet",
             "configFile": "layers/carnet/carnet_config.json",
-            "layerManagerId": "data-atelier"
+            "layerManagerId": "data-dessins"
         },
         {
             "id": "zones_etude",
             "configFile": "layers/zones_etude/zones_etude_config.json",
-            "layerManagerId": "data-atelier"
+            "layerManagerId": "data-dessins"
         },
         {
             "id": "traces",
             "configFile": "layers/traces/traces_config.json",
-            "layerManagerId": "data-atelier"
-        },
-        {
-            "id": "sentiers",
-            "configFile": "layers/sentiers/sentiers_config.json",
-            "layerManagerId": "data-atelier"
-        },
-        {
-            "id": "villes",
-            "configFile": "layers/villes/villes_config.json",
-            "layerManagerId": "data-atelier"
+            "layerManagerId": "data-dessins"
         },
         {
             "id": "routing-route",
             "configFile": "layers/routing-route/routing-route_config.json",
-            "layerManagerId": "data-atelier"
-        },
-        {
-            "id": "geolignes",
-            "configFile": "layers/geolignes/geolignes_config.json",
-            "layerManagerId": "data-images"
+            "layerManagerId": "data-dessins"
         },
         {
             "id": "temperature_mer",
@@ -103,11 +88,6 @@
         {
             "id": "pluie_prevue",
             "configFile": "layers/pluie_prevue/pluie_prevue_config.json",
-            "layerManagerId": "data-images"
-        },
-        {
-            "id": "relief_annapurna",
-            "configFile": "layers/relief_annapurna/relief_annapurna_config.json",
             "layerManagerId": "data-images"
         },
         {

@@ -171,8 +171,8 @@ async function expectEmpty(page: Page, label: string): Promise<void> {
 
 /** The other profile mounted on the page: a deliverable one that is not the profile booted. */
 const OTHER_PROFILE = otherDeliverableProfile();
-/** A profile's sprite prefixes its symbol ids with the profile's id. */
-const OWN = `${REFERENCE_PROFILE}-`;
+/** A profile's sprite prefixes its symbol ids with the profile's id, its leading `_` aside. */
+const OWN = `${REFERENCE_PROFILE.replace(/^_/, "")}-`;
 const THEIRS = `${OTHER_PROFILE}-`;
 /** The layer the profile's taxonomy classifies: its points are drawn with the sprite's icons. */
 const ICON_LAYER = boundTaxonomy({ geometry: "point" }, "une couche de points").layer;

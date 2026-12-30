@@ -1,0 +1,282 @@
+{
+    "id": "pays_renouvelables",
+    "label": "Électricité renouvelable : évolution depuis 2000",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays-monde.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Ember — Yearly Electricity Data"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/_banc/layers/pays_renouvelables/data/pays_renouvelables.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "ren_2000": {
+                "column": "ren_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2001": {
+                "column": "ren_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2002": {
+                "column": "ren_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2003": {
+                "column": "ren_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2004": {
+                "column": "ren_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2005": {
+                "column": "ren_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2006": {
+                "column": "ren_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2007": {
+                "column": "ren_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2008": {
+                "column": "ren_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2009": {
+                "column": "ren_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2010": {
+                "column": "ren_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2011": {
+                "column": "ren_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2012": {
+                "column": "ren_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2013": {
+                "column": "ren_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2014": {
+                "column": "ren_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2015": {
+                "column": "ren_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2016": {
+                "column": "ren_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2017": {
+                "column": "ren_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2018": {
+                "column": "ren_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2019": {
+                "column": "ren_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2020": {
+                "column": "ren_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2021": {
+                "column": "ren_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2022": {
+                "column": "ren_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2023": {
+                "column": "ren_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "ren_2024": {
+                "column": "ren_2024",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "2000": "ren_2000",
+            "2001": "ren_2001",
+            "2002": "ren_2002",
+            "2003": "ren_2003",
+            "2004": "ren_2004",
+            "2005": "ren_2005",
+            "2006": "ren_2006",
+            "2007": "ren_2007",
+            "2008": "ren_2008",
+            "2009": "ren_2009",
+            "2010": "ren_2010",
+            "2011": "ren_2011",
+            "2012": "ren_2012",
+            "2013": "ren_2013",
+            "2014": "ren_2014",
+            "2015": "ren_2015",
+            "2016": "ren_2016",
+            "2017": "ren_2017",
+            "2018": "ren_2018",
+            "2019": "ren_2019",
+            "2020": "ren_2020",
+            "2021": "ren_2021",
+            "2022": "ren_2022",
+            "2023": "ren_2023",
+            "2024": "ren_2024"
+        },
+        "as": "ren"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Part des renouvelables",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.ren",
+                "label": "Part des renouvelables, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ren_2000",
+                "label": "Part des renouvelables en 2000",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ren_2024",
+                "label": "Part des renouvelables en 2024",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " %"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.ren_2000",
+                "label": "2000",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.ren_2024",
+                "label": "2024",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.ren_2024",
+            "order": "desc"
+        }
+    }
+}

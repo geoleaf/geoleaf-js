@@ -140,6 +140,7 @@ const { buildAppLangs, stampAppLangs } = require("./lib/app-langs.cjs");
 const { slimGeoJSON } = require("./lib/geojson-slim.cjs");
 const { serverContractFiles, carriesServerContract } = require("./lib/server-contract.cjs");
 const { stripDevBackendBindings } = require("./lib/dev-backend.cjs");
+const { BENCH_DIR } = require("./lib/bench-dir.cjs");
 
 // @security (audit L1) Disable the shell on POSIX (CI ubuntu + WSL, where the
 // build actually runs) so no command string is ever handed to /bin/sh. Every
@@ -1356,6 +1357,88 @@ function requiredProfileFiles(profileIds) {
 }
 
 /**
+ * Turns a profile ALREADY COPIED into a variant into what that variant serves: gated plugin
+ * configs out, sprite address patched, `profile-bundle.json` written.
+ *
+ * @param {string} profileDest - The profile's directory in the variant.
+ * @param {string} profileId - Its id.
+ * @param {Record<string, boolean>} moduleFlags - Which gated plugins the variant ships.
+ * @param {typeof import("./lib/bundle-profiles.cjs")} bundler - The bundle writer.
+ * @param {any} bundleLib - The assembly library, as `bundleProfile` takes it.
+ */
+function compileProfile(profileDest, profileId, moduleFlags, bundler, bundleLib) {
+    filterProfilePluginConfigs(profileDest, profileId, moduleFlags);
+
+    // spriteUrl patch — config/plugins/taxonomy.json (modules.taxonomy.icons) is the
+    // sole source of the sprite URL read by the sprite loader.
+    patchTaxonomySpriteUrl(path.join(profileDest, "config", "plugins", "taxonomy.json"));
+
+    try {
+        const { bundleSize, layerCount } = bundler.bundleProfile(profileDest, profileId, bundleLib);
+        if (bundleSize > 0) {
+            log.ok(
+                `profiles/${profileId}/profile-bundle.json — ${layerCount} layer configs, ${(bundleSize / 1024).toFixed(1)} KB`
+            );
+        }
+    } catch (err) {
+        log.warn(`profiles/${profileId}/ bundle skipped: ${err.message}`);
+    }
+}
+
+/**
+ * Removes from every `.json` under a directory what only the workstation may carry: the
+ * bindings to the proof backend, and the permission to download tiles.
+ *
+ * @param {string} dir - Root of the compiled profiles.
+ * @returns {{ touched: number, tilesVetoed: number, files: number }} Bindings and flags changed.
+ */
+function neutraliseProfiles(dir) {
+    const done = { touched: 0, tilesVetoed: 0, files: 0 };
+    if (!fs.existsSync(dir)) return done;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true, recursive: true })) {
+        if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+        const full = path.join(entry.parentPath, entry.name);
+        const json = JSON.parse(fs.readFileSync(full, "utf-8"));
+        const n = stripDevBackendBindings(json, BACKEND_BASE_URL);
+        const t = vetoTileDownload(json);
+        if (n === 0 && t === 0) continue;
+        fs.writeFileSync(full, JSON.stringify(json, null, 2), "utf-8");
+        done.touched += n;
+        done.tilesVetoed += t;
+        done.files += 1;
+    }
+    return done;
+}
+
+/** The bench profile: one layer of every kind, for the end-to-end suite and the workstation. */
+const BENCH_PROFILE = "_banc";
+
+/**
+ * Compiles the bench profile for a variant, BESIDE the variant and never in it.
+ *
+ * It lands in `deploy/bench/<variant>/`, which only the test servers and the development
+ * vhosts map onto `/profiles/_banc/`: the folder of a deliverable does not contain it, so
+ * copying that folder cannot ship it.
+ *
+ * @param {{ name: string, includeDevConnector?: boolean }} v - The variant being built.
+ * @param {Record<string, boolean>} moduleFlags - Which gated plugins the variant ships.
+ * @param {typeof import("./lib/bundle-profiles.cjs")} bundler - The bundle writer.
+ * @param {any} bundleLib - The assembly library.
+ */
+function emitBenchProfile(v, moduleFlags, bundler, bundleLib) {
+    const src = path.join(PROFILES, BENCH_PROFILE);
+    // A root deploy has no folder beside it: everything under `deploy/` is what it serves.
+    if (!v.name || !fs.existsSync(src)) return;
+    const dest = path.join(DEPLOY, BENCH_DIR, v.name);
+    fs.rmSync(dest, { recursive: true, force: true });
+    copyDir(src, dest);
+    slimProfileData(dest, BENCH_PROFILE);
+    compileProfile(dest, BENCH_PROFILE, moduleFlags, bundler, bundleLib);
+    if (!v.includeDevConnector) neutraliseProfiles(dest);
+    log.ok(`${BENCH_DIR}/${v.name}/ — profil de banc, hors de la variante`);
+}
+
+/**
  * Strips the config files of GATED plugins (config/plugins/<id>.json, profile
  * layout v2) from a deployed profile when the variant does not ship the
  * plugin, and prunes the matching Files.modules entries in the deployed
@@ -1497,7 +1580,8 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             // bytes, by `verify-deploy-local-fresh.cjs`.
             const rebuilt = new Set(variants.map((v) => v.name));
             for (const entry of fs.readdirSync(DEPLOY, { withFileTypes: true })) {
-                if (!entry.isDirectory() || rebuilt.has(entry.name)) continue;
+                if (!entry.isDirectory() || rebuilt.has(entry.name) || entry.name === BENCH_DIR)
+                    continue;
                 const builtAt = fs.statSync(path.join(DEPLOY, entry.name)).mtime;
                 const stamp = builtAt.toISOString().slice(0, 16).replace("T", " ");
                 log.warn(
@@ -1960,27 +2044,10 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
                 );
             }
 
-            filterProfilePluginConfigs(profileDest, profileId, variantModuleFlags);
-
-            // spriteUrl patch — config/plugins/taxonomy.json (modules.taxonomy.icons) is the
-            // sole source of the sprite URL read by the sprite loader.
-            patchTaxonomySpriteUrl(path.join(profileDest, "config", "plugins", "taxonomy.json"));
-
-            try {
-                const { bundleSize, layerCount } = bundler.bundleProfile(
-                    profileDest,
-                    profileId,
-                    bundleLib
-                );
-                if (bundleSize > 0) {
-                    log.ok(
-                        `profiles/${profileId}/profile-bundle.json — ${layerCount} layer configs, ${(bundleSize / 1024).toFixed(1)} KB`
-                    );
-                }
-            } catch (err) {
-                log.warn(`profiles/${profileId}/ bundle skipped: ${err.message}`);
-            }
+            compileProfile(profileDest, profileId, variantModuleFlags, bundler, bundleLib);
         }
+
+        emitBenchProfile(v, variantModuleFlags, bundler, bundleLib);
 
         const switcherProfiles = orderSwitcherProfiles(availableProfiles, listOrders);
 
@@ -2590,31 +2657,9 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // ALSO catch `profile-bundle.json`, the aggregate — and it is what
         // the loader reads.
         if (!v.includeDevConnector) {
-            const profilesOut = path.join(outDir, "profiles");
-            let touched = 0;
-            let tilesVetoed = 0;
-            let files = 0;
-            if (fs.existsSync(profilesOut)) {
-                const stack = [profilesOut];
-                while (stack.length) {
-                    const dir = stack.pop();
-                    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                        const full = path.join(dir, entry.name);
-                        if (entry.isDirectory()) stack.push(full);
-                        else if (entry.name.endsWith(".json")) {
-                            const json = JSON.parse(fs.readFileSync(full, "utf-8"));
-                            const n = stripDevBackendBindings(json, BACKEND_BASE_URL);
-                            const t = vetoTileDownload(json);
-                            if (n > 0 || t > 0) {
-                                fs.writeFileSync(full, JSON.stringify(json, null, 2), "utf-8");
-                                touched += n;
-                                tilesVetoed += t;
-                                files += 1;
-                            }
-                        }
-                    }
-                }
-            }
+            const { touched, tilesVetoed, files } = neutraliseProfiles(
+                path.join(outDir, "profiles")
+            );
             if (tilesVetoed > 0) {
                 log.ok(
                     `téléchargement de tuiles — ${tilesVetoed} drapeau(x) enableTileCache ` +

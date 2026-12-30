@@ -1,0 +1,21 @@
+{
+    "id": "seuils-naturels",
+    "label": "Seuils naturels",
+    "description": "Espérance de vie à la naissance (ans), 2023 — Our World in Data",
+    "style": {
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.5
+    },
+    "classes": {
+        "field": "esperance_vie",
+        "method": "jenks",
+        "count": 5,
+        "colors": ["#fde725", "#5ec962", "#21918c", "#3b528b", "#440154"],
+        "decimals": 1
+    },
+    "legend": {
+        "label": "Espérance de vie à la naissance (ans), 2023 — Our World in Data"
+    }
+}

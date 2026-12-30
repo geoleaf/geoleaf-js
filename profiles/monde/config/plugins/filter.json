@@ -41,12 +41,6 @@
             "radiusMax": 2000,
             "radiusStep": 10,
             "radiusDefault": 500
-        },
-        {
-            "id": "type_lieu",
-            "kind": "taxonomy",
-            "taxonomyRef": "lieux",
-            "label": "Lieux du carnet"
         }
     ]
 }

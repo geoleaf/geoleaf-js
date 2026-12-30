@@ -1,0 +1,582 @@
+{
+    "id": "pays_co2",
+    "label": "CO₂ par habitant : évolution depuis 1950",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays-monde.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Global Carbon Budget — traitement Our World in Data"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/_banc/layers/pays_co2/data/pays_co2.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "co2_1950": {
+                "column": "co2_1950",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1951": {
+                "column": "co2_1951",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1952": {
+                "column": "co2_1952",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1953": {
+                "column": "co2_1953",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1954": {
+                "column": "co2_1954",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1955": {
+                "column": "co2_1955",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1956": {
+                "column": "co2_1956",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1957": {
+                "column": "co2_1957",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1958": {
+                "column": "co2_1958",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1959": {
+                "column": "co2_1959",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1960": {
+                "column": "co2_1960",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1961": {
+                "column": "co2_1961",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1962": {
+                "column": "co2_1962",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1963": {
+                "column": "co2_1963",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1964": {
+                "column": "co2_1964",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1965": {
+                "column": "co2_1965",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1966": {
+                "column": "co2_1966",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1967": {
+                "column": "co2_1967",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1968": {
+                "column": "co2_1968",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1969": {
+                "column": "co2_1969",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1970": {
+                "column": "co2_1970",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1971": {
+                "column": "co2_1971",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1972": {
+                "column": "co2_1972",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1973": {
+                "column": "co2_1973",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1974": {
+                "column": "co2_1974",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1975": {
+                "column": "co2_1975",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1976": {
+                "column": "co2_1976",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1977": {
+                "column": "co2_1977",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1978": {
+                "column": "co2_1978",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1979": {
+                "column": "co2_1979",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1980": {
+                "column": "co2_1980",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1981": {
+                "column": "co2_1981",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1982": {
+                "column": "co2_1982",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1983": {
+                "column": "co2_1983",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1984": {
+                "column": "co2_1984",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1985": {
+                "column": "co2_1985",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1986": {
+                "column": "co2_1986",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1987": {
+                "column": "co2_1987",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1988": {
+                "column": "co2_1988",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1989": {
+                "column": "co2_1989",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1990": {
+                "column": "co2_1990",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1991": {
+                "column": "co2_1991",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1992": {
+                "column": "co2_1992",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1993": {
+                "column": "co2_1993",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1994": {
+                "column": "co2_1994",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1995": {
+                "column": "co2_1995",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1996": {
+                "column": "co2_1996",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1997": {
+                "column": "co2_1997",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1998": {
+                "column": "co2_1998",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_1999": {
+                "column": "co2_1999",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2000": {
+                "column": "co2_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2001": {
+                "column": "co2_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2002": {
+                "column": "co2_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2003": {
+                "column": "co2_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2004": {
+                "column": "co2_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2005": {
+                "column": "co2_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2006": {
+                "column": "co2_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2007": {
+                "column": "co2_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2008": {
+                "column": "co2_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2009": {
+                "column": "co2_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2010": {
+                "column": "co2_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2011": {
+                "column": "co2_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2012": {
+                "column": "co2_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2013": {
+                "column": "co2_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2014": {
+                "column": "co2_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2015": {
+                "column": "co2_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2016": {
+                "column": "co2_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2017": {
+                "column": "co2_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2018": {
+                "column": "co2_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2019": {
+                "column": "co2_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2020": {
+                "column": "co2_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2021": {
+                "column": "co2_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2022": {
+                "column": "co2_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2023": {
+                "column": "co2_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "co2_2024": {
+                "column": "co2_2024",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "1950": "co2_1950",
+            "1951": "co2_1951",
+            "1952": "co2_1952",
+            "1953": "co2_1953",
+            "1954": "co2_1954",
+            "1955": "co2_1955",
+            "1956": "co2_1956",
+            "1957": "co2_1957",
+            "1958": "co2_1958",
+            "1959": "co2_1959",
+            "1960": "co2_1960",
+            "1961": "co2_1961",
+            "1962": "co2_1962",
+            "1963": "co2_1963",
+            "1964": "co2_1964",
+            "1965": "co2_1965",
+            "1966": "co2_1966",
+            "1967": "co2_1967",
+            "1968": "co2_1968",
+            "1969": "co2_1969",
+            "1970": "co2_1970",
+            "1971": "co2_1971",
+            "1972": "co2_1972",
+            "1973": "co2_1973",
+            "1974": "co2_1974",
+            "1975": "co2_1975",
+            "1976": "co2_1976",
+            "1977": "co2_1977",
+            "1978": "co2_1978",
+            "1979": "co2_1979",
+            "1980": "co2_1980",
+            "1981": "co2_1981",
+            "1982": "co2_1982",
+            "1983": "co2_1983",
+            "1984": "co2_1984",
+            "1985": "co2_1985",
+            "1986": "co2_1986",
+            "1987": "co2_1987",
+            "1988": "co2_1988",
+            "1989": "co2_1989",
+            "1990": "co2_1990",
+            "1991": "co2_1991",
+            "1992": "co2_1992",
+            "1993": "co2_1993",
+            "1994": "co2_1994",
+            "1995": "co2_1995",
+            "1996": "co2_1996",
+            "1997": "co2_1997",
+            "1998": "co2_1998",
+            "1999": "co2_1999",
+            "2000": "co2_2000",
+            "2001": "co2_2001",
+            "2002": "co2_2002",
+            "2003": "co2_2003",
+            "2004": "co2_2004",
+            "2005": "co2_2005",
+            "2006": "co2_2006",
+            "2007": "co2_2007",
+            "2008": "co2_2008",
+            "2009": "co2_2009",
+            "2010": "co2_2010",
+            "2011": "co2_2011",
+            "2012": "co2_2012",
+            "2013": "co2_2013",
+            "2014": "co2_2014",
+            "2015": "co2_2015",
+            "2016": "co2_2016",
+            "2017": "co2_2017",
+            "2018": "co2_2018",
+            "2019": "co2_2019",
+            "2020": "co2_2020",
+            "2021": "co2_2021",
+            "2022": "co2_2022",
+            "2023": "co2_2023",
+            "2024": "co2_2024"
+        },
+        "as": "co2"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "CO₂ par habitant",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.co2",
+                "label": "CO₂ par habitant, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " t"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.co2_1950",
+                "label": "CO₂ par habitant en 1950",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " t"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.co2_2024",
+                "label": "CO₂ par habitant en 2024",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " t"
+                },
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.co2_1950",
+                "label": "1950",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.co2_2024",
+                "label": "2024",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.co2_2024",
+            "order": "desc"
+        }
+    }
+}

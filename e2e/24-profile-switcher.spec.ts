@@ -50,11 +50,11 @@ import {
     otherDeliverableProfile,
     rewriteBundle,
 } from "./helpers/reference-profile.js";
+import { deliverableProfiles } from "./helpers/profiles.js";
 import { setting } from "./helpers/shell.js";
 
-// The selector lists LISTED profiles only. The reference profile the suite boots is one: the
-// select shows the active profile, which is what these tests judge. Booted on an unlisted
-// profile, it would show another one — what an unlisted profile is for.
+// The selector lists the profiles the build harvested. The bench the suite boots is NOT one: it
+// is compiled beside the variants. The test that judges the active entry boots a listed profile.
 test.use({
     baseURL: baseURL("core"),
     serviceWorkers: "block",
@@ -198,7 +198,9 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         expect(profiles.length).toBeGreaterThanOrEqual(2);
         expect(profiles.every((p) => typeof p.id === "string" && p.id.length > 0)).toBe(true);
         expect(profiles.every((p) => typeof p.displayLabel === "string")).toBe(true);
-        expect(profiles.map((p) => p.id)).toContain(REFERENCE_PROFILE);
+        expect(profiles.map((p) => p.id).sort()).toEqual(deliverableProfiles());
+        // The bench stays on the workstation: no list of a variant may offer it.
+        expect(profiles.map((p) => p.id)).not.toContain(REFERENCE_PROFILE);
     });
 
     test("le sélecteur est dans le bandeau, et offre chaque profil récolté", async ({ page }) => {
@@ -216,21 +218,24 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         expect(offered).toEqual(listed);
     });
 
-    test("il reflète le profil actif et n'est jamais dupliqué", async ({ page }) => {
-        await page.goto("/");
-        await bootReady(page);
+    test.describe("démarré sur un profil listé", () => {
+        test.use({ benchProfile: OTHER_PROFILE });
 
-        const active = await page.evaluate(() =>
-            (window as EarlyWin<Api>).GeoLeaf?.Config?.getActiveProfileId?.()
-        );
-        await openProfileList(page);
-        await expect(profileRows(page).and(page.locator('[aria-current="true"]'))).toHaveAttribute(
-            "data-gl-value",
-            String(active)
-        );
-        await page.keyboard.press("Escape");
-        await page.locator('[data-gl-function="shell.settings"]').click();
-        await expect(page.locator(SWITCHER)).toHaveCount(1);
+        test("il reflète le profil actif et n'est jamais dupliqué", async ({ page }) => {
+            await page.goto("/");
+            await bootReady(page);
+
+            const active = await page.evaluate(() =>
+                (window as EarlyWin<Api>).GeoLeaf?.Config?.getActiveProfileId?.()
+            );
+            await openProfileList(page);
+            await expect(
+                profileRows(page).and(page.locator('[aria-current="true"]'))
+            ).toHaveAttribute("data-gl-value", String(active));
+            await page.keyboard.press("Escape");
+            await page.locator('[data-gl-function="shell.settings"]').click();
+            await expect(page.locator(SWITCHER)).toHaveCount(1);
+        });
     });
 
     for (const [name, width] of [

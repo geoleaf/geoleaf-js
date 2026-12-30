@@ -150,9 +150,11 @@ test("profil anglais : l'interface le suit, puis le choix de l'utilisateur l'emp
         const config = (await (await route.fetch()).json()) as {
             data: { availableProfiles: { id: string; displayLabel: string }[] };
         };
-        for (const p of config.data.availableProfiles) {
-            if (p.id === REFERENCE_PROFILE) p.displayLabel = "Paris of the East";
-        }
+        // The bench is in no list the build gathers: the entry is added, not renamed.
+        config.data.availableProfiles.push({
+            id: REFERENCE_PROFILE,
+            displayLabel: "Paris of the East",
+        });
         await route.fulfill({ json: config });
     });
     await boot(page, surfaceBench());

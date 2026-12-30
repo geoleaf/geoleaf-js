@@ -97,7 +97,7 @@ const TEXT_FIELD = ((): string => {
 /** The text input of that field, in the panel. */
 const TEXT_INPUT = `[data-gl-filter-id="${TEXT_FIELD}"] input[type="text"]`;
 /** A map that shows a layer this field reads: the panel offers a field nowhere else. */
-const FILTERED_THEME = themeShowing(...(filterField("text").layers ?? [])).id;
+const FILTERED_THEME = themeShowing(...(filterField("text").layers ?? []).slice(0, 1)).id;
 /** A number the layers of that map carry, for the ranges a test adds to the profile. */
 const NUMBER = filterField("range").field;
 

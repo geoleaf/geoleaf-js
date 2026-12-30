@@ -95,6 +95,11 @@ qu'un profil neuf gagne à tenir :
 - **Masquer un profil** : `listed: false` dans son `profile.json` le garde déployé et démarrable,
   hors de la liste du sélecteur. Le profil actif doit rester listé. Aucun des profils livrés
   n'est masqué.
+- **Garder un profil pour l'interne** : un dossier dont le nom commence par `_` n'entre dans aucune
+  variante. `_reference` liste tous les paramètres ; `_banc` porte une couche de chaque sorte (lignes,
+  tuiles vectorielles, GeoTIFF, correspondance de champs, saisie) pour les tests de bout en bout. Il est
+  compilé dans `deploy/bench/`, à côté des variantes, et s'ouvre sur les serveurs de développement par
+  l'adresse `/banc`.
 
 Ce que ces profils n'embarquent pas, par choix : la production électrique en direct de la Réunion
 et de la Guyane, le prix au m² à la Réunion, la perte de couvert forestier en Guyane (le fichier

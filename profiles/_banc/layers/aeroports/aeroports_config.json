@@ -1,0 +1,129 @@
+{
+    "id": "aeroports",
+    "label": "Grands aéroports",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Aéroports",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "aeroports-monde.geojson",
+        "licence": "Domaine public",
+        "attribution": "OurAirports"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.ville",
+                "label": "Ville",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays (code ISO)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.iata",
+                "label": "Code IATA",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Y aller",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 92,
+    "geometry": "point",
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 4
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Aéroport",
+                "sortable": true,
+                "width": "45%"
+            },
+            {
+                "field": "properties.ville",
+                "label": "Ville",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays (ISO)",
+                "sortable": true,
+                "width": "12%"
+            },
+            {
+                "field": "properties.iata",
+                "label": "IATA",
+                "sortable": true,
+                "width": "13%"
+            }
+        ],
+        "searchFields": ["properties.nom", "properties.ville", "properties.iata"],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    }
+}

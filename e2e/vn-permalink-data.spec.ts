@@ -68,7 +68,7 @@ const TEXT = (() => {
 })();
 const TEXT_FIELD = TEXT.id;
 /** A map that shows what this field filters: the panel only offers it there. */
-const TEXT_THEME = themeShowing(...(TEXT.layers ?? [])).id;
+const TEXT_THEME = themeShowing(...(TEXT.layers ?? []).slice(0, 1)).id;
 
 // CJK filter long enough for the verbose serialisation to exceed the
 // auto-compaction threshold (200 characters,

@@ -26,15 +26,19 @@
 // be loaded by plain Node, which strips types and compiles nothing.
 
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 /**
  * The profile the suite boots and reads. THE one place where it is named.
+ *
+ * A bench, not a demonstration: one layer of every kind, compiled beside the variants and
+ * absent from every deliverable, so that editing a demonstration profile cannot break a spec.
  *
  * Deterministic on purpose: a red must replay as it was, so the profile is never drawn at
  * random. That the behaviour is generic is proven elsewhere, by the specs that loop over
  * `deliverableProfiles()`.
  */
-export const REFERENCE_PROFILE = "monde";
+export const REFERENCE_PROFILE = "_banc";
 
 /** A coordinate pair, `[longitude, latitude]`. */
 export type LngLat = [number, number];
@@ -429,7 +433,10 @@ export function layerFeatures(layer: LayerConfig): ProfileFeature[] {
 
 /** Path of a layer's data file from the profile's directory. */
 function layerDataFile(layer: LayerConfig): string {
-    return `layers/${layer.id}/${layer.data?.directory ?? "data"}/${layer.data?.file ?? ""}`;
+    const { directory = "data", file = "" } = layer.data ?? {};
+    // A shared file: the core reads `../` from the profile's directory, not from the layer's.
+    if (directory.startsWith("../")) return `${directory.slice(3)}/${file}`;
+    return `layers/${layer.id}/${directory}/${file}`;
 }
 
 /**
@@ -568,6 +575,22 @@ export function profilePath(): string {
  */
 export function bundleRoute(): string {
     return `**/profiles/${REFERENCE_PROFILE}/profile-bundle.json**`;
+}
+
+/**
+ * The file on disk a variant serves at a URL path: the bench is compiled BESIDE the variants
+ * (`deploy/bench/<variant>/`) and laid over them by the server, so a spec that reads the disk
+ * lays it over the same way.
+ *
+ * @param variantDir - Folder name of the variant, `deploy-core` for instance.
+ * @param pathname - Root-relative URL path, decoded.
+ */
+export function deployedFile(variantDir: string, pathname: string): string {
+    const bench = `${profilePath()}/`;
+    const relative = pathname.startsWith(bench)
+        ? `bench/${variantDir}/${pathname.slice(bench.length)}`
+        : `${variantDir}/${pathname.replace(/^\//, "")}`;
+    return fileURLToPath(new URL(`../../deploy/${relative}`, import.meta.url));
 }
 
 /** Root-relative URL path of a layer's configuration file. */

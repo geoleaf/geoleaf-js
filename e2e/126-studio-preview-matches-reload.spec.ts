@@ -38,6 +38,7 @@ import {
 import type { CoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
+    deployedFile,
     positionInExtent,
     type LayerConfig,
     type ProfileBundle,
@@ -153,7 +154,7 @@ async function serveLayer(context: BrowserContext): Promise<Served> {
     await serveWorkstation(context, ORIGIN, (pathname) => {
         if (pathname.endsWith(`/${PROFILE}/profile-bundle.json`)) {
             if (state.bundle) return { body: state.bundle, contentType: "application/json" };
-            state.path = path.join(WORKSTATION_ROOT, pathname);
+            state.path = deployedFile(path.basename(WORKSTATION_ROOT), pathname);
             return null;
         }
         if (pathname.endsWith(`/layers/${LAYER}/data/${LAYER}.geojson`)) {

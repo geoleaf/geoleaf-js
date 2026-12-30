@@ -38,6 +38,7 @@ import { baseURL } from "./helpers/base-url.js";
 import type { EarlyWin } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
+    deployedFile,
     layerDataPath,
     layerWith,
     type ProfileBundle,
@@ -155,7 +156,7 @@ async function serveRemoteProfile(
         }
         let body: Buffer;
         try {
-            body = await readFile(new URL(rest, PROFILES_DIR));
+            body = await readFile(deployedFile("deploy-core", `/profiles/${rest}`));
         } catch {
             await route.fulfill({ status: 404, headers: corsHeaders, body: "not found" });
             return;
@@ -176,7 +177,7 @@ async function serveRemoteProfile(
 
     await context.route("https://open-data.test/**", async (route) => {
         // The layer's own data file, as the deploy carries it.
-        const body = await readFile(new URL(`.${layerDataPath(FROM_OPEN_DATA)}`, DEPLOY_DIR));
+        const body = await readFile(deployedFile("deploy-core", layerDataPath(FROM_OPEN_DATA)));
         await route.fulfill({
             status: 200,
             headers: { "Content-Type": "application/geo+json", "Access-Control-Allow-Origin": "*" },

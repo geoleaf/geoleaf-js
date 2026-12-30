@@ -1,0 +1,47 @@
+"use strict";
+/**
+ * Serves one deploy variant for the `ports` target of the suite, with the bench profile laid
+ * over it at `/profiles/_banc/`.
+ *
+ * The bench is compiled beside the variants (`deploy/bench/<variant>/`), so that the folder of a
+ * deliverable never contains it; the `nginx` target maps it the same way
+ * (`docker/nginx.dev.conf`). Started by `playwright.config.js`, never by hand.
+ *
+ * Usage: node scripts/e2e-serve-variant.cjs <core|full|coverage> <port>
+ */
+const path = require("node:path");
+const { createServer } = require("http-server");
+const serveFolder = require("http-server/lib/core");
+
+const { BENCH_DIR } = require("./lib/bench-dir.cjs");
+
+const DEPLOY = path.resolve(__dirname, "../deploy");
+const BENCH_URL = "/profiles/_banc";
+
+const [variant = "core", port = "8766"] = process.argv.slice(2);
+// The coverage variant is a copy of the core one: it reads the same bench.
+const benchOf = variant === "coverage" ? "core" : variant;
+
+const bench = serveFolder({
+    root: path.join(DEPLOY, BENCH_DIR, `deploy-${benchOf}`),
+    baseDir: BENCH_URL,
+    cache: "no-cache, no-store, must-revalidate",
+    cors: true,
+    showDir: false,
+});
+
+createServer({
+    root: path.join(DEPLOY, `deploy-${variant}`),
+    cache: -1,
+    cors: true,
+    before: [
+        /**
+         * @param {import("node:http").IncomingMessage} req - The request.
+         * @param {import("node:http").ServerResponse & { emit(event: "next"): boolean }} res - Its response.
+         */
+        (req, res) => {
+            if (req.url?.startsWith(`${BENCH_URL}/`)) bench(req, res);
+            else res.emit("next");
+        },
+    ],
+}).listen(Number(port));

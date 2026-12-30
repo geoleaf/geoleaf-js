@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { BrowserContext, Page, Request } from "@playwright/test";
 import type { EarlyWin, PluginsApi, Win } from "./page-api.js";
+import { deployedFile } from "./reference-profile.js";
 
 /** The workstation variant on disk. */
 export const WORKSTATION_ROOT = path.resolve("deploy/deploy-local");
@@ -90,10 +91,10 @@ export async function serveWorkstation(
                 contentType: answer.contentType ?? typeOf(pathname),
             });
         }
-        let file = path.join(WORKSTATION_ROOT, pathname);
+        let file = deployedFile(path.basename(WORKSTATION_ROOT), pathname);
         if (pathname.endsWith("/")) file = path.join(file, "index.html");
         if (
-            !file.startsWith(WORKSTATION_ROOT) ||
+            !file.startsWith(path.dirname(WORKSTATION_ROOT)) ||
             !fs.existsSync(file) ||
             fs.statSync(file).isDirectory()
         ) {
