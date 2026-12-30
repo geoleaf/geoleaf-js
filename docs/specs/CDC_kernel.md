@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ad4df7233
+verifie_contre: 6aa157e1a
 date: 30 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (6aa157e1a).** Core 4.0.1 : sur téléphone, le coin bas droit du moteur garde la moitié droite de la carte. Une règle de style ; aucun contrat ne change.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `a3bcf1dde` : une fonction de menu de moins, aucun contrat ne change. `8aa1fbff5` et `be9660027` : le bandeau sépare le profil et le thème (`isInHeader`), `medium` met les fonctions et les onglets au pied de l'écran et commence sous 1100 px, les champs de la carte se placent juste avant elle. Sont réécrits le bandeau et la table des mises en page. Relu et inchangé : le reste.
 

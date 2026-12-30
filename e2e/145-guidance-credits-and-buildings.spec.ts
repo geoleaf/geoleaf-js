@@ -211,6 +211,11 @@ test.describe("① les deux crédits restent lisibles", () => {
         }) => {
             await page.setViewportSize(viewport);
             await bootWithRoute(page);
+            // The text of a system whose font is wider than this one's: the page names no font
+            // file, so the credits must hold apart whatever the width of their letters.
+            await page
+                .locator(ROUTE_CREDIT)
+                .evaluate((el) => el.style.setProperty("letter-spacing", "0.08em"));
             const poll = expect.poll(() => overlaps(page), { timeout: 10_000 });
             await poll.toEqual([]);
 

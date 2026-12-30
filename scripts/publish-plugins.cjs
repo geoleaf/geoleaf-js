@@ -93,6 +93,11 @@ const { publishTarget } = require("./lib/publish-target.cjs");
 // (`dist.attestations: null`), its trusted publisher declared next, and only then this line.
 // The workflow published the core and twelve plugins the same day without it: a name on this
 // list with no trusted publisher would have died in `E404` mid-run, after the core.
+//
+// ✅ **SIXTH WIDENING, 2026-12-30 — Mattieu's decision.** `timeline` joins, **19 to 20**, in the
+// same order: `timeline@1.0.0` published by hand, its trusted publisher declared next, and only
+// then this line. That hand publication skipped `emit-css-type-stubs.cjs`, and the tarball went
+// out without the declaration of its stylesheet: run it before `publish-one.cjs`.
 const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/cog",
     "@geoleaf-plugins/connector",
@@ -112,6 +117,7 @@ const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/spatial-join",
     "@geoleaf-plugins/studio",
     "@geoleaf-plugins/table",
+    "@geoleaf-plugins/timeline",
     "@geoleaf-plugins/websocket",
 ];
 const dryRun = process.argv.includes("--dry-run");

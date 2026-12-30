@@ -13,8 +13,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## [4.0.1] - 2026-12-30
+
 ### Fixed
 
+- **On a phone, the credit of a route no longer runs under the opened credit of the map** (core 4.0.1). With a
+  system font wider than usual, the two texts overlapped. The credit of a tool keeps to its half of the
+  map and goes on a second line.
 - **The studio and the assistant open a profile whose layers share a data file** (studio 2.0.1,
   `@geoleaf/mcp` 0.6.1). A `data.directory` that begins with `../` is read from the profile folder, as the
   application already did; they called the file missing and blocked the export. Publishing from the
