@@ -270,7 +270,6 @@ export const IMPORT_SURFACE = [
     "_LayerVisibilityManager",
     "_OfflineDetector",
     "_UIComponents",
-    "_UIEventDelegation",
     "_UITheme",
     "_Validators",
     "_app",
@@ -454,7 +453,6 @@ export const EXPECTED_FACADE_KEYS = [
     "_OfflineDetector",
     "_RasterLayer",
     "_UIComponents",
-    "_UIEventDelegation",
     "_UINotifications",
     "_UITheme",
     "_Validators",
@@ -496,8 +494,10 @@ export const EXPECTED_FACADE_KEYS = [
 /**
  * Façades opted INTO depth-2 measurement.
  *
- * Deliberately the intersection with `GeoLeafHost`: those are the members a plugin actually
- * calls, so freezing `Events.on` rather than merely `Events` is where the value is.
+ * Every public façade, since 2026-12-29: the twenty-five that had stayed out entered at once,
+ * and {@link UNFROZEN_FACADES} names the exceptions. Before that a member of `Security` or
+ * `Permalink` could go without a gate saying so. The sections below keep the reasons of the
+ * earlier waves, which still hold for the keys they name.
  *
  * ## Widened from 8 to 23 on 2026-08-10 — the reverse contract
  *
@@ -528,6 +528,7 @@ export const EXPECTED_FACADE_KEYS = [
  * both would pin the same thing twice; `Baselayers` is the one kept because it is the name
  * the downstream manifest calls. A `BaseLayers.*` path written some day will thus fall in
  * the uncovered scope, and **CC-06 will name it** instead of greening it.
+ * `UNFROZEN_FACADES` carries the exception, and the golden master checks the identity.
  *
  * ⚠️ `registry`, `_registry` and `_app` are **excluded on purpose**. `GeoLeaf.registry` and
  * `GeoLeaf._registry` are the same `ModuleRegistry` instance, whose `private readonly _modules`,
@@ -580,31 +581,69 @@ export const EXPECTED_FACADE_KEYS = [
  * head oracle suffices — descending would add internal-refactor red without adding a guard.
  */
 export const DEPTH2_FACADES = [
+    "API",
     "Baselayers",
+    "Branding",
+    "CONSTANTS",
+    "Capabilities",
+    "Cluster",
     "Config",
+    "Coordinates",
     "Core",
+    "DOMSecurity",
+    "Errors",
     "Events",
     "FeatureInfo",
     "Filter",
     "GeoJSON",
+    "Geolocation",
+    "Helpers",
     "I18n",
     "Introspection",
+    "Join",
     "Labels",
+    "LanguageSwitcher",
     "LayerManager",
     "Layers",
     "Legend",
+    "Log",
+    "MapAccess",
     "Notifications",
+    "PWA",
+    "Permalink",
+    "ProfileSwitcher",
+    "Scale",
+    "Security",
+    "Share",
     "Storage",
     "Sync",
     "Taxonomy",
+    "ThemeCache",
+    "ThemePalette",
     "ThemeSelector",
+    "ThemeToggle",
     "UI",
     "Utils",
+    "Validators",
     "_GeoJSONLoader",
     "_LabelButtonManager",
+    "bootInfo",
     "events",
     "plugins",
 ];
+
+/**
+ * The public objects of the namespace whose members are NOT frozen, each with its reason.
+ *
+ * The golden master asserts the partition: a key that holds an object after the boot is in
+ * {@link DEPTH2_FACADES}, in this table, or prefixed `_`. A façade added to the namespace
+ * therefore cannot stay unfrozen by omission. A `_` key is internal by its name; it enters
+ * the frozen list only when a consumer depends on one of its members.
+ */
+export const UNFROZEN_FACADES = {
+    BaseLayers: "the same object as `Baselayers`, which is frozen (the golden master checks it)",
+    registry: "a `ModuleRegistry`, whose `private` fields are plain members at runtime",
+};
 
 /**
  * Members of NAMED paths below depth 2, keyed by dotted path.
@@ -683,6 +722,15 @@ export const DEEP_PATHS = Object.keys(EXPECTED_DEEP_MEMBERS).sort();
  * of an intermittent test. An intermittent test ends up skipped.
  */
 export const EXPECTED_FACADE_MEMBERS = {
+    API: [
+        "APIFactoryManager",
+        "APIInitializationManager",
+        "APIModuleManager",
+        "Controller",
+        "FactoryManager",
+        "InitializationManager",
+        "ModuleManager",
+    ],
     Baselayers: [
         "destroy",
         "getActiveId",
@@ -693,9 +741,28 @@ export const EXPECTED_FACADE_MEMBERS = {
         "refreshBasemap",
         "registerBaseLayer",
         "registerBaseLayers",
+        "resolveSource",
         "setActive",
         "setBaseLayer",
     ],
+    Branding: ["destroy", "getConfig", "hide", "init", "isEnabled", "setText", "show"],
+    CONSTANTS: [
+        "DEFAULT_CENTER",
+        "DEFAULT_ZOOM",
+        "FULLSCREEN_TRANSITION_MS",
+        "GEOJSON_MAX_ZOOM_ON_FIT",
+        "GEOJSON_POINT_RADIUS",
+        "MAX_ZOOM_ON_FIT",
+        "POI_LIGHTBOX_TRANSITION_MS",
+        "POI_MARKER_SIZE",
+        "POI_MAX_ZOOM",
+        "POI_SIDEPANEL_DEFAULT_WIDTH",
+        "POI_SWIPE_THRESHOLD",
+        "ROUTE_MAX_ZOOM_ON_FIT",
+        "ROUTE_WAYPOINT_RADIUS",
+    ],
+    Capabilities: ["declareUnavailable", "onUnavailable"],
+    Cluster: ["getConfig", "isEnabled"],
     Config: [
         "clearThemesCache",
         "get",
@@ -713,6 +780,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "loadUrl",
         "set",
     ],
+    Coordinates: ["destroy", "getConfig", "init", "isEnabled"],
     Core: [
         "destroy",
         "getAdapter",
@@ -724,6 +792,37 @@ export const EXPECTED_FACADE_MEMBERS = {
         "listMaps",
         "reattach",
         "setTheme",
+    ],
+    DOMSecurity: [
+        "SVG_ICONS",
+        "clearElement",
+        "clearElementFast",
+        "createSVGIcon",
+        "createShapesIcon",
+        "getIcon",
+        "setSafeHTML",
+        "setTextContent",
+    ],
+    Errors: [
+        "ConfigError",
+        "DataError",
+        "ErrorCodes",
+        "GeoLeafError",
+        "InitializationError",
+        "MapError",
+        "NetworkError",
+        "POIError",
+        "RouteError",
+        "SecurityError",
+        "UIError",
+        "ValidationError",
+        "createError",
+        "createErrorByType",
+        "getErrorCode",
+        "isErrorType",
+        "normalizeError",
+        "safeErrorHandler",
+        "sanitizeErrorMessage",
     ],
     Events: ["off", "on", "once"],
     FeatureInfo: [
@@ -775,7 +874,33 @@ export const EXPECTED_FACADE_MEMBERS = {
         "validateFeature",
         "validateFeatureCollection",
     ],
-    I18n: ["getActiveLang", "getLabel", "registerDict", "t"],
+    Geolocation: ["getConfig", "getState", "isEnabled"],
+    Helpers: [
+        "addClass",
+        "addEventListener",
+        "addEventListeners",
+        "applyCssText",
+        "cancelFrame",
+        "clearObject",
+        "createAbortController",
+        "createFragment",
+        "deepClone",
+        "delegateEvent",
+        "getElementById",
+        "hasClass",
+        "isEmpty",
+        "lazyExecute",
+        "lazyLoadImage",
+        "querySelector",
+        "querySelectorAll",
+        "removeClass",
+        "removeElement",
+        "requestFrame",
+        "retryWithBackoff",
+        "toggleClass",
+        "wait",
+    ],
+    I18n: ["getActiveLang", "getLabel", "loadLang", "registerDict", "registerLang", "t"],
     Introspection: [
         "getActiveModules",
         "getAllCapabilities",
@@ -783,6 +908,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "getCapabilityStatus",
         "getModuleSchema",
     ],
+    Join: ["classify", "getReport"],
     Labels: [
         "areLabelsEnabled",
         "destroy",
@@ -802,6 +928,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "syncLayerControl",
         "toggleLabels",
     ],
+    LanguageSwitcher: ["current", "getConfig", "isEnabled", "list", "switchTo"],
     // ⚠️ Only 2 members, and that is the measurement. A short facade is the case where
     // one is tempted to conclude "the descent read nothing": telling it apart from an
     // empty descent is exactly what the `LayerManager` key of `DEPTH2_FACADES` makes
@@ -856,9 +983,33 @@ export const EXPECTED_FACADE_MEMBERS = {
         "isLegendVisible",
         "loadLayerLegend",
         "removeLegend",
+        "setLayerMuted",
         "setLayerVisibility",
         "showLoadingOverlay",
         "toggleAccordion",
+    ],
+    Log: [
+        "debug",
+        "error",
+        "exportDiagnostic",
+        "getEntries",
+        "getLevel",
+        "getLevelName",
+        "info",
+        "setLevel",
+        "setQuietMode",
+        "showSummary",
+        "warn",
+    ],
+    MapAccess: [
+        "closeList",
+        "getConfig",
+        "isEnabled",
+        "openFeature",
+        "openList",
+        "pickExtent",
+        "pickPoint",
+        "startPointSession",
     ],
     Notifications: [
         "clearAll",
@@ -870,6 +1021,42 @@ export const EXPECTED_FACADE_MEMBERS = {
         "show",
         "success",
         "warning",
+    ],
+    PWA: ["applyUpdate", "init", "isInstallable", "isUpdateWaiting", "promptInstall"],
+    Permalink: [
+        "applyStoredState",
+        "buildUrl",
+        "getConfig",
+        "getState",
+        "init",
+        "isEnabled",
+        "readAndStore",
+        "startSync",
+        "stopSync",
+    ],
+    ProfileSwitcher: ["current", "getConfig", "isEnabled", "list", "switchTo"],
+    Scale: ["destroy", "getConfig", "init", "isEnabled"],
+    Security: [
+        "containsDangerousHtml",
+        "createSafeElement",
+        "escapeAttribute",
+        "escapeHtml",
+        "parseHtmlSafely",
+        "parseXml",
+        "sanitizeHTML",
+        "sanitizeSvgContent",
+        "stripHtml",
+        "validateCoordinates",
+        "validateNumber",
+        "validateUrl",
+    ],
+    Share: [
+        "closeShareDialog",
+        "getConfig",
+        "getShareUrl",
+        "isEnabled",
+        "isOpen",
+        "openShareDialog",
     ],
     // ⚠️ `Cache` / `cache`, `CacheManager` / `cacheManager`, `DB` / `db`: the pairs are
     // NOT census duplicates, they really are six distinct members on the facade — the
@@ -924,6 +1111,7 @@ export const EXPECTED_FACADE_MEMBERS = {
     ],
     Taxonomy: [
         "ensureSprite",
+        "getBindings",
         "getCategories",
         "getFieldMappings",
         "getIconVariants",
@@ -935,9 +1123,12 @@ export const EXPECTED_FACADE_MEMBERS = {
         "resolvePoiIcon",
         "resolveTitleIcon",
     ],
+    ThemeCache: ["get", "invalidate", "store"],
+    ThemePalette: ["get", "getConfig", "isEnabled", "list", "set"],
     ThemeSelector: [
         "destroy",
         "getCurrentTheme",
+        "getOfferedThemes",
         "getPrimaryThemes",
         "getSecondaryThemes",
         "getThemes",
@@ -947,6 +1138,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "previousTheme",
         "setTheme",
     ],
+    ThemeToggle: ["getConfig", "isEnabled"],
     // ⚠️ `BUILD`, `VERSION` and `Notifications` are members of `UI` in the walk's sense:
     // they are not methods, but they are enumerable and their disappearance would be a
     // break for whoever reads them. The list freezes a SURFACE, not a set of calls.
@@ -954,28 +1146,29 @@ export const EXPECTED_FACADE_MEMBERS = {
         "BUILD",
         "Notifications",
         "VERSION",
-        "activateDesktopPanel",
         "applyTheme",
-        "cleanup",
         "clearNotifications",
+        "closeMapTool",
         "closePane",
         "closePanel",
-        "destroyDesktopPanel",
-        "destroyMobileToolbar",
+        "destroyShell",
         "getCurrentTheme",
         "getModuleStatus",
+        "getOpenMapTool",
         "getOpenPanel",
         "init",
         "initAutoTheme",
-        "initDesktopPanel",
-        "initMobileToolbar",
+        "initShell",
         "initThemeToggle",
         "isImmersive",
         "notify",
+        "openMapTool",
         "openPane",
         "openPanel",
+        "registerMapTool",
         "registerPanelPane",
         "setImmersive",
+        "setMenu",
         "setPaneSize",
         "setTheme",
         "showError",
@@ -999,6 +1192,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "applyCssText",
         "compareByOrder",
         "createElement",
+        "dateFromNow",
         "debounce",
         "deepMerge",
         "ensureMap",
@@ -1018,6 +1212,17 @@ export const EXPECTED_FACADE_MEMBERS = {
         "validateUrl",
         "wktToGeoJSON",
     ],
+    Validators: [
+        "validateBatch",
+        "validateColor",
+        "validateCoordinates",
+        "validateEmail",
+        "validateGeoJSON",
+        "validatePhone",
+        "validateRequiredFields",
+        "validateUrl",
+        "validateZoom",
+    ],
     // The only `_` facade frozen at depth 2 — rationale written on `DEPTH2_FACADES`: the
     // downstream calls `syncImmediate`, and that is the only thing justifying a descent
     // here.
@@ -1027,6 +1232,7 @@ export const EXPECTED_FACADE_MEMBERS = {
     // was added with an EMPTY list and the golden master named its two members.
     _GeoJSONLoader: ["loadAllLayersConfigsForLayerManager", "loadFromActiveProfile"],
     _LabelButtonManager: ["createButton", "removeButtons", "syncImmediate"],
+    bootInfo: ["buildMessage", "detectPlugins", "show"],
     // `events` and `Events` measure the same 3 members — the same facade under two keys,
     // and both are frozen because the downstream manifest calls `events.on` /
     // `events.off` while the `GeoLeafHost` contract names `Events`. Freezing only one

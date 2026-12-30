@@ -20,17 +20,6 @@
         font-size: 0.85rem;
         color: var(--gl-color-text-main);
         pointer-events: none;
-        transition: margin-left 160ms ease-out;
-    }
-
-    /* Shift the readout right while the filter panel is open.
-   ⚠️ `!important` is REQUIRED, and the reason lives in ANOTHER capability:
-   `branding.css` owns the layout of the shared `.maplibregl-ctrl-bottom-left`
-   and applies `> * { margin: 0 !important }` to every direct child — which this
-   readout is. Important beats normal whatever the specificity, so this rule did
-   nothing whenever branding was installed (S9). */
-    body:has(#gl-filter-panel.gl-is-open) .maplibregl-ctrl-bottom-left .gl-coordinates-display {
-        margin-left: 320px !important;
     }
 
     /* =======================================================================

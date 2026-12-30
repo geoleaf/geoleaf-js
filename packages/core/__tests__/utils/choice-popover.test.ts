@@ -16,7 +16,6 @@ function bar(): HTMLElement {
     document.body.innerHTML =
         '<div id="bar"><button id="a"></button><button id="z"></button></div>';
     const btn = document.getElementById("a") as HTMLElement;
-    btn.dataset.variant = "mobile";
     initChoiceButton(btn);
     return btn;
 }
@@ -47,7 +46,6 @@ describe("choice-popover — un bouton qui ouvre une courte liste de choix", () 
         expect(l?.getAttribute("role")).toBe("group");
         expect(btn.getAttribute("aria-expanded")).toBe("true");
         expect(btn.getAttribute("aria-controls")).toBe(l?.id);
-        expect(l?.getAttribute("data-variant")).toBe("mobile");
         expect(l?.querySelectorAll('[role="menuitem"]').length).toBe(0);
     });
 

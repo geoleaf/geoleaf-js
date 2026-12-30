@@ -6,35 +6,60 @@
  */
 
 /**
- * ProfileSwitcherModule — `ICoreModule` wrapper for the in-core profile-switcher
- * capability.
+ * Profile switcher — the data profiles this application serves, offered in the header, and in
+ * the settings of a phone.
  *
- * Represents: `GeoLeaf.ProfileSwitcher` (data-profile selector at the top of the layer
- * manager). Registered by the preset manifest when `modules.profile-switcher.enabled`
- * is not `false`; the real opt-in gate is applied late, by the lifecycle, on the merged
- * config.
- *
- * Depends on `geojson` so `init()` runs before the layer manager's panel seam can fire
- * for the first time.
+ * The list is gathered at build time (`data.availableProfiles`); choosing one stores it and loads
+ * the page again (`profile-switch.ts`).
  */
+import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";
+import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { getAvailableProfiles } from "./config.js";
+import { switchToProfile } from "./profile-switch.js";
 
-import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
-import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
-import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
-import { ProfileSwitcherLifecycle } from "./lifecycle.js";
+/** The active profile, or `null` before the configuration is read. */
+function activeProfileId(): string | null {
+    const config = getGeoLeaf()?.Config as { getActiveProfileId?: () => unknown } | undefined;
+    const id = config?.getActiveProfileId?.();
+    return typeof id === "string" && id ? id : null;
+}
 
-/** Represents the GeoLeaf data-profile switcher. */
+/** The profile choice. It draws nothing itself: the interface draws the control it declares. */
 export class ProfileSwitcherModule implements ILifecycleModule {
     readonly id = "profile-switcher" as const;
     readonly dependencies = ["geojson"] as const;
 
-    init(_adapter: IMapAdapter, _config: IGeoLeafConfig): void {
-        // No map handle needed: the control lives in the layer manager panel, reached
-        // through the kernel seam.
-        ProfileSwitcherLifecycle.init();
+    readonly ui: IModuleUISlot = {
+        functions: [
+            {
+                id: "profile-switcher.choice",
+                labelKey: "ui.profile_switcher.label",
+                icon: "user",
+                kind: "field",
+                zone: "settings",
+                order: 10,
+                profileKey: "modules.profile-switcher.enabled",
+                defaultVisible: false,
+                control: {
+                    type: "choice",
+                    isInHeader: true,
+                    getOptions: () =>
+                        getAvailableProfiles().map(({ id, displayLabel }) => ({
+                            value: id,
+                            label: displayLabel || id,
+                        })),
+                    getValue: activeProfileId,
+                    onChange: switchToProfile,
+                },
+            },
+        ],
+    };
+
+    init(): void {
+        // Nothing to start: the interface reads the choice.
     }
 
     destroy(): void {
-        ProfileSwitcherLifecycle._reset();
+        // Nothing to undo.
     }
 }

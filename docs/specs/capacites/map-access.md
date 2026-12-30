@@ -4,8 +4,8 @@ title: map-access — l'accès clavier à la carte
 capability_id: map-access
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 104b3d39d
-date: 24 décembre 2026
+verifie_contre: 44440c43d
+date: 29 décembre 2026
 ---
 
 # map-access — l'accès clavier à la carte
@@ -13,25 +13,13 @@ date: 24 décembre 2026
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/map-access/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Sur un téléphone de moins de 420 px de haut, ou agrandi quatre fois, la boîte du pointeur se place en haut de la fenêtre et non de la carte, qui n'a plus la hauteur de la porter. Feuille de style seule. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la liste des entités est le contenu d'un volet de l'interface, ouvert par la fonction `map-access.list` ; son en-tête, sa position sur la carte et la colonne qu'elle déclarait disparaissent. `openList()` rend un booléen et ne prend plus d'élément de retour, `closeList()` est synchrone. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (104b3d39d).** Des entités superposées sans identifiant n'ont plus la même clé de ligne : une clé déjà prise reçoit son rang dans la liste triée, et chaque ligne ouvre la sienne. Les titres se trient dans la langue de l'interface. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a17909381).** Une entité sans fiche se lit en texte, et `openFeature` rend `false` pour elle. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (37c800de3).** `13bdd7a6a` : l'entité d'une couche non interactive est lue en texte dans la liste, pas en bouton (§La liste des entités, Entité sans clic). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : un calque sans définition ni libellé d'adaptateur n'est pas listé (`isListedLayer`). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (nom d'une couche ajoutée par code, core 3.32.0).** `3eac37c7b` : le titre d'un groupe vient du profil, sinon du libellé donné à l'ajout de la couche (`getLayerLabel` de l'adaptateur), sinon de l'identifiant (§Le libellé d'une entité, §Ce que la capacité demande à l'adaptateur). Le reste de la capacité est inchangé.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (hauteur de la liste, core 3.29.1).** `5f2a18cb2` : la hauteur maximale de la liste retire le crédit de la carte (§La liste des entités, Hauteur). Le reste de la capacité est inchangé.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (non-régression, E2E entière).** `f0f04d0d3` : le démontage arrête la capacité avant de détacher le suivi de l'orientation, qui tolère une carte déjà détruite (un `destroy` depuis un écouteur d'`app:ready` laissait une erreur non rattrapée) ; `openFeature` centre aussi une entité visible mais trop près d'un bord pour que la bulle y tienne.
->
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (A15, contre-recette).** `fba3cbd80` : la liste ouverte déclare sa colonne, `--gl-map-left-column` (§La liste des entités, Colonne déclarée).
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ba65b8439` : la description de la carte (§La description de la carte), `openFeature` rend `false` sur une couche non tenue (§Ouvrir une entité par son identifiant) ; au bureau, la liste démarre sous la recherche d'adresse (`top: 60px`, `left: 64px`) et s'arrête au-dessus de l'échelle : elle couvrait le plein écran, le champ d'adresse et l'échelle, focalisés sans se voir (WCAG 2.4.11).
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -86,23 +74,23 @@ Elle est **active par défaut** : un profil qui ne dit rien est accessible au cl
 
 ### La liste des entités
 
-L'action de barre « Entités de la carte » (pilule mobile et bande d'onglets du bureau) ouvre une
-**région nommée** posée sur la carte. Elle contient, dans l'ordre :
+La fonction « Entités de la carte » du menu (`map-access.list`, zone « Explorer », ordre 60) ouvre la
+liste dans un volet de l'interface, qui porte le titre et la fermeture. La liste est une **région
+nommée** ; elle contient, dans l'ordre :
 
-1. un titre de niveau 2 et un bouton de fermeture ;
-2. un champ de recherche étiqueté, qui filtre les entrées sans tenir compte de la casse ni des
+1. un champ de recherche étiqueté, qui filtre les entrées sans tenir compte de la casse ni des
    accents ;
-3. une ligne d'état qui dit combien d'entités la vue contient (un groupement pèse ses membres) ;
+2. une ligne d'état qui dit combien d'entités la vue contient (un groupement pèse ses membres) ;
    sous une recherche, elle compte les correspondances à part des groupements gardés ;
-4. un groupe par couche, nommé par son titre, dont chaque entrée est un bouton — sauf les
+3. un groupe par couche, nommé par son titre, dont chaque entrée est un bouton — sauf les
    entités d'une couche qui ne répond à aucun clic (`interactiveShape: false`), lues en texte.
 
-| Geste                    | Effet                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| Entrée sur une entité    | Ouvre sa fiche comme un clic ; la fermeture de la fiche rend le focus à l'entrée          |
-| Entrée sur un groupement | Zoome jusqu'à ce que le groupement éclate ; le focus va à la première entrée de la couche |
-| Échap dans la liste      | Ferme la liste ; le focus revient au bouton de barre                                      |
-| Focus sur une entité     | Survole l'entité sur la carte : son infobulle s'affiche, comme au pointeur                |
+| Geste                    | Effet                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Entrée sur une entité    | Ouvre sa fiche comme un clic ; la fermeture de la fiche rend le focus à l'entrée                                    |
+| Entrée sur un groupement | Zoome jusqu'à ce que le groupement éclate ; le focus va à la première entrée de la couche                           |
+| Échap                    | Ferme la dernière surface ouverte de l'interface ; quand c'est la liste, le focus revient au bouton qui l'a ouverte |
+| Focus sur une entité     | Survole l'entité sur la carte : son infobulle s'affiche, comme au pointeur                                          |
 
 **Entité sans clic.** Une couche déclarée non interactive ne pose aucun écouteur sur la carte, et
 une couche dont ni le popup ni le panneau n'ont rien à montrer pour une entité n'ouvre rien non
@@ -127,19 +115,9 @@ l'empêche de venir.
 fiche ouverte doit rendre le focus. Après un déplacement, le nombre d'entités est **annoncé une
 fois** par la région polie partagée (`announce`, clé `map-access:count`).
 
-**Empilement.** La liste est une fenêtre (`--gl-z-window`), au-dessus des contrôles et de la
-recherche d'adresse. Tant qu'une fiche d'entité est ouverte (popup ou panneau latéral), elle passe
-juste sous les popups de la carte : la fiche qu'elle a ouverte n'est jamais cachée par elle.
-
-**Colonne déclarée (3.23.0).** Ouverte, au-delà de 768 px, la liste est une colonne pleine hauteur à
-gauche (64 px + 320 px). De 769 à 1439 px, une barre centrée en tête de carte la croisait, et la
-liste couvrait un thème focalisé (WCAG 2.4.11). Elle déclare sa largeur, `--gl-map-left-column`
-(392 px, écart compris) : une barre centrée se centre dans ce qui reste. Gardé par
-`e2e/119-focus-not-obscured.spec.ts` (liste ouverte à 1440, 1024, 900 et 800 px).
-
-**Hauteur (3.29.1).** La liste s'arrête au-dessus de l'échelle, et l'échelle monte avec le crédit de
-la carte : sa hauteur maximale retire donc aussi `--gl-attrib-clearance`. Sans cela, un crédit sur
-deux lignes remontait l'échelle sous la liste.
+**À côté de la carte, pas sur elle.** Le volet a sa place dans la page et la carte reste utilisable à
+côté ; sur téléphone, il devient une feuille. La liste n'a ni position, ni hauteur, ni empilement à
+elle. Gardé par `e2e/119-focus-not-obscured.spec.ts`.
 
 **Plafond.** Au-delà de `maxListed` entrées, la liste montre les premières et dit combien elle en
 tait ; la ligne d'état invite à zoomer.
@@ -275,11 +253,11 @@ système (texte au nord, grisé au sud) plutôt que de laisser un bouton vide (3
 Bloc `modules.map-access` d'un profil. Conformité de cette table au code gardée par
 `__tests__/guards/doc-capability-config.guard.test.ts`.
 
-| Paramètre   | Type      | Défaut | Où c'est lu                                                                                    |
-| ----------- | --------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `enabled`   | `boolean` | `true` | `config.ts` → `getMapAccessConfig()` ; gate d'enregistrement (opt-out) et de l'action de barre |
-| `maxListed` | `number`  | `200`  | `config.ts` → `getMapAccessConfig()`, lu par `panel/feature-list.ts` ; non positif → défaut    |
-| `panStepPx` | `number`  | `100`  | `config.ts` → `getMapAccessConfig()`, lu par le pointeur clavier ; non positif → défaut        |
+| Paramètre   | Type      | Défaut | Où c'est lu                                                                                        |
+| ----------- | --------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `enabled`   | `boolean` | `true` | `config.ts` → `getMapAccessConfig()` ; gate d'enregistrement (opt-out) et disponibilité du panneau |
+| `maxListed` | `number`  | `200`  | `config.ts` → `getMapAccessConfig()`, lu par `panel/feature-list.ts` ; non positif → défaut        |
+| `panStepPx` | `number`  | `100`  | `config.ts` → `getMapAccessConfig()`, lu par le pointeur clavier ; non positif → défaut            |
 
 ⚠️ **Éteindre la capacité retire l'accès clavier à la carte.** Un service qui le fait doit offrir
 une autre voie d'accès aux entités, sans quoi il n'est plus conforme.
@@ -293,16 +271,16 @@ une autre voie d'accès aux entités, sans quoi il n'est plus conforme.
 `GeoLeaf.MapAccess` (`api/geoleaf.map-access.ts`, type `MapAccessPublicApi`). Les signatures se
 lisent dans TypeDoc ; les membres :
 
-| Membre              | Rôle                                                                    |
-| ------------------- | ----------------------------------------------------------------------- |
-| `isEnabled`         | Vrai sauf `modules.map-access.enabled: false`                           |
-| `getConfig`         | Le bloc résolu, fusionné sur les défauts                                |
-| `openFeature`       | Ouvre la fiche d'une entité par son identifiant, comme un clic          |
-| `openList`          | Ouvre la liste (ce que fait l'action de barre) ; se charge à la demande |
-| `closeList`         | Ferme la liste                                                          |
-| `pickPoint`         | Demande un point ; rend `{ lng, lat }` ou `null`                        |
-| `pickExtent`        | Demande une emprise ; « La vue courante » en premier                    |
-| `startPointSession` | Demande une suite de points ; rend la session (`points`, `stop`)        |
+| Membre              | Rôle                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `isEnabled`         | Vrai sauf `modules.map-access.enabled: false`                                                                               |
+| `getConfig`         | Le bloc résolu, fusionné sur les défauts                                                                                    |
+| `openFeature`       | Ouvre la fiche d'une entité par son identifiant, comme un clic                                                              |
+| `openList`          | Ouvre la liste dans son volet ; rend `false` quand rien ne peut la montrer (capacité éteinte, ou aucune interface dessinée) |
+| `closeList`         | Ferme la liste, si elle est ouverte                                                                                         |
+| `pickPoint`         | Demande un point ; rend `{ lng, lat }` ou `null`                                                                            |
+| `pickExtent`        | Demande une emprise ; « La vue courante » en premier                                                                        |
+| `startPointSession` | Demande une suite de points ; rend la session (`points`, `stop`)                                                            |
 
 ### Ce que la capacité demande à l'adaptateur
 
@@ -315,8 +293,8 @@ pas garde son identifiant pour titre, et aucun calque n'est écarté de la liste
 
 ### Événements
 
-Émet `geoleaf:feature:hover` quand une entrée d'entité prend ou perd le focus. Écoute
-`geoleaf:toolbar:action` (action `map-access`) ; les événements `idle`, `movestart` et `moveend` de la
+Émet `geoleaf:feature:hover` quand une entrée d'entité prend ou perd le focus. Écoute les événements
+`idle`, `movestart` et `moveend` de la
 carte tant que la liste est ouverte ; `moveend` et `click` tant qu'un pointeur est ouvert ; `rotate` et
 `pitch` jusqu'au premier tour de la vue, puis la boussole les écoute.
 
@@ -325,9 +303,9 @@ carte tant que la liste est ouverte ; `moveend` et `click` tant qu'un pointeur e
 ## Dépendances et frontières
 
 - **Cycle de vie** : dépend de `geojson` (la liste lit les couches qu'il enregistre).
-- **Frontière R.8** : la capacité n'importe le kernel que par son baril
-  (`kernel/shared/index.ts` : `announce`, `registerLifecycleTeardown`, `whenAppReady`) et par
-  `kernel/events/` pour émettre le survol.
+- **Frontière R.8** : la capacité n'importe le kernel que par ses barils : `kernel/shared/index.ts`
+  (`announce`, `registerLifecycleTeardown`, `whenAppReady`), `kernel/ui/index.ts`
+  (`registerPanelPane`, `openPane`, `closePane`) et `kernel/events/` pour émettre le survol.
 - **Autres capacités** : `feature-info` est lue sur `GeoLeaf.FeatureInfo` à l'appel ; seul son
   **type** est importé.
 - **Poids** : seuls la déclaration, le module, le cycle de vie et l'API publique sont au démarrage ;

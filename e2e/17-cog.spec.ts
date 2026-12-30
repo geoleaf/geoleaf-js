@@ -32,6 +32,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync, zstdCompressSync } from "node:zlib";
+import packages from "../scripts/lib/packages.cjs";
 import { test, expect } from "./helpers/test.js";
 import type { Page } from "@playwright/test";
 import { baseURL } from "./helpers/base-url.js";
@@ -94,12 +96,12 @@ const cogErrors = (arr: string[]): string[] =>
  * Serves the fixture for the requests of `glob`, honouring HTTP Range so the bundled
  * geotiff.js (fromUrl, allowFullFile:false) exercises its real partial-read path.
  */
-async function routeCog(page: Page, glob = "**/sample-cog.tif*") {
+async function routeCog(page: Page, glob = "**/sample-cog.tif*", bytes: Buffer = COG_BYTES) {
     // Trailing `*`: a string glob is anchored, so any query string would let the
     // request escape to the network. Gated by `scripts/check-e2e-route-glob.cjs`.
     await page.route(glob, (route) => {
         const range = route.request().headers()["range"];
-        const total = COG_BYTES.length;
+        const total = bytes.length;
         const baseHeaders = {
             "Content-Type": "image/tiff",
             "Accept-Ranges": "bytes",
@@ -109,7 +111,7 @@ async function routeCog(page: Page, glob = "**/sample-cog.tif*") {
             const m = /bytes=(\d+)-(\d*)/.exec(range);
             const start = m?.[1] ? parseInt(m[1], 10) : 0;
             const end = m?.[2] ? Math.min(parseInt(m[2], 10), total - 1) : total - 1;
-            const chunk = COG_BYTES.subarray(start, end + 1);
+            const chunk = bytes.subarray(start, end + 1);
             route.fulfill({
                 status: 206,
                 headers: {
@@ -123,7 +125,7 @@ async function routeCog(page: Page, glob = "**/sample-cog.tif*") {
             route.fulfill({
                 status: 200,
                 headers: { ...baseHeaders, "Content-Length": String(total) },
-                body: COG_BYTES,
+                body: bytes,
             });
         }
     });
@@ -233,6 +235,96 @@ test("couche GeoTIFF déclarée par le profil : allumée par son interrupteur, e
             .some((l: { id: string }) => l.id.includes(id));
     }, DECLARED);
     expect(drawn).toBe(true);
+});
+
+// ── Compressions that used to need WebAssembly ──────────────────────────────────
+
+/** The byte-level TIFF and LERC writers the plugin's own tests use. */
+interface TiffWriters {
+    tiffOf(image: {
+        width: number;
+        height: number;
+        compression: number;
+        strip: Uint8Array;
+        lercParameters?: readonly [version: number, added: number];
+    }): Uint8Array;
+    lerc2Of(image: { width: number; height: number; value: number }): Uint8Array;
+}
+
+const SIZE = { width: 64, height: 64 };
+/** Dark on its left half, light on the other: a grey picture is stretched to its own extremes. */
+const HALVES = Uint8Array.from({ length: 64 * 64 }, (_, i) => (i % 64 < 32 ? 10 : 200));
+
+/** The two halves under Zstandard, and a picture of one value under LERC and what goes on top. */
+async function codedPictures(): Promise<Record<string, Uint8Array>> {
+    const helpers = path.join(
+        (packages.requireByDirName("cog") as { absDir: string }).absDir,
+        "src/__tests__/_helpers/tiff-bytes.ts"
+    );
+    const { tiffOf, lerc2Of } = (await import(helpers)) as TiffWriters;
+    const lerc = lerc2Of({ ...SIZE, value: 77 });
+    const lercFile = (strip: Uint8Array, added: number): Uint8Array =>
+        tiffOf({ ...SIZE, compression: 34887, strip, lercParameters: [2, added] });
+    return {
+        zstd: tiffOf({ ...SIZE, compression: 50000, strip: zstdCompressSync(HALVES) }),
+        lerc: lercFile(lerc, 0),
+        "lerc-deflate": lercFile(deflateSync(lerc), 1),
+        "lerc-zstd": lercFile(zstdCompressSync(lerc), 2),
+    };
+}
+
+test("🛑 zstd et LERC se dessinent sous la politique de sécurité de l'application livrée", async ({
+    page,
+}) => {
+    // The page refuses WebAssembly and `data:` requests: the library's decoder needed both.
+    const pictures = await codedPictures();
+    for (const [name, bytes] of Object.entries(pictures)) {
+        await routeCog(page, `**/coded-${name}.tif*`, Buffer.from(bytes));
+    }
+    const { consoleErrors } = await boot(page);
+    const drawn = await page.evaluate(async (names) => {
+        const gl = (window as Win<CogApi>).GeoLeaf;
+        const map = gl.Core.getMap().getNativeMap();
+        const answers: Record<string, string> = {};
+        for (const name of names) {
+            try {
+                const url = new URL(`/coded-${name}.tif`, location.href).href;
+                const { id } = await gl.COG.addLayer(url, map, { id: `coded-${name}` });
+                const { layers } = map.getStyle();
+                const source = `gl-src-${id}`;
+                if (!layers.some((layer) => layer.type === "raster" && layer.source === source)) {
+                    answers[name] = "no layer";
+                    continue;
+                }
+                // The colour of both halves, read from the picture the map was handed.
+                const holder = map.getSource(source) as unknown as { image?: ImageBitmap };
+                for (let i = 0; !holder.image && i < 100; i++) {
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                }
+                const image = holder.image;
+                if (!image) {
+                    answers[name] = "no picture";
+                    continue;
+                }
+                const canvas = document.createElement("canvas");
+                [canvas.width, canvas.height] = [image.width, image.height];
+                const context = canvas.getContext("2d")!;
+                context.drawImage(image, 0, 0);
+                const { width, height } = canvas;
+                const levels = [width >> 2, (3 * width) >> 2].map(
+                    (x) => context.getImageData(x, height >> 1, 1, 1).data[0]
+                );
+                answers[name] = levels.join(" | ");
+            } catch (error) {
+                answers[name] = String(error);
+            }
+        }
+        return answers;
+    }, Object.keys(pictures));
+    // One value has no extremes to be stretched between: it is drawn black.
+    const flat = "0 | 0";
+    expect(drawn).toEqual({ zstd: "0 | 255", lerc: flat, "lerc-deflate": flat, "lerc-zstd": flat });
+    expect(consoleErrors.filter((text) => /Content Security Policy/i.test(text))).toEqual([]);
 });
 
 // ── Boot & API surface ──────────────────────────────────────────────────────────

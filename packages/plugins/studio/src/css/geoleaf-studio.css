@@ -1,12 +1,12 @@
 /*!
- * @geoleaf-plugins/studio — the studio window
+ * @geoleaf-plugins/studio — the studio panel
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 /* ----------------------------------------------------------------------------
    The studio has no theme of its own: every colour is a core token, so the
-   window follows the light or dark theme the host application sets.
+   panel follows the light or dark theme the host application sets.
 
    Every class is `gl-studio-*`, and that prefix is load-bearing: the core's
    accessibility floor (visible focus, forced colours, reduced motion) targets
@@ -16,44 +16,16 @@
    one at 3:1 against its surface; the strong border is decoration, below it.
    ---------------------------------------------------------------------------- */
 
-.gl-form-modal-overlay:has(> .gl-studio-dialog) {
-    justify-content: flex-start;
-    align-items: stretch;
+/* Forms and trees need more than a list does: the pane that holds the studio is wider. */
+.gl-shell__pane--left:has(.gl-shell__content:not([hidden]) > .gl-studio) {
+    width: min(620px, 55vw);
 }
 
-.gl-form-modal-panel.gl-studio-dialog {
-    width: min(760px, 100vw);
-    max-height: none;
-    height: 100%;
-    border-radius: 0;
+[data-gl-layout="narrow"] .gl-shell__pane--left:has(.gl-shell__content:not([hidden]) > .gl-studio) {
+    width: auto;
 }
 
-/* While a style is previewed, the map is what the author looks at: no veil over its colours, and
-   a window that leaves it in sight — beside it, or on a narrow screen a sheet under it. */
-.gl-form-modal-overlay:has(> .gl-studio-dialog[data-previewing]) {
-    background: none;
-    backdrop-filter: none;
-}
-
-@media (max-width: 1000px) {
-    .gl-form-modal-panel.gl-studio-dialog[data-previewing] {
-        width: 60vw;
-    }
-}
-
-@media (max-width: 1000px) and (orientation: portrait) {
-    .gl-form-modal-overlay:has(> .gl-studio-dialog[data-previewing]) {
-        align-items: flex-end;
-    }
-
-    .gl-form-modal-panel.gl-studio-dialog[data-previewing] {
-        width: 100vw;
-        height: 55%;
-        border-top: 1px solid var(--gl-color-border-field);
-    }
-}
-
-/* The "Open…" dialog lives outside the window. */
+/* The "Open…" dialog lives outside the panel. */
 .gl-form-modal-panel.gl-studio-open-dialog {
     width: min(440px, calc(100vw - 2rem));
     padding: 1.25rem;
@@ -98,11 +70,9 @@
 .gl-studio {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    height: 100%;
-    overflow: auto;
+    min-height: 100%;
     font-family: var(--gl-font-family);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.45;
     /* The surface, not the page: the muted text of help, paths and the status line holds 4.5:1
        against it in both themes, and not against the light page. */
@@ -119,12 +89,6 @@
     padding: 0.75rem 1rem;
     background: var(--gl-color-bg-surface);
     border-bottom: 1px solid var(--gl-color-border-field);
-}
-
-.gl-studio-title {
-    margin: 0;
-    font-size: 1.25rem;
-    line-height: 1.25;
 }
 
 .gl-studio-summary {
@@ -601,7 +565,7 @@
     }
 
     .gl-studio-panel {
-        padding: 0.5rem;
+        padding: 0.5rem 1rem;
     }
 
     .gl-studio-param {

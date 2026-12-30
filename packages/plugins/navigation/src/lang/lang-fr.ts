@@ -12,7 +12,7 @@
 // Keys MUST be flat and dotted ("<plugin>.toolbar.button"). `GeoLeaf.I18n.getLabel`
 // indexes the merged table directly and never splits on "." — a nested dictionary
 // resolves to nothing and silently falls back to French (audit C-5).
-// `satisfies Record<string, string>` makes that a compile error rather than a
+// `LangDict` makes a missing, extra or nested key a compile error rather than a
 // runtime surprise; keep it.
 //
 // ⚠️ The maneuver keys carry `@geoleaf-plugins/routing`'s NORMALISED
@@ -24,7 +24,6 @@
 const langTemplateFr = {
     "navigation.maneuver.depart": "Départ",
     "navigation.maneuver.arrive": "Arrivée",
-    "navigation.maneuver.stop": "Étape",
     "navigation.maneuver.continue": "Continuez tout droit",
     "navigation.maneuver.turn.left": "Tournez à gauche",
     "navigation.maneuver.turn.right": "Tournez à droite",
@@ -40,7 +39,6 @@ const langTemplateFr = {
     "navigation.session.stop": "Arrêter le guidage",
     "navigation.session.voice": "Annonces vocales",
     "navigation.session.finish": "Terminer",
-    "navigation.session.continue": "Continuer",
     "navigation.session.arrived": "Vous êtes arrivé.",
     "navigation.session.stopReached": "Étape atteinte.",
     "navigation.notice.road":
@@ -50,8 +48,6 @@ const langTemplateFr = {
     "navigation.notice.background":
         "⚠️ Le guidage s'arrête si vous quittez l'application ou verrouillez l'écran : gardez cette page au premier plan.",
     "navigation.notice.dismiss": "J'ai compris",
-    "navigation.unit.metres": "m",
-    "navigation.unit.kilometres": "km",
     // 🛑 SPOKEN units, deliberately distinct from the banner's. A synthesiser reads "m" as the
     // LETTER m, so "in two hundred m" is not a sentence. Two sets exist because there are two
     // outputs, not because one was duplicated.
@@ -61,6 +57,8 @@ const langTemplateFr = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "Dans {0}, {1}",
     "navigation.maneuver.unknown": "Poursuivez",
+    "navigation.position.far":
+        "Nous n'arrivons pas à vous localiser à proximité de l'itinéraire. Le guidage commencera quand vous en approcherez.",
     "navigation.position.waiting": "En attente de votre position…",
     "navigation.position.unsupported":
         "Cet appareil ne donne pas sa position : le guidage ne peut pas vous suivre.",
@@ -88,6 +86,9 @@ const langTemplateFr = {
     "navigation.compass.sw": "sud-ouest",
     "navigation.compass.w": "ouest",
     "navigation.compass.nw": "nord-ouest",
-} satisfies Record<string, string>;
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langTemplateFr, string>;
 
 export default langTemplateFr;

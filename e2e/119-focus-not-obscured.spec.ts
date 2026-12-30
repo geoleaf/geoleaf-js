@@ -1,8 +1,8 @@
 // WCAG 2.4.11 Focus Not Obscured (Minimum), RGAA 10.7: with a non-modal surface open — the entity
-// list, the table, the guidance banner, the proximity bar — no control that takes the keyboard's
+// list, the table, the guidance banner, the proximity tool — no control that takes the keyboard's
 // focus is ENTIRELY hidden under it, or under anything else the page draws.
 //
-// WHY. Every surface here sits over the map without shifting it. Measured before this spec: the
+// WHY. Below 1200 px a surface sits over the map without shifting it. Measured before this spec: the
 // fullscreen button took the focus under the entity list, the scale under the table, the compass
 // under the « stop guidance » button — a keyboard user tabbing there no longer saw where they were.
 // No axe rule plays this, and the 112 scans judge one surface at a time, never what it covers.
@@ -20,6 +20,7 @@ import { HERE, SURFACES, boot, type Surface } from "./helpers/surfaces.js";
 import { waitAnimationsSettled } from "./helpers/axe-config.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import { surfaceBench } from "./helpers/reference-profile.js";
+import { openPane, toolOptions } from "./helpers/shell.js";
 
 /** `window` with the set of stops the Tab walk has already met. */
 type WalkWindow = Window & typeof globalThis & { __glTabSeen?: WeakSet<Element> };
@@ -41,12 +42,64 @@ test.use({
     geolocation: HERE,
 });
 
+/**
+ * What is wrong with the bars around the map: a part over another, past the window, or a button
+ * cut by the end of its row — one that does not fit belongs to the « More » list.
+ */
+function barFaults(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const parts: Record<string, string> = {
+            title: ".gl-shell__title",
+            tabs: ".gl-shell__nav",
+            actions: ".gl-shell__actions",
+            search: ".gl-geocoding-field",
+            pane: ".gl-shell__pane--left",
+        };
+        const boxes: [string, DOMRect][] = [];
+        const add = (name: string, el: Element | null): void => {
+            const r = el?.getBoundingClientRect();
+            if (r && r.width > 0 && r.height > 0) boxes.push([name, r]);
+        };
+        for (const [name, selector] of Object.entries(parts)) {
+            add(name, document.querySelector(selector));
+        }
+        const cut: string[] = [];
+        for (const button of document.querySelectorAll(".gl-shell__strip-row > button")) {
+            const name = `« ${button.textContent?.trim()} »`;
+            const row = (button.parentElement as Element).getBoundingClientRect();
+            const r = button.getBoundingClientRect();
+            if (r.width > 0 && (r.left < row.left - 1 || r.right > row.right + 1)) {
+                cut.push(`${name} cut by its row`);
+            }
+            if (button.closest(".gl-shell__ribbon")) add(name, button);
+        }
+        // The map's own corner controls (compass…) are focus stops too.
+        document
+            .querySelectorAll(".maplibregl-ctrl-top-right .maplibregl-ctrl")
+            .forEach((control, k) => add(`corner-${k}`, control));
+        const out = [...cut];
+        for (let i = 0; i < boxes.length; i++) {
+            const [n, r] = boxes[i] as [string, DOMRect];
+            if (r.left < -1 || r.right > innerWidth + 1) out.push(`${n} past the window`);
+            for (let j = i + 1; j < boxes.length; j++) {
+                const [m, q] = boxes[j] as [string, DOMRect];
+                const x = Math.min(r.right, q.right) - Math.max(r.left, q.left);
+                const y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+                // Half a pixel is a rounding, not a cover.
+                if (x > 0.5 && y > 0.5)
+                    out.push(`${n}/${m} ${Math.round(x)} × ${Math.round(y)} px`);
+            }
+        }
+        return out;
+    });
+}
+
 /** The non-modal surfaces that open over the map, and the widths where they were seen to cover. */
 const CASES = [
     { surface: "map-access-list", widths: [1440, 1024, 900, 800] },
     { surface: "table", widths: [1440, 1024] },
     { surface: "navigation", widths: [1440, 1024] },
-    { surface: "proximity-bar", widths: [1440, 1024] },
+    { surface: "proximity", widths: [1440, 1024] },
 ];
 
 /** Upper bound of the walk; the page has fewer stops, the walk stops when it comes round. */
@@ -88,9 +141,8 @@ function readStop(
 }
 
 /**
- * Waits until the focused element stands still. Past its compact threshold the theme bar
- * scrolls SMOOTHLY to bring a focused theme into view: read at once, the stop is still where
- * the scroll started.
+ * Waits until the focused element stands still. A row may scroll SMOOTHLY to bring a focused
+ * button into view: read at once, the stop is still where the scroll started.
  */
 function focusStandsStill(page: Page): Promise<void> {
     return page.evaluate(
@@ -151,79 +203,63 @@ for (const { surface, widths } of CASES) {
     }
 }
 
-// The print extent's instruction is read before the area is drawn: no theme bar may sit on it.
-// From 769 to 1024 px the secondary bar drops to a second row (top 60 px) — measured before the
-// fix, it covered the instruction (top 56 px) over most of its width.
+// The print area's instruction is read before the area is drawn: the address search and the tabs,
+// drawn in the same bands, may not sit on it, nor it on them.
 for (const width of [1440, 1024]) {
-    test(`[a11y][focus-obscured] print extent instruction at ${width} px: clear of the theme bars`, async ({
+    test(`[a11y][focus-obscured] print area instruction at ${width} px: whole and clear of the bars`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width, height: 900 });
         await boot(page, BENCH);
-        await page.evaluate(() =>
-            (document.querySelector('[data-gl-toolbar-action="print"]') as HTMLElement).click()
-        );
-        await expect(page.locator(".gl-emprise-hint")).toBeVisible({ timeout: 15_000 });
+        await openPane(page, "print.panel");
+        await page.locator(".gl-print-area").click();
+        await expect(page.locator(".gl-emprise-overlay")).toBeVisible({ timeout: 15_000 });
+        await expect(toolOptions(page).locator(".gl-shell__value")).toBeVisible();
         await waitAnimationsSettled(page);
-        const overlaps = await page.evaluate(() => {
-            const hint = (
-                document.querySelector(".gl-emprise-hint") as Element
-            ).getBoundingClientRect();
-            return ["#gl-theme-primary-container", "#gl-theme-secondary-container"].flatMap(
-                (sel) => {
-                    const bar = document.querySelector(sel)?.getBoundingClientRect();
-                    if (!bar || bar.width === 0 || bar.height === 0) return [];
-                    const x = Math.min(hint.right, bar.right) - Math.max(hint.left, bar.left);
-                    const y = Math.min(hint.bottom, bar.bottom) - Math.max(hint.top, bar.top);
-                    return x > 0 && y > 0
-                        ? [`${sel} (${Math.round(x)} × ${Math.round(y)} px)`]
-                        : [];
-                }
-            );
-        });
-        expect(overlaps, `print instruction under a theme bar at ${width} px`).toEqual([]);
+        expect(await barFaults(page), `bars at ${width} px, the area tool running`).toEqual([]);
+        // The instruction itself is not cut: it is the only one the user gets.
+        const cut = await toolOptions(page)
+            .locator(".gl-shell__value")
+            .evaluate((text) => {
+                const row = (text.parentElement as Element).getBoundingClientRect();
+                const own = text.getBoundingClientRect();
+                return own.left < row.left - 1 || own.right > row.right + 1;
+            });
+        expect(cut, `the instruction is cut at ${width} px`).toBe(false);
     });
 }
 
-// The proximity bar's instruction is read before the point is placed: the address search, drawn
-// top left in the same band, may not sit on it. Measured before the fix at 1024 px, the search
-// covered the bar's first 87 px — the start of the instruction — and the bar was centred under
-// it at every width from 769 to about 1210 px.
+// The options of a tool stand in the pane on the left, under the header and the ribbon that holds the
+// address search. Measured on the bar that came before: at 1024 px the search covered the first
+// 87 px — the start of the instruction.
 for (const width of [1440, 1280, 1024, 800]) {
-    test(`[a11y][focus-obscured] proximity bar at ${width} px: clear of the address search`, async ({
+    test(`[a11y][focus-obscured] tool options at ${width} px: clear of the address search`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width, height: 900 });
         await boot(page, BENCH);
-        await surfaceNamed("proximity-bar").open(page, BENCH);
-        await expect(page.locator(".gl-proximity-bar")).toBeVisible({ timeout: 15_000 });
+        await surfaceNamed("isochrone").open(page, BENCH);
+        await expect(toolOptions(page)).toBeVisible({ timeout: 15_000 });
         await waitAnimationsSettled(page);
-        const overlap = await page.evaluate(() => {
-            const bar = document.querySelector(".gl-proximity-bar")?.getBoundingClientRect();
-            const pill = document.querySelector(".gl-geocoding-ctrl")?.getBoundingClientRect();
-            if (!bar || !pill || pill.width === 0) return "no address search drawn";
-            const x = Math.min(bar.right, pill.right) - Math.max(bar.left, pill.left);
-            const y = Math.min(bar.bottom, pill.bottom) - Math.max(bar.top, pill.top);
-            return x > 0 && y > 0 ? `${Math.round(x)} × ${Math.round(y)} px` : null;
-        });
-        expect(overlap, `proximity bar under the address search at ${width} px`).toBeNull();
+        expect(await barFaults(page), `tool options at ${width} px`).toEqual([]);
     });
 }
 
-// The theme bar is centred; the address search sits top left. From 769 to 1439 px they shared one
-// row: measured before the fix, the search covered 98 px of the bar at 1024 and 210 px at 800,
-// and « Administratif », focused, was entirely hidden at 900 px and below. The bar now drops
-// under the search's row — no theme button under it, focused or not.
+// The title, the tabs and the buttons share the header; the search and the functions, the ribbon.
+// Measured on the bars that came before them: the search covered 98 px of the theme bar at 1024
+// and 210 px at 800, and a theme, focused, was entirely hidden at 900 px and below.
 for (const width of [1280, 1024, 900, 800]) {
-    test(`[a11y][focus-obscured] theme bar at ${width} px: clear of the address search`, async ({
+    test(`[a11y][focus-obscured] header and ribbon at ${width} px: every button seen when focused`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width, height: 900 });
         await boot(page, BENCH);
-        const buttons = page.locator("#gl-theme-primary-container button");
+        const buttons = page.locator(
+            ".gl-shell__header button:visible, .gl-shell__ribbon button:visible"
+        );
         await expect(buttons.first()).toBeVisible({ timeout: 15_000 });
         await waitAnimationsSettled(page);
         const covered: string[] = [];
@@ -233,33 +269,20 @@ for (const width of [1280, 1024, 900, 800]) {
             const hit = await readStop(page);
             if (hit?.hiddenBy) covered.push(`${hit.key} under ${hit.hiddenBy}`);
         }
-        const overlap = await page.evaluate(() => {
-            const bar = document
-                .querySelector("#gl-theme-primary-container")
-                ?.getBoundingClientRect();
-            const pill = document.querySelector(".gl-geocoding-ctrl")?.getBoundingClientRect();
-            if (!bar || !pill || pill.width === 0) return "no address search drawn";
-            const x = Math.min(bar.right, pill.right) - Math.max(bar.left, pill.left);
-            const y = Math.min(bar.bottom, pill.bottom) - Math.max(bar.top, pill.top);
-            return x > 0 && y > 0 ? `${Math.round(x)} × ${Math.round(y)} px` : null;
-        });
-        expect(covered, `theme buttons hidden when focused at ${width} px`).toEqual([]);
-        expect(overlap, `theme bar under the address search at ${width} px`).toBeNull();
+        expect(covered, `buttons hidden when focused at ${width} px`).toEqual([]);
+        expect(await barFaults(page), `bars at ${width} px`).toEqual([]);
     });
 }
 
-// The bars laid out at the top of the map stay clear of one another, and inside the map, with a
-// surface open. Measured before the fix: at 1040 px with the proximity bar open, the two theme
-// bars overlapped by 7 px (they did at rest from 1025 to 1055 px); at 800 px with the entity list
-// open, the primary bar ran 30 px over the list and 38 px past the map's right edge; bounded to
-// the map, it still covered the compass of a turned map by 34 × 31 px.
+// The bars stay clear of one another, and inside the window, with a surface open; and a turned
+// map keeps its compass clear of them all.
 for (const { width, surface } of [
     { width: 1440, surface: null },
-    { width: 1040, surface: "proximity-bar" },
+    { width: 1040, surface: "proximity" },
     { width: 1040, surface: null },
     { width: 800, surface: "map-access-list" },
 ]) {
-    test(`[a11y][focus-obscured] top bars at ${width} px${surface ? `, ${surface} open` : ""}: clear of one another`, async ({
+    test(`[a11y][focus-obscured] bars at ${width} px${surface ? `, ${surface} open` : ""}: clear of one another and of the compass`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
@@ -268,94 +291,34 @@ for (const { width, surface } of [
         if (surface) {
             await surfaceNamed(surface).open(page, BENCH);
         }
-        await expect(page.locator("#gl-theme-primary-container button").first()).toBeVisible({
-            timeout: 15_000,
-        });
-        // Turned, the map shows its compass in the top-right corner: a focus stop the bars must
-        // leave clear too.
+        // Turned, the map shows its compass in the top-right corner: a focus stop too.
         await page.evaluate(() =>
             (window as Win<CoreMapApi>).GeoLeaf.Core.getMap().getNativeMap().jumpTo({ bearing: 30 })
         );
         await expect(page.locator(".gl-map-compass")).toBeVisible();
         await waitAnimationsSettled(page);
-        const faults = await page.evaluate(() => {
-            const sel: Record<string, string> = {
-                search: ".gl-geocoding-ctrl",
-                primary: "#gl-theme-primary-container",
-                secondary: "#gl-theme-secondary-container > *",
-                proximity: ".gl-proximity-bar.gl-is-visible",
-                list: ".gl-map-access",
-            };
-            const map = (document.querySelector("#geoleaf-map") as Element).getBoundingClientRect();
-            const boxes: [string, DOMRect][] = [];
-            for (const [name, s] of Object.entries(sel)) {
-                const r = document.querySelector(s)?.getBoundingClientRect();
-                if (r && r.width > 0 && r.height > 0) boxes.push([name, r]);
-            }
-            // The map's own corner controls (compass, fullscreen…) are focus stops too: a centred
-            // bar wide enough to reach the right edge covered the compass at 800 px.
-            document
-                .querySelectorAll(".maplibregl-ctrl-top-right .maplibregl-ctrl")
-                .forEach((c, k) => {
-                    const r = c.getBoundingClientRect();
-                    if (r.width > 0 && r.height > 0) boxes.push([`corner-${k}`, r]);
-                });
-            const out: string[] = [];
-            for (let i = 0; i < boxes.length; i++) {
-                const [n, r] = boxes[i] as [string, DOMRect];
-                if (r.left < map.left - 1 || r.right > map.right + 1) out.push(`${n} past the map`);
-                for (let j = i + 1; j < boxes.length; j++) {
-                    const [m, q] = boxes[j] as [string, DOMRect];
-                    const x = Math.min(r.right, q.right) - Math.max(r.left, q.left);
-                    const y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
-                    if (x > 0 && y > 0)
-                        out.push(`${n}/${m} ${Math.round(x)} × ${Math.round(y)} px`);
-                }
-            }
-            return out;
-        });
-        expect(faults, `top bars at ${width} px`).toEqual([]);
-
-        // Narrower than its themes, the primary bar scrolls: the theme reached by Tab is brought
-        // whole into view. Measured before the fix: a theme of the former test-bench profile
-        // stayed cut at the bar's edge (774 to 873 px in a bar ending at 798), the browser leaving
-        // a half-visible stop as is.
-        const themes = page.locator("#gl-theme-primary-container .gl-theme-btn");
-        await themes.nth((await themes.count()) - 2).focus();
-        await page.keyboard.press("Tab");
-        await focusStandsStill(page);
-        const clipped = await page.evaluate(() => {
-            const a = document.activeElement as Element;
-            const bar = (
-                document.querySelector("#gl-theme-primary-container") as Element
-            ).getBoundingClientRect();
-            const r = a.getBoundingClientRect();
-            return r.left < bar.left - 1 || r.right > bar.right + 1
-                ? `${a.getAttribute("aria-label")}: ${Math.round(r.left)}–${Math.round(r.right)} in ${Math.round(bar.left)}–${Math.round(bar.right)}`
-                : null;
-        });
-        expect(clipped, `last theme reached by Tab at ${width} px`).toBeNull();
+        expect(await barFaults(page), `bars at ${width} px`).toEqual([]);
     });
 }
 
-// During a guidance session the host strips its chrome, the right tab strip included. Measured
-// before the fix at 1440 px: the map's right corners kept the strip's 35 px free (356 px with a
-// tab open) although the strip was gone, so the compass sat under « stop guidance », half
-// covered — which the walk above accepts, a partly covered stop being the criterion's minimum.
-for (const { width, height, tab } of [
-    { width: 1440, height: 900, tab: false },
-    { width: 1440, height: 900, tab: true },
-    { width: 412, height: 839, tab: false },
+// During a guidance session the host strips its chrome, the open pane included. Measured before
+// the fix at 1440 px: the map's right corners kept the room of a panel that was no longer drawn, so
+// the compass sat under « stop guidance », half covered — which the walk above accepts, a partly
+// covered stop being the criterion's minimum.
+for (const { width, height, hasPane } of [
+    { width: 1440, height: 900, hasPane: false },
+    { width: 1440, height: 900, hasPane: true },
+    { width: 412, height: 839, hasPane: false },
 ]) {
-    test(`[a11y][focus-obscured] guidance at ${width} px${tab ? ", a panel tab open" : ""}: the compass is whole and reachable`, async ({
+    test(`[a11y][focus-obscured] guidance at ${width} px${hasPane ? ", a pane open" : ""}: the compass is whole and reachable`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width, height });
         await boot(page, BENCH);
-        if (tab) {
-            await page.locator('#gl-right-panel [data-gl-rp-tab="legend"]').click();
-            await expect(page.locator("#gl-right-panel.gl-has-active")).toBeVisible();
+        if (hasPane) {
+            await openPane(page, "legend.panel", "legend");
+            await expect(page.locator(".gl-shell__pane--left")).toBeVisible();
         }
         await surfaceNamed("navigation").open(page, BENCH);
         // Turned, the map shows its compass.
@@ -380,7 +343,7 @@ for (const { width, height, tab } of [
             };
         });
         expect(seen.overlap, "the compass under « stop guidance »").toBeNull();
-        // The engine's own margin: nothing is reserved for a strip that is not drawn.
+        // The engine's own margin: nothing is reserved for a pane that is not drawn.
         expect(seen.fromRight, "space kept right of the compass").toBeLessThanOrEqual(12);
         await compass.focus();
         await expect(compass).toBeFocused();

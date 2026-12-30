@@ -28,36 +28,13 @@ import type { ICapabilityDeclaration } from "../../contracts/capability.contract
 export const LEGEND_CAPABILITY: ICapabilityDeclaration = {
     id: "legend",
     label: "Legend",
-    description:
-        "Cartographic multi-layer legend (accordion control + mobile toolbar / desktop side-panel toggles).",
+    description: "Cartographic multi-layer legend (one accordion per layer, in a panel).",
     gate: { configPath: "modules.legend.enabled", enableWhenAbsent: true },
     configSchema: {
         enabled: {
             type: "boolean",
             default: true,
             description: "Enable or disable the legend (opt-out).",
-        },
-        title: {
-            type: "string",
-            default: "Légende",
-            description:
-                "Legend panel title. The built-in default is LOCALISED — it comes from the " +
-                "`ui.legend.title` dictionary key and follows `ui.language`, so the value " +
-                "advertised here is the French reference (`lang-fr.ts` is the canonical file " +
-                "the other five translate). It used to be the hardcoded ENGLISH literal " +
-                '"Legend", served to all six locales. A profile that ' +
-                "sets this key still wins over the dictionary.",
-        },
-        position: {
-            type: "string",
-            enum: ["bottomleft", "bottomright", "topleft", "topright"],
-            default: "bottomleft",
-            description: "Legend control position on the map (`config.ts` → `DEFAULTS`).",
-        },
-        collapsedByDefault: {
-            type: "boolean",
-            default: false,
-            description: "Whether the legend starts collapsed (`config.ts` → `DEFAULTS`).",
         },
     },
     // No loader: the legend ships with the eager bundle (Full and Lite). Gated via config.

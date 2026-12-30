@@ -8,7 +8,7 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
-import { acceptEveryGeometry, armEditor } from "./helpers/editor.js";
+import { acceptEveryGeometry, armShape, loadEditor } from "./helpers/editor.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
@@ -47,9 +47,9 @@ test("🛑 trois sommets à 25 px l'un de l'autre tracent la ligne, sans la fini
     await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
     const witness = await acceptEveryGeometry(context);
     await page.goto("/");
-    await armEditor(page);
+    await loadEditor(page);
     expect(witness.widened).toBeGreaterThan(0);
-    await page.locator('button.gl-editor-tool-btn[data-tool="polyline"]').click();
+    await armShape(page, "polyline");
     await awaitSettledCamera(page);
 
     // 25 px apart: under the engine's own 40, over the 12 the editor asks for.

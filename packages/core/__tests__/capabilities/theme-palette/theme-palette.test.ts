@@ -20,12 +20,6 @@ const { getThemePaletteConfig, getPalettes } =
     await import("../../../src/capabilities/theme-palette/config.ts");
 const { applyPalette, getPalette, resolveInitialPalette, PALETTE_STORAGE_KEY } =
     await import("../../../src/capabilities/theme-palette/palette-engine.ts");
-const { ThemePaletteLifecycle } =
-    await import("../../../src/capabilities/theme-palette/lifecycle.ts");
-const { PALETTE_BUTTON_CLASS } =
-    await import("../../../src/capabilities/theme-palette/palette-button.ts");
-const { emitDesktopTabsReady } =
-    await import("../../../src/kernel/ui/desktop/desktop-tabs-seam.ts");
 
 /** Narrow a value the test relies on; throws, like the untyped access it replaces. */
 function must<T>(value: T | null | undefined, what: string): T {
@@ -43,19 +37,15 @@ function stubConfig(cfg: Record<string, unknown>) {
     };
 }
 
-const ENABLED = { modules: { "theme-palette": { enabled: true } } };
-
 beforeEach(() => {
     document.body.innerHTML = "";
     delete document.documentElement.dataset.glPalette;
     localStorage.clear();
     CapabilityRegistry._reset();
-    ThemePaletteLifecycle._reset();
 });
 
 afterEach(() => {
     vi.restoreAllMocks();
-    ThemePaletteLifecycle._reset();
     delete document.documentElement.dataset.glPalette;
     if (_originalGet === undefined) delete (Config as { get?: unknown }).get;
     else Config.get = _originalGet;
@@ -78,10 +68,33 @@ describe("THEME_PALETTE_CAPABILITY declaration", () => {
 });
 
 describe("config", () => {
-    it("ships the three built-in palettes by default", () => {
+    it("ships five palettes by default", () => {
         stubConfig({});
-        expect(getPalettes().map((p) => p.id)).toEqual(["default", "green", "blue"]);
+        expect(getPalettes().map((p) => p.id)).toEqual([
+            "default",
+            "orange",
+            "green",
+            "blue",
+            "violet",
+        ]);
         expect(getThemePaletteConfig().enabled).toBe(false);
+    });
+
+    it("names them in the language displayed, and leaves the configured names alone", () => {
+        const url = window.location.href;
+        for (const [lang, green] of [
+            ["en", "Green"],
+            ["de", "Grün"],
+            ["fr", "Vert"],
+        ]) {
+            window.history.replaceState(null, "", `?lang=${lang}`);
+            stubConfig({});
+            expect(getPalettes()[2]!.label).toBe(green);
+        }
+        window.history.replaceState(null, "", url);
+        const own = { id: "corp", label: "Maison", swatch: "#123456" };
+        stubConfig({ modules: { "theme-palette": { palettes: [own] } } });
+        expect(getPalettes()).toEqual([own]);
     });
 
     it("honours a configured list", () => {
@@ -93,9 +106,25 @@ describe("config", () => {
         expect(getPalettes().map((p) => p.id)).toEqual(["green"]);
     });
 
+    it("names a shipped palette listed by its id alone", () => {
+        stubConfig({
+            modules: { "theme-palette": { palettes: [{ id: "orange" }, { id: "corp" }] } },
+        });
+        const [orange, corp] = getPalettes();
+        expect(orange).toMatchObject({ id: "orange", swatch: "#c2410c" });
+        expect(orange?.label).not.toBe("orange");
+        expect(corp).toEqual({ id: "corp", label: "corp", swatch: "" });
+    });
+
     it("falls back to the built-ins when every configured entry is malformed", () => {
         stubConfig({ modules: { "theme-palette": { palettes: [null, { label: "no id" }] } } });
-        expect(getPalettes().map((p) => p.id)).toEqual(["default", "green", "blue"]);
+        expect(getPalettes().map((p) => p.id)).toEqual([
+            "default",
+            "orange",
+            "green",
+            "blue",
+            "violet",
+        ]);
     });
 });
 
@@ -177,152 +206,5 @@ describe("palette-engine", () => {
 
         document.body.className = "gl-theme-light";
         expect(document.documentElement.dataset.glPalette).toBe("green");
-    });
-});
-
-describe("ThemePaletteLifecycle", () => {
-    function buildTabs() {
-        const tabs = document.createElement("div");
-        tabs.className = "gl-rp-tabs";
-        const toggle = document.createElement("button");
-        toggle.className = "gl-rp-tab-btn gl-rp-theme-toggle";
-        tabs.appendChild(toggle);
-        document.body.appendChild(tabs);
-        return { tabs, toggle };
-    }
-
-    it("applique le `default` de config MÊME sélecteur désactivé (cas majoritaire)", () => {
-        // The integrator pinning their brand colour sets enabled:false and keeps default.
-        stubConfig({ modules: { "theme-palette": { enabled: false, default: "green" } } });
-        ThemePaletteLifecycle.init();
-        expect(document.documentElement.dataset.glPalette).toBe("green");
-        expect(document.querySelector(`.${PALETTE_BUTTON_CLASS}`)).toBeNull();
-    });
-
-    it("n'écrase pas la préférence stockée en l'appliquant au boot", () => {
-        stubConfig({ modules: { "theme-palette": { enabled: true, default: "blue" } } });
-        localStorage.setItem(PALETTE_STORAGE_KEY, "green");
-        ThemePaletteLifecycle.init();
-        expect(document.documentElement.dataset.glPalette).toBe("green");
-        expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("green");
-    });
-
-    it("insère le bouton AVANT le toggle de thème", () => {
-        stubConfig(ENABLED);
-        const { tabs, toggle } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-
-        const btn = tabs.querySelector(`.${PALETTE_BUTTON_CLASS}`);
-        expect(btn).not.toBeNull();
-        expect(must(btn, "btn").nextElementSibling).toBe(toggle);
-    });
-
-    it("ne duplique pas le bouton sur une seconde émission du seam", () => {
-        stubConfig(ENABLED);
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelectorAll(`.${PALETTE_BUTTON_CLASS}`)).toHaveLength(1);
-    });
-
-    it("ne monte pas le bouton avec une seule palette (choix unique = leurre)", () => {
-        stubConfig({
-            modules: {
-                "theme-palette": {
-                    enabled: true,
-                    palettes: [{ id: "green", label: "V", swatch: "#0f0" }],
-                },
-            },
-        });
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${PALETTE_BUTTON_CLASS}`)).toBeNull();
-    });
-
-    it("a swatch is a colour and nothing else: no other declaration rides on it", () => {
-        // The swatch comes from the profile. Concatenated into a declaration list, it laid a
-        // full-screen layer over the page and fetched an image from a host of its choice.
-        stubConfig({
-            modules: {
-                "theme-palette": {
-                    enabled: true,
-                    palettes: [
-                        { id: "green", label: "V", swatch: "#00ff00" },
-                        {
-                            id: "trap",
-                            label: "T",
-                            swatch: "red;position:fixed;inset:0;background-image:url(https://elsewhere.example.test/x)",
-                        },
-                    ],
-                },
-            },
-        });
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        must(tabs.querySelector<HTMLElement>(`.${PALETTE_BUTTON_CLASS}`), "button").click();
-
-        const dot = (id: string): HTMLElement =>
-            must(
-                document.querySelector<HTMLElement>(`[data-gl-palette="${id}"] span`),
-                `${id} swatch`
-            );
-        expect(dot("green").style.backgroundColor).not.toBe("");
-        expect(dot("trap").style.position).toBe("");
-        expect(dot("trap").style.backgroundImage).toBe("");
-        expect(dot("trap").style.cssText).not.toMatch(/elsewhere|fixed|inset/);
-    });
-
-    it("bascule À CHAUD depuis le popover, sans rechargement", () => {
-        stubConfig(ENABLED);
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-
-        must(tabs.querySelector<HTMLElement>(`.${PALETTE_BUTTON_CLASS}`), "button").click();
-        const popover = document.querySelector(".gl-palette-popover");
-        expect(popover).not.toBeNull();
-
-        must(
-            must(popover, "popover").querySelector<HTMLElement>('[data-gl-palette="green"]'),
-            "green item"
-        ).click();
-        expect(document.documentElement.dataset.glPalette).toBe("green");
-        // Active marking updated without rebuilding the popover.
-        expect(
-            must(
-                must(popover, "popover").querySelector('[data-gl-palette="green"]'),
-                "green item"
-            ).getAttribute("aria-current")
-        ).toBe("true");
-    });
-
-    it("ferme le popover sur Échap", () => {
-        stubConfig(ENABLED);
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        must(tabs.querySelector<HTMLElement>(`.${PALETTE_BUTTON_CLASS}`), "button").click();
-        expect(document.querySelector(".gl-palette-popover")).not.toBeNull();
-
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-        expect(document.querySelector(".gl-palette-popover")).toBeNull();
-    });
-
-    it("_reset() retire le bouton et cesse d'écouter", () => {
-        stubConfig(ENABLED);
-        const { tabs } = buildTabs();
-        ThemePaletteLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${PALETTE_BUTTON_CLASS}`)).not.toBeNull();
-
-        ThemePaletteLifecycle._reset();
-        expect(document.querySelector(`.${PALETTE_BUTTON_CLASS}`)).toBeNull();
-
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${PALETTE_BUTTON_CLASS}`)).toBeNull();
     });
 });

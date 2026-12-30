@@ -11,8 +11,7 @@
  * Relocated from `modules/built-in/ui/geolocation-state.ts` (in-core capability
  * reclassification). All reads/writes go through this module. Only two in-core
  * consumers import it directly — the control and `capabilities/filter` proximity;
- * everything else reads a snapshot via `GeoLeaf.Geolocation.getState()`, including the
- * mobile toolbar shell (deliberately, to avoid a static import of the capability) and
+ * everything else reads a snapshot via `GeoLeaf.Geolocation.getState()`, including
  * external plugins.
  */
 

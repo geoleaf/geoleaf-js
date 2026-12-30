@@ -368,6 +368,29 @@ const SWRegister = {
     },
 
     /**
+     * Says the language displayed to the active worker, which keeps its files: without them the
+     * application would not open offline. The page downloaded them before any worker held it.
+     *
+     * To be called at each boot: the language may have changed since the last one, and files
+     * already kept cost nothing. A first worker still installing is waited for.
+     *
+     * @param lang - The code of the language displayed.
+     */
+    keepLanguage(lang: string): void {
+        const registration = this._registration;
+        const worker = registration?.active ?? registration?.installing ?? registration?.waiting;
+        if (!worker) return;
+        const say = (): void => worker.postMessage({ type: "KEEP_LANGUAGE", lang });
+        if (worker.state === "activated" || worker.state === "activating") {
+            say();
+            return;
+        }
+        worker.addEventListener("statechange", () => {
+            if (worker.state === "activated") say();
+        });
+    },
+
+    /**
      * Is a newer version of the application installed, that this page has not been reloaded
      * onto?
      *

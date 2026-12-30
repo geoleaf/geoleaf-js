@@ -35,6 +35,7 @@ const CORE_SCHEMA_BY_FILE = {
     "basemaps.json": "basemaps",
     "features.json": "features",
     "ui.json": "ui",
+    "menu.json": "menu",
     "themes.json": "themes",
     "mapping.json": "mapping",
 };

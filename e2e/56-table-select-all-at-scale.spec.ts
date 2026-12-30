@@ -33,6 +33,7 @@ import {
     layerWith,
     rewriteBundle,
 } from "./helpers/reference-profile.js";
+import { openPane } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("core") });
 
@@ -112,17 +113,12 @@ async function armTable(page: Page): Promise<void> {
 }
 
 /**
- * Fires the `table` toolbar action — the ONLY path that builds the panel (TB-01 of
+ * Opens the table from the menu — the ONLY path that builds the panel (TB-01 of
  * `docs/specs/plugins/CDC_table.md`): loading the bundle does not suffice.
  */
 async function openTable(page: Page): Promise<void> {
-    await expect(page.locator('[data-gl-toolbar-action="table"]').first()).toBeAttached({
-        timeout: 30_000,
-    });
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
-    await expect(page.locator(".gl-table-panel")).toBeAttached({ timeout: 30_000 });
+    await openPane(page, "table.panel", "table");
+    await expect(page.locator(".gl-table-panel")).toBeVisible({ timeout: 30_000 });
 }
 
 /** Puts the 30 000-row layer in the table and waits for the model to carry it. */
@@ -195,7 +191,7 @@ test.describe("56 — the table searches and selects on the model, at 30 000", (
         await page.locator("[data-table-search]").fill("label-1");
         await page.waitForFunction(
             () => {
-                const rows = document.querySelectorAll("tr[data-feature-id] td:nth-child(3)");
+                const rows = document.querySelectorAll("tr[data-feature-id] td:nth-child(4)");
                 return (
                     rows.length > 0 &&
                     Array.from(rows).every((td) =>
@@ -217,7 +213,7 @@ test.describe("56 — the table searches and selects on the model, at 30 000", (
         // 🛑 THE DEFECT: `updateVirtualRows` cleared the tbody and re-created the rows without
         // re-applying the filter — the search evaporated on the first scroll.
         const strays = await page.evaluate(() =>
-            Array.from(document.querySelectorAll("tr[data-feature-id] td:nth-child(3)"))
+            Array.from(document.querySelectorAll("tr[data-feature-id] td:nth-child(4)"))
                 .map((td) => td.textContent ?? "")
                 .filter((text) => !text.toLowerCase().includes("label-1"))
         );

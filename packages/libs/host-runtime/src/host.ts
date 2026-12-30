@@ -136,7 +136,7 @@ export interface GeoLeafHost {
     };
     /** Legacy registration entry point (`GeoLeaf.registry`). */
     // `isInitialized` is named rather than left to the trailing `[key: string]: unknown`, because
-    // a plugin has a real decision to make with it: declaring a toolbar slot is honoured before
+    // a plugin has a real decision to make with it: declaring a menu entry is honoured before
     // `boot()` and inert after it, and nothing else in the page tells the two paths apart. Under
     // the tail it typed as `unknown`, so calling it was a TS2349 — the seam described a member
     // that could be read and not used.
@@ -148,6 +148,12 @@ export interface GeoLeafHost {
     /** Internationalization façade (`GeoLeaf.I18n`). */
     I18n?: {
         registerDict?(...args: unknown[]): unknown;
+        registerLang?(
+            name: string,
+            langs: import("./i18n-seam.js").LangLoaders,
+            sharedWords?: Readonly<Record<string, string>>
+        ): Promise<void>;
+        loadLang?(): Promise<boolean>;
         getLabel?(key: string, fallback?: string): string;
         t?(key: string, ...args: unknown[]): string;
         [key: string]: unknown;

@@ -142,7 +142,9 @@ const OPENERS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ["set_itinerary", { profile: "kourou" }],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }],
     ["set_fields", { profile: "kourou", layer: "a", title: "name" }],
+    ["set_timeline", { profile: "kourou", dated: [{ by: "period", layer: "a", from: "2010" }] }],
     ["set_map", { profile: "kourou", title: "Kourou" }],
+    ["set_menu", { profile: "kourou" }],
     [
         "set_basemap",
         {

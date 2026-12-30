@@ -1,0 +1,19 @@
+{
+    "id": "photos_2000",
+    "label": "Photographies aériennes 2000-2005",
+    "zIndex": 13,
+    "data": {
+        "raster": {
+            "kind": "xyz",
+            "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2000-2005&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+            "tileSize": 256,
+            "maxZoom": 18
+        },
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — photographies aériennes, Remonter le temps"
+    },
+    "time": {
+        "from": "2000",
+        "to": "2005"
+    }
+}

@@ -55,6 +55,7 @@ export const PROFILE_ROOT_KEYS: ReadonlySet<string> = new Set([
     "layers",
     "themes",
     "mapping",
+    "menu",
     "basePath",
     "_profileId",
 ]);

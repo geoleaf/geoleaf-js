@@ -49,7 +49,7 @@ interface Row {
 
 /** The live list. */
 interface LayerList {
-    /** The list's element, to be placed in the window once. */
+    /** The list's element, to be placed in the panel once. */
     readonly element: HTMLElement;
     /** Brings the rows in line with the stack, top first. */
     update(layers: readonly IsochroneLayer[]): void;

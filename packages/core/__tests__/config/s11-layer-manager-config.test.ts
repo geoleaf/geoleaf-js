@@ -11,7 +11,6 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { REFERENCE_UI } from "./_helpers/config-harness.js";
 import { _applyLayerManagerConfig } from "../../src/kernel/layer-manager/layer-manager-helpers.js";
 
 /** The options object `_applyLayerManagerConfig` mutates. */
@@ -24,39 +23,6 @@ function present<T>(v: T | null | undefined): T {
 }
 
 describe("config B3 — layerManagerConfig (layer-manager-helpers.ts)", () => {
-    // ── title ────────────────────────────────────────────────────────────────
-    describe("layerManagerConfig.title", () => {
-        it("title → options.title", () => {
-            const options: LMOptions = {};
-            _applyLayerManagerConfig({ title: "Couches" }, options);
-            expect(options.title).toBe("Couches");
-        });
-        it("absent title → options.title untouched", () => {
-            const options: LMOptions = { title: "Pre" };
-            _applyLayerManagerConfig({}, options);
-            expect(options.title).toBe("Pre");
-        });
-    });
-
-    // ── collapsedByDefault → options.collapsed ────────────────────────────────
-    describe("layerManagerConfig.collapsedByDefault", () => {
-        it("true → options.collapsed === true", () => {
-            const options: LMOptions = {};
-            _applyLayerManagerConfig({ collapsedByDefault: true }, options);
-            expect(options.collapsed).toBe(true);
-        });
-        it("false → options.collapsed === false", () => {
-            const options: LMOptions = { collapsed: true };
-            _applyLayerManagerConfig({ collapsedByDefault: false }, options);
-            expect(options.collapsed).toBe(false);
-        });
-        it("non-boolean (absent) → options.collapsed untouched", () => {
-            const options: LMOptions = { collapsed: true };
-            _applyLayerManagerConfig({}, options);
-            expect(options.collapsed).toBe(true);
-        });
-    });
-
     // ── sections (array, sorted by order) + sections[].* ──────────────────────
     describe("layerManagerConfig.sections", () => {
         it("sections are sorted by ascending order", () => {
@@ -217,19 +183,5 @@ describe("config B3 — layerManagerConfig (layer-manager-helpers.ts)", () => {
             expect(orphan.label).toBe("Couches GeoJSON");
             expect(orphan.collapsedByDefault).toBeUndefined();
         });
-    });
-
-    // ── reference fixture resolves end-to-end ─────────────────────────────────
-    it("reference fixture layerManagerConfig resolves end-to-end", () => {
-        const options: LMOptions = {};
-        _applyLayerManagerConfig(REFERENCE_UI.layerManagerConfig, options);
-        expect(options.title).toBe("Couches");
-        expect(options.collapsed).toBe(true);
-        // Fixture declares data-secondary(order 2) before data-primary(order 1):
-        // the helper sorts them by order.
-        expect(present(options.sections).map((s) => s.id)).toEqual([
-            "data-primary",
-            "data-secondary",
-        ]);
     });
 });

@@ -205,6 +205,21 @@ d'enregistrement (`basisOfRecord`) sont traduits en français.
 
 Lues en direct par le moteur de carte. CORS vérifié le 22/12/2026 (`Access-Control-Allow-Origin: *`).
 
+## 14. Copernicus EMS — EFFIS, incendies de 500 ha et plus de 2016 à 2025
+
+| Champ           | Valeur                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Source**      | WFS `https://maps.effis.emergency.copernicus.eu/effis`, couches `ms:modis.ba.poly.2016` à `ms:modis.ba.poly.2025`, sortie GeoJSON ; extraction du 27/12/2026 |
+| **Licence**     | CC BY 4.0                                                                                                                                                    |
+| **Fichier**     | `layers/feux_historique/data/feux-2016-2025.geojson`                                                                                                         |
+| **Attribution** | Copernicus EMS — EFFIS, surfaces brûlées                                                                                                                     |
+
+Préparé **hors du MCP** : chaque périmètre de 500 ha et plus devient un point, au centre de sa plus grande
+partie, avec le jour de début, le pays, la province et la surface ; 3 467 incendies. Le seuil n'est pas un
+détail : la source relevait 1 331 feux en 2016 et 23 188 en 2025, parce qu'elle voit des feux de plus en
+plus petits. Au-dessus de 500 ha, les années se comparent
+mieux (251 et 550), mais la carte montre des incendies : elle ne mesure pas une tendance.
+
 ## Services appelés à la demande
 
 Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.

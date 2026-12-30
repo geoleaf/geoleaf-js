@@ -103,10 +103,10 @@ liaisons — `offline.source`, `write.endpoint`,
 - **Porte de sortie**, pour éprouver le cycle hors-ligne complet sur `deploy-full` :
   `GEOLEAF_BACKEND_BASE_URL=https://<votre-backend> npm run build:deploy` — la recette vaut pour
   n'importe quel hôte, et c'est pourquoi elle n'en nomme aucun. Éprouvée de bout en bout le jour de
-  sa pose, et de nouveau le 20/09/2026 : sans elle, `e2e/30-sync-cycle.spec.js` et
-  `e2e/31-delta-contract.spec.js` sautent **avec un motif nommé** ; avec elle, ils passent. Le
+  sa pose, et de nouveau le 20/09/2026 : sans elle, `e2e/30-sync-cycle.spec.ts` et
+  `e2e/31-delta-contract.spec.ts` sautent **avec un motif nommé** ; avec elle, ils passent. Le
   décompte se mesure, il ne se recopie pas —
-  `E2E_TARGET=nginx npx playwright test e2e/30-sync-cycle.spec.js e2e/31-delta-contract.spec.js`.
+  `E2E_TARGET=nginx npx playwright test e2e/30-sync-cycle.spec.ts e2e/31-delta-contract.spec.ts`.
   ⚠️ Ce paragraphe a porté « repasse 9/9 » jusqu'au 20/09/2026, pour un fichier qui en compte dix. ⚠️ Ne **jamais** faire dépendre ce défaut d'un fichier présent sur la machine
   qui construit : ce serait un livrable dont le contenu varie selon qui lance le build.
 
@@ -164,6 +164,7 @@ empêcher.
 | `init.js`    | `GEOLEAF-DEPLOY:GATED-BLOCK editor` START/END    | APP-07 + `stripGatedInitBlock` | la **paire** présente                                       |
 | `init.js`    | `GEOLEAF-DEPLOY:GATED-BLOCK cog` START/END       | APP-07 + `stripGatedInitBlock` | la **paire** présente                                       |
 | `init.js`    | `// __GEOLEAF_WORKER_URL__`                      | APP-13 + `stampInitScript`     | **une fois**, seule sur sa ligne, **avant** `GeoLeaf.boot(` |
+| `init.js`    | `// __GEOLEAF_APP_LANGS__`                       | APP-14 + `stampAppLangs`       | **une fois**, seule sur sa ligne, **avant** `GeoLeaf.boot(` |
 
 Les deux gardes se complètent et aucune ne peut sortir verte en ne contrôlant plus rien :
 `stripGatedInitBlock` **jette** quand il ne trouve pas une paire, et APP-07 tient la direction
@@ -180,8 +181,11 @@ une exemption.
 
 La page doit à l'utilisateur au clavier et au lecteur d'écran ce qu'aucun composant ne peut lui
 donner, parce que c'est la **page** : un lien d'évitement, un titre, un titre de niveau 1 et un
-repère principal nommé. La coquille les porte ; un intégrateur qui monte la carte dans sa propre
+repère principal nommé. `index.html` les porte ; un intégrateur qui monte la carte dans sa propre
 page les écrit dans la sienne.
+
+La page ne porte aucun bouton ni aucun conteneur de l'interface : le core la bâtit autour de `<main class="gl-main">`,
+dans son élément parent (`.gl-page`), et n'attend d'elle que la carte.
 
 | Élément                                           | Où                         | Valeur initiale (`index.html`) | Valeur servie                                          |
 | ------------------------------------------------- | -------------------------- | ------------------------------ | ------------------------------------------------------ |
@@ -189,7 +193,6 @@ page les écrit dans la sienne.
 | `<h1 id="gl-app-title" class="gl-sr-only">`       | premier enfant de `<main>` | « GeoLeaf »                    | titre du profil (`displayLabel`, sinon `label`)        |
 | `<main aria-labelledby="gl-app-title">`           | —                          | nommé par le `<h1>`            | idem                                                   |
 | `<title>`                                         | `<head>`                   | « GeoLeaf »                    | « <titre du profil> — GeoLeaf »                        |
-| `#gl-filter-toggle` (`aria-label`, `title`)       | `<main>`                   | « Filtres »                    | nommé par le core (`aria.filter_panel.toggle`)         |
 
 - **Les valeurs initiales sont en français**, comme `<html lang="fr">` : elles tiennent la fenêtre
   de démarrage, JavaScript absent compris. `init.js` les remplace à `geoleaf:app:ready`, une fois
@@ -200,9 +203,6 @@ page les écrit dans la sienne.
   recevoir le focus sans entrer dans l'ordre de tabulation.
 - Le style (`.gl-skip-link`, `.gl-sr-only`) est celui du core (`packages/core/src/css/geoleaf-a11y.css`), à la
   disposition de toute page hôte.
-- ⚠️ `#gl-filter-toggle` est masqué par la feuille du filtre dans toutes les dispositions de
-  l'application livrée (l'icône de la barre le remplace) ; il reste le bouton d'une page hôte
-  sans barre, et c'est là que son nom compte.
 - Gardé par `e2e/117-app-shell.spec.ts`.
 
 ---
@@ -265,24 +265,31 @@ qui ne coûte pas du temps mais des **données de terrain non synchronisées**.
 `routing` reste **eager** lui aussi, pour une garde et non pour la performance : son point d'entrée
 est un widget `action` de feature-info dont la visibilité ne lit que `GeoLeaf.plugins.isLoaded()`.
 Paresseux, il masquerait son propre point d'entrée, et rien ne déclencherait jamais le chargement
-qui le révèle (commentaire de sa balise dans `index.html`).
+qui le révèle (commentaire de sa balise dans `index.html`). `elevation-profile` l'est pour la même raison :
+son bouton est un widget de fiche, et le calcul comme le volet ne se chargent qu'au premier profil demandé.
 
 Tout le reste est paresseux, en cinq familles de déclencheur ; un plugin peut relever de deux :
 
-| Famille             | Plugins                                                                   | Ce qui les charge                                                       |
-| ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| API pure            | `cog`, `file-import`, `websocket`                                         | `plugins.load(id)` explicite par le consommateur                        |
-| Couche déclarative  | `flatgeobuf`                                                              | la couture `ensurePluginLoaded` du core                                 |
-| Créneau de barre    | `table`, `print`, `measure`, `isochrone`, `editor`, `position-share`      | `registerLazyForAction`, qui déclare le bouton AVANT le bundle          |
-| Dépendant du profil | `realtime-layer`, `connector`, `geocoding`, `websocket`, `position-share` | le hook `beforeBoot`                                                    |
-| Volet de `routing`  | `navigation`                                                              | le bouton « Démarrer le guidage » du volet d'itinéraire ; aucun créneau |
+| Famille             | Plugins                                                                                                        | Ce qui les charge                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| API pure            | `cog`, `file-import`, `websocket`                                                                              | `plugins.load(id)` explicite par le consommateur                                  |
+| Couche déclarative  | `flatgeobuf`                                                                                                   | la couture `ensurePluginLoaded` du core                                           |
+| Fonction de menu    | `table`, `print`, `measure`, `isochrone`, `editor`, `position-share`, et `studio` sur le poste                 | `registerLazyForAction`, qui déclare la fonction AVANT le bundle                  |
+| Dépendant du profil | `realtime-layer`, `connector`, `geocoding`, `websocket`, `position-share`, `spatial-join`, `timeline`, `table` | le hook `beforeBoot`                                                              |
+| Volet de `routing`  | `navigation`                                                                                                   | le bouton « Démarrer le guidage » du volet d'itinéraire ; aucune fonction de menu |
+
+Un créneau est ce que `registerLazyForAction` déclare : les **fonctions de menu** du plugin (`functions`), à
+l'identique de son module. Le menu les range et les dessine avant que le bundle n'arrive. La gate SLOT tient les
+deux déclarations égales.
 
 `geocoding` n'a **pas de créneau**, et ce n'est pas un oubli : son contrôle se monte sur
 `geoleaf:map:ready`, il ne fonctionne donc que préchargé. `beforeBoot` le charge quand le profil
 pose `geocoding.enabled: true`, et le plugin déclare alors son propre créneau. `websocket` est
 préchargé pour une couche `realtime` de `source: "websocket"` ou un `position-share` de
 `transport: "websocket"` ; `position-share` l'est en mode `auto` (`enabled: true`), dont
-l'émission attend `geoleaf:app:ready` — un bundle chargé au premier clic ne l'entendrait jamais.
+l'émission attend `geoleaf:app:ready` — un bundle chargé au premier clic ne l'entendrait jamais. `table` l'est quand il
+s'ouvre de lui-même, sur `defaultVisible: true` au profil. `timeline` l'est pour une couche datée, et
+`spatial-join` pour une jointure spatiale.
 
 `navigation` n'a pas de créneau non plus : le guidage n'a rien à suivre tant qu'aucun itinéraire
 n'existe. `routing` teste sa disponibilité par `isLazyAvailable`, **jamais** `isLoaded`, puisque le
@@ -307,30 +314,36 @@ indiscernable d'un plugin légitimement non requis. On cherche la **clé**, pas 
 
 ## Les libellés des créneaux paresseux
 
-🛑 **Ils se déclarent dans `init.js`, pas dans le paquet du plugin.** `labelKey` est résolu **au
-boot** pour devenir l'`aria-label` et le `data-tooltip` du bouton, alors que le dictionnaire du
+🛑 **Aucun texte n'est écrit dans `init.js`.** `labelKey` est résolu **quand
+le bouton est dessiné**, au démarrage, pour devenir son nom, alors que le dictionnaire du
 plugin n'est chargé qu'au premier clic — et `I18n.getLabel` rend **la clé brute** quand il ne la
 connaît pas. Un libellé qui ne vit que dans le paquet produit donc un bouton dont le **nom
-accessible est la clé**. Les valeurs déclarées dans `init.js` sont **dérivées** du catalogue du
-paquet, jamais réécrites.
+accessible est la clé**.
+
+L'application porte donc ces noms, mais le build les **lit** dans le `src/lang/` du plugin qui
+possède chaque clé (`scripts/lib/app-langs.cjs`). Il y joint les mots de la page
+(`apps/geoleaf-app/src/lang/`), écrit un fichier par langue dans `dist/chunks/`, et remplace la
+ligne `// __GEOLEAF_APP_LANGS__` par leur déclaration (`registerLang("app", …)`). La page n'en
+télécharge qu'un. Un texte que le plugin n'a pas traduit y est en français. APP-14 refuse une table
+recopiée dans `init.js` et une clé que nul plugin n'écrit.
 
 ---
 
 ## Les clés de visibilité des créneaux paresseux
 
-Un créneau déclaré par `registerLazyForAction` est dessiné au boot, **avant** que le bundle du
-plugin ne soit chargé. Il ne peut donc pas s'appuyer sur la configuration que le plugin lira
-plus tard : ce qu'il déclare ici est tout ce qui gouverne son bouton.
+Une fonction déclarée par `registerLazyForAction` est dessinée au boot, **avant** que le bundle du
+plugin ne soit chargé. Elle ne peut donc pas s'appuyer sur la configuration que le plugin lira
+plus tard : ce qu'elle déclare ici est tout ce qui gouverne son bouton.
 
 ### `profileKey` + `legacyProfileKey` — toujours les deux
 
-🛑 **Chaque créneau déclare `modules.<id>.showButton` en `profileKey`, avec l'ancien drapeau
+🛑 **Chaque fonction déclare `modules.<id>.showButton` en `profileKey`, avec l'ancien drapeau
 `ui.show<Nom>` en `legacyProfileKey`.** La paire doit être identique à celle que le `entry.ts`
 du paquet déclare de son côté — les deux déclarations gouvernent le même bouton, l'une quand le
 plugin est paresseux, l'autre quand un intégrateur charge le bundle lui-même, et un profil ne
 peut pas savoir à laquelle il s'adresse.
 
-Un plugin né après les drapeaux `ui.show*` — `table`, `position-share`, `isochrone` — n'en a
+Un plugin né après les drapeaux `ui.show*` — `table`, `position-share`, `isochrone`, `studio` — n'en a
 aucun : il déclare `profileKey` seul, comme son `entry.ts`. Ce qui oblige, c'est l'identité des
 deux déclarations, et SLOT-01 la vérifie créneau par créneau.
 
@@ -343,11 +356,9 @@ que le plugin documente et celui auquel le bouton obéit n'étaient pas le même
 est absente : déclarer les deux rend la clé canonique opérante sans changer le sort d'un profil
 qui écrit encore l'ancienne.
 
-📌 **Le type du descripteur porte ces champs depuis le core 3.15.0** (`PluginLazyUI`,
-`kernel/api/api-types.ts`) : `legacyProfileKey` sur les deux créneaux, `variant` sur celui du
-bureau. `init.js` est du JavaScript, donc rien ne le confrontait au type, qui les refusait
-pendant que les deux barres les lisaient. `registerLazyForAction` est typée au namespace, et
-`legacyProfileKey` est au contrat publié `IModuleUISlot`, que cinq greffons déclarent déjà.
+📌 **Le type porte ces champs** : `PluginLazyUI` (`packages/core/src/kernel/api/api-types.ts`) reprend la liste
+`functions` du contrat publié `IModuleUISlot`. `mobileIcon` et `desktopTabButton` y restent, pour un plugin écrit
+avant le menu.
 
 📌 **L'ancienne clé est `ui.showPrint`, pas `showPrint`.** Le fichier `uiFile` d'un profil
 enveloppe sa charge dans un objet `"ui"`, que le chargeur étale ensuite à la racine du profil —
@@ -368,7 +379,8 @@ absente » : la table ci-dessous dit, plugin par plugin, ce que la clé gouverne
 | `editor`         | ses trois créneaux sont masqués                                       | `gateOnModuleEnabled` · condition de l'`entry.ts`                                                                     |
 | `table`          | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
 | `isochrone`      | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
-| `geocoding`      | la barre de recherche et son bouton n'existent pas — **opt-in**       | préchargé par `beforeBoot` seulement si `enabled: true` ; `isAvailable()` en `=== true` ; aucun créneau paresseux     |
+| `studio`         | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
+| `geocoding`      | le champ de recherche n'existe pas — **opt-in**                       | préchargé par `beforeBoot` seulement si `enabled: true` ; `isAvailable()` en `=== true` ; aucun créneau paresseux     |
 | `routing`        | ni créneau ni volet ; un profil sans couche du tracé non plus         | `isAvailable()` du créneau et du volet (`offered.ts`), lu au rendu — le plugin est eager et s'inscrit avant le profil |
 | `navigation`     | « Démarrer le guidage » n'est pas offert ; `start()` refuse           | `guidanceHandler` de `routing` · `startSession` ; le plugin n'a pas de créneau                                        |
 | `position-share` | l'**émission au démarrage** (`auto`) ; le bouton reste l'interrupteur | `startEmission` : le geste de l'utilisateur passe outre `enabled`, `mode: "off"` refuse tout                          |
@@ -393,7 +405,7 @@ rendu — et `routing` le pose aussi sur son volet (`PanelPane.isAvailable`).
 
 📌 **Pourquoi au rendu et non à la déclaration** : `registerLazyForAction` s'exécute avant le
 chargement du profil. `init.js` ne peut pas lire `enabled` au moment de déclarer le créneau —
-la garde est donc évaluée par le renderer, seul moment où la configuration fusionnée existe.
+la garde est donc évaluée quand le menu est dessiné, seul moment où la configuration fusionnée existe.
 
 ---
 

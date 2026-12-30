@@ -1,104 +1,20 @@
 /**
  * Config-contract Phase C / C2 — B3 ui.json: ui.* flags read OUTSIDE app/init.ts.
  *
- *  - showGeolocation / showThemeSelector → initUIPanels forwards them to
- *    GeoLeaf.UI.initMobileToolbar, read from the capability registry (embarked AND on):
- *    geolocation is opt-out; theme-selector registers when its key is absent but builds its
- *    bar only on `enabled === true`, and the button follows that rule.
  *  - showBaseLayerControls → createBaseLayerControlsUI gates #gl-left-panel via
  *    _computeShowControls (basemaps/ui.ts-176).
  *  - ui.language → initI18n reads Config.get("ui.language","fr") and selects the
  *    active dictionary (i18n.ts).
  *
- * Consumers: app/init-features.ts, basemaps/ui.ts, utils/i18n/i18n.ts. Inventory B3.
+ * Consumers: basemaps/ui.ts, utils/i18n/i18n.ts. Inventory B3.
  */
 
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
-import type { Mock } from "vitest";
-import { initUIPanels } from "../../src/app/init-features.js";
-import { CapabilityRegistry } from "../../src/kernel/api/capability-registry.js";
-import { GEOLOCATION_CAPABILITY } from "../../src/capabilities/geolocation/geolocation-capability.js";
-import { THEME_SELECTOR_CAPABILITY } from "../../src/capabilities/theme-selector/theme-selector-capability.js";
 import { createBaseLayerControlsUI } from "../../src/kernel/basemaps/ui.js";
 import { initI18n, getLabel } from "../../src/utils/i18n/i18n.js";
 import { Config } from "../../src/kernel/config/geoleaf-config/config-core.js";
-import langFr from "../../src/lang/lang-fr.js";
-import langEn from "../../src/lang/lang-en.js";
-
-/** The context `initUIPanels` takes. */
-type FeatureInitContext = Parameters<typeof initUIPanels>[0];
-
-/** The mobile-toolbar options `initUIPanels` hands to `UI.initMobileToolbar`, as read here. */
-type MobileToolbarArgs = {
-    showGeolocation?: boolean;
-    showThemeSelector?: boolean;
-    sheetTitles?: Record<string, string>;
-};
-
-/** Return `v`, throwing when it is absent — as the property read that follows did in JS. */
-function present<T>(v: T | null | undefined): T {
-    if (v === undefined || v === null) throw new TypeError("expected a value, got " + String(v));
-    return v;
-}
-
-// ── showAddPoi / showGeolocation / showThemeSelector (mobile toolbar args) ────
-describe("config B3 — ui flags via initUIPanels (init-features.ts)", () => {
-    let GeoLeaf: {
-            UI: {
-                initMobileToolbar: Mock<(args: MobileToolbarArgs) => void>;
-                initDesktopPanel: Mock;
-            };
-        },
-        mobileArgs: MobileToolbarArgs | null;
-    beforeEach(() => {
-        document.body.innerHTML = '<div class="gl-main"></div>';
-        mobileArgs = null;
-        CapabilityRegistry._reset();
-        CapabilityRegistry.register(GEOLOCATION_CAPABILITY);
-        CapabilityRegistry.register(THEME_SELECTOR_CAPABILITY);
-        GeoLeaf = {
-            UI: {
-                initMobileToolbar: vi.fn((args: MobileToolbarArgs) => {
-                    mobileArgs = args;
-                }),
-                initDesktopPanel: vi.fn(),
-            },
-        };
-    });
-
-    function run(ui = {}, extra = {}) {
-        initUIPanels({
-            GeoLeaf,
-            cfg: { ui, ...extra },
-            map: {} as FeatureInitContext["map"],
-            AppLog: { log: vi.fn(), warn: vi.fn() } as never,
-        });
-        return present(mobileArgs);
-    }
-
-    it("geolocation → showGeolocation default true, false when modules.geolocation.enabled=false", () => {
-        expect(run({}).showGeolocation).toBe(true);
-        expect(run({}, { modules: { geolocation: { enabled: false } } }).showGeolocation).toBe(
-            false
-        );
-    });
-    it("theme-selector → showThemeSelector only when modules.theme-selector.enabled=true (opt-in bar)", () => {
-        expect(run({}).showThemeSelector).toBe(false);
-        expect(
-            run({}, { modules: { "theme-selector": { enabled: true } } }).showThemeSelector
-        ).toBe(true);
-        expect(
-            run({}, { modules: { "theme-selector": { enabled: false } } }).showThemeSelector
-        ).toBe(false);
-    });
-    it("sheet titles are sourced from *Config.title", () => {
-        const args = run(
-            {},
-            { modules: { filter: { title: "Filtrer" }, legend: { title: "Légende" } } }
-        );
-        expect(args.sheetTitles).toMatchObject({ filters: "Filtrer", legend: "Légende" });
-    });
-});
+import frenchTable from "../../src/lang/lang-fr.js";
+import englishTable from "../../src/lang/lang-en.js";
 
 // ── showBaseLayerControls ─────────────────────────────────────────────────────
 describe("config B3 — ui.showBaseLayerControls (basemaps/ui.ts)", () => {
@@ -141,6 +57,8 @@ describe("config B3 — ui.language (i18n.ts initI18n)", () => {
     }
 
     // A flat key whose string value differs between the bundled fr and en dicts.
+    const langFr: Record<string, string> = frenchTable;
+    const langEn: Record<string, string> = englishTable;
     const DIFF_KEY = Object.keys(langFr).find(
         (k) =>
             typeof langFr[k] === "string" &&

@@ -1,6 +1,6 @@
 // The application shell: what the page itself owes a keyboard and screen-reader user before any
 // component does — a way past the controls to the map, a page title and a level-one heading that
-// say which map this is, a named main landmark, and a filter button named in the page's language.
+// say which map this is, a named main landmark, and controls named in the page's language.
 //
 // WHY. Every component was made accessible on its own, and the page around them still shipped a
 // static `<title>`, no `<h1>` outside `<noscript>`, no skip link and an English filter button
@@ -15,6 +15,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { installSignals } from "./helpers/mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import type { Win } from "./helpers/page-api.js";
+import { setting } from "./helpers/shell.js";
 
 /** The one member the title is read from. */
 interface ConfigApi {
@@ -82,18 +83,17 @@ test.describe("[a11y] application shell", () => {
     });
 
     test("shell labels follow the page language", async ({ page }) => {
-        // The filter toggle is read by ATTRIBUTE: the filter's own stylesheet hides it in every
-        // layout of the shipped app (the toolbar icon supersedes it), so it has no accessible
-        // name to ask the tree for. It is still the host's button, shown by an integrator whose
-        // page has no toolbar — and there it must speak the page's language.
-        const toggle = page.locator("#gl-filter-toggle");
+        const filter = page.locator('.gl-shell__ribbon button[data-gl-function="filter.panel"]');
+        const settings = page.locator('[data-gl-function="shell.settings"]');
         await boot(page);
-        await expect(toggle).toHaveAttribute("aria-label", "Filtres");
+        await expect(filter).toHaveAccessibleName("Filtres");
+        await expect(settings).toHaveAccessibleName("Réglages");
 
         await boot(page, "/?lang=en");
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
-        await expect(toggle).toHaveAttribute("aria-label", "Filters");
-        await expect(toggle).toHaveAttribute("title", "Filters");
+        await expect(filter).toHaveAccessibleName("Filters");
+        await expect(filter).toHaveAttribute("title", "Filters");
+        await expect(settings).toHaveAccessibleName("Settings");
         await expect(page.locator(".gl-skip-link")).toHaveText("Skip to map");
     });
 
@@ -107,10 +107,8 @@ test.describe("[a11y] application shell", () => {
 
         // An endonym read in the page's language is mispronounced: « Deutsch » with English
         // phonetics. Each name carries its own `lang` (3.1.2).
-        // Two copies exist (desktop and mobile toolbar); the visible one is clicked.
-        await page.locator(".gl-rp-lang-btn:visible").first().click();
-        const names = page.locator(".gl-lang-popover__name");
-        await expect(names.first()).toBeVisible();
+        const names = (await setting(page, "language-switcher.choice")).locator("option");
+        await expect(names.first()).toBeAttached();
         const pairs = await names.evaluateAll((els) =>
             els.map((el) => [el.textContent?.trim(), el.getAttribute("lang")])
         );

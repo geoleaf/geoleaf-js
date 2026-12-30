@@ -81,10 +81,10 @@ export type PluginLayerLoader = (def: Record<string, unknown>) => Promise<string
 // ─── Lazy UI descriptors ────────────────────────────────────────────────────────
 
 /**
- * Toolbar/tab button descriptor declared by a lazy plugin.
+ * Menu entry declared by a lazy plugin.
  *
  * Distinct from `IModuleUISlot.mobileIcon`/`desktopTabButton` (core-module
- * contract): this variant carries an `action` field so the toolbar interceptor
+ * contract): this variant carries an `action` field so the interface
  * can map a click to the owning lazy plugin before its bundle is downloaded.
  */
 interface PluginUIDescriptor {
@@ -94,23 +94,23 @@ interface PluginUIDescriptor {
     /**
      * Legacy profile key, read only when `profileKey` is not defined in the loaded
      * configuration — same field, same semantics as `IModuleUISlot`'s. The reference
-     * application declares it on five of its slots, and both toolbars read it
+     * application declares it on five of its slots, and the menu reads it
      * (`kernel/ui/ui-slot-builder.ts`); this type used to refuse it.
      */
     legacyProfileKey?: string;
     action: string;
 }
 
-/** The desktop tab-strip descriptor: the same fields, plus how the button is drawn. */
-interface PluginDesktopTabDescriptor extends PluginUIDescriptor {
-    /** `"icon"` (default) or `"tab"` — see `IModuleUISlot.desktopTabButton.variant`. */
-    variant?: NonNullable<IModuleUISlot["desktopTabButton"]>["variant"];
-}
-
 /** Optional UI descriptor pair passed to `registerLazyForAction`. */
 export interface PluginLazyUI {
+    /**
+     * The functions the plugin offers to the menu, the same list as in its own module
+     * (`IModuleUISlot.functions`). Declared here, they can be placed and drawn before the bundle
+     * downloads: only the click on one of them loads it.
+     */
+    functions?: IModuleUISlot["functions"];
     mobileIcon?: PluginUIDescriptor;
-    desktopTabButton?: PluginDesktopTabDescriptor;
+    desktopTabButton?: PluginUIDescriptor;
     /**
      * Hide this slot when `modules.<pluginName>.enabled` is explicitly `false`.
      *
@@ -141,7 +141,7 @@ export interface PluginLazyUI {
     requiresCapability?: string;
 }
 
-/** A lazy-plugin UI slot stored by action name and surfaced to toolbar renderers. */
+/** A lazy-plugin UI slot stored by action name and surfaced to the menu. */
 export interface LazyUISlotEntry extends PluginLazyUI {
     id: string;
     pluginName: string;

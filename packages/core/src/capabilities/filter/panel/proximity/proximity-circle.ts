@@ -8,7 +8,6 @@
 /**
  * GeoLeaf UI Filter Panel - Proximity Circle
  * Creation and removal of proximity circle overlay + draggable marker via adapter.
- * Eliminates duplication between activateGPSMode (panel) and toggleProximityToolbar (toolbar).
  */
 import type {
     IMapAdapter,
@@ -36,6 +35,7 @@ function _attachDragendSync(nativeMarker: GeoLeafMarkerHandle, wrapper: HTMLElem
         }
         wrapper.setAttribute("data-proximity-lat", String(pos.lat));
         wrapper.setAttribute("data-proximity-lng", String(pos.lng));
+        ProximityState.onMoved?.();
     });
 }
 

@@ -12,14 +12,14 @@
     font-size: 12px;
     line-height: 18px;
     color: var(--gl-color-text-main, #1f2937);
-    border: 1px solid var(--gl-color-danger, #dc2626);
+    border: 1px solid var(--gl-color-danger, #b91c1c);
     border-radius: 6px;
 }
 
 .gl-cache-quarantine__title {
     margin-bottom: 6px;
     font-weight: 600;
-    color: var(--gl-color-danger, #dc2626);
+    color: var(--gl-color-danger, #b91c1c);
 }
 
 .gl-cache-quarantine__list {
@@ -52,13 +52,13 @@
 }
 
 .gl-cache-quarantine__requeue {
-    color: var(--gl-color-accent-contrast, #020617);
-    background: var(--gl-color-accent, #f97316);
+    color: var(--gl-color-accent-contrast, #ffffff);
+    background: var(--gl-color-accent, #c2410c);
     border: 0;
 }
 
 .gl-cache-quarantine__discard {
-    color: var(--gl-color-danger, #dc2626);
+    color: var(--gl-color-danger, #b91c1c);
     background: none;
     border: 1px solid currentColor;
 }

@@ -30,6 +30,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape, drawOption } from "./helpers/editor.js";
 import { readStore, GEOLEAF_DB } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
@@ -75,7 +76,6 @@ type Api = CoreMapApi &
             search(query: string): { layerId: string; featureId: string }[];
         };
         Editor: {
-            toggleMenu(): void;
             AddForm: { openAddForm(at: { lat: number; lng: number }): void };
         };
     };
@@ -256,7 +256,7 @@ async function awaitBannerSettled(page: Page): Promise<void> {
             const map = (window as Win<Api>).GeoLeaf.Core.getMap().getNativeMap();
             const host = document.querySelector(".gl-sync-banner")?.parentElement;
             const inset = host?.style.getPropertyValue("--gl-map-top-inset") ?? "";
-            return inset !== "" && inset !== "0px" && !map.isMoving();
+            return inset !== "" && !inset.startsWith("calc(0px") && !map.isMoving();
         },
         null,
         { timeout: WAIT_MS }
@@ -414,9 +414,8 @@ test("[editor] une forme TRACÉE passe à sa couche, et la déplacer atteint sa 
     await jumpToDrawnZoom(page);
     await awaitStill(page);
 
-    // Arm the point tool through the menu — the drawing engine is loaded by it (`09`).
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    await page.locator('button.gl-editor-tool-btn[data-tool="point"]').click();
+    // Arm the point tool by its button — the drawing engine is loaded by it (`09`).
+    await armShape(page, "point");
     await awaitDrawingEngine(page);
     await page.waitForTimeout(300); // the pending setMode() — see `09`
 
@@ -459,7 +458,7 @@ test("[editor] une forme TRACÉE passe à sa couche, et la déplacer atteint sa 
         (await recordsOf(page, before.id))[0];
     const placed = (await recordOf())?.feature?.geometry?.coordinates;
 
-    await page.locator('button.gl-editor-tool-btn[data-tool="select"]').click();
+    await armShape(page, "select");
     await page.mouse.click(where.x, where.y);
     await awaitHandedToDrawing(page, before.id);
     await page.mouse.move(where.x, where.y);
@@ -553,15 +552,14 @@ test("[editor] une entité CRÉÉE puis supprimée quitte la file : rien ne part
         })
         .toEqual(["create:failed"]);
 
-    // Selected THROUGH ITS LAYER, as in the test above, then deleted from the pill.
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    await page.locator('button.gl-editor-tool-btn[data-tool="select"]').click();
+    // Selected THROUGH ITS LAYER, as in the test above, then deleted from the options of the tool.
+    await armShape(page, "select");
     await awaitDrawingEngine(page);
     await awaitBannerSettled(page);
     const where = await pagePositionOf(page, NAME);
     await page.mouse.click(where.x, where.y);
     await awaitHandedToDrawing(page, created.id);
-    await page.locator('button.gl-editor-action-btn[data-action="delete"]').click();
+    await drawOption(page, "delete").click();
     const confirm = page.locator(".gl-form-modal-confirm .gl-form-modal__btn-delete");
     await expect(confirm, "la suppression ne demande pas de confirmation").toBeVisible({
         timeout: 5000,
@@ -649,8 +647,7 @@ test("[editor] lue depuis l'appareil au rechargement, une création en attente s
             { timeout: WAIT_MS, message: "la carte ne tient pas le cadrage sur la création" }
         )
         .toBe(true);
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    await page.locator('button.gl-editor-tool-btn[data-tool="select"]').click();
+    await armShape(page, "select");
     await awaitDrawingEngine(page);
     await awaitBannerSettled(page);
     const where = await pagePositionOf(page, NAME);

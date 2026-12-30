@@ -78,12 +78,6 @@ _g.GeoLeaf._UINotifications = {
     disable: vi.fn(),
     getStatus: vi.fn(() => ({ enabled: true })),
 };
-_g.GeoLeaf._UIEventDelegation = {
-    attachFilterInputEvents: vi.fn(),
-    attachAccordionEvents: vi.fn(),
-    cleanupAllListeners: vi.fn(() => 0),
-    initPoiClickDelegation: vi.fn(),
-};
 _g.GeoLeaf.Config = {
     getActiveProfile: vi.fn(() => null),
     get: vi.fn(() => null),
@@ -167,9 +161,8 @@ describe("UI & Notifications exports", () => {
         expect(typeof UI).toBe("object");
     });
 
-    it("UI has init, cleanup, setTheme, toggleTheme", () => {
+    it("UI has init, setTheme, toggleTheme", () => {
         expect(typeof UI.init).toBe("function");
-        expect(typeof UI.cleanup).toBe("function");
         expect(typeof UI.setTheme).toBe("function");
         expect(typeof UI.toggleTheme).toBe("function");
     });

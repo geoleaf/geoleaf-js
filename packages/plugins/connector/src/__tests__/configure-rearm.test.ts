@@ -75,7 +75,7 @@ afterEach(async () => {
     (await import("../fetch-interceptor.js")).uninstall();
     (await import("../session-resume.js")).disarmSessionResume();
     (await import("../renewal-retry.js")).disarmRenewalRetry();
-    (await import("../credential-button.js")).uninstallCredentialButton();
+    (await import("../account-pane.js")).withdrawAccount();
     delete (globalThis as Record<string, unknown>)["__GEOLEAF_WORKER_HEADERS_HOOK__"];
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

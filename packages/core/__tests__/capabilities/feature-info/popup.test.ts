@@ -223,6 +223,8 @@ describe("handleClick()", () => {
         handleClick(DETAIL);
         const more = document.querySelector(".gl-poi-popup__link") as HTMLElement;
         expect(more).not.toBeNull();
+        // It leads nowhere: a button, never a link to the same page.
+        expect(more.tagName).toBe("BUTTON");
         more.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         expect(isSidePanelOpen()).toBe(true);
         expect(popup()).toBeNull();

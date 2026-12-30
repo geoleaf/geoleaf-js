@@ -41,7 +41,6 @@ vi.mock("../../src/kernel/themes/theme-applier/visibility.ts", () => ({
 vi.mock("../../src/api/geoleaf.branding.ts", () => ({ Branding: stub }));
 vi.mock("../../src/kernel/ui/components.ts", () => ({ _UIComponents: stub }));
 vi.mock("../../src/api/geoleaf.coordinates.ts", () => ({ Coordinates: stub }));
-vi.mock("../../src/kernel/ui/event-delegation.ts", () => ({ _UIEventDelegation: stub }));
 vi.mock("../../src/kernel/ui/filter-control-builder.ts", () => ({
     _buildFilterControl: fn,
 }));

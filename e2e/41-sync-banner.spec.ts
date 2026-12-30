@@ -15,7 +15,7 @@
  * whose default state is *visible* — served as the mounting proof. Since `96519fa3e` the strip
  * is still mounted and subscribed at all times but **displayed only when it carries
  * information**: on a consultation profile it repeated "everything is sent" for a whole
- * session, on top of the theme pills, and on a deliverable that is the ONLY reachable state
+ * session, on top of the map, and on a deliverable that is the ONLY reachable state
  * (`build-deploy` strips the write targets). The module says it in its own words — "Mounting is
  * not showing: the strip stays hidden while it has nothing to say".
  *
@@ -129,7 +129,7 @@ test.describe("41 — le bandeau de synchronisation", () => {
 
         // 🛑 AND IT IS HIDDEN, which is the other half of the same fact. `deploy-core` ships
         // no write target, so the queue can only ever be empty here: a strip that showed
-        // itself would be repeating "everything is sent" over the theme pills for the whole
+        // itself would be repeating "everything is sent" over the map for the whole
         // session. Asserting the motive (`data-idle`) and not merely the effect is what tells
         // "it had nothing to say" from "someone closed it" — the two attributes the module
         // spells out separately for exactly this question.
@@ -165,28 +165,30 @@ test.describe("41 — le bandeau de synchronisation", () => {
         await expect(banner).toBeVisible();
     });
 
-    test("🛑 à 375 px, les pastilles de thème passent SOUS le bandeau affiché", async ({
-        page,
-    }) => {
+    test("🛑 à 375 px, le champ d'adresse passe SOUS le bandeau affiché", async ({ page }) => {
         // The strip publishes its height in `--gl-map-top-inset`; every surface anchored at
-        // the top adds it to its own `top`. The phone rule of the theme pills restated their
-        // `top` with `!important` and without the token: on a phone, and only there, the
-        // pills painted over the counters. Rectangles are compared, not a `top` value — the
-        // strip's height doubles under `(pointer: coarse)` and no constant survives that.
+        // the top of the map adds it to its own `top`. On a phone the address search stands
+        // there: without the token, it would paint over the counters. Rectangles are compared,
+        // not a `top` value — the strip's height doubles under `(pointer: coarse)` and no
+        // constant survives that.
         await page.setViewportSize({ width: 375, height: 700 });
+        const field = page.locator(".gl-shell__map-fields .gl-geocoding-field");
+        await expect(field).toBeVisible();
+        const before = await field.boundingBox();
         await page.evaluate(() => {
             Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
             window.dispatchEvent(new Event("offline"));
         });
         const banner = page.locator(".gl-sync-banner");
         await expect(banner).toBeVisible();
-        const pills = page.locator("#gl-theme-primary-container");
-        await expect(pills).toBeVisible();
+        // Witness: where it stood, the strip would be over it.
+        const shown = await banner.boundingBox();
+        expect(before?.y ?? NaN).toBeLessThan((shown?.y ?? NaN) + (shown?.height ?? NaN));
 
         await expect
             .poll(async () => {
                 const strip = await banner.boundingBox();
-                const box = await pills.boundingBox();
+                const box = await field.boundingBox();
                 if (!strip || !box) return null;
                 return box.y >= strip.y + strip.height;
             })

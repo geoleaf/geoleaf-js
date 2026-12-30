@@ -55,7 +55,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Décodeurs Deflate, LZW et PackBits à sortie préallouée, posés à la place de ceux de la bibliothèque",
+            "description": "Décodeurs Deflate, LZW, PackBits et Zstandard à sortie préallouée, posés à la place de ceux de la bibliothèque",
             "confidence": "haute",
             "rationale": "Ceux de la bibliothèque décompressent sans borne. Un module à part, parce qu'il réécrit trois codecs et se compare à eux dans sa propre suite ; `cog-loader.ts` n'en appelle que l'installation."
         },
@@ -128,6 +128,62 @@
             "description": "Copie du contrôle d'en-tête FlatGeobuf, pour l'import du studio",
             "confidence": "haute",
             "rationale": "Le studio n'importe pas le greffon flatgeobuf : il porte le même bloc, tenu égal à l'octet par `flatgeobuf-header-twin.guard.test.ts`. Rangé sous `services/`, à côté de `import.ts` qui l'appelle."
+        },
+        "packages/plugins/cog/src/cog-guarded-decoders.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lecture des dimensions d'un bloc JPEG, WebP ou LERC avant son décodage par la bibliothèque",
+            "confidence": "haute",
+            "rationale": "Ces formats portent leurs propres dimensions : les comparer à celles du bloc est un autre travail que décoder dans une sortie préallouée."
+        },
+        "scripts/lib/typedoc-minimatch.mjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Greffon TypeDoc : rend à minimatch 11 la méthode que TypeDoc 0.28 appelle encore",
+            "confidence": "haute",
+            "rationale": "Lu par packages/core/typedoc.json et gen-api-surface.cjs. À retirer quand TypeDoc demandera minimatch 11."
+        },
+        "packages/plugins/cog/src/cog-zstd.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Zstandard décodé en JavaScript dans un tampon de taille connue",
+            "confidence": "haute",
+            "rationale": "Le décodeur de la bibliothèque est du WebAssembly, que la politique de sécurité de l'application refuse. Celui-ci ne demande rien à la page et refuse un bloc dès qu'il dépasse ses pixels. Séparé des trois autres codecs bornés, qui tiennent en une fonction chacun."
+        },
+        "packages/plugins/cog/src/cog-zstd-entropy.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Tables à états finis et arbres de Huffman de Zstandard",
+            "confidence": "haute",
+            "rationale": "Les deux codages que lit `cog-zstd.ts`, son seul appelant. À part parce qu'ils ne connaissent ni les blocs ni les trames."
         }
     }
 }

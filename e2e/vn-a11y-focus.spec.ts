@@ -16,6 +16,7 @@
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMap, waitMapLoaded } from "./helpers/boot.js";
+import { openPane } from "./helpers/shell.js";
 import type { Win } from "./helpers/page-api.js";
 import { positionInExtent } from "./helpers/reference-profile.js";
 
@@ -51,8 +52,8 @@ test.describe("VN — accessibilité calculée et focus réel (B.6)", () => {
     // ── B.1 🔴 ────────────────────────────────────────────────────────────────────────
     // Counter-proof: the filter panel without `modules.filter.title` announced
     // "Filter" (aria-label) while displaying « Filtrer » (WCAG 2.5.3, Label in
-    // Name). `render.ts` now derives the region's `aria-label` AND the
-    // visible `<h2>` from the SAME source (`_title(config)`).
+    // Name). The visible title is the pane's, the region is the panel's: each
+    // is written by its own module, from the same configuration.
     //
     // ⚠️ The test reads the VISIBLE title then asks the accessibility tree for
     // the region BY THAT NAME (`getByRole`). If the two diverged — the very
@@ -62,14 +63,14 @@ test.describe("VN — accessibilité calculée et focus réel (B.6)", () => {
     test("B.1 — le nom accessible du panneau de filtres égale son titre visible", async ({
         page,
     }) => {
-        // The panel is `visibility: hidden` at boot; opening it brings it into the tree.
-        await page.getByRole("button", { name: "Filtres" }).first().click();
+        await openPane(page, "filter.panel", "filters");
 
-        const panel = page.locator(".gl-filter-panel.gl-is-open");
+        const pane = page.locator(".gl-shell__pane--left");
+        const panel = pane.locator(".gl-filter-panel");
         await expect(panel).toBeVisible({ timeout: 10000 });
 
         // The title as a sighted user reads it.
-        const visibleTitle = (await panel.locator(".gl-filter-panel__title").textContent())?.trim();
+        const visibleTitle = (await pane.locator(".gl-shell__pane-title").textContent())?.trim();
         expect(visibleTitle, "titre visible introuvable").toBeTruthy();
 
         // The region as a screen reader names it. If the aria-label diverged

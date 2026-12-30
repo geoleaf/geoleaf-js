@@ -139,11 +139,9 @@ describe("@anomaly ANO-032 — modules.geocoding.debounceMs / minChars (capabili
     });
 
     function mount(config) {
-        const container = document.createElement("div");
-        document.body.appendChild(container);
         const provider = { search: vi.fn().mockResolvedValue([]) };
-        const handle = mountGeocodingControl(container, provider, config, () => {});
-        const input = container.querySelector("input");
+        const handle = mountGeocodingControl(provider, config, () => {});
+        const input = document.querySelector("input");
         return { provider, input, handle };
     }
 
@@ -202,12 +200,10 @@ describe("config B2 — the table of defaults (withDefaults)", () => {
     it("keeps the default of a key written null or undefined, and a written value otherwise", () => {
         const merged = withDefaults({
             provider: null,
-            position: undefined,
             flyToZoom: 12,
             placeholder: "Find",
         } as never);
         expect(merged.provider).toBe("addok");
-        expect(merged.position).toBe("top-left");
         expect(merged.flyToZoom).toBe(12);
         expect(merged.placeholder).toBe("Find");
     });

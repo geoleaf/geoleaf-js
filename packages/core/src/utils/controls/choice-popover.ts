@@ -6,30 +6,18 @@
  */
 
 /**
- * The disclosure behind the language and palette buttons: a button that opens a short list of
- * choices, and says whether it is open.
+ * The disclosure behind a button that opens a short list of choices, and says whether it is open.
  *
- * Both capabilities carried their own copy of this, and the copies shared two defects:
- *
- * - **A menu in name only.** `role="menu"` / `menuitem` promise the menu keyboard contract
- *   (arrows, focus on the active entry, Tab closing it) and none of it existed. The pattern is
- *   now a DISCLOSURE: the button carries `aria-expanded` and `aria-controls`, the list is a
- *   labelled `group` of plain buttons, and no role promises what the keyboard does not do.
- * - **Out of reach.** The list was appended at the end of the button's bar — several tabs away
- *   from it — and placed with the desktop geometry everywhere. It is now inserted right AFTER
- *   its button (DOM order is tab order), carries the button's `data-variant` so each layout
- *   places it (the mobile bar sits on the left edge of the screen), and receives the focus on
- *   its active entry when it opens.
+ * The button carries `aria-expanded` and `aria-controls`; the list is a labelled `group` of plain
+ * buttons — not a menu, whose role would promise keys nobody handles. The list is inserted right
+ * AFTER its button (DOM order is tab order) and receives the focus on its active entry.
  *
  * One list at a time: opening one closes the other. Escape closes it and returns the focus to
  * its button; a click outside, or the focus leaving both the button and the list, closes it.
  *
- * **Inside the window.** Each layout anchors the list to the BOTTOM of its button. In a short
- * window — a phone held sideways, a screen zoomed to 400 % — a button near the top threw the list
- * above the screen, its first entries out of reach. Once inserted, the list is measured: a list
- * taller than the window is bounded and scrolls, and one that runs past an edge is shifted back
- * inside. Both go through custom properties the stylesheets read (`--gl-choice-shift`,
- * `--gl-choice-max-height`), so a host's own rule still wins.
+ * Once inserted, the list is measured: taller than the window it is bounded and scrolls, past an
+ * edge it is shifted back inside. Both go through custom properties the stylesheet reads
+ * (`--gl-choice-shift`, `--gl-choice-shift-x`, `--gl-choice-max-height`), so a host's own rule still wins.
  */
 
 /** Space kept between the list and the window's edges, in CSS pixels. */
@@ -82,13 +70,17 @@ function _keepInWindow(list: HTMLElement): void {
         shift = Math.max(window.innerHeight - EDGE - r.bottom, EDGE - r.top);
     }
     if (shift !== 0) list.style.setProperty("--gl-choice-shift", `${Math.round(shift)}px`);
+    // The left edge wins over the right one: a list wider than the window shows where it begins.
+    const across = Math.max(Math.min(window.innerWidth - EDGE - r.right, 0), EDGE - r.left);
+    const isOut = r.right > window.innerWidth - EDGE || r.left < EDGE;
+    if (isOut) list.style.setProperty("--gl-choice-shift-x", `${Math.round(across)}px`);
 }
 
 /** The entry the focus lands on when the list opens: the active one, else the first. */
 function _initialFocus(list: HTMLElement): HTMLElement | null {
     return (
         list.querySelector<HTMLElement>('[aria-current="true"]') ??
-        list.querySelector<HTMLElement>("button")
+        list.querySelector<HTMLElement>("button, select, input")
     );
 }
 
@@ -112,7 +104,7 @@ export function initChoiceButton(button: HTMLElement): void {
 /**
  * Opens the list `build()` returns under `button`, or closes it when it is already open.
  *
- * @param button - The button the list belongs to. Its `data-variant` is copied onto the list.
+ * @param button - The button the list belongs to.
  * @param build - Builds the list: a container of `<button>` entries, the active one carrying
  *   `aria-current="true"`. It is given `role="group"` here; its `aria-label` is the caller's.
  *
@@ -129,7 +121,6 @@ export function toggleChoicePopover(button: HTMLElement, build: () => HTMLElemen
     const list = build();
     list.setAttribute("role", "group");
     list.id ||= `gl-choice-popover-${++_idCounter}`;
-    if (button.dataset.variant) list.dataset.variant = button.dataset.variant;
     button.after(list);
     button.setAttribute("aria-expanded", "true");
     button.setAttribute("aria-controls", list.id);
@@ -137,6 +128,8 @@ export function toggleChoicePopover(button: HTMLElement, build: () => HTMLElemen
     const onDocument = (e: Event) => {
         if (e.type === "keydown") {
             if ((e as KeyboardEvent).key !== "Escape") return;
+            // The press is spent: the surface under the list does not close with it.
+            e.preventDefault();
             closeChoicePopover();
             button.focus(); // returning focus is what makes Escape usable by keyboard
             return;

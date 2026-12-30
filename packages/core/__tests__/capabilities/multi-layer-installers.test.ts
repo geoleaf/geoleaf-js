@@ -19,7 +19,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { CapabilityInstaller } from "../../src/contracts/preset.contract.ts";
-import type { IModuleUISlot } from "../../src/contracts/core-module.contract.ts";
 import type { ICapabilityDeclaration } from "../../src/contracts/capability.contract.ts";
 
 /** `createModule` — both installers here declare one. */
@@ -62,7 +61,6 @@ const cases = [
             expect(cfg).toBeTypeOf("object");
             // DEFAULTS fallback (no live Config in this test).
             expect(cfg.enabled).toBe(true);
-            expect(cfg.position).toBe("bottomleft");
         },
     },
     {
@@ -115,11 +113,11 @@ describe.each(cases)("$id installer (capabilities/$id/install)", (c) => {
 });
 
 describe("legend installer — module UI slot", () => {
-    it("carries the mobile toolbar icon on the module (not the declaration)", () => {
+    it("carries its menu function on the module (not the declaration)", () => {
         const m = (legend.LEGEND_INSTALLER.createModule as ModuleFactory)();
-        expect(m.ui?.mobileIcon).toBeDefined();
-        const mobileIcon = m.ui?.mobileIcon as NonNullable<IModuleUISlot["mobileIcon"]>;
-        expect(mobileIcon.profileKey).toBe("modules.legend.enabled");
+        expect(m.ui?.functions).toMatchObject([
+            { id: "legend.panel", profileKey: "modules.legend.enabled" },
+        ]);
         const declaration: ICapabilityDeclaration & { ui?: unknown } = legendCap.LEGEND_CAPABILITY;
         expect(declaration.ui).toBeUndefined();
     });

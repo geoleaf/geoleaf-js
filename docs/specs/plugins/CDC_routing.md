@@ -4,8 +4,8 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b1498f85c
-date: 24 décembre 2026
+verifie_contre: 6b9049b12
+date: 30 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
@@ -13,57 +13,13 @@ date: 24 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d, b0916f48d).** `160c874a7` : « Y aller » pose l'arrivée et part de la position suivie (§La destination ouverte depuis une fiche). `35e2bbc95` : la carte qui reçoit les épingles est vérifiée membre par membre ; aucun comportement ne change. `b0916f48d` : deux libellés écrits deux fois n'ont plus qu'un texte, sans changer à l'écran. Itinéraire à côté des onglets ; saisie continue, une épingle par étape ; un calcul impossible se dit à l'écran. Relu : l'interface et les erreurs.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le panneau s'ouvre par la fonction de menu `routing.panel` et vit dans un volet que l'interface place (§Le panneau), les surfaces mesurées par le cadrage sont celles de la nouvelle interface (§Le cadrage). Au téléphone, la feuille s'abaisse pendant le choix sur la carte. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cf6ecd834, b1498f85c).** Une ligne de part et d'autre de 180° prend le court chemin (§Le cadrage après calcul). `b1498f85c` ne touche qu'un test. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a468e01be).** Commentaires seulement : la mesure des noms de champs ne nomme plus un profil retiré. Aucun comportement ne change. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `9b4b8f3c9` : un tronçon illisible, ou sans tracé à côté de tronçons tracés, rend la réponse mal formée au lieu d'un trajet amputé ; un moteur qui lève pendant un recalcul rend `malformed`. Relu : table des refus, §recalcul. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `e0a26b680` : en-tête de `engine-answer.ts` sans tag de module, aucun comportement touché. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** `99124d6a8` : les normaliseurs OSRM et Valhalla écartent tronçon, étape, manœuvre ou point `null` (`engine-answer.ts`), un trajet sans tronçon lisible est dit mal formé ; un adaptateur qui lève est rendu au panneau comme une réponse mal formée, sans rejet non géré. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : le choix sur la carte prend le mode exclusif du cœur. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (routing 1.2.1).** `26553969d` : `configure()` refuse une `query` non vide donnée sans `endpoint`, et les paramètres de l'hôte n'accompagnent que l'adresse de l'hôte (§API publique). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (tracé illisible recadré, routing 1.2.1).** `3eac37c7b` : un tracé dans la vue mais trop petit pour être lu est recadré comme s'il en était sorti (§Le cadrage après calcul). Le plafond de taille du greffon est relevé le même jour, sur décision de l'éditeur ; il se lit avec son motif dans `scripts/check-bundle-size.cjs`, la fiche ne le recopie pas. La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre — routing 1.2.1.** `d8166d826` ne touche du paquet que sa version : il embarque la recherche de ligne de `@geoleaf/host-runtime`, qui retrouve désormais une ligne dont seule la Feature porte un `id` racine (le circuit la disait introuvable). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, routing 1.2.0).** `f7cc3010f` : « Y aller » vise le départ de la ligne recousue et le nomme, les phrases de refus viennent d'une règle, plus d'une table. `89103ff66` : le bouton départage deux circuits superposés, une seule fabrique de bouton. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, routing 1.2.0).** `bee811ca0` : un trajet trop long ou hors de la zone du service rend `out-of-reach`, jamais un trait droit.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre — routing 1.2.0.** `4b857246f` : la recherche et la couture d'un circuit viennent de `@geoleaf/host-runtime` (§Les deux boutons d'un circuit) ; destination et tracé inchangés. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, routing 1.2.0).** `ef5f95d5a` réunit les boutons d'un circuit et la place de la mention (`de368487d`, publiée en 1.1.6). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — routing 1.2.0 : `9d819f465`, les deux boutons d'un circuit (§Les deux boutons d'un circuit) ; `eef8947d3`, l'accès au guidage sorti d'`itinerary.ts` vers `guidance.ts`. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 18/12/2026 couvre** — routing 1.2.0 : le mode `hike` et le sélecteur de mode (§Configuration), le trait droit là où le moteur s'arrête et le `NoRoute` d'OSRM (§Ce que le moteur répond quand il n'y a pas d'itinéraire), les requêtes tronçon par tronçon (§Le quota), le style conseillé (§Publication). Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — routing 1.1.6. `de368487d` : la mention de l'itinéraire se range dans le coin bas-droit du moteur, sous le crédit du fond (§Attribution, « Deux mentions, un seul coin »). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — routing 1.1.5. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Frontières : le greffon n'importe plus rien du cœur, pas même un type. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette)** — routing 1.1.4. `ccfa896f2` : une seconde fiche ouverte en destination remplace la première (§La destination ouverte depuis une fiche). `80243e11a` : un recalcul revenu après une modification de l'itinéraire est écarté (§Le passage au guidage). `ce670cd92` : « déjà à l'écran » se juge aussi sur le tracé (§Le cadrage). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le champ d'étape porte un `title` (RGAA 11.1.3) ; relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — routing 1.1.3. `691f6714b` : la liste des étapes garde ses lignes, le focus et nomme chaque étape ; le refus du champ d'ajout est relié au champ (§ La liste garde le focus, ci-dessous). `22f02aebd` : le champ d'ajout d'étape lit `--gl-color-border-field` (§ des couleurs, ci-dessous). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvrait** — routing 1.1.3, `1e589acd7` : un itinéraire recalculé pendant le guidage est publié sur la carte (§Le passage au guidage) ; et le style conseillé de la couche (§Publication). `747eabd08` ne traduit qu'un commentaire de test. Relu et inchangé : le reste.
-
-> ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal d'`entry.ts` (routing 1.1.2). Relu : inchangé.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -136,7 +92,7 @@ pas.
 
 Le bouton « Itinéraire » se déclare dans le profil par un widget `action` de `feature-info`, dont
 la visibilité est gardée par `requiresPlugin`. Or ce garde-là — celui du widget, à la différence de
-celui des créneaux de barre d'outils — s'évalue sur `GeoLeaf.plugins.isLoaded()` **seul**. Un plugin
+celui des fonctions de menu — s'évalue sur `GeoLeaf.plugins.isLoaded()` **seul**. Un plugin
 enregistré en `registerLazy` n'entre au registre qu'**après** son chargement.
 
 **Conséquence** : un `routing` paresseux masquerait son propre point d'entrée, et rien ne
@@ -252,6 +208,11 @@ causes qui appellent des phrases différentes :
 différentes n'ont pas d'itinéraire, et le rendre par « une erreur est survenue » est un mensonge
 sur la carte : cela dit à l'utilisateur de réessayer quelque chose qui ne marchera jamais.
 
+**Le panneau et une notification le disent tous deux.** `timeout`, `network`, `http` et `refused` se lisent
+« Calcul impossible : pas de connexion au serveur » : pour qui compose un trajet, c'est une seule panne. La
+raison précise reste dans la réponse de l'API. Un trajet que le moteur ne sait relier nulle part — tout en
+ligne droite — est signalé comme hors de la zone couverte.
+
 ⚠️ **Aucun échec ne porte de route, pas même vide.** Un `RouteResult` vide serait indiscernable
 d'un itinéraire de longueur nulle, et un consommateur lisant `res.route.distance` sur un échec
 afficherait « 0 m » comme une réponse.
@@ -273,7 +234,7 @@ Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 | Clé                   | Type                 | Défaut            | Rôle                                                                                                                                                             |
 | --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même         |
-| `showButton`          | `boolean`            | `false`           | affiche le point d'entrée dans la barre                                                                                                                          |
+| `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (onglet « Explorer » par défaut)                                                                                     |
 | `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                                     |
 | `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                                |
 | `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                          |
@@ -314,10 +275,8 @@ recherche : un mauvais résultat se voit, et l'utilisateur retape. C'est faux ic
 par un moteur qu'il n'a pas choisi, parce que celui qu'il a choisi était mal configuré, est une
 substitution silencieuse sur une décision qui lui appartient.
 
-⚠️ **`showButton` reste à `false` PAR DÉFAUT, mais son motif d'origine est périmé.** Il disait
-« le panneau n'existe pas encore » ; le panneau existe depuis le S2 du chantier des exigences
-manquantes, et les profils livrés mettent la clé à `true`. Ce qui reste vrai
-est le défaut prudent pour un intégrateur : le plugin n'a de sens qu'avec un moteur configuré.
+⚠️ **`showButton` vaut `false` PAR DÉFAUT** : le plugin n'a de sens qu'avec un moteur configuré, et
+une fiche ouvre déjà le panneau. Les profils de démonstration mettent la clé à `true`.
 
 🛑 **`labelField` accepte une LISTE depuis le 26/08/2026, et ce n'est pas une commodité.** Le
 bouton se déclare **par couche** dans le profil, alors que ce réglage est **global au plugin** —
@@ -337,141 +296,57 @@ bouton reste invisible, et rien dans la sortie ne dit pourquoi.
 
 ---
 
-## 🛑 Le panneau est un PANE du cœur, plus une modale — 26/08/2026
+## Le panneau
 
-Le panneau ne s'affiche **pas** de lui-même. Il se déclare auprès du registre de panes du cœur,
-et c'est l'hôte vivant qui l'adopte : le **panneau latéral droit** au-dessus de 1440 px, le
-**sheet mobile** en dessous. Même geste que la légende et le gestionnaire de couches, et pour la
-même raison : un itinéraire se compose **à côté** de la carte, puisqu'on regarde le tracé pendant
-qu'on modifie les étapes.
+La fonction de menu `routing.panel` ouvre un volet, que l'interface du cœur place : à gauche de la
+carte sur un écran large, dans la feuille d'un téléphone. Un itinéraire se compose **à côté** de la
+carte, puisqu'on regarde le tracé pendant qu'on modifie les étapes.
 
-| Pièce                     | Où                                                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Déclaration               | `src/entry.ts` → `registerPane` (`src/ui-seam.ts`)                                                                   |
-| Identifiant               | `routing` — aussi `gl-rp-tab-routing` / `gl-rp-pane-routing`                                                         |
-| Élément adopté            | `.gl-routing-panel`, monté sur `document.body`, masqué par son CSS                                                   |
-| Construction à la demande | `onOpen` du pane → `ensurePanel()`                                                                                   |
-| Icône de l'onglet         | `icon: _ICON` — le même glyphe que le `mobileIcon` : un tracé entre deux étapes, distinct de la loupe de `geocoding` |
-| Ouverture                 | `GeoLeaf.UI.openPane("routing")`, jamais `openPanel`                                                                 |
+| Pièce                     | Où                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| Fonction de menu          | `src/entry.ts`, `functions` : `routing.panel`, volet, accès direct du menu principal |
+| Déclaration du volet      | `src/entry.ts` → `registerPane` de `@geoleaf/host-runtime`                           |
+| Identifiant               | `routing` (`PANE_ID`, `src/ui/itinerary-panel.ts`)                                   |
+| Élément adopté            | `.gl-routing-panel`, rangé hors de vue par `parkElements` tant que rien ne l'ouvre   |
+| Construction à la demande | `onOpen` du volet → `ensurePanel()`, sans effet si le panneau existe déjà            |
+| À la fermeture            | `onClose` → `stopPicking()` : le clic attendu sur la carte s'arrête                  |
+| Proposé ou non            | `isAvailable` → `isRoutingOffered()`, le même verdict que le créneau du module       |
+| Ouverture par le greffon  | `showPane("routing")`                                                                |
 
-🛑 **Il était bâti sur `createModalShell`, et il était INVISIBLE.** Ce helper écrit
-`.gl-form-modal-overlay` / `.gl-form-modal-panel`, dont les règles ne vivent que dans
-`field-renderer` — un paquet que ce bundle n'embarque pas. L'overlay sortait donc en
-`position: static` à la fin du `<body>`, sous un `.gl-page` haut de `100vh` : **hors écran, sans
-la moindre erreur**. `editor` échappait au même appel uniquement parce qu'il embarque
-`field-renderer`. Le bouton du POI paraissait mort ; il fonctionnait depuis le début.
+Le greffon ne dessine ni titre, ni bouton de fermeture, et n'écoute pas Échap pour se fermer :
+l'interface s'en charge.
 
-⚠️ **`openPane` et jamais `openPanel`.** `GeoLeaf.UI.openPanel` pilote le panneau **desktop** et
-répond `false` sous 1440 px, là où le même contenu revient au sheet. Un plugin qui réagit au clic
-sur un POI n'a pas à savoir quelle surface la largeur courante implique.
+🛑 **Fermer n'est pas détruire.** `close()` demande à l'interface de masquer ; l'itinéraire saisi
+survit. `destroy()` détache. Perdre son point de départ en refermant un volet serait la même faute
+que le bouton du POI qui l'écraserait.
 
-⚠️ **Aucun `desktopTabButton`.** L'enregistrement du pane fournit déjà l'onglet ; en déclarer un
-en plus produisait **deux contrôles côte à côte pour un seul panneau**. Le `mobileIcon` demeure,
-et le cœur lui pose `data-gl-desktop-slot` pour le masquer là où l'onglet le remplace.
+Un démontage suivi d'un nouveau montage ne laisse qu'un volet : gardé par
+`e2e/75-remount-plugins.spec.ts`.
 
-⚠️ **L'`icon` du pane est OPTIONNELLE côté cœur, et obligatoire ici depuis le 06/09.** La bande
-desktop rend ses onglets en icônes — six libellés en texte vertical débordaient un viewport
-d'ordinateur portable —, et un pane qui n'en déclare pas retombe sur un onglet texte. Ce plugin en
-fournit une pour ne pas être le seul mot au milieu de six glyphes. ⚠️ `src/ui-seam.ts`
-**re-déclare** la forme du pane au lieu d'importer `PanelPane` : un champ que le cœur accepte est
-refusé ici tant qu'il n'est pas écrit dans les DEUX déclarations locales — omission qui a rendu
-`ci:local` rouge au typecheck.
+### Ce que la feuille de style tient
 
-🛑 **Fermer n'est pas détruire.** `close()` demande à l'hôte de masquer ; l'itinéraire saisi
-survit. `destroy()` détache. Perdre son point de départ en repliant un onglet serait la même faute
-que le bouton du POI qui l'écrasait — prise par l'autre bout.
+- **Le texte suit la taille du volet.** Le panneau ne déclare pas de taille à lui, et un champ de
+  saisie reprend `font-size: inherit` : un champ n'hérite pas de la page tout seul.
+- **Une couleur est un jeton qui CHANGE avec le thème.** `--gl-color-text` et `--gl-color-border`,
+  déclarés sur `:root` à partir d'un `var()`, y sont calculés une fois : le thème sombre ne les
+  atteint pas. Le panneau lit `--gl-color-text-main`, `--gl-color-border-soft` et, pour ses champs et
+  ses boutons, `--gl-color-border-field` (3:1).
+- **Un bouton de ligne se dessine en glyphe** — `↑`, `↓`, `×` (`glyphButton`, `src/ui/step-list.ts`) —
+  et porte son nom entier dans `aria-label` : « Monter « Gare » ». Écrites en toutes lettres, ces
+  phrases chasseraient le nom de l'étape.
 
-⚠️ **Détaché au démontage, le volet REVENAIT — par son hôte, pas par ce greffon.** Mesuré le
-04/10/2026 dans Chromium, sous la feuille mobile comme sous le panneau de bureau : ce module retire
-bien son volet (`destroyPanel`), puis l'hôte qui l'avait adopté, démonté après lui, le rendait à
-`<body>` ; l'ouverture suivante en bâtissait un second. Corrigé dans le core 3.15.0 (`bf284c46e`),
-sans retouche ici : voir « Le registre de panes » de [`CDC_kernel.md`](../CDC_kernel.md). Gardé par
-`e2e/75-remount-plugins.spec.ts`, sur ce volet.
-
----
-
-## 🛑 Un pane HÉRITE de son hôte — et ce qu'il n'hérite pas, il doit le poser — 27/08/2026
-
-Le panneau est lisible. Il ne l'était pas, et les trois causes sont indépendantes : elles se sont
-cumulées sans qu'aucune ne soit une faute d'écriture. Mesuré dans un vrai Chromium, sur le pane
-desktop à sa largeur réelle de **320 px**, avant/après :
-
-| Mesure                               | Avant     | Après        |
-| ------------------------------------ | --------- | ------------ |
-| `font-size` calculé du corps du pane | **16 px** | **12,48 px** |
-| Éléments débordant ou tronqués       | **15**    | **0**        |
-
-### ① Le pane n'avait pas d'échelle typographique
-
-`.gl-routing-panel` ne déclarait aucun `font-size`, donc chaque ligne héritait des 16 px du
-document — pendant que le gestionnaire de couches et la légende, **ses deux voisins dans la même
-colonne**, tournent à 0,8 rem. ⚠️ Rien ne paraissait cassé isolément : c'est **à côté d'eux** que
-c'était gros, et c'est exactement le défaut qu'une feuille de plugin ne peut pas voir depuis
-l'intérieur de son paquet. Le pane lit désormais `--gl-font-size-sm`, le jeton que les contrôles
-de formulaire partagés utilisent déjà.
-
-### ② Les boutons de ligne ÉCRIVAIENT leur nom accessible
-
-Les boutons de ligne posaient la même chaîne dans `aria-label` **et** dans `textContent`.
-Chaque ligne d'étape imprimait donc « Monter cette étape », « Descendre cette étape », « Retirer
-cette étape » — trois phrases, dans une colonne de 320 px —, et le nom de l'étape était chassé hors
-champ. 🛑 **Ce sont deux métiers, pas un** : `aria-label` EST le nom accessible et prime sur le
-contenu, donc le lecteur d'écran entend toujours la phrase entière ; ce qui change est ce qui est
-**dessiné**, désormais `↑`, `↓`, `×` (`glyphButton`, `src/ui/step-list.ts`). Même arbitrage que le
-`×` de l'en-tête, qui le faisait déjà deux fichiers plus loin. Depuis le 05/12/2026, la phrase
-nomme aussi l'étape : « Monter « Gare » », « Retirer « Gare » » (§ La liste garde le focus).
-
-### ③ Cinq couleurs lisaient un jeton GELÉ
-
-⚠️ **Lire un jeton ne suffit pas — il faut qu'il BOUGE.** `--gl-color-text` et `--gl-color-border`
-ressemblent aux bons et n'en sont pas : `geoleaf-theme.css` les déclare sur `:root` comme
-`var(--gl-color-text-main)` / `var(--gl-color-border-soft)`, or **une propriété personnalisée
-contenant un `var()` est substituée là où elle est DÉCLARÉE**. Chacune se calcule donc une fois,
-contre les défauts de `:root`, et les blocs par thème qui redéfinissent `-main` et `-soft` sur
-`body` ne l'atteignent jamais. Relevé sous `.gl-theme-dark` : `--gl-color-text-main` vaut
-`#e5e7eb` quand `--gl-color-text` vaut `#0f172a`. Le champ, les quatre boutons secondaires et les
-lignes de résultat sortaient donc **quasi noirs sur un panneau quasi noir**, dans tous les thèmes
-sombres. Ils lisent maintenant les jetons par thème.
-
-✅ **RÉPARÉ À LA SOURCE le 27/08/2026 — et le gisement était DEUX FOIS celui annoncé ici.** Ce
-paragraphe a dit « 13 autres sites » pendant quelques heures : c'était un sous-comptage sur deux
-axes à la fois. Il ne regardait que les **deux** alias rencontrés par ce panneau alors que
-`geoleaf-theme.css` en déclarait **six** de la même forme, et son motif exigeait une virgule de
-repli, ce qui écartait les usages sans valeur de secours. Mesure complète : **28 sites sur 7
-feuilles**, et le pire n'était pas une couleur de texte — `--gl-color-surface-elevated` peignait le
-fond de `.gl-accordion` en `#f9fafb` sur une page sombre.
-
-Les six alias sont désormais **repris à l'identique dans `.gl-theme-light` et `.gl-theme-dark`**,
-comme le trio `--gl-accordion-*` l'était déjà — c'est ce trio, non gelé au milieu des six qui
-l'étaient, qui a servi de témoin. Les 5 sites de ce paquet lisent les jetons par thème et n'ont pas
-été rebasculés sur les alias : `--gl-color-text-main` est le jeton de la maison (127 sites), et
-`--gl-color-border-strong` a été retenu **délibérément** pour que la bordure du champ reste visible
-— il ne l'était pas assez (1,59:1) : le champ lit depuis le 05/12/2026 `--gl-color-border-field`
-(3:1 au moins sur toute surface), `--gl-color-border-strong` restant son repli sous un cœur
-antérieur.
-
-⚠️ Le décompte se re-mesure, il ne se recopie pas — **et le motif se quote**, faute de quoi le shell
-développe `*.css` avant `grep` et la commande sort un avertissement en ne scannant pas ce qu'elle
-annonce. La classe ENTIÈRE se dénombre ainsi, alias compris :
-
-```bash
-grep -rhoE 'var\(--(gl-color-text|gl-color-text-secondary|gl-color-border|gl-color-border-subtle|gl-panel-border|gl-color-surface-elevated)[,)]' --include='*.css' packages/*/src packages/*/*/src apps | wc -l
-```
-
-### Ce que la liste d'étapes dessine maintenant
+### Ce que la liste d'étapes dessine
 
 Une grille de trois lignes de texte — rôle, nom, tronçon — et un amas de contrôles qui les
 enjambe. ⚠️ **Les lignes sont déclarées EXPLICITEMENT** : `grid-row: 1 / -1` ne compte que les
 lignes de la grille **explicite**, donc avec des rangées auto-placées `-1` retomberait sur la
-ligne 1 et l'amas se collerait à la première ligne seule — c'est-à-dire la mise en page qu'on
-répare.
+ligne 1 et l'amas se collerait à la première ligne seule.
 
 ⚠️ **Et le numéro d'étape est dessiné par un COMPTEUR, pas par le marqueur du `<ol>`.** `display:
-grid` sur un `<li>` — `display: flex` avant lui — **remplace** `display: list-item`, donc la boîte
-de marqueur cesse d'être générée : la numérotation était perdue depuis que la ligne est un
-conteneur flex, sans que personne y ait touché. La liste reste un `<ol>` parce que c'est ce qu'un
-lecteur d'écran compte ; le numéro visible vient d'un `counter()`. Sans lui, toute étape
-intermédiaire lit « Étape » et rien ne distingue deux d'entre elles.
+grid` sur un `<li>` **remplace** `display: list-item` : la boîte de marqueur n'est plus générée. La
+liste reste un `<ol>` parce que c'est ce qu'un lecteur d'écran compte ; le numéro visible vient d'un
+`counter()`. Sans lui, toute étape intermédiaire lit « Étape » et rien ne distingue deux d'entre
+elles.
 
 ## Accessibilité
 
@@ -483,9 +358,9 @@ tient. Les comportements de la liste d'étapes sont décrits dans la sous-sectio
   polie partagée (ci-dessous). Une étape se saisit par ses coordonnées ou son adresse, sans pointeur
   (§Le chemin de saisie).
 - **Noms et rôles.** La liste est un `<ol>` nommé « Étapes de l'itinéraire » ; chaque bouton de
-  ligne nomme son étape ; le nom accessible et le texte visible sont deux métiers
-  (§② Les boutons de ligne ÉCRIVAIENT leur nom accessible). Le refus du champ d'ajout est relié
+  ligne nomme son étape (§Ce que la feuille de style tient). Le refus du champ d'ajout est relié
   au champ (`aria-describedby`, `aria-invalid`).
+- **Annonces.** Le nombre d'adresses trouvées est dit : la liste paraît sous le champ, où reste le focus.
 - **Langue.** Chaque libellé vient du dictionnaire du paquet, dans les six langues.
 - **Ce que le socle porte.** `createReorderableList` et `announce` (`@geoleaf/host-runtime`).
 - **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.ts` (deux étapes saisies, « Descendre » qui
@@ -580,12 +455,16 @@ lieu plausible et faux — le pire des trois résultats.
 
 ### Ce que le mode « clic sur la carte » garantit, et ce n'est pas l'entrée
 
-Quatre sorties : un second appui, la touche Échap, la fermeture du panneau, et le clic abouti
-lui-même — plus le démontage de l'application (`destroyPanel`). **Un gestionnaire qui survit à son mode transforme chaque clic ultérieur en étape que
+**Un appui, autant d'étapes que voulu.** « Choisir sur la carte » devient « Terminer la saisie » et chaque
+clic ajoute une étape, à la suite : la première est le départ, la dernière l'arrivée, et l'ordre se change
+dans la liste. Quatre sorties : « Terminer la saisie », la touche Échap, la fermeture du volet, et le
+plafond d'étapes, dit au passage — plus le démontage de l'application (`destroyPanel`). **Un gestionnaire qui survit à son mode transforme chaque clic ultérieur en étape que
 personne n'a demandée**, et l'utilisateur n'a aucune idée de ce qu'il a fait pour la mériter.
 
 ⚠️ Le curseur est **restauré à ce qu'il était** et non vidé : une autre couche peut le posséder, et
-le vider annulerait son signal sans arrêter son mode. Et la durée de vie du mode appartient au
+le vider annulerait son signal sans arrêter son mode. Au téléphone, la feuille ne garde pendant la saisie que l'étape
+qui vient d'être posée et « Terminer la saisie » : le reste de l'écran est la carte (classe `gl-is-over-map`, lue
+par la feuille de style du core). Et la durée de vie du mode appartient au
 **contrôleur**, pas au panneau — lui seul peut le terminer après que le panneau a disparu.
 
 **Le mode tient le mode exclusif du cœur.** Le clic qui pose une étape tombe sur ce qui est dessiné
@@ -597,6 +476,13 @@ n'offre pas le mode, le choix sur la carte marche comme avant. 🛑 Le mode est 
 clic entièrement traité** (micro-tâche), pas dans la sortie : celle-ci s'exécute pendant le clic, et
 le moteur a encore des écouteurs à appeler pour lui — celui de la couche sous le pointeur. Il n'est
 pas rendu si le choix sur la carte a été repris entre-temps.
+
+### Les épingles — ce qui a été cliqué se voit aussitôt
+
+`src/stop-pins.ts` pose une épingle par étape, dès le clic et sans attendre le calcul : verte au départ,
+rouge à l'arrivée, bleue, plus petite et numérotée entre les deux. Elles suivent chaque ajout, retrait et
+changement d'ordre, et partent avec le panneau. Un trajet publié par `GeoLeaf.Routing.publishRoute`, sans panneau,
+garde les étiquettes numérotées de la couche (§ La numérotation des étapes) ; jamais les deux à la fois.
 
 ### Pourquoi `geocoding` n'est pas une dépendance
 
@@ -748,6 +634,11 @@ lieu où l'on voulait aller. L'entrée depuis une fiche ouvre le panneau avec `a
 (`ItineraryPanel.setDestination`) : tant que la dernière étape est encore ce POI, un ajout s'insère
 avant elle (`insertBeforeLast`, `composition.ts`). L'épingle suit l'OBJET : déplacée ou retirée par
 l'utilisateur, la destination cesse d'être tenue, et l'ajout reprend en fin de liste.
+
+Tant qu'elle est **seule**, elle est l'arrivée et non le départ : sa ligne et son épingle portent le rang 2, et la
+première ligne dit que le départ reste à définir. « Y aller » ne prend la position de l'utilisateur que si
+l'application la suit déjà : l'itinéraire est alors calculé aussitôt. Sinon un message dit que le GPS n'est pas activé, sans
+l'allumer, et le départ reste vide ; « Votre position » le donne, et lance le calcul.
 
 Tant qu'elle est tenue, une **seconde fiche ouverte en destination la remplace** (1.1.4) : passée par
 l'ajout, elle s'insérait avant elle, et l'itinéraire partait de la nouvelle destination vers
@@ -970,6 +861,9 @@ satellite, le crédit en tient six, et la mention en cachait la fin. Aucune vale
 un crédit dont la hauteur dépend du fond et du repli. Le coin suit déjà le panneau droit, la fiche et
 le tableau : la feuille du greffon n'a plus à les connaître.
 
+La mise en forme vient du core (`.gl-map-credit`), commune aux crédits des greffons, et l'interface
+écarte ce coin des boutons de la carte : le zoom ne recouvre pas la mention.
+
 ⚠️ **Dernière du coin, jamais première.** Le cœur remonte l'échelle au-dessus de ce que ce coin
 contient (`adapters/maplibre/maplibre-attribution-clearance.ts`) ; une mention posée au-dessus du
 crédit passerait sous elle. Un cœur antérieur à 3.30.0 ne mesure que son propre crédit : replié, il
@@ -986,8 +880,8 @@ exige de chaque fichier une `attribution` non vide, avec son assertion anti-gate
 
 ## La numérotation des étapes — une couture du cœur, et AUCUN changement du cœur
 
-`src/labels-seam.ts`, appelé par `publishRoute` après `setData` et par `clearRoute` après le retrait
-de l'attribution.
+`src/labels-seam.ts`, appelé par `publishRoute` après `setData` — quand aucune épingle ne montre déjà les
+étapes — et par `clearRoute` après le retrait de l'attribution.
 
 Les entités d'étape publiées portent `properties.step` (`1`, `2`, `3`…). La capacité `labels` du
 cœur les rend, à qui le lui demande :
@@ -1086,25 +980,22 @@ Tenu par `src/__tests__/fit-route.test.ts`.
 l'écran, et inventer une marge rendrait la règle imprévisible depuis ce qu'on voit.
 
 🛑 **« À l'écran » veut dire dans la partie de la carte qu'on VOIT (1.1.1).** Jugé contre toute la
-toile, un tracé passé sous le panneau latéral ou la barre des thèmes comptait comme visible ; cadré
+toile, un tracé passé sous un volet ou la barre des thèmes comptait comme visible ; cadré
 avec une marge uniforme, l'arrivée tombait sous le panneau (mesuré : x = 1334 sur 1440, le panneau
 couvrant depuis x ≈ 1084, caméra inclinée à 60°). `coveredInsets` (`@geoleaf/host-runtime`, partagé
-avec `isochrone`) mesure ce que le panneau latéral (`#gl-right-panel`), la feuille mobile
-(`.gl-sheet-panel`), la barre des thèmes (`#gl-theme-primary-container`), la barre d'outils
-(`.gl-map-toolbar`) et le crédit du fond de carte (`.maplibregl-ctrl-attrib`) recouvrent, bord par
+avec `isochrone`) mesure ce que les volets et la feuille (`.gl-shell__pane`), les champs posés sur la
+carte (`.gl-shell__map-fields`), ses boutons (`.gl-shell__map-buttons`), la barre d'état
+(`.gl-shell__status`) et le crédit du fond de carte (`.maplibregl-ctrl-attrib`) recouvrent, bord par
 bord ; le test d'inclusion projette les étapes **et chaque sommet du tracé** à l'écran
 (`map.project`, juste sous une caméra inclinée) contre la zone non recouverte, et la marge du
-cadrage ajoute ces retraits. Sans projection lisible, la règle d'avant s'applique. Jugé sur les
-seules étapes (jusqu'à la 1.1.4), un tracé qui contourne une côte passait sous le panneau sans que
-la carte bouge.
+cadrage ajoute ces retraits. Sans projection lisible, la vue géographique seule décide. Un volet qui
+pousse la carte ne la recouvre pas : il ne compte pas.
 
 🛑 **Une surface occupe le bord dont le retrait qu'elle impose est la plus petite part de la carte
-sur cet axe.** Rangée au contact ou à la profondeur brute, la feuille mobile allait à gauche (412 px)
-plutôt qu'en bas (503 px), et la fenêtre réduite de l'isochrone, à 12 px du bord droit, à droite
-(340 px sur 412) plutôt qu'en haut (300 sur 839) : deux retraits latéraux remplissaient la largeur et
-le cadrage revenait à la marge uniforme. En proportion, le panneau latéral va sur son côté, la
-feuille en bas, le crédit d'un coin sur le bord qu'il recouvre à peine, la barre d'outils à gauche, et
-une bande large et basse en haut ou en bas, qu'elle touche un bord ou flotte.
+sur cet axe.** Rangée au contact ou à la profondeur brute, la feuille d'un téléphone irait à gauche
+plutôt qu'en bas. En proportion, un volet va sur son côté, la feuille en bas, le crédit d'un coin sur
+le bord qu'il recouvre à peine, et une bande large et basse en haut ou en bas, qu'elle touche un bord
+ou flotte.
 
 🛑 **Caméra inclinée : le cadrage se corrige une fois, après l'atterrissage.** Le moteur cadre la
 boîte au sol comme vue d'en haut, puis garde l'inclinaison : à 60°, le côté proche de la boîte
@@ -1115,23 +1006,21 @@ l'une d'elles est à moins de 48 px de la zone non recouverte reçoit deux fois 
 (un retrait asymétrique ne décale la boîte que de sa demi-différence), et le tracé est recadré une
 seule fois. Un vol interrompu par l'utilisateur n'atterrit pas où annoncé : rien n'est corrigé.
 
-🛑 **Caméra retenue par les bornes, sheet mobile ouvert : le sheet descend à son en-tête.** Sous
+🛑 **Caméra retenue par les bornes, feuille ouverte au téléphone : elle descend à son en-tête.** Sous
 `positionFixed`, les bornes de caméra du profil interdisent un zoom qui montrerait plus que leur
-emprise : au téléphone, la bande libre au-dessus du sheet est trop basse, et la caméra s'arrête plus
+emprise : au téléphone, la bande libre au-dessus de la feuille est trop basse, et la caméra s'arrête plus
 près que demandé — mesuré sur Pixel 7, Saint-Denis → Saint-Pierre : zoom 8,04 visé, 8,58 obtenu,
-l'arrivée sous le sheet. Plus de marge ne demanderait qu'un zoom plus bas encore. Au `moveend`, si le
+l'arrivée sous la feuille. Plus de marge ne demanderait qu'un zoom plus bas encore. Au `moveend`, si le
 zoom obtenu dépasse le zoom annoncé et qu'une étape reste hors de la zone non recouverte,
-`routing` appelle `GeoLeaf.UI.setPaneSize?.("peek")` (par `GeoLeaf`, jamais par import du core),
-remesure les surfaces une fois le sheet arrêté, et recadre une seule fois. Sans sheet ouvert (le
-bureau) ou sous un core qui n'a pas le membre, l'appel rend `false` et l'atterrissage reste tel
+`routing` appelle `lowerSheet()` (`@geoleaf/host-runtime`), remesure les surfaces une fois la feuille
+arrêtée, et recadre une seule fois. Sans feuille ouverte (un écran large), l'appel rend `false` et l'atterrissage reste tel
 quel. Un zoom obtenu plus BAS que l'annoncé est un geste de l'utilisateur : rien ne bouge.
 
 ⚠️ **La boîte est construite sur les POINTS ET sur la ligne décodée.** Un fournisseur accroche les
 étapes au réseau, donc un point peut se trouver à quelques mètres de la ligne qu'il a produite :
 cadrer sur la seule ligne laisse parfois un marqueur juste hors champ — la première chose qu'on
 cherche. Et une ligne qui longe une côte sort loin de la boîte de ses étapes : cadrée sur les seuls
-points, Saint-Denis → Saint-Pierre laissait 364 de ses 1417 sommets sous la barre d'outils du
-téléphone. Le déficit de marge qui déclenche la correction d'une caméra inclinée ignore moins d'un
+points, Saint-Denis → Saint-Pierre en laissait une part hors de la vue. Le déficit de marge qui déclenche la correction d'une caméra inclinée ignore moins d'un
 demi-pixel : un cadrage à plat laisse une étape à 48 px moins un arrondi, et un second cadrage
 identique partait pour lui.
 
@@ -1196,8 +1085,7 @@ paragraphe à rouvrir le jour où l'on en ajoute un.
 ## Frontières
 
 - **Vers le cœur** : par `globalThis.GeoLeaf.*` uniquement. Aucun import de `@geoleaf/core`, pas même
-  un type : le dernier, la forme de l'évènement de barre d'outils, est passé par `@geoleaf/host-runtime`
-  le 11/12/2026 ; aucune implémentation du cœur n'est importée (INV-NS).
+  un type — sauf l'analyseur de coordonnées, embarqué (§Le chemin de saisie) ; aucune implémentation du cœur n'est importée (INV-NS).
 - **Vers `navigation`** : aucune. La flèche va dans l'autre sens, et elle ne porte que des types.
 - **Vers le rendu** : le plugin publie sa géométrie par la couture du cœur. Il ne crée pas de
   source MapLibre, il ne dessine pas.

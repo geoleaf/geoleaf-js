@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/file-import",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf File Import Plugin — Convert and import GPX, KML, KMZ, CSV, TopoJSON files as GeoJSON layers",
@@ -56,10 +56,10 @@
         "topojson-client": "^3.1.0"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0"
+        "@geoleaf/core": "^3.0.0 || ^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@types/papaparse": "^5.3.14",

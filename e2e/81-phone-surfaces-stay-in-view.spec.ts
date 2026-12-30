@@ -1,11 +1,11 @@
 /**
- * 81 — ON A PHONE, WHAT THE NETWORK STATE SHOWS STAYS IN VIEW
+ * 81 — ON A PHONE, WHAT THE NETWORK STATE SHOWS STAYS IN VIEW, AND SO DOES THE HEADER
  *
  * 🛑 THREE DEFECTS OF ONE CLASS, all measured on the deployed bundle before the fix, on a
  * phone-wide viewport:
  *
- * - the offline badge the network detector puts on the map sat on the row the theme selector
- *   takes below the tablet breakpoint: it was half hidden for as long as the network was down;
+ * - two things shared the row at the top of the map, one half hidden under the other for as long
+ *   as the network was down. The strip says it now, and the address search stands under it;
  * - the sync strip scrolls sideways with no visible scrollbar, and carried its two buttons with
  *   it: the action began at 330 px of a 375 px screen and ended at 444 px;
  * - the status row of the offline window does the same: its action ended at 453 px against a
@@ -25,6 +25,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMapUntilLoaded } from "./helpers/boot.js";
+import { openPane } from "./helpers/shell.js";
 
 /** A box, in viewport pixels. */
 interface Box {
@@ -67,6 +68,10 @@ async function settledBox(page: Page, selector: string): Promise<Box> {
     return box(page, selector);
 }
 
+/** Whether two boxes do not intersect. */
+const areApart = (a: Box, b: Box): boolean =>
+    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+
 test.describe("phone, core variant", () => {
     test.use({
         baseURL: baseURL("core"),
@@ -75,7 +80,10 @@ test.describe("phone, core variant", () => {
         hasTouch: true,
     });
 
-    test("the offline badge does not sit under the theme selector", async ({ page, context }) => {
+    test("offline, the state is said and the address search does not sit under it", async ({
+        page,
+        context,
+    }) => {
         await bootMapUntilLoaded(page);
         await page
             .locator("#gl-loader")
@@ -84,72 +92,52 @@ test.describe("phone, core variant", () => {
 
         await context.setOffline(true);
         await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-        const badge = page.locator(".geoleaf-offline-badge-control");
-        await expect(badge).toBeVisible({ timeout: 10_000 });
-        // 🛑 The sync strip opens on the same event, a read of the queue later, and pushes the
-        // map AND the theme selector down by its height — the selector by a TRANSITION.
-        // Measured on the defect: read as soon as the strip is visible, the selector is still
-        // on the row above (top 10 px, against 62 px three hundred milliseconds later) and the
-        // two boxes miss each other. This test passed on the defect for exactly that reason.
+        const strip = page.locator(".gl-sync-banner");
+        await expect(strip).toHaveAttribute("data-network", "offline");
         await expect(page.locator(".gl-sync-banner__action")).toBeVisible({ timeout: 10_000 });
-        const selector = await settledBox(page, "#gl-theme-primary-container");
-
-        const b = await box(page, ".geoleaf-offline-badge-control");
-        const apart =
-            b.right <= selector.left ||
-            b.left >= selector.right ||
-            b.bottom <= selector.top ||
-            b.top >= selector.bottom;
+        // The strip pushes the search down by its height: both are read at rest.
+        const field = await settledBox(page, ".gl-shell__map-fields .gl-geocoding-field");
+        const said = await box(page, ".gl-sync-banner__net");
+        expect(said.left, "the state starts on screen").toBeGreaterThanOrEqual(0);
+        const whole = await box(page, ".gl-sync-banner");
         expect(
-            apart,
-            `badge ${JSON.stringify(b)} intersects the theme selector ${JSON.stringify(selector)}`
+            areApart(whole, field),
+            `strip ${JSON.stringify(whole)} intersects the search ${JSON.stringify(field)}`
         ).toBe(true);
     });
 
-    // The theme bar shares the top row with the toolbar down the left edge. Centred in the map
-    // and bounded to `100% - 70px`, it reached under the toolbar once wide enough: measured on
-    // the deployed bundle, at 320 px the five themes of the demo ran 2 px over it (bar from 56 px,
-    // toolbar to 58 px). A profile's theme count is not the subject: themes are added by cloning
-    // a button — the layout is CSS alone — until the bar is wider than the row and scrolls.
-    //
-    // ⚠️ A THEME button, and its own parent: past its compact threshold the bar holds its themes
-    // in a scroller, between two arrows the phone sheet hides. The bar's first `button` is then
-    // an arrow nobody sees, and a clone appended to the bar itself would land outside the row.
-    for (const { width, themes } of [
-        { width: 320, themes: 0 },
-        { width: 375, themes: 8 },
-    ]) {
-        test(`the theme bar stays clear of the toolbar at ${width} px${themes ? `, ${themes} themes` : ""}`, async ({
-            page,
-        }) => {
+    // The title of the map shares the header with the buttons of the interface. A long one is cut:
+    // it neither runs under them nor pushes them off the screen. The name is lengthened in the
+    // page: how long a profile names itself is not the subject.
+    for (const width of [320, 375]) {
+        test(`the title stays clear of the header's buttons at ${width} px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 812 });
             await bootMapUntilLoaded(page);
-            await page.locator("#gl-theme-primary-container .gl-theme-btn").first().waitFor();
-            if (themes) {
-                await page.evaluate((n) => {
-                    const bar = document.querySelector("#gl-theme-primary-container");
-                    const button = bar?.querySelector(".gl-theme-btn");
-                    const row = button?.parentElement;
-                    if (!bar || !button || !row) {
-                        throw new Error("[81] the theme bar has no theme button.");
-                    }
-                    while (bar.querySelectorAll(".gl-theme-btn").length < n) {
-                        row.append(button.cloneNode(true));
-                    }
-                }, themes);
+            const title = 'button[data-gl-function="shell.title"]';
+            await page.locator(title).waitFor();
+            await page.locator(`${title} .gl-shell__name`).evaluate((name) => {
+                name.textContent = "A map whose name is far too long for a phone. ".repeat(3);
+            });
+            const name = await settledBox(page, title);
+            const settings = await box(page, '[data-gl-function="shell.settings"]');
+            const hide = await box(page, '[data-gl-function="shell.hide"]');
+            expect(name.right - name.left, "the title keeps a readable width").toBeGreaterThan(90);
+            for (const button of [settings, hide]) {
+                expect(
+                    areApart(name, button),
+                    `title ${JSON.stringify(name)} runs over ${JSON.stringify(button)}`
+                ).toBe(true);
+                expect(button.right, "the button ends inside the screen").toBeLessThanOrEqual(
+                    width
+                );
             }
-            const bar = await settledBox(page, "#gl-theme-primary-container");
-            const tools = await box(page, ".gl-map-toolbar-wrapper");
-            const apart =
-                bar.left >= tools.right ||
-                bar.right <= tools.left ||
-                bar.top >= tools.bottom ||
-                bar.bottom <= tools.top;
-            expect(
-                apart,
-                `theme bar ${JSON.stringify(bar)} runs over the toolbar ${JSON.stringify(tools)}`
-            ).toBe(true);
-            expect(bar.right, "the theme bar ends inside the screen").toBeLessThanOrEqual(width);
+
+            // Its list, the maps of the profile, opens inside the screen too.
+            await page.locator(title).click();
+            const list = await settledBox(page, ".gl-shell__title .gl-shell__list");
+            expect(list.left, "the list starts inside the screen").toBeGreaterThanOrEqual(0);
+            expect(list.right, "the list ends inside the screen").toBeLessThanOrEqual(width);
+            expect(list.bottom, "the list ends inside the screen").toBeLessThanOrEqual(812);
         });
     }
 
@@ -198,7 +186,7 @@ test.describe("phone, full variant", () => {
             .waitFor({ state: "hidden", timeout: 10_000 })
             .catch(() => {});
 
-        await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
+        await openPane(page, "offline-ui.cache");
         await expect(page.locator(".gl-cache-sync-status__action")).toBeVisible({
             timeout: 15_000,
         });

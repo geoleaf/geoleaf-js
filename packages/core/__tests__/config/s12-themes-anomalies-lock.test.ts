@@ -1,10 +1,8 @@
 /**
  * Config-contract Phase C / C3 — B4 themes.json anomalies (regression-lock).
  *
- *   ANO-047 config.primaryThemes.compactThreshold — ❌ no-mapping CONTRACT: read
- *     live (theme-selector-primary.ts) but ABSENT from the hardened
- *     primaryThemes block → inconfigurable. Schema-reject is enforced here; the
- *     live read is asserted in `capabilities/theme-selector/theme-selector.test.ts`.
+ *   ANO-047 config.primaryThemes.compactThreshold — read by nothing, and refused by the
+ *     schema.
  *   ANO-046 config.{primary,secondary}Themes.position / showNavigationButtons —
  *     orphans (⚪): declared in the schema (schema-ACCEPTED) but 0 consumer.
  *   ANO-005 config.defautTheme — legacy/typo alias, TOLERATED by the schema; the

@@ -1,14 +1,18 @@
 /*!
  * @geoleaf-plugins/routing — Itinerary panel
  *
- * The surface a user composes an itinerary in. Built on the host runtime's modal shell, which
- * carries the overlay, the ARIA role, the focus trap and the teardown.
+ * The surface a user composes an itinerary in. The interface shows it beside the map, or in a sheet
+ * on a phone, under its title and with its own way to close.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { isCapabilityOn, warnCapabilityMissing } from "@geoleaf/host-runtime";
-import { hidePane } from "../ui-seam.js";
+import {
+    hidePane,
+    isCapabilityOn,
+    parkElements,
+    warnCapabilityMissing,
+} from "@geoleaf/host-runtime";
 import type { RouteResult, TravelProfile, Waypoint, RouteFailure } from "../model.js";
 import { makeButton } from "./make-button.js";
 import { createModePicker, type ModePickerLabels } from "./mode-picker.js";
@@ -27,22 +31,7 @@ import {
 } from "./waypoint-input.js";
 
 /**
- * ## Why this is NOT a modal any more
- *
- * It was built on `createModalShell` until 26/08/2026, and the panel was **invisible**: that
- * helper writes `.gl-form-modal-overlay` / `.gl-form-modal-panel`, whose rules live only in
- * `field-renderer`, which this bundle does not embed. The overlay therefore rendered
- * `position: static` at the end of `<body>`, below a `.gl-page` that is `100vh` tall — off
- * screen, and with no error anywhere. `editor` escaped the same call only because it happens
- * to embed field-renderer.
- *
- * 🛑 **The repair is not to copy those rules here.** An itinerary is composed ALONGSIDE the
- * map — one watches the route while editing the stops — so a modal was the wrong shape to
- * begin with. The panel is now a plain region the kernel ADOPTS into whichever host is live:
- * the desktop side panel above 1440px, the mobile sheet below it. Same gesture as the legend
- * and the layer manager, and the reason it carries no overlay, no `aria-modal` and no focus
- * trap: a tab panel beside the map traps nothing.
- * * ## Why a message AREA and not an alert
+ * ## Why a message AREA and not an alert
  *
  * Every refusal this plugin can produce — a cap reached, an engine that timed out, a quota, a
  * layer the profile does not declare — has a different sentence and a different next step. A
@@ -50,6 +39,9 @@ import {
  * focus for. The area is `aria-live`, so a screen reader hears the change without being torn out
  * of the list.
  */
+
+/** The panel's identifier: what the interface opens and closes. */
+export const PANE_ID = "routing";
 
 /**
  * Everything the panel can refuse to do, or be told about.
@@ -69,8 +61,6 @@ export type PanelRefusal =
 
 /** Everything the panel renders, resolved in the interface language by the caller. */
 export interface PanelLabels extends StepListLabels {
-    readonly title: string;
-    readonly close: string;
     readonly useMyPosition: string;
     readonly clear: string;
     readonly compute: string;
@@ -131,17 +121,20 @@ export interface PanelHandlers {
      * beside the one the core already holds.
      */
     onUseMyPosition(): void;
-    /** The itinerary changed — the host republishes and may recompute. */
-    onChange(waypoints: readonly Waypoint[]): void;
     /**
-     * The user asked to pick the next stop on the map.
+     * The itinerary changed — the host republishes and may recompute. `isOriginMissing`: its one
+     * stop is the arrival, the start is still to be given.
+     */
+    onChange(waypoints: readonly Waypoint[], isOriginMissing: boolean): void;
+    /**
+     * The user asked to pick stops on the map, or to stop picking them.
      *
      * The panel does not do it itself: entering the mode means attaching a handler to the native
      * map, and the controller is what already owns that lifetime — it can end the mode when the
      * panel closes, which the panel cannot do for itself after it is gone.
      */
     onPickOnMap(): void;
-    /** The panel was dismissed. */
+    /** The panel was taken down. */
     onClose?(): void;
 }
 
@@ -161,7 +154,7 @@ export interface ItineraryPanel {
     setRoute(route: RouteResult | null): void;
     /** Shows a refusal in the message area. */
     showFailure(reason: PanelRefusal): void;
-    /** Reflects whether the map is waiting for a click. */
+    /** Reflects whether the clicks on the map give stops. */
     setPicking(picking: boolean): void;
     /**
      * Reflects whether a computation is in flight.
@@ -172,7 +165,7 @@ export interface ItineraryPanel {
      */
     setComputing(busy: boolean): void;
     /**
-     * Asks the host to hide the panel. The DOM survives, and so does the itinerary.
+     * Asks the interface to hide the panel. The DOM survives, and so does the itinerary.
      *
      * 🛑 NOT a teardown, and the distinction is the whole point of the move off the modal: a
      * user who collapses the tab has not asked to lose the stops they entered. Use
@@ -181,81 +174,6 @@ export interface ItineraryPanel {
     close(): void;
     /** Detaches the panel for good. Idempotent. */
     destroy(): void;
-}
-
-/** The panel's root element and the region content is written into. */
-interface PanelShell {
-    /** The adoptable root — what a host moves into itself. */
-    readonly root: HTMLElement;
-    /** Where the itinerary itself is rendered. */
-    readonly body: HTMLElement;
-    /** Asks the live host to hide it. The DOM stays. */
-    close(): void;
-    /** Detaches the root for good. */
-    remove(): void;
-}
-
-/** `id` of the heading, so the region can point at its own name. */
-const TITLE_ID = "gl-routing-panel-title";
-
-/**
- * Builds the adoptable panel: a named region with a header and a body.
- *
- * ⚠️ Mounted on `document.body` and hidden by its own stylesheet, exactly like the legend and
- * the layer manager. It is the host that reveals it — which is why the CSS carries
- * `.gl-routing-panel { display: none }` with **no media query**: a control visible on its own
- * would float over the map at every width no host claims it.
- *
- * 🛑 `close()` does NOT remove the node, and that is the difference with the modal it
- * replaces. The itinerary a user composed survives closing the panel — losing a start point
- * because the panel was collapsed is the same class of defect as the POI button overwriting
- * it. `remove()` exists for teardown, and nothing else calls it.
- *
- * @param title - The panel heading, already in the interface language.
- * @param closeLabel - Accessible name of the header's close control.
- * @param onClose - Called when the user dismisses the panel.
- * @returns The shell.
- */
-function createPanelShell(title: string, closeLabel: string, onClose: () => void): PanelShell {
-    const root = document.createElement("div");
-    root.className = "gl-routing-panel";
-    // `region`, not `dialog`: it sits beside the map rather than over it, and announcing a
-    // dialog would promise a modality that is not there.
-    root.setAttribute("role", "region");
-    root.setAttribute("aria-labelledby", TITLE_ID);
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "gl-routing-panel__wrapper";
-
-    const header = document.createElement("div");
-    header.className = "gl-routing-panel__header";
-
-    const heading = document.createElement("h2");
-    heading.className = "gl-routing-panel__title";
-    heading.id = TITLE_ID;
-    heading.textContent = title;
-
-    const closeBtn = makeButton("gl-routing-panel__close", "×", onClose);
-    closeBtn.setAttribute("aria-label", closeLabel);
-
-    const body = document.createElement("div");
-    body.className = "gl-routing-panel__body";
-
-    header.append(heading, closeBtn);
-    wrapper.append(header, body);
-    root.append(wrapper);
-    document.body.appendChild(root);
-
-    return {
-        root,
-        body,
-        close() {
-            hidePane();
-        },
-        remove() {
-            root.remove();
-        },
-    };
 }
 
 /**
@@ -315,6 +233,21 @@ function isPinned(waypoints: readonly Waypoint[], destination: Waypoint | null):
     return destination !== null && waypoints[waypoints.length - 1] === destination;
 }
 
+/** The line of the panel that says what went wrong, or what the route is. */
+function createMessage(): HTMLElement {
+    const message = document.createElement("p");
+    message.className = "gl-routing-panel__message";
+    // Polite, not assertive: a refusal is worth hearing, not worth cutting off whatever
+    // the user was being read at that moment.
+    message.setAttribute("aria-live", "polite");
+    return message;
+}
+
+/** While picking on a phone, the list shows one stop: the one just placed. */
+function showLastStop(panel: HTMLElement, list: HTMLElement): void {
+    if (panel.classList.contains("gl-routing-panel--picking")) list.scrollTop = list.scrollHeight;
+}
+
 /**
  * Opens the itinerary panel.
  *
@@ -339,10 +272,12 @@ export function openItineraryPanel(
     let computeBtn: HTMLButtonElement | null = null;
     let input: WaypointInput | null = null;
 
-    const shell = createPanelShell(labels.title, labels.close, () => api.close());
+    const root = document.createElement("div");
+    root.className = "gl-routing-panel";
+    parkElements(root);
 
     {
-        const panel = shell.body;
+        const panel = root;
 
         appendModePicker(panel, labels.mode, handlers.modes, () => set(waypoints));
 
@@ -357,11 +292,7 @@ export function openItineraryPanel(
         });
         panel.append(input.element);
 
-        message = document.createElement("p");
-        message.className = "gl-routing-panel__message";
-        // Polite, not assertive: a refusal is worth hearing, not worth cutting off whatever
-        // the user was being read at that moment.
-        message.setAttribute("aria-live", "polite");
+        message = createMessage();
         panel.append(message);
 
         computeBtn = makeButton("gl-routing-panel__compute", labels.compute, () =>
@@ -371,15 +302,8 @@ export function openItineraryPanel(
 
         panel.append(computeBtn);
         if (guideBtn) panel.append(guideBtn);
-        // ⚠️ No "close" button here any more: the header carries one, and a second at the
-        // foot of a tab panel says the panel is dismissable in two different ways. The
-        // header copy is the one the host hides when it supplies its own chrome.
         appendMyPositionButton(panel, labels.useMyPosition, handlers.onUseMyPosition);
-        panel.append(
-            makeButton("gl-routing-panel__clear", labels.clear, () => {
-                set([]);
-            })
-        );
+        panel.append(makeButton("gl-routing-panel__clear", labels.clear, () => set([])));
 
         draw();
     }
@@ -388,9 +312,11 @@ export function openItineraryPanel(
      * Replaces the itinerary, redraws, and tells the host.
      *
      * @param next The new list.
+     * @param goal The place to go to, when it changes with the list.
      */
-    function set(next: readonly Waypoint[]): void {
+    function set(next: readonly Waypoint[], goal = destination): void {
         waypoints = next;
+        destination = goal;
         // A route computed for the previous list describes an itinerary that no longer exists.
         // Keeping it would show per-leg figures beside stops they do not belong to.
         route = null;
@@ -398,12 +324,18 @@ export function openItineraryPanel(
         // under an emptied list after « Vider l'itinéraire ».
         if (message) message.textContent = "";
         draw();
-        handlers.onChange(waypoints);
+        handlers.onChange(waypoints, isOriginMissing());
+    }
+
+    /** Whether the one stop there is, is the place to go to. */
+    function isOriginMissing(): boolean {
+        return waypoints.length === 1 && isPinned(waypoints, destination);
     }
 
     /** Rebuilds the list and the derived state around it. */
     function draw(): void {
-        steps.render(waypoints, route);
+        steps.render(waypoints, route, isOriginMissing());
+        showLastStop(root, steps.element);
 
         if (computeBtn) computeBtn.disabled = !isRoutable(waypoints);
 
@@ -424,18 +356,17 @@ export function openItineraryPanel(
             set([...next]);
         },
         setDestination(wp) {
-            if (isPinned(waypoints, destination)) set([...waypoints.slice(0, -1), wp]);
-            else api.addWaypoint(wp);
-            if (waypoints[waypoints.length - 1] === wp) destination = wp;
+            const kept = isPinned(waypoints, destination) ? waypoints.slice(0, -1) : waypoints;
+            const r = addWaypoint(kept, wp);
+            // Before the list is drawn: its one stop is then the arrival, not a start.
+            if (r.ok) set(r.waypoints, wp);
+            else api.showFailure("cap-reached");
         },
         addWaypoint(wp) {
             const place = isPinned(waypoints, destination) ? insertBeforeLast : addWaypoint;
             const r = place(waypoints, wp);
-            if (r.ok) {
-                set(r.waypoints);
-                return;
-            }
-            api.showFailure("cap-reached");
+            if (r.ok) set(r.waypoints);
+            else api.showFailure("cap-reached");
         },
         setRoute(next) {
             route = next;
@@ -446,16 +377,19 @@ export function openItineraryPanel(
         },
         setPicking(picking) {
             input?.setPicking(picking);
+            // On a phone, the sheet then takes the height of what the picking needs, no more.
+            root.classList.toggle("gl-routing-panel--picking", picking);
+            root.classList.toggle("gl-is-over-map", picking);
+            showLastStop(root, steps.element);
         },
         setComputing(busy) {
             if (computeBtn) computeBtn.disabled = busy || !isRoutable(waypoints);
         },
         close() {
-            shell.close();
-            handlers.onClose?.();
+            hidePane(PANE_ID);
         },
         destroy() {
-            shell.remove();
+            root.remove();
             handlers.onClose?.();
         },
     };

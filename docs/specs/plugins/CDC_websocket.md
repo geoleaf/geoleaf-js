@@ -4,7 +4,7 @@ title: websocket — le transport temps réel, et sa reconnexion
 plugin_id: websocket
 package: "@geoleaf-plugins/websocket"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cff12675d
+verifie_contre: 294409235
 date: 25 décembre 2026
 ---
 

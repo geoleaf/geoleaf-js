@@ -123,6 +123,22 @@ export function followsFilter(layerId: string): boolean {
     return _filtered.has(layerId) || Layers.getVisibleSubset(layerId) !== null;
 }
 
+/**
+ * Puts other markers in the sub-layer already on the map.
+ *
+ * @returns `false` when there is none, or no way to: it is then to be created.
+ */
+function redrawInPlace(
+    adapter: RouteMapAdapter,
+    layerId: string,
+    endpoints: readonly GeoJSON.Feature[]
+): boolean {
+    const id = endpointsLayerId(layerId);
+    if (!adapter.updateLayerData || !adapter.getLayerRegistry?.()?.get?.(id)) return false;
+    adapter.updateLayerData(id, { type: "FeatureCollection", features: endpoints });
+    return true;
+}
+
 /** Removes the derived endpoint sub-layer of a layer (idempotent). */
 export function clearEndpoints(adapter: RouteMapAdapter, layerId: string): void {
     _filtered.delete(layerId);
@@ -137,12 +153,15 @@ export function clearEndpoints(adapter: RouteMapAdapter, layerId: string): void 
  * @param config - The `modules.route` config.
  * @param layerId - GeoLeaf layer id.
  * @param geometryTypes - GeoJSON geometry types present on the layer.
+ * @param isFilterPass - Only what the filter keeps changed: the sub-layer stays, its markers are
+ *   replaced. Removed and added again, they blinked at each pass.
  */
 export function applyToLayer(
     adapter: RouteMapAdapter,
     config: RouteConfig,
     layerId: string,
-    geometryTypes: readonly string[]
+    geometryTypes: readonly string[],
+    isFilterPass = false
 ): void {
     const binding = resolveLayerBinding(config, layerId);
     if (!binding) return;
@@ -151,13 +170,9 @@ export function applyToLayer(
     const cfg = resolveEndpointConfig(binding);
     const features = Layers.getFeatures(layerId);
 
-    // Idempotent refresh: drop any previously derived endpoints first.
-    clearEndpoints(adapter, layerId);
-
     // What the map shows of the layer: a filtered-out line keeps no marker at its ends.
     const subset = Layers.getVisibleSubset(layerId);
     const shown = subset ?? features;
-    if (subset) _filtered.add(layerId);
 
     // 🛑 TWO SOURCES FOR THE MARKERS, AND NEVER BOTH AT ONCE.
     //
@@ -183,6 +198,12 @@ export function applyToLayer(
                   ...(cfg.showEnd ? deriveEndpoints(shown, "end").features : []),
               ];
     sayMarkers(layerId, endpoints, cfg);
+    const isRedrawn = isFilterPass && redrawInPlace(adapter, layerId, endpoints);
+    // Idempotent refresh: drop any previously derived endpoints first.
+    if (!isRedrawn) clearEndpoints(adapter, layerId);
+    if (subset) _filtered.add(layerId);
+    else _filtered.delete(layerId);
+    if (isRedrawn) return;
     if (endpoints.length === 0) return;
 
     // Rank and visibility of the DECORATED layer. With no `zIndex` the adapter ranked the

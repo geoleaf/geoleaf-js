@@ -81,7 +81,7 @@ import type { ModuleRegistry } from "./module-registry.js";
 import type { AppNamespace, BootOptions, BootRun } from "./app-types.js";
 import { asFn, member, perfWindow } from "./app-types.js";
 import { asObject } from "../utils/general/type-guards.js";
-import { getLabel } from "../utils/i18n/i18n.js";
+import { getLabel, loadLang } from "../utils/i18n/i18n.js";
 import { notifyPrimitive } from "../utils/notify/notify.primitive.js";
 import { httpStatusOf } from "../utils/errors/errors.js";
 import type { IGeoLeafConfig } from "../contracts/config.contract.js";
@@ -534,6 +534,26 @@ async function _beforeBootStep(
     return !cancelled();
 }
 
+/**
+ * The language step: the labels of the language displayed are there, or the boot fails.
+ *
+ * Every module that follows writes text, and a page of raw keys is not an application. A language
+ * whose file does not arrive falls back to French first (`utils/i18n/lang-store.ts`).
+ *
+ * @returns `true` to go on; `false` when the boot failed here, or its caller ended it.
+ */
+async function _languageStep(env: BootStepEnv): Promise<boolean> {
+    const isLoaded = await loadLang();
+    if (env.cancelled()) return false;
+    if (isLoaded) return true;
+    failBoot({
+        reason: "internal",
+        phase: "profile",
+        message: "The interface language file could not be loaded.",
+    });
+    return false;
+}
+
 /** What the steps of a boot share: the log, the opt-in perf marks, the caller's cancellation. */
 interface BootStepEnv {
     AppLog: AppNamespace["AppLog"];
@@ -869,10 +889,15 @@ export async function bootWithPreset(
     // on `GeoLeaf.Capabilities`: after pass 1 (declarations known) and the profile merge.
     declareConfiguredAbsences(effectiveCfg);
 
+    // The interface language, known once the profile is merged. Before the hook, which may show a
+    // sign-in window; after it, since it may change `ui.language` — a no-op when it did not.
+    const stepEnv: BootStepEnv = { AppLog, _pm, cancelled: _cancelled };
+    if (!(await _languageStep(stepEnv))) return;
+
     // ── beforeBoot hook (A.5.1): auth gate before map creation ──────────────
     // Receives the merged profile config. Throwing aborts boot.
     if (!(await _beforeBootStep(GeoLeaf, effectiveCfg, AppLog, _cancelled))) return;
-    if (_cancelled()) return;
+    if (!(await _languageStep(stepEnv))) return;
     // ─────────────────────────────────────────────────────────────────────────
 
     // ── registry.init() is the sole runtime orchestrator. ────────────────────
@@ -880,6 +905,6 @@ export async function bootWithPreset(
     // the map, UIModule.init() wires UI + features and arms the reveal. `geoleaf:app:ready`
     // fires AFTER every module's init(): from theme-engine's `geoleaf:theme:applied` on a
     // themed profile, from the release just below the call otherwise.
-    await _registryStep(ctx, effectiveCfg, { AppLog, _pm, cancelled: _cancelled });
+    await _registryStep(ctx, effectiveCfg, stepEnv);
     // ─────────────────────────────────────────────────────────────────────────
 }

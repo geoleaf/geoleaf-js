@@ -136,7 +136,8 @@ export const TAXONOMY_CAPABILITY: ICapabilityDeclaration = {
                 "Named, reusable taxonomies keyed by taxonomy name (user data — no fixed " +
                 "keys). Each entry: `categoryField` (required), optional `subCategoryField`, " +
                 "a `categories` table (`svgId` / `iconColor` / `marker` / `label` / " +
-                "`subcategories`) and an optional `fieldMappings` translation table.",
+                "`subcategories`), an optional `label` (the title of its filter) and an optional " +
+                "`fieldMappings` translation table.",
         },
         layers: {
             type: "object",

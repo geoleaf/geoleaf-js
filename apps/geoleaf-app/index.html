@@ -118,38 +118,9 @@
                      into <title>) at `geoleaf:app:ready`; "GeoLeaf" is the value until then. -->
                 <h1 id="gl-app-title" class="gl-sr-only">GeoLeaf</h1>
 
-                <!-- Filter panel toggle button -->
-                <button
-                    id="gl-filter-toggle"
-                    class="gl-filter-toggle"
-                    data-gl-role="filter-toggle"
-                    aria-label="Filtres"
-                    title="Filtres"
-                >
-                    <span class="gl-filter-toggle__icon" aria-hidden="true">
-                        <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="6"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M9 6l6 6-6 6"></path>
-                        </svg>
-                    </span>
-                </button>
-
                 <!-- #gl-filter-panel is built at runtime by the in-core filter capability
                      (capabilities/filter/lifecycle.ts). No static placeholder: a pre-existing
-                     empty one gets adopted by the desktop panel and then removed by the dynamic
-                     mount, orphaning the real panel. -->
-
-                <!-- Containers for the theme selector -->
-                <div id="gl-theme-primary-container"></div>
-                <div id="gl-theme-secondary-container"></div>
+                     empty one would be taken into a pane, then removed by the dynamic mount. -->
 
                 <div id="geoleaf-map" class="gl-map" tabindex="-1"></div>
             </main>
@@ -173,7 +144,7 @@
              print, measure, isochrone, editor, position-share: all lazy — see init.js (navigation is
              loaded by routing, as its panel). Four trigger families: explicit
              `plugins.load(id)`; the core's `ensurePluginLoaded` seam for declarative layers;
-             `registerLazyForAction` for toolbar slots, which declares the button before the
+             `registerLazyForAction` for menu entries, which declares the button before the
              bundle; and the `beforeBoot` hook for profile-dependent ones. -->
 
         <!-- offline-ui stays EAGER on purpose: its `wireEngineSignals()` carries
@@ -184,7 +155,7 @@
 
         <!-- routing stays EAGER, and the reason is a GUARD, not performance. Its entry point
              is a profile-declared `action` widget of feature-info, whose visibility is gated on
-             `GeoLeaf.plugins.isLoaded()` ALONE — unlike toolbar slots, it does not consult
+             `GeoLeaf.plugins.isLoaded()` ALONE — unlike menu entries, it does not consult
              `isLazyAvailable()`. A lazily registered routing would therefore hide its own entry
              point, and nothing would ever trigger the load that reveals it: no button, no error,
              no trace. It is also the light half of the two navigation packages.

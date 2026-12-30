@@ -1,0 +1,1170 @@
+/* The interface around the map: header, ribbon, three panes, status bar. The frame is the map's
+   own parent, laid out as a grid; the panes share the map's cell and slide over it. The room they
+   take is written on the frame by `slide-pane.ts`, once the slide is over. The narrower layouts,
+   named by `layout.ts`, are at the end. */
+.gl-shell {
+    color-scheme: var(--gl-color-scheme, light);
+    /* The sliders, ticks and radios the browser draws. */
+    accent-color: var(--gl-color-accent);
+    --gl-shell-left: 0px;
+    --gl-shell-right: 0px;
+    --gl-shell-bottom: 0px;
+    --gl-shell-map: 3 / 1;
+    --gl-shell-on: color-mix(in srgb, var(--gl-color-accent) 18%, var(--gl-color-bg-surface));
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--gl-color-bg-page);
+    color: var(--gl-color-text-main);
+    font-family: var(--gl-font-family);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.gl-shell > .gl-main {
+    grid-area: var(--gl-shell-map);
+    margin: 0 var(--gl-shell-right) var(--gl-shell-bottom) var(--gl-shell-left);
+}
+
+[class*="gl-shell__"] {
+    box-sizing: border-box;
+}
+
+[class*="gl-shell__"][hidden] {
+    display: none;
+}
+
+/* ── Bars ── */
+.gl-shell__header,
+.gl-shell__ribbon,
+.gl-shell__status,
+.gl-shell__actions,
+.gl-shell__title,
+.gl-shell__strip,
+.gl-shell__strip-row,
+.gl-shell__pane-head,
+.gl-shell__setting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.gl-shell__header,
+.gl-shell__ribbon,
+.gl-shell__status {
+    z-index: var(--gl-z-panel-overlay);
+    padding: 0 12px;
+    background: var(--gl-color-bg-surface);
+}
+
+.gl-shell__header {
+    /* Its lists open over the ribbon. */
+    z-index: calc(var(--gl-z-panel-overlay) + 1);
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    gap: 12px;
+    height: 56px;
+    padding-right: 8px;
+    background: var(--gl-color-bar);
+    color: var(--gl-color-bar-text);
+    --gl-color-focus-ring: #8ec5ff; /* the ring of the surfaces is too dark on the bar */
+}
+
+.gl-shell__ribbon {
+    grid-row: 2;
+    justify-content: space-between;
+    min-height: 56px;
+    background: color-mix(in srgb, var(--gl-color-accent) 7%, var(--gl-color-bg-surface));
+    border-bottom: 1px solid var(--gl-color-border-soft);
+}
+
+.gl-shell__actions {
+    justify-content: flex-end;
+    gap: 0;
+}
+
+.gl-shell__strip-row {
+    overflow: hidden;
+}
+
+.gl-shell__strip-row > *,
+.gl-shell__strip > .gl-shell__anchor {
+    flex: none;
+}
+
+/* The profile and the theme keep their words: the tabs give way, in the list of “More”. */
+.gl-shell__title .gl-shell__text {
+    max-width: 260px;
+}
+
+.gl-shell__logo {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.gl-shell__line {
+    flex: none;
+    width: 1px;
+    height: 28px;
+    margin: 0 4px;
+    background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+/* The tabs, a line, then the functions one press away. */
+.gl-shell__nav {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.gl-shell__nav > .gl-shell__strip + .gl-shell__strip:has(button) {
+    flex: none;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+/* ── Buttons ── */
+.gl-shell__icon-button,
+.gl-shell__text,
+.gl-shell__row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gl-shell__icon-button {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+
+.gl-shell__row {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+    text-align: left;
+}
+
+/* A list has the height for a long name. */
+.gl-shell__row > .gl-shell__name {
+    white-space: normal;
+}
+
+/* A field of a module's own, in the ribbon; at the top of the map on a tablet and a phone. */
+.gl-shell__field {
+    width: 280px;
+}
+
+.gl-shell__field:empty,
+.gl-shell__map-fields:empty {
+    display: none;
+}
+
+.gl-shell__map-fields {
+    position: absolute;
+    top: calc(12px + var(--gl-map-top-inset, 0px));
+    left: 12px;
+    right: 12px;
+    z-index: var(--gl-z-control);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    max-width: 420px;
+}
+
+.gl-shell__map-fields > .gl-shell__field {
+    width: auto;
+    border-radius: 8px;
+    box-shadow: var(--gl-shadow-medium);
+}
+
+.gl-shell__icon {
+    display: inline-flex;
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.gl-shell__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gl-shell :is(button, select, [tabindex]):focus-visible {
+    outline: 3px solid var(--gl-color-focus-ring);
+    outline-offset: -2px;
+}
+
+:is(.gl-shell__header, .gl-shell__nav) :is(button:hover, [aria-expanded="true"]) {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+:is(.gl-shell__ribbon, .gl-shell__pane-head, .gl-shell__list) button:hover {
+    background: var(--gl-color-bg-surface-muted);
+}
+
+/* A switch draws its own state: painted as a pressed button, on looked paler than off. */
+.gl-shell
+    button:is([aria-pressed="true"], [aria-current="true"], .gl-is-active):not(
+        .gl-layer-manager__item-toggle
+    ) {
+    background: var(--gl-shell-on);
+    color: var(--gl-color-text-main);
+}
+
+.gl-shell button:disabled {
+    background: none;
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* The bar stays dark in both themes: what is active on it is pale in both. */
+.gl-shell .gl-shell__nav :is([aria-selected="true"], [aria-pressed="true"], .gl-is-active),
+.gl-shell .gl-shell__actions button[aria-pressed="true"] {
+    background: var(--gl-color-bar-on);
+    color: var(--gl-color-bar-on-text);
+    box-shadow: inset 0 -3px var(--gl-color-accent-text);
+}
+
+/* ── Lists under a button ── */
+.gl-shell__anchor {
+    position: relative;
+    min-width: 0;
+}
+
+.gl-shell__list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(300px, 100vw - 16px);
+    max-height: min(100dvh - 130px, var(--gl-choice-max-height, 100dvh));
+    padding: 8px;
+    translate: var(--gl-choice-shift-x, 0) var(--gl-choice-shift, 0);
+    overflow-y: auto;
+    border: 1px solid var(--gl-color-border-soft);
+    border-radius: 12px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    box-shadow: var(--gl-shadow-medium);
+}
+
+:is(.gl-shell__actions, .gl-shell__strip) .gl-shell__list {
+    right: 0;
+    left: auto;
+}
+
+.gl-shell__heading {
+    padding: 8px 12px 4px;
+    color: var(--gl-color-text-muted);
+    font-size: 0.75rem;
+}
+
+.gl-shell__rule,
+.gl-shell__list > .gl-shell__line {
+    width: auto;
+    height: 1px;
+    margin: 8px 0;
+    background: var(--gl-color-border-soft);
+}
+
+.gl-shell__setting {
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
+}
+
+.gl-shell__select {
+    max-width: 60%;
+    height: 36px;
+    border: 1px solid var(--gl-color-border-field);
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface);
+    color: inherit;
+    font: inherit;
+}
+
+.gl-shell__switch {
+    width: 44px;
+    height: 24px;
+    padding: 3px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--gl-color-border-field);
+    cursor: pointer;
+}
+
+.gl-shell__switch::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate 0.15s;
+}
+
+.gl-shell__switch[aria-checked="true"] {
+    background: var(--gl-color-accent-text);
+    box-shadow: 0 0 0 1px var(--gl-color-accent-text);
+}
+
+.gl-shell__switch[aria-checked="true"]::before {
+    background: var(--gl-color-accent-contrast);
+    translate: 20px;
+}
+
+/* As wide as a character: watched, it says that the reader has enlarged the text. */
+.gl-shell__em {
+    position: absolute;
+    width: 1rem;
+    height: 0;
+    visibility: hidden;
+}
+
+/* ── Options of the running tool: a choice with a drawing has its line, short ones share one ── */
+.gl-shell__options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+}
+
+.gl-shell__options > * {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.gl-shell__options > .gl-shell__text {
+    min-height: 40px;
+    height: auto;
+    border: 1px solid var(--gl-color-border-soft);
+    text-align: left;
+    white-space: normal;
+}
+
+.gl-shell__options > .gl-shell__text:not(:has(.gl-shell__icon)) {
+    flex: 0 1 auto;
+}
+
+.gl-shell__options > .gl-shell__heading {
+    margin: 0;
+    padding: 6px 0 0;
+    font-weight: 600;
+}
+
+.gl-shell__value {
+    font-weight: 700;
+}
+
+/* ── Panes ── */
+.gl-shell__pane {
+    display: flex;
+    flex-direction: column;
+    grid-area: var(--gl-shell-map);
+    z-index: var(--gl-z-panel);
+    width: 340px;
+    min-height: 0;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    transition: transform 0.2s ease;
+}
+
+.gl-shell__pane--left {
+    border-right: 1px solid var(--gl-color-border-soft);
+    transform: translateX(-100%);
+}
+
+.gl-shell__pane--right {
+    justify-self: end;
+    border-left: 1px solid var(--gl-color-border-soft);
+    transform: translateX(100%);
+}
+
+.gl-shell__pane--bottom {
+    position: relative;
+    /* Under an opaque rectangle, Chromium skips a part of the map's canvas and leaves a hole at the
+       top of the map, mirrored, for the time of the slide. A rounded box is not taken for a cover. */
+    border-radius: 8px 8px 0 0;
+    align-self: end;
+    width: auto;
+    max-height: calc(100% - 120px);
+    margin: 0 var(--gl-shell-right) 0 var(--gl-shell-left);
+    border-top: 1px solid var(--gl-color-border-soft);
+    transform: translateY(100%);
+}
+
+.gl-shell__pane.gl-is-open {
+    transform: none;
+}
+
+.gl-shell__pane-head {
+    flex: none;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 4px 0 16px;
+    border-bottom: 1px solid var(--gl-color-border-soft);
+}
+
+.gl-shell__pane-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.gl-shell__pane-body,
+.gl-shell__card {
+    /* Holds what is laid in it out of the flow, hidden texts included: else the page scrolls. */
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+/* The bottom pane has a height of its own, which its top edge changes; its content fills it. */
+.gl-shell__pane--bottom > .gl-shell__pane-body {
+    flex: 0 1 var(--gl-shell-pane-height, 260px);
+}
+
+.gl-shell__pane--bottom .gl-shell__content {
+    height: 100%;
+}
+
+.gl-is-band-alone > :is(.gl-shell__pane-body, .gl-shell__resizer) {
+    display: none;
+}
+
+.gl-shell__resizer {
+    position: absolute;
+    inset: -6px 0 auto;
+    z-index: 1;
+    height: 12px;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.gl-shell__resizer:is(:hover, :focus-visible) {
+    background: linear-gradient(var(--gl-color-accent), var(--gl-color-accent)) center / 100% 3px
+        no-repeat;
+}
+
+.gl-shell__band {
+    flex: none;
+    position: relative;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+}
+
+.gl-shell__pane-body:not([hidden]) ~ .gl-shell__band,
+[data-gl-layout] > .gl-shell__band {
+    border-top: 1px solid var(--gl-color-border-soft);
+}
+
+.gl-shell__band-close {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: none;
+}
+
+/* The bottom pane carries its functions in place of a title. A handle belongs to a sheet. */
+.gl-shell__handle,
+.gl-shell__pane--bottom .gl-shell__pane-title,
+.gl-shell__nav [role="tab"] > .gl-shell__icon {
+    display: none;
+}
+
+.gl-shell__hint {
+    padding: 16px;
+    color: var(--gl-color-text-muted);
+}
+
+/* ── On the map, and under it ── */
+.gl-shell__map-buttons {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: var(--gl-z-control);
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    box-shadow: var(--gl-shadow-medium);
+}
+
+/* What the engine's corner holds — a credit, a control — stands beside the buttons, never under
+   them. The sheet of the engine is in no layer: only an important rule moves its corner. */
+body:not(.gl-immersive)
+    .gl-shell:not(.gl-shell--no-bars):has(.gl-shell__map-buttons > *)
+    .maplibregl-ctrl-bottom-right {
+    right: 64px !important;
+}
+
+.gl-shell__status {
+    grid-row: 4;
+    gap: 12px;
+    height: 28px;
+    border-top: 1px solid var(--gl-color-border-soft);
+    background: var(--gl-color-bg-surface-muted);
+    color: var(--gl-color-text-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.gl-shell__network::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--gl-color-success);
+}
+
+.gl-shell__network.gl-is-offline::before {
+    background: var(--gl-color-danger);
+}
+
+/* `!important` below: the engine's sheet is in no layer, and the capabilities' comes later. */
+.gl-shell__scale > * {
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+.gl-shell__credits {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    height: 27px;
+    line-height: 27px;
+}
+
+.gl-shell .gl-shell__credits > * {
+    flex: none;
+    border: 0 !important;
+    padding: 0 !important;
+    background: var(--gl-color-bg-surface-muted) !important;
+}
+
+.gl-shell .gl-shell__credits .gl-branding__content {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+/* The engine folds the credits behind a button on a small map; the bar has room for them. */
+.gl-shell .gl-shell__credits > .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    background: var(--gl-color-bg-surface-muted) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+}
+
+.gl-shell__credits .maplibregl-ctrl-attrib-inner {
+    display: block !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gl-shell__credits .maplibregl-ctrl-attrib-button {
+    display: none !important;
+}
+
+/* Cut when they are long; whole on hover or focus, growing upward over the map. */
+.gl-shell__credits > .maplibregl-ctrl-attrib {
+    flex: 0 1000 auto;
+    order: -1;
+    overflow: hidden;
+}
+
+.gl-shell .gl-shell__credits:hover > .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.gl-shell .gl-shell__credits:focus > .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.gl-shell .gl-shell__credits:focus-within > .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    padding: 4px 8px !important;
+    line-height: 1.5;
+    white-space: normal;
+    /* Rounded for the same reason as the bottom pane. */
+    border-radius: 8px 8px 0 0 !important;
+}
+
+/* ── The map alone ── */
+.gl-shell__show {
+    grid-area: var(--gl-shell-map);
+    place-self: start end;
+    z-index: var(--gl-z-panel);
+    margin: 12px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    box-shadow: var(--gl-shadow-medium);
+}
+
+.gl-shell--bare
+    > :is(.gl-shell__header, .gl-shell__nav, .gl-shell__ribbon, .gl-shell__pane, .gl-shell__band),
+.gl-shell--bare
+    :is(.gl-shell__network, .gl-shell__scale, .gl-shell__map-buttons, .gl-shell__map-fields),
+.gl-immersive
+    .gl-shell
+    > :is(.gl-shell__header, .gl-shell__nav, .gl-shell__ribbon, .gl-shell__pane, .gl-shell__band),
+.gl-immersive
+    .gl-shell
+    :is(.gl-shell__network, .gl-shell__scale, .gl-shell__map-buttons, .gl-shell__map-fields) {
+    display: none;
+}
+
+.gl-shell--bare > .gl-main,
+.gl-immersive .gl-shell > .gl-main {
+    margin: 0;
+}
+
+/* ── A map set in a page that has its own controls: no bar ── */
+.gl-shell--no-bars > :is(.gl-shell__header, .gl-shell__nav, .gl-shell__ribbon),
+.gl-shell--no-bars :is(.gl-shell__network, .gl-shell__scale, .gl-shell__map-fields) {
+    display: none;
+}
+
+/* Drawn in the status bar and in the settings instead of on the map. `!important`: it belongs to a
+   sheet that comes after this one. */
+.gl-shell .geoleaf-offline-badge-control {
+    display: none !important;
+}
+
+[data-gl-layout="narrow"] .gl-shell__title .gl-shell__text {
+    height: auto;
+    min-height: 40px;
+}
+
+:is([data-gl-layout="medium"], [data-gl-layout="narrow"]) .gl-shell__title .gl-shell__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
+}
+
+/* ── Tablet: the header has the profile and the theme; the functions and the tabs at the foot ── */
+[data-gl-layout="medium"] {
+    --gl-shell-map: 2 / 1;
+    grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
+}
+
+[data-gl-layout="medium"] > .gl-shell__header {
+    grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+[data-gl-layout="medium"] > .gl-shell__status {
+    grid-row: 3;
+}
+
+[data-gl-layout="medium"] > .gl-shell__ribbon {
+    grid-row: 4;
+    justify-content: center;
+    border-top: 1px solid var(--gl-color-border-soft);
+    border-bottom: 0;
+}
+
+[data-gl-layout="medium"] > .gl-shell__nav {
+    grid-row: 5;
+    gap: 8px;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+}
+
+/* The buttons share the width of the bar. */
+[data-gl-layout="medium"] > .gl-shell__nav > .gl-shell__strip:first-child,
+[data-gl-layout="medium"] > .gl-shell__nav > .gl-shell__strip:first-child > .gl-shell__strip-row,
+[data-gl-layout="medium"] > .gl-shell__nav [role="tab"] {
+    flex: 1 0 auto;
+    justify-content: center;
+}
+
+[data-gl-layout="medium"] > .gl-shell__nav > .gl-shell__strip:first-child,
+[data-gl-layout="medium"] > .gl-shell__nav > .gl-shell__strip:first-child > .gl-shell__strip-row {
+    flex-shrink: 1;
+}
+
+[data-gl-layout="medium"]
+    > :is(.gl-shell__nav, .gl-shell__ribbon)
+    .gl-shell__text:not(.gl-shell__list *) {
+    height: 48px;
+    padding: 0 16px;
+}
+
+[data-gl-layout="medium"] > :is(.gl-shell__nav, .gl-shell__ribbon) .gl-shell__list {
+    top: auto;
+    bottom: calc(100% + 6px);
+}
+
+/* Beside an open side pane, never under it. */
+[data-gl-layout="medium"] .gl-shell__map-fields {
+    max-width: 320px;
+}
+
+[data-gl-layout="medium"]:has(> .gl-shell__pane--left.gl-is-open) .gl-shell__map-fields {
+    left: 352px;
+}
+
+/* ── Phone, upright: the bars at the foot, one sheet over the map ── */
+[data-gl-layout="narrow"] {
+    --gl-shell-map: 2 / 1;
+    grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
+}
+
+/* Said for each: a sheet over the bars would otherwise send them to a column of their own. */
+[data-gl-layout="narrow"] > * {
+    grid-column: 1;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    :is(
+        .gl-shell__extra,
+        .gl-shell__network,
+        .gl-shell__status > .gl-shell__scale,
+        .gl-shell__pane--bottom .gl-shell__pane-head > .gl-shell__strip
+    ),
+[data-gl-layout="landscape"] .gl-shell__title .gl-shell__name:not(.gl-shell__list *) {
+    display: none;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    :is(
+        .gl-shell__pane--bottom .gl-shell__pane-title,
+        .gl-shell__nav [role="tab"] > .gl-shell__icon
+    ),
+[data-gl-layout="medium"] > .gl-shell__nav [role="tab"] > .gl-shell__icon {
+    display: block;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 56px;
+    padding-left: 8px;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__ribbon {
+    grid-row: 4;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    min-height: 52px;
+    padding: 6px 4px;
+    border-top: 1px solid var(--gl-color-border-soft);
+    border-bottom: 0;
+}
+
+/* Every function shows: a drawing over a small name, on as many lines as it takes. */
+[data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__strip-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    flex: 1;
+    gap: 2px;
+}
+
+[data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__text {
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    min-height: 48px;
+    padding: 4px 2px;
+    font-size: 0.6875rem;
+}
+
+[data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+}
+
+[data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__line {
+    display: none;
+}
+
+/* The map is used at the same time: the choices stand side by side, and the sheet stays low. */
+[data-gl-layout="narrow"] .gl-shell__options {
+    padding: 8px 12px 12px;
+}
+
+[data-gl-layout="narrow"] .gl-shell__options > .gl-shell__text {
+    flex: 0 1 auto;
+}
+
+/* `gl-is-over-map`: a panel sets it on its content while the visitor works on the map. */
+[data-gl-layout="narrow"] > .gl-shell__pane[data-gl-size="half"]:has(.gl-is-over-map),
+[data-gl-layout="narrow"] > .gl-shell__pane[data-gl-size="fit"] {
+    height: auto;
+    max-height: 50%;
+}
+
+.gl-shell > .gl-shell__nav {
+    z-index: calc(var(--gl-z-panel-overlay) + 1);
+    background: var(--gl-color-bar);
+    color: var(--gl-color-bar-text);
+    --gl-color-focus-ring: #8ec5ff;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) > .gl-shell__nav .gl-shell__text {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    height: 52px;
+    padding: 0 4px;
+    font-size: 0.75rem;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) > .gl-shell__nav {
+    padding: 4px;
+}
+
+/* A long name takes two lines rather than an ellipsis: the bar has nothing else to say it. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) > .gl-shell__nav .gl-shell__name {
+    max-width: 100%;
+    max-height: 2.4em;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__nav {
+    grid-row: 5;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+}
+
+/* One bar: the two rows of the header share it, a button each. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    > .gl-shell__nav
+    :is(.gl-shell__strip, .gl-shell__strip-row) {
+    display: contents;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__nav :is(.gl-shell__strip-row, .gl-shell__strip) > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) > .gl-shell__nav .gl-shell__list {
+    top: auto;
+    bottom: calc(100% + 6px);
+}
+
+[data-gl-layout="narrow"] > .gl-shell__pane {
+    align-self: end;
+    justify-self: stretch;
+    width: auto;
+    height: 55%;
+    /* Above the keyboard, and under the field that opened it. */
+    max-height: calc(100% - var(--gl-shell-keyboard, 0px));
+    margin: 0 0 var(--gl-shell-keyboard, 0px);
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--gl-shadow-medium);
+    transform: translateY(100%);
+}
+
+[data-gl-layout="narrow"] > .gl-shell__pane.gl-is-open {
+    transform: none;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    > .gl-shell__pane[data-gl-size="peek"] {
+    align-self: end;
+    height: auto;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    > .gl-shell__pane[data-gl-size="peek"]
+    > :is(.gl-shell__pane-body, .gl-shell__card) {
+    display: none;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__pane[data-gl-size="full"] {
+    height: 100%;
+}
+
+[data-gl-layout="narrow"] .gl-shell__handle {
+    display: flex;
+    flex: none;
+    width: 100%;
+    height: 24px;
+    touch-action: none;
+}
+
+[data-gl-layout="landscape"] > .gl-shell__pane[data-gl-size="peek"] .gl-shell__handle {
+    display: flex;
+}
+
+.gl-shell__handle::before {
+    content: "";
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--gl-color-border-field);
+}
+
+/* On a phone the band is the interface's own row, and says so to its owner's stylesheet. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) .gl-shell__resizer {
+    display: none;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    > .gl-shell__pane
+    > .gl-shell__pane-body {
+    flex: 1;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"]) > .gl-shell__band {
+    --gl-shell-band-close: 48px;
+    z-index: var(--gl-z-control);
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"])
+    > .gl-shell__band
+    > .gl-shell__band-close {
+    display: inline-flex;
+}
+
+[data-gl-layout="narrow"] > .gl-shell__band {
+    grid-row: 3;
+}
+
+[data-gl-layout="landscape"] > .gl-shell__band {
+    grid-area: 3 / 2 / 4 / 4;
+}
+
+.gl-shell__band.gl-is-brief {
+    justify-self: start;
+    border-radius: 8px;
+    box-shadow: var(--gl-shadow-medium);
+}
+
+/* The credits alone stay on the map; the scale is in the settings. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    > .gl-shell__status {
+    grid-area: var(--gl-shell-map);
+    position: relative;
+    z-index: var(--gl-z-control);
+    align-self: end;
+    justify-self: start;
+    max-width: calc(100% - 80px);
+    margin: 0 0 calc(var(--gl-shell-bottom) + 8px) 8px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 4px;
+    font-size: 0.6875rem;
+}
+
+/* With a text twice as large, the mention is wider than the phone: it goes on a second line. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    .gl-shell__credits {
+    height: auto;
+    min-height: 27px;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    .gl-shell__credits
+    > .gl-branding {
+    flex: 0 1 auto;
+    line-height: 1.5;
+}
+
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    .gl-shell__credits
+    .gl-branding__content {
+    white-space: normal;
+}
+
+/* What the engine's corner holds stands above that line. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--gl-shell-bottom, 0px) + 40px) !important;
+}
+
+/* Opened, the line takes all its room: the credit has left it, and a line shrunk to the mention
+   would slip from under the pointer, close, and open again at every frame. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    > .gl-shell__status:has(> .gl-shell__credits:is(:hover, :focus, :focus-within)) {
+    width: 100%;
+}
+
+/* Read whole, above the line rather than in the narrow room the mention leaves. */
+:is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
+    .gl-shell__credits:is(:hover, :focus, :focus-within)
+    > .maplibregl-ctrl-attrib {
+    position: absolute !important;
+    bottom: 100%;
+    left: 0;
+    /* Half the map, the other half being for the credit of a route: the line itself is as wide as
+       the map less 80px, and starts 8px in. */
+    box-sizing: border-box !important;
+    width: calc(50% + 32px);
+    /* Many sources make a tall text: it scrolls, and what stands above it stays free. */
+    max-height: 5rem;
+    overflow-y: auto;
+}
+
+/* The compass, under the search field. */
+body:not(.gl-immersive)
+    [data-gl-layout="narrow"]:has(.gl-shell__map-fields > *)
+    .maplibregl-ctrl-top-right {
+    /* The sheet of the engine is in no layer: only an important rule moves its corner. */
+    top: calc(var(--gl-map-top-inset, 0px) + 60px) !important;
+}
+
+.gl-shell__list > .gl-shell__scale {
+    padding: 8px 12px;
+}
+
+/* A tool leaves the map its buttons, and a sheet no height for the compass above them: beside. */
+body:not(.gl-immersive)
+    [data-gl-layout="narrow"]:has(> .gl-shell__pane.gl-is-open)
+    .maplibregl-ctrl-top-right {
+    right: 52px !important;
+}
+
+/* A phone zoomed to 400 %: a sheet takes the place of the header and of the functions too. */
+@media (max-height: 420px) {
+    [data-gl-layout="narrow"] > .gl-shell__pane:not([data-gl-size="peek"]) {
+        grid-area: 1 / 1 / 5 / 2;
+        z-index: calc(var(--gl-z-panel-overlay) + 1);
+        height: 100%;
+        border-radius: 0;
+    }
+
+    [data-gl-layout="narrow"] > .gl-shell__pane:not([data-gl-size="peek"]) .gl-shell__handle {
+        display: none;
+    }
+
+    [data-gl-layout="narrow"] .gl-shell__pane-head {
+        min-height: 44px;
+    }
+
+    [data-gl-layout="narrow"] > .gl-shell__ribbon {
+        min-height: 0;
+        padding-block: 0;
+    }
+
+    [data-gl-layout="narrow"] .gl-shell__ribbon .gl-shell__text {
+        min-height: 44px;
+    }
+
+    /* The list of what does not fit stands over the tabs, below it. */
+    [data-gl-layout="narrow"] > .gl-shell__ribbon:has(.gl-shell__list) {
+        z-index: calc(var(--gl-z-panel-overlay) + 2);
+    }
+
+    /* Nor does the map keep room for a popup: it stands over the bars, the map free beside it.
+       `!important`: over the engine's sheet, in no layer, and the height the popup is given. */
+    [data-gl-layout="narrow"]:has(.maplibregl-popup, .gl-map-pointer) > .gl-main {
+        z-index: calc(var(--gl-z-panel-overlay) + 1);
+    }
+
+    [data-gl-layout="narrow"] .maplibregl-popup {
+        position: fixed !important;
+        inset: 8px 0 auto !important;
+        width: fit-content;
+        margin: 0 auto;
+        transform: none !important;
+    }
+
+    [data-gl-layout="narrow"] .maplibregl-popup-content {
+        max-height: calc(100vh - 16px) !important;
+        overflow-y: auto;
+    }
+
+    [data-gl-layout="narrow"] .maplibregl-popup-tip {
+        display: none;
+    }
+}
+
+/* ── Phone, held sideways: the tabs on the left, the contents beside them ── */
+[data-gl-layout="landscape"] {
+    --gl-shell-map: 2 / 2 / 3 / 4;
+    grid-template: 48px minmax(0, 1fr) auto / 84px minmax(0, 1fr) auto;
+}
+
+[data-gl-layout="landscape"] > .gl-shell__header {
+    display: contents;
+}
+
+[data-gl-layout="landscape"] .gl-shell__title {
+    grid-area: 1 / 1;
+    gap: 0;
+    z-index: calc(var(--gl-z-panel-overlay) + 2);
+    background: var(--gl-color-bar);
+}
+
+[data-gl-layout="landscape"] .gl-shell__title :is(button, .gl-shell__logo):not(.gl-shell__list *) {
+    width: 40px;
+    padding: 2px;
+}
+
+[data-gl-layout="landscape"] .gl-shell__actions {
+    grid-area: 1 / 3;
+    z-index: calc(var(--gl-z-panel-overlay) + 1);
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+}
+
+[data-gl-layout="landscape"] > .gl-shell__ribbon {
+    grid-area: 1 / 2;
+    min-height: 0;
+    padding: 0 4px;
+}
+
+[data-gl-layout="landscape"] > .gl-shell__nav {
+    grid-area: 2 / 1 / 4 / 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    overflow-y: auto;
+}
+
+[data-gl-layout="landscape"] > .gl-shell__nav .gl-shell__list {
+    right: auto;
+    bottom: 0;
+    left: calc(100% + 6px);
+}
+
+[data-gl-layout="landscape"] > .gl-shell__pane {
+    align-self: stretch;
+    justify-self: start;
+    width: 340px;
+    max-height: none;
+    margin: 0;
+}

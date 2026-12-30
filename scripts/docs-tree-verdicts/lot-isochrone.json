@@ -451,20 +451,6 @@
             "confidence": "haute",
             "rationale": "Le DOM du plugin, séparé du contrôleur et de la liaison à la carte : il ne parle qu'au contrôleur, et aucun module hors de ce répertoire ne construit d'élément."
         },
-        "packages/plugins/isochrone/src/ui/floating-window.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Fenêtre flottante non modale : formulaire, état, échecs, repli, déplacement, Échap, exclusion entre outils",
-            "confidence": "haute",
-            "rationale": "Une fabrique de vue cohésive : ses gestionnaires se ferment sur les contrôles qu'ils lisent, et l'ordre d'Échap — pointage, calcul, fermeture — vit dans un seul écouteur. Elle suit la pile par l'abonnement interne du contrôleur."
-        },
         "packages/plugins/isochrone/src/ui/layer-list.ts": {
             "kind": "file",
             "name": "ok",

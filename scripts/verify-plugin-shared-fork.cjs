@@ -79,7 +79,7 @@ const BASELINE = {};
  * drops these — a gate scanning for nothing is green and blind, the exact failure the
  * probe exists to catch. Missing anchors THROW rather than pass.
  *
- * The first four were named at wiring (css-adopt / touch-drag / notify-seam /
+ * The first four were named at wiring (css-adopt / focus-trap / notify-seam /
  * coreConfigGet). STRUCT S2 (F9) adds one anchor per family canonised by that sprint, so
  * the guard grows with the surface it guards instead of staying pinned to the 2026-era
  * subset: a future `export *` must now drop SEVEN known names before it can go unnoticed.
@@ -87,7 +87,7 @@ const BASELINE = {};
 const ANCHORS = [
     "coreConfigGet",
     "adoptStylesheet",
-    "wireTouchDrag",
+    "createFocusTrap",
     "getUINotifications",
     "Log", // F1 — log-seam
     "tLabel", // F2 — i18n-seam

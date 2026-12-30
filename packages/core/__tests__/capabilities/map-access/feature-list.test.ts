@@ -1,8 +1,7 @@
 /**
- * The entity list panel, against a fake adapter: a named region, the focus in its search
+ * The entity list panel, against a fake adapter: a named region with a search
  * field, an entry that opens the entity like a click and gets the focus back, a cluster
- * that zooms, Escape that closes and hands the focus to the toolbar button, a count
- * announced once per move — and a list that is not rebuilt when nothing changed.
+ * that zooms, a count announced once per move — and a list that is not rebuilt when nothing changed.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { GeoLeafRenderedEntity } from "../../../src/contracts/map-adapter.contract.js";
@@ -38,7 +37,6 @@ function makeAdapter() {
 }
 
 let adapter: ReturnType<typeof makeAdapter>;
-let trigger: HTMLButtonElement;
 const openPopup = vi.fn();
 
 beforeEach(() => {
@@ -54,9 +52,6 @@ beforeEach(() => {
     ];
     adapter = makeAdapter();
     setMapAdapter(adapter as never);
-    trigger = document.createElement("button");
-    document.body.appendChild(trigger);
-    trigger.focus();
     (globalThis as Record<string, unknown>).GeoLeaf = {
         FeatureInfo: { openPopup },
         Layers: {
@@ -87,19 +82,16 @@ const entry = (label: RegExp) =>
     )!;
 
 describe("entity list panel", () => {
-    it("opens a region named by its heading, focus in the search field", () => {
-        openFeatureList(trigger);
+    it("is a named region, with a search field", () => {
+        openFeatureList();
         const r = region()!;
-        const title = document.getElementById(r.getAttribute("aria-labelledby")!);
         expect(r.tagName).toBe("SECTION");
-        expect(title?.tagName).toBe("H2");
-        expect(document.activeElement).toBe(r.querySelector("input[type=search]"));
-        expect(trigger.getAttribute("aria-expanded")).toBe("true");
-        expect(trigger.getAttribute("aria-controls")).toBe("gl-map-access");
+        expect(r.getAttribute("aria-label")).toBeTruthy();
+        expect(r.querySelector("input[type=search]")).not.toBeNull();
     });
 
     it("groups the entries under a heading named by the layer label", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         const group = document.querySelector(".gl-map-access__group")!;
         expect(document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent).toBe(
             "Parcs"
@@ -121,7 +113,7 @@ describe("entity list panel", () => {
         };
         Object.assign(adapter, { getLayerLabel: () => null });
 
-        openFeatureList(trigger);
+        openFeatureList();
 
         const headings = [...document.querySelectorAll(".gl-map-access__group")].map(
             (g) => document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent
@@ -131,7 +123,7 @@ describe("entity list panel", () => {
     });
 
     it("activating an entity opens it through FeatureInfo, focus returning to the entry", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         const btn = entry(/Zoo/);
         btn.click();
         expect(openPopup).toHaveBeenCalledTimes(1);
@@ -141,25 +133,23 @@ describe("entity list panel", () => {
     });
 
     it("activating a cluster zooms to its expansion zoom", async () => {
-        openFeatureList(trigger);
+        openFeatureList();
         entry(/4/).click();
         await Promise.resolve();
         await Promise.resolve();
         expect(adapter.flyTo).toHaveBeenCalledWith(AT, 14);
     });
 
-    it("Escape closes the list and gives the focus back to the trigger", () => {
-        openFeatureList(trigger);
-        region()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    it("closing takes the list away and lets the map go", () => {
+        openFeatureList();
+        closeFeatureList();
         expect(isFeatureListOpen()).toBe(false);
         expect(region()).toBeNull();
-        expect(document.activeElement).toBe(trigger);
-        expect(trigger.getAttribute("aria-expanded")).toBe("false");
         expect(adapter.off).toHaveBeenCalledWith("idle", expect.any(Function));
     });
 
     it("announces the count once after a move, not on every idle", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         announce.mockClear();
         handlers.get("idle")!();
         expect(announce).not.toHaveBeenCalled();
@@ -172,7 +162,7 @@ describe("entity list panel", () => {
     it("🛑 follows a move even when the map never goes idle (a source still loading)", () => {
         vi.useFakeTimers();
         try {
-            openFeatureList(trigger);
+            openFeatureList();
             announce.mockClear();
             entities = [
                 {
@@ -197,7 +187,7 @@ describe("entity list panel", () => {
     });
 
     it("does not rebuild an unchanged list (the entry an open popup returns to survives)", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         const before = entry(/Zoo/);
         handlers.get("idle")!();
         expect(entry(/Zoo/)).toBe(before);
@@ -205,7 +195,7 @@ describe("entity list panel", () => {
     });
 
     it("keeps the focus on the same entry when the list does change", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         entry(/Zoo/).focus();
         entities = [
             ...entities,
@@ -225,7 +215,7 @@ describe("entity list panel", () => {
         const onHover = (e: Event) => seen.push((e as CustomEvent).detail);
         document.addEventListener("geoleaf:feature:hover", onHover);
         try {
-            openFeatureList(trigger);
+            openFeatureList();
             entry(/Zoo/).focus();
             entry(/4/).focus(); // the cluster: no tooltip, no hover
             expect(seen.map((d) => d.phase)).toEqual(["move", "leave"]);
@@ -264,7 +254,7 @@ describe("an entity whose layer answers no click", () => {
     });
 
     it("is read in the list, and is not a button", () => {
-        openFeatureList(trigger);
+        openFeatureList();
         const root = document.getElementById("gl-map-access")!;
         const texts = [...root.querySelectorAll("li")].map((li) => li.textContent);
         expect(texts).toEqual(["Zoo", "Mendoza"]);
@@ -277,7 +267,7 @@ describe("an entity whose layer answers no click", () => {
 
     it("opens nothing when clicked", () => {
         openPopup.mockClear();
-        openFeatureList(trigger);
+        openFeatureList();
         const root = document.getElementById("gl-map-access")!;
         root.querySelector<HTMLElement>(".gl-map-access__entry--inert")!.click();
         expect(openPopup).not.toHaveBeenCalled();

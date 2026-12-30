@@ -389,6 +389,14 @@ function extentCell(e) {
 }
 
 /**
+ * @param {{ years?: { from: number, to?: number } }} e
+ * @returns {string}
+ */
+function yearsCell(e) {
+    return e.years === undefined ? "" : `${e.years.from}–${e.years.to ?? "today"}`;
+}
+
+/**
  * @param {string[]} header
  * @param {string[][]} rows
  * @returns {string[]}
@@ -447,12 +455,23 @@ function endpointSection(endpoints) {
         "## Direct endpoints",
         "",
         ...table(
-            ["Level", "Name", "Format", "Extent", "Themes", "Licence", "Attribution", "Address"],
+            [
+                "Level",
+                "Name",
+                "Format",
+                "Extent",
+                "Years",
+                "Themes",
+                "Licence",
+                "Attribution",
+                "Address",
+            ],
             endpoints.map((e) => [
                 levelCell(e),
                 e.name,
                 e.format,
                 extentCell(e),
+                yearsCell(e),
                 e.themes.join(", "),
                 e.licence,
                 e.attribution,

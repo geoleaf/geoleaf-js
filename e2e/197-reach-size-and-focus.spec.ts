@@ -4,7 +4,7 @@
  * No unit test sees a layout. Measured here in a real page: the skip link reaches the map, whose
  * arrow keys then answer; the controls that are drawn small are hit on 24 px; with the text at
  * 200 %, both buttons of the filter stay in its panel; the iOS install banner does not cover
- * them; a card at 320 px opens under the theme bar.
+ * them.
  */
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -12,7 +12,7 @@ import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
-import { openPanel } from "./helpers/surfaces.js";
+import { openPane } from "./helpers/shell.js";
 import type { Page } from "@playwright/test";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
@@ -56,7 +56,8 @@ test.describe("grand écran", () => {
         const outline = await page
             .locator(".maplibregl-canvas")
             .evaluate((canvas) => getComputedStyle(canvas).outlineWidth);
-        expect(outline).toBe("2px");
+        // The ring of the interface, 3 px, drawn on the canvas like on any of its controls.
+        expect(outline).toBe("3px");
         const lng = (): Promise<number> =>
             page.evaluate(
                 () =>
@@ -69,11 +70,16 @@ test.describe("grand écran", () => {
 
     test("interrupteurs et étiquettes des couches : 24 px à toucher", async ({ page }) => {
         await boot(page);
-        await page.locator('[data-gl-rp-tab="layers"]').first().click();
+        await openPane(page, "core.layers", "layers");
         await expect(page.locator(".gl-layer-manager__item-toggle:visible").first()).toBeVisible();
-        await page.waitForTimeout(500);
-        expect(await hitOn24(page, ".gl-layer-manager__item-toggle")).toBe(true);
-        expect(await hitOn24(page, ".gl-layer-manager__label-toggle")).toBe(true);
+        // Polled: the panel slides in from outside the screen, and a loaded machine starts that
+        // slide late — up to 430 ms measured, for a fixed wait of 500 ms.
+        for (const toggle of [
+            ".gl-layer-manager__item-toggle",
+            ".gl-layer-manager__label-toggle",
+        ]) {
+            await expect.poll(() => hitOn24(page, toggle), { message: toggle }).toBe(true);
+        }
     });
 
     test("texte à 200 % : les boutons du filtre restent dans leur panneau, ses curseurs gardent une course", async ({
@@ -83,7 +89,7 @@ test.describe("grand écran", () => {
         await page.evaluate(() => {
             document.documentElement.style.fontSize = "200%";
         });
-        await openPanel(page, "filters");
+        await openPane(page, "filter.panel", "filters");
         const panel = page.locator(".gl-filter-panel");
         await expect(panel).toBeVisible();
         await page.waitForTimeout(500);
@@ -113,7 +119,8 @@ test.describe("iPhone", () => {
     test("le bandeau d'installation passe sous le panneau du filtre", async ({ page }) => {
         await boot(page);
         await expect(page.locator("#gl-ios-install-banner")).toBeVisible({ timeout: 15_000 });
-        await openPanel(page, "filters");
-        await page.locator('[data-gl-action="filter-apply"]').click({ timeout: 5_000 });
+        await openPane(page, "filter.panel", "filters");
+        const last = page.locator("#gl-filter-panel :is(button, summary, input):visible").last();
+        await last.click({ timeout: 5_000 });
     });
 });

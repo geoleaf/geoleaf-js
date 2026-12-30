@@ -16,22 +16,12 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-// ⚠️ Prefixed `L_`: the Italian locale would import under the name `it`, vitest's own.
-import L_fr from "../lang/lang-fr.js";
-import L_en from "../lang/lang-en.js";
-import L_es from "../lang/lang-es.js";
-import L_de from "../lang/lang-de.js";
-import L_it from "../lang/lang-it.js";
-import L_pt from "../lang/lang-pt.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
-const ALL: Record<string, Record<string, string>> = {
-    fr: L_fr,
-    en: L_en,
-    es: L_es,
-    de: L_de,
-    it: L_it,
-    pt: L_pt,
-};
+const ALL: Record<string, Record<string, string>> = Object.fromEntries(
+    ["fr", "en", "es", "de", "it", "pt"].map((code) => [code, langTable(import.meta.url, code)])
+);
+const L_fr = ALL.fr!;
 
 /** The plugin's own sources, found from this file — never a path spelled out. */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

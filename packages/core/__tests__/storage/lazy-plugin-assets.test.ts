@@ -104,6 +104,15 @@ describe("deriveLazyPluginAssets", () => {
         ).toEqual(["dist/chunks/geoleaf-classes-B.js", "dist/chunks/geoleaf-common-C.js"]);
     });
 
+    it("follows the application's own language files, which init.js declares", () => {
+        const lang = "dist/chunks/geoleaf-app-lang-de-1a2b3c4d.js";
+        const out = deploy({
+            "init.js": `gl.I18n.registerLang("app", { de: () => import("./${lang}") });`,
+            [lang]: "export default {};",
+        });
+        expect(deriveLazyPluginAssets({ outDir: out, bootAssets: [] })).toEqual([lang]);
+    });
+
     it("leaves out what the boot pre-cache already holds", () => {
         const out = deploy({
             "init.js": `import("./dist/geoleaf-a.plugin.js?v=1"); import("./dist/geoleaf-b.plugin.js?v=2");`,

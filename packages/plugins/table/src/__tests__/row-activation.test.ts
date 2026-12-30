@@ -407,6 +407,7 @@ describe("row activation — geoleaf:table:rowActivated", () => {
         expect(removed.mock.calls.map((call) => call[0]).sort()).toEqual([
             "change",
             "click",
+            "click",
             "dblclick",
             "keydown",
         ]);

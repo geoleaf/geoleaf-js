@@ -99,11 +99,6 @@ _g.GeoLeaf._UITheme = {
     getCurrentTheme: vi.fn(() => "light"),
 };
 _g.GeoLeaf._UINotifications = mockUINotifications;
-_g.GeoLeaf._UIEventDelegation = {
-    attachFilterInputEvents: vi.fn(),
-    attachAccordionEvents: vi.fn(),
-    cleanupAllListeners: vi.fn(() => 0),
-};
 _g.GeoLeaf.Config = {
     getActiveProfile: vi.fn(() => null),
     get: vi.fn(() => null),

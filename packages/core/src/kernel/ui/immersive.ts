@@ -11,30 +11,23 @@
  *
  * ## Why this is a kernel concern and not the caller's
  *
- * The repository already had four `<body>`-class UI modes (`gl-right-panel-open`,
- * `gl-poi-sidepanel-open`, `gl-table-open`, `gl-print-modal-open`), each owned by whoever set
- * it, each reaching into selectors belonging to someone else. That works, and it makes the
- * hiding invisible from the side being hidden: the `theme-selector` capability cannot know it
- * is hidden, cannot test it, and cannot say so. Naming the mode here makes it typed, gated and
- * reusable — and it keeps the rule `no-plugin-in-core` intact, because nothing below knows
- * which caller asked.
+ * What is hidden belongs to the interface, and the caller knows nothing of it: it asks for the
+ * mode, the interface's own stylesheet answers. The mode is typed, tested and reusable, and
+ * `no-plugin-in-core` holds, because nothing below knows which caller asked.
  *
  * ## 🛑 Why fullscreen targets `documentElement` and not `.gl-main`
  *
- * The obvious target is the one the toolbar button already uses — `.gl-main`. It is wrong for
- * this mode, and the reason is not cosmetic: **an element outside the fullscreen subtree is
+ * The obvious target is the map's own element, `.gl-main`. It is wrong for this mode, and the reason is not cosmetic: **an element outside the fullscreen subtree is
  * not mispositioned, it is not rendered at all**. The notification container is appended to
- * `document.body`, and so are the feature-info side panel, the routing itinerary panel, the
- * share modal and the PWA banners. Going fullscreen on `.gl-main` would therefore switch the
- * toasts off — at the exact moment a guidance session starts reporting lost GPS and failed
- * recomputations. `documentElement` renders the whole document: nothing disappears.
+ * `document.body`, and so are the dialogs and the PWA banners. Going fullscreen on `.gl-main`
+ * would therefore switch the toasts off — at the exact moment a guidance session starts reporting
+ * lost GPS and failed recomputations. `documentElement` renders the whole document: nothing disappears.
  *
- * The toolbar button keeps `.gl-main` on purpose. It is a different gesture — "let the map
- * fill the screen" — and rewiring a control people already use is not this module's business.
+ * The interface's own fullscreen button aims at it too, for the same reason.
  *
  * ## 🛑 Why ownership of the fullscreen state is tracked
  *
- * Two callers can now ask for fullscreen: this module and the toolbar button. A user who
+ * Two callers can now ask for fullscreen: this module and the fullscreen button. A user who
  * entered fullscreen themselves, then started a session, must not be thrown out of it when the
  * session ends. So exiting is conditional on having entered — and a user pressing Escape
  * releases the claim without ending anything, because the mode and the fullscreen state are
@@ -43,7 +36,7 @@
 
 import { registerLifecycleTeardown } from "../shared/lifecycle.js";
 
-/** The class that marks the document as immersive. Consumed by `css/geoleaf-ui-base.css`. */
+/** The class that marks the document as immersive. Consumed by `shell/css/shell.css`. */
 const IMMERSIVE_CLASS = "gl-immersive";
 
 /**
@@ -102,7 +95,7 @@ function enterFullscreen(): void {
     const root = document.documentElement as HTMLElement | null;
     if (!root || typeof root.requestFullscreen !== "function") return;
     if (document.fullscreenElement) {
-        // 🛑 The claim is DROPPED here, not left as it was. Someone else — the toolbar button,
+        // 🛑 The claim is DROPPED here, not left as it was. Someone else — the fullscreen button,
         // or the user's own keyboard — is already holding fullscreen, so this module did not
         // enter it and must not be the one to leave it. An early return that kept a stale claim
         // from an earlier session would eject a user from a fullscreen they chose themselves,
@@ -131,8 +124,7 @@ function leaveFullscreen(): void {
 /**
  * Turns the immersive UI mode on or off.
  *
- * The mode strips the chrome the kernel owns — theme bars, filter entry point, right panel,
- * proximity bar — so a caller that needs the whole surface for one task can have it without
+ * The mode strips the interface — header, ribbon, panels, status bar — so a caller that needs the whole surface for one task can have it without
  * knowing which controls exist.
  *
  * @param on Whether the document should be immersive.

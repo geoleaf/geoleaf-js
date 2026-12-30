@@ -34,7 +34,7 @@ import { coreConfigGet } from "@geoleaf/host-runtime";
 /**
  * The values a profile inherits when it says nothing.
  *
- * ⚠️ No `showButton`: the toolbar entry point it governed never opened anything, and it was
+ * ⚠️ No `showButton`: the menu entry it governed never opened anything, and it was
  * removed with its slot. Guidance is entered from the route, in `routing`'s panel.
  */
 const DEFAULTS = {

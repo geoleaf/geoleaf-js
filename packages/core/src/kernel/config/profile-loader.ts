@@ -328,7 +328,7 @@ const ProfileLoader = {
             recordProfileFailure({
                 resource: `Files.${String(fileKey)}`,
                 url: `${baseUrl}/${fileName}?t=${timestamp}`,
-                // The profile contract requires `basemaps` and `ui`; `features` and `mapping` are
+                // The profile contract requires `basemaps` and `ui`; `features`, `mapping` and `menu` are
                 // optional — declared, they are still reported, and flagged as optional.
                 required: fileKey === "basemapsFile" || fileKey === "uiFile",
                 error: err,
@@ -562,6 +562,7 @@ const ProfileLoader = {
             ["layersFile", "layersFile", true],
             ["basemapsFile", "basemaps", true],
             ["uiFile", "ui", true],
+            ["menuFile", "menu", false],
             ["featuresFile", "features", false],
             ["mappingFile", "mapping", false],
         ] as const;
@@ -650,6 +651,7 @@ const ProfileLoader = {
             profileId,
             themes: section("themes"),
             mapping: section("mapping"),
+            menu: section("menu"),
             layersSource: expandedLayers,
             layersConfigs,
         });
@@ -682,6 +684,7 @@ const ProfileLoader = {
             uiData,
             featuresData,
             mappingData,
+            menuData,
             moduleFilesBag,
         ] = await Promise.all([
             this._loadThemes(profile, baseUrl, timestamp, fetchOptions),
@@ -690,6 +693,7 @@ const ProfileLoader = {
             this._loadSectionFile(profile, "uiFile", baseUrl, timestamp, fetchOptions),
             this._loadSectionFile(profile, "featuresFile", baseUrl, timestamp, fetchOptions),
             this._loadSectionFile(profile, "mappingFile", baseUrl, timestamp, fetchOptions),
+            this._loadSectionFile(profile, "menuFile", baseUrl, timestamp, fetchOptions),
             this._loadModuleFiles(profile, baseUrl, timestamp, fetchOptions),
         ]);
         const { mergedProfile, expandedLayers } = this._mergeAndExpand(profile, profileId, {
@@ -711,6 +715,7 @@ const ProfileLoader = {
             profileId,
             themes: themesData,
             mapping: mappingData,
+            menu: menuData,
             layersSource: expandedLayers,
             layersConfigs,
         });
@@ -752,8 +757,8 @@ const ProfileLoader = {
     /**
      * Assembles the final enriched profile from all fetched sub-resources.
      *
-     * ⚠️ The keys it sets are exactly: `basePath`, `_profileId`, `themes`, `mapping`, `layers`
-     * (plus the spread of the base profile). Notably NOT `taxonomy` and NOT `icons` — readers
+     * ⚠️ The keys it sets are exactly: `basePath`, `_profileId`, `themes`, `mapping`, `menu`,
+     * `layers` (plus the spread of the base profile). Notably NOT `taxonomy` and NOT `icons` — readers
      * expecting either on the active profile get `undefined`, silently. That was bug C-8
      * (AddPOI category lists, fixed 16/07): consume the capability
      * (`GeoLeaf.Taxonomy.getLayerCategories`) or the offline seam
@@ -765,13 +770,13 @@ const ProfileLoader = {
      * and, when the entry sets one, `label`, which overrides the config's. An entry whose config
      * could not be obtained (none declared, or a failed fetch) is returned as the layer itself.
      *
-     * @param params - Object containing the base profile, themes, mapping, layersSource, and layersConfigs.
+     * @param params - Object containing the base profile, themes, mapping, menu, layersSource, and layersConfigs.
      * @returns The enriched profile record with resolved layers, themes, mapping, and metadata.
      */
     _buildEnrichedProfile(params: EnrichedProfileParams): Record<string, unknown> {
-        const { profile, baseUrl, profileId, themes, mapping, layersSource, layersConfigs } =
+        const { profile, baseUrl, profileId, themes, mapping, menu, layersSource, layersConfigs } =
             params;
-        const enrichedProfile: Record<string, unknown> = { ...profile };
+        const enrichedProfile: Record<string, unknown> = { ...profile, ...(menu && { menu }) };
         enrichedProfile.basePath = baseUrl;
         enrichedProfile._profileId = profileId;
         if (themes) enrichedProfile.themes = themes;

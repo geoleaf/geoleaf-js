@@ -512,6 +512,41 @@ describe("🛑 L'avertissement de session — la moitié qui n'est pas juridique
         expect(container.style.getPropertyValue("--gl-nav-notice-height")).toBe("");
     });
 
+    it("🛑 le focus suit la session : l'avertissement, puis « Arrêter », puis ce qui l'a lancée", () => {
+        // The button that starts a session leaves with the chrome: a screen reader was left on
+        // an empty page, and again at the end.
+        const opener = document.body.appendChild(document.createElement("button"));
+        opener.focus();
+        const rects = vi.spyOn(opener, "getClientRects");
+        rects.mockReturnValue([] as unknown as DOMRectList);
+        const v = attachSessionView(source, CAM, VOICE, () => {});
+        const ok = container.querySelector<HTMLButtonElement>(".gl-nav-notice__dismiss");
+        expect(document.activeElement).toBe(ok);
+        ok?.click();
+        expect(document.activeElement).toBe(container.querySelector(".gl-nav-controls__stop"));
+        rects.mockReturnValue([{}] as unknown as DOMRectList);
+        v.detach();
+        expect(document.activeElement).toBe(opener);
+    });
+
+    it("🛑 sans plus de bouton où revenir, le focus va à la carte", () => {
+        const canvas = container.appendChild(document.createElement("canvas"));
+        canvas.className = "maplibregl-canvas";
+        canvas.tabIndex = 0;
+        attachSessionView(source, CAM, VOICE, () => {}).detach();
+        expect(document.activeElement).toBe(canvas);
+    });
+
+    it("un focus resté visible n'est pas déplacé", () => {
+        const field = document.body.appendChild(document.createElement("input"));
+        field.focus();
+        vi.spyOn(field, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+        const v = attachSessionView(source, CAM, VOICE, () => {});
+        expect(document.activeElement).toBe(field);
+        v.detach();
+        expect(document.activeElement).toBe(field);
+    });
+
     it("🛑 le retirer NE COUPE PAS le guidage", () => {
         // The acknowledgement dismisses the warning, not the session. A
         // `start()` held behind a tap would open the watch afterwards, and the

@@ -18,9 +18,9 @@
  *     labels and legend are assigned by their capability installers
  *   - **B7** — Theme engine: `ThemeCache`, and `Config.clearThemesCache` (the loader's cache);
  *     the theme-applier modules are grafted by side-effect imports
- *   - **B9** — UI primitives (`_UIComponents`, `_UIEventDelegation`, `_UITheme`), the
+ *   - **B9** — UI primitives (`_UIComponents`, `_UITheme`), the
  *     `UI.notify` / `UI.Notifications` adapters over the toast renderer, and the
- *     mobile/desktop toolbar entry points. Branding, coordinates, notifications and the
+ *     entry points of the interface. Branding, coordinates, notifications and the
  *     other UI capabilities are assigned by their own `install.ts`
  *
  * Lifecycle extraction: the imperative body is extracted into the
@@ -35,8 +35,8 @@
  * dependencies → it is dequeued 2nd, six modules before UI builds the panels), so it
  * was pure redundancy.
  *
- * S7: the toast-renderer singleton import (the `ui.notify` closure) and the geolocation
- * `mobile-toolbar.ts` state import are also gone — both now resolve their capability
+ * S7: the toast-renderer singleton import (the `ui.notify` closure) is
+ * gone — it resolves its capability
  * lazily through the global namespace, same template as vector-tiles (S5). This file has
  * no remaining static kernel → capability import.
  *
@@ -47,7 +47,7 @@
 // capabilities/<cap>/install.ts)
 import { LMControl } from "../kernel/layer-manager/control.js";
 import { StyleSelector } from "../kernel/layer-manager/style-selector.js";
-// B7 : theme ENGINE (kernel) — the theme-selector BAR migrated to its installer
+// B7 : theme ENGINE (kernel) — the theme selector migrated to its installer
 import { ThemeCache } from "../kernel/themes/theme-cache.js";
 // `ThemeLoader` is imported for ONE public entry point: `GeoLeaf.Config.clearThemesCache`
 // ⚠️ It is mounted from HERE, and not from `globals.config.ts`, on a
@@ -80,7 +80,6 @@ import "../kernel/themes/theme-applier/visibility.js";
 // B9 : ui — files directs (branding/coordinates/theme-toggle/scale/geolocation
 // migrated to their capabilities/<cap>/install.ts)
 import { _UIComponents } from "../kernel/ui/components.js";
-import { _UIEventDelegation } from "../kernel/ui/event-delegation.js";
 // toast-renderer: the 3 namespace writes (`_UINotifications`,
 // `NotificationSystem`, `Notifications`) are assigned by capabilities/toast-renderer/install.ts.
 // The kernel `ui.notify` adapter below (S7) reads `_gl._UINotifications` back lazily instead
@@ -91,18 +90,24 @@ import { _UITheme } from "../kernel/ui/theme.js";
 // panel on `geoleaf:app:ready` (capabilities/filter/lifecycle.ts). Consumers read the
 // `GeoLeaf.Filter` contract (S13 — the former `_UIFilterPanel*` shims + the
 // `ui/filter-panel/**` builder were removed).
-import { initMobileToolbar, destroyMobileToolbar } from "../kernel/ui/mobile/mobile-toolbar.js";
-import { setPaneSize } from "../kernel/ui/mobile/mobile-toolbar-sheet.js";
+import {
+    destroyShell,
+    initShell,
+    openShellPanel,
+    setShellPaneSize,
+    closeShellPanel,
+    getOpenShellPanel,
+    setShellMenu,
+} from "../kernel/ui/shell/shell.js";
+import {
+    registerMapTool,
+    openMapTool,
+    closeMapTool,
+    getOpenMapTool,
+} from "../kernel/ui/map-tools.js";
+import type { SheetSize } from "../kernel/ui/shell/slide-pane.js";
 import { registerPanelPane, openPane, closePane } from "../kernel/ui/panel-panes.js";
 import { setImmersive, isImmersive } from "../kernel/ui/immersive.js";
-import {
-    initDesktopPanel,
-    activateDesktopPanel,
-    destroyDesktopPanel,
-    openPanel,
-    closePanel,
-    getOpenPanel,
-} from "../kernel/ui/desktop/desktop-panel.js";
 // Share (capability `permalink`, sub-feature): both `GeoLeaf.Share` and the lifecycle
 // wiring left the kernel with the presets build — see capabilities/permalink/install.ts.
 import { ensureGeoLeaf } from "../utils/general/geoleaf-global.js";
@@ -130,7 +135,7 @@ interface NotificationRendererLike {
 
 /**
  * B6 + B7 + B9 — the UI **kernel** surface: layer manager, theme engine, UI primitives,
- * the `ui.notify` adapter, the theme methods and the mobile/desktop toolbar entry points.
+ * the `ui.notify` adapter, the theme methods and the entry points of the interface.
  * Every capability that used to be assigned here now owns a `capabilities/<cap>/install.ts`
  * (S2) — hence the `Kernel` suffix. Re-callable; bound to the `ui` module lifecycle
  * (the registry id stays `"ui"`).
@@ -179,7 +184,6 @@ export function setupUIKernel(): void {
     // capabilities/<cap>/install.ts: `GeoLeaf.<Cap>` is assigned by the boot
     // preset loop (registerGlobals), not here.
     _gl._UIComponents = _UIComponents;
-    _gl._UIEventDelegation = _UIEventDelegation;
     // `_UINotifications` / `NotificationSystem` / `Notifications` are assigned by the
     // toast-renderer installer. The `ui.notify` adapter below is KERNEL: it is the
     // rich `notify()` surface (anchor B2) and stays here — but it no longer imports the
@@ -242,30 +246,30 @@ export function setupUIKernel(): void {
     ui.showWarning = (...a: unknown[]) => getNotifications()?.warning?.(...(a as [string]));
     ui.showInfo = (...a: unknown[]) => getNotifications()?.info?.(...(a as [string]));
     ui.clearNotifications = () => getNotifications()?.clearAll?.();
-    // filter-panel: the in-core `filter` capability mounts the panel on
-    // `geoleaf:app:ready`; the mobile toolbar reads the `GeoLeaf.Filter` contract (S13).
-    ui.initMobileToolbar = initMobileToolbar;
-    ui.destroyMobileToolbar = destroyMobileToolbar;
-    ui.initDesktopPanel = initDesktopPanel;
-    ui.activateDesktopPanel = activateDesktopPanel;
-    ui.destroyDesktopPanel = destroyDesktopPanel;
+    // The interface around the map, and its tools.
+    Object.assign(ui, {
+        initShell,
+        destroyShell,
+        registerMapTool,
+        openMapTool,
+        closeMapTool,
+        getOpenMapTool,
+        setMenu: setShellMenu,
+    });
     // Driving the panel from the host. ⚠️ `openPanel` does NOT toggle, where a
     // click on the open tab closes it: that is the only difference between the
     // two, and it is what avoids reproducing the toggle trap on a public
     // surface.
-    ui.openPanel = openPanel;
-    ui.closePanel = closePanel;
-    ui.getOpenPanel = getOpenPanel;
-    // Hosting a panel surface the kernel does not name. ⚠️ `openPane` is NOT a synonym of
-    // `openPanel`: the latter drives the desktop panel and answers false below 1440px, where
-    // the same content belongs in the mobile sheet. A plugin reacting to a click on a feature
-    // has no business knowing which surface the current width implies — so it calls this one.
+    ui.openPanel = openShellPanel;
+    ui.closePanel = closeShellPanel;
+    ui.getOpenPanel = getOpenShellPanel;
+    // A panel the kernel does not name: its owner declares it here, then opens it by its id.
     ui.registerPanelPane = registerPanelPane;
     ui.openPane = openPane;
     ui.closePane = closePane;
-    // The mobile sheet's height. ⚠️ Answers false at desktop widths, where no sheet is open:
+    // The height of the open sheet. Answers `false` where there is none, as on a wide screen:
     // a plugin that lowers the sheet to show what it framed calls it at any width.
-    ui.setPaneSize = setPaneSize;
+    ui.setPaneSize = (size: SheetSize): Promise<boolean> => Promise.resolve(setShellPaneSize(size));
     // Stripping the chrome for one task. ⚠️ The kernel never learns WHO asked — that is what
     // keeps `no-plugin-in-core` intact while a plugin drives an application-wide UI mode.
     ui.setImmersive = setImmersive;

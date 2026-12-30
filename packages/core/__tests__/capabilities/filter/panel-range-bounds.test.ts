@@ -12,6 +12,7 @@
  * against over-reach — the single slider must not move.
  */
 import { afterEach, describe, expect, it } from "vitest";
+import { viewsOf } from "./views.js";
 
 import { renderFilterPanel } from "../../../src/capabilities/filter/panel/render.js";
 import { readActiveFilter } from "../../../src/capabilities/filter/panel/state.js";
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 function panel(cfg: FilterConfig = BOTH): HTMLElement {
-    const p = renderFilterPanel(cfg, {});
+    const p = renderFilterPanel(viewsOf(cfg, {}));
     document.body.appendChild(p);
     return p;
 }

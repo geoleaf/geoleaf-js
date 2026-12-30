@@ -10,7 +10,7 @@ import { vi, describe, test, expect } from "vitest";
 
 type Mounted = Record<string, unknown> & {
     openModal: () => unknown;
-    Modules: { ModalManager: { openModal: () => unknown } };
+    Modules: { CachePane: { openModal: () => unknown } };
 };
 
 /** Loads a fresh module graph on a namespace carrying the core's `UI` façade. */
@@ -44,7 +44,7 @@ describe("public-api — the declared facade is the mounted one", () => {
         const { mounted } = await mount();
         if (!mounted) throw new Error("UI.CacheButton is not mounted");
         const spy = vi
-            .spyOn(mounted.Modules.ModalManager, "openModal")
+            .spyOn(mounted.Modules.CachePane, "openModal")
             .mockImplementation(() => undefined);
 
         mounted.openModal();

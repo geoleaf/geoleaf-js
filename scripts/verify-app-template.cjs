@@ -49,6 +49,10 @@
  *           token, so the build writes `setWorkerUrl()` where this line is. The build throws
  *           when the line is missing; this rule holds the SOURCE, before any build, and the
  *           one thing the build cannot see — a line set after `GeoLeaf.boot(`.
+ *   APP-14  init.js writes no text of the interface. It carries the line the build turns into the
+ *           declaration of its language files — once, above the boot —, hands over no table
+ *           (`registerDict`), and every `labelKey` it names is written by a plugin. A copied name
+ *           drifts from its plugin's, and did.
  *   APP-09  index.html's CSP policy is COMPARED to an expected policy, in both
  *           directions, plus a list of forbidden tokens the constant cannot lift.
  *           Before it, an injected `'unsafe-eval'` came out GREEN.
@@ -79,6 +83,7 @@ const registry = require("./lib/packages.cjs");
 // would let APP-11 go green the day of a build-side rename, i.e. the day the tag
 // removal stops applying: the gate would guard a pair nothing looks for anymore.
 const { DEV_CONNECTOR_MARKERS, WORKER_URL_MARKER } = require("./build-deploy.cjs");
+const { APP_LANGS_MARKER, buildAppLangs, withoutComments } = require("./lib/app-langs.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const APP = registry.requireByDirName("geoleaf-app").absDir;
@@ -276,6 +281,33 @@ if (init !== null) {
                 `${markers[0] + 1} contre ${boot + 1}). L'URL doit être posée avant le boot : ` +
                 `après, le core peut avoir déjà construit son worker sous l'URL par défaut.`
         );
+    }
+}
+
+// APP-14 — no text of the interface is written in `init.js`.
+if (init !== null) {
+    const lines = init.split("\n");
+    const markers = lines.flatMap((line, i) => (line.trim() === APP_LANGS_MARKER ? [i] : []));
+    const boot = lines.findIndex((line) => /^\s*GeoLeaf\.boot\(/.test(line));
+    if (markers.length !== 1 || (boot >= 0 && markers[0] > boot)) {
+        errors.push(
+            `APP-14 init.js doit porter la ligne \`${APP_LANGS_MARKER}\` une fois, seule sur sa ` +
+                `ligne et avant \`GeoLeaf.boot(\` (vue ${markers.length} fois). Le build y déclare ` +
+                `les fichiers de langue de l'application ; sans elle, chaque bouton d'un greffon ` +
+                `différé porte sa clé brute.`
+        );
+    }
+    if (/\bregisterDict\s*\(/.test(withoutComments(init))) {
+        errors.push(
+            `APP-14 init.js recopie des textes (\`registerDict\`). Un nom de bouton s'écrit dans le ` +
+                `dossier \`src/lang\` de son greffon, un mot de la page dans celui de l'application ; ` +
+                `le build les y lit.`
+        );
+    }
+    try {
+        buildAppLangs(init);
+    } catch (err) {
+        errors.push(`APP-14 ${err instanceof Error ? err.message : String(err)}`);
     }
 }
 

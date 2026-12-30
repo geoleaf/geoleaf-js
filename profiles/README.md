@@ -67,13 +67,13 @@ Le dépôt livre cinq profils, que le sélecteur montre dans cet ordre (`listOrd
 vitrines du modèle de profil, pas la cible du produit : chacun croise des données publiques
 ouvertes pour montrer ce qu'un profil sait déclarer.
 
-| Profil      | Titre                          | Ce qu'il montre                                                                                              |
-| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `reunion`   | La Réunion — une île verticale | relief et espaces protégés, randonnée, électricité, risques et climat, société, transports, éclairage public |
-| `guyane`    | Guyane — l'Amazonie française  | territoire et accès, démographie de 1968 à 2025, forêt et biodiversité, énergie, espace et tourisme          |
-| `metropole` | La France en transitions       | énergie, mobilités, climat et risques, bâti, territoires, tourisme                                           |
-| `europe`    | L'Europe des transitions       | énergie, climat, économie et société, transport et tourisme, pays par pays                                   |
-| `monde`     | La planète en direct           | séismes et feux en direct, climat, énergie, sites classés, population                                        |
+| Profil      | Titre                          | Ce qu'il montre                                                                                                     |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `reunion`   | La Réunion — une île verticale | relief et espaces protégés, randonnée, électricité, risques et climat, société, transports, éclairage public        |
+| `guyane`    | Guyane — l'Amazonie française  | territoire et accès, démographie de 1968 à 2025, forêt et biodiversité, énergie, espace et tourisme                 |
+| `metropole` | La France en transitions       | énergie, mobilités, climat et risques, bâti, territoires, tourisme ; Nantes en photos aériennes depuis 1950, animée |
+| `europe`    | L'Europe des transitions       | énergie, climat, économie et société, transport et tourisme, pays par pays ; dix ans d'incendies, animés            |
+| `monde`     | La planète en direct           | séismes et feux en direct, climat, énergie, sites classés, population ; la forêt depuis 1990, animée                |
 
 `reunion` est le profil actif (`data.activeProfile`). Les règles que ces cinq profils tiennent, et
 qu'un profil neuf gagne à tenir :

@@ -8,14 +8,59 @@
  */
 
 /**
- * Shape of a core translation table: flat key → translated string.
+ * Shape of a translation table: flat key → translated string.
  *
  * Deliberately flat rather than nested — keys carry their own namespace (`toast.geoloc.…`),
  * so a missing key is a missing key rather than a traversal into `undefined`.
  */
 export type LangDict = Record<string, string>;
 
-const lang_fr: LangDict = {
+const lang_fr = {
+    // ── Words several features and plugins share (`shared-words.ts`) ───────────
+    "common.close": "Fermer",
+    "common.cancel": "Annuler",
+    "common.clear": "Effacer",
+    "common.profile": "Profil",
+    "common.legend": "L\u00e9gende",
+    "common.filters": "Filtres",
+    "common.layers": "Couches",
+    "common.proximity": "Proximit\u00e9",
+    "common.map_entities": "Entités de la carte",
+    "common.share": "Partager",
+    "common.delete": "Supprimer",
+    "common.undo": "Annuler",
+    "common.add": "Ajouter",
+    "common.error": "Erreur",
+    "common.layer": "Couche",
+    "common.later": "Plus tard",
+    "common.continue": "Continuer",
+    "common.type_point": "Saisir un point",
+    "common.result_one": "1 résultat",
+    "common.result_many": "{0} résultats",
+    "common.copy_failed": "\u00c9chec de la copie",
+    "common.pick_on_map": "Choisir sur la carte",
+    "common.route.start": "Départ",
+    "common.route.stop": "Étape",
+    "common.geometry.point": "Point",
+    "common.geometry.line": "Ligne",
+    "common.geometry.polygon": "Polygone",
+    "common.mode.car": "Voiture",
+    "common.mode.foot": "À pied",
+    "common.mode.bike": "Vélo",
+    "common.mode.label": "Mode de déplacement",
+    "common.engine.no_server": "Calcul impossible : pas de connexion au serveur",
+    "common.engine.not_covered": "Aucune route ici : le serveur ne couvre pas cette zone",
+    "common.unit.m": "m",
+    "common.unit.km": "km",
+    "common.sync_reason.retryBudgetExhausted": "le serveur n'a jamais répondu",
+    "common.sync_reason.notImplementedByServer": "le serveur ne connaît pas cette opération",
+    "common.sync_reason.authRequired": "session expirée",
+    "common.sync_reason.layerNoLongerWritable":
+        "pas de serveur où l'envoyer : gardée sur cet appareil",
+    "common.sync_reason.dialectNotSupported": "mode d'écriture non pris en charge",
+    "common.sync_reason.rejectedByServer": "refusée par le serveur",
+    "common.sync_reason.deletedOnServer": "supprimée côté serveur",
+
     // ── Toasts / Geolocation ─────────────────────────────────────────────────
     "toast.geoloc.position_found": "Position trouv\u00e9e",
     "toast.geoloc.locating": "Localisation en cours\u2026",
@@ -44,8 +89,6 @@ const lang_fr: LangDict = {
         "{0} couches sont dessinées sans leurs valeurs, faute de leur table : {1}.",
     "toast.layer.nothing_here": "La couche « {0} » n'a rien renvoyé pour la zone affichée.",
     "toast.layer.nothing_here_many": "{0} couches n'ont rien renvoyé pour la zone affichée : {1}.",
-    "toast.profile.gone":
-        "Le profil « {0} » n'est plus disponible : la carte s'ouvre sur le profil par défaut.",
     "toast.terrain.load_failed": "Le relief n'a pas pu se charger : la carte est affichée à plat.",
     "toast.basemap.load_failed": "Le fond de carte « {0} » n'a pas pu se charger.",
     "toast.basemap.nothing_here":
@@ -63,69 +106,18 @@ const lang_fr: LangDict = {
     "toast.theme.applied_one": "Thème « {0} » appliqué (1 couche visible)",
     "toast.theme.applied_zero": "Thème « {0} » appliqué (aucune couche visible)",
 
-    // ── Boot failure screen ──────────────────────────────────────────────────
-    "boot.failure.title": "Le d\u00e9marrage a \u00e9chou\u00e9",
-    "boot.failure.attention.title": "Des ressources du profil sont manquantes",
-    "boot.failure.attention.message":
-        "La carte peut d\u00e9marrer sans elles, mais des couches ou des r\u00e9glages risquent de manquer.",
-    "boot.failure.attention.module_title":
-        "Des composants de l\u2019application n\u2019ont pas d\u00e9marr\u00e9",
-    "boot.failure.attention.module_message":
-        "La carte peut s\u2019afficher, mais les fonctions de ces composants seront indisponibles.",
-    "boot.failure.module_warning":
-        "Le composant \u00ab\u202f{0}\u202f\u00bb n\u2019a pas pu d\u00e9marrer\u202f: certaines fonctions sont indisponibles.",
-    "boot.failure.reason.config":
-        "La configuration de l\u2019application est introuvable ou invalide.",
-    "boot.failure.reason.profile": "Le profil de donn\u00e9es est introuvable ou invalide.",
-    "boot.failure.reason.access_denied": "Accès au profil de données refusé.",
-    "boot.failure.reason.offline_profile":
-        "L'appareil est hors ligne, et ce profil de données n'a pas été préparé pour le hors-ligne.",
-    "boot.failure.reason.webgl":
-        "Ce navigateur ne peut pas afficher la carte\u202f: WebGL2 est indisponible (acc\u00e9l\u00e9ration graphique d\u00e9sactiv\u00e9e ou non prise en charge).",
-    "boot.failure.reason.engine":
-        "Le moteur de carte (MapLibre GL JS) est introuvable\u202f: cette page n\u2019est pas configur\u00e9e pour afficher une carte.",
-    "boot.failure.reason.map": "La carte n\u2019a pas pu \u00eatre cr\u00e9\u00e9e.",
-    "boot.failure.reason.module":
-        "Un composant de l\u2019application n\u2019a pas pu d\u00e9marrer.",
-    "boot.failure.reason.timeout":
-        "Le d\u00e9marrage ne progresse plus. Le r\u00e9seau est peut-\u00eatre lent ou coup\u00e9.",
-    "boot.failure.reason.internal": "Une erreur interne a interrompu le d\u00e9marrage.",
-    "boot.failure.action.reload": "Recharger",
-    "boot.failure.action.continue": "Continuer quand m\u00eame",
-    "boot.failure.action.copy": "Copier le diagnostic",
-    "boot.failure.action.download": "T\u00e9l\u00e9charger le diagnostic",
-    "boot.failure.copied": "Diagnostic copi\u00e9.",
-    "boot.failure.copy_manual": "Copie impossible\u202f: s\u00e9lectionnez le texte ci-dessous.",
-
-    // ── Toasts / Cache ───────────────────────────────────────────────────────
-
-    // ── Aria / Fullscreen ────────────────────────────────────────────────────
-
     // ── Aria / Geolocation ───────────────────────────────────────────────────
     "aria.geoloc.toggle": "G\u00e9olocalisation ON/OFF",
     "aria.geoloc.toggle_label": "Activer/D\u00e9sactiver le suivi GPS",
     "aria.geoloc.recenter": "Revenir \u00e0 ma position",
 
-    // ── Aria / POI Add ───────────────────────────────────────────────────────
-    "aria.poi_add.title": "Ajouter un POI",
-    "aria.poi_add.label": "Ajouter un nouveau point d\u2019int\u00e9r\u00eat",
-
     // ── Aria / Toolbar ───────────────────────────────────────────────────────
-    "aria.toolbar.root": "Outils carte",
-    "aria.toolbar.scroll_up": "D\u00e9filer vers le haut",
-    "aria.toolbar.scroll_down": "D\u00e9filer vers le bas",
     "aria.toolbar.fullscreen": "Plein \u00e9cran",
     "aria.toolbar.zoom_in": "Zoom avant",
     "aria.toolbar.zoom_out": "Zoom arri\u00e8re",
     "aria.toolbar.geoloc": "Ma position",
     "aria.toolbar.themes": "Th\u00e8mes",
-    "tooltip.toolbar.themes": "Th\u00e8mes / options th\u00e8mes secondaires",
-    "aria.toolbar.legend": "L\u00e9gende",
-    "tooltip.toolbar.legend": "L\u00e9gende de la carte",
     // ── Keyboard access to the map (map-access capability) ──────────────────
-    "aria.toolbar.map_access": "Entités de la carte",
-    "map_access.panel.title": "Entités de la carte",
-    "map_access.panel.close": "Fermer la liste des entités",
     "map_access.map.description":
         "Description détaillée de la carte : la liste de ses entités, ouverte par le bouton « {0} ».",
     "map_access.search.label": "Rechercher une entité",
@@ -149,7 +141,6 @@ const lang_fr: LangDict = {
     "map_access.pointer.add": "Ajouter ce point",
     "map_access.pointer.undo": "Défaire le dernier point",
     "map_access.pointer.finish": "Terminer",
-    "map_access.pointer.cancel": "Annuler",
     "map_access.pointer.points": "{0} points désignés",
     "map_access.pointer.points.one": "1 point désigné",
     "map_access.pointer.points.none": "Aucun point désigné",
@@ -201,15 +192,6 @@ const lang_fr: LangDict = {
     "maplibre.Popup.Close": "Fermer la fenêtre",
     "maplibre.TerrainControl.Disable": "Désactiver le relief",
     "maplibre.TerrainControl.Enable": "Activer le relief",
-    "aria.toolbar.layers": "Couches",
-    "tooltip.toolbar.layers": "Gestionnaire de couches",
-    "aria.toolbar.poi_add": "Ajouter un POI",
-    "tooltip.toolbar.poi_add": "Ajouter un point d\u2019int\u00e9r\u00eat",
-    "aria.toolbar.proximity": "Proximit\u00e9",
-    "tooltip.toolbar.proximity": "Recherche par proximit\u00e9",
-    "aria.toolbar.filters": "Filtres",
-    "aria.toolbar.reset_filters": "R\u00e9initialiser tous les filtres",
-    "tooltip.toolbar.filters": "Filtres avanc\u00e9s",
 
     // \u2500\u2500 Share / Partage de vue (A.7) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     "share.toolbar.button": "Partager la vue",
@@ -217,17 +199,14 @@ const lang_fr: LangDict = {
     "share.modal.url": "Lien de partage",
     "share.modal.copy": "Copier",
     "share.modal.copied": "Copi\u00e9\u00a0!",
-    "share.modal.copy_failed": "\u00c9chec de la copie",
     "share.modal.show_qr": "Afficher le QR code",
     "share.modal.qr_loading": "Chargement\u2026",
     "share.modal.qr_failed": "Erreur QR",
-    "share.modal.close": "Fermer",
     "aria.share.qr": "QR code du lien de partage",
     "pwa.install.button": "Installer",
     "pwa.install.close": "Fermer la bannière d'installation",
     "pwa.install.title": "Installer l'application {0}",
     "pwa.ios.title": "Installer {0}",
-    "pwa.ios.close": "Fermer",
     "pwa.ios.instructions_pre": "Appuyez sur l'icône ",
     "pwa.ios.instructions_mid": " de partage, puis sélectionnez ",
     "pwa.ios.home_screen": "« Sur l'écran d'accueil »",
@@ -240,14 +219,40 @@ const lang_fr: LangDict = {
     "aria.search.clear": "Effacer la recherche",
     "placeholder.search.input": "Rechercher...",
 
-    // ── Aria / Sheet ─────────────────────────────────────────────────────────
-    "aria.sheet.close": "Fermer",
-
     // ── Aria / Proximity ─────────────────────────────────────────────────────
-    "aria.proximity.region": "Configuration de la recherche par proximit\u00e9",
     "aria.proximity.slider": "Rayon de recherche en kilom\u00e8tres",
-    "aria.proximity.validate": "Valider la recherche par proximit\u00e9",
-    "aria.proximity.cancel": "Annuler la recherche par proximit\u00e9",
+
+    // ── UI texts / Default menu ───────────────────────────────────────────────
+    "ui.menu.tab.explore": "Explorer",
+    "ui.menu.tab.analyze": "Analyser",
+    "ui.menu.tab.edit": "Éditer",
+    "ui.menu.tab.observe": "Observer",
+    "ui.menu.tab.access": "Accès",
+    "ui.menu.tab.capture": "Saisir",
+    "ui.menu.tab.workshop": "Atelier",
+    "ui.menu.tab.field": "Terrain",
+    "ui.menu.tab.tools": "Outils",
+
+    // ── UI texts / Shell ─────────────────────────────────────────────────────
+    "ui.shell.more": "Plus",
+    "ui.shell.settings": "Réglages",
+    "ui.shell.ribbon": "Fonctions de l'onglet",
+    "ui.shell.tool_options": "Options de l'outil",
+    "ui.shell.left": "Volet gauche",
+    "ui.shell.right": "Volet droit",
+    "ui.shell.bottom": "Volet bas",
+    "ui.shell.sheet_size": "Changer la hauteur du volet",
+    "ui.shell.right_card": "Volet droit : la fiche",
+    "ui.shell.menu": "Menu principal",
+    "ui.shell.main": "Accès direct",
+    "ui.shell.hide": "Masquer l'interface",
+    "ui.shell.show": "Afficher l'interface",
+    "ui.shell.card": "Fiche",
+    "ui.shell.card_hint": "Touchez un élément de la carte pour voir sa fiche.",
+    "ui.shell.other_maps": "Autres cartes",
+    "ui.shell.unsaved": "Votre saisie n'est pas enregistrée.",
+    "ui.shell.unsaved_keep": "Continuer la saisie",
+    "ui.shell.unsaved_drop": "Abandonner",
 
     // ── Aria / Layer manager ─────────────────────────────────────────────────
     "aria.layer.toggle": "Afficher / masquer la couche",
@@ -258,43 +263,24 @@ const lang_fr: LangDict = {
     "aria.layer.style_select": "Sélecteur de style de la couche",
     "aria.layer.basemap_select": "Sélecteur de fond de carte",
 
-    // ── Aria / Themes ────────────────────────────────────────────────────────
-    "aria.themes.nav_prev": "Th\u00e8mes pr\u00e9c\u00e9dents",
-    "aria.themes.nav_next": "Th\u00e8mes suivants",
-    "aria.themes.prev_title": "Th\u00e8me pr\u00e9c\u00e9dent",
-    "aria.themes.next_title": "Th\u00e8me suivant",
-    "aria.themes.secondary_select": "S\u00e9lecteur de th\u00e8me secondaire",
-
     // ── Aria / Filter panel ──────────────────────────────────────────────────
-    "aria.filter_panel.open": "Ouvrir le panel de filtres",
-    "aria.filter_panel.toggle": "Filtres",
     "coordinates.display": "Lat : {0}, Long : {1}",
-    "aria.filter_panel.close": "Fermer le panel de filtres",
-    "aria.filter_panel.close_inner": "Fermer le panel",
     "aria.filter_panel.subcategories": "Sous-catégories de {0}",
 
     // ── Aria / Desktop Panel ─────────────────────────────────────────────────
-    "aria.panel.nav": "Panneau de navigation",
-    "aria.panel.lateral": "Panneau lat\u00e9ral",
-
-    // ── Aria / Side Panel (POI) ──────────────────────────────────────────────
-    "aria.sidepanel.close": "Fermer",
-    "aria.sidepanel.landmark": "Fiche d\u00e9taill\u00e9e du point d\u2019int\u00e9r\u00eat",
+    "aria.panel.pin": "Épingler le panneau à côté de la carte",
 
     // ── Aria / Lightbox ───────────────────────────────────────────────────────
     "aria.lightbox.title": "Galerie d\u2019images",
-    "aria.lightbox.close": "Fermer",
     "aria.lightbox.prev": "Image pr\u00e9c\u00e9dente",
     "aria.lightbox.next": "Image suivante",
     "aria.lightbox.counter": "Image {0} sur {1}",
     "aria.feature_info.photo": "Photo",
 
     // ── Aria / Legend ────────────────────────────────────────────────────────
-    "aria.legend.toggle": "Basculer la l\u00e9gende",
     "aria.legend.loading": "Chargement de la légende…",
     "aria.scale.edit": "Échelle 1:{0}, modifier",
     "aria.scale.input": "Dénominateur de l’échelle (1:…)",
-    "ui.scale.zoom": "Zoom : {0}",
 
     // ── Aria / Labels ────────────────────────────────────────────────────────
     "aria.labels.toggle": "Afficher/masquer les \u00e9tiquettes",
@@ -306,52 +292,36 @@ const lang_fr: LangDict = {
 
     // ── Aria / Notifications ─────────────────────────────────────────────────
     "aria.notification.close_label": "Fermer la notification",
-    "aria.notification.close_title": "Fermer",
-
-    // ── Aria / Cache ─────────────────────────────────────────────────────────
 
     // ── UI texts / Proximity ─────────────────────────────────────────────────
     "ui.proximity.point_placed": "\u2713 Ajustez le rayon",
     "ui.proximity.instruction_initial": "Toucher la carte",
+    "ui.proximity.around_me": "Autour de ma position",
     "ui.proximity.keyboard": "Désigner au clavier",
     "ui.proximity.keyboard_prompt": "Centre de la recherche par proximité",
-    // ── UI texts / Filter actions ────────────────────────────────────────────
-    "ui.filter.activate": "Activer",
-    "ui.filter.disable": "D\u00e9sactiver",
-
-    // ── UI texts / Sheet titles ──────────────────────────────────────────────
-    "sheet.title.zoom": "Zoom",
-    "sheet.title.geoloc": "Ma position",
-    "sheet.title.search": "Recherche",
-    "sheet.title.proximity": "Proximit\u00e9",
-    "sheet.title.filters": "Filtres",
-    "sheet.title.legend": "L\u00e9gende",
-    "sheet.title.layers": "Couches",
-    "sheet.title.themes": "Th\u00e8mes (principales et secondaire)",
-
     // ── UI texts / Layer manager ─────────────────────────────────────────────
-    "ui.layer_manager.title": "Gestionnaire de couches",
-    "ui.profile_switcher.label": "Profil",
-    "ui.profile_switcher.apply": "Appliquer",
-    "aria.profile_switcher.select": "Sélecteur de profil de données",
+    "toast.language.unavailable":
+        "Cette langue n'est pas sur cet appareil : elle demande une connexion.",
     "ui.language.button": "Langue",
-    "aria.language.select": "Sélecteur de langue",
-    "aria.language.current": "{0} : {1}",
-    "ui.palette.button": "Palette de couleurs",
     "ui.palette.title": "Couleur d’accent",
-    "aria.palette.select": "Sélecteur de palette",
+    "ui.palette.orange": "Orange",
+    "ui.palette.green": "Vert",
+    "ui.palette.blue": "Bleu",
+    "ui.palette.violet": "Violet",
+    "ui.palette.slate": "Ardoise",
+    "ui.basemap.street": "Plan",
+    "ui.basemap.topo": "Topographique",
+    "ui.basemap.satellite": "Satellite",
+    "ui.theme_toggle.label": "Thème clair ou sombre",
     "ui.layer_manager.basemap_section": "Fond de carte",
     "ui.layer_manager.geojson_section": "Couches GeoJSON",
     "ui.layer_manager.empty": "Aucune couche \u00e0 afficher.",
 
     // ── Feature-info / side-panel ─────────────────────────
     "feature-info.sidepanel.landmark": "Panneau de d\u00e9tails",
-    "feature-info.sidepanel.close": "Fermer",
     "feature-info.popup.more": "Voir plus",
 
     // ── UI texts / Filter panel ──────────────────────────────────────────────
-    "ui.filter_panel.title": "Filtres",
-    "ui.legend.title": "L\u00e9gende",
     "legend.classes.quantile": "Quantiles, {0} classes",
     "legend.classes.jenks": "Seuils naturels, {0} classes",
     "legend.classes.equal": "Intervalles égaux, {0} classes",
@@ -360,31 +330,23 @@ const lang_fr: LangDict = {
     "legend.classes.equal_one": "Intervalles égaux, 1 classe",
     "legend.classes.no_data": "Sans donnée",
     "legend.classes.other": "Autres",
-    "legend.route.start": "Départ",
+    "legend.empty": "Rien à montrer : aucune couche visible n'a de légende.",
     "legend.route.end": "Arrivée",
-    "legend.route.via": "Étape",
     "legend.proportional.title": "Cercles proportionnels : {0}",
-    "ui.filter_panel.close": "Fermer",
-    "ui.filter_panel.apply": "Appliquer",
-    "ui.filter_panel.reset": "R\u00e9initialiser",
+    "ui.filter_panel.clear_all": "Tout effacer",
+    "ui.filter_panel.empty": "Aucun filtre pour les couches affichées",
+    "ui.filter_panel.categories": "Catégories",
     "ui.filter_panel.range_min": "Minimum",
     "ui.filter_panel.range_max": "Maximum",
-    "ui.filter_panel.categories_title_fallback": "Afficher les cat\u00e9gories",
-    "ui.filter_panel.tags_title_fallback": "Afficher les tags",
-    "ui.filter_panel.no_categories": "Aucune cat\u00e9gorie disponible sur les couches visibles",
-    "ui.filter_panel.no_tags": "Aucun tag disponible sur les couches visibles",
-    "ui.filter_panel.expand": "D\u00e9plier",
     "ui.filter_panel.no_match": "Aucune entit\u00e9 ne correspond aux filtres",
     "ui.filter_panel.match_count": "{0} entités sur {1} correspondent aux filtres",
     "ui.filter_panel.match_count_one": "1 entité sur {0} correspond aux filtres",
-    "ui.filter_panel.loading": "Chargement...",
 
     // ── UI texts / Notifications ─────────────────────────────────────────────
     "ui.notification.close_char": "\u00d7",
 
     // ── UI texts / Branding ──────────────────────────────────────────────────
     "ui.branding.default_text": "Propuls\u00e9 par \u00a9 GeoLeaf avec MapLibre",
-    "ui.branding.not_configured": "\u26a0 Branding non configur\u00e9",
 
     // ── UI texts / Cache ─────────────────────────────────────────────────────
     // Eviction is a WARNING (requested data is no longer there).
@@ -426,18 +388,13 @@ const lang_fr: LangDict = {
     "toast.sync.replaced_one":
         "Une modification faite ailleurs entre-temps a été remplacée par la vôtre.",
     "aria.sync.banner": "État de la synchronisation",
-    // ── UI texts / Themes ────────────────────────────────────────────────────
-    "ui.theme.select_placeholder": "S\u00e9lectionner un th\u00e8me...",
-
-    // ── UI texts / Themes nav chars ──────────────────────────────────────────
-    "ui.themes.nav_prev_char": "\u276e",
-    "ui.themes.nav_next_char": "\u276f",
-
     // ── Formats ──────────────────────────────────────────────────────────────
-    "format.proximity.radius": "{0} km",
     "format.scale.unit_km": "{0} km",
     "format.scale.unit_m": "{0} m",
     "format.zoom.level": "Zoom : {0}",
 };
+
+/** The core's table: every language carries the keys of the French one, and no other. */
+export type CoreLangDict = Record<keyof typeof lang_fr, string>;
 
 export default lang_fr;

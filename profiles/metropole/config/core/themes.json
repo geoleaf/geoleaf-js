@@ -709,6 +709,57 @@
             ]
         },
         {
+            "id": "territoires-ciel",
+            "label": "Nantes vue du ciel depuis 1950",
+            "type": "secondary",
+            "description": "Les photographies aériennes de l'IGN, huit périodes de 1950 à 2023 : la barre en haut de la carte les fait se succéder en fondu. La carte se déplace : le reste de la métropole est couvert, sauf en 1980-1995 où seules quelques régions le sont",
+            "view": {
+                "bounds": [
+                    [47.17, -1.66],
+                    [47.25, -1.48]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "photos_1950",
+                    "visible": true
+                },
+                {
+                    "id": "photos_1965",
+                    "visible": true
+                },
+                {
+                    "id": "photos_1980",
+                    "visible": true
+                },
+                {
+                    "id": "photos_2000",
+                    "visible": true
+                },
+                {
+                    "id": "photos_2006",
+                    "visible": true
+                },
+                {
+                    "id": "photos_2011",
+                    "visible": true
+                },
+                {
+                    "id": "photos_2016",
+                    "visible": true
+                },
+                {
+                    "id": "photos_2021",
+                    "visible": true
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
             "id": "bati-periode",
             "label": "Âge des bâtiments",
             "type": "secondary",

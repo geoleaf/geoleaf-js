@@ -4,8 +4,8 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 240d1acc4
-date: 24 décembre 2026
+verifie_contre: 722e6d852
+date: 29 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
@@ -13,75 +13,13 @@ date: 24 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `2af5a8dca` : le studio est rangé dans Partager, après le cache hors ligne (`1268f4dbc`). `64e20e08c` : sur téléphone, l'aperçu cadre la donnée entre le champ d'adresse et la feuille, à découvert. La composition du menu a une place à côté des onglets, et un onglet connu du core se passe de nom. Relu : le menu.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le studio est un panneau de l'interface, ouvert par la fonction de menu `studio.panel` ; le fermer garde la session (§Chargement, §L'aperçu sur la carte). Il compose le menu d'un profil (§Le menu) et charge ses textes dans une seule langue parmi six. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (b86634424).** Studio 1.1.7 : le descripteur embarqué connaît le bloc `time` et `modules.timeline`, et les validateurs embarqués n'emportent plus les descriptions des schémas. Aucun écran ne change.
+
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (240d1acc4).** la marque d'un champ gardé et les valeurs proposées pendant la saisie ont leur fonction. Aucun comportement ne change. Relu : les suggestions de la saisie et l'import. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (9968497cc).** Aperçu visible au téléphone et assistant gradué à 320 px (`b3436658c`) ; licences des données gardées d'un profil servi (`420addcae`) ; refus et avis d'import, saisie gardée au test de connexion, couches d'un WMTS lu après un WMS, comptes à une seule formulation, valeurs permises proposées (`9968497cc`). Relu : §L'aperçu sur la carte, §Un fichier importé, §Ouvrir. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3e5f5f34b).** « Service lu » s'accorde avec un compte de zéro ou de une couche. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e6c767098).** L'ouverture d'un profil servi emporte aussi la table de correspondance, la légende d'image et les fichiers des modèles. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (11569c911).** À l'ouverture d'un profil servi, une table de jointure à chemin relatif est lue dans le dossier du profil ; l'écriture `profiles/…` reste résolue contre la page. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fusion de main).** `9a94909a1` est une fusion : elle réunit, sans rien y ajouter, les commits des deux branches, chacun déjà couvert par une estampille ci-dessous. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `bc40286eb` : la route lue sur un onglet au clavier est vérifiée (liste de textes) avant la navigation. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (studio 1.1.6, noms de clés du kit).** `02c2b27c6` : aucune source du studio modifiée ; le kit qu'il embarque reconnaît plus de noms de paramètres porteurs d'une clé (clé d'abonnement, identifiant d'application, jeton signé…), dans la requête et dans un fragment écrit comme une requête : l'avertissement et le masque du studio les couvrent. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (tests de l'adaptateur de fichiers).** `c7c81b440` : une suite de tests ajoutée sur `adapters/files.ts` ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (octets hostiles, studio 1.1.5).** `4bf1a64d9` : l'import d'un FlatGeobuf juge l'en-tête entier (§Un fichier importé), libellé `studio.import.badFlatGeobuf`. Le reste, relu, est inchangé.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (studio 1.1.5).** `96b18f4c9` collatérale : le descripteur de profile-kit, qu'il embarque, décrit `listed` et `listOrder` de `profile.json` ; le code du studio ne change pas. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, studio 1.1.4).** `ef5f95d5a` collatérale : `modules.routing.modes`, `maxHikingDifficulty` et `labelKey` ne sont pas dans la 1.1.3 publiée, ils arrivent avec la 1.1.4. Le code du studio est inchangé.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (studio 1.1.3).** `3aec7bc37` : l'aperçu regroupe et dessine les clusters comme le brouillon, et recrée sa couche quand ce réglage change (§L'aperçu sur la carte) ; deux messages de validation (§Valider) ; `714389d57` régénère le descripteur. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **L'estampille `e9cb4b4e9` est collatérale** — studio 1.1.3. Le descripteur embarqué gagne `modules.routing.modes` et `maxHikingDifficulty`, proposées comme toute clé. Relu, inchangé.
-
-> ⚠️ **Ce que l'estampille `08ba940d3` couvre** (avec `b95ce147b`) — studio 1.1.2, non publié. La logique de profil sort dans la lib privée `@geoleaf/profile-kit` (§Chargement, §Les formulaires de paramètres, et les chemins cités par toute la fiche) ; seules les déclarations publiques partent dans le tarball. Comportement inchangé ; relu et inchangé : le reste.
->
-> ⚠️ **L'estampille `36570bc9b` est la fusion de `main` dans `feature/plugin-mcp`** — rien de neuf au studio : le descripteur, sorti dans `profile-kit`, y est régénéré sur `data.attribution`. Relu, inchangé.
->
-> ⚠️ **L'estampille `d5d3f37bf` (core 3.29.0) est collatérale** — studio 1.1.2, non publié, même version que l'extraction de `profile-kit`. Elle régénère le descripteur sur `data.attribution`, clé neuve du schéma de couche, et sur la description de `data.licence`, désormais lue : le crédit d'une couche de données, proposé à l'onglet Config comme toute clé `data.*`, et accepté par les validateurs embarqués. Rien de ce que la fiche décrit ne change : relu, inchangé.
->
-> ⚠️ **L'estampille `45646ad61` (core 3.28.0) était collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur `data.raster.blend` du schéma de couche : une liste des dix-sept modes de fusion, proposée à l'onglet Config d'une couche image comme toute clé `data.raster.*` (D-ML3 : aucun champ au formulaire de conversion). Rien de ce que la fiche décrit ne change : relu, inchangé.
->
-> ⚠️ **L'estampille `f820e9edb` (core 3.28.0) est collatérale** — studio 1.1.1, non publié. `4ffd61aa0` régénère le descripteur sur la clé `cornerRadius` du schéma de style, `f820e9edb` sur `label.maxPitch` des schémas de style et de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
-
-> ⚠️ **L'estampille `13e55898f` (core 3.28.0) était collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur le bloc `map.sky` et ses sept clés du schéma de profil, et sur `basemaps[].sky` du schéma des fonds (objet ou `false`, par le repli JSON). Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
-
-> ⚠️ **Ce que l'estampille du 12/12/2026 couvre** — studio 1.1.1. `0326a5426` : seul le tableau de l'inspecteur défile, dans une région focalisable et nommée (§L'inspecteur). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 12/12/2026 couvre (couche image au studio)** — studio 1.1.0, non publié. `50a67973e` : le descripteur dit, pour chaque clé `data.raster.*`, les sortes d'image qui l'acceptent (`when`), tiré des branches du schéma (§Les formulaires de paramètres). `155d7f795` et `ed41bca76` : la famille « Image » de l'onglet Données, la conversion d'une couche et ce qu'elle retire, l'onglet Config d'une couche image (§Une couche image, ST-21). `bbc5c48ab` : la vue « Couches » rangée comme la carte dessine (§Les couches). `f5457994f` : l'adresse d'une image repart vide après déclaration, comme toute adresse ; E2E 134. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille `e176bbc5a` couvre** — studio 1.1.0, non publié. Le contrôle des attributs d'un style compte les champs qu'écrit une jointure spatiale déclarée (`modules.spatial-join`, `aggregates[].as` des jointures dont `contours` est la couche), sauf `enabled: false` ; sans quoi un profil qui déclare une jointure ne faisait plus l'aller-retour. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre (couche raster, core 3.27.0).** `006730133` : une image `.svg` ou `.png` à la racine du dossier d'une couche est gardée à l'octet (§Ouvrir). `d4b01c210` régénère le descripteur sur le bloc `data.raster` du schéma de couche ; le formulaire de la couche raster reste à faire. Le reste de la fiche, relu, reste vrai.
-
-> ⚠️ **L'estampille du 11/12/2026 (core 3.27.0) est collatérale.** `759dfbae5` régénère le descripteur sur le bloc neuf `modules.spatial-join` du schéma de profil ; `d548ee2e6` régénère le descripteur du studio (`profile-kit/src/generated/descriptor.json` depuis la sortie de la boîte à outils) sur les huit clés `proportional.*` du schéma de style ; `dab05cc1b`, sur les onze clés `join.recode.*` du schéma de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — studio 1.1.0. `1c7e5ddd8` : l'import d'un style QGIS (§Importer un style QGIS, ST-20, STM-17) — convertisseur pur, oracle des paires `.qml`/`.json` des profils, geste sous « Tous les styles » qui écrit un style neuf sans en remplacer aucun ; §Ouvrir amendée (un `.qml` n'est lu que sur demande) ; « l'import de styles QGIS » sort de §Ce qu'il ne fait pas. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — studio 1.0.1. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — studio 1.0.0, recette finale conforme après contre-recette. `e7a4c6bce` retire des assertions non nulles de l'aperçu et du contrôleur, sans changement de comportement ; le pair passe à `@geoleaf/core` ^3.26.1 (§Installation du README). `f72e5b1f9` corrige ce que la contre-recette a vu : conditions d'usage traduites dans le résultat de l'ajout d'un fond (§Les fonds de carte), champ éteint sans défaut (§Les formulaires de paramètres), rapport de publication retiré quand la suivante ne démarre pas (§Publier), adresse déclarée effacée du champ (§Une source distante), mise en page de l'inspecteur. La fiche reçoit aussi les exigences, les décisions de conception, les limites (§Périmètre) et le cycle de reprise du brouillon (§Le brouillon dans le navigateur), jusque-là tenus hors du dépôt. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — studio 1.0.0. Les correctifs de la recette finale du 10/12 (`2b0ff6265` à `4f7e3d222`, dix commits), chacun versé à sa section en même temps que le code : brouillon et reprise, id de `profile.json` (§Ouvrir), refus sans exception, archive lue par tranches, stockage éprouvé, profil servi résumé, sprite et fond nommés, aperçu hors de la borne de l'hôte et vue de départ (§L'aperçu sur la carte, §Valider), contrôles complétés, retraits, style de départ, constats de schéma traduits, publication suivie, messages, inspecteur, assistants, aides et champs éteints. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre.** La revue du code entier : `12a1d8b57` trace les seize menaces (§Menaces traitées) ; `07c8b008d` et `f4d0c1d1c` défont des clones et découpent quatre fonctions, sans changer de comportement, et `close()` ferme puis écrit (§API publique) ; `a4b47e875` donne une étendue à un profil neuf (§Ouvrir) ; `c9f5f0e75` corrige deux comportements que le TSDoc promettait ; `5cf741531` et `2d6445995` changent la bordure de champ et le fond de la fenêtre (§Accessibilité). L'estampille précédente couvrait l'ouverture, la validation, l'export et la publication d'un profil.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -95,7 +33,7 @@ date: 24 décembre 2026
 
 ---
 
-> **Fiche en construction.** Elle décrit le socle du plugin — fenêtre, onglets, ajout et retrait
+> **Fiche en construction.** Elle décrit le socle du plugin — panneau, onglets, ajout et retrait
 > d'une couche ou d'un plugin, annuler et rétablir, brouillon gardé dans le navigateur —, les
 > formulaires de paramètres du profil, des fichiers du cœur et des modules, les couches, leurs
 > styles et leur aperçu, leurs données, et le cycle complet d'un profil : l'ouvrir, le valider,
@@ -105,7 +43,7 @@ date: 24 décembre 2026
 
 ### Ce que le plugin fait
 
-- Ouvre une fenêtre accolée au bord de la carte, qui montre le profil en cours d'écriture sous
+- Ouvre un panneau de l'interface, à côté de la carte, qui montre le profil en cours d'écriture sous
   forme d'onglets calqués sur ses fichiers : `profile.json`, les fichiers du cœur, un onglet par
   plugin, un par couche.
 - Ajoute et retire une couche ou un plugin ; un identifiant refusé ou déjà pris est dit à côté du
@@ -118,6 +56,7 @@ date: 24 décembre 2026
 - Garde le brouillon dans le navigateur et le repropose à l'ouverture suivante.
 - Montre un style sur la carte de l'application, par le moteur qui la dessine (§L'aperçu sur la
   carte).
+- Compose le menu de l'interface, et le montre sur la page avant de le sortir (§Le menu).
 - Donne ses données à une couche — un fichier importé ou une source distante — et ajoute des fonds
   de carte (§Les données d'une couche).
 - Ouvre un profil existant — une archive zip ou un profil que sert l'application —, le valide, le
@@ -204,9 +143,9 @@ Le plugin exige `@geoleaf/core` à partir de la version dont le schéma de profi
 
 ## Chargement — une entrée légère, l'application au premier clic
 
-L'entrée que charge une page ne porte que le bouton de barre d'outils et l'espace
-`GeoLeaf.Studio`. Le studio lui-même — fenêtre, modèle d'édition, stockage, feuille de style,
-dictionnaires complets — est un morceau séparé, que `studio-api.ts` va chercher par `import()` à la
+L'entrée que charge une page ne porte que la fonction de menu, le nom du bouton et l'espace
+`GeoLeaf.Studio`. Le studio lui-même — panneau, modèle d'édition, stockage, feuille de style,
+textes dans la langue affichée — est un morceau séparé, que `studio-api.ts` va chercher par `import()` à la
 première ouverture ; un échec de chargement est oublié, et le clic suivant réessaie. Le poids de
 l'entrée seule est gaté (`npm run size -- --plugins`, budget `boot` du studio dans
 `scripts/check-bundle-size.cjs`).
@@ -215,7 +154,7 @@ l'entrée seule est gaté (`npm run size -- --plugins`, budget `boot` du studio 
   page et le morceau du studio importent par la même adresse (`preserveEntrySignatures: "strict"`
   dans `rollup.config.mjs`). L'hôte charge l'entrée avec un `?v=` : si le morceau importait le
   fichier d'entrée lui-même, le navigateur l'exécuterait deux fois, et `GeoLeaf.Studio.close()`
-  ne fermerait plus la fenêtre ouverte. `checkEntryReimported` de `scripts/check-bundle-size.cjs`
+  ne fermerait plus le panneau ouvert. `checkEntryReimported` de `scripts/check-bundle-size.cjs`
   le refuse pour tout greffon.
 
 - **Le descripteur de paramètres est un second morceau**, chargé à l'ouverture du premier
@@ -237,12 +176,17 @@ l'entrée seule est gaté (`npm run size -- --plugins`, budget `boot` du studio 
   l'enregistre par `registerLazy` dans un bloc `GEOLEAF-DEPLOY:GATED-BLOCK studio`, que
   `scripts/build-deploy.cjs` retire de toute variante qui ne porte pas le drapeau `includeStudio`
   — vrai pour `deploy-local` seul. Les livrables n'ont ni le bundle, ni la référence.
-- **Dans la barre de gauche, à toutes les largeurs.** Le créneau ne déclare que `mobileIcon`,
-  jamais de `desktopTabButton`.
+- **Une fonction, `studio.panel`** : un panneau, dans l'onglet Partager (`share`) d'un profil sans fichier
+  de menu. Elle est proposée quand `enabled` et `showButton` le permettent.
+- **Une langue à la fois.** Le bouton porte le même nom partout ; les textes du studio et ceux des
+  formulaires sont chargés à l'ouverture, dans la langue affichée, parmi six (`src/lang/`).
+- **Fermer n'est pas quitter.** Le panneau fermé, la session reste : l'auteur lit un autre panneau et
+  retrouve son travail comme il l'a laissé. Les aperçus sont retirés et le brouillon est écrit. La
+  session finit avec l'application, par `endStudio`.
 
 Chargé **avant** `GeoLeaf.boot()`, le plugin déclare lui-même son bouton par
 `registerPluginModule`, qui enregistre aussi le démontage sur les deux chemins : `GeoLeaf.mount()`
-ferme la fenêtre, et le brouillon est sauvé au passage.
+retire le panneau, et le brouillon est sauvé au passage.
 
 ---
 
@@ -307,10 +251,32 @@ chacune pour quelle sorte d'image elles valent, sans une liste écrite à la mai
   composants seulement, enregistrés par leur nom (`FORM_COMPONENT_IDS` de `src/ui/param-field.ts`),
   ceux que le descripteur peut demander — un test refuse un widget sans composant.
 - **Après chaque geste, le focus revient au contrôle qui le portait**, retrouvé par son
-  identifiant : la fenêtre est redessinée entière, et un utilisateur du clavier ne doit pas être
+  identifiant : le panneau est redessiné entier, et un utilisateur du clavier ne doit pas être
   renvoyé en haut.
 - **L'onglet d'ajout d'un module** propose les modules que le descripteur connaît, capacités et
   plugins ; un module lu par un plugin dit lequel installer.
+
+---
+
+## Le menu
+
+L'onglet `menu` des fichiers du cœur compose le fichier `menu.json` du cœur (`src/ui/menu-tab.ts`,
+`profile-kit/src/menu.ts`). Il est toujours là : sans fichier, la carte montre son menu par défaut, et
+« Composer le menu » écrit ce menu dans le fichier pour en partir.
+
+- **Cinq zones** : les onglets, dans l'ordre, avec leurs fonctions ; les fonctions à côté des onglets (`main`) ; le
+  volet du bas ; les réglages ; l'onglet ouvert au départ. Une fonction s'ajoute, se déplace, se renomme et se retire par son nom.
+- **Un onglet que le core connaît se passe de nom** : le champ montre en filigrane celui qu'il portera, dans la langue
+  de l'interface. Pour les autres onglets, effacer le nom est refusé.
+- **Une fonction a une seule place parmi les onglets et à côté d'eux** : celle qui est déjà placée n'est pas proposée
+  ailleurs. Le volet du bas et les réglages ne reçoivent que leurs propres fonctions.
+- **Placer n'est pas activer** : une fonction paraît selon les réglages de son module et de son greffon.
+- **La liste vient d'un fichier généré** (`profile-kit/src/generated/menu-functions.json`), tiré des
+  déclarations des modules et chargé à la première ouverture de l'onglet.
+- **« Voir sur la carte »** dessine le menu composé sur la page, par `GeoLeaf.UI.setMenu`
+  (`src/adapters/menu-preview.ts`) ; chaque changement le redessine. Le panneau fermé, la page retrouve le
+  menu de son profil.
+- Une clé que le studio ne connaît pas est gardée telle quelle.
 
 ---
 
@@ -455,9 +421,8 @@ brouillon, annulation comprise, le redessine ; un style ou des données retirés
   les clés sont données à la carte, sinon celles de l'application hôte s'appliqueraient. Une source
   est regroupée ou non à sa création : quand ce réglage change, la couche temporaire est recréée.
 - Sans données importées (une source distante), l'aperçu n'est pas créé, et l'onglet dit pourquoi.
-- Pendant un aperçu, la fenêtre perd son voile et laisse la carte en vue : panneau à gauche sur un
-  écran étroit, feuille au bas d'un téléphone (attribut `data-previewing`). Le cadrage évite la place
-  qu'elle prend. Gardé par `e2e/212-studio-preview-on-phone.spec.ts`.
+- Sur un téléphone, le studio occupe toute la hauteur de la feuille ; pendant un aperçu, elle passe à
+  mi-hauteur et laisse la carte en vue. Le cadrage évite la place que prend le volet. Gardé par `e2e/212-studio-preview-on-phone.spec.ts`.
 - Un identifiant d'aperçu déjà porté par une couche de l'application est refusé, jamais remplacé.
 - Fermer le studio, ou quitter la page, retire toutes les couches temporaires.
 - Des données hors de l'emprise où l'application laisse naviguer (`maxBounds` du moteur) sont
@@ -616,7 +581,10 @@ l'exige.
 - **Une archive est une entrée hostile** (`services/open.ts`, `adapters/zip.ts`) : nombre
   d'entrées, taille déclarée **et** réelle de chaque fichier, taux de compression et total
   décompressé sont plafonnés avant d'en lire un octet de plus ; une taille déclarée fausse fait
-  refuser l'archive entière. Un profil rangé sous un dossier racine (`<id>/profile.json`) est
+  refuser l'archive entière. **Ce que coûterait la lecture se juge avant elle** (`isTooCostlyToRead`,
+  `profile-kit/src/open-draft.ts`) : documents et icônes ensemble (`MAX_DOCUMENTS_BYTES`), et, par fichier de
+  données, ses objets et ses tableaux comptés sur ses accolades et ses crochets (`MAX_DATA_WEIGHT`). Un JSON fait
+  pour cela prend vingt fois sa taille une fois lu. Un profil rangé sous un dossier racine (`<id>/profile.json`) est
   accepté.
 - **Seule la structure d'un profil entre** (`profile-kit/src/profile-tree.ts`) : `profile.json`,
   `config/core/`, `config/plugins/`, `layers/<id>/` (configuration, `data/`, `styles/`), `icons/`.
@@ -656,7 +624,8 @@ focus sur son champ.
   champ d'un bloc gradué) absent des données inspectées, des champs qu'ajoute la jointure de la
   couche et de ceux qu'une jointure spatiale déclarée écrit sur elle, greffon actif
   (une donnée sans entité, qu'un plugin remplit à l'exécution, n'en dit rien) ; une adresse en `javascript:`, `data:` ou `file:`.
-- **Avertissements** : un plugin requis ; une clé d'accès dans une adresse (masquée dans le
+- **Avertissements** : un onglet de menu ou une fonction de menu en double, un onglet de départ
+  absent ; un plugin requis ; une clé d'accès dans une adresse (masquée dans le
   constat) ; une adresse en `http:` ; un chemin en `/` vers le serveur de l'application ; un fichier
   lourd ou un profil lourd ; un `attributes.titleField` qu'aucune entrée de `attributes.fields`
   ne déclare (la fiche s'ouvrirait sans titre) ; des paliers de cluster mal ordonnés, que la carte
@@ -786,7 +755,7 @@ mutation de sa parade.
 | Menace                                                        | Traitement                                                                                            | Éprouvé par                                                               |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | STM-01 — fichier géant                                        | plafond par fichier et par profil, lu sur la taille avant le contenu                                  | `src/__tests__/input-guards.guard.test.ts`                                |
-| STM-02 — archive hostile (bombe, taille mensongère)           | plafonds déclarés et réels avant lecture                                                              | `src/__tests__/open.guard.test.ts`                                        |
+| STM-02 — archive hostile (bombe, taille mensongère)           | plafonds déclarés et réels, coût de lecture compté avant elle                                         | `src/__tests__/open.guard.test.ts`                                        |
 | STM-03 — chemin hors du profil dans une archive               | liste blanche de la structure, chemin sûr                                                             | `src/__tests__/open.guard.test.ts`                                        |
 | STM-04 — clés de prototype dans un JSON                       | clés retirées à chaque niveau avant tout fusionnement                                                 | `src/__tests__/input-guards.guard.test.ts`                                |
 | STM-05 — SVG piégé                                            | `Security.sanitizeSvgContent` du cœur, aucun second assainisseur                                      | `src/__tests__/input-guards.guard.test.ts`                                |
@@ -807,16 +776,17 @@ mutation de sa parade.
 
 ## API publique — `GeoLeaf.Studio`
 
-| Méthode   | Rôle                                                                                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open()`  | Ouvre le studio, en le chargeant au premier appel ; un brouillon d'une visite précédente est reproposé. Rend `false` si le profil l'a désactivé ou s'il n'a pu être chargé |
-| `close()` | Ferme le studio, puis écrit le brouillon, reproposé à l'ouverture suivante                                                                                                 |
+| Méthode   | Rôle                                                                                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open()`  | Ouvre le studio, en le chargeant au premier appel ; un brouillon d'une visite précédente est reproposé. Rend `false` si le profil l'a désactivé, s'il n'a pu être chargé ou si la page n'a pas d'interface |
+| `close()` | Ferme le panneau, puis écrit le brouillon ; la réouverture montre le travail comme il a été laissé                                                                                                         |
 
 ---
 
 ## Accessibilité
 
-Les onglets suivent le motif d'onglets WAI-ARIA : un seul onglet par rangée dans l'ordre de
+Le titre du panneau, sa fermeture et le retour du focus viennent de l'interface. Les onglets du studio
+suivent le motif d'onglets WAI-ARIA : un seul onglet par rangée dans l'ordre de
 tabulation, flèches, `Début` et `Fin` déplacent et sélectionnent (`resolveRovingIndex` de
 `@geoleaf/host-runtime`). Chaque rangée est aussi offerte en liste déroulante, que la feuille
 montre à la place des onglets sur un écran étroit. Un nom de couche ou de plugin s'affiche toujours
@@ -838,7 +808,7 @@ Le plugin lit **une seule branche** du profil, `modules.studio`, par `src/config
 profil nomme ce bloc, ouvert (`profiles/schemas/profile.schema.json`) : ni le cœur ni le plugin ne
 signalent une clé inconnue.
 
-| Clé          | Type    | Défaut | Règle                                                                                     |
-| ------------ | ------- | ------ | ----------------------------------------------------------------------------------------- |
-| `enabled`    | booléen | `true` | `false` : ni créneau (`isAvailable()` du créneau, garde du créneau paresseux), ni fenêtre |
-| `showButton` | booléen | `true` | Lue par le registre du cœur, à travers la `profileKey` du créneau                         |
+| Clé          | Type    | Défaut | Règle                                                                 |
+| ------------ | ------- | ------ | --------------------------------------------------------------------- |
+| `enabled`    | booléen | `true` | `false` : ni fonction au menu, ni panneau                             |
+| `showButton` | booléen | `true` | Lue par le registre du cœur, à travers la `profileKey` de la fonction |

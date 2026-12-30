@@ -6,9 +6,8 @@
  */
 /**
  * @description Facade public of the LayerManager module.
- * Exposes {@link LayerManager} for building and managing the layer control panel:
- * section creation, item toggling, basemap selector integration, and
- * theme selector coordination.
+ * Exposes {@link LayerManager} for building and managing the layer panel: its sections, the
+ * visibility of its layers, and the choice of the basemap.
  *
  * @see `kernel/layer-manager/layer-manager-api.ts` for the full implementation
  *

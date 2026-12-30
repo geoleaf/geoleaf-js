@@ -1,13 +1,11 @@
 /**
- * The offline window, read as an assistive technology reads it.
+ * The offline panel, read as an assistive technology reads it.
  *
  * ## The defects this pins
  *
- * - « Import » and « Export » were two buttons with a class for the active one: nothing said
+ * - The two tabs were two buttons with a class for the active one: nothing said
  *   they were tabs, which one was selected, nor which panel they switched; the arrows did not
  *   move between them.
- * - The focus trap was activated on an empty body, so the window opened with the focus on
- *   « ✕ ».
  * - The accordions (control, status, layers, sync) did not say whether they were open, nor
  *   what they opened.
  * - The progress bar was two coloured `div`s: no role, no value.
@@ -19,14 +17,10 @@
 
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 
-import { ModalManager } from "../ui/cache-button/modal-manager.js";
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
+import { CachePane } from "../ui/cache-button/cache-pane.js";
 import { buildStructure } from "../cache/cache-control-dom.js";
-import {
-    cleanup,
-    handleLayersToggle,
-    handleStatusToggle,
-    toggleCollapsed,
-} from "../cache/cache-control-events.js";
+import { cleanup, handleLayersToggle, handleStatusToggle } from "../cache/cache-control-events.js";
 import { updateProgress, updatePullProgress } from "../cache/cache-control-state.js";
 import { renderCacheCell } from "../cache/layer-selector/cache-cell.js";
 
@@ -41,6 +35,7 @@ function installGeoLeaf(): void {
     saved = G.GeoLeaf;
     G.GeoLeaf = {
         ...(G.GeoLeaf ?? {}),
+        UI: createFakeInterface().UI,
         Storage: {
             isPluginLoaded: () => true,
             isAvailable: () => true,
@@ -50,9 +45,9 @@ function installGeoLeaf(): void {
     };
 }
 
-function makeSelf(collapsible: boolean): any {
+function makeSelf(): any {
     const self: any = {
-        options: { position: "topright", collapsed: false, collapsible },
+        options: {},
         _eventCleanups: [],
         _map: null,
         _container: document.createElement("div"),
@@ -65,14 +60,13 @@ function makeSelf(collapsible: boolean): any {
     self._handleDownload = vi.fn(() => Promise.resolve());
     self._handleClear = vi.fn(() => Promise.resolve());
     self._handleStop = vi.fn();
-    self._toggleCollapsed = vi.fn();
     return self;
 }
 
 let mounted: any = null;
 
-function mount(collapsible = false): any {
-    const self = makeSelf(collapsible);
+function mount(): any {
+    const self = makeSelf();
     mounted = self;
     document.body.appendChild(self._container);
     buildStructure(self);
@@ -84,24 +78,23 @@ beforeEach(() => installGeoLeaf());
 afterEach(() => {
     if (mounted) cleanup(mounted);
     mounted = null;
-    ModalManager._trap?.deactivate();
-    document.getElementById("gl-cache-modal")?.remove();
+    CachePane.destroy();
+    document.getElementById("gl-cache-panel")?.remove();
     document.body.innerHTML = "";
     G.GeoLeaf = saved;
 });
 
-describe("offline window — the tabs", () => {
+describe("offline panel — the tabs", () => {
     function open(): void {
-        ModalManager._setExportLogic({
+        CachePane._setExportLogic({
             initializeCacheContent: () => {
-                const body = document.getElementById("gl-cache-modal-body")!;
+                const body = document.getElementById("gl-cache-panel-body")!;
                 body.innerHTML = '<button type="button" id="first-control">Télécharger</button>';
             },
             initializeExportContent: vi.fn(),
         } as any);
-        ModalManager._eventCleanups = [];
-        ModalManager._trap = null;
-        ModalManager.openModal();
+        CachePane.register();
+        CachePane.openModal();
     }
 
     test("a tab list whose selected tab labels the panel", () => {
@@ -110,10 +103,11 @@ describe("offline window — the tabs", () => {
         expect(document.querySelector('[role="tablist"]')).not.toBeNull();
         expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
         expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1]);
-        const panel = document.getElementById("gl-cache-modal-body")!;
+        const panel = document.getElementById("gl-cache-panel-body")!;
         expect(panel.getAttribute("role")).toBe("tabpanel");
         expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0]!.id);
-        expect(tabs[0]!.getAttribute("aria-controls")).toBe(panel.id);
+        // NVDA reads each list of a panel being built, from the tab that controls it.
+        expect(tabs[0]!.hasAttribute("aria-controls")).toBe(false);
     });
 
     test("the arrows move to the other tab and select it", () => {
@@ -127,36 +121,22 @@ describe("offline window — the tabs", () => {
         expect(exportTab.getAttribute("aria-selected")).toBe("true");
         expect(importTab.tabIndex).toBe(-1);
         expect(
-            document.getElementById("gl-cache-modal-body")!.getAttribute("aria-labelledby")
+            document.getElementById("gl-cache-panel-body")!.getAttribute("aria-labelledby")
         ).toBe(exportTab.id);
-    });
-
-    test("the window opens on its first control, not on « ✕ »", () => {
-        open();
-        expect(document.activeElement?.id).toBe("first-control");
     });
 });
 
-describe("offline window — accordions and progress", () => {
+describe("offline panel — accordions and progress", () => {
     test("each accordion says whether it is open, and what it opens", () => {
-        const self = mount(true);
-        const toggles = [
-            self._toggleBtn,
-            self._statusToggleBtn,
-            self._layersToggleBtn,
-        ] as HTMLElement[];
+        const self = mount();
+        const toggles = [self._statusToggleBtn, self._layersToggleBtn] as HTMLElement[];
         for (const btn of toggles) {
             expect(btn.getAttribute("aria-expanded")).toBe("true");
             expect(document.getElementById(btn.getAttribute("aria-controls")!)).not.toBeNull();
         }
-        toggleCollapsed(self);
         handleStatusToggle(self);
         handleLayersToggle(self);
-        expect(toggles.map((b) => b.getAttribute("aria-expanded"))).toEqual([
-            "false",
-            "false",
-            "false",
-        ]);
+        expect(toggles.map((b) => b.getAttribute("aria-expanded"))).toEqual(["false", "false"]);
     });
 
     test("the progress bar is a progressbar, named by its text, with a value", () => {
@@ -181,7 +161,7 @@ describe("offline window — accordions and progress", () => {
     });
 });
 
-describe("offline window — what is said, and what is not", () => {
+describe("offline panel — what is said, and what is not", () => {
     test("a cache cell says its state in words; its glyph is hidden", () => {
         const cell = document.createElement("td");
         renderCacheCell(cell, "missing", "Non mise en cache");
@@ -190,17 +170,17 @@ describe("offline window — what is said, and what is not", () => {
         expect(cell.querySelector(".gl-cache-sr-only")?.textContent).toBe("Non mise en cache");
     });
 
-    test("the sync status is a live region without its button, and without its separator", () => {
-        mount();
-        const live = document.querySelector<HTMLElement>(".gl-cache-sync-status [role=status]")!;
-        expect(live).not.toBeNull();
-        expect(document.querySelector(".gl-cache-sync-status")!.getAttribute("role")).toBeNull();
-        expect(live.querySelector("button")).toBeNull();
-        expect(live.querySelector(".gl-cache-sync-status__sep")!.getAttribute("aria-hidden")).toBe(
+    test("the sync status is no live region, and its separator is not read", () => {
+        const self = mount();
+        const block = self._bodyEl.querySelector(".gl-cache-sync-status") as HTMLElement;
+        // Said by the shared region when it changes: NVDA joins the parts of a live one.
+        expect(block.querySelector('[role="status"], [aria-live]')).toBeNull();
+        expect(block.querySelector(".gl-cache-sync-status__sep")!.getAttribute("aria-hidden")).toBe(
             "true"
         );
-        // Its parts are laid out by `gap`: read without a space between them, they ran together.
-        const spaces = [...live.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
-        expect(spaces.length).toBe(live.children.length - 1);
+        // Read in its place, the block needs a space between its parts, which ran together.
+        const text = block.querySelector(".gl-cache-sync-status__text")!;
+        const spaces = [...text.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+        expect(spaces.length).toBe(text.children.length - 1);
     });
 });

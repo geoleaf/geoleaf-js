@@ -12,10 +12,10 @@
 // Keys MUST be flat and dotted ("<plugin>.toolbar.button"). `GeoLeaf.I18n.getLabel`
 // indexes the merged table directly and never splits on "." — a nested dictionary
 // resolves to nothing and silently falls back to French (audit C-5).
-// `satisfies Record<string, string>` makes that a compile error rather than a
+// `LangDict` makes a missing, extra or nested key a compile error rather than a
 // runtime surprise; keep it.
 const langTemplateFr = {
-    "position-share.toolbar.button": "Partager",
+    "position-share.menu.panel": "Diffuser ma position",
     "position-share.status.emitting": "Partage de ma position en cours",
     "position-share.status.stopped": "Partage de ma position arrêté",
     "position-share.error.noGeolocation":
@@ -26,6 +26,10 @@ const langTemplateFr = {
     "position-share.error.notConfigured":
         "La configuration du partage de position est incomplète : la position ne peut pas être partagée.",
     "position-share.error.refused": "Le serveur a refusé la position : le partage est arrêté.",
-} satisfies Record<string, string>;
+    "position-share.panel.note": "Un bandeau reste affiché tant que le partage est actif.",
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langTemplateFr, string>;
 
 export default langTemplateFr;

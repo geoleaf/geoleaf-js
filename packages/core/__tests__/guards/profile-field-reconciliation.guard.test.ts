@@ -240,6 +240,25 @@ function withJoinedFields(sample: DeclaredFieldFeature[], config: Json): Declare
 }
 
 /**
+ * The sample as the timeline leaves it: the value of the date shown, written under `time.as` from the
+ * columns `time.columns` names. Only when the data carries one of them: a column name that matches
+ * nothing must still come out as a missing field.
+ */
+function withDatedField(sample: DeclaredFieldFeature[], config: Json): DeclaredFieldFeature[] {
+    const time = isRecord(config["time"]) ? config["time"] : {};
+    const as = time["as"];
+    const columns = isRecord(time["columns"]) ? Object.values(time["columns"]) : [];
+    if (typeof as !== "string") return sample;
+    return sample.map((f) => {
+        const raw = (f as { properties?: unknown }).properties;
+        const properties: Json = { ...(isRecord(raw) ? raw : {}) };
+        const isDated = columns.some((c) => typeof c === "string" && c in properties);
+        if (isDated && !(as in properties)) properties[as] = null;
+        return { ...f, properties } as DeclaredFieldFeature;
+    });
+}
+
+/**
  * The sample as the spatial-join plugin leaves it: every aggregate a join of the profile declares
  * (`aggregates[].as`) is written on the features of its `contours` layer once both layers are
  * loaded. The data FILE does not carry it, so reading it raw would call an aggregated field absent.
@@ -373,8 +392,11 @@ function judgeRepository(): Report {
                 continue;
             }
             const sample = withAggregatedFields(
-                withJoinedFields(
-                    sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[],
+                withDatedField(
+                    withJoinedFields(
+                        sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[],
+                        layer.config
+                    ),
                     layer.config
                 ),
                 layer.id,

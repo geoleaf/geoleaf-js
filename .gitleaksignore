@@ -25,3 +25,7 @@ e2348cf11835b88877f40443b93098856fa86218:packages/core/__tests__/log/redact.test
 4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L4-serveur.mjs:geoleaf-dev-backend-host:9
 4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L4-lib.mjs:geoleaf-dev-backend-host:14
 4decfbe05864c779000d2f149a07cdfff226266e:docs/recette/finale-livraison/scripts/L5-lib.mjs:geoleaf-dev-backend-host:14
+
+# The public name of the proof server, no token: written once in the workshop's status page,
+# which never leaves the workshop. Reworded since.
+355ff1fd91c86c69e14be86d352ed3dec8be1bdc:STATUS.md:geoleaf-dev-backend-host:33

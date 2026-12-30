@@ -161,10 +161,6 @@ export interface TableConfig {
      * the shipped profiles, so nothing in this repository claims it any more.
      */
     virtualScrolling?: boolean;
-    defaultHeight?: string;
-    minHeight?: string;
-    maxHeight?: string;
-    resizable?: boolean;
     /** CSV column separator forwarded to export options. */
     csvSeparator?: "," | ";";
     /** Include geometry column in CSV export. */

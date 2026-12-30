@@ -28,8 +28,6 @@ const { ThemeEngineModule } = await import("../../src/app/boot-modules/theme-eng
 const { ThemeApplierCore } = await import("../../src/kernel/themes/theme-applier/core.ts");
 const { CoreMapLifecycle } = await import("../../src/app/boot-modules/core-map-lifecycle.ts");
 const { events } = await import("../../src/utils/general/event-listener-manager.ts");
-const { FilterPanelProximity } =
-    await import("../../src/capabilities/filter/panel/proximity/proximity.ts");
 const { ensureGeoLeaf } = await import("../../src/utils/general/geoleaf-global.ts");
 await import("../../src/utils/performance/runtime-metrics.ts");
 
@@ -128,16 +126,6 @@ describe("the application teardown resets what the next mount reads", () => {
 
         expect(received).toHaveLength(2);
         expect(received[1]).not.toBe(received[0]);
-    });
-
-    it("🛑 the proximity filter releases every listener it registered", () => {
-        const before = events.getCount();
-
-        FilterPanelProximity.initProximityFilter({} as never);
-        expect(events.getCount()).toBeGreaterThan(before);
-        FilterPanelProximity.destroy();
-
-        expect(events.getCount()).toBe(before);
     });
 
     it("🛑 the core-map teardown keeps what was registered before the boot", () => {

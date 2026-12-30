@@ -23,7 +23,7 @@ Rôle seulement — les exports se lisent dans le fichier.
 
 | Fichier                | Rôle                                                                                                                                    |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `entry.ts`             | Point d'entrée — boot, auto-bootstrap du bouton, ré-exports ESM                                                                         |
+| `entry.ts`             | Point d'entrée — boot, le compte dans les réglages, ré-exports ESM                                                                      |
 | `connector-api.ts`     | **L'orchestrateur** — `configure()`, le singleton global, la fabrique                                                                   |
 | `public-api.ts`        | Construction du namespace `GeoLeaf.Connector`                                                                                           |
 | `config.ts`            | Types et validation de `ConnectorConfig`                                                                                                |
@@ -41,7 +41,7 @@ Rôle seulement — les exports se lisent dans le fichier.
 | `fetch-interceptor.ts` | Monkey-patch `window.fetch` — injection de l'en-tête `Authorization`, archives PMTiles comprises                                        |
 | `maplibre-bridge.ts`   | `map.setTransformRequest()` pour les tuiles vectorielles (MVT)                                                                          |
 | `host-token.ts`        | Le jeton de l'hôte (`getToken`) tiré pour l'ouvrier et les tuiles, sans jamais jeter                                                    |
-| `credential-button.ts` | Injection du bouton credential (desktop + mobile)                                                                                       |
+| `account-pane.ts`      | Volet « Connexion » des réglages : formulaire, état de la session, déconnexion                                                          |
 | `login-ui.ts`          | La fenêtre de connexion — modale, ou formulaire monté chez l'hôte ; une seule à la fois                                                 |
 | `login-form.ts`        | Le formulaire que partagent les deux présentations — champs, liens, envoi, refus                                                        |
 | `login-styles.ts`      | La feuille de style de la fenêtre, adoptée une fois                                                                                     |
@@ -69,7 +69,7 @@ flowchart TD
     S -->|non| G["installFetchInterceptor(config)\n+ hook worker-headers"]
     S2 --> G
     G --> H["installMapLibreBridge(config)\nmaplibre-bridge.ts"]
-    H --> K["installCredentialButton(config)"]
+    H --> K["offerAccount(config)"]
     K --> X["session refusée au démarrage :\neffacée, auth-error"]
     X --> RG["reconnexion guidée armée"]
     RG --> I{"la session ?"}
@@ -87,7 +87,7 @@ Quatre étapes sont faciles à manquer en lisant le code de haut en bas :
 
 - **`configure()` est ré-entrant.** Chaque appel démonte d'abord ce que le précédent a posé, qu'il
   ait abouti, jeté ou vu sa fenêtre fermée (`_teardown`) — relance, reconnexion guidée, reprise,
-  bouton, interception `fetch`, fenêtre encore à l'écran (sans `onDismiss`), instance. Sans quoi
+  volet du compte, interception `fetch`, fenêtre encore à l'écran (sans `onDismiss`), instance. Sans quoi
   deux monkey-patches se superposeraient sur `window.fetch`, et une connexion tapée dans l'ancienne
   fenêtre partirait vers l'ancien serveur. Puis il pose le délégué de renouvellement de la page, `null`
   sans `auth.endpoint` : c'est `configure()` seul qui le pose et le retire, jamais le `destroy()`

@@ -58,6 +58,7 @@ import { wktToGeoJSON } from "../geo/wkt-parser.js";
 // and dependency-free.
 import { formatDateTime, formatFileSize, toMB, toGB } from "./formatters.js";
 import { poiToFeature } from "./poi-to-feature.js";
+import { dateFromNow } from "./date-from-now.js";
 
 /**
  * The full `GeoLeaf.Utils` surface: the 12 base helpers of `general-utils.ts` plus the
@@ -106,6 +107,8 @@ export type UtilsNamespace = typeof UtilsBase & {
     };
     // Pure geo helper, top-level like its neighbour `wktToGeoJSON`.
     poiToFeature: typeof poiToFeature;
+    // The timeline plugin reads the dates of a profile with the function the core reads them with.
+    dateFromNow: typeof dateFromNow;
 };
 
 /**
@@ -147,7 +150,7 @@ export function applyUtilsNamespace(target: Record<string, unknown>): void {
     // Promoted so the plugins stop reaching `utils/general/formatters.js` and
     // `utils/general/poi-to-feature.js` via deep import.
     target.Formatters = { formatDateTime, formatFileSize, toMB, toGB };
-    target.poiToFeature = poiToFeature;
+    Object.assign(target, { poiToFeature, dateFromNow });
 }
 
 /**

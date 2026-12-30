@@ -138,8 +138,7 @@ function _onMapReady(): void {
     // Core.getMap() holds the adapter created by the main init path.
     // GeoLeaf.getMap(id) requires an explicit id and returns null without one.
     const adapter = _g.GeoLeaf?.Core?.getMap?.() ?? _g.GeoLeaf?.getAllMaps?.()[0] ?? null;
-    const container: HTMLElement | null = adapter?.getContainer?.() ?? null;
-    if (!container) return;
+    if (!adapter?.getContainer?.()) return;
 
     // Tear down any previously mounted control (e.g. after config reload)
     _control?.destroy();
@@ -151,7 +150,7 @@ function _onMapReady(): void {
     };
     const flyToZoom = config.flyToZoom;
 
-    _control = mountGeocodingControl(container, provider, config, (result) => {
+    _control = mountGeocodingControl(provider, config, (result) => {
         _onSelect(result, flyToZoom);
     });
 }
@@ -223,15 +222,9 @@ export const GeocodingRegistry = {
         _onSelect(result, config.flyToZoom);
     },
 
-    /**
-     * Toggles the floating pill on mobile and focuses the input when revealing.
-     * Invoked by the plugin's toolbar handler (`onToolbarAction`, action `"geocoding"`).
-     * No-op until the control is mounted (map ready + `enabled`).
-     *
-     * @param button - Optional toolbar button element to sync active state with.
-     */
-    open(button?: HTMLElement | null): void {
-        _control?.reveal(button);
+    /** Puts the focus in the search field. Nothing until the search is mounted. */
+    open(): void {
+        _control?.focus();
     },
 
     /**

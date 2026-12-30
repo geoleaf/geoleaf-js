@@ -16,9 +16,15 @@
 
 /* The live part of the sync status block: its text, laid out as the block lays out its parts. */
 .gl-cache-sync-status__text {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: inherit;
+    display: block;
     min-width: 0;
+}
+
+/* Text, not a flex box: the spaces between the facts are then rendered, and heard. */
+.gl-cache-sync-status__text > :not(:last-child) {
+    margin-inline-end: 5px;
+}
+
+.gl-cache-sync-status__dot {
+    display: inline-block;
 }

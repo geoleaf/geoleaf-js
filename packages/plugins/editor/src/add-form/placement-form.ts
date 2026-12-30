@@ -1,27 +1,15 @@
 /*!
- * @geoleaf-plugins/editor — "Add a POI" capture flow
+ * @geoleaf-plugins/editor — The form of a point given by its position
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 /**
- * The capture-to-form path behind `GeoLeaf.Editor.AddForm`, and the orchestration that
- * feeds it: pick a position (GPS fix or a map tap), then open the attribute form on a
- * brand-new Point.
+ * The capture-to-form path behind `GeoLeaf.Editor.AddForm`, and the form
+ * opened at the user's own position when the profile asks for it.
  *
- * ## Why this file exists
- *
- * The core's `poi-addform-seam.ts` seam had **two halves** — `PlacementMode`
- * and `AddForm`. The first was absorbed earlier; this writes the second, which
- * existed **nowhere** in `editor`: its form was only reachable through the
- * Terra Draw event bridge (`initEventsBridge`), on an incompatible signature.
- *
- * ⚠️ **Nothing is transferred from `addpoi`.** Its `AddForm` half is a
- * 2,373-line subsystem (orchestrator, controller, state manager, schema
- * adapter, modal bridge…) reimplementing what `responsive-modal` +
- * `_getSchemaForLayer` + `submitFeature` already do here. This module
- * **maps**, it carries no form: it is `_handleCreate`'s twin (`events.ts`),
- * for a geometry coming from a chosen point instead of a Terra Draw line.
+ * A point drawn on the map takes the other path: `events.ts` opens its form. This one is for a
+ * position that no gesture gave — a host's, the device's, or an entry found again after a reload.
  *
  * ## Three measured constraints this module must hold
  *
@@ -44,20 +32,13 @@
  *    must remove it, otherwise it stays on the map designating nothing.
  */
 import type { Geometry } from "geojson";
-import {
-    getGeoLeaf,
-    getMapAccess,
-    MAP_ACCESS_CAPABILITY,
-    warnCapabilityMissing,
-} from "@geoleaf/host-runtime";
+import { readUserPosition } from "@geoleaf/host-runtime";
 import type { ModalOpenOptions } from "../modal/editor-form-modal.js";
 import type { EditorWiringContext } from "../events.js";
 import { buildSubmitContext } from "../events.js";
 import { submitFeature } from "../persistence/submit.js";
 import { applyComputedFields } from "../drawing/geo-compute.js";
-import { DEFAULT_SNAP_METERS, PlacementMode, placeAt } from "../drawing/placement-mode.js";
-import type { PlacementResult } from "../drawing/placement-mode.js";
-import { buildPlacementApi } from "../drawing/placement-api.js";
+import { PlacementMode } from "../drawing/placement-mode.js";
 import { getEditorConfig, accuracyFieldOf } from "../config.js";
 import { _getLabel, _notify } from "../internal.js";
 import { beginDraft } from "../draft-state.js";
@@ -72,7 +53,7 @@ export interface LatLng {
      * geolocation.
      *
      * ⚠️ This field was MISSING from the local type, and the omission was load-bearing: the
-     * core's `GeolocationStateSnapshot` carries `accuracy`, but `startPoiCapture` re-typed
+     * core's `GeolocationStateSnapshot` carries `accuracy`, but reading it re-typed
      * the snapshot to `{ lat; lng }` when reading it, so the value was invisible to the
      * compiler and dropped without a word. A field position with no recorded precision
      * cannot be told apart from a surveyed one.
@@ -94,16 +75,6 @@ export interface AddFormDeps {
      * read at call time, so a snapshot taken at init would freeze a null.
      */
     getWiring: () => EditorWiringContext | null;
-    /**
-     * Opens an EXISTING feature for editing — the duplicate guard's "modify the existing
-     * one" answer.
-     *
-     * ⚠️ Injected like `openForm`, and for the same reason: arming the select tool and
-     * loading the feature needs the lazily-created Terra Draw adapter, which only `entry.ts`
-     * holds. Resolves `false` when the feature could not be opened, so the caller can say so
-     * instead of leaving the surveyor in front of a map that did nothing.
-     */
-    editExisting: (layerId: string, featureId: string) => Promise<boolean>;
 }
 
 let _deps: AddFormDeps | null = null;
@@ -237,97 +208,19 @@ export function openCaptureForm(latlng: LatLng, restore?: ModalOpenOptions["rest
 }
 
 /**
- * Starts the "add a POI" flow: resolve a position, then open the form on it.
+ * Opens the form at the user's own position, when the profile asks for it and the application
+ * follows one.
  *
- * ⚠️ Moved down from the core (`kernel/ui/mobile/mobile-toolbar.ts`,
- * `_handlePoiAdd`). There it forced the kernel to know a plugin's geolocation
- * AND form; here it sits next to the placement mode it arms.
- *
- * Activated from the keyboard (`keyboardOpener` given), the position is asked of the core's
- * pointer — reticle, typed coordinates or a click — instead of waiting for a tap no keyboard
- * can give; the duplicate guard and the form follow as for a tap.
- *
- * @param map - Map instance to arm placement on; `null` lets the plugin resolve its own.
- * @param onSettled - Called when the flow ends without opening the form (cancelled tap),
- *                    so a caller can restore its button state.
- * @param keyboardOpener - The control activated from the keyboard, for the focus to go back to.
+ * @returns `false` when the point is to be placed on the map.
  */
-export function startPoiCapture(
-    map?: unknown,
-    onSettled?: () => void,
-    keyboardOpener?: HTMLElement
-): void {
-    const cfg = getEditorConfig();
-    // ⚠️ Read through the CORE's shape, `accuracy` included. Re-typing the snapshot to
-    // `{ lat; lng }` here is what silently dropped the precision of every GPS-sourced
-    // capture — the compiler had nothing to say because the narrower type was legal.
-    const userPosition = (
-        getGeoLeaf()?.Geolocation as {
-            getState?: () => { userPosition?: LatLng | null };
-        }
-    )?.getState?.()?.userPosition;
-
-    if (userPosition && cfg.poiAddDefaultPosition === "geolocation") {
-        openAddForm(userPosition);
-        return;
-    }
-
-    const settle = (result: PlacementResult | null): void => {
-        // 🛑 THE THREE OUTCOMES ARE HANDLED SEPARATELY, and that is the fix. This callback
-        // used to read `result?.latlng` alone and open a CREATION form on it — including
-        // when the placement had been snapped onto an existing feature, which manufactured
-        // perfectly superimposed duplicates.
-        if (result?.intent === "edit" && result.snapped) {
-            void _openExisting(result.snapped.layerId, result.snapped.id, onSettled);
-            return;
-        }
-        if (result?.intent === "create" && result.latlng) {
-            // ⚠️ A map tap carries NO accuracy, and none is invented: attributing a GPS
-            // precision to a finger-placed point would be a false measurement, which is
-            // worse than a missing one.
-            openAddForm(result.latlng);
-            return;
-        }
-        onSettled?.();
-    };
-
-    const access = keyboardOpener ? getMapAccess() : null;
-    if (keyboardOpener && !access) warnCapabilityMissing("editor", MAP_ACCESS_CAPABILITY);
-    if (!access || !keyboardOpener) {
-        buildPlacementApi().activate(map ?? null, settle);
-        return;
-    }
-    void access
-        .pickPoint({ prompt: _getLabel("editor.toolbar.poi_add"), returnFocusTo: keyboardOpener })
-        .then((p) =>
-            p
-                ? placeAt(p, map ?? null, settle, cfg.poiSnapMeters ?? DEFAULT_SNAP_METERS)
-                : settle(null)
-        )
-        .catch(() => settle(null));
-}
-
-/**
- * Routes the duplicate guard's "modify the existing one" to the editor, or says why it did not.
- *
- * The pin is retired either way: the entity opened for editing is shown by its selection, and
- * a pin left over it replays the capture as a CREATION when dragged. An entity without identity
- * (`featureId` absent) is refused with the words the select tool uses for it — nothing can
- * address it on its layer, so there is nothing to open.
- */
-async function _openExisting(
-    layerId: string,
-    featureId: string | undefined,
-    onSettled?: () => void
-): Promise<void> {
-    PlacementMode.clearMarker();
-    if (!featureId) {
-        _notify("error", _getLabel("editor.error.noFeatureId"));
-    } else {
-        const opened = (await _deps?.editExisting?.(layerId, featureId)) ?? false;
-        if (!opened) _notify("error", _getLabel("editor.placement.editUnavailable"));
-    }
-    onSettled?.();
+export function openFormAtUserPosition(): boolean {
+    if (getEditorConfig().poiAddDefaultPosition !== "geolocation") return false;
+    // Read through the core's shape, `accuracy` included: re-typed to `{ lat; lng }`, the
+    // precision of every position taken from the device was dropped without a word.
+    const position = readUserPosition();
+    if (!position) return false;
+    openAddForm(position);
+    return true;
 }
 
 /**

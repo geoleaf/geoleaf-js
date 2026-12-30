@@ -13,7 +13,9 @@ const mockLayersMap = new Map<string, LayerEntry>();
 const mockScheduleLayerConfig = vi.fn(() => Promise.resolve());
 const mockLoadLayerFromProfile = vi.fn((): Promise<unknown> => Promise.resolve(null));
 
-vi.mock("../../src/utils/log/index.js", () => ({ Log: { warn: vi.fn(), error: vi.fn() } }));
+vi.mock("../../src/utils/log/index.js", () => ({
+    Log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 vi.mock("../../src/kernel/config/config-primitives.js", () => ({
     Config: { getActiveProfile: () => null },
 }));

@@ -28,7 +28,7 @@ import {
 } from "../measure-engine.js";
 import { createOverlay } from "../annotation-overlays.js";
 import { _getLabel } from "../internal.js";
-import type { MeasureToolId } from "../types.js";
+import type { KeyboardMeasureType } from "./keyboard-kinds.js";
 import { commitCircle } from "./tool-circle.js";
 import { commitRect } from "./tool-rect.js";
 
@@ -62,22 +62,6 @@ interface KeyboardPointer {
         onFinish?(points: readonly PointerLatLng[]): void;
         onCancel?(points: readonly PointerLatLng[]): void;
     }): Promise<PointerSession>;
-}
-
-/** The tools a keyboard run can drive. GPS is not one: it measures by moving, not by pointing. */
-type KeyboardMeasureType = "distance" | "polygon" | "rect" | "circle" | "annotation-tooltip";
-
-const KEYBOARD_TYPES: ReadonlySet<string> = new Set<KeyboardMeasureType>([
-    "distance",
-    "polygon",
-    "rect",
-    "circle",
-    "annotation-tooltip",
-]);
-
-/** Whether `type` has a keyboard run. */
-export function measuresWithKeyboard(type: MeasureToolId | null): type is KeyboardMeasureType {
-    return type !== null && KEYBOARD_TYPES.has(type);
 }
 
 /**

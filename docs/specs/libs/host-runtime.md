@@ -4,8 +4,8 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cff12675d
-date: 25 décembre 2026
+verifie_contre: a3bcf1dde
+date: 29 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
@@ -13,45 +13,15 @@ date: 25 décembre 2026
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `a3bcf1dde` : un test seulement. Aucun contrat ne change.
 
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (97de900f1).** Fusion de deux branches : elle réunit, sans rien y ajouter, les changements décrits aux deux notes suivantes.
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** La couture de l'interface porte le nom et le titre d'un outil. Relu : la surface publique.
 
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (372b41359).** `followTooltip()` replace l'infobulle affichée quand son menu bouge. Relu et inchangé : le reste.
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le seam d'interface (`src/interface-seam.ts`) déclare les volets et les outils d'un greffon, et le seam i18n ses fichiers de langue ; le panneau du bas, le panneau d'outils, l'infobulle, le glissement et l'ancrage de menu ne sont plus dans la bibliothèque. Relus : le périmètre, la surface, le démontage, le socle d'accessibilité, les feuilles paresseuses. Relu et inchangé : le reste.
 
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a468e01be).** Commentaire seulement : l'adresse citée en exemple nomme un profil livré. Aucun comportement ne change. Non relu : le reste.
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (f3ebbcbc5).** Le panneau du bas s'arrête au panneau de droite épinglé (§Le panneau du bas de l'écran). Non relu : le reste.
 
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `2b0512171` : TSDoc de `createShapesIcon` — les noms d'attributs n'y sont pas vérifiés, à la différence du core. `02ff9f39f` : `GeoLeafHost.Sync` nomme `isWriteOriginAllowed`, type seul. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (f8d520e55).** `f8d520e55` : la bibliothèque sort un fichier par module ; la carte `exports` ne change pas, aucun sous-chemin ne s'ouvre. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fusion de main).** `9a94909a1` est une fusion : elle réunit, sans rien y ajouter, les commits des deux branches, chacun déjà couvert par une estampille ci-dessous. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (cbdee049d).** La couture utilitaire exporte `createShapesIcon` et le type `SvgShape` ; `createSVGIcon` accepte une taille `null`. Copie du cœur ré-épinglée. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Un export de plus : `errorMessage`, copie du lecteur du core tenue égale par un test de parité. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre — host-runtime 1.4.0.** `db9ec16f4` : deux gardes exportés, `isUnknownArray` et `isUnknownRecord` (§ surface, ligne « Gardes d'inconnu »). `8c2c00c91` : `coreConfigGet` rend son repli pour une clé posée à `null`, comme pour une clé absente, et se déclare en deux surcharges — `T` avec repli, `T | undefined` sans, jamais `null` ; la copie du core (`capabilities/offline/config-seam.ts`) porte le même changement, couture ré-épinglée. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (chargeur de couche) — host-runtime 1.4.0.** `ceac57040`, ramené par la fusion `6ca054037` : le type de `registerLayerLoader` accepte un chargeur qui rend ses entités (`{ data }`) en plus de l'identifiant d'une couche qu'il a dessinée. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre — host-runtime 1.4.0.** `6a3dabb82` : `findLine` retrouve une ligne dont la Feature porte un `id` à la racine, sans `properties.id` (§ La ligne derrière une entité cliquée). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans une suite du paquet. Le code ne change pas.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, host-runtime 1.4.0).** `f7cc3010f` : `sewLine` remet bout à bout des morceaux en désordre, `findLine` lit une collection. `89103ff66` : `target.properties` départage deux lignes sans identifiant (§ La ligne derrière une entité cliquée). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, host-runtime 1.4.0).** `bee811ca0` : un panneau ouvert à la place d'un autre rend le focus à ce qui avait ouvert ce dernier ; l'échelle et la barre d'outils gardent le dégagement du crédit au-dessus du panneau.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre — host-runtime 1.4.0.** `4b857246f` : la ligne derrière une entité cliquée (§ du même nom). `483f98b4d` : la raison d'une fermeture demandée et le mode immersif (§Le panneau du bas de l'écran). `3e29f5e56` : une assertion de type retirée, comportement inchangé. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — host-runtime 1.4.0. `c1ce873cd` : `createBottomPanel` et `createPanelResizeHandle`, extraits du tableau, et leur feuille (§Le panneau du bas de l'écran). `4833de117` : le panneau s'arrête sous le mouvement réduit. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — host-runtime 1.3.0. `5354098d3` : `onToolbarAction` et le type `ToolbarActionDetail` (§`onToolbarAction`), adoptés par les dix greffons à créneau et le modèle. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — host-runtime 1.2.0. `f59ffa03d` : un registre partagé sur `document` (`Symbol.for("geoleaf.host-runtime.focus-traps")`) empile les pièges actifs ; seul celui du dessus répond à Tab et à Échap, et un événement déjà pris est ignoré par les autres copies inlinées (§Seul le piège du dessus répond). `e7a4c6bce` : ce registre se lit par une garde de type au lieu d'un transtypage, sans changement de comportement. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `createSVGIcon` pose `aria-hidden="true"` et `focusable="false"`, comme celui du core (RGAA 1.2.4) ; TSDoc mise à jour.
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (880749176, d59dcf258).** La punaise du panneau du bas (§Le panneau du bas de l'écran). Non relu : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -91,10 +61,10 @@ date: 25 décembre 2026
 Elle donne aux plugins **un** accesseur typé vers le namespace global que le core assemble au
 démarrage, **une** forme partagée de ce namespace, et les utilitaires qu'ils avaient tous
 réimplémentés chacun de son côté : journalisation, notifications, libellés, accès à la carte native,
-fabrication d'éléments, **la plomberie d'interface partagée** (adoption de feuille, glissement
-souris et tactile, infobulles, ancrage de sous-menu flottant, coquille de modale, boîte de
-confirmation, piège de focus, panneau du bas de l'écran), **le socle d'accessibilité** que chaque surface partage (annonceur,
-bouton occupé, liste réordonnable, panneau d'outils au clavier) et des primitives HTTP.
+fabrication d'éléments, **la plomberie d'interface partagée** (déclaration des volets et
+des outils, adoption de feuille, mesure de ce qui couvre la carte, coquille de modale, boîte de
+confirmation, piège de focus), **le socle d'accessibilité** que chaque surface partage (annonceur,
+bouton occupé, liste réordonnable) et des primitives HTTP.
 
 ### Ce qu'elle ne fait pas
 
@@ -119,28 +89,53 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Seam GPS**              | `isGeolocationEnabled()` · `isGeolocationActive()` · `isGeolocationWatching()` · `readUserPosition()` · `requestUserPosition(...)` · types `UserPosition`, `GeolocationSeam`                                                                                                                                                                   |
 | **Seam capacités**        | `capabilityAvailability(id)` · `isCapabilityOn(id)` · `warnCapabilityMissing(plugin, capability)` · type `CapabilityAvailability` — lit `GeoLeaf.Introspection.getCapabilityStatus()` (embarquée ET allumée, dépendances comprises) ; avant le boot, ou sans introspection, la réponse est `"unknown"` et `isCapabilityOn` répond vrai (1.2.0) |
 | **Seam journalisation**   | `Log`                                                                                                                                                                                                                                                                                                                                          |
-| **Seam i18n**             | `tLabel(...)` · `getActiveLang()`                                                                                                                                                                                                                                                                                                              |
+| **Seam i18n**             | `tLabel(...)` · `getActiveLang()` · `registerLang(name, langs, sharedWords?)` · `langReady()` · type `LangLoaders`                                                                                                                                                                                                                             |
 | **Seam utilitaires core** | `getNestedValue(...)` · `createSVGIcon(...)` · `createShapesIcon(...)` · `clearElementFast(...)` · types `IconOptions`, `SvgShape`                                                                                                                                                                                                             |
 | **Gardes d'inconnu**      | `errorMessage(error)` (le texte de ce qu'un `catch` a reçu, quelle qu'en soit la forme) · `isUnknownArray(value)` · `isUnknownRecord(value)` — rétrécissent un `unknown` vers `unknown[]` et `Record<string, unknown>`, là où `Array.isArray` rend `any[]` ; chaque entrée reste à vérifier                                                    |
 | **Seam carte**            | `getNativeMap()` · `warnNoCore(...)` · `declareOwnedStyleIds(...)` · `enterExclusiveMode(...)` · `exitExclusiveMode(...)` · `isExclusiveMode(...)`                                                                                                                                                                                             |
 | **Seam cycle de vie**     | `registerPluginModule(...)` · type `PluginModule`                                                                                                                                                                                                                                                                                              |
-| **Seam barre d'outils**   | `onToolbarAction(actions, handler)` · type `ToolbarActionDetail` — l'écoute de l'action de barre d'outils d'un greffon, désabonnement rendu (1.3.0)                                                                                                                                                                                            |
+| **Seam barre d'outils**   | `onToolbarAction(actions, handler)` · type `ToolbarActionDetail` — l'écoute de l'action d'une fonction de menu d'un greffon, désabonnement rendu (1.3.0)                                                                                                                                                                                       |
 | **Seam DOM**              | `createEl(...)` · `applyStyleText(...)`                                                                                                                                                                                                                                                                                                        |
 | **Téléchargement**        | `downloadBlob(...)`                                                                                                                                                                                                                                                                                                                            |
 | **Adresses du profil**    | `readProfilesBasePath()` · `resolveProfileDataPath(...)` · `isAbsoluteHttpUrl(...)` — la copie des greffons de la règle du core (`utils/general/profiles-base-path.ts`, non publié par le core) : base lue sans slash final, URL absolue laissée telle quelle ; tenue égale à l'original par `profile-urls.parity.test.ts`                     |
-| **Interface partagée**    | `adoptStylesheet(...)` · `wireDrag(...)` · `wireTouchDrag(...)` · `wireTooltips(...)` · `showTooltip(...)` · `hideTooltip(...)` · `refreshTooltip(...)` · `positionMenuNear(...)` + type `MenuPositionOptions` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                  |
-| **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` + types `ModalShell`, `ModalShellOptions`, `ModalParts`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                                                                                           |
-| **Panneau bas**           | `createBottomPanel(...)` · `createPanelResizeHandle(...)` + types `BottomPanel`, `BottomPanelOptions`, `PanelResizeHandle`, `PanelResizeOptions` (1.4.0)                                                                                                                                                                                       |
-| **Accessibilité**         | `announce(...)` · `ensureLiveRegions()` · `LIVE_REGION_IDS` · `setBusy(...)` · `holdButton(...)` · `createReorderableList(...)` · `wireFloatingPanel(...)` · `resolveRovingIndex(...)` + types `AnnounceOptions`, `Politeness`, `ReorderableList`, `ReorderableListOptions`, `ReorderableRow`, `FloatingPanel`, `FloatingPanelOptions`         |
+| **Interface partagée**    | `adoptStylesheet(...)` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                                                                                                                                                                                                          |
+| **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` · `adoptModalShellSheet()` · `adoptConfirmDialogSheet()` + types `FocusTrap`, `ModalShell`, `ModalShellOptions`, `ModalParts`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                     |
+| **Seam interface**        | `registerPane(...)` · `showPane(id)` · `hidePane(id)` · `isPaneShown(id)` · `parkElements(...)` · `lowerSheet()` · `raiseSheet()` · `enlargeSheet()` · `registerTool(...)` · `startTool(id)` · `stopTool(id)` · `isToolRunning(id)` + types `PluginPane`, `PluginTool`, `PluginToolOption`, `PluginToolZone`                                   |
+| **Seam accès à la carte** | `getMapAccess()` · `MAP_ACCESS_CAPABILITY` + types `MapAccessSeam`, `MapAccessLatLng`, `MapAccessBounds`, `MapAccessPickOptions`, `MapAccessPointSession`, `MapAccessPointSessionOptions`                                                                                                                                                      |
+| **Seam sécurité**         | `parseXmlDocument(...)` · `stripMarkup(...)` · type `XmlType`                                                                                                                                                                                                                                                                                  |
+| **Lignes**                | `findLine(...)` · `linePartsOf(...)` · `sewLine(...)` · `metresBetween(...)` + types `LineFeature`, `LineLookup`, `LineTarget`, `LinePosition`                                                                                                                                                                                                 |
+| **Accessibilité**         | `announce(...)` · `ensureLiveRegions()` · `LIVE_REGION_IDS` · `setBusy(...)` · `holdButton(...)` · `createReorderableList(...)` · `resolveRovingIndex(...)` + types `AnnounceOptions`, `Politeness`, `ReorderableList`, `ReorderableListOptions`, `ReorderableRow`                                                                             |
 | **HTTP**                  | `jsonHeaders(...)` · `bearer(...)` · `fetchWithTimeout(...)` · `parseJsonBody(...)` · `isSameOrigin(...)` · `HttpFetchError` + deux types                                                                                                                                                                                                      |
 
-⚠️ **Deux fonctions de glissement ne sont PAS ré-exportées** par l'entrée, bien qu'exportées par leur
-module : la lecture et l'application du décalage. ⚠️ **Elles ne sont PAS « atteignables par
-sous-chemin »**, ce que cette ligne a affirmé : la carte `exports` du `package.json` ne déclare que
-`.` et `./package.json`, la résolution `Bundler` de `packages/build-config/tsconfig.base.json`
-l'honore. `rollup.config.mjs` émet un fichier par module (`preserveModules`), pour que le bundler d'un greffon place chaque module où il sert — ce qui n'ouvre aucun sous-chemin : seule la carte `exports` en décide. Ce ne sont donc pas des exports
-en demi-état mais des helpers **internes au paquet** — leur seul consommateur est `src/ui/touch-drag.ts`,
-qui partage la géométrie avec le chemin souris pour qu'ils ne divergent pas.
+La carte `exports` du `package.json` ne déclare que `.` et `./package.json` : aucun sous-chemin ne
+s'ouvre, bien que `rollup.config.mjs` émette un fichier par module (`preserveModules`), pour que le
+bundler d'un greffon place chaque module où il sert.
+
+### Le seam d'interface — un greffon déclare, l'interface place
+
+`src/interface-seam.ts`. Un greffon montre deux choses : un **volet** ou un **outil** de la carte. Il
+ne sait jamais où ils se tiennent — volet latéral, volet du bas, ou feuille d'un téléphone.
+
+- **Un volet** (`registerPane`) nomme l'élément que l'interface **déplace** puis rend, la clé de son
+  titre, et ce qu'il fait à l'ouverture (`onOpen`, le moment de le construire) et à la fermeture
+  (`onClose`). `isBand` le garde à l'écran au pied du volet du bas. `parkElements` tient hors de la
+  vue les éléments bâtis avant que l'interface les prenne.
+- **Un outil** (`registerTool`) reçoit une zone où il montre ses options, de haut en bas — un geste, un titre (`heading`), un texte ou un
+  élément à lui — et les remplace en bloc (`zone.show`). Un seul outil court à la fois. S'il dit
+  tenir une saisie (`hasUnsavedInput`), l'utilisateur est interrogé avant qu'il s'arrête.
+- **La feuille d'un téléphone** s'abaisse à son en-tête (`lowerSheet`, tenue quand elle s'est posée),
+  se relève (`raiseSheet`) ou prend tout l'écran (`enlargeSheet`). Aucune de ces trois ne rejette.
+
+Chaque membre de `GeoLeaf.UI` est **optionnel** ici : une page peut porter la carte sans l'interface.
+`registerPane`, `showPane`, `registerTool` et `startTool` rendent alors `false`, et les autres ne
+font rien. L'identifiant d'un volet ou d'un outil est celui que sa fonction de menu désigne.
+
+### Les fichiers de langue d'un greffon
+
+`registerLang(name, langs, sharedWords?)` déclare un `import()` par langue : la page ne télécharge que
+celle qu'elle affiche, et `fr` sert quand elle manque. `sharedWords` renvoie une clé du greffon à un
+mot commun du core. Le boot attend les fichiers déclarés avant lui ; ce qu'un greffon peut montrer
+AVANT ce moment attend `langReady()`.
 
 ### Le seam GPS — une seule déclaration de l'état de la capacité `geolocation` (15/10/2026)
 
@@ -234,11 +229,11 @@ de son script n'est atteint par aucune des deux moitiés : ce qu'il a bâti rest
 
 Un greffon ne sait pas qui l'a chargé, et les deux chemins ne veulent pas la même inscription :
 
-| Chemin                                                             | Ce qui est inscrit                                                                                                                 |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Avant le boot** — balise `<script>`, préchargement               | `{ id, dependencies: [], init, destroy, ui }` — le créneau y est : c'est sa SEULE déclaration                                      |
-| **Après le boot** — `plugins.load()`, clic sur un bouton paresseux | `{ id, dependencies: [], init, destroy }` — sans créneau : la barre est bâtie, et le bouton appartient à `registerLazyForAction()` |
-| Après le boot d'un core **sans `GeoLeaf.mount()`** (< 3.13.0)      | Rien — rien n'y démonte une application                                                                                            |
+| Chemin                                                                  | Ce qui est inscrit                                                                                                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Avant le boot** — balise `<script>`, préchargement                    | `{ id, dependencies: [], init, destroy, ui }` — les fonctions de menu y sont : c'est leur SEULE déclaration                                    |
+| **Après le boot** — `plugins.load()`, appui sur une fonction paresseuse | `{ id, dependencies: [], init, destroy }` — sans fonction de menu : le menu est composé, et la fonction appartient à `registerLazyForAction()` |
+| Après le boot d'un core **sans `GeoLeaf.mount()`** (< 3.13.0)           | Rien — rien n'y démonte une application                                                                                                        |
 
 `init` est un no-op partout : un greffon démarre sur les évènements du boot (`geoleaf:map:ready`,
 `geoleaf:app:ready`), qu'il écoute pour la vie de la page. Le registre porte le démontage, et lui
@@ -246,13 +241,13 @@ seul. `ui` est typé `object` : ce paquet n'importe rien du core, pas même un t
 
 ⚠️ **Les entrées des greffons recopiaient la même garde** (`registry.isInitialized?.() !== true`), et la
 recopier portait le défaut : elle enveloppait l'inscription ENTIÈRE, donc un greffon chargé à la
-demande n'inscrivait ni créneau ni démontage. Écrite une fois ici, la règle sépare ce qui dépend du
-chemin — le créneau — de ce qui n'en dépend pas.
+demande n'inscrivait ni fonction de menu ni démontage. Écrite une fois ici, la règle sépare ce qui dépend du
+chemin — les fonctions de menu — de ce qui n'en dépend pas.
 
 ⚠️ **Ce que le core doit être pour que le chemin tardif fonctionne.** Un module inscrit après
 `init()` est démonté par `@geoleaf/core` ≥ 3.14.2. De 3.13.0 à 3.14.1 le registre le stocke,
 n'appelle jamais son `destroy()` et journalise un avertissement : c'est l'état d'avant, avec une
-ligne de console en plus. Les greffons gardent leur pair `^3.0.0`.
+ligne de console en plus.
 
 `mount` se lit par la traîne de `GeoLeafHost`, délibérément : le nommer aurait rouvert l'épingle de
 `verify-seam-drift.cjs` sur `host.ts` pour un membre dont seule la PRÉSENCE est testée.
@@ -274,14 +269,11 @@ typait `unknown`, donc ni l'appel ni son booléen n'étaient typés. L'appel s'�
 « rien n'a bougé, reconstruis la couche ». Ce paquet n'ajoute aucune fonction pour lui — le plugin
 tient déjà l'adaptateur par `Core.getMap()`.
 
-### `onToolbarAction` — l'écoute de la barre d'outils, écrite une fois (11/12/2026)
+### `onToolbarAction` — l'écoute de l'action d'une fonction, écrite une fois (11/12/2026)
 
-`src/toolbar-seam.ts`. Un clic sur un bouton de la barre d'outils fait émettre au core
-`geoleaf:toolbar:action` sur `document`, avec l'action du créneau (`data-gl-toolbar-action`) et le
-bouton. Chaque greffon qui déclare un créneau écoutait cet évènement lui-même, et le modèle de
-greffon propageait la recopie : une garde d'absence de `document`, un transtypage du détail, un test
-sur `detail.action`. Les copies avaient déjà divergé — l'une typait le détail à la main, les autres
-par la carte d'évènements du core.
+`src/toolbar-seam.ts`. Appuyer sur une fonction de menu qui porte une `action` fait émettre au core
+`geoleaf:toolbar:action` sur `document`, avec cette action. La garde d'absence de `document`, la
+lecture du détail et le tri sur `detail.action` sont écrits ici, pas dans chaque greffon.
 
 - `onToolbarAction(actions, handler)` accepte **une action ou une liste** : l'éditeur sert trois
   actions dans un seul écouteur, et `detail.action` dit laquelle a été déclenchée.
@@ -400,47 +392,6 @@ empilés, puis deux copies du module (`vi.resetModules`) ; rouge sur le piège d
 rebâtis : field-renderer, connector, editor, measure, offline-ui, print et realtime-layer, chacun
 en patch.
 
-### Le panneau du bas de l'écran — un seul code, un seul ouvert (19/12/2026)
-
-Le tableau portait seul son panneau. `createBottomPanel(container, options)` en fait un comportement
-commun : le greffon apporte le conteneur **déjà rempli** et le place dans le `body` ; la bibliothèque
-le montre, publie sa hauteur, écarte les contrôles de la carte et tient le clavier. Ce que le panneau
-contient, ses classes et son niveau d'empilement restent au greffon — la feuille n'en donne un par
-défaut qu'en `:where`, sans spécificité.
-
-- **Un seul panneau ouvert à la fois.** Ouvrir demande au panneau tenu de se fermer, par
-  `onRequestClose` : le propriétaire joue sa propre fermeture, avec ses événements. 🛑 Le registre vit
-  sur `document`, sous `Symbol.for`, pour la raison dite au piège de focus : chaque greffon embarque
-  sa copie de ce module.
-- **`onRequestClose(reason)` dit qui demande** : `escape`, l'utilisateur ; `replaced`, un autre panneau
-  ou le mode immersif. Un greffon qui rouvre quelque chose derrière lui ne le fait pas dans le second
-  cas : il couvrirait ce qui vient de prendre la place.
-- **Il laisse l'écran au guidage.** À l'ENTRÉE en mode immersif (`gl-immersive` sur le `body`), le
-  panneau ouvert est prié de se fermer : il couvrait les commandes du guidage. Ouvert pendant le mode,
-  il reste.
-- **La hauteur publiée est la hauteur dessinée.** `--gl-bottom-panel-height`, sur le `body`, se
-  **mesure** sur le conteneur, à l'ouverture puis par un `ResizeObserver`. Le tableau publiait la
-  hauteur **demandée** : la feuille la borne, et les crédits passaient sous le panneau, poignée au
-  minimum ; une fenêtre réduite laissait l'ancienne valeur.
-- **Le crédit déplié garde son dégagement au-dessus du panneau.** La règle qui soulève le coin gauche
-  remplace celle du core : elle reprend `--gl-attrib-clearance`, sans quoi le crédit d'un téléphone, large
-  comme l'écran, couvrait l'échelle. La barre d'outils fait de même (`e2e/148-credit-above-bottom-panel.spec.ts`).
-- **Le marquage est en attributs**, `data-gl-bottom-panel` sur le conteneur et
-  `data-gl-bottom-panel-open` sur le `body` : les classes du conteneur sont celles du greffon.
-- **Au clavier.** Région nommée (`label`). Le focus entre sur la **région**, pas sur son premier champ,
-  qui ouvrirait le clavier d'un téléphone ; il n'est pris que si un élément de la page l'avait — un
-  panneau ouvert au chargement ne le prend à personne. Il revient à la fermeture, s'il était dedans ;
-  quand ce panneau en a remplacé un autre qui le tenait, il revient à ce qui avait ouvert cet autre, encore à l'écran.
-  Échap demande la fermeture et s'arrête là : une pression ferme une surface, pas aussi la popup du
-  core. Un Échap déjà pris par un menu du panneau est ignoré. Fermé, le panneau est `visibility: hidden`
-  et sort de l'ordre de tabulation.
-- **La poignée** (`createPanelResizeHandle`) est un `separator` focalisable : pointeur, flèches, Page
-  haut et bas, Origine (minimum) et Fin (maximum). 🛑 Elle porte `touch-action: none` : sans cette
-  règle, le navigateur prend le glissement vertical pour un défilement et n'émet aucun `pointermove`.
-
-**Preuve.** `src/__tests__/bottom-panel.test.ts`, dont deux copies du module (`vi.resetModules`) ;
-`e2e/21-table.spec.ts`, hauteur publiée, clavier et exclusion sur le bundle livré. Consommé par `table` et `elevation-profile`.
-
 ### La ligne derrière une entité cliquée (20/12/2026)
 
 Un bouton de fiche dit quelle entité il concerne et où elle a été cliquée, jamais sa géométrie.
@@ -468,7 +419,7 @@ hors ligne des profils altimétriques.
 
 ### Le socle d'accessibilité — chaque motif commun, une seule fois (03/12/2026)
 
-La mise en conformité d'accessibilité a posé ici ce que huit motifs répétaient, paquet
+La mise en conformité d'accessibilité a posé ici ce que des motifs répétaient, paquet
 par paquet, chacun avec sa règle. Ce qu'une surface **montre** reste chez elle ; ce que le clavier et
 le lecteur d'écran en attendent est ici.
 
@@ -497,19 +448,6 @@ le lecteur d'écran en attendent est ici.
   avant le glisser, focus qui suit la ligne, place annoncée, lignes déplacées en place. Le
   propriétaire garde l'ordre : `move` le lui demande, il répond par `arrange`. ⚠️ Le dépôt par
   glisser n'annonce encore rien.
-- **Le panneau d'outils au clavier** (`ui/floating-panel.ts`) : `role="toolbar"`, focus itinérant
-  sur les outils actifs et visibles, Échap, focus porté à l'ouverture et rendu à la fermeture
-  (seulement s'il était dedans), poignée nommée que les flèches déplacent par la géométrie même du
-  glisser. Consommé par les menus d'editor et de measure.
-- **L'infobulle survolable et refermable** (`ui/tooltip.ts`, WCAG 1.4.13). Échap la cache sans
-  déplacer pointeur ni focus — écouté en capture sur le document, pour qu'un menu qui arrête la
-  touche ne la garde pas affichée ; quitter le bouton la cache après un court délai, annulé tant
-  que le pointeur est sur l'infobulle, qui prend alors le pointeur ; quitter au clavier la cache
-  aussitôt. Un `data-tooltip` changé pendant l'affichage est suivi par `refreshTooltip(btn)`, appelé par
-  le code qui change le libellé (unité de mesure qui tourne, annulation qui nomme son opération) :
-  aucun observateur ne survit au menu. Le menu qui se déplace appelle `followTooltip()` : l'infobulle
-  affichée se replace sur son bouton. Consommé par les menus
-  d'editor et de measure.
 
 🛑 **Trois de ces modules sont des COPIES délibérées de modules du core**, qui n'importe pas cette
 bibliothèque et qu'elle n'importe pas : `ui/busy.ts` (`packages/core/src/kernel/ui/button-hold.ts`),
@@ -580,8 +518,7 @@ d'écart que la vérification et l'assemblage ne voient pas au même moment.
 
 ## 🛑 Les feuilles de style `.lazy.css` — et pourquoi la forme de l'import ne suffit pas
 
-Quatre seams de ce paquet apportent leur propre feuille : `tooltip`, `modal-shell`,
-`confirm-dialog`, `bottom-panel`. Elles sont nommées **`*.lazy.css`** et adoptées **au moment de l'appel**, par
+Deux seams de ce paquet apportent leur propre feuille : `modal-shell` et `confirm-dialog`. Elles sont nommées **`*.lazy.css`** et adoptées **au moment de l'appel**, par
 `adoptStylesheet(css, key)`. Ce n'est pas un raffinement : c'est un correctif.
 
 **Les deux feuilles de la modale sont la SEULE source de leurs règles (04/10/2026).**
@@ -596,7 +533,7 @@ paquet, et rollup les élague du bundle qui ne les appelle pas.
 **Le défaut, mesuré le 27/08/2026.** Elles portaient un import d'effet de bord en tête de
 module. Le build en fait une adoption **inconditionnelle** dans `document.adoptedStyleSheets` —
 un effet de bord que rollup ne peut pas supprimer. Or ce paquet est **inliné dans chaque
-plugin** : le JS des trois seams était bien élagué des bundles qui ne les appellent pas, la CSS
+plugin** : le JS des seams était bien élagué des bundles qui ne les appellent pas, la CSS
 non. Résultat : **9 bundles de plugin portaient 5,05 Ko gz de feuilles pour des composants qui
 n'y étaient pas**, adoptées à chaque chargement de page. `position-share` en payait 12 % de son
 poids.
@@ -617,12 +554,6 @@ l'identité du module et n'émet aucune injection pour `*.lazy.css`.
 🛑 **Et la suite unitaire ne peut PAS garder la première moitié**, ce qui vaut d'être écrit
 plutôt que supposé : sous vitest l'injecteur du build n'est jamais exécuté, donc remettre
 l'import de portée module laisse la suite **verte**. Éprouvé par mutation, dans les deux sens.
-
-⚠️ Le commentaire de `tooltip.ts` disait « les cinq plugins qui n'appellent jamais `wireTooltips`
-sont inchangés octet pour octet, donc l'effet de bord ne fuit pas par le baril ». C'était **vrai
-et plus étroit que ça n'en avait l'air** : il avait mesuré cinq paquets propres, jamais demandé
-ce qu'il advenait d'un paquet qui tire ce module pour une AUTRE raison. Un effet de bord qui ne
-fuit pas chez ceux qu'on a regardés n'est pas un effet de bord qui ne fuit pas.
 
 ---
 

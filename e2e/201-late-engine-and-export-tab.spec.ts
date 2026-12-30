@@ -5,13 +5,14 @@
  *
  * - the offline engine is a module of its own. Arrived after the boot, it counted the capture in
  *   the strip and never drew it, until the next reload;
- * - the Export tab of the cache window asked the EDITOR for the queue. The editor is loaded on
+ * - the Export tab of the offline panel asked the EDITOR for the queue. The editor is loaded on
  *   demand: until someone opened it, the tab counted the capture and refused to send it.
  */
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { armDrainWitness, waitEngineArmed } from "./helpers/boot.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { EarlyWin, LayersApi, Win } from "./helpers/page-api.js";
@@ -159,14 +160,10 @@ test.describe("201 — la file après un rechargement", () => {
         await page.reload({ waitUntil: "domcontentloaded" });
         await waitLayer(page);
         await waitEngineArmed(page);
-        await page
-            .locator('[data-gl-toolbar-action="offline-ui"]')
-            .filter({ visible: true })
-            .first()
-            .click();
-        const dialog = page.getByRole("dialog").filter({ has: page.getByRole("tablist") });
-        await dialog.getByRole("tab", { name: /export/i }).click();
-        const count = dialog.locator(".gl-cache-export__stats-count");
+        await openPane(page, "offline-ui.cache");
+        const panel = page.locator("#gl-cache-panel");
+        await panel.locator('[role="tab"][data-tab="export"]').click();
+        const count = panel.locator(".gl-cache-export__stats-count");
         await expect(count).toHaveText("1");
         expect(
             await page.evaluate(() => typeof (window as Win<Api>).GeoLeaf.Editor),
@@ -174,7 +171,7 @@ test.describe("201 — la file après un rechargement", () => {
         ).toBe("undefined");
 
         server.online = true;
-        const send = dialog.locator("#gl-cache-sync-btn");
+        const send = panel.locator("#gl-cache-sync-btn");
         await expect(send).toBeEnabled();
         await send.click();
         await page.getByRole("button", { name: /^Confirm/ }).click();

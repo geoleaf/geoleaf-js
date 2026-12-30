@@ -13,7 +13,7 @@
  * in it stacked a second confirmation. Every modal of this plugin, of `host-runtime` and of
  * `field-renderer` carries `aria-modal`.
  *
- * Enter is also left to a button or a link, which it activates. The tools pill is a dialog
+ * Enter is also left to a button or a link, which it activates. The tool's options are a dialog
  * but not a modal one: Enter on its own buttons (Delete, Undo, Redo) was taken for "leave the
  * select tool", and the button never activated.
  * https://geoleaf.dev

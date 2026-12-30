@@ -10,11 +10,11 @@ import type { BasemapDefinition, NativeMap } from "./basemaps-types.js";
 
 /**
  * Default basemap definitions (no API key required).
+ * They carry no name: the facade names them in the language displayed.
  * Each entry includes a legacy `url` field and a pre-expanded `tiles` array (MapLibre-compatible).
  */
 export const DEFAULT_BASELAYERS: Record<string, BasemapDefinition> = {
     street: {
-        label: "Street",
         url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         tiles: [
             "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -25,7 +25,6 @@ export const DEFAULT_BASELAYERS: Record<string, BasemapDefinition> = {
         attribution: "&copy; OpenStreetMap contributors",
     },
     topo: {
-        label: "Topo",
         url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
         tiles: [
             "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
@@ -37,7 +36,6 @@ export const DEFAULT_BASELAYERS: Record<string, BasemapDefinition> = {
             "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap",
     },
     satellite: {
-        label: "Satellite",
         url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         tiles: [
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",

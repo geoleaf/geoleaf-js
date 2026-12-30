@@ -60,7 +60,7 @@ start sending on its own.
 | `channel`             | `string`                      | —           | channel — required when `transport: "websocket"`                                               |
 | `intervalMs`          | `number`                      | `30000`     | emission period                                                                                |
 | `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                                                           |
-| `showButton`          | `boolean`                     | `true`      | toolbar button (`manual` mode)                                                                 |
+| `showButton`          | `boolean`                     | `true`      | button of the sharing panel (`position-share.panel`, in the profile's menu)                    |
 | `receive.enabled`     | `boolean`                     | `false`     | display the other users                                                                        |
 | `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`                                                    |
 | `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)                                                  |
@@ -72,6 +72,13 @@ start sending on its own.
 | `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                                                             |
 | `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0); `false` is honoured in `manual` mode only |
 | `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                                                             |
+
+### The sharing panel
+
+The menu function `position-share.panel` opens a panel with one switch: on while the position leaves
+this device, whoever started it. The badge « sharing my position » stays on the map while the emission
+runs, whether the panel is open or not. The switch starts the emission even when `enabled` is
+`false` — that key governs the start at boot; `mode: "off"` refuses it, and says so.
 
 ### What is sent, and when it stops (1.1.0)
 
@@ -111,13 +118,13 @@ Every default is unchanged; each key below is opt-in.
   touching neither the control nor the map, and without needing the geolocation capability. A
   refused permission stops the emitter (`stopped`, reason `permission-denied`); any other error
   leaves it waiting for the next fix. In `auto` mode the emission starts at `geoleaf:app:ready`,
-  with no grace period. ⚠️ The toolbar button is declared with the geolocation capability as a
+  with no grace period. ⚠️ The sharing panel is declared with the geolocation capability as a
   requirement: without it, drive the emission with `start()` and `stop()`.
 - **No identifier when none is sent.** With `sendClientId: false` the identifier is neither minted
   nor kept in the browser's storage, and the payload a transport of your own receives has no
   `clientId`. `getClientId()` still mints one if you call it.
-- **The plugin's own UI, switched off piece by piece.** `showButton: false` hides the toolbar
-  button, `showBadge: false` the « sharing my position » badge and its announcements,
+- **The plugin's own UI, switched off piece by piece.** `showButton: false` hides the button of
+  the sharing panel, `showBadge: false` the « sharing my position » badge and its announcements,
   `showMessages: false` the plugin's notifications (a start refused, a server refusal). The
   console logs stay.
 - **What a profile cannot decide.** A profile is a document; three things are not left to it.

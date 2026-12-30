@@ -44,14 +44,15 @@
 /* Tokens — variables de thème. Consommées par le kernel ET par les capacités. */
 @import url("./geoleaf-theme.css") layer(gl.tokens);
 
-/* Kernel — la coquille : page, header, contrôles, panneaux, toolbar, couches. */
+/* Kernel — la coquille : page, bandeau, volets, contrôles, couches. */
 @import url("./geoleaf-core.css") layer(gl.kernel);
 @import url("./geoleaf-controls.css") layer(gl.kernel);
 @import url("./geoleaf-ui-base.css") layer(gl.kernel);
-@import url("../kernel/ui/mobile/css/mobile-toolbar-bar.css") layer(gl.kernel);
-@import url("../kernel/ui/mobile/css/mobile-toolbar-responsive.css") layer(gl.kernel);
 @import url("./geoleaf-baselayers.css") layer(gl.kernel);
 @import url("../kernel/layer-manager/css/layer-manager-panel.css") layer(gl.kernel);
 @import url("../kernel/layer-manager/css/layer-manager-controls.css") layer(gl.kernel);
-@import url("./geoleaf-desktop-panel.css") layer(gl.kernel);
+@import url("../kernel/ui/shell/css/shell.css") layer(gl.kernel);
 @import url("./geoleaf-loader.css") layer(gl.kernel);
+
+/* The size a finger needs, over the size each component draws for a mouse. */
+@import url("./geoleaf-touch.css") layer(gl.capabilities);

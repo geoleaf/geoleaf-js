@@ -7,6 +7,7 @@
  * `subValues` restores a shared sub-category id under the category it was checked under.
  */
 import { afterEach, describe, expect, it } from "vitest";
+import { viewsOf } from "./views.js";
 import type {
     FilterConfig,
     SerializedFilterField,
@@ -47,7 +48,7 @@ afterEach(() => {
 });
 
 function panel() {
-    const p = renderFilterPanel(CONFIG, OPTIONS);
+    const p = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
     document.body.appendChild(p);
     return p;
 }
@@ -173,7 +174,7 @@ describe("writePanelControls — taxonomy subValues", () => {
         cats: { categories: { NATURE: { subcategories: { PARC: {}, PLAGE: {} } }, PLAGE: {} } },
     };
     function mount(options: OptionsByField = SUB_OPTIONS) {
-        const p = renderFilterPanel(SUB_CONFIG, options);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, options));
         document.body.appendChild(p);
         return p;
     }

@@ -16,7 +16,9 @@ import {
     type JsonObject,
     type JsonValue,
     loadDescriptor,
+    CORE_DIR,
     pluginsRequiredBy,
+    pluginsRequiredByBasemaps,
 } from "@geoleaf/profile-kit";
 
 import { FetchRefused, type FetchReply, type Fetcher, addressOf } from "../net/guarded-fetch.js";
@@ -104,8 +106,8 @@ const MAX_PLUGINS = 30;
 const LOADED_LAST: readonly string[] = ["navigation"];
 
 /**
- * The plugins the profile needs, in an order they load in: the source plugins of its layers and the plugin modules it
- * configures.
+ * The plugins the profile needs, in an order they load in: those its layers and its dated basemaps
+ * call for, and the plugin modules it configures.
  *
  * @param files - The documents, by path.
  * @param pluginModules - The module ids read by a plugin rather than by the core.
@@ -117,7 +119,7 @@ export function requiredPlugins(
     files: ReadonlyMap<string, JsonObject>,
     pluginModules: ReadonlySet<string>
 ): string[] {
-    const out = new Set<string>();
+    const out = new Set(pluginsRequiredByBasemaps(files.get(`${CORE_DIR}/basemaps.json`)));
     for (const [path, json] of files) {
         if (/^layers\/[^/]+\/[^/]+_config\.json$/.test(path))
             for (const p of pluginsRequiredBy(json)) out.add(boundedText(p, MAX_PLUGIN_NAME));

@@ -23,10 +23,13 @@ describe("getFilterConfig", () => {
         expect(getFilterConfig().enabled).toBe(true);
     });
     it("merges the profile block over the defaults", () => {
-        configGet.mockReturnValue({ title: "Filtrer", fields: [{ id: "cat", kind: "taxonomy" }] });
+        configGet.mockReturnValue({
+            autoTaxonomies: false,
+            fields: [{ id: "cat", kind: "taxonomy" }],
+        });
         const cfg = getFilterConfig();
         expect(cfg.enabled).toBe(true);
-        expect(cfg.title).toBe("Filtrer");
+        expect(cfg.autoTaxonomies).toBe(false);
         expect(cfg.fields).toHaveLength(1);
         expect(cfg.fields?.[0]?.kind).toBe("taxonomy");
     });
@@ -56,7 +59,10 @@ describe("buildPublicApi (GeoLeaf.Filter)", () => {
     });
     it("getConfig() returns the merged config", () => {
         const api = buildPublicApi();
-        configGet.mockReturnValue({ title: "Filtrer" });
-        expect(api.getConfig()).toMatchObject({ enabled: true, title: "Filtrer" });
+        configGet.mockReturnValue({ autoTaxonomies: false });
+        expect(api.getConfig()).toMatchObject({
+            enabled: true,
+            autoTaxonomies: false,
+        });
     });
 });

@@ -7,6 +7,7 @@
  */
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
 
@@ -33,14 +34,10 @@ test("the engine's file stalls: said after a bounded wait, then the queue is rea
     await waitAppReadyWitness(page);
     expect(held, "the engine's file was asked for, and held").toBeGreaterThan(0);
 
-    await page
-        .locator('[data-gl-toolbar-action="offline-ui"]')
-        .filter({ visible: true })
-        .first()
-        .click();
-    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("tablist") });
-    await dialog.getByRole("tab", { name: /export/i }).click();
-    const stats = dialog.locator(".gl-cache-export__stats");
+    await openPane(page, "offline-ui.cache");
+    const panel = page.locator("#gl-cache-panel");
+    await panel.locator('[role="tab"][data-tab="export"]').click();
+    const stats = panel.locator(".gl-cache-export__stats");
     await expect(stats).toBeVisible();
     await expect(stats.getByRole("status")).toBeVisible({ timeout: 10_000 });
     await expect(stats.locator(".gl-cache-export__stats-count")).toHaveCount(0);

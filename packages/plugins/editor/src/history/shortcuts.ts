@@ -29,7 +29,7 @@ function _isEditableTarget(target: EventTarget | null): boolean {
 /**
  * True while a modal dialog is on screen — the feature form, a confirmation.
  *
- * ⚠️ On SCREEN, not merely in the document: the core's mobile sheet stays there closed, with
+ * ⚠️ On SCREEN, not merely in the document: the core's sheet of a phone stays there closed, with
  * `aria-modal="true"`, from the first second on — desktop included — and its presence alone left
  * both shortcuts dead.
  *

@@ -5,10 +5,7 @@
  *
  * Structure:
  * .gl-map-legend                    Root container
- *   .gl-map-legend__wrapper         Wrapper with background/border
- *     .gl-map-legend__header        Header (title + toggle)
- *       .gl-map-legend__title
- *       .gl-map-legend__toggle
+ *   .gl-map-legend__wrapper
  *     .gl-map-legend__body          Body, holding the sections
  *       .gl-legend__section
  *         .gl-legend__section-title
@@ -19,83 +16,17 @@
  *       .gl-legend__footer
  */
 
-    /* ========================================================================== */
-    /* Root container                                                             */
-    /* ========================================================================== */
-
+    /* Laid on the map until the interface takes it into a pane: nothing to see before. */
     .gl-map-legend {
-        pointer-events: none;
-        user-select: none;
+        display: none;
     }
 
-    .gl-map-legend__wrapper {
-        width: var(--gl-panel-control-width, 270px);
-        box-sizing: border-box;
-        padding: 8px;
-        pointer-events: auto;
-        background: var(--gl-color-legend-bg);
+    .gl-shell__content > .gl-map-legend {
+        display: block;
+        padding: 12px 16px;
         color: var(--gl-color-legend-text);
         font-size: 0.8rem;
         line-height: 1.3;
-        border: 1px solid var(--gl-color-legend-border);
-        border-left: none;
-        border-bottom: none;
-        border-radius: 0;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    }
-
-    /* ========================================================================== */
-    /* Header                                                                     */
-    /* ========================================================================== */
-
-    .gl-map-legend__header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 6px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--gl-color-legend-border);
-    }
-
-    .gl-map-legend__title {
-        margin: 0;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: var(--gl-color-legend-text);
-    }
-
-    .gl-map-legend__toggle {
-        background: transparent;
-        border: none;
-        color: var(--gl-color-legend-text);
-        font-size: 1.1rem;
-        cursor: pointer;
-        padding: 4px;
-        line-height: 1;
-        transition: transform 0.2s ease;
-    }
-
-    .gl-map-legend__toggle:hover {
-        opacity: 0.7;
-    }
-
-    .gl-map-legend--collapsed .gl-map-legend__toggle {
-        transform: rotate(180deg);
-    }
-
-    /* ========================================================================== */
-    /* Corps                                                                      */
-    /* ========================================================================== */
-
-    .gl-map-legend__body {
-        display: block;
-        max-height: 350px;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    .gl-map-legend--collapsed .gl-map-legend__body {
-        display: none;
     }
 
     /* ========================================================================== */
@@ -220,7 +151,8 @@
     /* A line drawn dark for a light map sank into the dark panel: a light edge above and below
        brings it out, its own colour untouched — the legend must show the colour of the map. */
     .gl-theme-dark .gl-legend__dark-line {
-        filter: drop-shadow(0 1px 0 #9ca3af) drop-shadow(0 -1px 0 #9ca3af);
+        filter: drop-shadow(0 1px 0 var(--gl-color-text-muted))
+            drop-shadow(0 -1px 0 var(--gl-color-text-muted));
     }
 
     /* Polygon */
@@ -258,28 +190,6 @@
     }
 
     /* ========================================================================== */
-    /* Scrollbar styling                                                          */
-    /* ========================================================================== */
-
-    .gl-map-legend__body::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .gl-map-legend__body::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .gl-map-legend__body::-webkit-scrollbar-thumb {
-        background: var(--gl-color-legend-border);
-        border-radius: 3px;
-    }
-
-    .gl-map-legend__body::-webkit-scrollbar-thumb:hover {
-        background: var(--gl-color-legend-text);
-        opacity: 0.5;
-    }
-
-    /* ========================================================================== */
     /* Accordions (multi-layer)                                                   */
     /* ========================================================================== */
 
@@ -304,6 +214,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 8px;
         padding: var(--gl-accordion-header-padding);
         min-height: var(--gl-accordion-header-min-height);
         background: var(--gl-accordion-header-bg);
@@ -421,118 +332,5 @@
         to {
             transform: rotate(360deg);
         }
-    }
-
-    /* ==========================================================================
-   Hosted in the right-hand side panel (desktop ≥ 1440px)
-   --------------------------------------------------------------------------
-   Moved out of css/geoleaf-desktop-panel.css at S6. The kernel defines the
-   CONTAINER (#gl-right-panel, .gl-rp-pane, .gl-rp-tabs); it is up to the legend
-   to say how it sits inside it. The kernel no longer names any capability —
-   that is what lets a bundle without `legend` ship none of this CSS.
-   ========================================================================== */
-
-    #gl-right-panel .gl-map-legend {
-        display: block !important;
-        position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-shadow: none !important;
-        pointer-events: auto !important;
-        border-radius: 0 !important;
-    }
-
-    /* Force it open even when collapsedByDefault is true. */
-    #gl-right-panel .gl-map-legend--collapsed .gl-map-legend__body {
-        display: block !important;
-    }
-
-    #gl-right-panel .gl-map-legend__toggle {
-        display: none !important;
-    }
-
-    #gl-right-panel .gl-map-legend .gl-map-legend__wrapper {
-        min-width: 0 !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        border: none !important;
-        max-height: none !important;
-    }
-
-    /* The legend body does not scroll — the pane does. */
-    #gl-right-panel .gl-map-legend__body {
-        max-height: none !important;
-        overflow-y: visible !important;
-        overflow-x: visible !important;
-    }
-
-    /* Unified right-panel header (the layer manager carries its own copy on the
-   kernel side: the rule used to be grouped, it is now duplicated per owner). */
-    #gl-right-panel .gl-map-legend__header {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        padding: 0.65rem 0.75rem !important;
-        border-bottom: 1px solid var(--gl-color-border-soft) !important;
-        margin-bottom: 0.5rem !important;
-        background: var(--gl-color-bg-surface) !important;
-    }
-
-    #gl-right-panel .gl-map-legend__title {
-        text-transform: uppercase !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
-        letter-spacing: 0.04em !important;
-        margin: 0 !important;
-    }
-
-    /* ==========================================================================
-   Hidden by default, revealed by whichever host adopts it
-   --------------------------------------------------------------------------
-   Moved out of css/components/mobile-toolbar/mobile-toolbar-responsive.css (S6).
-   ⚠️ S9 — this heading used to read "Mobile — the legend is not floating", which
-   was wrong: the rule below carries NO media query, so the legend is hidden at
-   EVERY width. It is shown again only by a host that adopts it — the right panel
-   (≥ 1440px, section above) or the mobile sheet (rule right below). Restoring a
-   media query here, as the old wording invited, would leave the 769-1439px range
-   with a permanently hidden legend.
-   ========================================================================== */
-
-    .gl-map-legend {
-        display: none !important;
-    }
-
-    /* Once injected into the sheet body, the legend becomes visible. */
-    .gl-sheet-panel__body .gl-map-legend {
-        display: block !important;
-        position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-shadow: none !important;
-        pointer-events: auto !important;
-        border-radius: 0 !important;
-    }
-
-    .gl-sheet-panel__body .gl-map-legend .gl-map-legend__wrapper {
-        min-width: 0 !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        box-shadow: none !important;
-        border-radius: 0.5rem !important;
-        border: 1px solid var(--gl-color-border-soft) !important;
-    }
-
-    /* The sheet carries the title: the legend's header would repeat it, and its toggle
-       has nothing to fold there — same treatment as the right panel. */
-    .gl-sheet-panel__body .gl-map-legend__header {
-        display: none !important;
-    }
-
-    /* Force it open even when collapsedByDefault is true: folded, the sheet showed a
-       title and nothing under it until a second tap. */
-    .gl-sheet-panel__body .gl-map-legend--collapsed .gl-map-legend__body {
-        display: block !important;
     }
 }

@@ -59,6 +59,7 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
         }),
         prepared({ op: "recode", column: "ref", values: [["C0", "C9"]], to: "ref2" }),
         { ...prepared(), text: ["ref"] },
+        { ...prepared(), more: [`${DATA}/t.csv`] },
         prepared({ op: "points", latitude: "n", longitude: "n" }),
         prepared({ op: "coordinates", column: "ref" }),
         prepared({ op: "wkt", column: "ref" }),
@@ -72,10 +73,17 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
         prepared({ op: "filter", column: "ref", equals: "C0" }),
         prepared({ op: "filter", column: "ref", in: ["C0", "C9"] }),
         prepared({ op: "extract", column: "ref", after: "C" }),
+        prepared({ op: "dates", column: "ref", order: "DMY", to: "day" }),
         prepared({ op: "pivot", index: "ref", columns: "n", values: "n", prefix: "y" }),
         prepared({ op: "track", by: "ref", order: "n" }),
     ],
     add_layer: [
+        {
+            ...L,
+            label: "L",
+            ...CREDIT,
+            source: { kind: "wms", url: "https://wms.example.org/ows", layers: "topo" },
+        },
         {
             ...P,
             layer: "m",
@@ -134,10 +142,27 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
             fields: [
                 { name: "n", label: "Count", widget: "number", unit: "km", emptyText: "none" },
             ],
+            columns: [{ name: "n", label: "Count", type: "number" }],
         },
     ],
     set_view: [P],
     set_map: [{ ...P, title: "Demo" }],
+    set_menu: [
+        {
+            ...P,
+            tabs: [
+                {
+                    name: "See",
+                    icon: "map",
+                    items: [{ function: "core.layers", name: "Data" }, "legend.panel"],
+                },
+            ],
+            start: "See",
+            main: [{ function: "filter.panel", name: "Sort" }, "print.panel"],
+            bottom: ["table.panel", { function: "timeline.bar", name: "Dates" }],
+            settings: ["theme-toggle.switch", { function: "pwa.install", name: "Keep" }],
+        },
+    ],
     set_basemap: [
         {
             ...P,
@@ -172,6 +197,33 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
             details: [{ field: "n", label: "Length", unit: "km" }],
             dem: { url: "https://dem.example.org/{z}/{x}/{y}.png", attribution: "© Example" },
         },
+    ],
+    set_timeline: [
+        { ...P, dated: [{ by: "field", layer: "l", field: "n" }] },
+        { ...P, dated: [{ by: "start_end", layer: "l", start: "n", end: "ref" }] },
+        { ...P, dated: [{ by: "period", layer: "l", from: "2010", to: "2015" }] },
+        {
+            ...P,
+            dated: [
+                { by: "columns", layer: "l", columns: [{ date: "2010", column: "n" }], as: "v" },
+            ],
+        },
+        { ...P, dated: [{ by: "columns", layer: "l", prefix: "y", as: "v" }] },
+        {
+            ...P,
+            dated: [{ by: "address", basemap: "plan", dates: ["2010", "2011"], param: "TIME" }],
+        },
+        {
+            ...P,
+            dated: [
+                {
+                    by: "address",
+                    basemap: "plan",
+                    dates: { from: "2010", to: "2015", step: "P1Y" },
+                },
+            ],
+        },
+        { ...P, settings: { initialDate: "2010", step: "P1Y", start: "2010", end: "2015" } },
     ],
     validate_profile: [P],
     export_profile: [

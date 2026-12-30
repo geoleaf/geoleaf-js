@@ -19,6 +19,7 @@ import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMapUntilLoaded } from "./helpers/boot.js";
 import type { CoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import { openPane } from "./helpers/shell.js";
 
 /** The editor's field form, as the placement callback opens it. */
 interface EditorApi {
@@ -51,6 +52,10 @@ const CONTROLS = [
     ".gl-scale-zoom",
     ".gl-scale-coordinates",
     ".gl-branding__content",
+    // The interface's own text: a tab on the dark bar, a function, the state of the network.
+    ".gl-shell__nav [role='tab'] .gl-shell__name",
+    ".gl-shell__ribbon button .gl-shell__name",
+    ".gl-shell__network",
 ];
 
 /** WCAG AA for normal text. */
@@ -71,6 +76,13 @@ test("the layer manager's selects and the basemap credit stay readable under a h
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
             const parse = (c: string): Rgba => {
+                // A mixed colour comes back in 0-1 components, `color(srgb r g b / a)`.
+                const mixed = c.match(/^color\(srgb ([^)]+)\)/);
+                if (mixed) {
+                    const parts = (mixed[1] ?? "").split(/[ /]+/).map(Number);
+                    const [r = 0, g = 0, b = 0, a = 1] = parts;
+                    return { r: r * 255, g: g * 255, b: b * 255, a };
+                }
                 const m = c.match(/rgba?\(([^)]+)\)/);
                 if (!m) throw new Error(`unparsed colour: ${c}`);
                 const [r = 0, g = 0, b = 0, a = 1] = (m[1] ?? "")
@@ -124,32 +136,24 @@ test("the layer manager's selects and the basemap credit stay readable under a h
     }
 });
 
-// 🛑 THE DEFECT. The table panel is `position: fixed` in the host's page, at `z-index` 1100 —
-// above the 1050 of common modal dialogs: a record the host opened from a table row had its
-// bottom hidden under the panel. Seen red on the bundle built before the fix (1100).
+// 🛑 THE DEFECT. The table panel stood in the host's page at `z-index` 1100 — above the 1050 of
+// common modal dialogs: a record the host opened from a table row had its bottom hidden under the
+// panel. Seen red on the bundle built before the fix (1100). It now lies in the bottom pane of
+// the interface, whose level is the panels' token.
 test("the table panel sits under the host's modal dialogs, and follows the host's token", async ({
     page,
 }) => {
     await bootMapUntilLoaded(page);
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("table"));
-    await expect(page.locator('[data-gl-toolbar-action="table"]').first()).toBeAttached({
-        timeout: 10_000,
-    });
-    // Only the toolbar action builds the panel.
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
-    await page.waitForSelector(".gl-table-panel", { state: "attached", timeout: 10_000 });
+    await openPane(page, "table.panel", "table");
+    const pane = page.locator(".gl-shell__pane", { has: page.locator(".gl-table-panel") });
+    await expect(pane).toBeVisible({ timeout: 10_000 });
 
-    const zIndex = () =>
-        page.evaluate(() =>
-            Number(getComputedStyle(document.querySelector(".gl-table-panel") as Element).zIndex)
-        );
+    const zIndex = () => pane.evaluate((el) => Number(getComputedStyle(el).zIndex));
     expect(await zIndex()).toBeLessThan(1050);
 
     await page.evaluate(() => {
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync(":root { --gl-z-table-panel: 900; }");
+        sheet.replaceSync(":root { --gl-z-panel: 900; }");
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     });
     expect(await zIndex()).toBe(900);
@@ -157,7 +161,7 @@ test("the table panel sits under the host's modal dialogs, and follows the host'
 
 // 🛑 THE DEFECT, B. Apart from the table panel, GeoLeaf's surfaces carried hard-coded stacking
 // levels — the geocoding bar at 1500, the feature and filter panels at 1100, its own windows from
-// 2000 to 20000 — and GeoLeaf has no stacking root of its own: its toolbar, panels and selectors
+// 2000 to 20000 — and GeoLeaf has no stacking root of its own: its bars and panes
 // are inserted NEXT TO the map, in the host's element. A host dialog at the common 1055 was thus
 // covered by GeoLeaf. What is measured is the COVERING, not the level: a host dialog is opened
 // over the whole page and, at the centre of every visible GeoLeaf surface, the element on top must
@@ -216,13 +220,10 @@ for (const [name, viewport] of [
         await bootMapUntilLoaded(page);
         expect(await surfacesOverHostDialog(page), "at boot").toEqual([]);
 
-        // The filter panel is one of the fixed surfaces; open it the way a user does.
-        const toggle = page.locator("#gl-filter-toggle");
-        if (await toggle.isVisible()) {
-            await toggle.click();
-            await page.waitForSelector("#gl-filter-panel", { state: "visible", timeout: 10_000 });
-            expect(await surfacesOverHostDialog(page), "filter panel open").toEqual([]);
-        }
+        // A pane, opened the way a user does.
+        await openPane(page, "filter.panel", "filters");
+        await page.waitForSelector("#gl-filter-panel", { state: "visible", timeout: 10_000 });
+        expect(await surfacesOverHostDialog(page), "filter panel open").toEqual([]);
     });
 }
 

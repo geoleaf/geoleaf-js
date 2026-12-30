@@ -193,7 +193,7 @@ export interface UIConfig {
      */
     showMeasure?: boolean;
     /**
-     * Show the geocoding button of the mobile toolbar (requires @geoleaf-plugins/geocoding).
+     * Show the geocoding search (requires @geoleaf-plugins/geocoding).
      * Default true.
      *
      * Alias of `modules.geocoding.showButton`, the canonical key: read only when that key is
@@ -203,25 +203,20 @@ export interface UIConfig {
     /** Show the geometry editor button (requires @geoleaf-plugins/editor). Default false. */
     showEditor?: boolean;
     /**
-     * Show the light/dark theme toggle owned by the desktop side panel. Default true (opt-out).
-     *
-     * Governs BOTH of its placements — the bottom of the tab strip and the copy injected into
-     * the mobile toolbar — because they are one logical control in two layouts.
-     *
-     * It governs none of the three other theme settings: the map control
-     * (`modules.theme-toggle.enabled`), an integrator-supplied `[data-gl-role="theme-toggle"]`
-     * button, and the initial theme (`ui.theme`).
-     *
-     * ⚠️ Hiding the button does not reclaim the theme: the stored choice keeps priority over
-     * `ui.theme`, so a visitor who already toggled stays where they are — with no UI trigger
-     * left to come back if the map control is also off.
+     * Panel open when the application starts, on a wide screen: `"filters"`, `"layers"`,
+     * `"legend"`, or the id of a panel a plugin registers. Default: none.
      */
-    showPanelThemeToggle?: boolean;
+    openPanel?: string;
+    /**
+     * `false`: the map without header, ribbon nor status bar, for a page that opens the panels
+     * itself. Default `true`.
+     */
+    showBars?: boolean;
     // `showAddPoi`, `showPoiExport` and `showPoiSubmit` are removed. The last two
     // were declared in NO schema while `ui.schema.json` is
     // `additionalProperties: false`: they were unreachable, so their buttons could
-    // be neither hidden nor shown. Their equivalents live under
-    // `modules.editor.*`, declared — `showAddPoi` and `showExport`.
+    // be neither hidden nor shown. The export has its own under `modules.editor.*`,
+    // declared — `showExport`; a point is drawn with the drawing tool.
     [key: string]: unknown;
 }
 
@@ -507,6 +502,51 @@ export interface WmsConfig {
 }
 
 /**
+ * A date as a profile writes it: `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, an ISO 8601 date and time, a year,
+ * or a date from now (`now`, `now-P7D`, `now+PT6H`).
+ */
+type ProfileDate = string | number;
+
+/** Dates of a source: a list, or a regular step (`P1Y`, `P1M`, `P1D`, `PT6H`), both ends included. */
+type ProfileDates = ProfileDate[] | { from: ProfileDate; to: ProfileDate; step: string };
+
+/**
+ * Dates of a basemap, read by `@geoleaf-plugins/timeline`: one period (`from`, `to`), or the dates
+ * its address accepts (`dates`, with `{time}` in the address or `param`).
+ */
+interface BasemapTimeConfig {
+    /** First date of the period. */
+    from?: ProfileDate;
+    /** Last date of the period, included. */
+    to?: ProfileDate;
+    /** Dates the address accepts. */
+    dates?: ProfileDates;
+    /** Query parameter that carries the date; without it, the address holds `{time}`. */
+    param?: string;
+    /** Whether a date lasts until the next one. Default true. */
+    hold?: boolean;
+}
+
+/**
+ * Dates of a layer, read by `@geoleaf-plugins/timeline`. One form at a time: `field`, or `start`
+ * and `end`; `from` and `to`; `columns` and `as`; `dates` alone.
+ */
+interface LayerTimeConfig extends BasemapTimeConfig {
+    /** Property that holds each feature's date. */
+    field?: string;
+    /** Property that holds the date a feature appears. */
+    start?: string;
+    /** Property that holds the date a feature disappears. */
+    end?: string;
+    /** One property per date, keyed by the date. */
+    columns?: Record<string, string>;
+    /** Name under which the style and the card read the value of the shown date. */
+    as?: string;
+    /** Whether what appeared stays shown. Default false. */
+    cumulative?: boolean;
+}
+
+/**
  * Basemap (tile or vector) configuration entry.
  * Used as values in GeoLeafConfig.basemaps record.
  */
@@ -572,6 +612,8 @@ export interface BasemapConfig {
      * style's. Absent: the map's `sky`, or else the style's own.
      */
     sky?: SkyConfig | false;
+    /** Dates of this basemap — `@geoleaf-plugins/timeline`. */
+    time?: BasemapTimeConfig;
 }
 
 /**
@@ -601,6 +643,8 @@ export interface LayerConfig {
     visible?: boolean;
     /** Active style ID applied to this layer. */
     style?: string;
+    /** Dates of this layer — `@geoleaf-plugins/timeline`. */
+    time?: LayerTimeConfig;
     [key: string]: unknown;
 }
 
@@ -662,6 +706,8 @@ export interface GeoLeafConfig {
     modules?: Record<string, Record<string, unknown>>;
     /** Layer manager panel configuration (e.g. title). */
     layerManagerConfig?: Record<string, unknown>;
+    /** Menu file of the profile, as written — read it through `readMenu`, never key by key. */
+    menu?: unknown;
     /** Performance tuning options. */
     performance?: Record<string, unknown>;
     /** Enable verbose debug logging. */

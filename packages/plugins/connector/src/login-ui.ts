@@ -7,7 +7,7 @@
  * https://geoleaf.dev
  */
 
-import { createFocusTrap } from "@geoleaf/host-runtime";
+import { createFocusTrap, langReady } from "@geoleaf/host-runtime";
 
 import type { ConnectorConfig, LoginUiOptions } from "./config.js";
 import { loginUiOf } from "./config.js";
@@ -150,7 +150,7 @@ export function closeLoginModal(): void {
  *
  * There is one window at a time: a call made while it is on screen JOINS it and receives the
  * same promise, so one sign-in — or one dismissal — settles every caller. Several paths open
- * it (a `configure()` on an absent session, `openLoginModal()`, the credential button, the
+ * it (a `configure()` on an absent session, `openLoginModal()`, the account panel, the
  * guided reconnection), and two stacked windows carried the same element ids, each with its
  * own promise.
  */
@@ -206,4 +206,18 @@ export function showLoginModal(config: ConnectorConfig): Promise<void> {
     };
     promise.then(release, release);
     return promise;
+}
+
+/**
+ * Opens the login window once its words are there: a session can be missing before the boot has
+ * downloaded the language displayed, and the window would show its French fallbacks.
+ *
+ * @param config - The configuration that asks for the window.
+ * @param isCurrent - Whether that configuration is still in force. Replaced while the words were
+ *   on their way, its window must not open, and the caller gets the answer of a window taken down.
+ */
+export async function openLogin(config: ConnectorConfig, isCurrent: () => boolean): Promise<void> {
+    await langReady();
+    if (!isCurrent()) throw new Error(MODAL_CLOSED);
+    await showLoginModal(config);
 }

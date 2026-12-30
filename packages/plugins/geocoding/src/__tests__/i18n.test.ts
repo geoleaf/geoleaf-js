@@ -22,24 +22,18 @@
 
 import { describe, it, expect } from "vitest";
 
-import langFr from "../lang/lang-fr.js";
-import langEn from "../lang/lang-en.js";
-import langEs from "../lang/lang-es.js";
-import langPt from "../lang/lang-pt.js";
-import langIt from "../lang/lang-it.js";
-import langDe from "../lang/lang-de.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
 /**
  * Every key the plugin asks the core for.
  * Sources: `control.ts` (via `t()`) and `entry.ts` (`labelKey`).
- * `geocoding.toolbar.button` is the one with NO fallback — `mobile-toolbar-pill.ts`
- * calls `getLabel` bare, so an unresolved key is rendered verbatim to the user.
+ * `geocoding.toolbar.button` is also the name of the menu function: the interface shows it
+ * verbatim when it is unresolved.
  */
 const REQUESTED_KEYS = [
     "geocoding.toolbar.button",
     "geocoding.control.placeholder",
-    "geocoding.control.searchAriaLabel",
-    "geocoding.control.submitAriaLabel",
+    "geocoding.control.hint",
     "geocoding.control.clearAriaLabel",
     "geocoding.control.noResults",
     "geocoding.control.resultOne",
@@ -63,20 +57,19 @@ const REQUESTED_KEYS = [
     ...[8, 7, 6].map((level) => `geocoding.detail.adminLevel${level}`),
 ] as const;
 
-const DICTS: Array<[string, Record<string, unknown>]> = [
-    ["fr", langFr],
-    ["en", langEn],
-    ["es", langEs],
-    ["pt", langPt],
-    ["it", langIt],
-    ["de", langDe],
-];
+const CODES = ["fr", "en", "es", "pt", "it", "de"];
+const DICTS = CODES.map((code): [string, Record<string, string>] => [
+    code,
+    langTable(import.meta.url, code),
+]);
+const langFr = langTable(import.meta.url, "fr");
+const langEn = langTable(import.meta.url, "en");
 
 describe("geocoding i18n dictionaries (C-5)", () => {
     it.each(DICTS)("lang-%s provides every key the code requests, flat", (_code, dict) => {
         for (const key of REQUESTED_KEYS) {
             expect(typeof dict[key]).toBe("string");
-            expect((dict[key] as string).length).toBeGreaterThan(0);
+            expect(dict[key]!.length).toBeGreaterThan(0);
         }
     });
 

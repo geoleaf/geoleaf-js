@@ -102,6 +102,13 @@ paresseux gagne des millisecondes ou une seconde, ni sur quel profil.
 > passe anticipée au boot**, par profil. Si elle est négligeable, la piste se ferme définitivement ;
 > si elle ne l'est pas, elle devient chiffrée au lieu d'être supposée. Le premier livrable est le
 > nombre, pas la migration.
+>
+> **Mesurée le 26/12/2026** (Chromium à rendu logiciel, médiane de cinq chargements) : 24 à 45 ms pour
+> 14 à 20 icônes, 60 à 63 ms sur un processeur ralenti ×4. Plus de la moitié est la relecture du
+> canvas, que l'option native `willReadFrequently` évite.
+>
+> **Close le même jour** : l'option est posée (core 3.33.2). Processeur ralenti ×4, la passe tombe à 20
+> à 37 ms, contre 67 à 107 ms sans elle dans la même série. La rendre paresseuse ne se justifie plus.
 
 ## Piste ③ — Opacité par couche simulée dans chaque propriété de paint
 
@@ -133,6 +140,9 @@ Lire l'aval pour retrouver l'amont serait un aller-retour, pas une simplificatio
 > **Verdict — ACCEPTÉE EN DETTE, prémisse requalifiée.** Un seul cas ferait diverger les deux : une
 > configuration modifiée **après** la création de la source. Il vaut d'être connu et il est écrit
 > ici ; il ne justifie pas de renverser le sens de lecture.
+>
+> **Close le 26/12/2026** : c'est un choix, pas une dette. Il est écrit dans
+> [`docs/specs/capacites/cluster.md`](../capacites/cluster.md).
 
 ## Piste ⑤ — Artefact visuel de terrain sur fond transparent
 
@@ -147,6 +157,8 @@ fossilise.
 > **Verdict — ACCEPTÉE EN DETTE.** Condition de réouverture nommée : **une reproduction** — un
 > profil, un fond, une capture. Avec elle, le réglage se pose en une ligne et se vérifie ; sans
 > elle, poser le réglage revient à modifier un rendu qu'on n'a pas vu.
+>
+> **Close le 26/12/2026**, sans reproduction en quatre mois. La condition reste : une capture la rouvre.
 
 ---
 
@@ -164,7 +176,7 @@ vérifient séparément, et deux pistes sur cinq sont tombées sur la première 
 
 ## Renvois
 
-- Les quatre lignes de dette ouvertes par cette RFC vivent dans le registre de dette technique de
-  l'atelier, chacune avec la condition écrite ci-dessus.
+- Des quatre lignes de dette ouvertes par cette RFC, une reste au 26/12/2026, la ①. Elle vit dans
+  le registre de dette technique de l'atelier, avec la condition écrite ci-dessus.
 - La doctrine de placement d'une fonctionnalité neuve : [`CDC_kernel.md`](../CDC_kernel.md)
   §Dépendances et frontières.

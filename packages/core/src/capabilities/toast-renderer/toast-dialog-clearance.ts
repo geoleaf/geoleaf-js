@@ -6,7 +6,7 @@
  */
 
 /**
- * Keeps the toast stack off the controls of an open dialog.
+ * Keeps the toast stack off the controls of an open dialog, and off the open popup of the map.
  *
  * The stack stands above every dialog, so that a message is read while a form is open. Its usual
  * place, the bottom centre of the window, is also where a form puts its buttons: an error covered
@@ -15,6 +15,11 @@
  *
  * A dialog is recognised by `aria-modal="true"`, which every modal of the platform carries: the
  * renderer names none of them.
+ *
+ * A popup is another matter: most of the time the stack stands well under it. It reaches it when
+ * a panel at the bottom of the screen lifts the stack to the middle of the map, and then covered
+ * the popup's link — for good, since the clock of a toast stops under the pointer. The stack
+ * leaves its place only while it would overlap the popup: beside it, else above it.
  */
 
 /** Room between the stack and what it keeps clear of, in CSS px. */
@@ -69,23 +74,67 @@ function _placementAround(panel: Element): Record<string, string> | null {
     return { ...across, top: "auto", bottom: `${window.innerHeight - footer.top + EDGE}px` };
 }
 
-/** Places the stack for the dialog open now, or gives it back to the stylesheet. */
-function _place(stack: HTMLElement): void {
-    const panel = _openPanel();
-    const placement = panel && _placementAround(panel);
-    for (const name of PLACED) stack.style.removeProperty(name);
-    if (!placement) {
-        if (stack.style.length === 0) stack.removeAttribute("style");
-        return;
+/** The popup open on the map, or `null`. The engine's class: every popup of the map carries it. */
+function _openPopup(): Element | null {
+    return document.querySelector(".maplibregl-popup");
+}
+
+/**
+ * Where the stack goes to leave `popup` readable, as inline declarations; `null` when it does not
+ * cover it, or when nothing is better. To be called with the stack in the stylesheet's place.
+ *
+ * The bottom edge stays the stylesheet's beside the popup: it follows the panel under it.
+ */
+function _placementOffPopup(stack: HTMLElement, popup: Element): Record<string, string> | null {
+    const own = stack.getBoundingClientRect();
+    const box = popup.getBoundingClientRect();
+    const isApart =
+        own.right <= box.left ||
+        own.left >= box.right ||
+        own.bottom <= box.top ||
+        own.top >= box.bottom;
+    if (isApart) return null;
+    const after = window.innerWidth - box.right - 2 * GAP;
+    const before = box.left - 2 * GAP;
+    const room = after >= MIN_COLUMN ? after : before;
+    if (room >= MIN_COLUMN) {
+        const width = Math.min(COLUMN, room);
+        const left = room === after ? box.right + GAP : box.left - GAP - width;
+        return {
+            left: `${left}px`,
+            right: "auto",
+            width: `${width}px`,
+            "min-width": "0",
+            transform: "none",
+        };
     }
+    // `top` and not a `bottom` above the popup: the stylesheet animates `bottom`, and a stack in
+    // motion cannot be measured.
+    return own.height + 2 * EDGE <= box.top ? { top: `${EDGE}px`, bottom: "auto" } : null;
+}
+
+/** Gives the stack back to the stylesheet. */
+function _release(stack: HTMLElement): void {
+    for (const name of PLACED) stack.style.removeProperty(name);
+    if (stack.style.length === 0) stack.removeAttribute("style");
+}
+
+/** Places the stack for what is open now, a dialog first, or gives it back to the stylesheet. */
+function _place(stack: HTMLElement, popup: Element | null): void {
+    _release(stack);
+    const panel = _openPanel();
+    const around = panel && _placementAround(panel);
     // Centred by the stylesheet with a shift, which an explicit place does not want.
-    stack.style.setProperty("transform", "none");
+    const placement = around
+        ? { transform: "none", ...around }
+        : !panel && popup && _placementOffPopup(stack, popup);
+    if (!placement) return;
     for (const [name, value] of Object.entries(placement)) stack.style.setProperty(name, value);
 }
 
 /**
- * Keeps the stack clear of the open dialog for as long as it holds a toast: a dialog may open
- * under a toast already shown, and close before it.
+ * Keeps the stack clear of the open dialog, or of the map's popup, for as long as it holds a
+ * toast: either may open under a toast already shown, and close before it.
  *
  * The page is watched only while a toast is shown. The watch ends by itself with the last one.
  *
@@ -94,23 +143,47 @@ function _place(stack: HTMLElement): void {
  *
  * @example
  * ```ts
- * const stop = keepClearOfDialogs(container);
+ * const stop = keepClearOfOpenSurfaces(container);
  * ```
  */
-export function keepClearOfDialogs(stack: HTMLElement): () => void {
-    const place = (): void => _place(stack);
+export function keepClearOfOpenSurfaces(stack: HTMLElement): () => void {
+    let watched: Element | null = null;
+    /** The two inline styles that bring the popup and the stack together: see `follow`. */
+    const moves = new MutationObserver(() => _place(stack, watched));
+    /**
+     * Follows the popup, which moves with the map, and the body, where a panel at the bottom of
+     * the screen writes the height that lifts the stack. Neither is watched without a popup.
+     */
+    const follow = (popup: Element | null): void => {
+        if (popup === watched) return;
+        moves.disconnect();
+        watched = popup;
+        if (!popup) return;
+        for (const el of [popup, document.body])
+            moves.observe(el, { attributes: true, attributeFilter: ["style"] });
+    };
+    const place = (): void => {
+        follow(_openPopup());
+        _place(stack, watched);
+    };
+    // The stack slides to the height a panel gives it: judged again once it has arrived.
+    const settled = (e: Event): void => {
+        if (e.target === stack) place();
+    };
     const observer = new MutationObserver(() => {
         if (stack.childElementCount === 0) stop();
         else place();
     });
     const stop = (): void => {
         observer.disconnect();
+        follow(null);
         window.removeEventListener("resize", place);
-        for (const name of PLACED) stack.style.removeProperty(name);
-        if (stack.style.length === 0) stack.removeAttribute("style");
+        stack.removeEventListener("transitionend", settled);
+        _release(stack);
     };
     place();
     window.addEventListener("resize", place);
+    stack.addEventListener("transitionend", settled);
     observer.observe(document.body, {
         subtree: true,
         childList: true,

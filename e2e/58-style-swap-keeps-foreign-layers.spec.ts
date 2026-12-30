@@ -34,6 +34,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape } from "./helpers/editor.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { EarlyWin, EngineMap, Win } from "./helpers/page-api.js";
@@ -65,7 +66,7 @@ interface Api {
         getCollection(): { features: { geometry?: { type?: string } | null }[] };
     };
     COG: { addLayer(url: string, map: EngineMap, options: { id: string }): Promise<unknown> };
-    Editor: { toggleMenu(): void; discardDraft(): void };
+    Editor: { discardDraft(): void };
     plugins: { load(id: string): Promise<unknown> };
 }
 
@@ -99,7 +100,6 @@ const LABEL_LAYER = `gl-${LABELLED.id}-label-text`;
 const COG_PATH = "/sample-cog.tif";
 const COG_ID = "e2e-cog";
 const COG_BYTES = fs.readFileSync(path.join(__dirname, "fixtures", "sample-cog.tif"));
-const POINT_BTN = 'button.gl-editor-tool-btn[data-tool="point"]';
 const WAIT_MS = 30_000;
 /** `expect` whose failures do not stop the test — including its `poll`. */
 const softExpect = expect.configure({ soft: true });
@@ -175,7 +175,7 @@ async function routeCog(context: BrowserContext): Promise<void> {
 }
 
 /**
- * Loads a lazy plugin, as its toolbar action would, and waits for its namespace.
+ * Loads a lazy plugin, as its menu function would, and waits for its namespace.
  *
  * @param page
  * @param plugin The name `GeoLeaf.plugins.load` takes.
@@ -316,11 +316,7 @@ test("un changement de style garde les étiquettes, la mesure, le COG et le trac
             (window as Win<Api>).GeoLeaf.Core.getMap().getNativeMap().getLayersOrder()
         );
     const beforeEditor = new Set(await order());
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    await page.locator(POINT_BTN).click();
-    await expect(page.locator(POINT_BTN)).toHaveClass(/gl-editor-tool-btn--active/, {
-        timeout: 8000,
-    });
+    await armShape(page, "point");
     await expect
         .poll(async () => (await order()).filter((id) => !beforeEditor.has(id)).length, {
             timeout: 15_000,

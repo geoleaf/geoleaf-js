@@ -2,19 +2,21 @@
  * GeoLeaf COG Plugin — Decoders that cannot be made to inflate
  *
  * A TIFF block announces its compressed size; nothing announces what it inflates to. The size a
- * block SHOULD decode to is known, though: its width, its height and its sample sizes. The three
- * byte-oriented codecs of the format (Deflate, LZW, PackBits) are therefore decoded here into a
- * buffer of exactly that size, and a block that asks for one byte more is refused.
+ * block SHOULD decode to is known, though: its width, its height and its sample sizes. The four
+ * byte-oriented codecs of the format (Deflate, LZW, PackBits, Zstandard) are therefore decoded
+ * here into a buffer of exactly that size, and a block that asks for one byte more is refused.
  * @internal Not part of the public API.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 import { addDecoder, BaseDecoder, type GeoTIFFImage } from "geotiff";
+import Lerc from "lerc";
 import { CogRefusedError } from "./cog-guards.js";
+import { decodeZstd } from "./cog-zstd.js";
 
 /** What a decoder is built with: the geometry of one block of the image. */
-interface BlockParameters {
+export interface BlockParameters {
     readonly tileWidth: number;
     readonly tileHeight: number;
     readonly bitsPerSample: number | ArrayLike<number>;
@@ -24,14 +26,15 @@ interface BlockParameters {
  * Bytes one decoded block may hold: every sample of every pixel. An image stored one band per
  * block decodes to less, never to more. Each row ends on a whole byte.
  */
-function decodedBlockBytes(parameters: BlockParameters): number {
+export function decodedBlockBytes(parameters: BlockParameters): number {
     const bits = parameters.bitsPerSample;
     const perPixel =
         typeof bits === "number" ? bits : Array.from(bits).reduce((sum, value) => sum + value, 0);
     return parameters.tileHeight * Math.ceil((parameters.tileWidth * perPixel) / 8);
 }
 
-function overflow(limit: number): CogRefusedError {
+/** The refusal of a block that asks for more than `limit` bytes. */
+export function overflow(limit: number): CogRefusedError {
     return new CogRefusedError(
         "decoded-too-large",
         `a compressed block inflates past the ${limit} bytes its dimensions allow.`
@@ -173,12 +176,37 @@ export function packBitsBounded(input: ArrayBufferLike, limit: number): ArrayBuf
     return out.buffer.slice(0, filled);
 }
 
-type Decode = (input: ArrayBufferLike, limit: number) => ArrayBuffer | Promise<ArrayBuffer>;
+/**
+ * Decodes Zstandard into at most `limit` bytes. Rejects as the other codecs do when the output
+ * passes `limit`, and with a plain error on data that is not a Zstandard frame.
+ */
+export async function zstdBounded(input: ArrayBufferLike, limit: number): Promise<ArrayBufferLike> {
+    const out = decodeZstd(new Uint8Array(input), limit, () => overflow(limit));
+    return out.buffer.slice(0, out.length);
+}
+
+/**
+ * The library's LERC decoder, less what it starts with: loading a WebAssembly Zstandard decoder,
+ * which a page may forbid, even for a file that holds none. The compression added on top of LERC
+ * is undone before a block gets here.
+ */
+class LercDecoder extends BaseDecoder {
+    override decodeBlock(buffer: ArrayBufferLike): ArrayBufferLike {
+        const { pixels } = Lerc.decode(buffer, {
+            returnPixelInterleavedDims: this.parameters.planarConfiguration === 1,
+        });
+        const [first] = pixels;
+        if (!first) throw new Error("[GeoLeaf COG] Corrupt LERC block.");
+        return first.buffer;
+    }
+}
+
+type Decode = (input: ArrayBufferLike, limit: number) => ArrayBufferLike | Promise<ArrayBufferLike>;
 
 /** A decoder class of the library, bound to one bounded codec. */
 function boundedDecoder(decode: Decode): typeof BaseDecoder {
     return class extends BaseDecoder {
-        override decodeBlock(buffer: ArrayBufferLike): ArrayBuffer | Promise<ArrayBuffer> {
+        override decodeBlock(buffer: ArrayBufferLike): ArrayBufferLike | Promise<ArrayBufferLike> {
             return decode(buffer, decodedBlockBytes(this.parameters));
         }
     };
@@ -216,8 +244,9 @@ async function blockParameters(directory: Directory): Promise<{
 let installed = false;
 
 /**
- * Replaces the library's Deflate, LZW and PackBits decoders by the bounded ones, once. The
- * registry is the one of the library copy bundled in this plugin: nothing outside it is touched.
+ * Replaces the library's Deflate, LZW, PackBits and Zstandard decoders by the bounded ones, and
+ * its LERC decoder by one that loads nothing, once.
+ * The registry is the one of the library copy bundled in this plugin: nothing outside it is touched.
  */
 export function installBoundedDecoders(): void {
     if (installed) return;
@@ -225,4 +254,13 @@ export function installBoundedDecoders(): void {
     addDecoder([8, 32946], async () => boundedDecoder(inflateBounded), blockParameters);
     addDecoder(5, async () => boundedDecoder(lzwBounded), blockParameters);
     addDecoder(32773, async () => boundedDecoder(packBitsBounded), blockParameters);
+    addDecoder(50000, async () => boundedDecoder(zstdBounded), blockParameters);
+    addDecoder(
+        34887,
+        async () => LercDecoder,
+        async (directory) => {
+            const LercParameters: unknown = await directory.loadValue("LercParameters");
+            return { ...(await blockParameters(directory)), LercParameters };
+        }
+    );
 }

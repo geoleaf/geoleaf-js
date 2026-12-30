@@ -34,7 +34,7 @@
  * locales to say "Everything sent" twice would be six chances to drift.
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import { Log, announce } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
 
@@ -190,6 +190,26 @@ function _paint(root: HTMLElement, status: SyncStatus): void {
     const action = find("action") as HTMLButtonElement | null;
     // A button that does nothing when pressed teaches the user to stop pressing it.
     if (action) action.disabled = (owed === 0 && !isUnread) || !online;
+    _say(root);
+}
+
+/** What each block showed when it was last painted. */
+const _shown = new WeakMap<HTMLElement, string>();
+
+/**
+ * Says the facts once they change, one after the other, without the time of the last pass. The key
+ * is the one of the core's strip, which says the same: they are heard once. Not through a live region of the block:
+ * a screen reader reads its parts end to end there, whatever separates them on screen. Nor at the
+ * first painting: the block is read in its place, as the rest of the panel is.
+ */
+function _say(root: HTMLElement): void {
+    const said = ["net", "pending", "quarantine", "refused", "kept", "held"]
+        .map((cls) => root.querySelector(`.gl-cache-sync-status__${cls}`)?.textContent)
+        .filter(Boolean)
+        .join(", ");
+    const before = _shown.get(root);
+    _shown.set(root, said);
+    if (before !== undefined && before !== said) announce(said, { key: "offline:sync" });
 }
 
 /** Re-reads the queue and repaints. Never throws: a stale panel beats a lost one. */
@@ -206,8 +226,8 @@ async function _refresh(root: HTMLElement): Promise<void> {
  *
  * 🛑 **The listeners are registered in `self._eventCleanups`, and that is load-bearing.** This
  * package listened to no outbox event at all and ran no timer, so a block posted here would
- * simply never update. And the modal never calls `onRemove`: `ModalManager.destroy()` has no
- * caller, while a round trip through the Export tab rebuilds this whole body. Without the
+ * simply never update. And closing the panel never calls `onRemove`: `CachePane.destroy()` waits
+ * for the unmount, while a round trip through the Export tab rebuilds this whole body. Without the
  * unsubscribe entries, every such round trip would leave one more listener behind — one more
  * database read per capture, on a device that is short of both battery and patience.
  *
@@ -216,10 +236,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
  */
 export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElement): void {
     const root = createElement("div", "gl-cache-sync-status", bodyEl);
-    // 🛑 The live region is the TEXT, not the block: the block also holds the sync button, and a
-    // live region that contains a control is read out again whenever the control changes.
     const text = createElement("span", "gl-cache-sync-status__text", root);
-    text.setAttribute("role", "status");
 
     createElement("span", "gl-cache-sync-status__dot", text);
     createElement("span", "gl-cache-sync-status__net", text);
@@ -233,9 +250,9 @@ export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElemen
     const held = createElement("span", "gl-cache-sync-status__held", text);
     held.hidden = true;
     createElement("span", "gl-cache-sync-status__last", text);
-    // A space between the parts: the block lays them out by `gap`, which a screen reader does
-    // not hear — it read « Rien en attentejamais synchronisé ». A flex container does not
-    // render whitespace-only text, so nothing moves on screen.
+    // A space between the parts, or a screen reader joins them: « Rien en attentejamais
+    // synchronisé ». The block is laid out as text for it (`cache-a11y.css`): a flex container
+    // does not render whitespace-only text, and what is not rendered is not read.
     for (const part of [...text.children].slice(0, -1)) part.after(" ");
 
     const action = createElement("button", "gl-cache-sync-status__action", root);

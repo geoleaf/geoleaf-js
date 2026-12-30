@@ -36,6 +36,7 @@ import {
     visibleLayerIds,
 } from "./helpers/reference-profile.js";
 import type { LayerConfig, ProfileTheme } from "./helpers/reference-profile.js";
+import { openPane } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
@@ -347,11 +348,7 @@ test.describe("133 — a raster layer between vector layers", () => {
         expect(back.visibility, "la couche s'est éteinte au changement de fond").toBe("visible");
 
         // 4. The layer manager's slider sets the opacity the map draws.
-        // This profile opens the layers panel from the toolbar; the panel's tab is hidden.
-        const tab = page.locator("#gl-rp-tab-layers");
-        if ((await tab.getAttribute("aria-selected")) !== "true") {
-            await page.getByRole("button", { name: "Couches", exact: true }).click();
-        }
+        await openPane(page, "core.layers", "layers");
         const slider = page.locator(
             `.gl-layer-manager__item[data-layer-id='${RASTER}'] input[type='range']`
         );

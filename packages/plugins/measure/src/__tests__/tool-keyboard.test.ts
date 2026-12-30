@@ -24,12 +24,9 @@ import {
     initEngine,
     setOnFeatureAdded,
 } from "../measure-engine.js";
-import { announceMeasureResult } from "../recap-box.js";
-import {
-    measureWithKeyboard,
-    measuresWithKeyboard,
-    stopKeyboardMeasure,
-} from "../tools/tool-keyboard.js";
+import { announceMeasureResult } from "../recap.js";
+import { measuresWithKeyboard } from "../tools/keyboard-kinds.js";
+import { measureWithKeyboard, stopKeyboardMeasure } from "../tools/tool-keyboard.js";
 import { installMockGeoLeaf, uninstallMockGeoLeaf, makeMockMaplibreMap } from "./setup.js";
 
 /** The seam, with the last session's callbacks kept for the test to drive. */

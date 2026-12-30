@@ -1,141 +1,106 @@
 /**
  * GeoLeaf Table - Styles CSS
- * Style du bottom-sheet drawer et du tableau de données
+ * Style du panneau et du tableau de données
  */
 
 /* ========================================================================== */
-/* 1. Conteneur principal (bottom-sheet)                                      */
+/* 1. The panel: it fills the pane the interface gives it                     */
 /* ========================================================================== */
 
 .gl-table-panel {
-    /* Position, slide, height, handle and what stands above the panel are the shared bottom
-       panel's (`@geoleaf/host-runtime`, `bottom-panel.lazy.css`).
-       Under the host's modal dialogs: a record opened from a row must cover the panel. */
-    z-index: var(--gl-z-table-panel, var(--gl-z-panel, 1040));
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 /* ========================================================================== */
-/* 2. Barre d'outils (toolbar)                                                */
+/* 2. Toolbar                                                                 */
 /* ========================================================================== */
 
 .gl-table-panel__toolbar {
-    display: flex !important;
-    align-items: center !important;
-    gap: 0.3rem !important;
-    padding: 0.75rem 0.5rem !important;
-    background: var(--gl-color-bg-surface-muted);
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--gl-color-border-soft);
-    flex-shrink: 0 !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
 }
 
-/* Sélecteur de couche */
-.gl-table-panel__layer-selector {
-    display: flex !important;
-    align-items: center !important;
-    flex-shrink: 0 !important;
-}
-
-.gl-table-panel__select {
-    padding: 0.375rem 0.5rem !important;
+/* Named under the panel, (0,2,0): this sheet is in no cascade layer, and the core's guard for
+   `gl-*` fields (`geoleaf-host-guard.css`, unlayered too) writes their ground and their text at
+   (0,1,1). */
+.gl-table-panel .gl-table-panel__select,
+.gl-table-panel .gl-table-panel__search-input,
+.gl-table-panel .gl-table-panel__btn {
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px;
     border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
-    border-radius: 4px;
-    font-size: 0.875rem;
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font: inherit;
+}
+
+.gl-table-panel .gl-table-panel__select {
     /* No native look: under WebKit a native select ignored its ground in the dark theme and
        stayed white, its text unreadable. The arrow is drawn, the open list follows the theme. */
     appearance: none;
     color-scheme: var(--gl-color-scheme, light);
-    /* As wide as its widest option, so the prompt reads whole in every dictionary: at a fixed
-       150px the French one was cut to « Sélectionner une » on a desktop too. The floor keeps
-       the old width for short names; the ceiling is the room the phone rule below gives the
-       prompt, so a long layer name cannot stretch the toolbar. */
-    width: auto !important;
-    min-width: 150px;
     max-width: 15rem;
+    padding-right: 28px;
+    background: var(--gl-color-bg-surface)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 12px center;
     text-overflow: ellipsis;
-    margin-right: 0.5rem !important;
     cursor: pointer;
 }
 
-/* Champ de recherche */
 .gl-table-panel__search {
-    flex: 0 0 auto !important;
-    width: 140px !important;
-    margin-right: 1.5rem !important;
-    position: relative !important;
+    display: flex;
+    flex: 0 1 220px;
+    align-items: center;
+    gap: 8px;
 }
 
-.gl-table-panel__search-input {
-    box-sizing: border-box;
-    width: 100% !important;
-    padding: 0.375rem 0.5rem !important;
-    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
-    border-radius: 4px;
-    font-size: 0.8125rem !important;
-    position: relative !important;
-}
-
-/* The two fields' colours, scoped under the panel on purpose: (0,2,0). This sheet is adopted
-   outside the cascade layers, and the core's host guard (`geoleaf-host-guard.css`, unlayered
-   too) writes `color` and `background: revert-layer` on every `gl-*` select and input at
-   (0,1,1). At the single-class specificity of the rules above, the guard won and dropped these
-   declarations; no `gl.*` layer styles these fields, so the browser's grey and white came
-   back — over a black panel in the dark theme. Only the colours move here: raising the base
-   rules would also raise their `!important` widths over the phone rule's. */
-.gl-table-panel .gl-table-panel__select,
 .gl-table-panel .gl-table-panel__search-input {
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
+    width: 100%;
+    min-width: 0;
 }
 
-.gl-table-panel .gl-table-panel__select {
-    padding-right: 1.4rem !important;
-    background: var(--gl-color-bg-surface)
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
-        no-repeat right 0.5rem center;
+.gl-table-panel__search-count {
+    white-space: nowrap;
 }
 
 .gl-table-panel__search-input::placeholder {
     color: var(--gl-color-text-muted);
 }
 
-.gl-table-panel__select:focus-visible,
-.gl-table-panel__search-input:focus-visible {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent));
-    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
-}
-
-/* Boutons de la toolbar */
-.gl-table-panel__btn {
-    padding: 0.375rem 0.625rem !important;
-    border: 1px solid var(--gl-color-border-soft);
-    border-radius: 4px;
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
-    font-size: 0.8125rem !important;
+.gl-table-panel .gl-table-panel__btn {
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    position: relative !important;
 }
 
-.gl-table-panel__btn:hover:not(:disabled) {
+.gl-table-panel .gl-table-panel__btn:hover:not(:disabled) {
     background: var(--gl-color-bg-surface-muted);
-    border-color: var(--gl-color-border-strong);
 }
 
-.gl-table-panel__btn:disabled {
+.gl-table-panel .gl-table-panel__btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.gl-table-panel__btn.gl-is-active {
+.gl-table-panel .gl-table-panel__btn.gl-is-active {
+    border-color: var(--gl-color-accent);
     background: var(--gl-color-accent);
     color: var(--gl-color-accent-contrast);
-    border-color: var(--gl-color-accent);
+}
+
+:is(.gl-table-panel__select, .gl-table-panel__search-input, .gl-table-panel__btn):focus-visible {
+    outline: 3px solid var(--gl-color-focus-ring);
+    outline-offset: -2px;
 }
 
 /* ========================================================================== */
@@ -143,8 +108,8 @@
 /* ========================================================================== */
 
 .gl-table-export-group {
-    position: relative !important;
-    flex-shrink: 0 !important;
+    position: relative;
+    flex-shrink: 0;
 }
 
 /* Spinner state (Excel lazy-load) */
@@ -213,7 +178,7 @@
 }
 
 /* ========================================================================== */
-/* 4. Wrapper du tableau (scrollable)                                         */
+/* 4. The table, and what scrolls it                                          */
 /* ========================================================================== */
 
 .gl-table-panel__wrapper {
@@ -237,7 +202,7 @@
     table-layout: fixed;
 }
 
-/* En-tête du tableau */
+/* Header */
 .gl-table-panel__th {
     position: sticky;
     top: 0;
@@ -245,7 +210,7 @@
     color: var(--gl-color-text-main);
     font-weight: 600;
     text-align: left;
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 2px solid var(--gl-color-border-strong);
     z-index: 10;
     /* Wraps rather than being cut: in a 15 % column of a phone, "Magnitude" and "Profondeur (km)"
@@ -302,21 +267,52 @@
     opacity: 1;
 }
 
-/* Cellules du tableau */
+/* Cells */
 .gl-table-panel__td {
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--gl-color-border-soft);
     color: var(--gl-color-text-main);
 }
 
 .gl-table-panel__th--checkbox,
 .gl-table-panel__td--checkbox {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
+    width: 30px;
+    min-width: 30px;
+    max-width: 30px;
     text-align: center;
     padding: 0.5rem 0.25rem;
     overflow: hidden;
+}
+
+/* The button that opens the row's card. As high as the row leaves it, 24 px: the rows of a long
+   table have one fixed height. */
+.gl-table-panel__th--open,
+.gl-table-panel__td--open {
+    width: 32px;
+    min-width: 32px;
+    padding: 0 4px;
+    text-align: center;
+}
+
+.gl-table-panel__open {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.gl-table-panel__open:hover {
+    background: var(--gl-color-accent-soft, var(--gl-color-bg-surface-muted));
+}
+
+.gl-table-panel__open:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: -2px;
 }
 
 /* A number column and its header, aligned alike. */
@@ -326,7 +322,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Lignes */
+/* Rows */
 .gl-table-panel__table tbody tr {
     transition: background-color 0.15s ease;
     cursor: pointer;
@@ -337,11 +333,11 @@
 }
 
 .gl-table-panel__table tbody tr.gl-is-selected {
-    background: rgba(249, 115, 22, 0.1);
+    background: color-mix(in srgb, var(--gl-color-accent) 12%, transparent);
 }
 
 .gl-table-panel__table tbody tr.gl-is-selected:hover {
-    background: rgba(249, 115, 22, 0.15);
+    background: color-mix(in srgb, var(--gl-color-accent) 18%, transparent);
 }
 
 /* A row takes the focus so that Enter can activate it. The ring is drawn inside: the
@@ -366,61 +362,48 @@
         width: 24px;
         height: 24px;
     }
+
+    .gl-table-panel__th--open,
+    .gl-table-panel__td--open {
+        width: 48px;
+        min-width: 48px;
+        padding: 0 2px;
+    }
+
+    .gl-table-panel__open {
+        width: 44px;
+    }
 }
 
 /* ========================================================================== */
-/* 5. Boutons toggle                                                          */
-/* ========================================================================== */
-
-/* Bouton toggle dans le toolbar (masquer le tableau) */
-.gl-table-panel__toggle-btn {
-    padding: 0.375rem 0.5rem !important;
-    display: flex !important;
-}
-
-.gl-table-panel__toggle-btn:focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring);
-    outline-offset: 2px;
-}
-
-/* ========================================================================== */
-/* 6. Responsive                                                              */
+/* 5. A phone                                                                 */
 /* ========================================================================== */
 
 @media (max-width: 768px) {
-    /* `!important` against the base rules, which carry it: the bar scrolled with no hint, and the
-       close button ended off screen. Kept tight: on a 320 px screen it took the whole panel, and
-       not one row of the table was left on screen. */
-    .gl-table-panel__toolbar {
-        flex-wrap: wrap !important;
-        overflow-x: visible !important;
-        padding: 0.875rem 0.5rem 0.125rem !important;
+    /* 16 px: below, a phone zooms the page on the field it opens. */
+    .gl-table-panel .gl-table-panel__select,
+    .gl-table-panel .gl-table-panel__search-input {
+        height: 44px;
+        font-size: 16px;
     }
 
-    /* Takes what is left of its row: with a button beside it, else the whole row. */
-    .gl-table-panel__search {
-        flex: 1 1 7rem !important;
-        margin-right: 0 !important;
-    }
-
-    /* The bar wraps here, so the selector takes the room its prompt needs, in the longest of the
-       six dictionaries: at 150px it was cut to « Sélectionner une » on a 412px phone. */
     .gl-table-panel__layer-selector {
-        flex: 1 1 15rem !important;
+        flex: 1 1 10rem;
         min-width: 0;
-        order: -2;
     }
 
-    /* Beside the selector: at the end of the bar it took a row of its own on a 320 px screen. */
-    .gl-table-panel__toggle-btn {
-        order: -1;
-    }
-
-    .gl-table-panel__select {
-        width: 100% !important;
-        /* The wrapper is bounded by the panel here; the desktop ceiling would leave a gap. */
+    .gl-table-panel .gl-table-panel__select {
+        width: 100%;
         max-width: none;
-        margin-right: 0 !important;
+    }
+
+    .gl-table-panel__search {
+        flex: 1 1 7rem;
+    }
+
+    /* Without a selection they do nothing: the rows take their room. */
+    .gl-table-panel .gl-table-panel__btn:disabled {
+        display: none;
     }
 
     .gl-table-panel__th,
@@ -444,33 +427,18 @@
         overflow-wrap: break-word;
     }
 
+    /* The box and the button have no word to fit: the room goes to the layer's own columns. */
+    .gl-table-panel__th--checkbox,
+    .gl-table-panel__th--open {
+        min-width: 0;
+    }
+
     .gl-table-panel__td {
         overflow-wrap: anywhere;
     }
+
+    .gl-table-panel__th--open,
+    .gl-table-panel__td--open {
+        padding: 0 2px;
+    }
 }
-
-/* PLUGINS S10: section 8 (`__empty` / `__loading` / `__error`) removed — the
-   three message-state selectors had no producer (the live loading state is
-   `gl-is-loading` on the trigger, panel.ts). */
-
-/* ==========================================================================
-   Core-integration rules — relocated from core CSS during the S3 extraction
-   (formerly in desktop-panel.css / geoleaf-core.css / notifications.css /
-   layer-manager-panel.css). These selectors target core elements (right-panel
-   tab strip) so the data table coexists with the core UI. The plugin stylesheet is
-   injected globally (CSP-safe), so the selectors resolve at runtime.
-   ========================================================================== */
-
-/* Active state for the desktop "Tableau" vertical tab (registry tab button).
-   Dedicated class (not core's gl-is-active, which _closeAllTabs strips on native
-   tab clicks) — mirrors the native .gl-rp-tab.gl-is-active accent look. */
-.gl-rp-tab.gl-table-tab-active {
-    background: var(--gl-color-accent);
-    color: var(--gl-color-accent-contrast);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-}
-
-/* PLUGINS S10: `body.gl-fullscreen-active .gl-table-panel` removed — no code
-   ever set `gl-fullscreen-active` (it was the single occurrence in the repo).
-   Core fullscreen toggles `gl-map-toolbar--fullscreen` on the toolbar and reads
-   `document.fullscreenElement`; it never puts a class on <body>. */

@@ -2,7 +2,7 @@
 //
 // End-to-end guard for the core → plugin geocoding extraction: proves that,
 // once the plugin's <script> tag is injected into the deploy variants, the
-// address-search pill really mounts in a deployed profile and that the
+// address-search field really mounts in a deployed profile and that the
 // search → results → selection → recentre + event chain holds in a browser.
 //
 // Target: deploy-coverage — a copy of deploy-core (the reference profile, which
@@ -19,7 +19,7 @@
 // must stay INSIDE the profile's bounds (`positionFixed` → MapLibre
 // maxBounds) or the recentre is clamped — see CANNED_GEOJSON's comment.
 //
-// The "disabled ⇒ no pill" gate is handled by the plugin-side registry
+// The "disabled ⇒ no field" gate is handled by the plugin-side registry
 // (`_onMapReady` returns early if `!config.enabled`) and covered at the unit
 // tier; here the nominal path is validated on a profile that enables
 // geocoding.
@@ -151,8 +151,8 @@ async function installGeocodingHarness(
     );
 }
 
-test.describe("20-geocoding — pill + recherche + événement (deploy-coverage)", () => {
-    test("le plugin se charge et le pill se monte (modules.geocoding.enabled)", async ({
+test.describe("20-geocoding — champ + recherche + événement (deploy-coverage)", () => {
+    test("le plugin se charge et le champ se monte (modules.geocoding.enabled)", async ({
         page,
     }) => {
         await installGeocodingHarness(page, CANNED_GEOJSON, PROVIDER_HOSTS);
@@ -164,8 +164,8 @@ test.describe("20-geocoding — pill + recherche + événement (deploy-coverage)
         );
         expect(enabled).toBe(true);
 
-        // Desktop (viewport 1280px > breakpoint 768px): the pill is visible by default.
-        const input = page.locator('.gl-geocoding-ctrl input[role="combobox"]');
+        // The profile's menu puts the field in the ribbon, in the tab open at start.
+        const input = page.locator('.gl-shell__ribbon input[role="combobox"]');
         await expect(input).toBeVisible({ timeout: 10000 });
     });
 
@@ -175,7 +175,7 @@ test.describe("20-geocoding — pill + recherche + événement (deploy-coverage)
         await installGeocodingHarness(page, CANNED_GEOJSON, PROVIDER_HOSTS);
         await bootMapUntilIdle(page);
 
-        const input = page.locator('.gl-geocoding-ctrl input[role="combobox"]');
+        const input = page.locator('.gl-shell__ribbon input[role="combobox"]');
         await expect(input).toBeVisible({ timeout: 10000 });
 
         // Input ≥ minChars (3) ⇒ debounced search ⇒ mocked provider ⇒ dropdown.

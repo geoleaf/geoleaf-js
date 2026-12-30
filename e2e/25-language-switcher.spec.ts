@@ -1,8 +1,8 @@
 // E2E — `language-switcher` capability.
 //
 // Browser-specific contribution:
-//   • the button is really injected into the REAL tab strip, built by the
-//     real boot — the seam, the lifecycle and the panel only meet there;
+//   • the choice is really drawn in the REAL settings, built by the real
+//     boot — the menu, the declared function and the interface only meet there;
 //   • the switch reloads the page AND the UI comes out translated: the
 //     `?lang=` → `initI18n()` → labels-resolved-at-DOM-build chain can only
 //     be played in real conditions;
@@ -17,6 +17,7 @@ import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import type { Page } from "@playwright/test";
 import type { EarlyCoreMapApi, EarlyWin } from "./helpers/page-api.js";
+import { setting } from "./helpers/shell.js";
 
 /** The members of `GeoLeaf` this suite reads, on a page that may not have booted. */
 interface LangApi extends EarlyCoreMapApi {
@@ -26,9 +27,12 @@ interface LangApi extends EarlyCoreMapApi {
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const LANG_BTN = ".gl-rp-lang-btn";
-const POPOVER = ".gl-lang-popover";
-const POPOVER_ITEM = ".gl-lang-popover__item";
+/** Drawn with the interface, by the boot module that comes after the languages. */
+const SETTINGS = '[data-gl-function="shell.settings"]';
+
+/** Opens the settings and returns the list of the languages. */
+const languageList = async (page: Page) =>
+    (await setting(page, "language-switcher.choice")).locator("select");
 
 /**
  * Waits for the state this file USES — never a proxy, never a delay.
@@ -37,8 +41,8 @@ const POPOVER_ITEM = ".gl-lang-popover__item";
  * created by the `core-map` module, whose DECLARED dependencies are
  * `["config"]` (`app/boot-modules/core-map.module.ts`); `initI18n()` is
  * called by the `shared` module (`app/boot-modules/shared.module.ts`), and
- * the button only exists once the panels are built by `initUIPanels()`
- * (`app/init-features.ts`), called by the `ui` module — the ONLY one
+ * the settings button only exists once the interface is built by
+ * `app/init-features.ts`, called by the `ui` module — the ONLY one
  * declaring `shared` among its dependencies
  * (`app/boot-modules/ui.module.ts`). Waiting for the map is thus waiting
  * for a step the graph places BEFORE everything read afterwards. The
@@ -48,19 +52,11 @@ const POPOVER_ITEM = ".gl-lang-popover__item";
  * boot).
  *
  * The button present in the DOM is the DOWNSTREAM state, and it is CAUSAL:
- * its two injection routes (`capabilities/language-switcher/lifecycle.ts`)
- * start one from the mobile toolbar, the other from the `.gl-rp-tabs` strip —
- * both built by `initUIPanels()`. Button present ⟹ `ui` started ⟹ `shared`
+ * the interface is built by the `ui` module. Button present ⟹ `ui` started ⟹ `shared`
  * finished ⟹ `initI18n()` ran. Exactly the guarantee
  * `GeoLeaf.I18n.getActiveLang()` and `getLabel()` below demand: without
  * initialisation, `getActiveLang()` does NOT throw, it returns `"fr"`
  * (`utils/i18n/i18n.ts`) — a silent falsehood, the worst of symptoms.
- *
- * ⚠️ PRESENCE is tested, not visibility: at 1280 px
- * (`playwright.config.js`, below the `(min-width: 1440px)` threshold of
- * `kernel/ui/desktop/desktop-panel.ts`) the desktop strip is built but not
- * activated, so a button can legitimately be hidden. Visibility stays the
- * business of Playwright's actionability checks, which know how to retry.
  */
 async function bootReady(page: Page) {
     await page.waitForFunction(
@@ -69,19 +65,17 @@ async function bootReady(page: Page) {
             if (!(n && typeof n.loaded === "function" && n.loaded())) return false;
             return document.querySelector(sel) !== null;
         },
-        LANG_BTN,
+        SETTINGS,
         { timeout: 25000 }
     );
 }
 
 test.describe("language-switcher — sélecteur de langue", () => {
-    test("le bouton est présent et expose les langues compilées", async ({ page }) => {
+    test("le choix est présent et expose les langues compilées", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        // The tab strip only exists beyond 1440px; the mobile variant lives in
-        // the toolbar. At least one of the two must be mounted.
-        await expect(page.locator(LANG_BTN).first()).toBeVisible();
+        await expect(await languageList(page)).toBeVisible();
 
         const langs = await page.evaluate(
             () => (window as EarlyWin<LangApi>).GeoLeaf?.LanguageSwitcher?.list?.() ?? []
@@ -90,18 +84,16 @@ test.describe("language-switcher — sélecteur de langue", () => {
         expect(langs.map((l) => l.code)).toContain("en");
     });
 
-    test("le popover s'ouvre et marque la langue active", async ({ page }) => {
+    test("la liste marque la langue active", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        await page.locator(LANG_BTN).first().click();
-        await expect(page.locator(POPOVER)).toBeVisible();
-
-        const items = page.locator(POPOVER_ITEM);
-        expect(await items.count()).toBeGreaterThan(1);
-        // Exactly one entry carries the active state — the accessibility mark
-        // and the visual mark are the same attribute, so they cannot diverge.
-        await expect(page.locator(`${POPOVER_ITEM}[aria-current="true"]`)).toHaveCount(1);
+        const list = await languageList(page);
+        expect(await list.locator("option").count()).toBeGreaterThan(1);
+        const active = await page.evaluate(() =>
+            (window as EarlyWin<LangApi>).GeoLeaf?.I18n?.getActiveLang?.()
+        );
+        await expect(list).toHaveValue(String(active));
     });
 
     test("changer de langue recharge et traduit l'interface", async ({ page }) => {
@@ -115,8 +107,7 @@ test.describe("language-switcher — sélecteur de langue", () => {
         await page.goto("/", { waitUntil: "domcontentloaded" });
         await bootReady(page);
 
-        await page.locator(LANG_BTN).first().click();
-        await page.locator(`${POPOVER_ITEM}[data-gl-lang="en"]`).click();
+        await (await languageList(page)).selectOption("en");
 
         await page.waitForURL(/lang=en/, { waitUntil: "domcontentloaded", timeout: 25000 });
         // ⚠️ The URL carrying `?lang=en` says NOTHING about the i18n state:
@@ -132,14 +123,14 @@ test.describe("language-switcher — sélecteur de langue", () => {
             )
         ).toBe("en");
 
-        // Proof the translation is APPLIED, not merely selected: the layer
-        // manager's title is a core i18n label.
+        // Proof the translation is APPLIED, not merely selected: a label of the
+        // core's own catalogue, then the button that carries it.
         const label = await page.evaluate(
             () =>
-                (window as EarlyWin<LangApi>).GeoLeaf?.I18n?.getLabel?.("ui.layer_manager.title") ??
-                null
+                (window as EarlyWin<LangApi>).GeoLeaf?.I18n?.getLabel?.("ui.shell.settings") ?? null
         );
-        expect(label).toBe("Layer manager");
+        expect(label).toBe("Settings");
+        await expect(page.locator(SETTINGS)).toHaveAccessibleName("Settings");
     });
 
     test("le ?lang= de l'URL prime sur la préférence enregistrée", async ({ page }) => {

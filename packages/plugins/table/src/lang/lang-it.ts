@@ -10,24 +10,23 @@
  * (`_active[key] ?? _pluginActive[key]`), so a copy here would never be read.
  * https://geoleaf.dev
  */
-const lang_it: Record<string, string> = {
+import type { LangDict } from "./lang-fr.js";
+
+const lang_it: LangDict = {
     "table.toolbar.button": "Tabella",
     "ui.table.layer_placeholder": "Seleziona un livello...",
-    "ui.table.no_visible_layer": "Nessun livello visibile",
+    "ui.table.no_visible_layer": "Nessun livello da elencare",
     "ui.table.zoomToSelection": "Zoom sulla selezione",
     "ui.table.highlight": "Evidenzia",
     "ui.table.exportSelection": "Esporta",
-    "ui.table.exportLayer": "Livello",
     "ui.table.searchCount": "Righe: {n} / {total}",
     "ui.table.capped": "Livello troncato: {kept} su {total} righe mostrate.",
     "ui.table.empty": "Nessuna riga da mostrare.",
     "ui.table.nothingToExport": "Niente da esportare.",
-    "aria.table.panel": "Tabella dei dati",
-    "aria.table.resize": "Altezza della tabella",
-    "aria.table.hide": "Nascondi la tabella",
     "aria.table.layerSelect": "Livello da visualizzare nella tabella",
     "aria.table.selectAll": "Seleziona tutte le righe",
     "aria.table.selectRow": "Seleziona la riga {row}",
+    "aria.table.openRow": "Apri la scheda: {row}",
     "aria.table.search": "Cerca nella tabella",
 };
 

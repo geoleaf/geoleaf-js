@@ -82,6 +82,15 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.terrain.pitch` | number | — | `45` | — | Camera pitch in degrees, posted when the terrain is activated by the selection of the basemap. Refused with `activation: "pitch"`, which never moves the camera. |
 | `basemaps.{id}.tiles` | array | — | — | — | Explicit tile URL array for MapLibre raster sources. Overrides url + subdomains expansion. |
 | `basemaps.{id}.tileSize` | number | — | `256` | — | — |
+| `basemaps.{id}.time` | object | — | — | — | The dates of this basemap, read by @geoleaf-plugins/timeline: while the timeline is shown, the basemap is drawn as an image under the layers at the shown date. Either one period (`from`, `to`), or dates in the tile address (`dates`, with `{time}` or `param`). |
+| `basemaps.{id}.time.dates` | `timeDates` | — | — | — | The dates its address accepts: a list, or a regular step. |
+| `basemaps.{id}.time.dates.from` | `timeDate` | oui | — | — | First date. |
+| `basemaps.{id}.time.dates.step` | string | oui | — | — | Regular step, as an ISO 8601 duration of one unit: `P1Y`, `P1M`, `P1D`, `PT6H`. |
+| `basemaps.{id}.time.dates.to` | `timeDate` | oui | — | — | Last date, included. |
+| `basemaps.{id}.time.from` | `timeDate` | — | — | — | Period of the whole basemap: its first date. A date stands for the whole of what it names: `2010` is the year, `2010-03` the month. |
+| `basemaps.{id}.time.hold` | boolean | — | `true` | — | Whether a date's state lasts until the next one (`columns` and address forms). `false`: nothing is shown outside the declared dates. |
+| `basemaps.{id}.time.param` | string | — | — | — | Query parameter that carries the date (`TIME` on a WMS). Omitted, the address holds `{time}`. |
+| `basemaps.{id}.time.to` | `timeDate` | — | — | — | Last date of the period, included. Omitted, the period is the one `from` names. |
 | `basemaps.{id}.type` | string | — | — | "tile" \| "raster" \| "maplibre" \| "image" \| "hillshade" \| "wmts" \| "wms" | Source type — the 7 values the runtime maps (`_resolveBasemapType` and its dispatch). `raster` is a runtime alias of `tile` (default raster path). When omitted, defaults to the raster path. |
 | `basemaps.{id}.url` | string | — | — | — | Tile URL template with {s}, {z}, {x}, {y} placeholders. |
 | `basemaps.{id}.wms` | object | — | — | — | WMS source configuration. |
@@ -471,6 +480,21 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `table.enabled` | boolean | — | — | — | — |
 | `table.searchFields` | array | — | — | — | — |
 | `themeable` | boolean | — | `true` | — | `false` puts the layer out of the themes' reach: applying a theme neither hides it for not listing it, nor changes its visibility or style when it lists it. For a technical layer whose visibility no theme decides (a clustering support, a computation layer) — typically paired with `showInLayerManager: false`, which leaves no toggle to switch it back on. Its visibility stays drivable through `GeoLeaf.GeoJSON` / `GeoLeaf.Layers`. |
+| `time` | object | — | — | — | The dates of this layer, read by @geoleaf-plugins/timeline, which draws every dated layer at one shared date. One form at a time: `field`, or `start` and `end`, for a date per feature; `from` and `to` for a layer that stands for one period; `columns` and `as` for one property per date; `dates` alone for a date in the address of an image. Dates are written `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or as an ISO 8601 date and time. Without the plugin the layer is drawn whole. |
+| `time.as` | string | — | — | — | Name under which the style, the legend and the card read the value of the shown date (`columns` form). |
+| `time.columns` | object | — | — | — | One property per date: each key is a date, each value the property that holds the features' value at that date. |
+| `time.cumulative` | boolean | — | `false` | — | Whether what appeared stays shown to the last date (`field`, `start`/`end` and `from` forms). |
+| `time.dates` | `timeDates` | — | — | — | The dates: a list, or a regular step. Alone, those of an image service; beside `field` or `start`, those of tiles, which never hand their features over. |
+| `time.dates.from` | `timeDate` | oui | — | — | First date. |
+| `time.dates.step` | string | oui | — | — | Regular step, as an ISO 8601 duration of one unit: `P1Y`, `P1M`, `P1D`, `PT6H`. |
+| `time.dates.to` | `timeDate` | oui | — | — | Last date, included. |
+| `time.end` | string | — | — | — | Property that holds the date a feature disappears; an empty value means it is still there. |
+| `time.field` | string | — | — | — | Property that holds each feature's date. |
+| `time.from` | `timeDate` | — | — | — | Period of the whole layer: its first date. A date stands for the whole of what it names: `2010` is the year, `2010-03` the month. |
+| `time.hold` | boolean | — | `true` | — | Whether a date's state lasts until the next one (`columns` and address forms). `false`: nothing is shown outside the declared dates. |
+| `time.param` | string | — | — | — | Query parameter that carries the date (`TIME` on a WMS). Omitted, the address holds `{time}`. |
+| `time.start` | string | — | — | — | Property that holds the date a feature appears; goes with `end`. |
+| `time.to` | `timeDate` | — | — | — | Last date of the period, included. Omitted, the period is the one `from` names. |
 | `type` | string | — | — | — | Optional layer type tag. |
 | `write` | object | — | — | — | Per-layer write target: where this layer's edits are pushed. Declared per layer because on many backends each layer is a distinct collection. Shape mirrors contracts/sync.contract.ts (LayerWriteTarget) and what the persistence adapters actually read. |
 | `write.auth` | string | — | — | "bearer" \| "none" | How the endpoint is authenticated. `none`: it takes no credential — the connector plugin attaches no token to the layer's writes, even under its base URL. `bearer`: it requires a session — while no session is open the capture stays queued instead of being sent without one. Absent: the request goes out, with the connector's token when it falls under its base URL. The core sends no authentication header of its own. `csrf` was removed in core 3.4.0 with the CSRF module, which no server could verify. |
@@ -529,6 +553,40 @@ mapping.json — POI data normalization contract consumed by ConfigNormalizer.no
 | ------ | ---- | ------ | ------ | ------- | ----------- |
 | `$schema` | string | — | — | — | — |
 
+## `menu.schema.json`
+
+_GeoLeaf Menu_
+
+menu.json — the menu of the interface: its tabs, the functions each one holds, those that stand beside the tabs, the functions of the bottom panel and the settings menu. Names are written in the language of the profile. The menu arranges functions, it never enables one: a module turned off stays absent. What a schema cannot tell — a function no module declares, the same function or the same tab identifier twice — is not judged here.
+
+| Chemin | Type | Requis | Défaut | Valeurs | Description |
+| ------ | ---- | ------ | ------ | ------- | ----------- |
+| `$schema` | string | — | — | — | — |
+| `bottom` | array | — | — | — | The functions of the bottom panel, in the order they are shown. |
+| `bottom[].function` | string | oui | — | — | The function, as `<module>.<function>`: the identifier of the capability or plugin that declares it, or `core`. |
+| `bottom[].icon` | `iconName` | — | — | — | Name of the icon shown instead of the module's own. A name of the list only: neither markup nor an address. |
+| `bottom[].label` | `menuName` | — | — | — | Name shown instead of the module's own, in the language of the profile. Plain text. Absent: the module's name, in the language of the interface. |
+| `bottom[].separator` | boolean | oui | — | — | A line between two groups of functions. |
+| `defaultTab` | `tabId` | — | — | — | Identifier of the tab open at start-up. Absent, or naming a tab that is not shown: the first tab shown. |
+| `main` | array | — | — | — | The functions that stand beside the tabs, one press away whichever tab is open, in the order they are shown. For one or two functions used most: a phone counts them among its five buttons. |
+| `main[].function` | string | oui | — | — | The function, as `<module>.<function>`: the identifier of the capability or plugin that declares it, or `core`. |
+| `main[].icon` | `iconName` | — | — | — | Name of the icon shown instead of the module's own. A name of the list only: neither markup nor an address. |
+| `main[].label` | `menuName` | — | — | — | Name shown instead of the module's own, in the language of the profile. Plain text. Absent: the module's name, in the language of the interface. |
+| `settings` | array | — | — | — | The functions of the settings menu, in the order they are shown. |
+| `settings[].function` | string | oui | — | — | The function, as `<module>.<function>`: the identifier of the capability or plugin that declares it, or `core`. |
+| `settings[].icon` | `iconName` | — | — | — | Name of the icon shown instead of the module's own. A name of the list only: neither markup nor an address. |
+| `settings[].label` | `menuName` | — | — | — | Name shown instead of the module's own, in the language of the profile. Plain text. Absent: the module's name, in the language of the interface. |
+| `settings[].separator` | boolean | oui | — | — | A line between two groups of functions. |
+| `tabs` | array | oui | — | — | The tabs, in the order they are shown. |
+| `tabs[].icon` | `iconName` | — | — | — | Name of the tab's icon. A name of the list only: neither markup nor an address. |
+| `tabs[].id` | `tabId` | oui | — | — | Stable identifier of the tab: lowercase letters, digits and hyphens, unique in the file. |
+| `tabs[].items` | array | oui | — | — | The functions of the tab and the separators between them, in the order they are shown. |
+| `tabs[].items[].function` | string | oui | — | — | The function, as `<module>.<function>`: the identifier of the capability or plugin that declares it, or `core`. |
+| `tabs[].items[].icon` | `iconName` | — | — | — | Name of the icon shown instead of the module's own. A name of the list only: neither markup nor an address. |
+| `tabs[].items[].label` | `menuName` | — | — | — | Name shown instead of the module's own, in the language of the profile. Plain text. Absent: the module's name, in the language of the interface. |
+| `tabs[].items[].separator` | boolean | oui | — | — | A line between two groups of functions. |
+| `tabs[].label` | `menuName` | — | — | — | Name of the tab, in the language of the profile. Plain text. Absent: the core's name, in the language of the interface, for the identifiers `explore`, `observe`, `map`, `analyze`, `access`, `edit`, `capture`, `workshop`, `field`, `tools` and `share`; the identifier itself for any other. |
+
 ## `profile.schema.json`
 
 _GeoLeaf Profile_
@@ -546,6 +604,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `Files.featuresFile` | string | — | — | — | Path to the core features file (mapOptions…) — spread at the merged profile root (layout v2: config/core/features.json). |
 | `Files.layersFile` | string | — | — | — | Path to the layers registry (layout v2: config/core/layers.json). |
 | `Files.mappingFile` | string | — | — | — | Path to the POI data normalization mapping (multi-source named blocks — layout v2: config/core/mapping.json). Consumed by ConfigNormalizer for layers declaring data.mapping. |
+| `Files.menuFile` | string | — | — | — | Path to the menu file (layout v2: config/core/menu.json): the tabs of the interface and the functions each one holds. |
 | `Files.modules` | object | — | — | — | Module id -> plugin config file path (layout v2: config/plugins/<moduleId>.json). Each file content is merged into modules.<id> (Plugin Contract v1, INV-CONFIG). |
 | `Files.themesFile` | string | — | — | — | Path to the themes file (layout v2: config/core/themes.json). |
 | `Files.uiFile` | string | — | — | — | Path to the UI config file (layout v2: config/core/ui.json). |
@@ -614,6 +673,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `modules.spatial-join` | object | — | — | — | Read by @geoleaf-plugins/spatial-join, whose README lists its keys. A join it cannot run is refused and reported (`GeoLeaf.SpatialJoin.getReport`), never dropped in silence; a misspelled key outside `joins` is silently ignored. |
 | `modules.studio` | object | — | — | — | Read by @geoleaf-plugins/studio, the in-app profile editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.table` | object | — | — | — | Read by @geoleaf-plugins/table, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
+| `modules.timeline` | object | — | — | — | Read by @geoleaf-plugins/timeline, whose README lists its keys. The dates themselves are declared on the layers and basemaps, in their `time` block. A value out of range falls back on its default; a misspelled key is silently ignored. |
 | `performance` | object | — | — | — | Loading tuning. One key: the three once documented here (`maxConcurrentLayers`, `layerLoadDelay`, `fitBoundsOnThemeChange`) have no reader and are refused. |
 | `performance.themeBatchSize` | integer | — | `6` | — | How many layers of a theme are revealed at a time when a theme is applied. Read by the theme applier; absent, 6. |
 | `version` | string | — | — | — | Profile version (SemVer). |
@@ -802,17 +862,17 @@ ui.json — UI controls, search/filter panel, layer manager and scale configurat
 | ------ | ---- | ------ | ------ | ------- | ----------- |
 | `$schema` | string | — | — | — | — |
 | `layerManagerConfig` | object | — | — | — | Layer manager panel configuration. |
-| `layerManagerConfig.collapsedByDefault` | boolean | — | — | — | — |
 | `layerManagerConfig.sections` | array | — | — | — | — |
 | `layerManagerConfig.sections[].collapsedByDefault` | boolean | — | — | — | — |
 | `layerManagerConfig.sections[].id` | string | oui | — | — | — |
 | `layerManagerConfig.sections[].label` | string | — | — | — | — |
 | `layerManagerConfig.sections[].order` | number | — | — | — | — |
-| `layerManagerConfig.title` | string | — | — | — | — |
 | `ui` | object | — | — | — | UI control visibility flags and global settings. |
 | `ui.interactiveShapes` | boolean | — | — | — | Make GeoJSON shapes / accuracy circle interactive (clickable). Default false. Read by the GeoJSON style resolver, geolocation accuracy layer and route layers. |
 | `ui.language` | string | — | — | — | — |
 | `ui.lineHitTolerance` | oneOf | — | `6` | — | Default, for every layer, of `interaction.lineHitTolerance`: pixels on each side of a line's axis that a click or a hover still lands on the line, through a transparent band drawn under it. `0` or `false`: the drawn stroke only. A layer's own value wins. |
+| `ui.openPanel` | string | — | — | — | Panel open when the application starts, on a wide screen: "filters", "layers", "legend", or the id of a panel a plugin registers. Absent: none. |
+| `ui.showBars` | boolean | — | — | — | false: the map alone, without header, ribbon nor status bar, for a page that has its own controls and opens the panels through GeoLeaf.UI.openPanel(). The zoom buttons and the credits stay. Default: true. |
 | `ui.showBaseLayerControls` | boolean | — | — | — | — |
 | `ui.showCacheButton` | boolean | — | — | — | — |
 | `ui.showCredentialButton` | boolean | — | — | — | — |
@@ -820,7 +880,6 @@ ui.json — UI controls, search/filter panel, layer manager and scale configurat
 | `ui.showGeocoding` | boolean | — | — | — | Legacy alias of modules.geocoding.showButton (@geoleaf-plugins/geocoding): shows or hides the geocoding button. Read ONLY when modules.geocoding.showButton is absent — the module key wins whenever present. Prefer the module key in a new profile. |
 | `ui.showLayerManager` | boolean | — | — | — | — |
 | `ui.showMeasure` | boolean | — | — | — | Legacy alias of modules.measure.showButton (@geoleaf-plugins/measure): shows or hides the measure button. Read ONLY when modules.measure.showButton is absent — the module key wins whenever present. Prefer the module key in a new profile. |
-| `ui.showPanelThemeToggle` | boolean | — | — | — | Show the light/dark theme toggle owned by the desktop side panel. Default true (opt-out). Governs BOTH of its placements: the bottom of the tab strip, and the copy injected into the mobile toolbar. Does NOT govern the map control (modules.theme-toggle.enabled), an integrator-supplied [data-gl-role="theme-toggle"] button, or the initial theme (ui.theme). Hiding it does not reclaim a visitor who already toggled: the stored choice still wins. |
 | `ui.showPrint` | boolean | — | — | — | Legacy alias of modules.print.showButton (@geoleaf-plugins/print): shows or hides the print button. Read ONLY when modules.print.showButton is absent — the module key wins whenever present. Prefer the module key in a new profile. |
 | `ui.syncDocumentLang` | boolean | — | — | — | Publish the resolved language to the page's `<html lang>` attribute. Default true (opt-out). Set false when GeoLeaf is embedded in a host that owns `<html lang>` for its own session — a map mounted in such a host would otherwise rewrite the attribute for the whole page. Does NOT change which language the map itself uses: `ui.language`, `?lang=` and the stored preference resolve exactly as before, only the document attribute stops being written. |
 | `ui.theme` | string | — | — | "light" \| "dark" \| "auto" | — |

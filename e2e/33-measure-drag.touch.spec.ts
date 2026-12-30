@@ -24,15 +24,20 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
-import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import { startTool } from "./helpers/shell.js";
+import type { EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import { touchDrag, touchDragInspect } from "./helpers/touch.js";
 
-const MENU_OPEN = ".gl-measure-menu:not(.gl-measure-menu--hidden)";
+/** The name of each kind's button among the options, in the languages the page may boot in. */
+const KINDS = {
+    circle: /^(Cercle|Circle)$/,
+    rect: /^Rectangle$/,
+} as const;
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
 /** What this spec calls on the page once the measure plugin is loaded. */
-interface Api extends PluginsApi {
+interface Api {
     Measure: {
         getCollection(): { features: { properties?: Record<string, unknown> | null }[] };
     };
@@ -74,38 +79,14 @@ async function boot(page: Page): Promise<void> {
         .catch(() => {});
 }
 
-/** Loads the lazy measure plugin (what the toolbar action does) and waits for its API. */
-async function armMeasure(page: Page): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("measure"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Measure === "object",
-        null,
-        { timeout: 10000 }
-    );
-}
-
-/** Opens the floating menu via the real toolbar button, falling back to the action event. */
-async function openMenu(page: Page): Promise<void> {
-    const tbtn = page.locator('[data-gl-toolbar-action="measure"]').first();
-    if (await tbtn.isVisible().catch(() => false)) {
-        await tbtn.tap();
-    } else {
-        await page.evaluate(() =>
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "measure" } })
-            )
-        );
-    }
-    await expect(page.locator(MENU_OPEN)).toBeVisible({ timeout: 8000 });
-}
-
-/** Opens the menu and arms a tool via its menu button, returning once it is active. */
-async function activateTool(page: Page, tool: string): Promise<void> {
-    await openMenu(page);
-    const btn = page.locator(`button.gl-measure-tool-btn[data-tool="${tool}"]`);
+/** Starts the tool from the menu and arms a kind with a finger, returning once it is armed. */
+async function activateTool(page: Page, kind: keyof typeof KINDS): Promise<void> {
+    // The first press loads the plugin; the start arms the first kind, distance.
+    const options = await startTool(page, "measure.tool");
+    const btn = options.getByRole("button", { name: KINDS[kind] });
     await expect(btn).toBeVisible({ timeout: 5000 });
-    await btn.tap();
-    await expect(btn).toHaveClass(/gl-measure-tool-btn--active/, { timeout: 5000 });
+    if ((await btn.getAttribute("aria-pressed")) !== "true") await btn.tap();
+    await expect(btn).toHaveAttribute("aria-pressed", "true", { timeout: 5000 });
     await page.waitForTimeout(300);
 }
 
@@ -152,13 +133,12 @@ function srcCount(page: Page, id: string): Promise<number> {
 
 test.beforeEach(async ({ page }) => {
     await boot(page);
-    await armMeasure(page);
 });
 
 // Both tools share `createDragTool`, but their validity thresholds differ — metres for the
 // circle, screen pixels for the rect — so a touch path that mis-feeds one can still satisfy
 // the other. Covering only one would leave half the fix unguarded.
-for (const tool of ["circle", "rect"]) {
+for (const tool of ["circle", "rect"] as const) {
     test(`[touch][measure] ${tool} — a one-finger drag commits a measure`, async ({ page }) => {
         await activateTool(page, tool);
         const box = await canvasBox(page);

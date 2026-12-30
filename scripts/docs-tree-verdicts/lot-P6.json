@@ -115,20 +115,6 @@
             "confidence": "haute",
             "rationale": "403 LOC, 1 importeur (entry.ts, import à effet de bord) ; classé « ensemble D — conforme » par T7, sous le plafond 700 et hors de l'îlot CSS du core"
         },
-        "packages/plugins/print/src/emprise-selector.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Sélection d'un rectangle d'emprise par overlay au-dessus de la carte, en deux phases : tracé puis ajustement par poignées",
-            "confidence": "haute",
-            "rationale": "377 LOC, 2 importeurs (flow.ts, modal-open.ts) ; en-tête documentant les deux phases, un seul export de fabrique — nom d'objet métier, aucun suffixe de rôle creux (N7)"
-        },
         "packages/plugins/print/src/entry.ts": {
             "kind": "file",
             "name": "ok",
@@ -310,48 +296,6 @@
             "description": "Assemble le canvas final à partir de la capture de carte et des zones titre, légende, échelle, nord et pied de page",
             "confidence": "haute",
             "rationale": "319 LOC, 3 importeurs ; unique consommateur des 4 fichiers d'overlays/, et seul détenteur du registre de slots — cohésion par consommateur (E1) vérifiée"
-        },
-        "packages/plugins/print/src/modal-compose.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Calculs de géométrie de la modale : arguments de composition et cadrage de la session hors écran, sans DOM",
-            "confidence": "haute",
-            "rationale": "154 LOC, 1 importeur (modal-open.ts) ; l'en-tête documente l'extraction — les deux fonctions remplacent « deux copies verbatim d'un même bloc de ~45 lignes », décision documentée (RUBRIC §1 règle 3)"
-        },
-        "packages/plugins/print/src/modal-dom.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Construit l'arbre d'éléments de la modale de prévisualisation et rend des références typées sur chaque nœud",
-            "confidence": "haute",
-            "rationale": "288 LOC, 1 importeur ; le nom dit exactement le contenu (structure seule, le câblage sémantique est dans modal-open.ts, en-tête l.5-9). Le fork _el signalé par T2 §3.4 est une fonction privée de 14 lignes, non exportée : il ne change pas l'existence du fichier"
-        },
-        "packages/plugins/print/src/modal-open.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Ouvre la modale de prévisualisation, tient son état et câble recomposition, changement de format et export",
-            "confidence": "haute",
-            "rationale": "Renommé au STRUCT S4 depuis `modal-renderer.ts`. 386 LOC, 1 importeur (`flow.ts`), UN SEUL export : `openModal` — aucune classe ni objet `ModalRenderer`, motif N7 re-vérifié. Le suffixe `-renderer` mentait doublement, son propre en-tête décrivant une ouverture de modale. ⚠️ Effet de bord mesuré au geste : `eslint.config.mjs:845` portait une exemption `max-lines-per-function` sur ce chemin en dur. Elle a été RETIRÉE et non re-ciblée, parce qu’elle était DÉJÀ inerte — `openModal` fait 75 lignes pour un plafond de 100, et `lint` n’a pas `--max-warnings 0`. Un glob `files` qui ne matche plus rien ne fait rougir aucune gate : le re-cibler aurait figé un désarmement fictif."
         },
         "packages/plugins/print/src/offscreen-render.ts": {
             "kind": "file",

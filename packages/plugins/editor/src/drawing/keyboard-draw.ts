@@ -22,6 +22,7 @@ import type { GeoJSONStoreFeatures, GeoJSONStoreGeometries } from "terra-draw";
 import type { EditorTool } from "../types.js";
 import type { TerraDrawAdapterCallbacks, TerraDrawAdapterInstance } from "./terra-draw-adapter.js";
 import { geometryTypeForMode, getModeNameForTool } from "./mode-names.js";
+import { setKeyboardSketching } from "./sketch-state.js";
 import { _getLabel } from "../internal.js";
 
 /** A point from the core's pointer, in decimal degrees. */
@@ -112,6 +113,7 @@ export function drawWithKeyboard(
         if (!live) return;
         live = false;
         _end = null;
+        setKeyboardSketching(false);
         handle?.stop();
         if (!keep && id && adapter.getFeature(id)) adapter.removeFeatures([id]);
         done();
@@ -122,6 +124,7 @@ export function drawWithKeyboard(
 
     /** Draws the shape as it stands, adding it on the first valid geometry. */
     const redraw = (): void => {
+        setKeyboardSketching(coords.length > 0);
         const geometry = _geometry(polygon, coords);
         if (!geometry) {
             if (id && adapter.getFeature(id)) adapter.removeFeatures([id]);

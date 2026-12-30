@@ -18,10 +18,17 @@ import L_de from "../lang/lang-de.js";
 import L_it from "../lang/lang-it.js";
 import L_pt from "../lang/lang-pt.js";
 
-const ALL = { fr: L_fr, en: L_en, es: L_es, de: L_de, it: L_it, pt: L_pt };
-const fr = L_fr;
-const en = L_en;
-const de = L_de;
+const ALL: Record<string, Record<string, string>> = {
+    fr: L_fr,
+    en: L_en,
+    es: L_es,
+    de: L_de,
+    it: L_it,
+    pt: L_pt,
+};
+const fr: Record<string, string> = L_fr;
+const en: Record<string, string> = L_en;
+const de: Record<string, string> = L_de;
 
 beforeEach(() => {
     delete (globalThis as Record<string, unknown>).GeoLeaf;

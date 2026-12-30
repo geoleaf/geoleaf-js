@@ -20,7 +20,7 @@
 .gl-form-modal__delete-title {
     font-size: var(--gl-font-size-base, 0.875rem);
     font-weight: 600;
-    color: #dc2626;
+    color: var(--gl-color-danger, #b91c1c);
     margin: 0 0 8px;
     font-family: inherit;
 }
@@ -88,18 +88,17 @@
     background: var(--gl-color-bg-surface-muted, #f3f4f6);
 }
 
-/* ⚠️ `color` is the per-theme contrast token, never a literal white: #ffffff on the brand
-   orange (#f97316) measures ~2.6:1, under the 4.5:1 of WCAG AA. Every accent surface in the
-   repository reads this token, and each theme sets it to whatever is readable on ITS accent. */
+/* `color` is the theme's own contrast token, never a literal: an accent is dark in one theme and
+   pale in the other. */
 .gl-form-modal__btn-save {
-    background: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-contrast, #020617);
-    border: 1px solid var(--gl-color-accent, #f97316);
+    background: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-contrast, #ffffff);
+    border: 1px solid var(--gl-color-accent, #c2410c);
     font-weight: 500;
 }
 
 .gl-form-modal__btn-save:hover:not(:disabled) {
-    background: var(--gl-color-accent, #f97316);
+    background: var(--gl-color-accent, #c2410c);
     opacity: 0.88;
 }
 
@@ -109,15 +108,15 @@
 }
 
 .gl-form-modal__btn-delete {
-    color: #dc2626;
-    border: 1px solid rgba(220, 38, 38, 0.35);
+    color: var(--gl-color-danger, #b91c1c);
+    border: 1px solid color-mix(in srgb, var(--gl-color-danger, #b91c1c) 35%, transparent);
     /* Pushed to the far left of the flex-end footer: an irreversible action must not sit
        flush against the safe one, where a mis-click costs the record. */
     margin-right: auto;
 }
 
 .gl-form-modal__btn-delete:hover:not(:disabled) {
-    background: rgba(220, 38, 38, 0.08);
+    background: color-mix(in srgb, var(--gl-color-danger, #b91c1c) 8%, transparent);
 }
 
 /* A finger needs 44px, whoever opened the dialog. This block lived in the form library's touch

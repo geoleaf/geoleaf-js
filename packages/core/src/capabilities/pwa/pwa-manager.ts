@@ -93,6 +93,9 @@ export interface PWAConfig {
     offlineDetector?: { enabled?: boolean };
 }
 
+/** Name shown to the user who installs. Set by `init`. */
+let _appName = "GeoLeaf";
+
 /**
  * GeoLeaf PWA Manager.
  * Initializes the appropriate install prompt experience based on the platform.
@@ -114,11 +117,11 @@ export const PWAManager = {
 
         // App name shown in the banners — prefers the short name (home-screen label),
         // falls back to the full name, then to the library default.
-        const appName = config.short_name ?? config.name ?? "GeoLeaf";
+        _appName = config.short_name ?? config.name ?? "GeoLeaf";
         if (isIOS()) {
-            IosBanner.init(appName);
+            IosBanner.init(_appName);
         } else {
-            InstallPrompt.init(appName);
+            InstallPrompt.init(_appName);
         }
     },
 
@@ -143,6 +146,20 @@ export const PWAManager = {
      */
     isInstallable(): boolean {
         return isIOSInstallable() || InstallPrompt.isInstallable();
+    },
+
+    /**
+     * Offers the installation now: the browser's own prompt, or the steps to follow on iOS,
+     * where a page cannot ask for it. A no-op when {@link PWAManager.isInstallable} is `false`.
+     *
+     * @example
+     * ```js
+     * if (GeoLeaf.PWA.isInstallable()) GeoLeaf.PWA.promptInstall();
+     * ```
+     */
+    promptInstall(): void {
+        if (isIOSInstallable()) IosBanner.show(_appName);
+        else InstallPrompt.prompt();
     },
 
     /**

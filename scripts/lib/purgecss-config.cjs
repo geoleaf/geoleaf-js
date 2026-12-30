@@ -47,27 +47,8 @@ const SAFELIST = {
         // Third-party: injected by the mapping libs, never written in our source.
         /^maplibre/,
         /^leaflet/,
-        // `${classPrefix}--collapsed` — kernel/ui/collapsible-toggle.ts.
-        // Currently redundant (all 5 resulting classes happen to appear literally
-        // elsewhere) — kept deliberately: the prefix is a parameter, so the day a
-        // caller stops spelling its modifier out, the class silently goes dark.
-        /--collapsed$/,
-        // `${classPrefix}__toggle` — kernel/ui/collapsible-toggle.ts. SAME
-        // helper as `--collapsed` above, and the exact case that entry warns about:
-        // this one was missing while its twin was present, so the collapse BUTTON of
-        // both controls that use the helper was reported dead and frozen as such in
-        // the baseline — 4 entries for `gl-map-legend__toggle` (capabilities/legend/
-        // legend-control.ts) and 7 for `gl-layer-manager__toggle` (modules/
-        // built-in/layer-manager/control.ts). Neither call site spells the name out,
-        // so the lottery this file describes came up empty for both. Purging "what
-        // the baseline says" would have deleted a live style.
-        // ⚠️ Matches `*__toggle` only — `gl-filter-panel__toggle-icon` and
-        // `__toggle-btn` are literals and stay under the gate.
-        /__toggle$/,
         // `gl-notifications--${config.position}` — toast-renderer/notifications.ts.
         /^gl-notifications--/,
-        // `gl-geocoding-ctrl--${position}` — plugin-geocoding/src/control.ts.
-        /^gl-geocoding-ctrl--/,
         // `gl-toast gl-toast--${type}` — toast-renderer/notifications.ts.
         // Enumerated, not `/^gl-toast--/`: `type` is the closed union `NotifyType`
         // (types.ts), so these four are all the site can emit. A bare prefix
@@ -89,7 +70,7 @@ const SAFELIST = {
         // 2rem square of `currentcolor`. Nothing could see it: the classes are assembled, so no
         // static analysis reached them, and the banner itself was hidden behind the theme bar.
         /^gl-nav-banner__icon--/,
-        // `gl-print-btn gl-print-btn--${fmt}` — plugin-print/src/modal-renderer.ts.
+        // `gl-print-btn gl-print-btn--${fmt}` — plugin-print/src/panel-dom.ts.
         // `fmt` comes from `config.exportFormats ?? ["pdf", "jpg"]`, so it is open
         // in principle; only these two defaults have styles, hence the enumeration.
         /^gl-print-btn--(pdf|jpg)$/,
@@ -97,13 +78,13 @@ const SAFELIST = {
     // Full selectors PurgeCSS cannot statically verify because they combine a
     // live `gl-` class with an attribute / pseudo / descendant part (e.g.
     // `.gl-form-label[data-required="true"]::after`,
-    // `.gl-cache-modal[style*="display: flex"] .gl-cache-modal__content`).
+    // `.gl-cache-panel[style*="display: flex"] .gl-cache-panel__content`).
     // Reviewed — live styles toggled at runtime, not dead CSS.
     // `gl-poi-form-info` removed at PLUGINS S10: it was frozen here on the
     // assumption it was "live styles toggled at runtime", but nothing built it —
     // it was the legacy DOM-renderer info box, dead since S2 and deleted with
     // poi-form.css. A greedy entry must guard a class the code actually emits.
-    greedy: [/gl-cache-modal/, /gl-form-label/],
+    greedy: [/gl-cache-panel/, /gl-form-label/],
 };
 
 // Package directories come from the REGISTRY, not from a glob.
@@ -184,6 +165,8 @@ async function purge() {
         rejectedCss: false,
         variables: false,
         safelist: SAFELIST,
+        // Written through `dataset` (`el.dataset.glSize`), a name the scan cannot match.
+        dynamicAttributes: ["data-gl-size", "data-gl-layout"],
     });
 
     // Re-attach filenames (results come back in input order).

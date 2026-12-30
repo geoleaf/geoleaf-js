@@ -1130,6 +1130,129 @@
                 }
             }
         },
+        "time": {
+            "type": "object",
+            "description": "The dates of this layer, read by @geoleaf-plugins/timeline, which draws every dated layer at one shared date. One form at a time: `field`, or `start` and `end`, for a date per feature; `from` and `to` for a layer that stands for one period; `columns` and `as` for one property per date; `dates` alone for a date in the address of an image. Dates are written `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or as an ISO 8601 date and time. Without the plugin the layer is drawn whole.",
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Property that holds each feature's date."
+                },
+                "start": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Property that holds the date a feature appears; goes with `end`."
+                },
+                "end": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Property that holds the date a feature disappears; an empty value means it is still there."
+                },
+                "from": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "Period of the whole layer: its first date. A date stands for the whole of what it names: `2010` is the year, `2010-03` the month."
+                },
+                "to": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "Last date of the period, included. Omitted, the period is the one `from` names."
+                },
+                "columns": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/timeDate"
+                    },
+                    "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "description": "One property per date: each key is a date, each value the property that holds the features' value at that date."
+                },
+                "as": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Name under which the style, the legend and the card read the value of the shown date (`columns` form)."
+                },
+                "dates": {
+                    "$ref": "#/definitions/timeDates",
+                    "description": "The dates: a list, or a regular step. Alone, those of an image service; beside `field` or `start`, those of tiles, which never hand their features over."
+                },
+                "param": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][\\w.-]{0,63}$",
+                    "description": "Query parameter that carries the date (`TIME` on a WMS). Omitted, the address holds `{time}`."
+                },
+                "cumulative": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether what appeared stays shown to the last date (`field`, `start`/`end` and `from` forms)."
+                },
+                "hold": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether a date's state lasts until the next one (`columns` and address forms). `false`: nothing is shown outside the declared dates."
+                }
+            },
+            "dependencies": {
+                "end": ["start"],
+                "start": ["end"],
+                "to": ["from"],
+                "columns": ["as"],
+                "as": ["columns"]
+            },
+            "oneOf": [
+                {
+                    "required": ["field"],
+                    "properties": {
+                        "field": true
+                    },
+                    "propertyNames": {
+                        "pattern": "^(field|dates|cumulative|_comment.*)$"
+                    }
+                },
+                {
+                    "required": ["start"],
+                    "properties": {
+                        "start": true
+                    },
+                    "propertyNames": {
+                        "pattern": "^(start|end|dates|cumulative|_comment.*)$"
+                    }
+                },
+                {
+                    "required": ["from"],
+                    "properties": {
+                        "from": true
+                    },
+                    "propertyNames": {
+                        "pattern": "^(from|to|cumulative|_comment.*)$"
+                    }
+                },
+                {
+                    "required": ["columns"],
+                    "properties": {
+                        "columns": true
+                    },
+                    "propertyNames": {
+                        "pattern": "^(columns|as|hold|_comment.*)$"
+                    }
+                },
+                {
+                    "required": ["dates"],
+                    "properties": {
+                        "dates": true
+                    },
+                    "propertyNames": {
+                        "pattern": "^(dates|param|hold|_comment.*)$"
+                    }
+                }
+            ]
+        },
         "join": {
             "type": "object",
             "description": "Attribute join: a table without geometry (CSV or JSON) joined to this layer's features by a shared code. The table is read when the layer loads; the joined fields read like native properties. A join report (`geoleaf:join:report`) says what was joined and what was not, on both sides; it cannot be switched off. Requires the `join` capability in the bundle — without it the layer loads without the joined values and a warning says so.",
@@ -1714,6 +1837,40 @@
         }
     ],
     "definitions": {
+        "timeDate": {
+            "description": "A date, in ISO 8601: a year, a month, a day or an instant. It stands for the whole of what it names. Or a date from now, read when the map opens: `now`, `now-P7D`, `now+PT6H`; with a `step`, it falls on the start of the step, in UTC.",
+            "type": ["string", "integer"],
+            "pattern": "^(\\d{4}(-\\d{2}(-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})?)?)?)?|now([+-]P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM]))?)$"
+        },
+        "timeDates": {
+            "description": "Dates: a list, or a regular step from a first to a last one, included.",
+            "type": ["array", "object"],
+            "minItems": 1,
+            "maxItems": 5000,
+            "items": {
+                "$ref": "#/definitions/timeDate"
+            },
+            "required": ["from", "to", "step"],
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "from": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "First date."
+                },
+                "to": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "Last date, included."
+                },
+                "step": {
+                    "type": "string",
+                    "pattern": "^P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM])$",
+                    "description": "Regular step, as an ISO 8601 duration of one unit: `P1Y`, `P1M`, `P1D`, `PT6H`."
+                }
+            }
+        },
         "labelConfig": {
             "type": "object",
             "description": "Label/text configuration for map features of this layer.",

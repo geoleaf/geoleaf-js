@@ -1,12 +1,12 @@
 {
     "name": "@geoleaf-plugins/measure",
-    "version": "1.0.20",
+    "version": "2.0.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Measure Plugin — Distance, surface, GPS & annotation tools with GeoJSON export",
     "geoleaf": {
         "bundle": "geoleaf-measure.plugin.js",
-        "lazyChunks": false,
+        "lazyChunks": true,
         "includeFlag": null
     },
     "homepage": "https://geoleaf.dev",
@@ -56,11 +56,11 @@
         "@turf/helpers": "^7.5.1"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.17.0",
+        "@geoleaf/core": "^4.0.0",
         "maplibre-gl": "^6.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.17.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@vitest/coverage-istanbul": "^4.1.11",

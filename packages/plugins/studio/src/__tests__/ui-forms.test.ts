@@ -335,13 +335,13 @@ describe("the window's forms, through the controller", () => {
             assets: new Map(),
         };
         const noop = (): void => undefined;
-        const parts = buildShell(document.body, {
+        const parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         const autosave: Autosave = {
             schedule: noop,
             flush: () => Promise.resolve(),

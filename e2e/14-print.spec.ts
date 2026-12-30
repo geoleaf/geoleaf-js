@@ -3,14 +3,15 @@
 // Plugin-validation suite. print is registered LAZY in init.js
 // (`registerLazy('print')` + `registerLazyForAction('print','print')`):
 // `GeoLeaf.Print`, the toolbar action and the lazy bundle only exist once the
-// plugin is loaded (toolbar action, or `GeoLeaf.plugins.load('print')`).
+// plugin is loaded (its button in the menu, or `GeoLeaf.plugins.load('print')`).
 //
 // DOM contract:
-//   - emprise overlay   .gl-emprise-overlay  (emprise-selector.ts — DOM events on
+//   - print panel        .gl-print-panel, in the left pane, opened by `print.panel`
+//   - area button        .gl-print-area: starts the choice of the area, a tool of the map
+//   - emprise overlay   .gl-emprise-overlay  (area-selector.ts — DOM events on
 //                        an overlay div + document, NOT MapLibre map events, so a
 //                        real Playwright drag CAN draw the rectangle)
-//   - drawn rect / OK   .gl-emprise-rect / .gl-emprise-ok
-//   - preview modal      #gl-print-modal  (+ body.gl-print-modal-open)
+//   - drawn rect         .gl-emprise-rect; the way out is « Finish », among the tool's options
 //   - title input        #gl-print-title
 //   - checkboxes         #gl-print-chk-scale | #gl-print-chk-north | #gl-print-chk-legend
 //   - format select      .gl-print-format-select   (A4 / A3)
@@ -37,6 +38,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { scanComponent } from "./helpers/axe-config.js";
+import { openPane, pressFunction, toolOptions } from "./helpers/shell.js";
 import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 
 /** The options an exporter of the print plugin receives. */
@@ -69,6 +71,7 @@ interface Box {
     height: number;
 }
 
+const PANEL = ".gl-shell__pane .gl-print-panel";
 const PRINT_CHUNK = /geoleaf-print\.plugin\.js/;
 const OVERLAYS_CHUNK = /geoleaf-print\.map-overlays-/;
 const LEGEND_CHUNK = /geoleaf-print\.legend-inline-/;
@@ -106,7 +109,7 @@ async function boot(page: Page): Promise<string[]> {
     return errors;
 }
 
-/** Loads the lazy print plugin (what the toolbar action does) and waits for its API. */
+/** Loads the lazy print plugin (what the function of the menu does) and waits for its API. */
 async function armPrint(page: Page): Promise<void> {
     await page.evaluate(() => (window as Win<PluginsApi>).GeoLeaf.plugins.load("print"));
     await page.waitForFunction(
@@ -230,37 +233,34 @@ function at(box: Box, fx: number, fy: number): { x: number; y: number } {
     return { x: Math.round(box.x + fx * box.width), y: Math.round(box.y + fy * box.height) };
 }
 
-/**
- * Opens the emprise selector deterministically: load the plugin (entry.ts registers
- * the `geoleaf:toolbar:action` listener — the same event the real pill button fires),
- * then dispatch the print action exactly once → a single emprise overlay. Dispatching
- * AND clicking the button would call openPrintFlow twice (two overlays).
- */
-async function openEmprise(page: Page): Promise<void> {
-    await armPrint(page);
-    await page.evaluate(() =>
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:toolbar:action", { detail: { action: "print" } })
-        )
-    );
-    await expect(page.locator(".gl-emprise-overlay")).toBeVisible({ timeout: 8000 });
+/** Opens the panel from its function in the menu: the page shows the current view at once. */
+async function openPrint(page: Page): Promise<void> {
+    await openPane(page, "print.panel");
+    await expect(page.locator(PANEL)).toBeVisible({ timeout: 8000 });
 }
 
-/** Draws the emprise rectangle with a real drag and validates → opens the modal. */
-async function drawEmpriseAndOpenModal(page: Page): Promise<void> {
+/**
+ * Chooses the area on the map, from the panel: a real drag, told at its release — nothing has to
+ * be confirmed. « Finish » ends the choice, and the panel is still there.
+ */
+async function drawArea(page: Page): Promise<void> {
+    await page.locator(".gl-print-area").click();
+    await expect(page.locator(".gl-emprise-overlay")).toBeVisible({ timeout: 8000 });
     const box = await canvasBox(page);
-    const start = at(box, 0.3, 0.32);
-    const mid = at(box, 0.5, 0.5);
-    const end = at(box, 0.7, 0.68);
+    const start = at(box, 0.45, 0.32);
+    const mid = at(box, 0.55, 0.45);
+    const end = at(box, 0.65, 0.55);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(mid.x, mid.y);
     await page.mouse.move(end.x, end.y);
     await page.mouse.up();
-    const ok = page.locator(".gl-emprise-ok");
-    await expect(ok).toBeVisible({ timeout: 5000 });
-    await ok.click();
-    await expect(page.locator("#gl-print-modal")).toBeVisible({ timeout: 8000 });
+    await expect(page.locator(".gl-emprise-rect")).toBeVisible({ timeout: 5000 });
+    await toolOptions(page)
+        .getByRole("button", { name: /^(Terminer|Finish)$/ })
+        .click();
+    await expect(page.locator(".gl-emprise-overlay")).toBeHidden();
+    await expect(page.locator(PANEL)).toBeVisible({ timeout: 8000 });
 }
 
 // ---------------------------------------------------------------------------
@@ -275,13 +275,14 @@ test.describe("[print] lazy boundary & API", () => {
         expect(await resourceLoaded(page, PRINT_CHUNK)).toBe(false);
     });
 
-    test("the print toolbar button is rendered at boot (lazy action)", async ({ page }) => {
+    test("the print function is in the menu at boot, and its press loads the plugin", async ({
+        page,
+    }) => {
         await boot(page);
-        // registerLazyForAction shows the pill immediately; a profile that does not set the
-        // profileKey ui.showPrint gets defaultVisible (true).
-        await expect(page.locator('[data-gl-toolbar-action="print"]').first()).toBeVisible({
-            timeout: 10000,
-        });
+        // Declared for the lazy action, the function is drawn before the bundle is there.
+        await pressFunction(page, "print.panel");
+        await expect(page.locator('button[data-gl-function="print.panel"]:visible')).toHaveCount(1);
+        await expect.poll(() => resourceLoaded(page, PRINT_CHUNK)).toBe(true);
     });
 
     test("loading the plugin fetches the bundle and mounts the documented API", async ({
@@ -308,17 +309,23 @@ test.describe("[print] lazy boundary & API", () => {
 
 // ---------------------------------------------------------------------------
 
-test.describe("[print] emprise → modal (real pointer)", () => {
-    test("toolbar action opens the emprise selector; a real drag opens the modal", async ({
+test.describe("[print] panel and area (real pointer)", () => {
+    test("the function opens the panel; a real drag chooses the area of its page", async ({
         page,
     }) => {
+        // Two off-screen renders, the view then the area: the budget of the PDF journey.
+        test.setTimeout(660000);
         const errors = await boot(page);
-        await openEmprise(page);
-        await drawEmpriseAndOpenModal(page);
-
-        await expect(page.locator("body")).toHaveClass(/gl-print-modal-open/);
-        // Scale is locked (🔒) and the A4/A3 format selector is present.
-        await expect(page.locator(".gl-print-scale-locked")).toBeVisible();
+        await withRenderSettled(page, () => openPrint(page));
+        // The scale is the map's own, locked (🔒): the area chooses the place, not the scale.
+        const scale = page.locator(".gl-print-scale-locked");
+        await expect(scale).toBeVisible();
+        const shownScale = (await scale.textContent()) ?? "";
+        const preview = page.locator(".gl-print-preview-img");
+        const pageOfTheView = await preview.getAttribute("src");
+        await withRenderSettled(page, () => drawArea(page));
+        expect(await preview.getAttribute("src")).not.toBe(pageOfTheView);
+        await expect(scale).toHaveText(shownScale);
         const formats = await page.locator(".gl-print-format-select option").allTextContents();
         expect(formats).toContain("A4");
         expect(formats).toContain("A3");
@@ -329,26 +336,26 @@ test.describe("[print] emprise → modal (real pointer)", () => {
         expect(errors.filter((e) => !/favicon|chrome-extension/.test(e))).toHaveLength(0);
     });
 
-    test("format A4→A3 switch and checkbox toggles drive the modal without errors", async ({
+    test("format A4→A3 switch and checkbox toggles drive the panel without errors", async ({
         page,
     }) => {
         // ⚠️ Budget SPECIFIC to this test, like the PDF journey's below. This
         // test does ONE A4→A3 switch, i.e. the COLD one: 109,280 ms on its own
         // under `taskset -c 0,1` (measurement at `withRenderSettled`'s
-        // docblock), plus boot, extent and modal. The global 60 s of
+        // docblock), plus boot, extent and panel. The global 60 s of
         // `playwright.config.js` cannot contain that, and the other 38 specs
         // need not pay this ceiling.
         //
         // ⚠️ RAISED from 300 s on 2026-09-09, and it is a MISE EN SÉRIE, not a
         // margin bought to make a red go green: `waitPreviewReady` may itself
         // spend 240 s (strictly above the plugin's 180 s `IDLE_TIMEOUT_MS`, see
-        // its docblock), and boot, extent, modal and the 30 s `actionTimeout` of
+        // its docblock), and boot, extent, panel and the 30 s `actionTimeout` of
         // the `uncheck` all come ON TOP. 300 s could no longer contain the sum.
         test.setTimeout(360000);
 
         const errors = await boot(page);
-        await openEmprise(page);
-        await drawEmpriseAndOpenModal(page);
+        await openPrint(page);
+        await drawArea(page);
 
         // ⚠️ The recomposition the format change triggers must be AWAITED: it
         // saturates the main thread, and the next interaction would expire
@@ -468,13 +475,12 @@ test.describe("[print] jsPDF lazy chunk & export", () => {
         // already documents for the 90/90 pair — a budget equal to the one it
         // waits behind makes the signal unobservable and returns an opaque wait
         // instead of the error that says what happened. The sum here is
-        // `waitPreviewReady` (up to 240 s) + the 90 s download wait + boot,
-        // extent and modal.
-        test.setTimeout(420000);
+        // `waitPreviewReady` (up to 240 s, twice: the view, then the area) + the
+        // 90 s download wait + boot, extent and panel.
+        test.setTimeout(660000);
         const errors = await boot(page);
         // Not at startup: opening the tool brings it, so that a PDF can leave without a network.
         expect(await resourceLoaded(page, JSPDF_CHUNK)).toBe(false);
-        await openEmprise(page);
 
         // Wait for the off-screen render to populate the preview (export needs the
         // cached map canvas). A data: preview src also proves the canvas is NOT
@@ -486,11 +492,10 @@ test.describe("[print] jsPDF lazy chunk & export", () => {
         // backstop. It was a budget calibrated on a warm machine — exactly the fault
         // `withRenderSettled`'s docblock describes and then forbids. It cost three
         // nightly crons, and the symptom (`Expected: true / Received: false`) named
-        // nothing. Armed BEFORE the modal opens: `_bootSession` paints the first
-        // preview, so the event fires during `drawEmpriseAndOpenModal`.
-        await armPreviewReady(page);
-        await drawEmpriseAndOpenModal(page);
-        await waitPreviewReady(page);
+        // nothing. Armed BEFORE the panel opens: `_bootSession` paints the first
+        // preview by itself.
+        await withRenderSettled(page, () => openPrint(page));
+        await withRenderSettled(page, () => drawArea(page));
         expect(
             await page.evaluate(() => {
                 const img = document.querySelector<HTMLImageElement>(".gl-print-preview-img");
@@ -522,16 +527,14 @@ test.describe("[print] jsPDF lazy chunk & export", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("[print] a11y", () => {
-    test("the open print modal passes a WCAG 2.2 AA axe scan", async ({ page }) => {
+    test("the open print panel passes a WCAG 2.2 AA axe scan", async ({ page }) => {
         const errors = await boot(page);
-        await openEmprise(page);
-        await drawEmpriseAndOpenModal(page);
-        const results = await scanComponent(page, ".gl-print-modal");
+        await openPrint(page);
+        const results = await scanComponent(page, ".gl-print-panel");
         // `.gl-print-btn--pdf` sits on an --gl-color-accent background and reads
         // --gl-color-accent-contrast (dark on the light-theme peach accent). This scan
-        // judges the MODAL only: the footprint overlay that precedes it, and its
-        // `.gl-emprise-ok` button, are outside it — the pairing is held for every sheet
-        // by `scripts/verify-css-accent-contrast.cjs`, not by this test.
+        // judges the PANEL only — the pairing is held for every sheet by
+        // `scripts/verify-css-accent-contrast.cjs`, not by this test.
         expect(results.violations).toEqual([]);
         expect(errors.filter((e) => !/favicon|chrome-extension/.test(e))).toHaveLength(0);
     });

@@ -16,13 +16,9 @@ import { buildPublicApi } from "./public-api.js";
 // (placeholder tokens are not valid TS) and outside the `workspaces` globs that
 // `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
+import { getGeoLeaf, registerPluginModule, registerLang } from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // The guidance contract IS the public type surface of this package: what a route is handed
 // to, what a progress sample looks like, what unsubscribing returns. Re-exported from the
@@ -40,14 +36,7 @@ export type {
 const _VERSION = "__GEOLEAF_VERSION__";
 
 // 1 — Register i18n dictionaries FIRST so labels resolve during boot.
-getGeoLeaf()?.I18n?.registerDict?.("navigation", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    de: langDe,
-    it: langIt,
-    pt: langPt,
-});
+void registerLang("navigation", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Navigation`. */
 export type NavigationApi = ReturnType<typeof buildPublicApi>;
@@ -95,7 +84,7 @@ getGeoLeaf()?.plugins?.register?.("navigation", {
     healthCheck: () => typeof getGeoLeaf()?.Navigation === "object",
 });
 
-// 4 — The teardown, and NO toolbar slot.
+// 4 — The teardown, and NO menu entry.
 //
 // 🛑 The slot is gone, with `modules.navigation.showButton`: it never opened anything — its
 // listener called `Navigation.open()`, which this namespace has never had. Guidance is entered

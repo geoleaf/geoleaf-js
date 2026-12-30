@@ -321,7 +321,9 @@ describe("updateStatus", () => {
 
         await SyncManager.updateStatus();
 
-        expect(parent.querySelector("#gl-cache-sync-status")?.textContent).toContain("✅");
+        expect(parent.querySelector("#gl-cache-sync-status")?.textContent).toBe(
+            "storage.sync.upToDate"
+        );
         expect(parent.querySelector("#gl-cache-sync-backups")).toBeNull();
     });
 });

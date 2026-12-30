@@ -7,15 +7,13 @@
 
 /**
  * GeoLeaf Table - Panel Module
- * Builds the bottom-sheet drawer for the table.
+ * Builds the panel of the table, which the interface lays at the bottom.
  */
 
-import { Log, createSVGIcon, tLabel as getLabel } from "@geoleaf/host-runtime";
+import { Log, parkElements, tLabel as getLabel } from "@geoleaf/host-runtime";
 import { _g } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
-import { createResizeHandle } from "./panel-resize.js";
-import { drawerOf } from "./bottom-drawer.js";
 import { createExportDropdown, unbindExportDocListener } from "./export-menu.js";
 import { DEFAULTS } from "./config.js";
 import { TableRenderer } from "./renderer.js";
@@ -40,7 +38,7 @@ const _TablePanel = {} as TablePanelApi;
 _TablePanel._eventCleanups = [];
 
 /**
- * Creates the main table container (bottom-sheet), or returns the existing one.
+ * Creates the main table container, or returns the existing one.
  *
  * Idempotent: a second call finds `.gl-table-panel` already in the document and returns it
  * rather than mounting a duplicate.
@@ -60,18 +58,7 @@ _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     // Create the main container
     container = document.createElement("div");
     container.className = "gl-table-panel";
-    container.id = "gl-rp-pane-table"; // B1: aria-controls target for desktop panel table tab
-    container.style.height = config.defaultHeight || "40%";
-
-    // Add the resize handle when resizable
-    if (config.resizable) {
-        const resizeHandle = createResizeHandle(container, config, _TablePanel._eventCleanups);
-        container.appendChild(resizeHandle);
-    }
-
-    // Create the toolbar (header)
-    const toolbar = createToolbar(config);
-    container.appendChild(toolbar);
+    container.appendChild(createToolbar(config));
 
     // Create the scrollable table wrapper
     const tableWrapper = document.createElement("div");
@@ -83,14 +70,8 @@ _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     table.className = "gl-table-panel__table";
     tableWrapper.appendChild(table);
 
-    // Append to the body, as a bottom panel: before it is drawn, so that it starts hidden.
-    drawerOf(container);
-    document.body.appendChild(container);
-
-    // Force a reflow so the initial hidden transform is committed before the first
-    // `.gl-is-visible` toggle. Built lazily on first click, this lets the very first
-    // open animate (transition from the committed hidden state) rather than jump.
-    void container.offsetHeight;
+    // Out of sight until the interface takes it.
+    parkElements(container);
 
     Log.info("[TablePanel] Panel created successfully");
     return container;
@@ -159,15 +140,6 @@ function createToolbar(config: TableConfig) {
             )
         );
     }
-
-    // Spacer to push the toggle button to the right
-    const spacer = document.createElement("div");
-    spacer.style.flex = "1";
-    toolbar.appendChild(spacer);
-
-    // Toggle button (hide/show the table)
-    const toggleBtn = createToggleButton();
-    toolbar.appendChild(toggleBtn);
 
     return toolbar;
 }
@@ -385,36 +357,6 @@ function createButton(
 }
 
 /**
- * Creates the toggle button that hides the table (integrated in the toolbar).
- * @returns {HTMLElement}
- * @private
- */
-function createToggleButton() {
-    const button = document.createElement("button");
-    button.className = "gl-table-panel__btn gl-table-panel__toggle-btn";
-    button.title = getLabel("aria.table.hide");
-    button.setAttribute("aria-label", getLabel("aria.table.hide"));
-    const icon = document.createElement("span");
-    icon.className = "gl-table-panel__toggle-btn__icon";
-    // SAFE: static hardcoded SVG, no user data
-    const rightSvg = createSVGIcon(16, 16, "M9 6l6 6-6 6", {
-        stroke: "currentColor",
-        strokeWidth: "6",
-        fill: "none",
-    });
-    icon.appendChild(rightSvg);
-    button.appendChild(icon);
-    // Close (hide) the table; hide() resets the trigger buttons' active state.
-    const clickHandler = () => {
-        TableContract.toggle();
-    };
-    _TablePanel._eventCleanups.push(
-        _events.on(button, "click", clickHandler, false, "TablePanel.toggleBtn")
-    );
-    return button;
-}
-
-/**
  * Updates the toolbar buttons state based on the selection.
  * @param {number} selectedCount - Number of selected entities
  */
@@ -441,6 +383,14 @@ _TablePanel.updateToolbarButtons = function (selectedCount: number) {
         }
     }
 };
+
+/** One layer to list: there is nothing to choose, so the table does not open empty. */
+function chooseOnlyLayer(select: HTMLSelectElement): void {
+    const only = select.options[1];
+    if (!only || select.options.length !== 2) return;
+    select.value = only.value;
+    TableContract.setLayer(only.value);
+}
 
 /**
  * Refreshes the layer selector (useful after loading new layers).
@@ -477,6 +427,8 @@ _TablePanel.refreshLayerSelector = function () {
             select.value = "";
             TableContract.setLayer("");
         }
+    } else {
+        chooseOnlyLayer(select);
     }
 
     // Update the placeholder when no layer is visible

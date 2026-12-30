@@ -5,7 +5,7 @@ title: "GeoLeaf-JS — Getting Started"
 # GeoLeaf-JS — Getting Started
 
 **Package:** `@geoleaf/core`
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **License:** MIT
 
 ---
@@ -256,7 +256,12 @@ For projects with profile-configured GeoJSON layers, filters, theme and clusteri
 `GeoLeaf.boot()`: it loads the configuration, then the profile it names, and creates the map.
 
 ```html
-<div id="geoleaf-map"></div>
+<!-- The interface is laid around `.gl-main`; `.gl-page` fills the window -->
+<div class="gl-page">
+    <main class="gl-main">
+        <div id="geoleaf-map" class="gl-map"></div>
+    </main>
+</div>
 <script type="module">
     GeoLeaf.boot({
         config: {
@@ -305,6 +310,10 @@ The map is created in the element the loaded configuration names — `map.target
 > only `map` and `ui`: a `data` key passed to it is ignored without a word, and `boot()` creates
 > the map itself.
 
+The interface comes with `boot()`, around the element of class `gl-main`: a header with tabs, a ribbon, panels beside the map, and on a
+phone tabs at the foot of the screen. It shows what the profile turns on. To choose the tabs, their
+order and their names, write a [menu file](MENU_GUIDE.md).
+
 > For the full structure of a profile and a step-by-step tutorial, see [QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md) and [PROFILE_JSON_REFERENCE.md](PROFILE_JSON_REFERENCE.md).
 
 ---
@@ -320,7 +329,7 @@ filter, taxonomy, clustering, popups, themes, permalink, offline, vector tiles�
   [COOKBOOK Recipe 8](COOKBOOK.md#recipe-8--shipping-less-than-the-whole-library). A config flag
   can disable a capability, but only a build-time choice removes it from the file.
 
-Plugins (`@geoleaf-plugins/table`, `…/addpoi`, `…/storage`…) are separate packages with their own
+Plugins (`@geoleaf-plugins/table`, `…/editor`, `…/offline-ui`…) are separate packages with their own
 `<script type="module">`, loaded after the core.
 
 > **Migrating from v2?** `GeoLeaf._loadModule()` and `GeoLeaf._loadAllSecondaryModules()` no
@@ -361,7 +370,7 @@ npm run build:deploy
 
 # … or a single one:
 
-# deploy-full — Storage + Cog + Editor, without AddPOI (port 8768)
+# deploy-full — the application with every plugin (port 8768)
 npm run build:deploy:full
 ```
 
@@ -377,8 +386,10 @@ See [ARCHITECTURE_GUIDE.md](ARCHITECTURE_GUIDE.md) for the detailed architecture
 | --------------------------------------- | -------------------------------------------------------------- |
 | Full project from scratch               | [QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md)               |
 | Complete JSON reference                 | [PROFILE_JSON_REFERENCE.md](PROFILE_JSON_REFERENCE.md)         |
+| Choosing the tabs and the buttons       | [MENU_GUIDE.md](MENU_GUIDE.md)                                 |
+| Coming from version 3                   | [MIGRATION_V4.md](MIGRATION_V4.md)                             |
 | Contributing a plugin to the repository | [PLUGIN_DEVELOPMENT_GUIDE.md](PLUGIN_DEVELOPMENT_GUIDE.md)     |
-| Configuring plugins (Storage, AddPOI)   | [PLUGIN_CONFIGURATION_GUIDE.md](PLUGIN_CONFIGURATION_GUIDE.md) |
+| Configuring plugins                     | [PLUGIN_CONFIGURATION_GUIDE.md](PLUGIN_CONFIGURATION_GUIDE.md) |
 | Backend API authentication              | `docs/CONNECTOR_GUIDE.md` in `@geoleaf-plugins/connector`      |
 | Complete API reference                  | [API_REFERENCE.md](API_REFERENCE.md)                           |
 | Architecture and boot                   | [ARCHITECTURE_GUIDE.md](ARCHITECTURE_GUIDE.md)                 |

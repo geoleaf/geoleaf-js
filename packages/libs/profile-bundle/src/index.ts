@@ -46,6 +46,7 @@ export interface ProfileBundle {
     readonly themes?: unknown;
     readonly basemaps?: unknown;
     readonly ui?: unknown;
+    readonly menu?: unknown;
     readonly features?: unknown;
     readonly mapping?: unknown;
     /** `{ moduleId: config }`, from `Files.modules`. */
@@ -72,6 +73,7 @@ const SECTIONS = [
     ["themes", "themesFile"],
     ["basemaps", "basemapsFile"],
     ["ui", "uiFile"],
+    ["menu", "menuFile"],
     ["features", "featuresFile"],
     ["mapping", "mappingFile"],
 ] as const;

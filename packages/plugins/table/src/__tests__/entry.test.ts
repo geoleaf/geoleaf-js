@@ -12,9 +12,13 @@
  * red. The list below is written by HAND, deliberately: it is not a snapshot,
  * so `vitest -u` cannot rubber-stamp a surface regression.
  */
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
 import { buildPublicApi } from "../public-api.js";
+import { Table } from "../table-api.js";
 import { tableState } from "../table-state.js";
+import { resetGeoLeaf, setGeoLeaf } from "./_helpers/geoleaf-global.js";
 
 /** The 15 published members. Removing a line here is an act, not a side effect. */
 const EXPECTED_MEMBERS = [
@@ -35,7 +39,15 @@ const EXPECTED_MEMBERS = [
     "exportLayer",
 ] as const;
 
+beforeEach(() => {
+    resetGeoLeaf();
+    setGeoLeaf({ UI: createFakeInterface().UI });
+    Table.init({ map: { on: vi.fn(), off: vi.fn(), fire: vi.fn() } });
+});
+
 afterEach(() => {
+    document.body.replaceChildren();
+    resetGeoLeaf();
     tableState._container = null;
     tableState._isVisible = false;
     tableState._map = null;
@@ -53,7 +65,6 @@ describe("@geoleaf-plugins/table public API", () => {
 
     it("isOpen() suit show() et hide()", () => {
         const api = buildPublicApi();
-        tableState._container = document.createElement("div");
 
         expect(api.isOpen()).toBe(false);
         api.show();
@@ -64,7 +75,6 @@ describe("@geoleaf-plugins/table public API", () => {
 
     it("🛑 isOpen() rend le contournement possible — `open()` BASCULE", () => {
         const api = buildPublicApi();
-        tableState._container = document.createElement("div");
 
         // The defect itself, exercised rather than cited: two `open()` calls close again.
         api.open();

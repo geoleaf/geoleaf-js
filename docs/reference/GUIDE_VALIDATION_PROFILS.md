@@ -1,6 +1,6 @@
 # Guide — Validation des profils GeoLeaf
 
-> Version : 2.2.0 · Mise à jour : 2026-09-28  
+> Version : 2.2.0 · Mise à jour : 2026-12-28  
 > Audience : intégrateurs et développeurs de profils
 >
 > **28/09/2026 — un niveau « données ».** Les trois niveaux ci-dessous jugent la FORME d'un profil,
@@ -94,6 +94,7 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
         "layersFile": "config/core/layers.json",
         "basemapsFile": "config/core/basemaps.json",
         "uiFile": "config/core/ui.json",
+        "menuFile": "config/core/menu.json",
         "featuresFile": "config/core/features.json",
         "modules": {
             "offline": "config/plugins/offline.json",
@@ -102,6 +103,10 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
     }
 }
 ```
+
+> 📌 **`Files.menuFile` est facultatif** : il range les fonctions de l'interface par onglets. Sans lui, le menu par
+> défaut sert. `menu.schema.json` juge sa forme ; une fonction qu'aucun module n'offre est nommée dans la console au
+> démarrage, et la carte s'affiche quand même. Guide : `packages/core/docs/MENU_GUIDE.md`.
 
 > ⚠️ **`Files.taxonomyFile` n'existe plus** (retiré le 11/07/2026). Le bloc `Files` est en
 > `additionalProperties: false` : le déclarer fait **échouer** `npm run validate:profiles`. La
@@ -432,7 +437,7 @@ Exit code : `0` si valide, `1` si au moins une erreur — intégrable en CI (`np
 
 ### 6.2 Hors du dépôt — avec le paquet npm
 
-`@geoleaf/core` livre les dix schémas à `@geoleaf/core/schemas/<nom>.schema.json` (dans un paquet
+`@geoleaf/core` livre les onze schémas à `@geoleaf/core/schemas/<nom>.schema.json` (dans un paquet
 installé : `node_modules/@geoleaf/core/dist/schemas/`), copiés octet pour octet de
 `profiles/schemas/` au build, et des types TypeScript générés depuis eux à `@geoleaf/core/schemas`.
 Aucun schéma ne décrit un profil entier : chaque fichier se valide seul, contre le schéma que sa
@@ -444,7 +449,7 @@ emporte.
 ⚠️ **Les options comptent** : `new Ajv({ allErrors: true, allowUnionTypes: true })`. Sans
 `allowUnionTypes`, ajv émet quatre avertissements — deux schémas déclarent des unions de types.
 **`strict: true` fonctionne aussi**, pourvu qu'`allowUnionTypes` reste : `validate-profiles.cjs`
-compile les dix schémas ainsi, et sort en 1 sur un schéma qui cesserait de le tenir. C'est pourquoi
+compile les onze schémas ainsi, et sort en 1 sur un schéma qui cesserait de le tenir. C'est pourquoi
 toute branche conditionnelle d'un schéma nomme, dans ses `properties`, les clés que son `required`
 exige — sans quoi ajv refuse de compiler (`strictRequired`).
 
@@ -485,7 +490,7 @@ acceptées, mesurées sur le schéma :
 | `version`                                      | Pattern `^\d+\.\d+\.\d+$` (SemVer strict)                                                                                    |
 | `label`, `displayLabel`, `icon`, `description` | métadonnées de profil                                                                                                        |
 | `$schema`                                      | référence de schéma                                                                                                          |
-| `Files`                                        | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `featuresFile`, `mappingFile`, `modules`                 |
+| `Files`                                        | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `menuFile`, `featuresFile`, `mappingFile`, `modules`     |
 | `map`                                          | objet fermé : `bounds`, `center`, `zoom`, `maxZoom`, `minZoom`, `initialMaxZoom`, `padding`, `positionFixed`, `boundsMargin` |
 | `modules`                                      | dictionnaire `id → config` ; **les clés internes appartiennent au plugin** (Plugin Contract v1, INV-CONFIG)                  |
 

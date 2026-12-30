@@ -22,7 +22,6 @@ type GeoLeafView = {
     UI: UIView;
     _UITheme: { initThemeToggle: Mock } & Record<string, Mock>;
     _UINotifications: Record<string, Mock>;
-    _UIEventDelegation: Record<string, Mock>;
     Config: Record<string, Mock>;
 };
 
@@ -47,16 +46,6 @@ _g.GeoLeaf._UINotifications = {
     enable: vi.fn(),
     disable: vi.fn(),
     getStatus: vi.fn(),
-};
-_g.GeoLeaf._UIEventDelegation = {
-    // ⚠️ `attachFilterInputEvents` was removed from this double: the real
-    // facade (`kernel/ui/event-delegation.ts`) carries
-    // `attachTrackedListener`, `cleanupAllListeners` and
-    // `attachAccordionEvents`, never that name. The test below asserted it
-    // `.not.toHaveBeenCalled()` — true by vacuity, forever.
-    attachTrackedListener: vi.fn(),
-    attachAccordionEvents: vi.fn(),
-    cleanupAllListeners: vi.fn(() => 0),
 };
 _g.GeoLeaf.Config = { getActiveProfile: vi.fn(() => null) };
 
@@ -96,46 +85,6 @@ describe("ui/ui-api", () => {
             const r = _g.GeoLeaf.UI.getModuleStatus();
             expect(r).toHaveProperty("modules");
             expect(r).toHaveProperty("allAvailable");
-        });
-
-        it("cleanup calls EventDelegation.cleanupAllListeners", () => {
-            _g.GeoLeaf.UI.cleanup();
-            expect(_g.GeoLeaf._UIEventDelegation.cleanupAllListeners).toHaveBeenCalled();
-        });
-
-        // 🛑 These two tests' oracle is the ONLY observable effect of
-        // `initializeEventDelegation()` from outside: its log trace
-        // (`ui-api.ts`). The member they queried,
-        // `attachFilterInputEvents`, exists on no facade — the assertion was
-        // true by vacuity. And `attachAccordionEvents`, the path's only real
-        // member, would not do either: it is only called from a
-        // `DOMContentLoaded` listener, on `.gl-filter-panel` elements no
-        // code sets (`ui-api.ts`) — the assertion would be vacuous a
-        // second time, through another mechanism.
-        const DELEGATION_LOG = "[UI.Orchestrator] Event delegation initialised";
-
-        it("init with enableEventDelegation false does not init delegation", () => {
-            _g.GeoLeaf.UI.cleanup(); // resets `_delegationInitialized` to false (ui-api.ts)
-            Log.info.mockClear();
-            _g.GeoLeaf.UI.init({
-                map: {},
-                mapContainer: document.createElement("div"),
-                enableEventDelegation: false,
-            });
-            expect(Log.info).not.toHaveBeenCalledWith(DELEGATION_LOG);
-        });
-
-        // The POSITIVE side, without which the previous one discriminates
-        // nothing: a negative assertion alone stays green if the subject
-        // stops initialising delegation AT ALL.
-        it("init with delegation enabled does init it", () => {
-            _g.GeoLeaf.UI.cleanup();
-            Log.info.mockClear();
-            _g.GeoLeaf.UI.init({
-                map: {},
-                mapContainer: document.createElement("div"),
-            });
-            expect(Log.info).toHaveBeenCalledWith(DELEGATION_LOG);
         });
 
         // `_geolocationActive`/`_userPosition`/`_userPositionAccuracy`/`_geolocationWatchId` CDN-compat

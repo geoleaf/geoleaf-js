@@ -64,6 +64,51 @@ describe("prepare_data", () => {
         expect(text).toContain("Pont Roux à Keranvot,Pédestre");
     });
 
+    it("reads a series as one table, its opening filters applied to each dataset", async () => {
+        const year = (y: number, rows: object[]) => ({
+            body: strToU8(JSON.stringify(rows.map((r) => ({ year: y, ...r })))),
+        });
+        const urls = [2016, 2017, 2018].map((y) => `https://data.test/${y}.json`);
+        const out = await prepareData(
+            root,
+            {
+                url: urls[0] ?? "",
+                more: urls.slice(1),
+                steps: [
+                    { op: "filter", column: "country", equals: "EL" },
+                    { op: "keep", columns: ["year", "note"] },
+                ],
+                output: "series.csv",
+            },
+            fakeFetcher({
+                [urls[0] ?? ""]: year(2016, [{ country: "EL" }, { country: "FR" }]),
+                [urls[1] ?? ""]: year(2017, [{ country: "EL", note: "n" }]),
+                [urls[2] ?? ""]: year(2018, [{ country: "FR" }]),
+            })
+        );
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: {
+                rows: 2,
+                rowsByDataset: [1, 1, 0],
+                steps: [{ op: "filter", rows: 2, kept: 2, dropped: 2 }, { op: "keep" }],
+            },
+        });
+        const text = await readFile(join(root, "_prepared", "series.csv"), "utf8");
+        expect(text.split(/\r?\n/).filter(Boolean)).toEqual(["year,note", "2016,", "2017,n"]);
+    });
+
+    it("writes nothing when one dataset of a series is missing", async () => {
+        const args = { url: URL_CSV, more: ["https://data.test/none.csv"], steps: [] };
+        const out = await prepareData(
+            root,
+            { ...args, output: "x.csv" },
+            fakeFetcher({ [URL_CSV]: { body: strToU8(CSV) } })
+        ).catch(() => ({ ok: false }));
+        expect(out.ok).toBe(false);
+        await expect(readFile(join(root, "_prepared", "x.csv"))).rejects.toThrow();
+    });
+
     it("turns latitude and longitude columns into points", async () => {
         const out = await prepareData(
             root,

@@ -337,9 +337,8 @@ export function handleClick(
         }
     );
 
-    // "Voir plus" (an <a class="gl-poi-popup__link">) opens the side-panel.
-    node.querySelector<HTMLElement>(".gl-poi-popup__link")?.addEventListener("click", (e) => {
-        e.preventDefault();
+    // "Voir plus" (`.gl-poi-popup__link`) opens the side-panel.
+    node.querySelector<HTMLElement>(".gl-poi-popup__link")?.addEventListener("click", () => {
         if (_currentDetail) openSidePanel(_currentDetail, _currentLayout);
         closePopup();
     });
@@ -373,7 +372,10 @@ export function handleClick(
     }
 
     _keyHandler = (e: Event) => {
-        if ((e as KeyboardEvent).key === "Escape") closePopup();
+        if ((e as KeyboardEvent).key !== "Escape" || e.defaultPrevented) return;
+        // The press is spent: what the popup was opened from does not close with it.
+        e.preventDefault();
+        closePopup();
     };
     document.addEventListener("keydown", _keyHandler);
 }

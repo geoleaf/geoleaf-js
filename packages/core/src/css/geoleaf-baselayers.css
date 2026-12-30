@@ -67,21 +67,6 @@
     transform: translateY(-1px);
 }
 
-/* Hover d'un bouton NON actif — repris de ui-base.css, dont le sélecteur
-   `.gl-baselayer-btn:hover:not(.gl-baselayer-active):not(.gl-is-active)` était
-   en (0,3,0) et l'emportait donc sur `[data-gl-baselayer]:hover` (0,2,0) pour
-   background et color. Le `background: var(--gl-color-bg-surface-muted)` qui
-   figurait ici ne s'est jamais appliqué : il perdait contre cette règle sur un
-   bouton inactif, et contre `.gl-baselayer-active:hover` sur un bouton actif. */
-/* ⚠️ Contraste — `color` était `--gl-color-text-inverse` (#f9fafb),
-   c'est-à-dire un texte quasi blanc sur `--gl-color-accent-soft`, qui n'est PAS un
-   aplat d'accent mais un voile : `rgba(249,115,22,.14)`. Composé sur la surface
-   blanche du thème clair, il donne rgb(254,235,222) — soit un ratio de **1,10:1**
-   avec le texte inverse. Le libellé disparaissait au survol (AA exige 4,5:1). En
-   thème sombre le même couple donnait 13,23:1, d'où un défaut invisible en dev.
-   `text-main` est la bonne paire pour un fond voilé : 15,48:1 en clair, 12,85:1 en
-   sombre — les deux au-delà de AAA. Vérifié par calcul WCAG sur les valeurs de
-   tokens réelles, pas à l'œil. */
 [data-gl-baselayer]:hover:not(.gl-baselayer-active):not(.gl-is-active) {
     background: var(--gl-color-accent-soft);
     color: var(--gl-color-text-main);

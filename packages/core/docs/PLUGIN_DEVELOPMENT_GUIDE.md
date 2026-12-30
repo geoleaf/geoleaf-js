@@ -217,6 +217,62 @@ GeoLeaf.plugins.isLoaded("hello"); // → true
 GeoLeaf.Hello.greet("World"); // → "Hello, World! From GeoLeaf Hello plugin."
 ```
 
+### Giving it a button and a panel
+
+A plugin declares **functions**; the interface draws the buttons, at every width, and a profile places
+them by their identifier in its [menu file](MENU_GUIDE.md). A function opens a panel, starts a tool of
+the map, or emits an action.
+
+```js
+GeoLeaf?.I18n?.registerDict?.({
+    en: { "hello.panel": "Greetings" },
+    fr: { "hello.panel": "Salutations" },
+});
+
+const panel = document.createElement("div");
+panel.id = "hello-panel";
+panel.textContent = "Hello!";
+
+GeoLeaf?.UI?.registerPanelPane?.({
+    id: "hello",
+    labelKey: "hello.panel",
+    selector: "#hello-panel",
+    // Called just before the panel is shown: the interface then takes the element where it is.
+    onOpen: () => {
+        if (!panel.isConnected) document.body.append(panel);
+    },
+});
+
+GeoLeaf?.registry?.register?.({
+    id: "hello",
+    ui: {
+        functions: [
+            {
+                id: "hello.panel",
+                labelKey: "hello.panel",
+                icon: "layers",
+                kind: "panel",
+                zone: "explore",
+                opens: "hello",
+                profileKey: "modules.hello.showButton",
+            },
+        ],
+    },
+});
+```
+
+- **Before `GeoLeaf.boot()`.** A module registered later is kept, and drawn at the next start.
+- **`id`** is `<plugin>.<function>`. Profiles write it down: never rename it.
+- **`icon`** is a name of the shared set, the `icon` list of `profiles/schemas/menu.schema.json`.
+- **`zone`** is its place in the default menu: `explore`, `analyze`, `edit`, `share`, `bottom` or
+  `settings`.
+- **Build the content only.** The interface gives the title, the close button, Escape and the focus.
+- **A tool of the map** is declared by [`registerMapTool`](API_REFERENCE.md#tools-of-the-map), with
+  `kind: "tool"` and the same identifier.
+
+A plugin written before this contract, with `mobileIcon` or `desktopTabButton`, still gets a button:
+its function is named `<plugin>.button`.
+
 ### Typing the namespace
 
 For a TypeScript application the line above does not compile as it stands: `GeoLeaf` is typed,

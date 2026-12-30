@@ -9,7 +9,7 @@
 //   - clean teardown: the MapLibre canvas and POI markers are removed, slot freed;
 //   - clean recreate: exactly one functional map mounts (no visual doubling);
 //   - stability: ten destroy → recreate cycles accumulate no canvas, no marker,
-//     no `#gl-right-panel` orphan and NO LISTENER (the CDC asks for a
+//     no orphan of the interface and NO LISTENER (the CDC asks for a
 //     "tested guarantee that destroy() leaves no listener, reference or residual
 //     state", and counting canvases alone never gave it);
 //   - indicative heap snapshot (Chromium-only, logged — no hard gate).
@@ -69,7 +69,8 @@ type SignalWin = Win<LifecycleApi> & { __bootSignals: BootSignal[] };
 const MAP_SELECTOR = "#geoleaf-map";
 const CANVAS_SELECTOR = "#geoleaf-map .maplibregl-canvas";
 const MARKER_SELECTOR = ".maplibregl-marker";
-const PANEL_SELECTOR = "#gl-right-panel";
+/** The header of the interface: one interface at most is on the page. */
+const SHELL_SELECTOR = ".gl-shell__header";
 const MAP_TIMEOUT = 20_000;
 
 /** Boot the page and wait for the GeoLeaf map to be fully initialized. */
@@ -357,11 +358,11 @@ test.describe("10-lifecycle — create → destroy → recreate", () => {
                 `cycle ${i}: residual markers`
             ).toBe(0);
 
-            // The right panel is mounted once or not at all — never stacked. An
+            // The interface is mounted once or not at all — never stacked. An
             // orphan here is the shape a teardown that forgets its DOM produces.
             expect(
-                await page.locator(PANEL_SELECTOR).count(),
-                `cycle ${i}: ${PANEL_SELECTOR} nodes`
+                await page.locator(SHELL_SELECTOR).count(),
+                `cycle ${i}: ${SHELL_SELECTOR} nodes`
             ).toBeLessThanOrEqual(1);
 
             counts.push(await liveListeners(page));

@@ -52,6 +52,8 @@ const { resolveColor, over, contrast, rel } = require("./css-contrast.cjs");
 
 const MIN_RATIO = 3;
 const GROUNDS = ["--gl-color-bg-surface", "--gl-color-bg-surface-muted"];
+/** A sign painted with the first token is only ever drawn on the header bar, the second. */
+const ON_BAR = { token: "var(--gl-color-bar-on)", grounds: ["--gl-color-bar"] };
 
 /** A text-entry control named by its element. Checkbox-like inputs are excluded below. */
 const FIELD_ELEMENT_RE = /(?:^|[\s>+~])(?:input|select|textarea)(?=$|[.:[\s])/;
@@ -325,7 +327,7 @@ function dropsOutline(rule) {
 }
 
 /**
- * The worst ratio of one colour against the two surfaces, in one context.
+ * The worst ratio of one colour against what it is drawn on, in one context.
  * @param {string} color
  * @param {import("./css-contrast.cjs").Tokens} tokens
  * @returns {number | null}
@@ -334,7 +336,7 @@ function worstOnGrounds(color, tokens) {
     const fg = resolveColor(color, tokens);
     if (!fg) return null;
     let worst = Infinity;
-    for (const g of GROUNDS) {
+    for (const g of color === ON_BAR.token ? ON_BAR.grounds : GROUNDS) {
         const bg = resolveColor(`var(${g})`, tokens);
         if (!bg) return null;
         worst = Math.min(worst, contrast(over(fg, bg), bg));

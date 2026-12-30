@@ -2,9 +2,9 @@
 //
 // What this spec brings, and that no unit test can give:
 //
-//   • The selector is really injected into the REAL layer manager, built by the
-//     real boot — not into a hand-rebuilt test DOM. The only place where the
-//     kernel seam, the capability lifecycle and the panel meet.
+//   • The selector is really drawn in the REAL header, built by the real
+//     boot — not in a hand-rebuilt test DOM. The only place where the menu of
+//     the profile, the function the capability declares and the interface meet.
 //   • `data.availableProfiles` is really HARVESTED by `build-deploy.cjs` and
 //     read at runtime. A unit test stubs that list; here it comes from the
 //     deploy, so a harvest defect shows.
@@ -45,13 +45,13 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import type { EarlyCoreMapApi, EarlyWin } from "./helpers/page-api.js";
-import { REFERENCE_PROFILE, otherDeliverableProfile } from "./helpers/reference-profile.js";
+import {
+    REFERENCE_PROFILE,
+    otherDeliverableProfile,
+    rewriteBundle,
+} from "./helpers/reference-profile.js";
+import { setting } from "./helpers/shell.js";
 
-// Viewport ≥ 1440 px: the selector lives INSIDE the layer manager, and the
-// manager is only reachable through the desktop side panel. Below 1440 the
-// control is `display:none` (it goes through the mobile sheet) — measured, not
-// assumed.
-//
 // The selector lists LISTED profiles only. The reference profile the suite boots is one: the
 // select shows the active profile, which is what these tests judge. Booted on an unlisted
 // profile, it would show another one — what an unlisted profile is for.
@@ -61,9 +61,18 @@ test.use({
     viewport: { width: 1600, height: 900 },
 });
 
-const SWITCHER = ".gl-profile-switcher";
-const SELECT = ".gl-profile-switcher__select";
-const LAYERS_TAB = '[data-gl-rp-tab="layers"]';
+const SWITCHER = '[data-gl-function="profile-switcher.choice"]';
+const THEMES = '[data-gl-function="shell.title"]';
+
+/** The button of the header, and the list it opens. */
+const switcher = (page: Page) => page.locator(`.gl-shell__header button${SWITCHER}`);
+const profileRows = (page: Page) => page.locator(".gl-shell__title [data-gl-value]");
+
+/** Opens the list of the profiles from the header. */
+async function openProfileList(page: Page): Promise<void> {
+    await switcher(page).click();
+    await expect(profileRows(page).first()).toBeVisible();
+}
 
 /** The profile the switch goes to: a deliverable one that is not the profile booted. */
 const OTHER_PROFILE = otherDeliverableProfile();
@@ -91,21 +100,6 @@ async function bootReady(page: Page): Promise<void> {
         { timeout: 25000 }
     );
     await page.waitForTimeout(1200);
-}
-
-/**
- * Opens the side panel's layers tab (labelled « Couches »).
- *
- * The layer manager is **collapsed by default** (`gl-layer-manager--collapsed`)
- * and its pane stays closed while no tab is active: the selector is thus in
- * the DOM but zero-width. That is the intended behaviour — a user opens the
- * manager before choosing their dataset — so this gesture is part of the
- * journey under test, not scenery.
- */
-async function openLayersPanel(page: Page): Promise<void> {
-    const tab = page.locator(LAYERS_TAB);
-    await tab.first().click();
-    await page.waitForTimeout(400);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,27 +201,19 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         expect(profiles.map((p) => p.id)).toContain(REFERENCE_PROFILE);
     });
 
-    test("le sélecteur est monté en TÊTE du gestionnaire de couches", async ({ page }) => {
+    test("le sélecteur est dans le bandeau, et offre chaque profil récolté", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        const el = page.locator(SWITCHER).first();
-        await expect(el).toHaveCount(1);
-
-        // Structural position: right after the header, hence OUTSIDE the body
-        // that renderSections() empties at every render.
-        const placement = await page.evaluate((sel) => {
-            const node = document.querySelector(sel);
-            return {
-                prev: node?.previousElementSibling?.className ?? null,
-                next: node?.nextElementSibling?.className ?? null,
-                insideBody: !!node?.closest(".gl-layer-manager__body"),
-            };
-        }, SWITCHER);
-
-        expect(placement.prev).toContain("gl-layer-manager__header-wrapper");
-        expect(placement.next).toContain("gl-layer-manager__body-wrapper");
-        expect(placement.insideBody).toBe(false);
+        const listed = await page.evaluate(() =>
+            ((window as EarlyWin<Api>).GeoLeaf?.ProfileSwitcher?.list?.() ?? []).map((p) => p.id)
+        );
+        await expect(switcher(page)).toHaveAccessibleName(/\S/);
+        await openProfileList(page);
+        const offered = await profileRows(page).evaluateAll((rows) =>
+            rows.map((row) => (row as HTMLElement).dataset["glValue"])
+        );
+        expect(offered).toEqual(listed);
     });
 
     test("il reflète le profil actif et n'est jamais dupliqué", async ({ page }) => {
@@ -237,8 +223,76 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         const active = await page.evaluate(() =>
             (window as EarlyWin<Api>).GeoLeaf?.Config?.getActiveProfileId?.()
         );
-        await expect(page.locator(SELECT).first()).toHaveValue(String(active));
+        await openProfileList(page);
+        await expect(profileRows(page).and(page.locator('[aria-current="true"]'))).toHaveAttribute(
+            "data-gl-value",
+            String(active)
+        );
+        await page.keyboard.press("Escape");
+        await page.locator('[data-gl-function="shell.settings"]').click();
         await expect(page.locator(SWITCHER)).toHaveCount(1);
+    });
+
+    for (const [name, width] of [
+        ["ordinateur", 1440],
+        ["petit ordinateur", 1100],
+        ["tablette", 1099],
+        ["tablette debout", 768],
+    ] as const) {
+        test(`${name} : logo, profil, thème, dans cet ordre et sans recouvrement`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 1000 });
+            await page.goto("/");
+            await bootReady(page);
+            const boxes = await Promise.all(
+                [page.locator(".gl-shell__logo"), switcher(page), page.locator(THEMES)].map(
+                    (part) => part.boundingBox()
+                )
+            );
+            const [logo, profile, theme] = boxes;
+            if (!logo || !profile || !theme) throw new Error("une des trois parties manque");
+            expect(profile.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+            expect(theme.x).toBeGreaterThanOrEqual(profile.x + profile.width);
+            // The tabs: beside the theme on a computer, at the foot of the screen on a tablet.
+            const tabs = await page.locator(".gl-shell__nav").boundingBox();
+            if (!tabs) throw new Error("les onglets manquent");
+            if (width >= 1100) expect(tabs.x).toBeGreaterThanOrEqual(theme.x + theme.width);
+            else expect(Math.round(tabs.y + tabs.height)).toBe(1000);
+            const isCut = await switcher(page)
+                .locator(".gl-shell__name")
+                .evaluate((name) => name.scrollWidth > name.clientWidth + 1);
+            expect(isCut, "le nom du profil est coupé").toBe(false);
+        });
+    }
+
+    test("téléphone : le profil se choisit dans les réglages", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        await bootReady(page);
+        await expect(switcher(page)).toHaveCount(0);
+        const row = await setting(page, "profile-switcher.choice");
+        await expect(row.locator("select")).toBeVisible();
+    });
+
+    test("un seul profil et un seul thème : rien à côté du logo", async ({ page, context }) => {
+        const only = await rewriteBundle(context, (bundle) => {
+            const [first] = bundle.themes.themes;
+            if (first) bundle.themes.themes = [first];
+            if (first) bundle.themes.defaultTheme = first.id;
+        });
+        await context.route("**/profiles/geoleaf.config.json*", async (route) => {
+            const config = (await (await route.fetch()).json()) as {
+                data: { availableProfiles: ListedProfile[] };
+            };
+            config.data.availableProfiles = config.data.availableProfiles.slice(0, 1);
+            await route.fulfill({ json: config });
+        });
+        await page.goto("/");
+        await bootReady(page);
+        expect(only.served).toBeGreaterThan(0);
+        await expect(page.locator(".gl-shell__title button:visible")).toHaveCount(0);
+        await expect(page.locator(".gl-shell__title")).toHaveText("");
     });
 
     test("changer de profil recharge sur le profil choisi", async ({ page }) => {
@@ -255,13 +309,9 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         }, OTHER_PROFILE);
         expect(target, "il faut au moins 2 profils livrés pour ce scénario").not.toBeNull();
 
-        // The real journey: open the manager, THEN choose.
-        await openLayersPanel(page);
-        await expect(page.locator(SELECT).first()).toBeVisible();
-
-        await page.locator(SELECT).first().selectOption(String(target));
-        // Choosing only selects (no navigation on input): « Apply » commits the switch.
-        await page.locator(".gl-profile-switcher__apply").first().click();
+        // The real journey: open the list, THEN choose. The choice commits the switch.
+        await openProfileList(page);
+        await page.locator(`.gl-shell__title [data-gl-value="${target}"]`).click();
 
         // The switch navigates: wait for the new boot, then check the active profile.
         await page.waitForURL(new RegExp(`profile=${target}`), { timeout: 25000 });

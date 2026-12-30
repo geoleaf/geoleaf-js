@@ -187,6 +187,7 @@ const DataConverterModule = {
      */
     convertPoiArrayToGeoJSON(poiArray: unknown): GeoJSONFeatureCollection {
         return _convertArrayToGeoJSON<PoiInput>(poiArray, {
+            // i18n-neutral: a method name, for the logs
             label: "convertPoiArrayToGeoJSON",
             noun: "POI",
             geometryError: "POI without valid coordinates, skipped",
@@ -205,6 +206,7 @@ const DataConverterModule = {
      */
     convertRouteArrayToGeoJSON(routeArray: unknown): GeoJSONFeatureCollection {
         return _convertArrayToGeoJSON<RouteInput>(routeArray, {
+            // i18n-neutral: a method name, for the logs
             label: "convertRouteArrayToGeoJSON",
             noun: "Route",
             geometryError: "Route without valid LineString geometry, skipped",
@@ -225,6 +227,7 @@ const DataConverterModule = {
      */
     convertZoneArrayToGeoJSON(zoneArray: unknown): GeoJSONFeatureCollection {
         return _convertArrayToGeoJSON<ZoneInput>(zoneArray, {
+            // i18n-neutral: a method name, for the logs
             label: "convertZoneArrayToGeoJSON",
             noun: "Zone",
             geometryError: "Zone without valid Polygon geometry, skipped",

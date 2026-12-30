@@ -12,12 +12,14 @@
  * then:
  *   - returns early if !enabled                       → no panel created
  *   - calls TablePanel.create(map, _config)
- *   - calls show() when defaultVisible                → 'gl-is-visible' on container
+ *   - calls show() when defaultVisible                → the interface opens the panel
  * maxRowsPerLayer has a real downstream effect in getLayerFeatures (table-layer.ts).
  * pageSize and virtualScrolling command nothing and left the defaults: their locks are below.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { resetGeoLeaf, setTableConfig } from "./_helpers/geoleaf-global.js";
+
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
+import { resetGeoLeaf, setGeoLeaf, setTableConfig } from "./_helpers/geoleaf-global.js";
 import { _g } from "../table-state.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -66,12 +68,13 @@ describe("config — modules.table (table-api.ts / table-layer.ts)", () => {
     let createSpy;
     beforeEach(() => {
         resetGeoLeaf();
+        setGeoLeaf({ UI: createFakeInterface().UI });
         tableState._container = null;
         tableState._isVisible = false;
         tableState._config = null;
         tableState._map = null;
         // Stub the panel factory so init() does not build the real DOM panel;
-        // return a fresh element so show() can toggle its visibility class.
+        // return a fresh element so init() has a panel to hand over.
         createSpy = vi
             .spyOn(TablePanel, "create")
             .mockImplementation(() => document.createElement("div"));
@@ -100,15 +103,15 @@ describe("config — modules.table (table-api.ts / table-layer.ts)", () => {
 
     // ── modules.table.defaultVisible — open-on-init ───────────────────────────
     describe("modules.table.defaultVisible", () => {
-        it("true → container shown (gl-is-visible)", () => {
+        it("true → panel opened", () => {
             setTableConfig({ defaultVisible: true });
             Table.init({ map: fakeMap() });
-            expect(tableState._container.classList.contains("gl-is-visible")).toBe(true);
+            expect(tableState._isVisible).toBe(true);
         });
-        it("false (default) → container not shown", () => {
+        it("false (default) → panel left closed", () => {
             setTableConfig({ defaultVisible: false });
             Table.init({ map: fakeMap() });
-            expect(tableState._container.classList.contains("gl-is-visible")).toBe(false);
+            expect(tableState._isVisible).toBe(false);
         });
     });
 
@@ -251,10 +254,6 @@ describe("config — modules.table (table-api.ts / table-layer.ts)", () => {
             pageSize: 25,
             maxRowsPerLayer: 5000,
             virtualScrolling: false,
-            defaultHeight: "50%",
-            minHeight: "25%",
-            maxHeight: "75%",
-            resizable: true,
             title: "Tableau",
         });
         Table.init({ map: fakeMap() });
@@ -264,13 +263,9 @@ describe("config — modules.table (table-api.ts / table-layer.ts)", () => {
             pageSize: 25,
             maxRowsPerLayer: 5000,
             virtualScrolling: false,
-            defaultHeight: "50%",
-            minHeight: "25%",
-            maxHeight: "75%",
-            resizable: true,
             title: "Tableau",
         });
         // defaultVisible:true in the fixture → panel opened.
-        expect(tableState._container.classList.contains("gl-is-visible")).toBe(true);
+        expect(tableState._isVisible).toBe(true);
     });
 });

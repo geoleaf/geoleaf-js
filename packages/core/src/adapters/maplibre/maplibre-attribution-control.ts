@@ -27,9 +27,8 @@
  *
  * One rule is the core's own: a credit that expanded would take more than 8 % of the map's
  * height — more than three lines on an ordinary phone — starts folded behind its button, which
- * opens it. The corner controls and the mobile toolbar are lifted by the expanded credit's
- * height; on a 320 × 256 px map (a page zoomed to 400 %) four lines of credit left the toolbar
- * 2 px high, its buttons out of reach, and on a phone a map crediting many layers opened with
+ * opens it. The corner controls are lifted by the expanded credit's height; on a
+ * 320 × 256 px map (a page zoomed to 400 %) four lines of credit left them no room, and on a phone a map crediting many layers opened with
  * up to a quarter of its height under the credits. Once the user has folded or unfolded the
  * credit, their choice stands.
  *
@@ -52,6 +51,7 @@ const COMPACT_MAX_WIDTH_PX = 640;
 const MAX_HEIGHT_SHARE = 0.08;
 
 /** The engine's English label, used when the dictionary has none. */
+// i18n-neutral: the engine's own words, for a page whose dictionary has not arrived
 const TOGGLE_FALLBACK = "Toggle attribution";
 
 const TOGGLE_KEY = "maplibre.AttributionControl.ToggleAttribution";

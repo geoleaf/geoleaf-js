@@ -11,7 +11,7 @@ export default packageConfig({
         "src/entry.ts",
         "src/lang/**",
         // Modules excluded before they had suites
-        "src/emprise-selector.ts",
+        "src/area-selector.ts",
         "src/flow.ts",
         // Facade wrappers — delegates covered by module-level tests
         "src/public-api.ts",

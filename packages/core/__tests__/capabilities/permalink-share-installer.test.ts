@@ -22,7 +22,6 @@ import type { ICapabilityDeclaration } from "../../src/contracts/capability.cont
 
 /** `createModule` — permalink declares one (SHARE's module). */
 type ModuleFactory = NonNullable<CapabilityInstaller["createModule"]>;
-type MobileIcon = NonNullable<IModuleUISlot["mobileIcon"]>;
 type Gate = NonNullable<ICapabilityDeclaration["gate"]>;
 
 const permalink = await import("../../src/capabilities/permalink/install.ts");
@@ -58,11 +57,11 @@ describe("permalink installer (capabilities/permalink/install)", () => {
         expect(createModule()).not.toBe(m);
     });
 
-    it("carries the share mobile toolbar icon, gated on the sub-key", () => {
+    it("carries the share function, gated on the sub-key", () => {
         const m = createModule();
-        const mobileIcon = (m.ui as IModuleUISlot).mobileIcon as MobileIcon;
-        expect(mobileIcon.profileKey).toBe("modules.permalink.share.enabled");
-        expect(mobileIcon.action).toBe("share");
+        expect((m.ui as IModuleUISlot).functions).toMatchObject([
+            { id: "permalink.share", profileKey: "modules.permalink.share.enabled" },
+        ]);
     });
 
     // Deterministic read-API coverage (both config readers fall back to their DEFAULTS

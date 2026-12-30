@@ -183,11 +183,18 @@ La spec contraint l'**interface** avec le cœur, **jamais l'intérieur** du plug
 
 - **Logique métier** : algorithmes, formats de données, intégrations backend, dialectes de requêtes (REST, OGC, WebSocket…).
 - **Structure interne** : découpage en sous-modules, gestion d'état (`StateManager`), renderers, helpers privés.
-- **UI** : modales, boutons toolbar (descripteurs `mobileIcon`/`desktopTabButton`), styles CSS, internationalisation (`GeoLeaf.I18n.registerDict`).
+- **UI** : modales, boutons toolbar (descripteurs `mobileIcon`/`desktopTabButton`), styles CSS, internationalisation (`GeoLeaf.I18n.registerLang`).
 - **Dépendances internes** : toute dépendance npm propre, sous réserve du budget bundle (§6, INV-EXT).
 - **Versionnement** : le plugin gère son propre semver de package, **indépendant** du `Plugin Contract v1`.
 
 > Cette zone n'est **pas** soumise à RFC. Un auteur de plugin la fait évoluer à sa guise.
+
+> ⚠️ _Annotation du 28/12/2026 (core 4.0.0), sans invariant touché : la ligne « UI » cite les descripteurs
+> `mobileIcon`/`desktopTabButton`. Ils restent acceptés, mais un plugin déclare désormais des **fonctions de
+> menu** (`ui.functions`), des **volets** (`GeoLeaf.UI.registerPanelPane`) et des **outils de carte**
+> (`GeoLeaf.UI.registerMapTool`) ; l'interface les range et les dessine à toutes les tailles d'écran. Voir
+> [`MODULE_CONTRACT.md`](MODULE_CONTRACT.md) §Offrir une fonction au menu. Là où cette spécification dit
+> « toolbar », lire « menu »._
 
 ---
 
@@ -215,7 +222,11 @@ GeoLeaf.plugins.register(name: string, meta: {
 
 ```typescript
 // 1. i18n d'abord (les libellés doivent être résolus avant le rendu de la toolbar)
-_g.GeoLeaf?.I18n?.registerDict?.("mon-plugin", { fr: langFr, en: langEn /* … */ });
+//    Un import() par langue : la page télécharge la sienne, et le démarrage l'attend.
+void registerLang("mon-plugin", {
+    fr: () => import("./lang/lang-fr.js"),
+    en: () => import("./lang/lang-en.js") /* … */,
+});
 
 // 2. Montage de la façade publique sur un namespace dédié (INV-NS, INV-FACADE)
 if (_g.GeoLeaf) _g.GeoLeaf.MonPlugin = buildPublicApi();
@@ -229,6 +240,13 @@ _g.GeoLeaf?.plugins?.register("mon-plugin", {
     healthCheck: () => typeof _g.GeoLeaf?.MonPlugin === "object",
 });
 ```
+
+**Libellés : deux contrats.** `registerLang` (core 4.0.0) déclare un fichier par langue, dont la
+page ne télécharge qu'un. Un greffon chargé au démarrage est attendu par lui ; un greffon différé
+l'est par `GeoLeaf.plugins.load()`, donc ses mots sont là quand sa première action l'atteint.
+`registerDict`, l'ancien contrat, prend toutes les langues d'un coup et reste valable sans
+changement : un greffon tiers n'a rien à réécrire. Le troisième argument de `registerLang`,
+facultatif, dit quel mot partagé emploie une clé (`{ "print.modal.close": "common.close" }`).
 
 > ⚠️ **Correctif normatif.** Les exemples historiques utilisaient `version: globalThis.GeoLeaf._version` — c'est la version **du core**, pas du plugin : le registre rapporte alors une fausse version. La forme figée **DOIT** injecter la version du plugin via le token de build `__GEOLEAF_VERSION__` (token **unique**, identique pour tous les plugins).
 

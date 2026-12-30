@@ -4,14 +4,16 @@ title: geolocation — le suivi GPS de la position de l'utilisateur
 capability_id: geolocation
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 07172654e
-date: 23 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # geolocation — le suivi GPS de la position de l'utilisateur
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/geolocation/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le bouton « position » de l'interface clique le contrôle masqué, à la place de la barre mobile, et rien dans le core n'écoute plus `geoleaf:geolocation:statechange`. Le bouton de recentrage prend les couleurs du thème. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
@@ -29,8 +31,8 @@ date: 23 décembre 2026
 
 > ⚠️ **Son contrôle est invisible, et ce n'est pas un défaut.** `.geoleaf-ctrl-geolocation` est en
 > `display: none !important` : rien ne l'atteint au doigt. Son lien est cliqué **par programme**,
-> et par trois appelants — la **pastille de la barre d'outils mobile**
-> (`kernel/ui/mobile/mobile-toolbar.ts`), l'outil GPS de `measure`
+> et par trois appelants — le bouton « position » de l'interface
+> (`kernel/ui/shell/map-buttons.ts`), l'outil GPS de `measure`
 > (`packages/plugins/measure/src/tools/tool-gps.ts`) et `position-share`
 > (`packages/plugins/position-share/src/gps-watch.ts`), qui écrit le motif du détour là où il se
 > lit : un navigateur n'accorde la géolocalisation **qu'au geste de l'utilisateur**, et ce geste
@@ -189,30 +191,30 @@ preuve de la cécité, pas son démenti. La classe est désormais fermée par **
 (`scripts/lib/event-gates.cjs`) : un littéral d'événement contenant un `:` doit commencer par
 `geoleaf:`.
 
-Deux consommateurs connus, et ils ne sont pas dans cette capacité :
-`kernel/ui/mobile/mobile-toolbar.ts` (pour teinter la pastille) et
+Deux consommateurs connus, et ils ne sont pas dans le core :
+`packages/libs/host-runtime/src/geolocation-seam.ts` (attendre la première position) et
 `packages/plugins/measure/src/tools/tool-gps.ts` — **il franchit donc la frontière core →
-plugin**, ce qui en fait un contrat public quel que soit le nom qu'il portait.
+plugin**, ce qui en fait un contrat public.
 
 ---
 
 ## Décisions de conception
 
-| Décision                                                     | Pourquoi                                                                                                                                                                                                                                                                                                                                                | Alternative écartée                                                                                                     |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Le contrôle est masqué, la pastille mobile le pilote**     | Une seule implémentation du comportement GPS, atteinte depuis la surface visible du moment. Le contrôle joue le rôle de **mécanisme** ; le clic par programme évite de dupliquer la logique dans la barre d'outils                                                                                                                                      | Deux implémentations, ou un contrôle visible en plus de la pastille — deux surfaces à garder en phase                   |
-| **L'état GPS est un singleton ESM, publié comme seam**       | Les lecteurs sont hors du core — `editor`, `routing`, `position-share` — et aucun ne doit importer statiquement la capacité : le seam rend l'absence de capacité indolore. En interne c'est autre chose : la proximité de `filter` lit le même singleton par import direct, et la barre d'outils mobile ne le lit pas du tout — elle écoute l'événement | Un état privé plus des événements — chaque consommateur devrait reconstruire la position courante à partir des annonces |
-| **L'erreur emprunte le démontage de l'arrêt volontaire**     | Un nettoyage partiel laissait fuir une souscription GPS à chaque cycle erreur → re-clic, et laissait `moveend` recentrer sur une position morte. La fonction d'arrêt faisait déjà le bon travail                                                                                                                                                        | Réécrire une moitié du nettoyage dans le gestionnaire d'erreur — c'est l'état d'avant, et il fuyait                     |
-| **Ne re-centrer qu'au premier point**                        | Recentrer à chaque position rendrait la carte impossible à explorer pendant une veille. Le bouton de recentrage rend le geste **explicite** quand l'utilisateur le veut                                                                                                                                                                                 | Recentrer en continu                                                                                                    |
-| **Le bouton de recentrage n'apparaît qu'au-delà d'un seuil** | Il serait du bruit visuel quand la carte est déjà sur l'utilisateur                                                                                                                                                                                                                                                                                     | L'afficher en permanence pendant la veille                                                                              |
-| **Pas de cercle au-delà d'un seuil de précision**            | Un cercle de plusieurs centaines de mètres n'informe pas, il masque la carte                                                                                                                                                                                                                                                                            | Toujours dessiner le cercle                                                                                             |
-| **Notifications atteintes au runtime, pas importées**        | La capacité de notification est optionnelle : un import statique la rendrait obligatoire. Absente, chaque appel est un non-événement — dégradation gracieuse, pas panne                                                                                                                                                                                 | Un import statique de `toast-renderer`                                                                                  |
-| **Notification d'attente persistante et non congédiable**    | Obtenir un premier point peut prendre plusieurs secondes ; un message qui s'efface laisserait l'utilisateur sans retour. Elle est mémorisée pour être refermée à coup sûr — succès **comme** erreur                                                                                                                                                     | Un message éphémère                                                                                                     |
-| **Haute précision, jamais de position mise en cache**        | Une position en cache placerait l'utilisateur là où il était, ce qui est pire que pas de position du tout pour un usage cartographique                                                                                                                                                                                                                  | Autoriser une position récente                                                                                          |
-| **Couleur du cercle non thématisée**                         | C'est la teinte conventionnelle de « ma position » ; la faire varier avec la palette la rendrait méconnaissable                                                                                                                                                                                                                                         | La brancher sur les jetons de thème                                                                                     |
-| **Réglages d'ergonomie non exposés à la configuration**      | Ce sont des choix d'interface, pas des paramètres d'intégration. Ils sont **nommés** dans le code pour rester lisibles, sans devenir des promesses publiques                                                                                                                                                                                            | Les publier dans le `configSchema` — chacun deviendrait une surface à maintenir                                         |
-| **Icônes construites par le helper de sécurité**             | Les tracés sont statiques, mais le dépôt interdit `innerHTML` hors des helpers : la règle ne se négocie pas au cas par cas                                                                                                                                                                                                                              | `innerHTML`                                                                                                             |
-| Pas de `loader`                                              | Inline avec le bundle UI ; le gate de configuration décide                                                                                                                                                                                                                                                                                              | Un `import()` paresseux                                                                                                 |
+| Décision                                                       | Pourquoi                                                                                                                                                                                                                                                                   | Alternative écartée                                                                                                     |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Le contrôle est masqué, le bouton de l'interface le pilote** | Une seule implémentation du comportement GPS, atteinte depuis la surface visible du moment. Le contrôle joue le rôle de **mécanisme** ; le clic par programme évite de dupliquer la logique dans l'interface                                                               | Deux implémentations, ou un contrôle visible en plus du bouton — deux surfaces à garder en phase                        |
+| **L'état GPS est un singleton ESM, publié comme seam**         | Les lecteurs sont hors du core — `editor`, `routing`, `position-share` — et aucun ne doit importer statiquement la capacité : le seam rend l'absence de capacité indolore. En interne c'est autre chose : la proximité de `filter` lit le même singleton par import direct | Un état privé plus des événements — chaque consommateur devrait reconstruire la position courante à partir des annonces |
+| **L'erreur emprunte le démontage de l'arrêt volontaire**       | Un nettoyage partiel laissait fuir une souscription GPS à chaque cycle erreur → re-clic, et laissait `moveend` recentrer sur une position morte. La fonction d'arrêt faisait déjà le bon travail                                                                           | Réécrire une moitié du nettoyage dans le gestionnaire d'erreur — c'est l'état d'avant, et il fuyait                     |
+| **Ne re-centrer qu'au premier point**                          | Recentrer à chaque position rendrait la carte impossible à explorer pendant une veille. Le bouton de recentrage rend le geste **explicite** quand l'utilisateur le veut                                                                                                    | Recentrer en continu                                                                                                    |
+| **Le bouton de recentrage n'apparaît qu'au-delà d'un seuil**   | Il serait du bruit visuel quand la carte est déjà sur l'utilisateur                                                                                                                                                                                                        | L'afficher en permanence pendant la veille                                                                              |
+| **Pas de cercle au-delà d'un seuil de précision**              | Un cercle de plusieurs centaines de mètres n'informe pas, il masque la carte                                                                                                                                                                                               | Toujours dessiner le cercle                                                                                             |
+| **Notifications atteintes au runtime, pas importées**          | La capacité de notification est optionnelle : un import statique la rendrait obligatoire. Absente, chaque appel est un non-événement — dégradation gracieuse, pas panne                                                                                                    | Un import statique de `toast-renderer`                                                                                  |
+| **Notification d'attente persistante et non congédiable**      | Obtenir un premier point peut prendre plusieurs secondes ; un message qui s'efface laisserait l'utilisateur sans retour. Elle est mémorisée pour être refermée à coup sûr — succès **comme** erreur                                                                        | Un message éphémère                                                                                                     |
+| **Haute précision, jamais de position mise en cache**          | Une position en cache placerait l'utilisateur là où il était, ce qui est pire que pas de position du tout pour un usage cartographique                                                                                                                                     | Autoriser une position récente                                                                                          |
+| **Couleur du cercle non thématisée**                           | C'est la teinte conventionnelle de « ma position » ; la faire varier avec la palette la rendrait méconnaissable                                                                                                                                                            | La brancher sur les jetons de thème                                                                                     |
+| **Réglages d'ergonomie non exposés à la configuration**        | Ce sont des choix d'interface, pas des paramètres d'intégration. Ils sont **nommés** dans le code pour rester lisibles, sans devenir des promesses publiques                                                                                                               | Les publier dans le `configSchema` — chacun deviendrait une surface à maintenir                                         |
+| **Icônes construites par le helper de sécurité**               | Les tracés sont statiques, mais le dépôt interdit `innerHTML` hors des helpers : la règle ne se négocie pas au cas par cas                                                                                                                                                 | `innerHTML`                                                                                                             |
+| Pas de `loader`                                                | Inline avec le bundle UI ; le gate de configuration décide                                                                                                                                                                                                                 | Un `import()` paresseux                                                                                                 |
 
 ---
 
@@ -221,7 +223,7 @@ plugin**, ce qui en fait un contrat public quel que soit le nom qu'il portait.
 ### Dépendance de cycle de vie
 
 `module.ts` → `GeolocationModule` : `id = "geolocation"`, `dependencies = ["geojson"]` — monte après
-la carte et les couches, la barre d'outils lui déléguant les clics. Le montage est **synchrone** à
+la carte et les couches, l'interface lui déléguant les clics. Le montage est **synchrone** à
 l'`init()` du module, qui tourne après la fusion de la configuration : le gate tardif y lit donc la
 bonne valeur, sans attendre d'événement.
 
@@ -236,10 +238,9 @@ de `state.ts`.
 
 Le coût est faible **et mesurable** : `state.ts` n'importe qu'un **type** (effacé à la compilation),
 donc `filter` tire un singleton de quelques lignes, **pas** les centaines de lignes du contrôle. Tous
-les autres consommateurs évitent l'import statique par deux voies, et **la barre d'outils mobile
-n'emprunte pas celle que cette ligne lui prêtait** : elle n'appelle jamais `getState()`, elle
-écoute `geoleaf:geolocation:statechange` sur le conteneur de carte et clique le lien du contrôle.
-Le seam `GeoLeaf.Geolocation.getState()`, lui, sert les lecteurs hors du core.
+les autres consommateurs évitent l'import statique : le bouton de l'interface clique le lien du
+contrôle, sans lire l'état, et le seam `GeoLeaf.Geolocation.getState()` sert les lecteurs hors du
+core.
 
 ### Ce que le seam ne rend PAS — et deux consommateurs l'ont contourné plutôt que de l'élargir
 

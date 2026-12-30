@@ -4,21 +4,22 @@
    that it cannot be missed while location data is leaving the browser. */
 .gl-position-share-badge {
     position: absolute;
-    /* BELOW the primary theme bar, which sits at the same top-centre spot (10 px + its 38 px):
-       placed at 10 px, the badge was covered by it on desktop and on a phone — the one sign that
-       a position is leaving the browser, hidden. Follows the top strip like the bar does. */
-    top: calc(56px + var(--gl-map-top-inset, 0px));
+    /* Under the sync strip, which publishes its measured height. */
+    top: calc(12px + var(--gl-map-top-inset, 0px));
     left: 50%;
     transform: translateX(-50%);
     z-index: 900;
     display: flex;
     align-items: center;
     gap: 8px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 24px);
     padding: 6px 12px;
     border-radius: 16px;
     /* Opaque: over the map's canvas a translucent fill leaves the text's contrast unmeasurable. */
-    background: rgb(20, 20, 20);
-    color: #fff;
+    background: var(--gl-color-bar, #141414);
+    color: var(--gl-color-bar-text, #ffffff);
     font-size: 13px;
     line-height: 1.2;
     pointer-events: none;
@@ -47,4 +48,23 @@
     .gl-position-share-badge-dot {
         animation: none;
     }
+}
+
+/* On a tablet and a phone the search field holds the top of the map. */
+:is([data-gl-layout="medium"], [data-gl-layout="narrow"]) .gl-position-share-badge {
+    top: calc(64px + var(--gl-map-top-inset, 0px));
+}
+
+/* The panel. */
+.gl-position-share-panel {
+    font-family: var(--gl-font-family, system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--gl-color-text-main, #1f2937);
+}
+
+.gl-position-share-panel__note {
+    margin: 0;
+    padding: 0 12px 12px;
+    font-size: 13px;
+    color: var(--gl-color-text-muted, #6b7280);
 }

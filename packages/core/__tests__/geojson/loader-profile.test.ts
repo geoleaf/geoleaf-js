@@ -802,6 +802,66 @@ describe("geojson/loader/profile — T22 branch coverage", () => {
     });
 });
 
+describe("geojson/loader/profile — a profile without a theme says its layers are shown", () => {
+    /** Loads two layers in the background; `decide` runs once `mine` is drawn, before the end. */
+    async function shownEvents(decide: (entry: Record<string, unknown>) => void) {
+        const state = GeoJSONShared.state as unknown as {
+            layers: Map<string, unknown>;
+            adapter?: unknown;
+            map?: unknown;
+        };
+        const before = { map: state.map, adapter: state.adapter };
+        state.map = { fire: vi.fn() };
+        state.adapter = { showLayer: vi.fn(), hideLayer: vi.fn() };
+        const heard: string[] = [];
+        const hear = (e: Event) =>
+            heard.push((e as CustomEvent<{ layerId: string }>).detail.layerId);
+        document.addEventListener("geoleaf:geojson:visibility-changed", hear);
+        const load = vi.fn((id: string) => {
+            const entry = {
+                id,
+                visible: true,
+                _visibility: { current: true, logicalState: true, source: "system" },
+            };
+            if (id === "mine") decide(entry._visibility);
+            state.layers.set(id, entry);
+            return Promise.resolve({ id, label: id });
+        });
+        const profile = {
+            id: "p1",
+            geojsonLayers: ["drawn", "mine"].map((id) => ({
+                id,
+                url: `https://x.test/${id}.json`,
+            })),
+        };
+        setupProfileDeps({
+            getConfig: () => ({ getActiveProfile: () => profile }),
+            getLoader: () => ({ _loadSingleLayer: load }),
+            getLayerManager: () => undefined,
+            getAllLayerConfigs: () => undefined,
+            setAllLayerConfigs: () => {},
+        } as never);
+        try {
+            await LoaderProfile.loadFromActiveProfile();
+            await vi.waitFor(() => expect(heard).toContain("drawn"));
+            return heard;
+        } finally {
+            document.removeEventListener("geoleaf:geojson:visibility-changed", hear);
+            state.layers.clear();
+            Object.assign(state, before);
+        }
+    }
+
+    it("announces each layer once it is drawn: the panel, the legend and the table follow", async () => {
+        expect(await shownEvents(() => {})).toEqual(["drawn", "mine"]);
+    });
+
+    it("leaves a layer the user hid in the meantime as the user left it", async () => {
+        const hidden = { current: false, logicalState: false, source: "user", userOverride: true };
+        expect(await shownEvents((meta) => Object.assign(meta, hidden))).toEqual(["drawn"]);
+    });
+});
+
 // ── S10 — plugin: layer dispatch (flatgeobuf et al.) ─────────────────────────
 describe("geojson/loader/profile — plugin dispatch (S10)", () => {
     const baseDeps = () => ({

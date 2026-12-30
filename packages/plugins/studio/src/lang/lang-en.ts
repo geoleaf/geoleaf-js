@@ -8,19 +8,17 @@
  * English dictionary of the studio. Flat, dotted keys; every key exists in the sibling
  * dictionary — a key present in one language only falls back silently.
  */
+import type { LangDict } from "./lang-fr.js";
 
-const langStudioEn = {
+const langStudioEn: LangDict = {
     "studio.toolbar.button": "Studio",
-    "studio.title": "Studio",
     "studio.profile": "Profile: {id}",
     "studio.status.clean": "No changes",
     "studio.status.modified": "Files changed: {n}",
     "studio.actions": "Studio actions",
     "studio.action.new": "New",
-    "studio.action.undo": "Undo",
     "studio.action.redo": "Redo",
     "studio.action.open": "Open…",
-    "studio.action.close": "Close",
     "studio.action.removeLayer": "Remove the layer",
     "studio.action.removeModule": "Remove the module",
     "studio.new.confirmTitle": "Start a new profile?",
@@ -41,8 +39,6 @@ const langStudioEn = {
     "studio.tabs.root": "Profile tree",
     "studio.tabs.level": "Contents of {path}",
     "studio.mark.modified": ", changed",
-    "studio.tab.profile": "Profile",
-    "studio.tab.allLayers": "Layers",
     "studio.tab.addLayer": "Add a layer",
     "studio.tab.addModule": "Add a module",
     "studio.tab.layerConfig": "Config",
@@ -174,7 +170,6 @@ const langStudioEn = {
         "This style is graduated (« classes »): the map computes its rules. Remove « classes » to write rules by hand.",
     "studio.style.barred.classes":
         "This style has rules (« styleRules »): remove them to make it a graduated style (« classes »).",
-    "studio.form.add": "Add",
     "studio.id.invalid":
         "Identifier refused: lowercase letters, digits, hyphens and underscores only, starting with a letter or a digit.",
     "studio.id.taken": "This identifier already exists in the profile.",
@@ -430,20 +425,15 @@ const langStudioEn = {
     "studio.basemap.licence.osm":
         "ODbL — tile usage policy of the OpenStreetMap Foundation applies",
     "studio.basemap.licence.ign-plan": "Etalab Open Licence 2.0",
-    "studio.basemap.licence.ign-ortho": "Etalab Open Licence 2.0",
     "studio.basemap.addPreset": "Add this basemap",
     "studio.basemap.kind": "What you have",
     "studio.basemap.kind.xyz": "Tile template ({z}/{x}/{y})",
     "studio.basemap.kind.style": "Vector map style (JSON)",
     "studio.basemap.kind.pmtiles": "PMTiles archive",
-    "studio.basemap.kind.wms": "WMS service",
-    "studio.basemap.kind.wmts": "WMTS service",
-    "studio.basemap.url": "Address (https://)",
     "studio.basemap.label": "Displayed name",
     "studio.basemap.attribution": "Attribution (source credit)",
     "studio.basemap.read": "Read the service",
     "studio.basemap.readFirst": "Read the service at this address first, then pick its layer.",
-    "studio.basemap.layer": "Layer",
     "studio.basemap.format": "Image format",
     "studio.basemap.matrixSet": "Tile grid",
     "studio.basemap.add": "Add the basemap",
@@ -462,10 +452,8 @@ const langStudioEn = {
     "studio.caps.read_zero": "Service read: no layers offered.",
     "studio.open.title": "Open a profile",
     "studio.open.text": "Open a profile zip archive, or a profile the application serves.",
-    "studio.open.cancel": "Cancel",
     "studio.open.zip": "Zip file…",
     "studio.open.served": "Served profile: {id}",
-    "studio.open.confirm": "Replace the draft",
     "studio.open.done": "Profile {id} opened.",
     "studio.open.failed": "The profile could not be read.",
     "studio.open.too-large": "Profile too large: beyond the studio's limits.",
@@ -485,14 +473,12 @@ const langStudioEn = {
     "studio.open.reason.bundle": "compiled bundle, derived again on write",
     "studio.open.reason.generated": "generated on export",
     "studio.open.reason.not-sanitized": "icon that could not be sanitized",
-    "studio.open.ok": "Close",
     "studio.open.reading": "Reading the profile…",
     "studio.tab.validation": "Validation",
     "studio.tab.export": "Export",
     "studio.validate.run": "Validate",
     "studio.validate.never": "Not validated yet.",
     "studio.validate.summary": "Errors: {errors}. Warnings: {warnings}.",
-    "studio.check.error": "Error",
     "studio.check.warning": "Warning",
     "studio.schema.required": "required field: {detail}",
     "studio.schema.requireOne": "declare one of these fields: {detail}",
@@ -507,13 +493,14 @@ const langStudioEn = {
     "studio.schema.maxItems": "list too long (maximum number of items: {detail})",
     "studio.schema.pattern": "text form not recognised",
     "studio.schema.invalid": "does not match the schema ({detail})",
-    "studio.check.type": "expected type: {detail}",
     "studio.check.enum": "value not in the list ({detail})",
     "studio.check.range": "value out of bounds ({detail})",
     "studio.check.missing": "referenced file missing: {detail}",
     "studio.check.two-sources": "two source families in one layer",
     "studio.check.invalid-id": "invalid identifier: {detail}",
     "studio.check.duplicate-id": "duplicate identifier: {detail}",
+    "studio.check.menu-duplicate": "function placed twice, only the first place counts: {detail}",
+    "studio.check.menu-default": "start-up tab not in the menu: {detail}",
     "studio.check.field": "attribute not in the data: {detail}",
     "studio.check.scheme": "address with a refused scheme",
     "studio.check.plugin": "needs the plugin {detail}",
@@ -562,7 +549,6 @@ const langStudioEn = {
     "studio.publish.clean": "Clean up…",
     "studio.publish.cleanTitle": "Delete these files from the server?",
     "studio.publish.cleanText": "Files to delete: {count}. This cannot be undone.",
-    "studio.publish.delete": "Delete",
     "studio.publish.cleaned": "Files deleted: {count}.",
     "studio.readme.title": "Profile {label} ({id})",
     "studio.readme.intro":
@@ -577,6 +563,24 @@ const langStudioEn = {
     "studio.readme.remote": "Serving from another server",
     "studio.readme.remote.body":
         "The folder can be served by any web server: `data.profilesBasePath` gives its absolute address, and that server must allow reads from the application's origin (CORS).",
-} satisfies Record<string, string>;
+    "studio.menu.none":
+        "The map shows the default menu. Compose your own to choose the tabs, their order and their names.",
+    "studio.menu.compose": "Compose the menu",
+    "studio.menu.help":
+        "Write the names in the language of the profile. A function left without a name follows the language of the interface. The menu arranges functions, it switches none on.",
+    "studio.menu.start": "Tab open at start-up",
+    "studio.menu.tabName": "Tab name",
+    "studio.menu.shownName": "Name shown",
+    "studio.menu.function": "Function to add",
+    "studio.menu.line": "Line",
+    "studio.menu.addLine": "Add a line",
+    "studio.menu.addTab": "Add a tab",
+    "studio.menu.newTab": "New tab",
+    "studio.menu.remove": "Remove from the menu",
+    "studio.menu.default": "Back to the default menu",
+    "studio.menu.noPreview": "This page has no interface to try the menu on.",
+    "studio.cmd.setMenu": "menu",
+    "studio.cmd.removeMenu": "back to the default menu",
+};
 
 export default langStudioEn;

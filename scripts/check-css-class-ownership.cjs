@@ -38,13 +38,13 @@ const FLOOR = 300;
  * Key: `class :: writer`. Value: why this is usage, not leakage.
  */
 const ASSUMED = {
-    // Core's map toolbar is the design system every toolbar plugin plugs into: a plugin
-    // marking its own button active writes core's state modifier by contract.
-    "gl-map-toolbar__btn :: connector": "toolbar button — core's toolbar design system",
-    "gl-map-toolbar__btn--active :: editor": "toolbar active state — core's toolbar system",
-    "gl-map-toolbar__btn--active :: geocoding": "toolbar active state — core's toolbar system",
-    "gl-map-toolbar__btn--active :: measure": "toolbar active state — core's toolbar system",
-    "gl-map-toolbar__btn--active :: table": "toolbar active state — core's toolbar system",
+    // The shared style of a data credit, and the rows of the settings: the interface of the core
+    // places both, and a plugin only fills them.
+    "gl-map-credit :: routing": "credit of the data on the map — the core's shared style",
+    "gl-is-over-map :: routing":
+        "state read by the core's pane while the visitor picks points on the map",
+    "gl-shell__setting :: position-share": "a setting row, as the core's settings write it",
+    "gl-shell__switch :: position-share": "the switch of a setting — the core's interface",
     // field-renderer widgets only ever render inside a GeoLeaf page, where core's sheet is
     // loaded by construction — shared button/rating styles are usage, not a hidden edge.
     "gl-btn :: field-renderer": "shared button system — core sheet present by construction",
@@ -75,8 +75,6 @@ const ASSUMED = {
         "host-runtime dialog system — its sheet is adopted by the form",
     // host-runtime ships the tooltip helper AND its stylesheet: plugins writing the class
     // use the helper's design contract.
-    "gl-tooltip :: editor": "host-runtime tooltip system",
-    "gl-tooltip :: measure": "host-runtime tooltip system",
     // The visually-hidden utility of core's sheet, present on every GeoLeaf page: the print
     // window speaks the scale's words beside the drawn lock without restyling the helper.
     "gl-sr-only :: print": "core's visually-hidden utility — core sheet present by construction",

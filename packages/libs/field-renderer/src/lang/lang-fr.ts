@@ -13,7 +13,7 @@
  * locales. Rewriting them would have introduced silent variants where the
  * work aims for the opposite.
  */
-const lang_fr: Record<string, string> = {
+const lang_fr = {
     "form.aria.badgeColor": "Couleur du badge",
     "form.aria.colorPicker": "Choisir une couleur",
     "form.aria.coordsCapture": "Capturer la position depuis la carte",
@@ -84,5 +84,8 @@ const lang_fr: Record<string, string> = {
     "form.hours.closed": "Fermé",
     "form.hours.copyAll": "Copier sur tous les jours",
 };
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof lang_fr, string>;
 
 export default lang_fr;

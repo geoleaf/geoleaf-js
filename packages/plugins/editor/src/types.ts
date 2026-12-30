@@ -19,13 +19,9 @@
 
 import type { ConflictStrategy } from "./persistence/conflict-strategies.js";
 
-/** Allowed tool identifiers in the editor sub-menu. */
+/** Allowed tool identifiers of the drawing options. */
 export type EditorTool =
     "point" | "line" | "polyline" | "polygon" | "select" | "undo" | "redo" | "delete";
-
-/** Initial position preset or pixel coordinates for the floating sub-menu. */
-export type MenuPosition =
-    "top-left" | "top-right" | "bottom-left" | "bottom-right" | { top: number; left: number };
 
 /**
  * Configuration object for `@geoleaf-plugins/editor`.
@@ -36,10 +32,10 @@ export type MenuPosition =
 export interface EditorConfig {
     /** Enable or disable the entire plugin. Default: `true`. */
     enabled?: boolean;
-    /** Show the "Edit" button in the pill toolbar. Alias: `ui.showEditor`. Default: `true`. */
+    /** Show the "Edit" button in the menu. Alias: `ui.showEditor`. Default: `true`. */
     showButton?: boolean;
     /**
-     * Show the "export this session" toolbar button. Default: `true`.
+     * Show the "export this session" button. Default: `true`.
      *
      * ⚠️ Under `modules.editor.*` and not `ui.*`, on purpose: `addpoi`'s two
      * equivalent flags (`ui.showPoiExport`, `ui.showPoiSubmit`) were declared
@@ -49,27 +45,13 @@ export interface EditorConfig {
      */
     showExport?: boolean;
     /**
-     * Show the "add a POI" button in the core's mobile toolbar. Default: `true`.
+     * Where a new point goes. Default: `"placement-mode"`, the place touched on the map.
      *
-     * ⚠️ Replaces `ui.showAddPoi`, which the CORE read (`init-features.ts`) to
-     * decide a button only a PLUGIN could serve. The flag moves down here with
-     * the behaviour it governs: the core no longer needs to know a plugin's
-     * name to know whether to draw a button.
-     */
-    showAddPoi?: boolean;
-    /**
-     * Where the "add a POI" flow takes its initial position. Default: `"placement-mode"`.
-     *
-     * `"geolocation"` uses the current GPS fix when one is available, and falls back to
-     * placement mode when it is not. Absorbed from `modules.addpoi.defaultPosition`.
+     * `"geolocation"` opens the form at the user's own position as soon as the point tool is
+     * chosen, when the application follows one, and waits for the map otherwise.
      */
     poiAddDefaultPosition?: "placement-mode" | "geolocation";
-    /**
-     * Initial anchor of the floating sub-menu, when it opens without a toolbar button to sit
-     * beside. Default: `"top-right"`.
-     */
-    menuPosition?: MenuPosition;
-    /** Subset of tools to display in the sub-menu. Default: all 8 tools. */
+    /** Subset of tools to offer. Default: all 8 tools. */
     enabledTools?: EditorTool[];
     /** Snap tolerance radius in pixels for polygon closure on the first vertex. Default: `12`. */
     snapPx?: number;

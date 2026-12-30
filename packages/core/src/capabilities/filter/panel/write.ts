@@ -29,6 +29,7 @@
 import { getActiveLang, getLabel } from "../../../utils/i18n/i18n.js";
 import { normalizeSubValues } from "../serialize.js";
 import { FilterPanelProximity } from "./proximity/proximity.js";
+import { forgetPending } from "../pending-state.js";
 import type {
     FilterConfig,
     SerializedFilterField,
@@ -67,11 +68,28 @@ export function writePanelControls(
             case "boolean":
                 _writeBoolean(group, sf);
                 break;
-            // `proximity` is toolbar-driven (not in the panel) — restored via the engine.
+            // `proximity` is on the map: `writeProximity`.
             default:
                 break;
         }
     }
+}
+
+/**
+ * Places the area a state carries, or takes away the one it does not. Apart from the controls:
+ * it is on the map, whether the panel is mounted or not.
+ */
+export function writeProximity(state: SerializedFilterState, config: FilterConfig): void {
+    if (!config.fields?.some(({ kind }) => kind === "proximity")) return;
+    const area = (state.fields ?? []).find(({ kind }) => kind === "proximity")?.proximity;
+    if (area) FilterPanelProximity.placeProximity(area.center, area.radiusKm);
+    else FilterPanelProximity.resetProximity();
+}
+
+/** Shows « Clear all » while there is something to clear. */
+export function writePanelClear(panel: HTMLElement | null, isActive: boolean): void {
+    const button = panel?.querySelector<HTMLElement>("[data-gl-action='filter-clear']");
+    if (button) button.hidden = !isActive;
 }
 
 function _writeText(group: HTMLElement, sf: SerializedFilterField | undefined): void {
@@ -261,14 +279,14 @@ function resetPanelControls(panel: HTMLElement | null): void {
 }
 
 /**
- * Resets the whole filter, not only the panel: the panel's controls, and the proximity placed
- * from the toolbar — which lives outside the panel, so a panel-only reset left it applied and
- * the map filtered after « reset everything ». The one reset path of the façade's `reset()` and
- * of the panel's reset button, so the two cannot drift apart again.
+ * Resets the whole filter, not only the panel: its controls, the area placed on the map, and what
+ * a link asked for that no control shows yet. The one reset path of the façade's `reset()` and of
+ * « Clear all », so the two cannot drift apart.
  *
- * @param panel - The mounted filter panel, or `null` — the proximity is reset either way.
+ * @param panel - The mounted filter panel, or `null` — the rest is reset either way.
  */
 export function resetFilterControls(panel: HTMLElement | null): void {
     resetPanelControls(panel);
+    forgetPending();
     FilterPanelProximity.resetProximity();
 }

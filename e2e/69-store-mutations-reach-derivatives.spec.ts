@@ -25,6 +25,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
 import { armEditor } from "./helpers/editor.js";
@@ -302,9 +303,7 @@ test("[layers] le tableau ouvert suit une entité ajoutée", async ({ page }) =>
     await page.waitForFunction(
         () => typeof (window as EarlyWin<Partial<Api>>).GeoLeaf?.Table === "object"
     );
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
+    await openPane(page, "table.panel", "table");
     await expect(page.locator(".gl-table-panel")).toBeAttached({ timeout: WAIT_MS });
     await page.evaluate((id) => (window as Win<Api>).GeoLeaf.Table.setLayer(id), LAYER.id);
     const rows = page.locator("tr[data-feature-id]");
@@ -355,9 +354,7 @@ test("[geojson] le tableau ouvert suit une collection réécrite", async ({ page
     await page.waitForFunction(
         () => typeof (window as EarlyWin<Partial<Api>>).GeoLeaf?.Table === "object"
     );
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
+    await openPane(page, "table.panel", "table");
     await expect(page.locator(".gl-table-panel")).toBeAttached({ timeout: WAIT_MS });
     await page.evaluate((id) => (window as Win<Api>).GeoLeaf.Table.setLayer(id), LAYER.id);
     const rows = page.locator("tr[data-feature-id]");

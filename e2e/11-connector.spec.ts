@@ -1,11 +1,11 @@
 // E2E: 11-connector — @geoleaf-plugins/connector on deploy-core (port 8766).
 // The connector is lazy: the profile's `ui.showCredentialButton` loads it, which the spec asks
-// for itself (`askForConnector`). The credential button then auto-bootstraps in UI-only
+// for itself (`askForConnector`). The account then joins the settings, in UI-only
 // mode at boot WITHOUT configure(). The full auth flow (login modal -> token in IDB
 // -> Authorization header injection -> 401 handling) is driven from the test via a
 // page-evaluated GeoLeaf.Connector.configure() plus page.route() mocks — exactly as
 // 09-editor drives plugins.load(). Validates CDC_plugin-connector.md §1.2-1.4 (auth
-// flow), §5 (credential button), §6 (login modal), §15 (interceptor), §24 (events).
+// flow), §5 (the account), §6 (login modal), §15 (interceptor), §24 (events).
 //
 // Network note: a fake HTTPS baseUrl (api.geoleaf-e2e.test) is used so the interceptor
 // scope never collides with the app's own asset requests, whichever origin serves the
@@ -14,8 +14,9 @@
 // so injected Authorization headers are observable via route.request().headers().
 
 import { test, expect } from "./helpers/test.js";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { baseURL } from "./helpers/base-url.js";
+import { openSettings, pressFunction } from "./helpers/shell.js";
 import { askForConnector } from "./helpers/reference-profile.js";
 import { scanComponent } from "./helpers/axe-config.js";
 import { readConnectorToken } from "./helpers/connector.js";
@@ -26,7 +27,7 @@ interface ConnectorApi {
     Connector: {
         configure(options: {
             baseUrl: string;
-            auth?: { endpoint: string; ui: boolean };
+            auth?: { endpoint: string; ui?: boolean };
             getToken?: () => string;
         }): Promise<unknown>;
     };
@@ -37,7 +38,7 @@ interface EarlyConnectorApi {
     Connector?: { configure?: unknown; openLoginModal?: unknown };
 }
 
-/** Detail of the credential button's event. */
+/** Detail of the event the account's button sends. */
 interface ButtonDetail {
     authenticated: boolean;
 }
@@ -75,10 +76,22 @@ const AUTH = BASE + "/auth";
 // Dotted value so the interceptor's "static token" heuristic (no '.') stays quiet.
 const TOKEN = "eyJhbGc.payload.signature";
 
-/** Waits for map + connector auto-bootstrap (credential button rendered). */
+/** The account, among the settings: the connector is loaded on demand, the settings stay open. */
+const account = async (page: Page): Promise<Locator> =>
+    (await openSettings(page)).locator('[data-gl-function="connector.account"]');
+
+/** Waits for map + connector auto-bootstrap (the account offered among the settings). */
 async function bootReady(page: Page): Promise<void> {
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
-    await expect(page.locator(".gc-credential-btn").first()).toBeVisible({ timeout: 10000 });
+    await page.waitForFunction(
+        () =>
+            typeof (window as EarlyWin<EarlyConnectorApi>).GeoLeaf?.Connector?.configure ===
+            "function",
+        null,
+        { timeout: 10000 }
+    );
+    await expect(await account(page)).toBeVisible({ timeout: 10000 });
+    await page.keyboard.press("Escape");
 }
 
 /** Mocks the auth endpoint: POST {endpoint} -> { token, expiresIn }. */
@@ -167,7 +180,7 @@ test.describe("11-connector", () => {
         );
     });
 
-    test("boot: map + auto-bootstrapped credential button, no critical console error", async ({
+    test("boot: map + account auto-offered in the settings, no critical console error", async ({
         page,
     }) => {
         const errors: string[] = [];
@@ -180,37 +193,42 @@ test.describe("11-connector", () => {
         expect(critical).toHaveLength(0);
     });
 
-    test("credential button is styled and labelled (CDC §5)", async ({ page }) => {
+    test("the account is named in the settings, and opens its styled panel (CDC §5)", async ({
+        page,
+    }) => {
+        await mockAuth(page);
         await page.goto("/");
         await bootReady(page);
-        const btn = page.locator(".gc-credential-btn").first();
-        await expect(btn).toBeVisible();
-        expect(await btn.getAttribute("aria-label")).toBe("Connexion");
-        // Connector stylesheet injected — B.7: via a constructable stylesheet
-        // (document.adoptedStyleSheets), not a <style> element (CSP-safe).
-        const hasStyle = await page.evaluate(() =>
-            Array.from(document.adoptedStyleSheets || []).some((s) => {
-                try {
-                    return Array.from(s.cssRules).some((r) =>
-                        r.cssText.includes(".gc-credential-btn")
-                    );
-                } catch {
-                    return false;
-                }
-            })
+        const row = await account(page);
+        await expect(row).toHaveText("Connexion");
+        // Never under the smallest target a finger may be given.
+        expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
+        await page.keyboard.press("Escape");
+
+        // With an endpoint the session is the connector's: the button opens its own panel.
+        await page.evaluate(
+            ({ baseUrl, endpoint }) =>
+                void (window as SpecWindow).GeoLeaf.Connector.configure({
+                    baseUrl,
+                    auth: { endpoint },
+                }).catch(() => {}),
+            { baseUrl: BASE, endpoint: AUTH }
         );
-        expect(hasStyle).toBe(true);
-        // Desktop variant keeps the connector's own 28px sizing (the mobile variant is
-        // re-sized to the toolbar's 44px button by the core, so assert on desktop).
-        const deskCss = await page
-            .locator('.gc-credential-btn[data-variant="desktop"]')
-            .evaluate((el) => {
-                const s = getComputedStyle(el);
-                return { display: s.display, width: s.width, height: s.height };
-            });
-        expect(deskCss.display).not.toBe("none");
-        expect(deskCss.width).toBe("28px");
-        expect(deskCss.height).toBe("28px");
+        await pressFunction(page, "connector.account");
+        const panel = page.locator(".gc-account");
+        await expect(panel).toBeVisible({ timeout: 10000 });
+        await expect(panel.locator("#gc-login")).toBeVisible();
+        await expect(page.locator(".gc-overlay"), "a panel, not a window").toHaveCount(0);
+        // Its stylesheet is a constructable one (document.adoptedStyleSheets), not a <style>
+        // element: CSP-safe. Adopted, then applied.
+        expect(
+            await page.evaluate(() =>
+                document.adoptedStyleSheets.some((s) =>
+                    Array.from(s.cssRules).some((r) => r.cssText.includes(".gc-account"))
+                )
+            )
+        ).toBe(true);
+        expect(await panel.evaluate((el) => getComputedStyle(el).paddingTop)).toBe("12px");
     });
 
     test("runtime API GeoLeaf.Connector is exposed (CDC §11)", async ({ page }) => {
@@ -240,7 +258,7 @@ test.describe("11-connector", () => {
                 w.__btnClicked = (e as CustomEvent<ButtonDetail>).detail;
             });
         });
-        await page.locator(".gc-credential-btn").first().click();
+        await pressFunction(page, "connector.account");
         await page.waitForFunction(() => (window as SpecWindow).__btnClicked !== null, null, {
             timeout: 30000,
         });

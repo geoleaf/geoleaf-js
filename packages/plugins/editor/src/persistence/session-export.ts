@@ -16,7 +16,7 @@
  * and survives reload as well as an origin purge.
  *
  * 🛑 **WHAT IS NOT ABSORBED, AND WHY.** The source carried a second gesture,
- * `submitSessionToServer()`, with its toolbar button. It is **unreachable in
+ * `submitSessionToServer()`, with its button. It is **unreachable in
  * two independent ways**:
  *
  *   1. its button declares `profileKey: "ui.showPoiSubmit"` with

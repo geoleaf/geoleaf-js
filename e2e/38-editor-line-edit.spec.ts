@@ -33,13 +33,13 @@
  * zoom, which would measure the zoom rather than the correction.
  */
 
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { readStore, GEOLEAF_DB } from "./helpers/idb.js";
 import { goOffline } from "./helpers/offline.js";
-import { armEditor } from "./helpers/editor.js";
+import { armEditor, drawOption, projectMidVertex } from "./helpers/editor.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, EarlyWin, LayersApi, Win } from "./helpers/page-api.js";
@@ -162,72 +162,6 @@ async function armEditableLine(context: BrowserContext): Promise<{ served: numbe
     return witness;
 }
 
-/**
- * Screen position of the loaded line's MIDDLE vertex, through the live map's own projection.
- *
- * Read from the source rather than written here: a hard-coded coordinate would tie the test
- * to where this profile happens to look, which no part of the code under test decides.
- */
-async function projectMidVertex(page: Page, layerId: string): Promise<{ x: number; y: number }> {
-    // 🛑 THE MAP MUST BE ZOOMED IN FIRST, and this is not a convenience. A line layer may
-    // carry a `minzoom` above the zoom the profile opens at: it is then simply NOT RENDERED at
-    // boot, so `queryRenderedFeatures` returns the polygons underneath and the picker has
-    // nothing to pick. Measured — and it is invisible to any test that stops at "the layer
-    // has features".
-    // 🛑 THE JUMP IS REPLAYED UNTIL THE LINE IS RENDERED, and that is not a precaution: the
-    // application applies ITS initial view ASYNCHRONOUSLY, AFTER the layers have loaded. A
-    // `jumpTo` fired as soon as `getFeatureCount > 0` is therefore taken back — measured: the
-    // camera falls back to its opening zoom, where such a layer renders NOTHING. The
-    // original wait watched `getZoom() > 8`, which is TRANSIENTLY true right after the jump:
-    // it passed, then the click landed on a map already zoomed back out, the picker had nothing
-    // to pick, and the failure was declared ten seconds later on `td-linestring` — i.e. in the
-    // wrong place.
-    //
-    // ⚠️ The wait now asks what the test REALLY needs: is the line on screen? A zoom level is
-    // only a means of putting it there.
-    await expect
-        .poll(
-            async () =>
-                page.evaluate((id) => {
-                    const G = (window as Win<Api>).GeoLeaf;
-                    const map = G.Core.getMap().getNativeMap();
-                    // A projection taken mid-animation is stale by the time the mouse acts on
-                    // it — spec 43 already carried this guard; see `helpers/camera.js`.
-                    if (map.isMoving()) return 0;
-                    const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-                        [number, number][] | undefined;
-                    const middle = coords?.[Math.floor(coords.length / 2)];
-                    if (!middle) return 0;
-                    if (map.getZoom() < 8) {
-                        map.jumpTo({ center: middle, zoom: 9 });
-                        return 0;
-                    }
-                    return map.queryRenderedFeatures().filter((f) => f.layer.id.includes(id))
-                        .length;
-                }, layerId),
-            { timeout: 30000, intervals: [500], message: "la ligne n'est jamais rendue à l'écran" }
-        )
-        .toBeGreaterThan(0);
-
-    // 🛑 `project()` RETURNS CONTAINER COORDINATES, `page.mouse.click` EXPECTS PAGE ONES —
-    // and the difference was zero only by luck. The map container does not sit at the corner
-    // of the window: it lives under the application's chrome, and anything added there shifts
-    // the click by as much. Measured at 41 px once the sync banner arrived (R7): the click
-    // landed 41 px above the line, no selection happened anywhere, and the failure was
-    // declared ten seconds later on `td-linestring`. The offset is now READ, never assumed.
-    return page.evaluate((id) => {
-        const G = (window as Win<Api>).GeoLeaf;
-        const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-            [number, number][] | undefined;
-        const c = coords?.[Math.floor(coords.length / 2)];
-        if (!c) throw new Error(`no line loaded in ${id}`);
-        const map = G.Core.getMap().getNativeMap();
-        const p = map.project(c);
-        const rect = map.getContainer().getBoundingClientRect();
-        return { x: p.x + rect.left, y: p.y + rect.top };
-    }, layerId);
-}
-
 test("[editor] éditer une ligne SANS `id` de premier niveau atteint bien l'outbox", async ({
     page,
     context,
@@ -284,8 +218,8 @@ test("[editor] éditer une ligne SANS `id` de premier niveau atteint bien l'outb
     // 🛑 THE KEYBOARD UNDOES AND REDOES IT. The two shortcuts were silent as soon as the document
     // held a modal dialog, shown or not — and the page keeps a closed one from the boot on.
     // Read on the two buttons, which offer only what the history holds.
-    const undo = page.locator(".gl-editor-action-btn").nth(0);
-    const redo = page.locator(".gl-editor-action-btn").nth(1);
+    const undo = drawOption(page, "undo");
+    const redo = drawOption(page, "redo");
     await expect(undo).toBeEnabled();
     await expect(redo).toBeDisabled();
     await page.keyboard.press("Control+z");

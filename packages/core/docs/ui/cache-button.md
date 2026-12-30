@@ -1,63 +1,43 @@
 ---
-title: "Cache Button"
+title: "Offline cache panel"
 ---
 
-# Cache Button
+# Offline cache panel
 
-**Provided by:** `@geoleaf-plugins/offline-ui`
-**Requires:** `@geoleaf-plugins/offline-ui` loaded and registered
+The plugin `@geoleaf-plugins/offline-ui` offers one function of the menu, `offline-ui.cache`, which
+opens the panel where a user downloads a zone and follows what waits to be sent. The core carries the
+offline engine, not this panel.
 
----
+## Turning it on
 
-## Description
+The function shows only when the profile asks for it:
 
-The Cache Button is a MapLibre GL JS control injected by the `@geoleaf-plugins/offline-ui` plugin when the option `showCacheButton` is enabled. It provides an offline cache management UI accessible from the map interface.
-
-> This component is part of the Storage plugin and is **not** included in `@geoleaf/core`. The core only detects its presence and delegates initialisation to the plugin.
-
----
-
-## Configuration
-
-Enable or disable the button in your GeoLeaf profile:
-
-```jsonc
+```json
 {
-    "ui": {
-        "showCacheButton": true, // default: true when Storage plugin is loaded
-    },
+    "modules": {
+        "offline-ui": { "showButton": true }
+    }
 }
 ```
 
----
+It also stays away when the profile turns the offline engine off (`modules.offline`). By default it
+stands in the tab “Share”; the [menu file](../MENU_GUIDE.md) places it elsewhere.
 
-## Public API
+`ui.showCacheButton` is the former key: it is read only when `modules.offline-ui.showButton` is
+absent.
 
-When the Storage plugin is loaded, the following methods are available:
+## Opening it from your page
 
 ```js
-// Initialised automatically at boot (if showCacheButton: true)
-GeoLeaf.UI.CacheButton.init(map, cfg);
-
-// Open the cache management modal programmatically
+// The whole panel.
 GeoLeaf.UI.CacheButton.openModal();
 
-// Close the modal
-GeoLeaf.UI.CacheButton.closeModal();
+// The panel for the field: the zone, the download and its state, nothing to administer.
+GeoLeaf.UI.CacheButton.openModal({ mode: "simple" });
 ```
 
----
+## See also
 
-## Accessibility
-
-- Keyboard shortcut: `Escape` closes the modal
-- ARIA attributes on the control button
-- Colour contrast compliant
-
----
-
-## Full Documentation
-
-The complete API and implementation details are documented in the Storage plugin's own package.
-
-See also: [FAQ](../FAQ.md)
+- The plugin's own README, `packages/plugins/offline-ui/README.md`
+- [Menu functions](../MENU_FUNCTIONS.md)
+- [FAQ](../FAQ.md)

@@ -30,6 +30,7 @@ Practical recipes for common GeoLeaf use cases.
 9. [Plugin health check](#recipe-9--plugin-health-check)
 10. [Custom basemap](#recipe-10--custom-basemap)
 11. [Address search (geocoding)](#recipe-11--address-search-geocoding)
+12. [A map set in a page](#recipe-12--a-map-set-in-a-page)
 
 ---
 
@@ -328,7 +329,7 @@ export { Legend } from "@geoleaf/core/facades/legend.js";
 
 **The CSS follows the code.** Since v3, each capability imports its own stylesheet from its
 `install.ts`, so the CSS is a node of the module graph: leave `filter` out and your bundle carries
-neither its JavaScript nor its proximity bar's CSS. Your bundler extracts the result the usual way
+neither its JavaScript nor its panel's CSS. Your bundler extracts the result the usual way
 (GeoLeaf's own build emits `dist/geoleaf-main.min.css`, still reachable as
 `@geoleaf/core/style.css` if you prefer the plain `<link>`). The cascade is pinned with
 `@layer gl.reset, gl.tokens, gl.kernel, gl.capabilities, gl.overrides`, so it does not depend on
@@ -423,6 +424,47 @@ for dynamic basemap switching.
 **Extracted into a plugin.** Address search (geocoding) is no longer part of `@geoleaf/core` — it is provided by the MIT plugin **`@geoleaf-plugins/geocoding`**. The configuration moves from the root key **`geocodingConfig`** to **`modules.geocoding.*`** (declared in `config/plugins/geocoding.json` through `Files.modules.geocoding`) — a **breaking migration, with no shim**. The `GeoLeaf.Geocoding` API, the `geoleaf:geocoding:result` event and the search control all come from the plugin. See the plugin README (`packages/plugins/geocoding/README.md`).
 
 :::
+
+---
+
+## Recipe 12 — A map set in a page
+
+A map can be one block of a page that has its own header and its own buttons. The interface follows
+the size of its **frame** — the parent of `.gl-main` —, not the window: in a narrow column it takes the layout of a phone.
+
+```html
+<style>
+    .my-map {
+        height: 480px;
+    }
+</style>
+<button type="button" id="show-layers">Layers</button>
+<div class="my-map">
+    <div class="gl-main">
+        <div id="geoleaf-map" class="gl-map" tabindex="-1"></div>
+    </div>
+</div>
+```
+
+To keep the map alone — no header, no ribbon, no status bar —, write it in `config/core/ui.json`:
+
+```json
+{ "ui": { "showBars": false, "syncDocumentLang": false } }
+```
+
+The zoom buttons and the credits stay. Your page opens the panels:
+
+```js
+document.getElementById("show-layers")?.addEventListener("click", () => {
+    GeoLeaf?.UI?.openPanel?.("layers");
+});
+GeoLeaf?.UI?.closePanel?.();
+```
+
+A tool started by `GeoLeaf.UI.openMapTool()` still shows its options beside the map, and takes them
+away when it stops. To remove the map from the page, use `GeoLeaf.mount()` and its `unmount()`
+([application lifecycle](API_REFERENCE.md#the-application-lifecycle--geoleafmount-and-geoleafboot)):
+the frame is given back as it was.
 
 ---
 

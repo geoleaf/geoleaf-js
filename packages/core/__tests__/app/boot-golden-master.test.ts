@@ -61,15 +61,21 @@ const {
     EXPECTED_FACADE_KEYS,
     EXPECTED_FACADE_MEMBERS,
     DEPTH2_FACADES,
+    UNFROZEN_FACADES,
 } = namespaceSurface as {
     walkNamespace: (
         root: object,
         opts?: { descend?: string[] }
-    ) => { keys: string[]; members: Record<string, string[]> };
+    ) => {
+        keys: string[];
+        kinds: Record<string, string>;
+        members: Record<string, string[]>;
+    };
     diffSurface: (expected: string[], actual: string[]) => { missing: string[]; extra: string[] };
     EXPECTED_FACADE_KEYS: string[];
     EXPECTED_FACADE_MEMBERS: Record<string, string[]>;
     DEPTH2_FACADES: string[];
+    UNFROZEN_FACADES: Record<string, string>;
 };
 
 /** The slice of the `GeoLeaf` namespace this master drives before the boot. */
@@ -108,6 +114,7 @@ describe("boot — golden master (oracle 0-régression S1→S4)", () => {
     let captured: {
         marks: string[];
         facades: string[];
+        kinds: Record<string, string>;
         members: Record<string, string[]>;
         membersAgain: Record<string, string[]> | null;
     };
@@ -150,6 +157,7 @@ describe("boot — golden master (oracle 0-régression S1→S4)", () => {
             // asserts their real order.
             marks: marks.filter((m) => String(m).startsWith("geoleaf:boot:")),
             facades: walkNamespace(GeoLeaf).keys,
+            kinds: walkNamespace(GeoLeaf).kinds,
             members: walkNamespace(GeoLeaf, { descend: DEPTH2_FACADES }).members,
             // Second snapshot 30 ms later: at depth 2 the surface depends on
             // the `init()`s' progress, not only phase A. A divergence
@@ -188,6 +196,27 @@ describe("boot — golden master (oracle 0-régression S1→S4)", () => {
                 []
             );
         }
+    });
+
+    it("chaque objet public du namespace est figé, ou écarté avec un motif", () => {
+        // Without the partition, a façade added to the namespace stays unfrozen by omission:
+        // its key is listed, its members can go one by one.
+        const publicObjects = captured.facades.filter(
+            (key) => captured.kinds[key] === "object" && !key.startsWith("_")
+        );
+        const settled = [...DEPTH2_FACADES, ...Object.keys(UNFROZEN_FACADES)];
+        expect(publicObjects.filter((key) => !settled.includes(key))).toEqual([]);
+        // The other way round: an exception that no longer names an object is to delete.
+        expect(Object.keys(UNFROZEN_FACADES).filter((key) => !publicObjects.includes(key))).toEqual(
+            []
+        );
+        expect(DEPTH2_FACADES.filter((key) => key in UNFROZEN_FACADES)).toEqual([]);
+    });
+
+    it("`BaseLayers` est le même objet que `Baselayers`, ce qui le dispense d'être figé", () => {
+        const namespace = GeoLeaf as unknown as Record<string, unknown>;
+        expect(namespace["BaseLayers"]).toBeDefined();
+        expect(namespace["BaseLayers"]).toBe(namespace["Baselayers"]);
     });
 
     it("la surface de profondeur 2 est stable entre deux mesures", () => {

@@ -348,7 +348,7 @@ function buildDataTableHeader(
         th.style.padding = "8px";
         th.style.textAlign = "left";
         th.style.fontWeight = "600";
-        th.style.backgroundColor = "var(--gl-color-bg-subtle)";
+        th.style.backgroundColor = "var(--gl-color-bg-surface-muted)";
         if (borders.row !== false)
             th.style.borderBottom = `1px solid ${borders.color || borderColor}`;
         if (borders.column && index > 0)

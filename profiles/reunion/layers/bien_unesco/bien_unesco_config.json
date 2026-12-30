@@ -7,7 +7,7 @@
         "available": [
             {
                 "id": "default",
-                "label": "default",
+                "label": "Défaut",
                 "file": "default.json"
             }
         ]

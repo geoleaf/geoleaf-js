@@ -21,7 +21,8 @@ export default packageConfig({
     // it measures", applied to a gate — and it had to be fixed BEFORE
     // re-ratcheting, not after.
     coverageExclude: ["src/index.ts", "src/__tests__/**", "src/lang/**"],
-    setupFiles: ["./src/__tests__/canvas-setup.ts"],
+    // The second fills the six languages in, as the published entry does.
+    setupFiles: ["./src/__tests__/canvas-setup.ts", "./src/lang/embedded.ts"],
     // Recalibrated on 23/07/2026 — UPWARD.
     //
     // A drop was anticipated: merging 6 `formRender`s into one factory

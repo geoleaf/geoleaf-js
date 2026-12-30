@@ -4,8 +4,8 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 34460e560
-date: 25 décembre 2026
+verifie_contre: 44440c43d
+date: 29 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
@@ -13,31 +13,13 @@ date: 25 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Les options et les zones sont dans le volet gauche ; un calcul impossible se dit à l'écran, serveur injoignable ou zone non couverte. Relu : l'interface et les erreurs.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la fenêtre flottante est remplacée par un outil de carte, `isochrone.tool`, dont l'interface dessine les options, et par un volet, `isochrone.zones`, qui porte les lignes. `open()` ne prend plus d'ancre. Le clic sur la carte est armé au démarrage de l'outil ; le pointeur du cœur est un choix à part. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (20a34e77c).** La fenêtre se tient sous le bandeau de synchronisation (§ de la fenêtre, après le niveau d'un menu). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (06ca4f2a6, 8927aa688, b1498f85c).** Focus et niveau à l'écran de la fenêtre (§La fenêtre) ; le refus affiché s'efface quand une zone est retirée. `b1498f85c` : l'entrée du focus a sa fonction, sans effet. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3e5f5f34b).** Les refus « durée limitée » et « limite de couches » s'accordent quand la limite est un. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (clé liée à son adresse, isochrone 1.0.7).** `26553969d` : `configure()` refuse une `query` non vide donnée sans `endpoint`, et les paramètres de l'hôte n'accompagnent que l'adresse de l'hôte (§Les réglages d'exécution). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `3eac37c7b` : la couche d'une zone est ajoutée avec un libellé, « Zone à 10 min » (clé `isochrone.list.zone`), que la liste des entités de la carte prend pour titre de son groupe (§La liaison). La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `01a956792` : l'entité d'une zone porte une propriété `name`, le libellé de sa ligne dans la fenêtre (§La liaison). La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — isochrone 1.0.7. `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans `src/entry.ts`, d'où la version. Le code ne change pas.
-
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — isochrone 1.0.6. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -80,12 +62,12 @@ durées —, lit la réponse et crédite la donnée.
 | Garder les zones au rechargement, permalien        | Une zone calculée hier sur un réseau qui a changé est une donnée périmée affichée comme fraîche    | Un format sérialisable et une règle de péremption                               |
 | Événements sur le bus                              | Aucun consommateur, et chaque événement se type dans le cœur                                       | Un consommateur réel, puis le typage                                            |
 | Durée saisie au clavier, isodistance               | Les durées se déclarent au profil                                                                  | Un champ borné par les limites du fournisseur                                   |
-| Régler les zones depuis le gestionnaire de couches | La fenêtre du plugin ne règle que ses propres zones, et elles n'y figurent pas                     | Une source de vérité du rang, que le gestionnaire et l'infobulle liraient aussi |
+| Régler les zones depuis le gestionnaire de couches | Le volet du plugin ne règle que ses propres zones, et elles n'y figurent pas                       | Une source de vérité du rang, que le gestionnaire et l'infobulle liraient aussi |
 | Réordonner les couches du profil                   | La primitive du cœur le rend possible ; rien ne l'ouvre ici                                        | La même source de vérité du rang                                                |
 | Un calcul côté client, hors ligne                  | Le plugin est le client d'un moteur                                                                | Ne se rouvre pas                                                                |
 
 Les six arbitrages qui ont décidé de la forme du plugin — paquet dédié, primitive du cœur, clé à
-l'exécution, fenêtre flottante, GET, crédit affiché par le plugin — et les deux réponses du serveur
+l'exécution, surface du plugin, GET, crédit affiché par le plugin — et les deux réponses du serveur
 public qui ont décidé de ses motifs d'échec se lisent, avec ce qu'ils écartent et leur condition de
 réouverture, dans [`docs/reference/ETUDES_MOTEURS_ROUTAGE.md`](../../reference/ETUDES_MOTEURS_ROUTAGE.md), §7.
 
@@ -114,24 +96,20 @@ dans `package.json`, champ `peerDependencies`.
 ## Chargement — à la demande, au premier clic sur son bouton
 
 L'application livrée l'enregistre dans `apps/geoleaf-app/init.js` par `registerLazy`, et déclare
-son créneau de barre d'outils par `registerLazyForAction` : le bouton est dessiné au démarrage,
-le bundle n'est téléchargé qu'au premier clic, que le cœur rejoue une fois le plugin chargé. Le
-bundle part dans toutes les variantes.
+sa fonction de menu, `isochrone.tool`, par `registerLazyForAction` : le bouton est dessiné au
+démarrage, le bundle n'est téléchargé qu'au premier clic, que le cœur rejoue une fois le plugin
+chargé. Le bundle part dans toutes les variantes.
 
 - **Visible par défaut.** Le bouton obéit à `modules.isochrone.showButton`, sans drapeau hérité
   `ui.show*` : c'est ce que déclare `entry.ts`, et SLOT-01 (`scripts/check-slot-declarations.cjs`)
   refuse que les deux déclarations divergent. `modules.isochrone.enabled: false` le retire aussi :
-  `gateOnModuleEnabled` sur le créneau paresseux d'`init.js`, `isAvailable()` sur celui
+  `gateOnModuleEnabled` sur la déclaration paresseuse d'`init.js`, `isAvailable()` sur celle
   d'`entry.ts`. Un profil qui ne dit rien de l'isochrone a donc le bouton.
 - **Libellé déclaré dans l'application**, en six langues, aux valeurs du dictionnaire du paquet :
   ce dictionnaire n'est chargé qu'au premier clic, et un libellé inconnu au démarrage ferait du
   nom accessible du bouton la clé brute.
-- **Dans la barre de gauche, à toutes les largeurs.** Le créneau ne déclare que le bouton de la
-  barre verticale (`mobileIcon`), jamais de `desktopTabButton` : au-delà de 1440 px, le cœur
-  range dans la bande de droite tout créneau qui en a un, et le bouton quitterait les outils de
-  la carte. Le scénario de bout en bout le mesure à 1600 px.
-- **Une icône propre — une horloge.** Le cercle nu est l'icône de `routing`, et les deux boutons
-  sont voisins dans la barre.
+- **Place par défaut** : onglet « Analyser », après la mesure (`zone: "analyze"`), icône `clock`. Un
+  profil qui a son menu la range où il veut.
 
 Chargé **avant** `GeoLeaf.boot()` — une balise `<script>`, comme le README du paquet le montre —,
 le plugin déclare lui-même son bouton : sur ce chemin, sa déclaration est la seule.
@@ -148,13 +126,14 @@ porte un exemple commenté, sans clé.
 
 | Étape                      | Ce qu'elle fait ici                                                                                                                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dictionnaires i18n         | `I18n.registerDict("isochrone", …)`, six langues — **en premier**, sinon les libellés du boot ne résolvent pas                                                                                                |
+| Dictionnaires i18n         | `I18n.registerLang("isochrone", …)`, un fichier par langue — **en premier**, pour que le boot télécharge la langue affichée et l'attende                                                                      |
 | Montage du namespace       | `GeoLeaf.Isochrone = buildPublicApi()`                                                                                                                                                                        |
 | Auto-enregistrement        | Le manifeste ci-dessus, `healthCheck` sur la présence du namespace                                                                                                                                            |
 | Fournisseur livré          | `import "./providers/builtins.js"` — un import d'effet de bord : le moteur livré s'enregistre sans appel que l'hôte devrait se rappeler                                                                       |
 | Ré-exports de types        | Les formes du modèle (`src/model.ts`), pour qui écrit son propre fournisseur. Des types seuls                                                                                                                 |
-| Module au registre du core | Le **démontage** — zones, marqueurs, crédit et calcul en cours — sur les deux chemins de chargement ; le créneau de barre — `profileKey: "modules.isochrone.showButton"` — sur le seul chemin d'avant le boot |
-| Écouteur d'action          | `geoleaf:toolbar:action` → ouverture de la fenêtre, à côté du bouton que l'évènement porte (`detail.element`)                                                                                                 |
+| Module au registre du core | Le **démontage** — zones, marqueurs, crédit et calcul en cours — sur les deux chemins de chargement ; la fonction de menu — `profileKey: "modules.isochrone.showButton"` — sur le seul chemin d'avant le boot |
+| Outil                      | `registerIsochrone()` : l'outil `isochrone.tool`, déclaré à l'interface ; ses options et la liste des zones sont dans le volet de l'outil                                                                     |
+| Écouteur d'action          | `geoleaf:toolbar:action` → démarrage ou arrêt de l'outil (`toggleIsochrone`)                                                                                                                                  |
 
 🛑 **Le montage s'écrit `.Isochrone = buildPublicApi()` LITTÉRALEMENT, sur une seule instruction.**
 Deux gardes du cœur lisent `src/entry.ts` comme du texte et reconnaissent cette forme par
@@ -165,7 +144,7 @@ monte rien. L'écouteur d'action appelle donc le module de domaine directement, 
 namespace.
 
 ⚠️ **Aucune souscription à un signal de démarrage au corps du module.** Un plugin chargé à la
-demande s'abonnerait après que le signal est passé. L'écouteur de la barre d'outils se pose au
+demande s'abonnerait après que le signal est passé. L'écouteur de l'action, l'outil et le volet se déclarent au
 chargement, et le démontage passe par le registre des modules du cœur — c'est par lui que
 `GeoLeaf.mount()` atteint ce que le plugin a construit dans la page.
 
@@ -181,8 +160,8 @@ La façade (`src/public-api.ts`) ne fait que déléguer.
 | `configure(overrides)`                    | L'adresse du moteur et les paramètres de requête, pour les calculs suivants. Remplace le réglage précédent **en entier** ; `null` l'efface ; rend `false` et n'applique rien si une valeur est refusée, ou si une `query` non vide vient sans `endpoint` |
 | `registerProvider(id, factory)`           | Enregistre un moteur ; un même nom remplace le précédent                                                                                                                                                                                                 |
 | `getProvider()`                           | Nom et crédit du moteur que le prochain calcul utiliserait, ou `null`                                                                                                                                                                                    |
-| `open(anchor?)`                           | Ouvre la fenêtre — une seule —, à côté de `anchor` s'il est donné, et ferme celle des autres outils flottants. Rend `false` si le profil l'a désactivé, `true` une fois ouverte                                                                          |
-| `close()`                                 | Ferme la fenêtre et quitte le pointage. Les zones restent, et un calcul en cours aboutit. Sans effet si elle n'est pas ouverte                                                                                                                           |
+| `open()`                                  | Démarre l'outil : ses options s'affichent et la carte attend le point ; l'outil qui tournait s'arrête. Rend `false` si le profil a éteint le plugin ou si la page n'a pas d'interface ; `compute()` se passe des deux                                    |
+| `close()`                                 | Quitte l'outil et le pointage. Les zones restent, et un calcul en cours aboutit. Sans effet si l'outil ne tourne pas                                                                                                                                     |
 | `compute({ origin, mode?, minutes? })`    | Calcule les zones depuis `origin` (`[lon, lat]`) et les pose en haut de la pile ; mode et durées par défaut ceux du profil. Rend les identifiants créés, haut d'abord, ou le motif du refus                                                              |
 | `getLayers()`                             | Instantané de la pile, ligne du haut en premier. Des copies                                                                                                                                                                                              |
 | `setLayerStyle(id, { color?, opacity? })` | Couleur `#rrggbb` ou opacité du fond, de 0 à 1. `false` pour un identifiant inconnu ou une valeur refusée, et rien ne change                                                                                                                             |
@@ -192,7 +171,7 @@ La façade (`src/public-api.ts`) ne fait que déléguer.
 | `clear()`                                 | Retire toutes les zones, les marqueurs et le crédit                                                                                                                                                                                                      |
 
 Les membres de pile rendent `false` pour un identifiant inconnu ; aucun n'émet d'événement. Le
-pointage n'a pas de membre : seule la fenêtre le déclenche. La surface publiée fait foi dans
+pointage n'a pas de membre : seul l'outil le déclenche. La surface publiée fait foi dans
 `docs/reference/API_SURFACE.txt`, générée.
 
 `src/entry.ts` ré-exporte les **types** du modèle (`src/model.ts`) : qui écrit son propre
@@ -437,7 +416,7 @@ qu'il appelle. Un adaptateur auquel il en manque un se lit comme « aucune carte
 la carte native.**
 
 - **L'entité d'une zone porte sa durée et un nom** (1.0.7) : `minutes`, et `name` — le libellé de sa
-  ligne dans la fenêtre (`rowLabel`, clé `isochrone.list.row`), dans la langue active au moment
+  ligne dans le volet (`rowLabel`, clé `isochrone.list.row`), dans la langue active au moment
   où la zone est dessinée. C'est ce qu'une liste des entités de la carte prend pour titre ; sans
   lui, la zone n'y avait pas de nom.
 - **La couche d'une zone porte un libellé** (1.0.7) : elle est ajoutée avec l'option `label`
@@ -469,8 +448,10 @@ la carte native.**
   carte. Pour une classe sans icône, l'adaptateur construit un élément vide : sans cette
   règle, il mesure 0 × 0, et l'origine est dans le DOM sans se voir — ce fut le cas jusqu'au
   15/10/2026. Le scénario de bout en bout mesure sa taille et sa place.
-- `src/attribution.ts` : le crédit s'écrit **par `textContent`** dans le conteneur que l'adaptateur
-  fournit, tant qu'une zone existe ; deux moteurs, deux crédits, chacun une fois. L'option
+- `src/attribution.ts` : le crédit s'écrit **par `textContent`** dans le coin bas-droit du moteur,
+  trouvé dans le conteneur que l'adaptateur fournit, tant qu'une zone existe ; posé dans le conteneur
+  lui-même, il passait sous le canevas et ne se voyait pas. Sa mise en forme est celle du core
+  (`.gl-map-credit`), partagée avec le crédit d'un itinéraire ; deux moteurs, deux crédits, chacun une fois. L'option
   `attribution` d'une couche n'est pas utilisée : aucun adaptateur ne la lit pour une couche
   GeoJSON.
 
@@ -489,6 +470,11 @@ Les refus de `compute()`, **dans cet ordre**, sans qu'aucune requête parte :
 
 Puis `src/compute.ts` découpe le lot selon le `maxContours` du fournisseur, en requêtes
 successives sous **un même signal** ; la première qui échoue termine le lot, et rien n'est gardé.
+**Une réponse qui ne mène nulle part est un refus**, `not-covered` : hors de la zone que ses données
+couvrent, un moteur Valhalla répond 200 avec un carré minuscule autour du point, le même quels que
+soient le mode et la durée. `src/coverage.ts` compare la plus longue zone à ce qu'un marcheur traverse
+dans le même temps : en dessous du quart, rien n'est dessiné et le motif est dit.
+
 Les motifs du moteur remontent tels quels — `http` avec son statut et son code. Un fournisseur qui
 lève se lit `malformed`. Une carte partie pendant la réponse rend `no-map`, sans rien dessiner.
 
@@ -510,106 +496,60 @@ occupe moins de 15 % de la largeur ET de la hauteur ; sinon la carte ne bouge pa
 `routing` applique à un tracé. `getBounds` et `fitBounds` sont optionnels sur la tranche
 d'adaptateur du plugin : un cœur qui ne les a pas ne cadre pas, sans refuser le calcul.
 
-🛑 **« La vue » est la partie de la carte que rien ne recouvre.** Cadrées avec une marge uniforme,
-l'ouest de la zone de 15 min restait sous la fenêtre de l'isochrone au bureau, le haut des zones sous
-la fenêtre réduite et le bord ouest sous la barre d'outils au téléphone. `coveredInsets`
-(`@geoleaf/host-runtime`, la mesure de `routing`) compte la fenêtre du plugin (`.gl-isochrone__panel`)
-avec les surfaces de l'application — panneau latéral, feuille mobile, barre des thèmes, barre
-d'outils, crédit ; l'emprise est projetée à l'écran (`latLngToPoint`) contre la zone non recouverte,
-et chaque bord du cadrage prend son retrait plus 48 px. La fenêtre réduite du téléphone, bande large
-et basse à 12 px du bord droit, compte sur le bord haut : une surface occupe le bord où elle cache la
-plus petite part de la carte. Sans projection ni conteneur, la vue
-géographique et la marge uniforme s'appliquent ; si les retraits ne laissent pas de place, la marge
-uniforme aussi.
+🛑 **« La vue » est la partie de la carte que rien ne recouvre.** `coveredInsets`
+(`@geoleaf/host-runtime`, la mesure de `routing`) compte les surfaces de l'interface posées sur la
+carte — volet, feuille d'un téléphone, boutons de la carte, crédit ; l'emprise est projetée à
+l'écran (`latLngToPoint`) contre la zone non recouverte, et chaque bord du cadrage prend son retrait
+plus 48 px. Une surface occupe le bord où elle cache la plus petite part de la carte. Sans projection
+ni conteneur, la vue géographique et la marge uniforme s'appliquent ; si les retraits ne laissent pas
+de place, la marge uniforme aussi.
 
-## La fenêtre
+## L'outil et ses options
 
-📱 **Au téléphone (≤ 480 px), la fenêtre se tient À CÔTÉ de la barre d'outils (1.0.4).** Elle passait
-sur la colonne de la barre et descendait jusqu'au bas de l'écran, dernier bouton coupé : elle
-commence désormais à droite de la colonne, s'arrête au-dessus de la bande du bas, fait défiler son
-corps, et le nom d'une zone passe à la ligne au lieu d'être tronqué.
+`src/isochrone-tool.ts` : l'outil de carte `isochrone.tool`. L'interface dessine ses options à la
+verticale, dans le volet de gauche, ou dans la feuille du bas sur un téléphone ; un seul outil ou volet à
+la fois. Le démarrer arme le clic sur la carte.
 
-`src/ui/floating-window.ts` : une fenêtre flottante **non modale** (`role="dialog"`, sans `aria-modal`),
-posée dans le conteneur de la carte par `openIsochrone()` (`src/isochrone-api.ts`), dans la page
-quand aucune carte n'est montée. La carte reste visible et manipulable.
-
-- **Le formulaire** : les modes et les durées du profil, « Placer le point », « Ma position » — le
-  chemin sans pointeur —, et « Annuler », qui interrompt la requête par `cancelComputation()`
-  (`src/controller.ts`). Pendant un calcul ou une recherche de position, les deux boutons de calcul
-  sont inactifs et « Annuler » est affiché ; pendant une recherche de position, il l'abandonne comme
-  Échap ou la fermeture — une position arrivée ensuite ne calcule rien (1.0.5 : il ne faisait rien,
-  aucun calcul ne tournant encore).
-- **Le focus tenu pendant le calcul.** Un navigateur retire le focus d'un bouton qu'il désactive :
-  laissé sur « Placer le point » pendant la réponse du moteur, l'utilisateur au clavier repartait du
-  haut de la page. Quand le calcul ou la recherche de position commence et que le focus est sur
-  « Placer le point » ou « Ma position », il passe sur « Annuler », seule action restante ; s'il y est
-  encore à la fin, il revient au bouton d'où il venait (`sync`, dans `src/ui/floating-window.ts`).
+- **Les options**, sous quatre titres : le mode, les durées — ceux du profil au départ, puis les derniers
+  choix —, le point de départ (« Placer le point », « Saisir un point » si le cœur a son pointeur, « Ma
+  position », la ligne d'état), et les zones affichées, dès qu'une zone existe.
+- **Un point, un calcul.** Le clic est à redemander après chacun : un appui destiné à la carte ne doit
+  pas envoyer une autre requête. Sans durée choisie, rien ne part et le motif est dit.
+- **Pendant un calcul ou une recherche de position, « Annuler » prend la place des trois gestes du
+  point.** Le focus du bouton qui vient de partir s'y retrouve. Une position abandonnée puis arrivée
+  ne calcule rien.
 - 🛑 **« Ma position » lit le GPS du cœur, jamais `navigator.geolocation`** : par
   `requestUserPosition()` de `@geoleaf/host-runtime`, qui rend la position tenue si la veille du
   cœur en a une, et sinon allume le GPS en cliquant le contrôle du cœur — seul chemin de demande
-  de permission du dépôt —, puis attend sa première position, 20 s au plus. Le bouton est **caché**
+  de permission du dépôt —, puis attend sa première position, 20 s au plus. L'option est **cachée**
   quand le profil coupe le GPS (`modules.geolocation.enabled: false`). Un refus, un appareil sans
   GPS et une attente trop longue se disent tous « position indisponible » : le cœur ne les
   distingue pour personne. Le GPS reste allumé après le calcul — c'est la veille du cœur, que son
-  propre bouton éteint. « Depuis le centre de la carte » a été retiré le 15/10/2026 : le centre ne
-  désignait rien pour l'utilisateur.
-- **L'état et les échecs** : une ligne d'état (`role="status"`, `aria-live="polite"`) et une ligne
-  d'échec (`role="alert"`), toutes deux **hors de la partie repliable**, pour que la consigne du
-  pointage reste lue pendant qu'il dure. Un message par motif (`src/ui/messages.ts`) ; `http` dit
-  son statut et, s'il est lisible, son code ; `too-long` et `cap-reached` leur limite ; une
-  annulation demandée ne dit qu'« annulé ». Un motif que la fenêtre ne connaît pas se lit comme une
-  réponse illisible, jamais « une erreur est survenue ».
-- 🛑 **Un Échap, un geste.** La fenêtre porte le seul écouteur d'Échap du paquet : il quitte le
-  pointage, sinon abandonne la position cherchée — une position arrivée ensuite ne calcule rien —,
-  sinon annule le calcul, sinon ferme la fenêtre — ce dernier geste seulement si le focus
-  est dans la fenêtre, pour qu'un Échap destiné à autre chose de la page ne la ferme pas.
-- **Repli** : sur sa barre de titre, et de lui-même pendant le pointage, pour rendre la carte au
-  pointage ; elle se déplie ensuite **comme elle était** — sauf **sur petit écran** (480 px au plus,
-  le seuil de la feuille), où elle **reste repliée une fois le point placé**, et **se replie
-  une fois « Ma position » obtenue** : dépliée, elle couvrirait le point et les zones demandées. Le focus va alors au bouton de dépli, la partie
-  repliée étant cachée. Un pointage quitté sans point la déplie comme avant.
-- **Placement et déplacement** : à côté du bouton par `positionMenuNear` du runtime d'hôte, puis
-  ramenée sur l'écran avec une marge de 16 px — sur un téléphone, la place à côté de la barre
-  d'outils débordait à droite. Déplacée à la souris et au doigt par `wireDrag`/`wireTouchDrag`, qui
-  écrivent `--gl-isochrone-top`/`-left` sur la racine. Sa hauteur se borne depuis sa position.
-- **Un seul outil flottant à la fois** : l'ouverture s'annonce par `geoleaf:submenu:open`
-  (`{ id: "isochrone" }`) — la convention de `measure` et d'`editor` —, et l'annonce d'un autre
-  outil la ferme. Les zones restent.
-- **Elle suit la pile, quel qu'en soit l'auteur** : elle s'abonne à `onStackChange()` du
-  contrôleur, interne au paquet — le plugin n'émet rien sur le bus de l'application. Un appel de
-  l'API pendant qu'elle est ouverte se voit dans ses lignes.
+  propre bouton éteint.
+- **L'état et les échecs.** L'état s'écrit parmi les options et s'annonce poliment ; un échec est un
+  message de l'application (`getUINotifications().error`). `src/ui/messages.ts` tient les phrases :
+  moteur absent, muet, injoignable ou qui refuse sans dire pourquoi se lisent tous « Calcul impossible :
+  pas de connexion au serveur », la phrase que l'itinéraire emploie aussi ; un point hors de la zone
+  couverte a la sienne ; un refus qui porte un code le donne, avec son statut ; `too-long` et
+  `cap-reached` disent leur limite ; une annulation demandée ne dit qu'« annulé ». Un motif inconnu se
+  lit comme une réponse illisible, jamais « une erreur est survenue ».
+- **Quitter l'outil** — Échap, bouton pressé de nouveau, autre outil, onglet changé — abandonne le
+  point et la position cherchée. Un calcul en cours dessine quand même ses zones, et les zones
+  restent.
+- **Il suit la pile, quel qu'en soit l'auteur** : il s'abonne à `onStackChange()` du contrôleur,
+  interne au paquet — le plugin n'émet rien sur le bus de l'application.
 
-### Le focus et le niveau à l'écran
+### Le pointage — le clic sur la carte, ou le pointeur du cœur
 
-Ouverte par un geste, la fenêtre prend le focus sur son cadre ; il fallait 31 tabulations pour y
-entrer. Fermée, par Échap ou par sa croix, elle le rend au bouton qui l'a ouverte, **seulement si le
-focus y était encore** : un utilisateur parti ailleurs n'est pas ramené. Ouverte par le code sans que
-rien n'ait le focus, elle ne le prend pas.
+**« Saisir un point »** demande l'origine au pointeur du cœur (`pickPoint`, par `getMapAccess()` de
+`@geoleaf/host-runtime`) : flèches, coordonnées saisies ou clic, dans un seul panneau — l'origine se
+désigne donc sans souris et sans GPS. Offert seulement quand la capacité `map-access` est là. Le
+panneau du cœur porte le titre `isochrone.form.pickPrompt` et rend le focus au bouton pressé. Il ne se
+ferme pas d'ici : un choix rendu après que le pointage a été quitté est écarté par son ticket.
 
-Sous 768 px de large ou 500 px de haut, elle prend le niveau d'un menu (`--gl-z-panel-overlay`) :
-en paysage, la recherche et les thèmes couvraient ses premiers réglages. Un panneau ouvert en bas de
-l'écran repasse devant elle.
+**« Placer le point »** arme et désarme le clic ci-dessous ; il est armé au démarrage.
 
-Le bandeau de synchronisation peut apparaître une fois la fenêtre ouverte : elle se tient dessous
-(`--gl-map-top-inset`, compté depuis le bord de la carte par `--gl-isochrone-map-top`).
-
-Le refus affiché (« Limite de 8 couches atteinte ») s'efface quand une zone est retirée, ou toutes.
-
-### Le pointage — par le pointeur clavier du cœur, à défaut par l'adaptateur
-
-**Avec la capacité `map-access`**, « Placer le point » demande l'origine au pointeur du cœur
-(`pickPoint`, par `getMapAccess()` de `@geoleaf/host-runtime`) : flèches, coordonnées saisies ou
-clic, dans un seul panneau — l'origine se désigne donc sans souris et sans GPS. La fenêtre se replie,
-sa ligne d'état dit la consigne (`isochrone.status.pickingPointer`), et le panneau du cœur porte le
-titre `isochrone.form.pickPrompt`. Un point rendu se
-traite comme un clic (repli ou dépli, focus, calcul) ; un abandon rend le focus à « Placer le
-point ». Le panneau du cœur ne se ferme pas d'ici : un choix rendu après que le pointage a été
-quitté — Échap, second appui sur « Placer le point », fenêtre fermée — est écarté par son ticket.
-
-**Sans la capacité**, la fenêtre arme son propre clic sur la carte, ci-dessous, et le dit une fois
-en console (`warnCapabilityMissing`).
-
-`src/pick-on-map.ts`, le clic sur la carte (1.0.1). Le clic passe par **l'adaptateur** (`on`/`off("click")`, qui ajoute `latlng`
+`src/pick-on-map.ts` : le clic passe par **l'adaptateur** (`on`/`off("click")`, qui ajoute `latlng`
 à l'évènement), et le mode aussi : `enterExclusiveMode("crosshair")` à l'armement,
 `exitExclusiveMode()` à la sortie (core 3.17.0, d'où la plage `^3.17.0`). Le premier peint la croix
 et garde le curseur trouvé ; tant que le mode tient, un clic n'ouvre la fiche d'aucun objet. Le
@@ -621,13 +561,14 @@ paquet n'appelle plus `getNativeMap()` : il ne touche plus la carte native.
   le pointage ne rend pas le mode à un outil qu'il avait supplanté. Jusqu'en 1.0.0, le curseur et
   le drapeau étaient rendus à leur valeur d'avant ; l'arbitrage du 16/10/2026 a retiré cette
   restauration.
-- Sans carte cliquable, le mode est inerte (`active: false`), et la fenêtre le dit plutôt que de
+- Sans carte cliquable, le mode est inerte (`active: false`), et l'outil le dit plutôt que de
   se croire en pointage. Sur un adaptateur sans les deux membres, le pointage marche, sans croix ni
   garde, et rien n'est écrit à leur place.
 
-### Les lignes
+### La liste des zones
 
-`src/ui/layer-list.ts` : une ligne par zone, haut de la pile d'abord — poignée, couleur, libellé
+`src/zones-list.ts` tient la liste parmi les options de l'outil ; elle se bâtit à la première zone et suit
+la pile. `src/ui/layer-list.ts` en fait les lignes : une ligne par zone, haut de la pile d'abord — poignée, couleur, libellé
 « durée · mode », visibilité, ▲, ▼, supprimer, et la transparence sous le libellé. Chaque
 contrôle porte un nom qui inclut le libellé de sa ligne.
 
@@ -636,10 +577,10 @@ contrôle porte un nom qui inclut le libellé de sa ligne.
   poignée — appelle le même déplacement.
 - **Le focus suit la ligne déplacée** — sur le même bouton, sur l'autre quand la ligne atteint une
   extrémité —, et sa nouvelle place est annoncée par la région polie partagée de la page
-  (`announce`), plus par la ligne de statut de la fenêtre. Ces deux règles et le glisser sont ceux de
+  (`announce`). Ces deux règles et le glisser sont ceux de
   `createReorderableList` (`@geoleaf/host-runtime`), extraite de ce fichier le 03/12/2026 ; ce
   qu'une ligne montre reste ici. ⚠️ Le dépôt par glisser n'annonce encore rien. Après une suppression, il va à la ligne qui a
-  pris la place ; sans ligne restante, à « Placer le point ».
+  pris la place ; sans ligne restante, à la liste elle-même.
 - 🛑 **La liste est mise à jour, jamais reconstruite** : les lignes sont gardées par zone et
   déplacées en place ; un contrôle qui a le focus n'est pas réécrit, et les réglages de couleur et
   de transparence partent **une fois par image**.
@@ -658,24 +599,23 @@ de chaque langue chaque clé lue, aucune clé morte, aucun libellé vide, et les
 Ce que le plugin doit à un utilisateur au clavier seul ou au lecteur d'écran, et la garde qui le
 tient. Le détail est dans les sections citées.
 
-- **Clavier — l'origine.** « Placer le point » demande l'origine au pointeur clavier du core
-  (`pickPoint`) : l'origine se désigne sans souris et sans GPS (§Le pointage). Sans la capacité
-  `map-access`, la fenêtre arme son propre clic sur la carte et le dit une fois en console.
-- **Clavier — la fenêtre.** Une fenêtre non modale (`role="dialog"`, sans `aria-modal`) ; le
-  focus passe sur « Annuler » pendant un calcul et revient au bouton d'où il venait ; un seul
-  écouteur d'Échap, un geste à la fois (§La fenêtre). Repliée sur petit écran une fois le point
-  placé, elle donne le focus au bouton de dépli.
-- **Annonces.** Une ligne d'état (`role="status"`) et une ligne d'échec (`role="alert"`), hors de
-  la partie repliable ; un message par motif d'échec (§La fenêtre).
-- **Reflow.** Elle commence à droite de la colonne de la barre, s'arrête au-dessus de la bande du
-  bas, fait défiler son corps ; le nom d'une zone passe à la ligne (§La fenêtre).
+- **Clavier — l'origine.** « Saisir un point » demande l'origine au pointeur clavier du core
+  (`pickPoint`) : elle se désigne sans souris et sans GPS (§Le pointage). « Ma position » n'en demande
+  pas non plus.
+- **Clavier — les options.** Des boutons de l'interface, que Tab atteint juste après le ruban ; mode,
+  durées et pointage portent `aria-pressed`. Le focus passe sur « Annuler » pendant un calcul. Échap
+  quitte l'outil et rend le focus à son bouton.
+- **Annonces.** L'état est annoncé poliment, un échec par le message de l'application (§L'outil et ses
+  options).
+- **Petit écran.** Chaque option reste à portée sur un téléphone en paysage : la place et le
+  défilement sont ceux de l'interface.
 - **Langue.** Chaque libellé vient du dictionnaire du paquet (six langues, catalogue gardé par
   `src/__tests__/lang-catalogue.test.ts`).
 - **Ce que le socle porte.** `pickPoint` de la capacité `map-access` du core, par `getMapAccess()`
   (`@geoleaf/host-runtime`) ; `requestUserPosition()` pour « Ma position ».
 - **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.ts` (calculer une isochrone d'une origine
-  saisie), `e2e/112-a11y-surfaces.spec.ts`, `e2e/118-reflow-and-spacing.spec.ts` ;
-  `src/__tests__/floating-window.test.ts`.
+  saisie), `e2e/203-tools-on-small-screens.spec.ts` ; `src/__tests__/isochrone-tool.test.ts`,
+  `layer-list.test.ts`.
 
 ---
 
@@ -685,20 +625,20 @@ Le plugin lit **une seule branche** du profil, `modules.isochrone`, par `src/con
 schéma de profil nomme ce bloc, ouvert (`profiles/schemas/profile.schema.json`) : ni le cœur ni le
 plugin ne signalent une clé inconnue.
 
-| Clé           | Type              | Défaut                                                                                     | Règle                                                                                                                                                                          |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`     | booléen           | `true`                                                                                     | `false` : ni créneau (garde `gateOnModuleEnabled` du créneau paresseux, `isAvailable()` du créneau eager), ni fenêtre — `docs/specs/contrats/APP_SHELL.md`, table de `enabled` |
-| `showButton`  | booléen           | `true`                                                                                     | Lue par le registre du cœur, à travers la `profileKey` du créneau                                                                                                              |
-| `provider`    | chaîne            | `"valhalla"`                                                                               | Moteur à interroger. Un nom inconnu est **refusé**, jamais remplacé. Vide ou non textuelle : retombe sur le défaut                                                             |
-| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : celle du fournisseur. Hors `https://` : **refusée**, sans repli                                                                                      |
-| `timeoutMs`   | nombre            | `10000`                                                                                    | Par requête. Une valeur nulle, négative ou non finie retombe sur le défaut                                                                                                     |
-| `mode`        | chaîne            | `"car"`                                                                                    | Mode proposé d'abord, parmi `car`, `foot`, `bike`. Inconnu : `car` ; absent de `modes` : le premier proposé                                                                    |
-| `modes`       | liste             | `["car", "foot", "bike"]`                                                                  | Modes proposés. Un nom inconnu est écarté ; liste vide : les trois                                                                                                             |
-| `durations`   | liste de nombres  | `[5, 10, 15]`                                                                              | Minutes proposées : entières, positives, sans doublon, triées. Liste vide : le défaut                                                                                          |
-| `maxLayers`   | nombre            | `8`                                                                                        | Plafond de zones affichées. Entier, de 1 à 99                                                                                                                                  |
-| `zIndex`      | nombre            | `50`                                                                                       | Rang de base des zones parmi les couches du profil                                                                                                                             |
-| `palette`     | liste de couleurs | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | `#rrggbb`. Toute autre écriture est écartée ; liste vide : le défaut                                                                                                           |
-| `fillOpacity` | nombre            | `0.25`                                                                                     | Opacité initiale du fond d'une zone, de 0 à 1, bornes comprises                                                                                                                |
+| Clé           | Type              | Défaut                                                                                     | Règle                                                                                                                                                                                      |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`     | booléen           | `true`                                                                                     | `false` : ni bouton (garde `gateOnModuleEnabled` de la déclaration paresseuse, `isAvailable()` de l'autre), ni outil par `open()` — `docs/specs/contrats/APP_SHELL.md`, table de `enabled` |
+| `showButton`  | booléen           | `true`                                                                                     | Lue par le registre du cœur, à travers la `profileKey` de la fonction                                                                                                                      |
+| `provider`    | chaîne            | `"valhalla"`                                                                               | Moteur à interroger. Un nom inconnu est **refusé**, jamais remplacé. Vide ou non textuelle : retombe sur le défaut                                                                         |
+| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : celle du fournisseur. Hors `https://` : **refusée**, sans repli                                                                                                  |
+| `timeoutMs`   | nombre            | `10000`                                                                                    | Par requête. Une valeur nulle, négative ou non finie retombe sur le défaut                                                                                                                 |
+| `mode`        | chaîne            | `"car"`                                                                                    | Mode proposé d'abord, parmi `car`, `foot`, `bike`. Inconnu : `car` ; absent de `modes` : le premier proposé                                                                                |
+| `modes`       | liste             | `["car", "foot", "bike"]`                                                                  | Modes proposés. Un nom inconnu est écarté ; liste vide : les trois                                                                                                                         |
+| `durations`   | liste de nombres  | `[5, 10, 15]`                                                                              | Minutes proposées : entières, positives, sans doublon, triées. Liste vide : le défaut                                                                                                      |
+| `maxLayers`   | nombre            | `8`                                                                                        | Plafond de zones affichées. Entier, de 1 à 99                                                                                                                                              |
+| `zIndex`      | nombre            | `50`                                                                                       | Rang de base des zones parmi les couches du profil                                                                                                                                         |
+| `palette`     | liste de couleurs | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | `#rrggbb`. Toute autre écriture est écartée ; liste vide : le défaut                                                                                                                       |
+| `fillOpacity` | nombre            | `0.25`                                                                                     | Opacité initiale du fond d'une zone, de 0 à 1, bornes comprises                                                                                                                            |
 
 **Chaque clé retombe seule sur son défaut.** Une `fillOpacity` mal écrite ne coûte pas au profil
 ses `durations`. Le lecteur rend une liste neuve à chaque appel : un appelant ne peut pas
@@ -709,7 +649,7 @@ retoucher les défauts.
 refus doit rester visible : les ramener ici à un défaut les cacherait derrière un calcul qui
 marche, contre un moteur que personne n'a choisi.
 
-`mode`, `modes` et `durations` règlent ce que la fenêtre propose — le mode coché, les modes
+`mode`, `modes` et `durations` règlent ce que l'outil propose — le mode coché, les modes
 offerts, les durées, toutes cochées à l'ouverture ; les autres clés règlent les zones que
 `compute()` dessine.
 
@@ -726,7 +666,6 @@ aucune clé de ce bloc.
 | Au-delà de trois zones, la couleur seule n'identifie plus                 | Le libellé de la ligne fait foi                                                                                               | Une propriété des fonds translucides emboîtés ; le contour, opaque, et la pastille portent la couleur |
 | Une clé refusée peut se lire comme une panne réseau                       | Le message `network` couvre les deux                                                                                          | Hors de portée du navigateur quand le refus ne porte pas d'en-tête CORS                               |
 | Un premier clic hors ligne n'ouvre rien                                   | Le bundle n'est pas dans le pré-cache du service worker, que la seule clôture de démarrage alimente : il ne se télécharge pas | Le plugin n'a pas d'usage sans réseau                                                                 |
-| Un point hors réseau rend une zone minuscule, sans message                | Rien ne dit que le point est loin de toute voie                                                                               | Aucun refus de ce genre n'a été capturé, et le plugin ne juge pas une géométrie                       |
 | Le rang affiché par le gestionnaire de couches n'est pas celui d'une zone | Sans objet aujourd'hui : les zones n'y figurent pas                                                                           | La primitive ne réécrit pas le rang déclaré — voir la fiche du noyau                                  |
 
 La palette par défaut a été contrôlée le 10/10/2026, en écart de couleur OKLab et sous daltonisme

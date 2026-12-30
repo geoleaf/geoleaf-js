@@ -37,9 +37,13 @@
                     "type": "boolean",
                     "description": "Legacy alias of modules.geocoding.showButton (@geoleaf-plugins/geocoding): shows or hides the geocoding button. Read ONLY when modules.geocoding.showButton is absent — the module key wins whenever present. Prefer the module key in a new profile."
                 },
-                "showPanelThemeToggle": {
+                "showBars": {
                     "type": "boolean",
-                    "description": "Show the light/dark theme toggle owned by the desktop side panel. Default true (opt-out). Governs BOTH of its placements: the bottom of the tab strip, and the copy injected into the mobile toolbar. Does NOT govern the map control (modules.theme-toggle.enabled), an integrator-supplied [data-gl-role=\"theme-toggle\"] button, or the initial theme (ui.theme). Hiding it does not reclaim a visitor who already toggled: the stored choice still wins."
+                    "description": "false: the map alone, without header, ribbon nor status bar, for a page that has its own controls and opens the panels through GeoLeaf.UI.openPanel(). The zoom buttons and the credits stay. Default: true."
+                },
+                "openPanel": {
+                    "type": "string",
+                    "description": "Panel open when the application starts, on a wide screen: \"filters\", \"layers\", \"legend\", or the id of a panel a plugin registers. Absent: none."
                 },
                 "interactiveShapes": {
                     "type": "boolean",
@@ -61,8 +65,6 @@
             "additionalProperties": false,
             "patternProperties": { "^_comment": {} },
             "properties": {
-                "title": { "type": "string" },
-                "collapsedByDefault": { "type": "boolean" },
                 "sections": {
                     "type": "array",
                     "items": {

@@ -678,20 +678,6 @@
             "confidence": "haute",
             "rationale": "2 fichiers / 599 L ; le plus gros fichier du paquet y vit (506 L), pas de sous-dimensionnement"
         },
-        "packages/plugins/editor/src/sub-menu/floating-menu.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Sous-menu flottant du plugin (pilule custom, ADR-8) : boutons d'outils, historique, badge de file d'attente, glisser-déposer et tooltips",
-            "confidence": "haute",
-            "rationale": "506 L ; le clone résiduel avec measure/src/floating-menu.ts ne pèse que 16 L (2 blocs de 8) car wireDrag/wireTooltips/positionMenuNear sont déjà canoniques dans host-runtime (T1 §2.10)"
-        },
         "packages/plugins/editor/src/sub-menu/pending-queue-modal.ts": {
             "kind": "file",
             "name": "ok",

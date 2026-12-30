@@ -1,6 +1,6 @@
 // The isochrone plugin in the delivered application, in the real engine: its zones are stacked
 // on the map in the order its list shows, and they keep that order through everything the
-// window lets a user do — move, restyle, delete — and through a basemap switch.
+// list lets a user do — move, restyle, delete — and through a basemap switch.
 //
 // 🛑 WHAT ONLY THIS SPEC SEES. The plugin's own tests run against a fake adapter, and the core's
 // rank primitive against a local ordered stack that moves the way the engine does. Neither is
@@ -13,7 +13,7 @@
 // package moves, and the spec would fail on a missing file instead of on the plugin.
 //
 // ⚠️ NO CLICK ON THE MAP. The origin is « my position », a GPS fix the browser context emulates —
-// the core's GPS is switched on by the window's own button: the simulated click reaches the
+// the core's GPS is switched on by the tool's own option: the simulated click reaches the
 // adapter's subscription under Chromium only, and everything below must hold under WebKit too.
 // A real pointer stays a manual test.
 //
@@ -28,12 +28,13 @@ import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { pressFunction, startTool } from "./helpers/shell.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE, rewriteBundle } from "./helpers/reference-profile.js";
 
-// deploy-core: the plugin ships in every variant, and its button is drawn by the application.
+// deploy-core: the plugin ships in every variant, and its function is drawn by the application.
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
 /** What this spec calls on the page. */
@@ -79,8 +80,7 @@ const [FIX] = NOMINAL.request.locations;
 if (!FIX) throw new Error("la capture ne porte aucune position de départ");
 const { lat: GPS_LAT, lon: GPS_LON } = FIX;
 const SOURCE_PREFIX = "gl-src-__gl_isochrone_";
-const BUTTON = '[data-gl-toolbar-action="isochrone"]';
-const PANEL = "section.gl-isochrone__panel";
+const FUNCTION = "isochrone.tool";
 const ROW = "li.gl-isochrone__row";
 const ORIGIN = ".gl-isochrone-origin";
 const VECTOR_KEY = "e2e-isochrone-vector";
@@ -213,15 +213,15 @@ test("les zones isochrones s'empilent sur la carte dans l'ordre de la liste, et 
     const rasterKey = await page.evaluate(() => (window as Live).GeoLeaf.Baselayers.getActiveKey());
     if (!rasterKey) throw new Error("aucun fond actif au départ");
 
-    // 1. The button the application declares loads the plugin and opens its window.
-    await page.locator(`${BUTTON}:visible`).first().click();
-    await expect(page.locator(PANEL)).toBeVisible({ timeout: WAIT_MS });
+    // 1. The function the application declares loads the plugin and starts its tool.
+    const options = await startTool(page, FUNCTION);
+    const myPosition = options.getByRole("button", { name: /^(Ma position|My position)$/ });
+    await expect(myPosition).toBeVisible({ timeout: WAIT_MS });
 
     // 2. One computation from « my position »: the core's GPS switched on, one request from the
-    // fix, one row per captured contour.
-    await page.locator(".gl-isochrone__locate").click();
-    await expect(page.locator(ROW)).toHaveCount(ZONES, { timeout: WAIT_MS });
-    await expect(page.locator(".gl-isochrone__status")).toContainText(String(ZONES));
+    // fix, one row per captured contour, among the options of the tool.
+    await myPosition.click();
+    await expect(options.locator(ROW)).toHaveCount(ZONES, { timeout: WAIT_MS });
     expect(engineCalls, "une seule question au moteur").toBe(1);
     expect(askedFrom, "la question n'est pas partie de la position GPS").toMatchObject({
         lat: GPS_LAT,
@@ -237,23 +237,22 @@ test("les zones isochrones s'empilent sur la carte dans l'ordre de la liste, et 
     // nothing, which is exactly how the origin went unseen.
     await expect(page.locator(ORIGIN)).toHaveCount(1);
     const marker = await page.locator(ORIGIN).boundingBox();
-    const canvas = await page
-        .locator("#geoleaf-map canvas.maplibregl-canvas")
-        .first()
-        .boundingBox();
     expect(marker, "le marqueur d'origine n'a pas de boîte").not.toBeNull();
-    expect(canvas, "le canvas de la carte n'a pas de boîte").not.toBeNull();
-    if (!marker || !canvas) return;
+    if (!marker) return;
     expect(
         Math.min(marker.width, marker.height),
         "le marqueur d'origine est trop petit pour être vu"
     ).toBeGreaterThanOrEqual(10);
     // Measured against the engine's projection of the fix, polled: the core's GPS may still be
-    // moving the camera.
+    // moving the camera, and the panel taking its room from the map.
     await expect
         .poll(
             async () => {
                 const box = await page.locator(ORIGIN).boundingBox();
+                const canvas = await page
+                    .locator("#geoleaf-map canvas.maplibregl-canvas")
+                    .first()
+                    .boundingBox();
                 const at = await page.evaluate(
                     ([lng, lat]) => {
                         const at = (window as Live).GeoLeaf.Core.getMap()
@@ -263,7 +262,7 @@ test("les zones isochrones s'empilent sur la carte dans l'ordre de la liste, et 
                     },
                     [GPS_LON, GPS_LAT] as [number, number]
                 );
-                if (!box) return Infinity;
+                if (!box || !canvas) return Infinity;
                 return Math.hypot(
                     box.x + box.width / 2 - (canvas.x + at.x),
                     box.y + box.height / 2 - (canvas.y + at.y)
@@ -274,6 +273,23 @@ test("les zones isochrones s'empilent sur la carte dans l'ordre de la liste, et 
         .toBeLessThan(3);
     await expect(page.locator(ORIGIN)).toHaveAttribute("role", "img");
     await expect(page.locator(ORIGIN)).not.toHaveAttribute("aria-label", /^isochrone\./);
+
+    // 2c. THE CREDIT IS READ — the data's licence requires it on screen, not in the document: it
+    // was once written under the canvas, then under the map's buttons.
+    const credit = page.locator(".gl-isochrone-attribution");
+    await expect(credit).toContainText("OpenStreetMap");
+    const isCovered = await credit.evaluate((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        // It lets the pointer through to the map: hit-tested as a thing the pointer meets.
+        (el as HTMLElement).style.pointerEvents = "auto";
+        const y = (top + bottom) / 2;
+        const seen = [left + 3, (left + right) / 2, right - 3].map((x) =>
+            document.elementFromPoint(x, y)
+        );
+        (el as HTMLElement).style.pointerEvents = "";
+        return seen.some((hit) => hit !== el);
+    });
+    expect(isCovered, "le crédit de la donnée est couvert").toBe(false);
 
     // 3. ORDER — the engine's stack, top first, is the list, top first; above the basemap.
     const rows = await rowIds(page);
@@ -406,26 +422,16 @@ test("les zones isochrones s'empilent sur la carte dans l'ordre de la liste, et 
     expect(pageErrors, `exceptions non rattrapées : ${pageErrors.join(" | ")}`).toEqual([]);
 });
 
-// ⚠️ Above 1440 px the core moves every slot that declares a DESKTOP button to the right-hand
-// band. The isochrone's button belongs to the left-hand pill at every width — beside the map's
-// own tools, like `measure` — so it declares no desktop button, here AND in its `entry.ts`.
-test("au-delà de 1440 px, le bouton reste dans la barre de gauche", async ({ page }) => {
+// A module may declare a second button for wide windows; the isochrone's function belongs to the
+// menu at every width, so it declares none, here AND in its `entry.ts`.
+test("au-delà de 1440 px, une seule commande, dans le ruban", async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await armAppReadyWitness(page);
     await page.goto("/");
     await waitAppReadyWitness(page);
-    const buttons = page.locator(`${BUTTON}:visible`);
-    await expect(buttons, "un seul bouton isochrone visible").toHaveCount(1);
-    const iso = await buttons.boundingBox();
-    const zoom = await page
-        .locator('[data-gl-toolbar-action="zoom-in"]:visible')
-        .first()
-        .boundingBox();
-    expect(iso, "le bouton isochrone n'a pas de boîte").not.toBeNull();
-    expect(zoom, "le bouton de zoom n'a pas de boîte").not.toBeNull();
-    if (!iso || !zoom) return;
-    expect(
-        Math.abs(iso.x - zoom.x),
-        "le bouton isochrone a quitté la barre de gauche"
-    ).toBeLessThan(2);
+    await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 10_000 });
+    await pressFunction(page, FUNCTION);
+    const button = page.locator(`[data-gl-function="${FUNCTION}"]:visible`);
+    await expect(button, "une seule commande isochrone visible").toHaveCount(1);
+    await expect(page.locator(".gl-shell__ribbon").filter({ has: button })).toHaveCount(1);
 });

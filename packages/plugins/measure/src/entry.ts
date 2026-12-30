@@ -4,29 +4,23 @@
  * https://geoleaf.dev
  */
 import "./css/geoleaf-measure.css";
-import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
-import { buildPublicApi, openMeasureMenu } from "./public-api.js";
+import {
+    getGeoLeaf,
+    onToolbarAction,
+    registerPluginModule,
+    registerLang,
+} from "@geoleaf/host-runtime";
+import { buildPublicApi, registerMeasureTool, toggleMeasure } from "./public-api.js";
 import { destroyMeasure, forgetMeasures } from "./measure-api.js";
 import { getMeasureConfig } from "./config.js";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
-// 1 — Register i18n dictionaries FIRST so labels resolve during boot (pill button).
-getGeoLeaf()?.I18n?.registerDict?.("measure", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+// 1 — Register i18n dictionaries FIRST so labels resolve during boot (the button).
+void registerLang("measure", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Measure`. */
 export type MeasureApi = ReturnType<typeof buildPublicApi>;
@@ -62,20 +56,9 @@ getGeoLeaf()?.plugins?.register?.("measure", {
         { registerForgetStep?: (id: string, step: (() => void) | null) => void } | undefined
 )?.registerForgetStep?.("measure", forgetMeasures);
 
-// Ruler/square icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.setSafeHTML.
-const _MEASURE_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M2 20 L20 2"/>' +
-    '<path d="M2 20 L2 14 L8 20 Z"/>' +
-    '<line x1="6" y1="18" x2="9" y2="15"/>' +
-    '<line x1="10" y1="14" x2="13" y2="11"/>' +
-    '<line x1="14" y1="10" x2="17" y2="7"/>' +
-    "</svg>";
-
 // 4 & 5 — Register the module + wire event listener (skipped if enabled === false).
 // The SLOT is declared only on the EAGER path — before `boot()`, where this call is the ONLY
-// declaration (no `init.js` at an integrator's). After `init()` the toolbar is already built:
+// declaration (no `init.js` at an integrator's). After `init()` the menu is already composed:
 // a slot registered then would be stored, not drawn before the next mount, and would log a
 // warning with no reachable audience.
 if (getMeasureConfig().enabled !== false) {
@@ -92,18 +75,24 @@ if (getMeasureConfig().enabled !== false) {
         id: "measure",
         destroy: () => destroyMeasure(),
         ui: {
-            mobileIcon: {
-                icon: _MEASURE_ICON,
-                labelKey: "measure.toolbar.button",
-                profileKey: "modules.measure.showButton",
-                legacyProfileKey: "ui.showMeasure",
-                requiresPlugin: "measure",
-                action: "measure",
-            },
+            functions: [
+                {
+                    id: "measure.tool",
+                    labelKey: "measure.toolbar.button",
+                    icon: "measure",
+                    kind: "tool",
+                    zone: "analyze",
+                    order: 10,
+                    action: "measure",
+                    profileKey: "modules.measure.showButton",
+                    legacyProfileKey: "ui.showMeasure",
+                },
+            ],
         },
     });
 
-    onToolbarAction("measure", (detail) => openMeasureMenu(detail.element));
+    registerMeasureTool();
+    onToolbarAction("measure", toggleMeasure);
 }
 
 // Re-export public types for TypeScript consumers.

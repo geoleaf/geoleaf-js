@@ -9,21 +9,24 @@
  */
 import { removeRouteAttribution } from "./ui/attribution.js";
 import { isRoutingOffered } from "./offered.js";
-import { getActiveLang, Log, tLabel } from "@geoleaf/host-runtime";
-import type {
-    RouteFailure,
-    RouteOutcome,
-    RouteRequest,
-    RouteResult,
-    TravelProfile,
-    Waypoint,
-} from "./model.js";
+import {
+    getActiveLang,
+    getUINotifications,
+    isGeolocationEnabled,
+    isGeolocationWatching,
+    Log,
+    raiseSheet,
+    showPane,
+    tLabel,
+} from "@geoleaf/host-runtime";
+import type { RouteOutcome, RouteRequest, RouteResult, TravelProfile, Waypoint } from "./model.js";
 import { decodePolyline } from "./polyline.js";
 import { createProvider } from "./provider.js";
 import { publishRoute, clearRoute } from "./publish.js";
 import { originFromUserPosition } from "./origin.js";
 import {
     openItineraryPanel,
+    PANE_ID,
     type ItineraryPanel,
     type PanelHandlers,
 } from "./ui/itinerary-panel.js";
@@ -31,11 +34,12 @@ import { panelLabels } from "./panel-labels.js";
 import { hikingDifficulty, offeredModes, travelProfile } from "./config.js";
 import { computeRoute } from "./compute-route.js";
 import { cachedRoute, rememberRoute } from "./route-cache.js";
-import { pickWaypointOnMap, type PickMode } from "./pick-on-map.js";
+import { pickWaypointsOnMap, type PickMode } from "./pick-on-map.js";
 import { fitRouteIfOutOfView } from "./fit-route.js";
 import { isGuidanceReachable, loadGuidance } from "./guidance.js";
 import { closeGaps } from "./stop-gap.js";
-import { showPane } from "./ui-seam.js";
+import { showStopPins } from "./stop-pins.js";
+import { isRoutable, maxWaypoints } from "./composition.js";
 
 /**
  * ## Why the labels are resolved HERE and passed down
@@ -50,14 +54,6 @@ import { showPane } from "./ui-seam.js";
  * something they can act on. A throw would climb out of the click handler into whatever the host
  * does with unhandled rejections, and the panel would sit there with nothing said.
  */
-
-/**
- * The identifier this plugin's panel is registered under, in the kernel's pane registry.
- *
- * ⚠️ It is also the DOM id of the host pane (`gl-rp-pane-routing`) and of its tab, so it may
- * not be changed without changing what `openPane` is asked for on the other side.
- */
-export const PANE_ID = "routing";
 
 /** The live state of this plugin, for as long as a panel is open. */
 let panel: ItineraryPanel | null = null;
@@ -80,7 +76,7 @@ let itineraryEpoch = 0;
 let pickedMode: TravelProfile | null = null;
 
 /**
- * The live "pick a stop on the map" mode, when there is one.
+ * The live "pick the stops on the map" mode, when there is one.
  *
  * 🛑 Held HERE and not in the panel, because this is what outlives the panel. A mode whose only
  * owner is the panel keeps a click handler on the map after the panel is gone, and every later
@@ -92,10 +88,40 @@ let picking: PickMode | null = null;
 let seekingPosition = false;
 
 /** Leaves the pick mode, if one is running. Idempotent, and safe with no panel. */
-function stopPicking(): void {
+export function stopPicking(): void {
     picking?.stop();
-    picking = null;
-    panel?.setPicking(false);
+}
+
+/** Every click on the map is a stop, until « finish », Escape or the last one the profile allows. */
+function startPicking(): void {
+    const mode = pickWaypointsOnMap(
+        (stop) => {
+            panel?.addWaypoint(stop);
+            if (waypoints.length < maxWaypoints()) return;
+            stopPicking();
+            panel?.showFailure("cap-reached");
+        },
+        () => {
+            picking = null;
+            panel?.setPicking(false);
+        }
+    );
+    // ⚠️ Reflected from what the mode ANSWERED, never from the intent: with no map the mode is
+    // inert, and a button stuck on « finish » would wait for a click that can never come.
+    if (!mode.active) return;
+    picking = mode;
+    panel?.setPicking(true);
+    // On a phone the sheet stays, at half: the list grows and « finish » is in it.
+    void raiseSheet();
+}
+
+/**
+ * Says that nothing was calculated, in the panel and as a message of the application: the panel may
+ * be scrolled, or lowered under the map.
+ */
+function fail(reason: Parameters<ItineraryPanel["showFailure"]>[0]): void {
+    panel?.showFailure(reason);
+    getUINotifications()?.error(panelLabels().failure(reason));
 }
 
 /**
@@ -159,10 +185,28 @@ export function openPanel(
         if (opts.asDestination) live.setDestination(waypoint);
         else live.addWaypoint(waypoint);
     }
-    // The kernel owns which surface is live: the desktop side panel above 1440px, the mobile
-    // sheet below it. Asking for the pane by id is the only thing this plugin can honestly do.
     showPane(PANE_ID);
     return live;
+}
+
+/**
+ * Makes a place the arrival, and leaves for it from where the user stands.
+ *
+ * The position is used only when the application already follows it: asked for « go there », it
+ * must not switch the GPS on by itself. Off, that is said, and the start stays to be given — a
+ * press on « your position » gives it and computes the route.
+ *
+ * @param destination The place to go to.
+ */
+export async function goTo(destination: Waypoint): Promise<void> {
+    openPanel([destination], { asDestination: true });
+    if (isRoutable(waypoints)) {
+        await compute(waypoints);
+        return;
+    }
+    if (!isGeolocationEnabled()) return;
+    if (isGeolocationWatching()) await useMyPosition();
+    else getUINotifications()?.warning(tLabel("routing.origin.off"));
 }
 
 /**
@@ -175,6 +219,7 @@ export function openPanel(
  */
 export function destroyPanel(): void {
     stopPicking();
+    showStopPins([]);
     // The engine's credit goes with the route: after an `unmount()` it stayed in the map container,
     // crediting a route nobody would see again.
     removeRouteAttribution();
@@ -206,12 +251,13 @@ export function ensurePanel(): ItineraryPanel {
     lastRoute = null;
     itineraryEpoch++;
     panel = openItineraryPanel(panelLabels(), {
-        onChange: (next) => {
+        onChange: (next, isOriginMissing) => {
             waypoints = next;
             // The drawn route describes an itinerary that no longer exists.
             lastRoute = null;
             itineraryEpoch++;
             clearRoute();
+            showStopPins(next, isOriginMissing);
         },
         onCompute: (next) => {
             void compute(next);
@@ -220,31 +266,11 @@ export function ensurePanel(): ItineraryPanel {
             void useMyPosition();
         },
         onClose: () => {
-            // ⚠️ The mode goes with the panel. It is the exit this file exists to guarantee:
-            // three of the four ways out live in the mode itself, and this is the fourth.
             stopPicking();
-            // 🛑 `panel` is NOT dropped here, and that changed on 26/08/2026 with the move
-            // off the modal. A pane is hidden by its host, not destroyed — like the legend",
-            // and dropping the reference would throw away the itinerary the user composed
-            // every time they collapsed the tab. Losing a start point that way is the same
-            // defect as the POI button overwriting it, reached from the other side.
         },
         onPickOnMap: () => {
-            // A second press leaves the mode rather than starting a second one — a toggle,
-            // because the button reads as one once it is showing "click on the map".
-            if (picking?.active) {
-                stopPicking();
-                return;
-            }
-            picking = pickWaypointOnMap((wp) => {
-                picking = null;
-                panel?.setPicking(false);
-                panel?.addWaypoint(wp);
-            });
-            // ⚠️ Reflected from what the mode ANSWERED, never from the intent: with no map
-            // the mode is inert, and a button stuck on "click on the map" would wait for a
-            // click that can never come.
-            panel?.setPicking(picking.active);
+            if (picking) stopPicking();
+            else startPicking();
         },
         ...modeHandler(),
         // 🛑 The handler is provided ONLY when guidance is reachable, and
@@ -352,7 +378,8 @@ async function startGuidance(): Promise<void> {
 }
 
 /**
- * Adds the user's position as the ORIGIN of the current itinerary.
+ * Adds the user's position as the ORIGIN of the current itinerary, and computes it when it then
+ * leads somewhere.
  *
  * ⚠️ Prepended, not appended: "your position" is where the journey starts. Appending it would
  * make the user their own destination, which is a route of length zero and reads as a bug.
@@ -374,11 +401,12 @@ async function useMyPosition(): Promise<boolean> {
     try {
         const res = await originFromUserPosition(tLabel("routing.origin.you"));
         if (!res.ok) {
-            panel?.showFailure(`origin-${res.reason}` as const);
+            fail(`origin-${res.reason}` as const);
             return false;
         }
         const next = [res.waypoint, ...waypoints.filter((w) => w.name !== res.waypoint.name)];
         panel?.setWaypoints(next);
+        if (isRoutable(next)) void compute(next);
         return true;
     } finally {
         seekingPosition = false;
@@ -422,7 +450,7 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
     // `refused` covers both "no adapter for this id" and "the endpoint was not accepted" —
     // the two the factory answers `null` for, and both a configuration problem.
     if (!provider) {
-        panel?.showFailure("refused");
+        fail("refused");
         return;
     }
 
@@ -452,7 +480,7 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
     // The list or the mode changed while the answer flew: it describes nothing on screen.
     if (asked !== itineraryEpoch) return;
     if (!outcome.ok) {
-        panel?.showFailure(outcome.reason satisfies RouteFailure);
+        fail(outcome.reason);
         return;
     }
     show(outcome.route);
@@ -477,4 +505,9 @@ function show(route: RouteResult): void {
     // screen. Moving the map for a line that was not drawn would leave someone looking at an empty
     // frame that just moved to show them nothing.
     fitRouteIfOutOfView(route);
+    // Straight from end to end, the engine found no road at all: most often, a place it does not cover.
+    const straight = (route.directSections ?? []).filter((section) => section.whole);
+    if (isRoutable(route.waypoints) && straight.length === route.legs.length) {
+        getUINotifications()?.warning(tLabel("routing.error.notCovered"));
+    }
 }

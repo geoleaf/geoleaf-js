@@ -8,9 +8,9 @@
 /**
  * GeoLeaf Table — row activation
  *
- * When the user activates a row — a double-click on it, or Enter while the row itself has
- * the focus —, the table opens the entity's info surface through the core's keyboard map
- * access (`openFeature`), the focus coming back to the row when the surface closes, and emits
+ * When the user activates a row — a double-click on it, Enter while the row itself has the
+ * focus, or a press on its button (`row-opener.ts`) —, the table opens the entity's info surface through the core's keyboard map
+ * access (`openFeature`), the focus coming back to where the gesture was made when the surface closes, and emits
  * `geoleaf:table:rowActivated` either way. That is what makes the table an alternative to
  * the map: without it, a keyboard user could list the entities and open none.
  *
@@ -40,6 +40,7 @@ import { getMapAccess, MAP_ACCESS_CAPABILITY, warnCapabilityMissing } from "@geo
 import { _eventCleanups } from "./event-cleanups.js";
 import { updateToolbarButtonsState } from "./selection-actions.js";
 import { fireEvent, tableState } from "./table-state.js";
+import { ROW_OPENER_CLASS } from "./row-opener.js";
 import { TableContract } from "./table-seam.js";
 import { events as _events } from "./utils/events.js";
 import * as viewModel from "./view-model.js";
@@ -92,15 +93,15 @@ function restoreSelectionBeforeClick(featureId: string): void {
     viewModel.setAnchor(snapshot.anchorId);
 }
 
-/** The data row an event started in, or null — spacers and the checkbox cell yield null. */
+/** The data row an event started in, or null — spacers, the box and the button yield null. */
 function activatableRow(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) return null;
-    if (target.closest(".gl-table-panel__td--checkbox")) return null;
+    if (target.closest(`.gl-table-panel__td--checkbox, .${ROW_OPENER_CLASS}`)) return null;
     return target.closest<HTMLElement>("tr[data-feature-id]");
 }
 
 /**
- * Opens the row's entity, the focus returning to the row when its surface closes.
+ * Opens the row's entity, the focus returning to `opener` when its surface closes.
  *
  * The row's feature travels with its id: the table names a feature by `id`, `fid`, `OBJECTID`…
  * or by its rank, while the layer knows it by `feature.id` or `properties.id` only — without
@@ -110,7 +111,7 @@ function openRowFeature(
     layerId: string | null,
     featureId: string,
     feature: viewModel.TableRow["feature"],
-    tr: HTMLElement
+    opener: HTMLElement
 ): void {
     if (!layerId) return;
     const access = getMapAccess();
@@ -119,7 +120,7 @@ function openRowFeature(
         return;
     }
     access.openFeature(layerId, featureId, {
-        returnFocusTo: tr,
+        returnFocusTo: opener,
         feature: {
             type: "Feature",
             geometry: feature.geometry ?? null,
@@ -128,10 +129,10 @@ function openRowFeature(
     });
 }
 
-function emitRowActivated(featureId: string, tr: HTMLElement): void {
+function emitRowActivated(featureId: string, opener: HTMLElement): void {
     const row = viewModel.rowById(featureId);
     if (!row) return;
-    openRowFeature(tableState._currentLayerId, featureId, row.feature, tr);
+    openRowFeature(tableState._currentLayerId, featureId, row.feature, opener);
     fireEvent("geoleaf:table:rowActivated", {
         layerId: tableState._currentLayerId,
         featureId,
@@ -140,9 +141,9 @@ function emitRowActivated(featureId: string, tr: HTMLElement): void {
 }
 
 /**
- * Wires row activation on a table body — double-click, and Enter on a focused row.
+ * Wires row activation on a table body — double-click, Enter on a focused row, and the button.
  *
- * Call it once per rendered tbody. Both teardowns land in the shared cleanup registry, so
+ * Call it once per rendered tbody. The teardowns land in the shared cleanup registry, so
  * they leave with every other listener of the render: before a re-render, and on destroy.
  *
  * @param tbody - The body whose rows can be activated.
@@ -171,7 +172,17 @@ export function attachRowActivation(tbody: HTMLElement): void {
         emitRowActivated(featureId, tr);
     };
 
+    const onClick = (e: Event) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const button = target?.closest<HTMLElement>(`.${ROW_OPENER_CLASS}`);
+        const featureId = button?.closest("tr")?.getAttribute("data-feature-id");
+        // The second click of a double-click opens nothing more.
+        if (!button || !featureId || (e instanceof UIEvent && e.detail > 1)) return;
+        emitRowActivated(featureId, button);
+    };
+
     _eventCleanups.push(
+        _events.on(tbody, "click", onClick, false, "TableRenderer.rowOpen"),
         _events.on(tbody, "dblclick", onDoubleClick, false, "TableRenderer.rowActivate"),
         _events.on(tbody, "keydown", onKeyDown, false, "TableRenderer.rowActivateKey")
     );

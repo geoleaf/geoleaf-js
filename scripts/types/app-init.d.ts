@@ -47,6 +47,7 @@ declare global {
         transport?: unknown;
         source?: unknown;
         joins?: unknown;
+        defaultVisible?: unknown;
     }
 
     /** A node of the merged profile configuration: the keys the bootstrap looks for, among any. */
@@ -57,6 +58,8 @@ declare global {
         geocoding?: PluginBlock | null;
         "position-share"?: PluginBlock | null;
         "spatial-join"?: PluginBlock | null;
+        table?: PluginBlock | null;
+        time?: unknown;
         [key: string]: unknown;
     }
 

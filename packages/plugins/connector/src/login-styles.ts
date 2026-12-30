@@ -79,13 +79,13 @@ export const LOGIN_CSS = `
   opacity: 0.7;
 }
 .gc-modal input:focus {
-  border-color: var(--gl-color-accent, #3b82f6);
+  border-color: var(--gl-color-accent, #c2410c);
   box-shadow: 0 0 0 2px var(--gl-color-accent-soft, rgba(59,130,246,0.25));
 }
 .gc-modal button[type="submit"] {
   width: 100%;
   padding: 0.625rem 1rem;
-  background: var(--gl-color-accent, #3b82f6);
+  background: var(--gl-color-accent, #c2410c);
   color: var(--gl-color-accent-contrast, #ffffff);
   border: none;
   border-radius: 6px;
@@ -98,7 +98,7 @@ export const LOGIN_CSS = `
    element touched, and a button kept its hover tint after a failed submit. */
 @media (hover: hover) {
   .gc-modal button[type="submit"]:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--gl-color-accent-hover, #2563eb);
+    background: var(--gl-color-accent-hover, #a7380a);
   }
 }
 .gc-modal button[type="submit"]:disabled,
@@ -155,7 +155,7 @@ export const LOGIN_CSS = `
   display: none;
 }
 .gc-links a {
-  color: var(--gl-color-accent-text, var(--gl-color-accent, #3b82f6));
+  color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
   text-decoration: none;
 }
 @media (hover: hover) {
@@ -192,7 +192,7 @@ export const LOGIN_CSS = `
   margin-top: 0.5rem;
   padding: 0.5rem 1rem;
   background: transparent;
-  color: var(--gl-color-accent-text, var(--gl-color-accent, #3b82f6));
+  color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
   border: 1px solid var(--gl-color-border-strong, rgba(15,23,42,0.22));
   border-radius: 6px;
   font-size: 0.875rem;
@@ -210,7 +210,7 @@ export const LOGIN_CSS = `
 .gc-notice {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--gl-color-accent, #3b82f6);
+  border-left: 3px solid var(--gl-color-accent, #c2410c);
   background: var(--gl-color-bg-surface-muted, #f9fafb);
   color: var(--gl-color-text-main, #0f172a);
   font-size: 0.875rem;

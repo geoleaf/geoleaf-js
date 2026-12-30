@@ -10,10 +10,13 @@ const pkg = readPackageJson(import.meta.url);
 export default {
     input: "src/entry.ts",
     output: {
-        file: "dist/geoleaf-routing.plugin.js",
+        // One file per language next to the entry, of which the page downloads one: the host page
+        // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.
+        dir: "dist",
+        entryFileNames: "geoleaf-routing.plugin.js",
+        chunkFileNames: "geoleaf-routing.[name]-[hash].js",
         format: "es",
         sourcemap: true,
-        inlineDynamicImports: true,
     },
     // @geoleaf/core is external (provided by the host page) — the ROOT package only. The `$`
     // anchor is load-bearing: unanchored, the core subpath imported by `parse-point.ts` would stay

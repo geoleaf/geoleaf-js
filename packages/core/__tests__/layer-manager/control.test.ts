@@ -38,10 +38,7 @@ describe("layer-manager/control (step 3.4)", () => {
 
     it("create returns une instance avec addTo, updateSections, refresh", () => {
         const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({
-            position: "topright",
-            title: "Layers",
-        }) as LMControlInstance;
+        const instance = LMControl.create({}) as LMControlInstance;
         expect(instance).not.toBeNull();
         expect(typeof instance.addTo).toBe("function");
         expect(typeof instance.updateSections).toBe("function");
@@ -64,45 +61,17 @@ describe("layer-manager/control — T22 branch coverage", () => {
         mockSyncToggles.mockClear();
     });
 
-    it("title defaults to 'Legend' when not provided (branch 1.1)", () => {
-        const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({ position: "topright" }) as LMControlInstance;
-        expect(instance).not.toBeNull();
-        instance.addTo(mockAdapter);
-        const container = instance._container as HTMLElement;
-        const titleEl = container.querySelector(".gl-layer-manager__title");
-        expect((titleEl as Element).textContent).toBe("Legend");
-    });
-
     it("position defaults to 'bottomright' when not provided (branch 8.1)", () => {
         const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({ title: "L" }) as LMControlInstance;
+        const instance = LMControl.create({}) as LMControlInstance;
         expect(instance).not.toBeNull();
         instance.addTo(mockAdapter);
         expect(mockAdapter.addControl).toHaveBeenCalled();
     });
 
-    it("collapsed: true adds collapsed class on addTo (branch 3.0)", () => {
-        const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({ title: "L", collapsed: true }) as LMControlInstance;
-        instance.addTo(mockAdapter);
-        const container = instance._container as HTMLElement;
-        expect(container.classList.contains("gl-layer-manager--collapsed")).toBe(true);
-    });
-
-    it("collapsible: true builds toggle button (branch 11.0)", () => {
-        const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({ title: "L", collapsible: true }) as LMControlInstance;
-        instance.addTo(mockAdapter);
-        const container = instance._container as HTMLElement;
-        const toggle = container.querySelector(".gl-layer-manager__toggle");
-        expect(toggle).not.toBeNull();
-        expect((toggle as Element).tagName.toLowerCase()).toBe("button");
-    });
-
     it("updateSections with non-array uses [] fallback (branch 14.1)", () => {
         const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-        const instance = LMControl.create({ title: "L" }) as LMControlInstance;
+        const instance = LMControl.create({}) as LMControlInstance;
         instance.addTo(mockAdapter);
         mockRenderSections.mockClear();
         instance.updateSections("not-an-array" as never);
@@ -114,7 +83,7 @@ describe("layer-manager/control — T22 branch coverage", () => {
         (mockLMR as { syncToggles?: unknown }).syncToggles = undefined;
         try {
             const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const instance = LMControl.create({ title: "L" }) as LMControlInstance;
+            const instance = LMControl.create({}) as LMControlInstance;
             instance.addTo(mockAdapter);
             instance.updateSections([{ id: "a" }] as never);
             mockRenderSections.mockClear();

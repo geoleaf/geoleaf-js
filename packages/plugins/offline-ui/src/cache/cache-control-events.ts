@@ -185,14 +185,6 @@ export function handleStatusToggle(self: CacheControlState): void {
     }
 }
 
-/** Toggles collapsed state. */
-export function toggleCollapsed(self: CacheControlState): void {
-    if (!self._container) return;
-    const isCollapsed = self._container.classList.toggle("gl-cache-control--collapsed");
-    self.options.collapsed = isCollapsed;
-    self._toggleBtn?.setAttribute("aria-expanded", String(!isCollapsed));
-}
-
 // ─── Cleanup ─────────────────────────────────────────────────────────
 
 /** Cleans up event listeners and delegated resources. */

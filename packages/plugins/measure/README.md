@@ -25,25 +25,30 @@ Load in your HTML after `@geoleaf/core`:
 ```
 
 > In a standard GeoLeaf deployment the plugin is registered **lazily** and its bundle is
-> fetched on first use of the measure toolbar button — no manual `<script>` tag is required.
+> fetched the first time the measure function of the menu is used — no manual `<script>` tag is required.
 
 ---
 
 ## Quick start
 
-Once the plugin is loaded it mounts the `GeoLeaf.Measure` namespace and registers a toolbar
-button (shown when `ui.showMeasure` / `showButton` is enabled). Clicking the button opens a
-floating sub-menu containing:
+Once the plugin is loaded it mounts the `GeoLeaf.Measure` namespace and offers one function to the
+menu, `measure.tool` (tab "Analyse" of the default menu, hidden when `showButton` is `false`).
+Pressing it starts the tool and arms the first kind of measure; the interface shows its options —
+from top to bottom in the panel beside the map, in the sheet at the foot of the screen on a phone:
 
 1. **Distance tool** — click two or more points; re-click the last vertex, double-click (or `Space`) to finish — the re-click is what makes a touch double-tap work. Segment lengths and total distance are shown.
 2. **Rectangle tool** — drag from one corner to the opposite one; the area and side lengths are shown.
 3. **Circle tool** — drag from the center outward to set the radius; area, radius and circumference are shown.
 4. **Polygon tool** — click successive vertices; close by snapping onto the first vertex, double-clicking, or pressing `C`. Area, side lengths and perimeter are shown.
 5. **GPS track** — records the device position in real time and can be closed as a polygon.
-6. **Tooltip annotation** — click to place a resizable, editable tooltip box anchored to a map coordinate; drag to reposition.
-7. **Unit cyclers** — toggle distance units (m / km) and area units (m² / ha / km²).
-8. **Clear all** — removes every measure and annotation.
-9. **GeoJSON export** — downloads all active features as GeoJSON.
+6. **Label** — click to place a resizable, editable text box anchored to a map coordinate; drag to reposition.
+7. **Units** — each press takes the next distance unit (m / km / automatic) or area unit (m² / ha / km² / automatic).
+8. **Detail** — the table of the vertices of the measure under way, under its value.
+9. **Clear** — removes every measure and annotation, after a confirmation.
+10. **Export as GeoJSON** — downloads all active features.
+
+The value stays in the panel until the next measure. Pressing the function again, or Escape,
+stops the tool and leaves the drawing on the map.
 
 All features are mirrored to `localStorage` and restored on the next page load.
 
@@ -53,7 +58,8 @@ All features are mirrored to `localStorage` and restored on the next page load.
 
 ### `startMeasure(type)`
 
-Arms the given tool programmatically (initialises the engine on first call).
+Arms the given tool programmatically (initialises the engine on first call), and shows the options
+of the measure when the page has the interface.
 
 ```typescript
 type MeasureType = "distance" | "rect" | "circle" | "polygon" | "gps" | "annotation-tooltip";
@@ -65,7 +71,7 @@ function startMeasure(type: MeasureType): void;
 
 ### `stopMeasure()`
 
-Deactivates the currently active tool and returns to idle state.
+Deactivates the currently active tool and closes its options. The drawing stays.
 
 ```typescript
 function stopMeasure(): void;
@@ -166,7 +172,7 @@ The plugin wraps your callbacks in the same envelope the built-in tools carry �
 interaction mode, cursor, and a guard that puts the cursor back if another handler overwrites
 it. Map listeners, drawing state and feature production stay yours.
 
-**No button appears in the floating menu.** Its buttons come from a static table carrying an
+**No button appears among the options.** The buttons come from a static table carrying an
 icon and i18n keys, which `MeasureTypeDef` does not provide, and `enabledTools` only filters
 that table. Trigger your tool from your own UI:
 
@@ -184,7 +190,7 @@ GeoLeaf.Measure.registerMeasureType("elevation", {
 myButton.addEventListener("click", () => GeoLeaf.Measure.startMeasure("elevation"));
 ```
 
-Calling `stopMeasure()`, `clearAll()`, closing the measure menu, or arming another tool all
+Calling `stopMeasure()` or `clearAll()`, leaving the measure tool, or arming another tool all
 disarm it and call `onDeactivate`. An identifier that was never registered arms nothing.
 
 ---
@@ -213,15 +219,14 @@ the defaults below are applied otherwise.
 
 | Field                 | Type                                    | Default                                                                  | Description                                                                                                                                                                                           |
 | --------------------- | --------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`             | boolean                                 | `true`                                                                   | Enables / disables the plugin entirely (skips toolbar + listener wiring when `false`).                                                                                                                |
-| `showButton`          | boolean                                 | `true`                                                                   | Shows the toolbar button. Aliased by the core-level `ui.showMeasure`.                                                                                                                                 |
+| `enabled`             | boolean                                 | `true`                                                                   | Enables / disables the plugin entirely (no menu function and no listener when `false`; the API stays).                                                                                                |
+| `showButton`          | boolean                                 | `true`                                                                   | Shows the `measure.tool` function. Falls back to `ui.showMeasure`.                                                                                                                                    |
 | `position`            | string                                  | `"left"`                                                                 | Read by nothing: kept for compatibility, without effect.                                                                                                                                              |
-| `menuPosition`        | string \| `{ top, left }`               | `"top-left"`                                                             | Initial position of the floating sub-menu.                                                                                                                                                            |
 | `defaultDistanceUnit` | `"m"` \| `"km"` \| `"auto"`             | `"auto"`                                                                 | Default distance unit.                                                                                                                                                                                |
 | `defaultAreaUnit`     | `"m2"` \| `"ha"` \| `"km2"` \| `"auto"` | `"auto"`                                                                 | Default area unit.                                                                                                                                                                                    |
 | `snapPx`              | number                                  | `12`                                                                     | Snap tolerance (px) for polygon closure (min `1`).                                                                                                                                                    |
 | `circleSteps`         | number                                  | `64`                                                                     | Segments approximating a circle (clamped to `8`–`256`).                                                                                                                                               |
-| `enabledTools`        | `MeasureType[]`                         | `["distance", "rect", "circle", "polygon", "gps", "annotation-tooltip"]` | Tools shown in the sub-menu (unknown ids are filtered out).                                                                                                                                           |
+| `enabledTools`        | `MeasureType[]`                         | `["distance", "rect", "circle", "polygon", "gps", "annotation-tooltip"]` | Tools offered among the options (unknown ids are filtered out).                                                                                                                                       |
 | `tooltipDefaultSize`  | `{ width, height }`                     | `{ "width": 160, "height": 80 }`                                         | Default size of a new tooltip annotation box (px).                                                                                                                                                    |
 | `labelMaxChars`       | number                                  | `120`                                                                    | Read by nothing: kept for compatibility, without effect.                                                                                                                                              |
 | `persist`             | boolean                                 | `true`                                                                   | Mirrors the FeatureCollection to `localStorage`. Writes are debounced (~300 ms) and a pending one is flushed when the page is hidden or unloaded, so a measure finished just before a reload is kept. |
@@ -239,7 +244,7 @@ the defaults below are applied otherwise.
 
 ## Print integration
 
-When both `@geoleaf-plugins/measure` and `@geoleaf-plugins/print` are loaded, the print modal
+When both `@geoleaf-plugins/measure` and `@geoleaf-plugins/print` are loaded, the print panel
 shows an **Annotations** checkbox. When ticked, annotations are composited onto the exported map
 image at their geographic positions, using `getPrintableAnnotations()`. No extra configuration is
 required.

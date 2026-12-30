@@ -23,6 +23,7 @@ import type {
     LazyUISlotEntry,
 } from "./api-types.ts";
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.ts";
+import { settleLangs } from "../../utils/i18n/lang-store.js";
 import { CapabilityRegistry } from "./capability-registry.js";
 
 /** name → registered plugin entry. */
@@ -35,7 +36,7 @@ const _lazyResolvers = new Map<string, LazyResolver>();
 const _layerLoaders = new Map<string, PluginLayerLoader>();
 
 /** Lazy plugin UI descriptors — keyed by action name. */
-const _lazyUISlots = new Map<string, LazyUISlotEntry>(); // action → { id, pluginName, mobileIcon?, desktopTabButton? }
+const _lazyUISlots = new Map<string, LazyUISlotEntry>(); // action → { id, pluginName, functions?, mobileIcon?, desktopTabButton? }
 
 /**
  * Dispatches a GeoLeaf custom event on `document` (inline, no external import).
@@ -48,6 +49,27 @@ function _firePluginEvent(name: string, detail: Record<string, unknown>): void {
         document.dispatchEvent(new CustomEvent(name, { detail, bubbles: false }));
     } catch (_e) {
         // Silent — non-critical telemetry event
+    }
+}
+
+/** Loads under way, by plugin: a second asker shares the first one's. */
+const _loading = new Map<string, Promise<void>>();
+
+/**
+ * Imports a plugin's bundle, then waits for the language file it asked for: the action replayed
+ * after the load draws a panel, and must find its words.
+ */
+async function _runLoad(name: string, resolver: LazyResolver): Promise<void> {
+    try {
+        await resolver();
+        await settleLangs();
+        _firePluginEvent("geoleaf:plugin:lazy-loaded", { name: String(name) });
+    } catch (err) {
+        _firePluginEvent("geoleaf:plugin:failed", {
+            name: String(name),
+            error: String(err).slice(0, 200),
+        });
+        throw err;
     }
 }
 
@@ -137,44 +159,37 @@ export const PluginRegistry = {
     },
 
     /**
-     * Returns true if the plugin is registered lazy but not yet loaded.
-     * Used by toolbar guards to show buttons before the bundle downloads.
+     * Returns true if the plugin is registered lazy but not yet loaded — its bundle, and the
+     * labels that go with it.
+     * Used by the menu to show buttons before the bundle downloads.
      * @param {string} name
      */
     isLazyAvailable(name: string): boolean {
-        return _lazyResolvers.has(name) && !PluginRegistry.isLoaded(name);
+        return _lazyResolvers.has(name) && (!PluginRegistry.isLoaded(name) || _loading.has(name));
     },
 
     /**
-     * Associates a toolbar action with a lazy plugin and its UI descriptor.
+     * Associates a menu action with a lazy plugin and its UI descriptor.
      * Call before `GeoLeaf.boot()` (e.g. from init.js) for each lazy plugin.
      *
-     * Each descriptor carries `icon`, `labelKey`, `action`, the visibility keys `profileKey`
-     * and `legacyProfileKey` (read only when the first is absent from the configuration), and
-     * — on `desktopTabButton` — `variant`: `"icon"` (default) or `"tab"`.
-     *
-     * @param {string} action - toolbar action id (e.g. "print")
+     * @param {string} action - action id (e.g. "print")
      * @param {string} pluginName - plugin registry name (e.g. "print")
-     * @param ui - optional UI descriptor { mobileIcon?, desktopTabButton? }
+     * @param ui - optional UI descriptor. `functions` is what a menu can place, known before the
+     *   bundle downloads. `mobileIcon` and `desktopTabButton`, the former slots, are still read
+     *   and turned into a function.
      * @example
-     * // The print slot, as the reference application declares it.
-     * const icon = "<svg viewBox='0 0 24 24'></svg>";
      * GeoLeaf?.plugins?.registerLazyForAction?.("print", "print", {
      *     gateOnModuleEnabled: true,
-     *     mobileIcon: {
-     *         icon,
-     *         labelKey: "print.toolbar.button",
-     *         profileKey: "modules.print.showButton",
-     *         legacyProfileKey: "ui.showPrint",
-     *         action: "print",
-     *     },
-     *     desktopTabButton: {
-     *         icon,
-     *         labelKey: "print.toolbar.button",
-     *         profileKey: "modules.print.showButton",
-     *         legacyProfileKey: "ui.showPrint",
-     *         action: "print",
-     *     },
+     *     functions: [
+     *         {
+     *             id: "print.panel",
+     *             labelKey: "print.toolbar.button",
+     *             icon: "print",
+     *             kind: "panel",
+     *             zone: "share",
+     *             action: "print",
+     *         },
+     *     ],
      * });
      */
     registerLazyForAction(action: string, pluginName: string, ui?: PluginLazyUI) {
@@ -183,7 +198,7 @@ export const PluginRegistry = {
 
     /**
      * Returns true if the action is backed by a lazy plugin that is not yet loaded.
-     * Used by the toolbar interceptor before dispatching actions.
+     * Used by the interface before dispatching actions.
      * @param {string} action
      */
     isLazyAction(action: string): boolean {
@@ -206,14 +221,14 @@ export const PluginRegistry = {
     /**
      * Returns the UI descriptors of every plugin registered lazy — its bundle loaded or not.
      *
-     * Consumed by the toolbar renderers, which run again at every boot: a slot declared with
+     * Consumed by the menu, composed again at every boot: a slot declared with
      * {@link PluginRegistry.registerLazyForAction} draws its button before the bundle
      * downloads, and draws it AGAIN when the application is unmounted and mounted once the
      * bundle is loaded.
      *
      * ⚠️ It used to leave the loaded plugins out, and that is what took their button away at
      * the next `GeoLeaf.mount()`: a bundle that loads after `init()` keeps its slot out of the
-     * module registry — the toolbar is built by then — so the rebuilt toolbar found the plugin
+     * module registry — the menu is composed by then — so the next one found the plugin
      * in neither list. A renderer does not read this list alone: a slot the module registry
      * declares under the same id belongs to the plugin, which loaded before the boot — see
      * `lazySlotsToDraw()` in `kernel/ui/ui-slot-builder.ts`.
@@ -252,27 +267,23 @@ export const PluginRegistry = {
     },
 
     /**
-     * Lazily loads a plugin by name.
+     * Lazily loads a plugin by name, and resolves once its labels can be read. A second call
+     * made meanwhile shares the first one's load.
      * @param {string} name
      * @returns {Promise<void>}
      */
     async load(name: string): Promise<void> {
+        const underWay = _loading.get(name);
+        if (underWay) return underWay;
         if (PluginRegistry.isLoaded(name)) return;
         const resolver = _lazyResolvers.get(name);
         if (!resolver)
             throw new Error(
                 `[GeoLeaf.plugins] Unknown module: "${name}". Available modules: ${[..._lazyResolvers.keys()].join(", ")}`
             );
-        try {
-            await resolver();
-            _firePluginEvent("geoleaf:plugin:lazy-loaded", { name: String(name) });
-        } catch (err) {
-            _firePluginEvent("geoleaf:plugin:failed", {
-                name: String(name),
-                error: String(err).slice(0, 200),
-            });
-            throw err;
-        }
+        const run = _runLoad(name, resolver).finally(() => _loading.delete(name));
+        _loading.set(name, run);
+        return run;
     },
 
     /**

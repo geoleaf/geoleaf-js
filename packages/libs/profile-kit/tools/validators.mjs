@@ -52,6 +52,16 @@ const UCS2LENGTH_IMPORT =
     'import __glUcs2length from "ajv/dist/runtime/ucs2length.js";\n' +
     'const __glUcs2 = typeof __glUcs2length === "function" ? __glUcs2length : __glUcs2length.default;\n';
 
+/**
+ * A schema as text, without its descriptions: they judge nothing, and AJV carries a schema whole as
+ * soon as an error names a part of it. The editors read them in the parameters' descriptor. A
+ * PROPERTY named `description` is an object, and stays.
+ */
+const readSchema = (file) =>
+    JSON.parse(fs.readFileSync(file, "utf-8"), (key, value) =>
+        key === "description" && typeof value === "string" ? undefined : value
+    );
+
 const camel = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 /**
@@ -77,7 +87,7 @@ export function compileValidators(schemasDir = SCHEMAS_DIR) {
         if (NOT_PROFILE_FILES.has(id)) continue;
         const file = path.join(schemasDir, name);
         files.push(file);
-        ajv.addSchema(JSON.parse(fs.readFileSync(file, "utf-8")), id);
+        ajv.addSchema(readSchema(file), id);
         exports[camel(id)] = id;
     }
     const emitted = standalone(ajv, exports);

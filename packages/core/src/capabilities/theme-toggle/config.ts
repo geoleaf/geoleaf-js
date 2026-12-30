@@ -10,9 +10,8 @@
  *
  * Reads `modules.theme-toggle.*` from the core Config singleton and merges it over
  * the built-in defaults. Migrated from the former profile-level `ui.showThemeToggle`
- * flag. Opt-in — the button is inert unless a profile sets
- * `modules.theme-toggle.enabled: true` (real default OFF, enforced by the lifecycle's
- * late gate on the merged config).
+ * flag. Opt-in — the switch is absent unless a profile sets
+ * `modules.theme-toggle.enabled: true` (default OFF).
  */
 
 import { Config } from "../../kernel/config/config-primitives.js";
@@ -25,14 +24,12 @@ const _Config = Config as ConfigLike;
 
 /** The `modules.theme-toggle` capability config block. */
 export interface ThemeToggleCapabilityConfig {
-    /** Capability gate — the button is inert unless `true`. Opt-in (default OFF). */
+    /** Capability gate — the switch is absent unless `true`. Opt-in (default OFF). */
     enabled: boolean;
-    /** Button position on the map. */
-    position: string;
 }
 
 /** Built-in defaults. `enabled` is `false` — the toggle is opt-in. */
-const DEFAULTS: ThemeToggleCapabilityConfig = { enabled: false, position: "topleft" };
+const DEFAULTS: ThemeToggleCapabilityConfig = { enabled: false };
 
 /**
  * Reads `modules.theme-toggle.*` from the running core config and merges it over the

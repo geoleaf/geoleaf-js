@@ -12,11 +12,11 @@
  */
 
 import { type ProfileDraft, layerIds } from "./draft.js";
-import { isSafeProfilePath, layerConfigPath } from "./paths.js";
+import { CORE_DIR, isSafeProfilePath, layerConfigPath } from "./paths.js";
 import { profileFileKind } from "./profile-tree.js";
 import { sourceText } from "./profile-out.js";
 import { type Translate, readmeText } from "./readme.js";
-import { pluginsRequiredBy } from "./source.js";
+import { pluginsRequiredBy, pluginsRequiredByBasemaps } from "./source.js";
 import type { CompiledProfile } from "./compile.js";
 import type { AssetStore } from "./assets.js";
 
@@ -44,9 +44,11 @@ function checked(path: string): string {
     return path;
 }
 
-/** The plugins the draft's layers need, sorted. */
+/** The plugins the draft's layers and basemaps need, sorted. */
 function requiredPlugins(compiled: CompiledProfile, draft: ProfileDraft): string[] {
-    const out = new Set<string>();
+    const out = new Set(
+        pluginsRequiredByBasemaps(compiled.sources.get(`${CORE_DIR}/basemaps.json`))
+    );
     for (const id of layerIds(draft)) {
         const config = compiled.sources.get(layerConfigPath(id));
         if (config) for (const plugin of pluginsRequiredBy(config)) out.add(plugin);

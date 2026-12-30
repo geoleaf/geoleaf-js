@@ -1,17 +1,6 @@
 /**
- * GeoLeaf Storage - Cache Control content styles
- *
- * Styles for the cache control panel rendered INSIDE the offline cache modal
- * (Import tab): STATUS accordion, CONFIG (layer table), ZONE accordion (S3),
- * action buttons and progress bar.
- *
- * The modal shell (overlay, header, tabs, body, export panel) lives in
- * cache-modal.css, which also neutralises the legacy floating-panel chrome of
- * `.gl-cache-control` (`.gl-cache-modal__body .gl-cache-control*`).
- *
- * Theme-driven: every colour resolves to a `--gl-color-*` variable defined in
- * the core theme (geoleaf-theme.css), with safe fallbacks for the few names the
- * core does not expose (text-primary, primary).
+ * GeoLeaf offline panel — its first tab: the state, the layer table, the zone, the actions and
+ * the progress bar. The panel itself and its tabs are in cache-panel.css.
  */
 
 /* ========================================================================
@@ -44,18 +33,13 @@
     flex: 1;
 }
 
-.gl-cache-status__icon {
-    font-size: 18px;
-    line-height: 1;
-}
-
 .gl-cache-status__label,
 .gl-cache-layers__label,
 .gl-cache-zone__label,
 .gl-cache-sync__label {
     font-size: 12px;
     font-weight: 600;
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -66,7 +50,7 @@
 .gl-cache-sync__toggle {
     background: transparent;
     border: none;
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
     /* A 14 px glyph alone makes a 22 px target, too small for a finger. */
     min-width: 24px;
     min-height: 24px;
@@ -110,10 +94,6 @@
     text-align: right;
 }
 
-/* PLUGINS S10: `__value--success/error/warning` removed — the status value
-   span (cache-control-dom.ts:117) is created with the base class only and its
-   text set directly; no code ever adds a severity modifier. */
-
 /* ========================================================================
    Buttons (shared by actions, zone, stop)
    ======================================================================== */
@@ -132,23 +112,18 @@
     transition: all 0.2s ease;
 }
 
-.gl-btn__icon {
-    font-size: 16px;
-    line-height: 1;
-}
-
 .gl-btn__text {
     text-align: center;
 }
 
 .gl-btn--primary {
-    background: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-contrast, #020617);
+    background: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-contrast, #ffffff);
     box-shadow: 0 2px 8px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
 
 .gl-btn--primary:hover:not(:disabled) {
-    background: var(--gl-color-accent-hover, var(--gl-color-accent, #f97316));
+    background: var(--gl-color-accent-hover, var(--gl-color-accent, #c2410c));
     box-shadow: 0 4px 12px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
     transform: translateY(-1px);
     filter: brightness(1.05);
@@ -167,7 +142,7 @@
 
 .gl-btn--secondary:hover:not(:disabled) {
     background: var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
-    border-color: var(--gl-color-accent, #f97316);
+    border-color: var(--gl-color-accent, #c2410c);
 }
 
 .gl-btn--secondary:active:not(:disabled) {
@@ -232,7 +207,7 @@
 
 .gl-cache-progress__fill {
     height: 100%;
-    background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+    background: var(--gl-color-accent, #c2410c);
     border-radius: 3px;
     width: 0%;
     transition: width 0.3s ease;
@@ -305,13 +280,6 @@
     flex: 1;
 }
 
-.gl-cache-layers__icon,
-.gl-cache-zone__icon,
-.gl-cache-sync__icon {
-    font-size: 16px;
-    line-height: 1;
-}
-
 .gl-cache-layers__content {
     max-height: 320px;
     overflow-y: auto;
@@ -323,11 +291,15 @@
 }
 
 .gl-cache-layers__content::-webkit-scrollbar-thumb {
-    background: var(--gl-color-border, rgba(15, 23, 42, 0.08));
+    background: var(--gl-color-border-strong, rgba(15, 23, 42, 0.08));
     border-radius: 3px;
 }
 
 /* Table */
+.gl-cache-layers {
+    container-type: inline-size;
+}
+
 .gl-cache-layers__table {
     width: 100%;
     border-collapse: collapse;
@@ -336,7 +308,7 @@
 
 .gl-cache-layers__table thead th {
     background: var(--gl-color-bg-surface-muted, #f9fafb);
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
     font-weight: 600;
     text-align: left;
     padding: 8px 12px;
@@ -355,8 +327,19 @@
     text-align: center;
 }
 
-.gl-cache-layers__th-geometry {
+.gl-cache-layers__table .gl-cache-layers__th-geometry {
     width: 90px;
+    text-align: center;
+}
+
+.gl-cache-layers__table .gl-cache-layers__th-size {
+    width: 80px;
+    text-align: right;
+}
+
+.gl-cache-layers__table .gl-cache-layers__th-cache {
+    width: 60px;
+    text-align: center;
 }
 
 .gl-cache-layers__th-style {
@@ -369,7 +352,7 @@
     width: 16px;
     height: 16px;
     margin: 0;
-    accent-color: var(--gl-color-accent, #f97316);
+    accent-color: var(--gl-color-accent, #c2410c);
 }
 
 .gl-cache-layers__row {
@@ -394,11 +377,6 @@
     color: var(--gl-color-text-main, #0f172a);
 }
 
-.gl-cache-layers__td-name .gl-cache-layers__icon {
-    font-size: 14px;
-    margin-right: 8px;
-}
-
 .gl-cache-layers__td-name .gl-cache-layers__name {
     font-weight: 500;
 }
@@ -406,12 +384,12 @@
 .gl-cache-layers__td-geometry,
 .gl-cache-layers__td-style,
 .gl-cache-layers__td-cache {
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
     text-align: center;
 }
 
 .gl-cache-layers__td-size {
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
     text-align: right;
     width: 80px;
 }
@@ -423,7 +401,7 @@
 .gl-cache-layers__style-select {
     width: 100%;
     min-height: 24px;
-    /* Colours in cache-modal.css, under their section: the host guard reverts them here. */
+    /* Colours in cache-panel.css, under their section: the host guard reverts them here. */
     border: 1px solid
         var(--gl-color-border-field, var(--gl-color-border-soft, rgba(15, 23, 42, 0.08)));
     border-radius: 4px;
@@ -433,7 +411,7 @@
 }
 
 .gl-cache-layers__style-select:focus-visible {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     box-shadow: 0 0 0 2px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
 
@@ -442,7 +420,7 @@
     padding: 16px;
     text-align: center;
     font-size: 12px;
-    color: var(--gl-color-text-secondary, #6b7280);
+    color: var(--gl-color-text-muted, #6b7280);
 }
 
 .gl-cache-layers__error {
@@ -473,14 +451,14 @@
 }
 
 .gl-cache-zone__buttons .gl-btn {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
 }
 
 /* The zone the download will read — set from the saved zone, never from a hover or a focus. */
 .gl-cache-zone__buttons .gl-btn.gl-cache-zone__btn--chosen {
     background: var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
-    border-color: var(--gl-color-accent, #f97316);
-    box-shadow: inset 0 0 0 1px var(--gl-color-accent, #f97316);
+    border-color: var(--gl-color-accent, #c2410c);
+    box-shadow: inset 0 0 0 1px var(--gl-color-accent, #c2410c);
     font-weight: 600;
 }
 
@@ -500,7 +478,7 @@
 }
 
 .gl-cache-zone__zoom-select {
-    /* Colours in cache-modal.css, under their section: the host guard reverts them here. */
+    /* Colours in cache-panel.css, under their section: the host guard reverts them here. */
     border: 1px solid
         var(--gl-color-border-field, var(--gl-color-border-soft, rgba(15, 23, 42, 0.08)));
     border-radius: 4px;
@@ -524,7 +502,7 @@
 
 .gl-cache-zone__estimate {
     font-size: 12px;
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     font-weight: 600;
 }
 
@@ -557,29 +535,6 @@
     padding-bottom: 0 !important;
 }
 
-/* ========================================================================
-   Responsive
-   ======================================================================== */
-@media (max-width: 768px) {
-    .gl-cache-layers__content {
-        max-height: 240px;
-    }
-
-    .gl-cache-layers__table {
-        font-size: 12px;
-    }
-
-    .gl-cache-layers__th-checkbox,
-    .gl-cache-layers__td-checkbox {
-        width: 32px;
-        padding: 6px 8px;
-    }
-
-    .gl-cache-zone__buttons .gl-btn {
-        flex-basis: 100%;
-    }
-}
-
 /* Cache status glyph of the layer table (S7) — one builder, three call sites:
    layer row, basemap row, and the post-download refresh. */
 .gl-cache-layers__status {
@@ -599,4 +554,59 @@
     color: var(--gl-color-text-muted, #94a3b8);
     font-weight: normal;
     font-size: 14px;
+}
+
+/* The width of a side panel: the name keeps its words whole, the geometry gives way. */
+@container (max-width: 460px) {
+    .gl-cache-layers .gl-cache-layers__table {
+        table-layout: fixed;
+    }
+
+    .gl-cache-layers .gl-cache-layers__th-geometry,
+    .gl-cache-layers .gl-cache-layers__td-geometry {
+        display: none;
+    }
+
+    .gl-cache-layers .gl-cache-layers__table :is(th, td) {
+        padding-inline: 3px;
+        overflow-wrap: anywhere;
+    }
+
+    .gl-cache-layers .gl-cache-layers__table th {
+        letter-spacing: 0;
+    }
+
+    .gl-cache-layers .gl-cache-layers__th-checkbox {
+        width: 20px;
+    }
+
+    .gl-cache-layers .gl-cache-layers__th-style {
+        width: 80px;
+    }
+
+    .gl-cache-layers .gl-cache-layers__th-size {
+        width: 42px;
+    }
+
+    .gl-cache-layers .gl-cache-layers__th-cache {
+        width: 38px;
+    }
+}
+
+/* A finger: 44 px, and 24 px for the boxes of the table, whose rows are as close as their text. */
+@media (pointer: coarse) {
+    .gl-cache-status__toggle,
+    .gl-cache-layers__toggle,
+    .gl-cache-zone__toggle,
+    .gl-cache-sync__toggle,
+    .gl-cache-layers__style-select {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .gl-cache-layers__select-all,
+    .gl-cache-layers__td-checkbox input[type="checkbox"] {
+        width: 24px;
+        height: 24px;
+    }
 }

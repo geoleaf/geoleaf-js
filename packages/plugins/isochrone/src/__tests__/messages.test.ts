@@ -6,22 +6,26 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import L_fr from "../lang/lang-fr.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 import type { ComputeResult } from "../model.js";
 import { label, refusalMessage, rowLabel } from "../ui/messages.js";
 
 const host = globalThis as { GeoLeaf?: unknown };
 const previous = host.GeoLeaf;
+const FRENCH = langTable(import.meta.url, "fr");
 
 beforeEach(() => {
     host.GeoLeaf = {
-        I18n: { getLabel: (key: string) => (L_fr as Record<string, string>)[key] ?? key },
+        I18n: { getLabel: (key: string) => FRENCH[key] ?? key },
     };
 });
 
 afterEach(() => {
     host.GeoLeaf = previous;
 });
+
+/** The word of the core this package shares with the itinerary. */
+const NO_SERVER = "Calcul impossible : pas de connexion au serveur";
 
 /** A refusal. */
 function refused(reason: string, extra: Record<string, number> = {}): ComputeResult {
@@ -38,9 +42,13 @@ describe("refusalMessage", () => {
         expect(refusalMessage(refused("http", { status: 400, code: 151 }))).toBe(
             "Le moteur a refusé la demande (statut 400, code 151)"
         );
-        expect(refusalMessage(refused("http", { status: 503 }))).toBe(
-            "Le moteur a refusé la demande (statut 503)"
-        );
+        expect(refusalMessage(refused("http", { status: 503 }))).toBe(NO_SERVER);
+    });
+
+    it("🛑 says in one sentence that there is no server to calculate, whatever the cause", () => {
+        for (const reason of ["timeout", "network", "http", "no-engine"]) {
+            expect(refusalMessage(refused(reason))).toBe(NO_SERVER);
+        }
     });
 
     it("carries the limit of a duration too long and of a full stack", () => {
@@ -64,13 +72,11 @@ describe("refusalMessage", () => {
     it("gives every reason a message of its own", () => {
         const reasons = [
             "timeout",
-            "network",
+            "not-covered",
             "malformed",
-            "no-engine",
             "no-map",
             "busy",
             "invalid",
-            "http",
             "too-long",
             "cap-reached",
         ];

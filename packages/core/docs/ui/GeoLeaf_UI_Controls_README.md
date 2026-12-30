@@ -1,108 +1,52 @@
 ---
-title: "GeoLeaf.UI.Controls — Documentation"
+title: "Buttons and readings of the map"
 ---
 
-# GeoLeaf.UI.Controls — Documentation
+# Buttons and readings of the map
 
-**Version**: 3.0.0
-**Source file**: `packages/core/src/modules/built-in/ui/controls.ts`
+What the interface shows without a menu, which key of the profile governs it, and how to read it from
+your page. None is created by a call: each capability installs its own from the profile.
 
----
-
-## Overview
-
-The Controls module handles the custom MapLibre GL JS controls added to the map.
-Each control is defined in its own module and initialised during the GeoLeaf boot sequence.
-
----
-
-## Available controls
-
-### Fullscreen Control
-
-Enables and disables the map fullscreen mode.
-
-**Configuration**:
+| What you see               | Where                                    | Governed by                                          |
+| -------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| User's position            | On the map, bottom right                 | `modules.geolocation.enabled`, on by default         |
+| Zoom                       | On the map, bottom right                 | Always there                                         |
+| Scale                      | Status bar; settings on a phone          | `modules.scale`: [keys](../config/SCALE_CONFIG.md)   |
+| Coordinates of the pointer | Status bar; settings on a phone          | `modules.coordinates`                                |
+| Data credits               | Status bar                               | The `attribution` of each source; `modules.branding` |
+| Light or dark              | Settings, `theme-toggle.switch`          | `modules.theme-toggle.enabled`, off by default       |
+| Full screen                | Header, where the browser allows it      | Nothing                                              |
+| Adding a point             | Tab “Edit”, `editor.draw`, shape “Point” | `@geoleaf-plugins/editor`                            |
 
 ```json
 {
-    "ui": {
-        "fullscreen": {
-            "enabled": true,
-            "position": "topleft"
-        }
+    "modules": {
+        "geolocation": { "enabled": true },
+        "coordinates": { "enabled": true, "decimals": 5 },
+        "scale": { "scaleNumeric": true, "scaleNivel": false },
+        "theme-toggle": { "enabled": true }
     }
 }
 ```
 
-**Browser API used**: `element.requestFullscreen()` / `document.exitFullscreen()`
+Without `modules.coordinates.enabled`, the coordinates show with a mouse and not on a touch screen;
+`true` shows them everywhere.
 
-**Source**: `packages/core/src/modules/built-in/ui/control-fullscreen.ts`
+## From your page
 
----
+```js
+// Where the user is, once the tracking is on.
+const { active, userPosition } = GeoLeaf.Geolocation.getState();
 
-### Geolocation Control
-
-Locates the user and centres the map on their position.
-
-**Configuration**:
-
-```json
-{
-    "ui": {
-        "geolocation": {
-            "enabled": true,
-            "position": "topleft"
-        }
-    }
-}
+// Whether the switch between light and dark is offered, and changing the theme yourself.
+GeoLeaf.ThemeToggle.isEnabled();
+GeoLeaf.UI.setTheme("dark");
 ```
 
-**Source**: `packages/core/src/modules/built-in/ui/control-geolocation.ts`
+To aim at a button in a stylesheet or a test, read its function: `[data-gl-function="shell.position"]`,
+`shell.zoom-in`, `shell.zoom-out`, `shell.fullscreen`, `shell.settings`, `shell.hide`.
 
----
+## See also
 
-### Theme Toggle Control
-
-Switches between the light and dark themes.
-
-**Configuration**:
-
-```json
-{
-    "ui": {
-        "themeToggle": {
-            "enabled": true,
-            "position": "topleft"
-        }
-    }
-}
-```
-
-**Source**: `packages/core/src/modules/built-in/ui/control-theme-toggle.ts`
-
----
-
-### POI Add Control
-
-Displays the POI creation button (requires the `@geoleaf-plugins/editor` plugin, and is configured through `modules.editor.showAddPoi`).
-
-**Source**: `packages/core/src/modules/built-in/ui/control-poi-add.ts`
-
----
-
-## Integration
-
-The controls are added automatically during `GeoLeaf.Core.init()` when enabled in the configuration.
-
-```ts
-import { UI } from "@geoleaf/core";
-// or: GeoLeaf.UI (CDN/global)
-```
-
----
-
-## References
-
-- **Source code**: `packages/core/src/modules/built-in/ui/controls.ts`
-- **Public facade**: `packages/core/src/modules/geoleaf.ui.ts`
+- [GeoLeaf.UI](./GeoLeaf_UI_README.md)
+- [Menu functions](../MENU_FUNCTIONS.md)

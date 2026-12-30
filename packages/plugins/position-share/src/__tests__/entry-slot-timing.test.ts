@@ -28,7 +28,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let registerSlot: ReturnType<typeof vi.fn>;
 let registerPlugin: ReturnType<typeof vi.fn>;
-let registerDict: ReturnType<typeof vi.fn>;
+let registerLang: ReturnType<typeof vi.fn>;
 
 /**
  * Installs a namespace whose registry reports the given initialisation state.
@@ -39,9 +39,9 @@ let registerDict: ReturnType<typeof vi.fn>;
 function installHost(initialized: boolean, withMount = true): void {
     registerSlot = vi.fn();
     registerPlugin = vi.fn();
-    registerDict = vi.fn();
+    registerLang = vi.fn();
     (globalThis as Record<string, unknown>).GeoLeaf = {
-        I18n: { registerDict },
+        I18n: { registerLang },
         plugins: { register: registerPlugin },
         registry: { register: registerSlot, isInitialized: () => initialized },
         ...(withMount ? { mount: () => undefined } : {}),
@@ -77,11 +77,7 @@ describe("chemin EAGER — le bundle est chargé avant boot()", () => {
         expect(registerSlot).toHaveBeenCalledTimes(1);
         const module = registeredModule();
         expect(module.id).toBe("position-share");
-        expect(Object.keys(module.ui ?? {}).sort()).toEqual([
-            "desktopTabButton",
-            "mobileIcon",
-            "requiresCapability",
-        ]);
+        expect(Object.keys(module.ui ?? {}).sort()).toEqual(["functions", "requiresCapability"]);
         // Not offered without geolocation: there would be no position to share.
         expect((module.ui as { requiresCapability?: string }).requiresCapability).toBe(
             "geolocation"
@@ -95,7 +91,7 @@ describe("chemin EAGER — le bundle est chargé avant boot()", () => {
         const host = (globalThis as Record<string, unknown>).GeoLeaf as Record<string, unknown>;
         expect(typeof host.PositionShare).toBe("object");
         expect(registerPlugin).toHaveBeenCalledTimes(1);
-        expect(registerDict).toHaveBeenCalledTimes(1);
+        expect(registerLang).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -137,9 +133,9 @@ describe("hôte qui ne connaît pas `isInitialized`", () => {
     it("déclare le créneau plutôt que de le sauter", async () => {
         registerSlot = vi.fn();
         registerPlugin = vi.fn();
-        registerDict = vi.fn();
+        registerLang = vi.fn();
         (globalThis as Record<string, unknown>).GeoLeaf = {
-            I18n: { registerDict },
+            I18n: { registerLang },
             plugins: { register: registerPlugin },
             registry: { register: registerSlot },
             Config: { get: () => ({}) },

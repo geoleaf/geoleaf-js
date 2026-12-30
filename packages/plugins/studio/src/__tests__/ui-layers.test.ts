@@ -37,13 +37,13 @@ function withThemes(): ProfileDraft {
 async function open(draft: ProfileDraft, route: readonly string[]) {
     const saved: ProfileDraft[] = [];
     const noop = (): void => undefined;
-    const parts: ShellParts = buildShell(document.body, {
+    const parts: ShellParts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: noop,
         redo: noop,
-        close: noop,
     });
+    document.body.append(parts.root);
     const autosave: Autosave = {
         schedule: (d) => void saved.push(d),
         flush: () => Promise.resolve(),

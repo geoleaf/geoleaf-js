@@ -246,23 +246,19 @@ const CLASS_U = [
     "packages/plugins/geocoding/src/provider.ts::NominatimProvider",
     "packages/plugins/geocoding/src/provider.ts::PhotonProvider",
     "packages/plugins/measure/src/annotation-overlays.ts::removeOverlay",
-    "packages/plugins/measure/src/floating-menu.ts::destroyMenu",
-    "packages/plugins/measure/src/floating-menu.ts::getCurrentTool",
-    "packages/plugins/measure/src/floating-menu.ts::getMenuHeight",
-    "packages/plugins/measure/src/floating-menu.ts::setMenuPosition",
     "packages/plugins/measure/src/geojson-export.ts::buildGeoJSONBlob",
-    "packages/plugins/measure/src/recap-box.ts::renderRecap",
+    "packages/plugins/measure/src/recap.ts::renderRecap",
     "packages/plugins/measure/src/tools/tool-custom.ts::getActiveCustomId",
     "packages/plugins/measure/src/types.ts::MeasureGeoJSONSource",
     "packages/plugins/measure/src/types.ts::MeasureLngLat",
     "packages/plugins/measure/src/types.ts::MeasurePoint",
+    "packages/plugins/navigation/src/engine/guidance-session.ts::GuidanceConfig",
+    "packages/plugins/navigation/src/engine/guidance-session.ts::GuidanceOptions",
     "packages/plugins/navigation/src/engine/heading.ts::normaliseDegrees",
     "packages/plugins/navigation/src/engine/maneuver.ts::ManeuverAhead",
     "packages/plugins/navigation/src/engine/off-route.ts::OffRouteConfig",
     "packages/plugins/navigation/src/engine/off-route.ts::OffRouteVerdict",
     "packages/plugins/navigation/src/engine/progress.ts::ProgressSample",
-    "packages/plugins/navigation/src/engine/runtime.ts::GuidanceConfig",
-    "packages/plugins/navigation/src/engine/runtime.ts::GuidanceOptions",
     "packages/plugins/navigation/src/engine/snap.ts::SnapResult",
     "packages/plugins/navigation/src/engine/state-machine.ts::MachineConfig",
     "packages/plugins/navigation/src/engine/state-machine.ts::MachineInput",
@@ -293,7 +289,6 @@ const CLASS_U = [
     "packages/plugins/position-share/src/indicator.ts::isIndicatorVisible",
     "packages/plugins/position-share/src/public-api.ts::PositionSharePublicApi",
     "packages/plugins/print/src/lang/lang-fr.ts::PrintLangDict",
-    "packages/plugins/print/src/modal-dom.ts::CheckboxRef",
     "packages/plugins/print/src/page-format.ts::getPageFormat",
     "packages/plugins/print/src/server-fallback.ts::ServerComposeOpts",
     "packages/plugins/print/src/server-fallback.ts::ServerFallbackPayload",
@@ -505,6 +500,7 @@ const CLASS_C = [
     "packages/plugins/spatial-join/src/entry.ts::SpatialJoinApi",
     "packages/plugins/studio/src/entry.ts::StudioApi",
     "packages/plugins/table/src/entry.ts::TableApi",
+    "packages/plugins/timeline/src/entry.ts::TimelineApi",
     "packages/plugins/websocket/src/entry.ts::WsApi", // The return type of `startServer`, the server's one public function: a consumer reads its
     // `url` and calls `close` without naming it.
     "packages/mcp/src/index.ts::RunningServer",
@@ -524,10 +520,6 @@ const CLASS_C = [
  * A — intra-file usage: the symbol lives, its `export` is superfluous. The
  * six `setup*` are called in their own `globals.*.ts` (e.g.
  * `globals.api.ts`).
- *
- * ⚠️ `closeSheet` LEFT this list: `destroyMobileToolbar` imports it from
- * `mobile-toolbar.ts` to give the sheet's moved nodes back before removing
- * the overlay, so the export is now load-bearing across files.
  */
 const CLASS_A = [
     "globals/globals.api.ts::setupAPIKernel",
@@ -1112,49 +1104,11 @@ const ALLOWLIST = {
     // the emission of `Utils`' declaration. The right gesture is thus the
     // ALLOWLIST, NOT the purge.
     //
-    // ⚠️ ENTRY STILL INERT — and the note that lived here said the opposite.
-    //
-    // It was laid PREVENTIVE and without effect: `hasConsumer()` is a token
-    // search over the whole monorepo, and `SVGIconOptions` appeared in
-    // `packages/plugins/table/src/utils/dom-security.ts` — a LOCAL,
-    // unexported COPY that imported nothing from the core. The gate saw a
-    // consumer there and held the export alive: the false negative this
-    // file's docblock owns.
-    //
-    // That copy was indeed merged into
-    // `@geoleaf/host-runtime/src/core-utils-seam.ts`, and the type was
-    // DELIBERATELY renamed `IconOptions` there: keeping it under the same
-    // name would have moved the false negative from table to host-runtime
-    // instead of lifting it.
-    //
-    // 🔄 BUT the entry did NOT become active for all that, contrary to what
-    // this note asserted from 26/07 to 01/08/2026 ("✅ ENTRY BECOME
-    // ACTIVE"). The token survives in `kernel/security/index.ts`, the
-    // subsystem's BARREL:
-    //     export type { SVGIconOptions } from "./dom-security.js";
-    // `collectMonorepoCorpusFiles()` scans every workspace's `<pkg>/src`,
-    // hence the core itself, and `hasConsumer()` only skips the DEFINING
-    // file. The barrel counts as a consumer. The export is thus never a
-    // candidate, and this entry absorbs nothing.
-    //
-    // Measured by DOUBLE MUTATION on 01/08/2026, not deduced:
-    //   1. remove this entry alone            → 0 candidates, gate green  (it absorbs nothing)
-    //   2. remove this entry AND line 19      → `SVGIconOptions` resurfaces at
-    //      `kernel/security/dom-security.ts`, gate RED, "1 regression"
-    // The 2nd branch is what proves the cause; the 1st alone would not
-    // have isolated it.
-    //
-    // The reasoning error, not to repeat: it was VERIFIED that the fork
-    // vanished — true — then DEDUCED that the entry bit, without rerunning
-    // the check. A lifted obstacle does not prove it was the only one.
-    // ⚠️ And `checkAllowlistFresh()` does not catch this class: it verifies
-    // the file and symbol still exist, never that the entry SERVES anything.
-    //
-    // The entry STAYS all the same, and it is not superstition: the TS4023
-    // constraint above is real, so the day the barrel stops re-exporting
-    // this type, the export becomes orphan for good and this entry is what
-    // must absorb it. Removing it now would trade a mute entry for a
-    // deferred red gate. Tracked in the debt register.
+    // ⚠️ This entry was MUTE until 26/12/2026: the subsystem's barrel re-exported the type, for no
+    // reader, and `hasConsumer()` — a token search that only skips the DEFINING file — took the
+    // barrel for a consumer. The re-export is gone; removing this entry alone now turns the gate
+    // red. ⚠️ `checkAllowlistFresh()` does not see that class: it checks that the file and the
+    // symbol exist, never that an entry absorbs anything. Prove an entry by removing it.
     "kernel/security/dom-security.ts": ["SVGIconOptions"],
 
     // Same case again, introduced by the cluster-normalisation

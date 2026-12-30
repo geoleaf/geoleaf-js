@@ -1,7 +1,7 @@
 /*!
- * @geoleaf-plugins/isochrone — What the window says
+ * @geoleaf-plugins/isochrone — What the plugin says
  *
- * The labels of the window, filled with their values, and the one message each refusal earns.
+ * The labels, filled with their values, and the one message each refusal earns.
  * A message never says « an error occurred »: it names the case, because what the user can do
  * next differs from one case to the other.
  *
@@ -14,7 +14,7 @@ import { tLabel } from "@geoleaf/host-runtime";
 import type { ComputeResult, TravelMode } from "../model.js";
 
 /**
- * A label of the window, with its `{name}` placeholders filled.
+ * A label, with its `{name}` placeholders filled.
  *
  * ⚠️ Every key this package reads is written as a LITERAL at the call: the parity test of the
  * dictionaries finds the keys by reading the source, and a composed key is one it cannot see.
@@ -75,19 +75,22 @@ export function refusalMessage(result: ComputeResult): string {
     switch (result.reason) {
         case "aborted":
             return "";
+        // One sentence for every way of having no server to calculate: what the user can do about
+        // it is the same. The details are in the answer of `compute()`.
         case "timeout":
-            return label("isochrone.error.timeout");
         case "network":
-            return label("isochrone.error.network");
+        case "no-engine":
+            return label("isochrone.error.noServer");
         case "http":
+            // A code of the engine's own means it was reached, and judged the request.
             return result.code !== undefined
                 ? label("isochrone.error.httpCode", {
                       status: result.status ?? "?",
                       code: result.code,
                   })
-                : label("isochrone.error.http", { status: result.status ?? "?" });
-        case "no-engine":
-            return label("isochrone.error.noEngine");
+                : label("isochrone.error.noServer");
+        case "not-covered":
+            return label("isochrone.error.notCovered");
         case "no-map":
             return label("isochrone.error.noMap");
         case "busy":
@@ -103,8 +106,8 @@ export function refusalMessage(result: ComputeResult): string {
         case "invalid":
             return label("isochrone.error.invalid");
         default:
-            // A reason this window does not know is still not « an error occurred »: it reads as
-            // an answer that cannot be read, which is what it is to this window.
+            // A reason this module does not know is still not « an error occurred »: it reads as
+            // an answer that cannot be read, which is what it is here.
             return label("isochrone.error.malformed");
     }
 }

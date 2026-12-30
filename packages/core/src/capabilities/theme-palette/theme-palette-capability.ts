@@ -30,12 +30,12 @@ import type { ICapabilityDeclaration } from "../../contracts/capability.contract
 export const THEME_PALETTE_CAPABILITY: ICapabilityDeclaration = {
     id: "theme-palette",
     label: "Theme palette",
-    description: "Accent-colour palette selector (orange / green / blue).",
+    description: "Accent-colour palette selector.",
     configSchema: {
         enabled: {
             type: "boolean",
             default: false,
-            description: "Show the palette selector button (opt-in).",
+            description: "Offer the palettes in the settings (opt-in).",
         },
         default: {
             type: "string",
@@ -47,7 +47,7 @@ export const THEME_PALETTE_CAPABILITY: ICapabilityDeclaration = {
             type: "array",
             default: [],
             description:
-                "Offered palettes ({ id, label, swatch }). Empty/absent uses the three built-ins.",
+                "Offered palettes ({ id, label, swatch }). A shipped palette may give its id alone. Empty/absent offers the shipped ones.",
         },
     },
     // No loader: inline (eager with the UI bundle). No gate: see the header.

@@ -14,7 +14,7 @@
  * feature modules once RevealModule exists.
  */
 
-import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
+import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";
 import type { IMapAdapter, GeoLeafBounds } from "../../contracts/map-adapter.contract.ts";
 import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
 import { LayerManager } from "../../kernel/layer-manager/layer-manager-api.js";
@@ -23,7 +23,6 @@ import { Log } from "../../utils/log/index.js";
 import { ensureGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { initBasemaps, initGeoJSON, initUIPanels } from "../init-features.js";
 import { setupDeferredUIPanels } from "../init-deferred-ui.js";
-import { isCapabilityServed } from "../capability-presence.js";
 import { setupReveal } from "../init-reveal.js";
 import {
     asFn,
@@ -74,15 +73,6 @@ function _initUiSubsystem({ GeoLeaf, cfg, map, AppLog }: UiWiring): void {
     }
 }
 
-/** Hides the host page's filter toggle and panel when the filter cannot serve them. */
-function _hideUnservedFilter(cfg: UiWiring["cfg"]): void {
-    if (isCapabilityServed("filter", cfg)) return;
-    for (const id of ["gl-filter-toggle", "gl-filter-panel"]) {
-        const element = document.getElementById(id);
-        if (element) element.style.display = "none";
-    }
-}
-
 /** Initialises the offline cache button, when the storage plugin posted one. */
 function _initCacheButton({ GeoLeaf, cfg, map, AppLog }: UiWiring): void {
     const cacheButtonTarget = member(GeoLeaf.UI, "CacheButton");
@@ -105,6 +95,22 @@ function _initCacheButton({ GeoLeaf, cfg, map, AppLog }: UiWiring): void {
 export class UIModule implements ILifecycleModule {
     readonly id = "ui" as const;
     readonly dependencies = ["config", "core-map", "shared", "geojson"] as const;
+
+    /** The layers and the basemap: the one function of the menu the kernel itself owns. */
+    readonly ui: IModuleUISlot = {
+        functions: [
+            {
+                id: "core.layers",
+                labelKey: "aria.toolbar.layers",
+                icon: "layers",
+                kind: "panel",
+                zone: "explore",
+                order: 20,
+                opens: "layers",
+                profileKey: "ui.showLayerManager",
+            },
+        ],
+    };
 
     /**
      * What `init()` wired for this boot and `destroy()` unwires: the reveal, the deferred panels
@@ -155,14 +161,7 @@ export class UIModule implements ILifecycleModule {
         // #12 — UI subsystem init.
         _initUiSubsystem(wiring);
 
-        // #13 — Filter panel. Owned by the in-core `filter` capability, which mounts
-        // and wires the panel on `geoleaf:app:ready` (capabilities/filter/lifecycle.ts).
-        // Here we only hide the structural toggle/panel when the filter cannot serve them —
-        // switched off, or not in the bundle at all: the toggle is written by the host page,
-        // and only the filter's stylesheet styles it.
-        _hideUnservedFilter(cfg);
-
-        // #14 — Mobile toolbar + desktop side-panel.
+        // #14 — The interface around the map.
         initUIPanels(wiring);
 
         // #15 — (removed, S5) Await of the secondary-module chunks. See CoreMapModule #6:
@@ -213,7 +212,7 @@ export class UIModule implements ILifecycleModule {
      * Unwires what `init()` wired, when the application is unmounted (`ModuleRegistry.destroy()`,
      * which only `GeoLeaf.mount()`'s teardown calls). Runs while the map is still alive: the
      * permalink detaches its `moveend` from it, and the basemap registry forgets it — without
-     * that, the next map got no basemap at all. The panels and the toolbar are torn down after,
+     * that, the next map got no basemap at all. The panels and the interface are torn down after,
      * with the map, by the lifecycle seam `Core.destroy()` runs.
      */
     destroy(): void {

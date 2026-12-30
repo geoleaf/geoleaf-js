@@ -12,7 +12,13 @@ import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { readZip, ZipRefusedError } from "../adapters/zip.js";
-import { MAX_PROFILE_BYTES, profileFileKind, sortEntries } from "@geoleaf/profile-kit";
+import {
+    MAX_DATA_WEIGHT,
+    MAX_FILE_BYTES,
+    MAX_PROFILE_BYTES,
+    profileFileKind,
+    sortEntries,
+} from "@geoleaf/profile-kit";
 import { openProfile, PROFILE_ZIP_LIMITS, unwrapFolder } from "../services/open.js";
 import { createMemoryAssetStore } from "../services/persistence.js";
 
@@ -110,6 +116,55 @@ describe("readZip — the archive is read in a stream, against the bytes it prod
 
     it("keeps the profile limits above the draft's own", () => {
         expect(PROFILE_ZIP_LIMITS.maxTotalBytes).toBeGreaterThan(MAX_PROFILE_BYTES);
+    });
+});
+
+describe("openProfile — what parsing would cost is judged before it is paid", () => {
+    const MB = 1024 * 1024;
+    const root = { path: "profile.json", bytes: json({ id: "a" }) };
+    const text = (path: string, size: number, unit = " ") => ({
+        path,
+        bytes: enc(unit.repeat(Math.floor(size / unit.length))),
+    });
+
+    it("refuses documents that together pass the ceiling, each one under it", async () => {
+        const files = [1, 2, 3].map((n) => text(`layers/l${n}/l${n}_config.json`, 1.5 * MB));
+        const result = await openProfile([root, ...files], "x", deps());
+        expect(result).toEqual({ kind: "refused", reason: "too-large" });
+    });
+
+    it("counts the icons with the documents", async () => {
+        const files = [1, 2, 3].map((n) => text(`icons/i${n}.svg`, 1.5 * MB));
+        const result = await openProfile([root, ...files], "x", deps());
+        expect(result).toEqual({ kind: "refused", reason: "too-large" });
+    });
+
+    it("refuses a compiled bundle past the ceiling", async () => {
+        const result = await openProfile([root, text("profile-bundle.json", 5 * MB)], "x", deps());
+        expect(result).toEqual({ kind: "refused", reason: "too-large" });
+    });
+
+    it("refuses a data file of empty objects, whatever its extension", async () => {
+        for (const name of ["a.geojson", "a.fgb"]) {
+            const dense = text(`layers/a/data/${name}`, 11.5 * MB, "{},");
+            const result = await openProfile([root, dense], "x", deps());
+            expect(result, name).toEqual({ kind: "refused", reason: "too-large" });
+        }
+    });
+
+    it("opens a large data file of nothing but positions", async () => {
+        const held = "[2.1234,48.1234],".repeat(200_000);
+        const data = `{"type":"FeatureCollection","features":[],"x":[${held}0]}`;
+        const file = { path: "layers/a/data/a.geojson", bytes: enc(data) };
+        const result = await openProfile([root, file], "x", deps());
+        expect(result.kind).toBe("opened");
+    });
+
+    it("keeps the densest honest files under the weight a data file may have", () => {
+        expect(MAX_FILE_BYTES / "[2.1234,48.1234],".length).toBeLessThan(MAX_DATA_WEIGHT);
+        const point =
+            '{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[2.1234,48.1234]}},';
+        expect((MAX_FILE_BYTES / point.length) * 7).toBeLessThan(MAX_DATA_WEIGHT);
     });
 });
 

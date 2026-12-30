@@ -30,9 +30,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape, loadEditor } from "./helpers/editor.js";
 import { readStore, GEOLEAF_DB } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
     bundleLayer,
@@ -89,16 +89,6 @@ const PHOTO_FIELD = ((): string => {
     if (!field) throw new Error(`\`${LAYER.id}\` ne déclare plus de champ photo saisi`);
     return propertyName(field);
 })();
-
-/** What this spec calls on the page. */
-interface Api extends PluginsApi {
-    Editor: { toggleMenu(): void };
-}
-
-/** The namespace before the boot: every member may be missing. */
-interface EarlyApi extends EarlyCoreMapApi {
-    Editor?: unknown;
-}
 
 /** The flag this spec lays on `window`. */
 type FlagWindow = Window & typeof globalThis & { __edQueued?: boolean };
@@ -159,43 +149,8 @@ async function captureAPhotoOffNetwork(
 ): Promise<void> {
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-        null,
-        { timeout: 15000 }
-    );
-
-    // `toggleMenu()` TOGGLES: toggling until the tool is reachable asserts the intent instead of
-    // assuming the starting state (see spec 39).
-    const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-    // …and only once the map exists: before it the menu is not built, and the three tries ran out
-    // in a second — a boot slowed by a failing DNS lost them all.
-    await page.waitForFunction(
-        () => !!(window as EarlyWin<EarlyApi>).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.(),
-        null,
-        { timeout: 30000 }
-    );
-    for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-        await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-        await page.waitForTimeout(300);
-    }
-    await expect(pointBtn).toBeVisible({ timeout: 10000 });
-    await pointBtn.click();
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 20000 }
-    );
+    await loadEditor(page);
+    await armShape(page, "point");
 
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 10000 });

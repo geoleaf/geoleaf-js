@@ -9,7 +9,7 @@
  * Map-access capability — the map's pointer to its detailed description.
  *
  * The map is a complex image whose detailed description is the entity list, opened from a
- * toolbar button far from the map in the reading order. Nothing tied the two: a screen reader
+ * button of the interface far from the map in the reading order. Nothing tied the two: a screen reader
  * user on the map heard its name and no way to the list (RGAA 1.6, WCAG 1.1.1). A short text,
  * visually hidden next to the map's canvas and referenced by its `aria-describedby`, says where
  * the description is and which button opens it.

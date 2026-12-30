@@ -48,7 +48,7 @@ import {
 import { downloadBlob } from "@geoleaf/host-runtime";
 import { exportFilename } from "./export-filename.js";
 import { getPrintConfig } from "./config.js";
-import { buildComposeArgs } from "./modal-compose.js";
+import { buildComposeArgs } from "./page-args.js";
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -150,7 +150,7 @@ function _resolveIncludeFlags(
 // ---------------------------------------------------------------------------
 
 /**
- * Opens the interactive print flow: emprise selector → preview modal → export.
+ * Opens the interactive print flow: area, preview, settings and export in one panel.
  * Resolves with the exported Blob, or null if the user cancels.
  */
 export function openPrintFlow(opts?: PrintFlowOptions): Promise<Blob | null> {
@@ -264,14 +264,14 @@ export function registerSlot(slot: ComposeSlot): void {
     _registerSlot(slot);
 }
 
-/** @internal What a registered exporter declared (extension, label) — read by the modal. */
+/** @internal What a registered exporter declared (extension, label) — read by the panel. */
 export function _getExporterMeta(format: string): ExporterMeta | undefined {
     return getExporterMeta(format);
 }
 
 /**
  * Returns the registered ExporterFn for the given format.
- * @internal Used by modal-open._tryExport.
+ * @internal Used by `_tryExport`, in `panel-export.ts`.
  */
 export function _getExporter(format: string): ExporterFn | undefined {
     return getExporter(format);

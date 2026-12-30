@@ -54,10 +54,6 @@ first click on the toolbar button.
 - `defaultVisible`: `boolean` — visible on startup (default: `false`)
 - `maxRowsPerLayer`: `number` — row limit (default: `30000`)
 - `enableExportButton`: `boolean` — export button (default: `true`)
-- `defaultHeight`: `string` — default height (default: `'40%'`)
-- `minHeight`: `string` — minimum height (default: `'20%'`)
-- `maxHeight`: `string` — maximum height (default: `'60%'`)
-- `resizable`: `boolean` — resizable (default: `true`)
 
 #### Minimal example
 
@@ -74,9 +70,7 @@ GeoLeaf.Table.show();
     "modules": {
         "table": {
             "defaultVisible": true,
-            "maxRowsPerLayer": 2000,
-            "defaultHeight": "50%",
-            "resizable": true
+            "maxRowsPerLayer": 2000
         }
     }
 }
@@ -431,11 +425,7 @@ a profile declares only what it changes.
             "enabled": true,
             "defaultVisible": false,
             "maxRowsPerLayer": 30000,
-            "enableExportButton": true,
-            "defaultHeight": "40%",
-            "minHeight": "20%",
-            "maxHeight": "60%",
-            "resizable": true
+            "enableExportButton": true
         }
     }
 }

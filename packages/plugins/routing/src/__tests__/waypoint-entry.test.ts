@@ -13,7 +13,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Waypoint } from "../model.js";
 
-const { getNativeMapMock, searchMock, exclusive } = vi.hoisted(() => ({
+const { getNativeMapMock, searchMock, exclusive, announced } = vi.hoisted(() => ({
+    /** What was read out, in order. */
+    announced: [] as string[],
     getNativeMapMock: vi.fn(),
     searchMock: vi.fn(),
     /** The exclusive-mode calls made on the host seam, in order. */
@@ -25,6 +27,7 @@ vi.mock("@geoleaf/host-runtime", async (importOriginal) => {
     return {
         isUnknownArray: real.isUnknownArray,
         isUnknownRecord: real.isUnknownRecord,
+        announce: (text: string) => void announced.push(text),
         coreConfigGet: () => ({}),
         getNativeMap: () => getNativeMapMock(),
         enterExclusiveMode: (map: unknown) => exclusive.push(["enter", map]),
@@ -34,7 +37,7 @@ vi.mock("@geoleaf/host-runtime", async (importOriginal) => {
 });
 
 const { parseTypedPoint } = await import("../parse-point.js");
-const { pickWaypointOnMap } = await import("../pick-on-map.js");
+const { pickWaypointsOnMap } = await import("../pick-on-map.js");
 const { createWaypointInput } = await import("../ui/waypoint-input.js");
 
 /** The field's labels, reduced to what an assertion can read. */
@@ -42,7 +45,9 @@ const LABELS = {
     field: "champ",
     add: "ajouter",
     pickOnMap: "carte",
-    picking: "cliquez…",
+    picking: "terminer",
+    hint: "cliquez…",
+    found: (n: number) => `trouvé:${n}`,
     refusal: (r: string) => `refus:${r}`,
 };
 
@@ -112,7 +117,7 @@ describe("parseTypedPoint — l'ordre est `latitude, longitude`, et c'est le seu
     });
 });
 
-describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () => {
+describe("pickWaypointsOnMap — ce qui compte est la SORTIE, pas l'entrée", () => {
     /** The subscriptions the doubled map received and returned. */
     let on: ReturnType<typeof vi.fn>;
     let off: ReturnType<typeof vi.fn>;
@@ -137,42 +142,50 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
     const handler = () => on.mock.calls[0]?.[1] as (e: unknown) => void;
 
     it("pose un gestionnaire de clic et passe le curseur en croix", () => {
-        const mode = pickWaypointOnMap(() => {});
+        const mode = pickWaypointsOnMap(() => {});
         expect(on).toHaveBeenCalledWith("click", expect.any(Function));
         expect(canvas.style.cursor).toBe("crosshair");
         expect(mode.active).toBe(true);
     });
 
-    it("🛑 un clic RETIRE le gestionnaire avant même de rendre le point", () => {
-        // One click, one stop. If the handler survived, an absent-minded
-        // second click would add a point the user stopped expecting.
+    it("🛑 chaque clic donne une étape, jusqu'à ce que le mode soit quitté", () => {
+        // One click used to end the mode: a route with four stops took four trips to the panel.
         const picked: Waypoint[] = [];
-        pickWaypointOnMap((wp) => picked.push(wp));
+        const ended = vi.fn();
+        const mode = pickWaypointsOnMap((wp) => picked.push(wp), ended);
         handler()({ lngLat: { lng: 55.4, lat: -21.1 } });
+        handler()({ lngLat: { lng: 55.5, lat: -21.2 } });
+        expect(picked).toEqual([{ coordinates: [55.4, -21.1] }, { coordinates: [55.5, -21.2] }]);
+        expect(off).not.toHaveBeenCalled();
+        expect(ended).not.toHaveBeenCalled();
+        mode.stop();
         expect(off).toHaveBeenCalledTimes(1);
-        expect(picked).toEqual([{ coordinates: [55.4, -21.1] }]);
+        expect(ended).toHaveBeenCalledTimes(1);
     });
 
     it("🛑 Échap sort du mode", () => {
         // Without a keyboard exit, the mode is a trap for anyone not using a
         // mouse. And it listens on the DOCUMENT because the canvas does not
         // hold focus reliably.
-        const mode = pickWaypointOnMap(() => {});
+        const ended = vi.fn();
+        const mode = pickWaypointsOnMap(() => {}, ended);
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         expect(mode.active).toBe(false);
         expect(off).toHaveBeenCalledTimes(1);
+        // The panel learns it: its button would stay on « finish » otherwise.
+        expect(ended).toHaveBeenCalledTimes(1);
     });
 
     it("🛑 le curseur est RESTAURÉ à ce qu'il était, jamais vidé", () => {
         // Another layer may own the cursor; clearing it would cancel its
         // signal without stopping its mode.
-        const mode = pickWaypointOnMap(() => {});
+        const mode = pickWaypointsOnMap(() => {});
         mode.stop();
         expect(canvas.style.cursor).toBe("grab");
     });
 
     it("arrêter deux fois ne retire qu'une fois", () => {
-        const mode = pickWaypointOnMap(() => {});
+        const mode = pickWaypointsOnMap(() => {});
         mode.stop();
         mode.stop();
         expect(off).toHaveBeenCalledTimes(1);
@@ -182,7 +195,7 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
         // Adding `[0, 0]` would drop a stop off the coast of Africa, which
         // reads as a bug of the computer and not of this handler.
         const picked: Waypoint[] = [];
-        const mode = pickWaypointOnMap((wp) => picked.push(wp));
+        const mode = pickWaypointsOnMap((wp) => picked.push(wp));
         handler()({});
         expect(picked).toHaveLength(0);
         expect(mode.active).toBe(true);
@@ -204,7 +217,7 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
 
         it("tient le mode exclusif jusqu'à la fin du clic, puis le rend", async () => {
             const map = getNativeMapMock();
-            pickWaypointOnMap(() => {});
+            const mode = pickWaypointsOnMap(() => mode.stop());
             expect(exclusive).toEqual([["enter", map]]);
 
             handler()({ lngLat: { lng: 55.4, lat: -21.1 } });
@@ -218,15 +231,15 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
         });
 
         it("Échap rend le mode ; un mode repris aussitôt le garde", async () => {
-            pickWaypointOnMap(() => {});
+            pickWaypointsOnMap(() => {});
             document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
             await settle();
             expect(kinds()).toEqual(["enter", "exit"]);
 
             exclusive.length = 0;
-            const first = pickWaypointOnMap(() => {});
+            const first = pickWaypointsOnMap(() => {});
             first.stop();
-            const second = pickWaypointOnMap(() => {});
+            const second = pickWaypointsOnMap(() => {});
             await settle();
             expect(kinds()).toEqual(["enter", "enter"]);
             second.stop();
@@ -235,7 +248,7 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
 
         it("sans carte, aucun mode n'est pris", () => {
             getNativeMapMock.mockReturnValue(undefined);
-            pickWaypointOnMap(() => {});
+            pickWaypointsOnMap(() => {});
             expect(exclusive).toEqual([]);
         });
     });
@@ -243,7 +256,7 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
     it("🛑 sans carte, le mode est INERTE et le dit", () => {
         // A button stuck on "click on the map" would wait for an impossible click.
         getNativeMapMock.mockReturnValue(undefined);
-        const mode = pickWaypointOnMap(() => {});
+        const mode = pickWaypointsOnMap(() => {});
         expect(mode.active).toBe(false);
         expect(() => mode.stop()).not.toThrow();
     });
@@ -296,6 +309,19 @@ describe("createWaypointInput — la source, vue depuis le DOM", () => {
     function withGeocoding() {
         (globalThis as Record<string, unknown>).GeoLeaf = { Geocoding: { search: searchMock } };
     }
+
+    it("🛑 les adresses trouvées sont annoncées : la liste paraît sans prendre le focus", async () => {
+        withGeocoding();
+        searchMock.mockResolvedValueOnce([
+            { label: "Saint-Denis", lat: -20.9, lng: 55.4 },
+            { label: "Saint-Denis (93)", lat: 48.9, lng: 2.3 },
+        ]);
+        announced.length = 0;
+        const { field, add } = mount();
+        field.value = "Saint-Denis";
+        add.click();
+        await vi.waitFor(() => expect(announced).toEqual(["trouvé:2"]));
+    });
 
     it("🛑 des coordonnées saisies deviennent une étape — c'est ce qui manquait", () => {
         const { field, add } = mount();
@@ -439,13 +465,15 @@ describe("createWaypointInput — la source, vue depuis le DOM", () => {
         expect(pickAsked).toBe(1);
     });
 
-    it("l'état de sélection se lit sur le bouton, pas seulement dans son texte", () => {
+    it("pendant la saisie, le bouton la termine et une phrase dit quoi faire", () => {
         const { input, pick } = mount();
+        const hint = host.querySelector(".gl-routing-add__hint");
         input.setPicking(true);
-        expect(pick.textContent).toBe("cliquez…");
-        expect(pick.getAttribute("aria-pressed")).toBe("true");
+        expect(pick.textContent).toBe("terminer");
+        expect(hint?.textContent).toBe("cliquez…");
         input.setPicking(false);
-        expect(pick.getAttribute("aria-pressed")).toBe("false");
+        expect(pick.textContent).toBe("carte");
+        expect(hint?.textContent).toBe("");
     });
 
     it("le champ porte un nom accessible qui SURVIT à la première frappe", () => {

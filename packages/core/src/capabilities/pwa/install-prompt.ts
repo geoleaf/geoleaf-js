@@ -15,8 +15,10 @@
  * iOS does not fire `beforeinstallprompt` — use `IosBanner` instead.
  */
 
+import { announce } from "../../kernel/shared/index.js";
 import { applyCssText } from "../../utils/general/dom-helpers.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
+import { createBannerFrame, mountBanner } from "./banner-frame.js";
 
 /** Browser-native `beforeinstallprompt` event (not yet in all TS libs). */
 interface BeforeInstallPromptEvent extends Event {
@@ -62,6 +64,23 @@ function _dismiss(): void {
     _removeBanner();
 }
 
+/** Shows the browser's own prompt. Whatever the answer, the banner has done its work. */
+function _prompt(): void {
+    const pending = _deferredPrompt;
+    if (!pending) return;
+    pending
+        .prompt()
+        .then(() => pending.userChoice)
+        .then(() => {
+            _deferredPrompt = null;
+            _dismiss();
+        })
+        .catch(() => {
+            // The native prompt was dismissed or had already been consumed: the next
+            // `beforeinstallprompt` brings a new one.
+        });
+}
+
 /** Builds the "Installer" action button (triggers the deferred prompt). */
 function _buildInstallButton(): HTMLButtonElement {
     const installBtn = document.createElement("button");
@@ -70,8 +89,8 @@ function _buildInstallButton(): HTMLButtonElement {
     applyCssText(
         installBtn,
         [
-            "background:#fff",
-            "color:#2d6a4f",
+            "background:var(--gl-color-accent,#2d6a4f)",
+            "color:var(--gl-color-accent-contrast,#fff)",
             "border:none",
             "border-radius:4px",
             "padding:6px 12px",
@@ -85,21 +104,7 @@ function _buildInstallButton(): HTMLButtonElement {
             "flex-shrink:0",
         ].join(";")
     );
-    installBtn.addEventListener("click", () => {
-        const pending = _deferredPrompt;
-        if (!pending) return;
-        pending
-            .prompt()
-            .then(() => pending.userChoice)
-            .then(() => {
-                _deferredPrompt = null;
-                _dismiss();
-            })
-            .catch(() => {
-                // The native prompt was dismissed or had already been consumed —
-                // the banner simply stays until the next beforeinstallprompt.
-            });
-    });
+    installBtn.addEventListener("click", _prompt);
     return installBtn;
 }
 
@@ -114,7 +119,7 @@ function _buildCloseButton(): HTMLButtonElement {
         [
             "background:transparent",
             "border:none",
-            "color:#fff",
+            "color:inherit",
             "cursor:pointer",
             // A button does not inherit its font: without this it was drawn in the
             // browser's own (Arial), next to a banner written in the application's.
@@ -132,40 +137,8 @@ function _buildCloseButton(): HTMLButtonElement {
 }
 
 function _createBanner(appName: string): HTMLElement {
-    const div = document.createElement("div");
-    div.id = "gl-install-banner";
-    // `complementary`, named — NOT `banner`: that one is the landmark of the PAGE header, unique
-    // by contract, and the prompt listed itself as a second page header. Same role as the iOS
-    // sheet (`ios-banner.ts`).
-    div.setAttribute("role", "complementary");
-    div.setAttribute("aria-label", getLabel("pwa.install.title", appName));
-    div.setAttribute("aria-live", "polite");
-    applyCssText(
-        div,
-        [
-            "position:fixed",
-            "bottom:16px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "background:#2d6a4f",
-            "color:#fff",
-            "border-radius:8px",
-            "padding:12px 16px",
-            "box-shadow:0 4px 16px rgba(0,0,0,0.25)",
-            "display:flex",
-            "align-items:center",
-            "gap:12px",
-            // Under the panels, like the iOS sheet (`ios-banner.ts`).
-            "z-index:calc(var(--gl-z-panel,1040) - 1)",
-            "max-width:calc(100vw - 32px)",
-            // On `document.body`, outside the application's root: `inherit` gave the banner
-            // the host page's default font. The stack is repeated as the fallback — an inline
-            // style is read by no gate, and the banner may show before the theme sheet.
-            "font-family:var(--gl-font-family,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif)",
-            "font-size:14px",
-            "line-height:1.4",
-        ].join(";")
-    );
+    const div = createBannerFrame("gl-install-banner", getLabel("pwa.install.title", appName));
+    applyCssText(div, "display:flex;align-items:center;gap:12px");
 
     const text = document.createElement("span");
     text.textContent = getLabel("pwa.install.title", appName);
@@ -176,13 +149,18 @@ function _createBanner(appName: string): HTMLElement {
     return div;
 }
 
-/** `beforeinstallprompt` handler — defers the prompt and shows the banner once. */
+/**
+ * `beforeinstallprompt` handler — keeps the prompt for the settings, and shows the banner unless
+ * the user has closed it once.
+ */
 function _onBeforeInstallPrompt(e: Event): void {
     e.preventDefault();
     _deferredPrompt = e as BeforeInstallPromptEvent;
-    if (!_banner) {
+    if (!_banner && !_isDismissed()) {
         _banner = _createBanner(_appName);
-        document.body.appendChild(_banner);
+        mountBanner(_banner);
+        // Said, not made a live region: its two buttons would be read with the message.
+        announce(getLabel("pwa.install.title", _appName));
     }
 }
 
@@ -199,11 +177,11 @@ export const InstallPrompt = {
     /**
      * Registers event listeners for `beforeinstallprompt` and `appinstalled`.
      * Shows a banner when the browser signals the PWA is installable.
-     * Does nothing if the user has previously dismissed the prompt, and is idempotent
-     * (a second call does not stack a second set of global listeners).
+     * A banner closed once does not come back; the prompt stays offered in the settings.
+     * Idempotent (a second call does not stack a second set of global listeners).
      */
     init(appName = "GeoLeaf"): void {
-        if (_isDismissed() || _wired) return;
+        if (_wired) return;
         _appName = appName;
         _wired = true;
 
@@ -218,6 +196,9 @@ export const InstallPrompt = {
     isInstallable(): boolean {
         return _deferredPrompt !== null;
     },
+
+    /** Shows the browser's install prompt. A no-op when it has none ready. */
+    prompt: _prompt,
 
     /**
      * Registry destroy / test seam: detaches the global listeners, hides the banner and

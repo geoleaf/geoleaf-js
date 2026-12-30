@@ -11,8 +11,8 @@ type ExportDefaultedKey = "exportFormats" | "csvSeparator" | "csvIncludeGeometry
 
 /**
  * Built-in defaults, merged under any `modules.table.*` profile overrides — the ONE place
- * a default of `modules.table` is written. Its first nine keys mirror the historical core
- * `Table.init()` defaults 1:1.
+ * a default of `modules.table` is written. Its first keys mirror the historical core
+ * `Table.init()` defaults.
  *
  * Exported for the sites that still take the value from somewhere else than the merged
  * configuration (`buildCSV` called without options, an `init()` override): they fall back
@@ -24,10 +24,6 @@ export const DEFAULTS: TableConfig & Required<Pick<TableConfig, ExportDefaultedK
     defaultVisible: false,
     maxRowsPerLayer: 30000,
     enableExportButton: true,
-    defaultHeight: "40%",
-    minHeight: "20%",
-    maxHeight: "60%",
-    resizable: true,
     exportFormats: ["geojson", "csv", "kml", "gpx", "excel"],
     csvSeparator: ",",
     csvIncludeGeometry: false,
@@ -38,7 +34,7 @@ export const DEFAULTS: TableConfig & Required<Pick<TableConfig, ExportDefaultedK
  * core (Plugin Contract v1, INV-CONFIG), merged over the built-in defaults.
  *
  * ⚠️ The two halves of the table do not treat `null` alike, and that is what the plugin has
- * always done: a `null` written for one of the first nine keys replaces the default (a plain
+ * always done: a `null` written for one of the first keys replaces the default (a plain
  * spread), while `exportFormats`, `csvSeparator` and `csvIncludeGeometry` keep theirs — they
  * were `??` fallbacks before they entered the table.
  */

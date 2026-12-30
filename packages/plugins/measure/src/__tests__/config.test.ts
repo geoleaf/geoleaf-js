@@ -4,59 +4,12 @@
  * config.ts is otherwise only exercised indirectly; these tests cover its
  * validation/clamp branches directly (S7 branch-coverage top-up).
  */
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { installMockGeoLeaf, uninstallMockGeoLeaf } from "./setup.js";
 import { getMeasureConfig } from "../config.js";
 
 afterEach(() => {
     uninstallMockGeoLeaf();
-    vi.restoreAllMocks();
-});
-
-// ---------------------------------------------------------------------------
-// menuPosition — PLUGINS S5
-//
-// The contract is `"top-left" | {top,left}`. It used to be a free `string`, and every
-// unrecognised value silently rendered top-left: `"bottom-right"` looked accepted and
-// was not. The default being "top-left" is what hid it.
-// ---------------------------------------------------------------------------
-
-describe("getMeasureConfig — menuPosition", () => {
-    it('defaults to "top-left" when unset', () => {
-        installMockGeoLeaf({ measureConfig: {} });
-        expect(getMeasureConfig().menuPosition).toBe("top-left");
-    });
-
-    it("keeps an explicit {top,left} pixel pair", () => {
-        installMockGeoLeaf({ measureConfig: { menuPosition: { top: 50, left: 80 } } });
-        expect(getMeasureConfig().menuPosition).toEqual({ top: 50, left: 80 });
-    });
-
-    it('accepts the "top-left" literal', () => {
-        installMockGeoLeaf({ measureConfig: { menuPosition: "top-left" } });
-        expect(getMeasureConfig().menuPosition).toBe("top-left");
-    });
-
-    it("rejects an unsupported corner and warns instead of applying it wrong", () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        installMockGeoLeaf({ measureConfig: { menuPosition: "bottom-right" } });
-        expect(getMeasureConfig().menuPosition).toBe("top-left");
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("bottom-right"));
-    });
-
-    it("rejects a malformed object (partial or non-numeric coordinates)", () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        installMockGeoLeaf({ measureConfig: { menuPosition: { top: "50", left: 80 } } });
-        expect(getMeasureConfig().menuPosition).toBe("top-left");
-        expect(warn).toHaveBeenCalled();
-    });
-
-    it("does not warn when menuPosition is simply absent", () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        installMockGeoLeaf({ measureConfig: {} });
-        getMeasureConfig();
-        expect(warn).not.toHaveBeenCalled();
-    });
 });
 
 describe("getMeasureConfig — defaults", () => {

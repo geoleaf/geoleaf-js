@@ -176,7 +176,7 @@ export interface ConnectorConfig {
          *
          * `false` starts signed out: `configure()` resolves, opens nothing and rejects nothing, for
          * an application whose public part works without a session. Everything else is in place,
-         * the credential button included; `openLoginModal()` opens the window when the host asks,
+         * the account included; `openLoginModal()` opens the window when the host asks,
          * with everything `ui` configures. A session that ends LATER opens it as usual.
          */
         requireSession?: boolean;
@@ -225,15 +225,10 @@ export interface ConnectorConfig {
         signupUrl?: string;
         /** External forgot-password page URL. Shown as a link in the login modal. Must be HTTPS in production. */
         forgotPasswordUrl?: string;
-        /**
-         * Credential button auto-injection configuration.
-         * The button is injected into the desktop panel tabs and mobile toolbar.
-         */
+        /** The user's account, offered in the settings of the menu. */
         credentialButton?: {
-            /** Enable credential button injection. Default false. */
+            /** Offer it. Default false; the profile's `ui.showCredentialButton` offers it too. */
             enabled?: boolean;
-            /** Icon variant: "lock" (default) or "user". */
-            iconVariant?: "lock" | "user";
         };
     };
 }
@@ -348,9 +343,6 @@ export function validateConfig(config: ConnectorConfig): void {
     // Validate external URLs (HTTPS, http tolerated toward a development host)
     _validateExternalUrl(config.auth?.signupUrl, "auth.signupUrl");
     _validateExternalUrl(config.auth?.forgotPasswordUrl, "auth.forgotPasswordUrl");
-
-    // iconVariant silent fallback (no throw, no warn)
-    _normalizeIconVariant(config);
 }
 
 /**
@@ -548,17 +540,6 @@ function _validateUi(config: ConnectorConfig): void {
 /** Whether `value` is a DOM element — `HTMLElement` may be absent outside a browser. */
 function _isElement(value: unknown): boolean {
     return typeof HTMLElement !== "undefined" && value instanceof HTMLElement;
-}
-
-/** Silently coerces an unknown credential-button iconVariant back to the "lock" default. */
-function _normalizeIconVariant(config: ConnectorConfig): void {
-    if (
-        config.auth?.credentialButton?.iconVariant &&
-        config.auth.credentialButton.iconVariant !== "lock" &&
-        config.auth.credentialButton.iconVariant !== "user"
-    ) {
-        (config.auth.credentialButton as { iconVariant: string }).iconVariant = "lock";
-    }
 }
 
 /**

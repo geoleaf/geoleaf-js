@@ -1,0 +1,98 @@
+{
+    "schemaVersion": 2,
+    "lot": "menu",
+    "scope": [
+        "packages/core/src/kernel/ui/menu",
+        "packages/core/src/kernel/ui/menu/function-catalog.ts",
+        "packages/core/src/kernel/ui/menu/menu-icons.ts",
+        "packages/core/src/kernel/ui/menu/read-menu.ts",
+        "packages/core/src/kernel/ui/menu/resolve-menu.ts",
+        "scripts/gen-menu-functions.cjs"
+    ],
+    "verdicts": {
+        "packages/core/src/kernel/ui/menu": {
+            "kind": "dir",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Menu de l'interface : le lecteur du fichier de menu, le catalogue des fonctions, le menu à dessiner et la liste fermée des icônes.",
+            "confidence": "haute",
+            "rationale": "4 fichiers. Sous-répertoire par rôle de `kernel/ui/`, à côté de `desktop/` et `mobile/` ; arrivé le 28/12/2026 avec le fichier de menu d'un profil."
+        },
+        "packages/core/src/kernel/ui/menu/menu-icons.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Liste fermée des icônes qu'un menu peut nommer ; le schéma du menu porte les mêmes noms, un test les tient égaux.",
+            "confidence": "haute",
+            "rationale": "Donnée séparée du lecteur : la liste est un contrat du format de profil, confronté au schéma par `menu-schema.test.ts`. Arrivé le 28/12/2026."
+        },
+        "packages/core/src/kernel/ui/menu/read-menu.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Seul lecteur du fichier de menu : rend un menu utilisable et nomme chaque faute. Appelé au démarrage par init-features.ts.",
+            "confidence": "haute",
+            "rationale": "Importé par `app/init-features.ts` et par ses tests. Module pur, sans DOM ni réseau. Arrivé le 28/12/2026."
+        },
+        "packages/core/src/kernel/ui/menu/function-catalog.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Catalogue des fonctions offertes au menu : lit les déclarations des modules et des greffons différés, convertit les anciens boutons.",
+            "confidence": "haute",
+            "rationale": "Séparé du lecteur de menu : l'un lit le fichier du profil, l'autre les déclarations du code. Arrivé le 28/12/2026."
+        },
+        "packages/core/src/kernel/ui/menu/resolve-menu.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Menu à dessiner : fichier du profil ou menu par défaut, croisé avec les fonctions réellement offertes ; onglets vides et séparateurs orphelins retirés.",
+            "confidence": "haute",
+            "rationale": "Séparé de la lecture : `read-menu.ts` juge le fichier, celui-ci le confronte au catalogue. Appelé au démarrage par init-features.ts. Arrivé le 28/12/2026."
+        },
+        "scripts/gen-menu-functions.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Écrit la page publique des fonctions du menu depuis les déclarations du code.",
+            "confidence": "haute",
+            "rationale": "Lu par `check-slot-declarations.cjs`, qui refuse une page périmée (SLOT-06) : pas de gate en plus. Arrivé le 28/12/2026."
+        }
+    }
+}

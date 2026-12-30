@@ -1,0 +1,9 @@
+{
+    "schemaVersion": 2,
+    "lot": "punaises",
+    "scope": [
+        "packages/libs/host-runtime/src/ui/bottom-panel-dock-choice.ts",
+        "packages/libs/host-runtime/src/ui/bottom-panel-dock.ts"
+    ],
+    "verdicts": {}
+}

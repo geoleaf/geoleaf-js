@@ -61,7 +61,7 @@ than one made in thirty, in time and in energy.
       `ADMINEXPRESS-COG-CARTO-PE.LATEST:departement` hold the same codes and are ten times lighter
       than those without `-PE`.
 3. **Prepare the data** with `prepare_data` when it needs a ratio, an aggregation, points from two
-   columns, or a join.
+   columns, or a join. One file per year or per region: give the others in `more`, for one layer.
 4. **Write the map**: `add_layer`, with its licence and attribution; `add_join` for figures without
    geometry, by a code and never by a name; then `set_view` on the area.
 5. **Style it** with `set_style`, after reading the resource `geoleaf://rules`. A rate is a
@@ -73,16 +73,27 @@ than one made in thirty, in time and in energy.
    labels and units, in the map's language. Not needed for a layer of circuits: `set_circuits`
    writes its card. Name the map with `set_map`, in the map's language. Choose a basemap with
    `set_basemap` only when the default ones do not suit, from a keyless source
-   `recommend_sources` lists, with its credit.
+   `recommend_sources` lists, with its credit. The menu of the map is right by default: call
+   `set_menu` only when the user asks for other tabs, fewer buttons or other names, after
+   `describe_params` with `file: "menu"`, which lists the functions.
 7. **For walks and hikes**, `set_itinerary` adds the route search (travel mode `hike` follows mountain
    paths); then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
    elevation profile. Call `set_itinerary` first: the circuits' "Go" and "Start" need it.
-8. **Show it** with `show_profile`, and give the user the link: it opens one browser tab, on this
+8. **For a map that moves through time** ("since 1950", "year by year", "a slideshow"),
+   `recommend_sources` takes `years`, and `inspect_source` tells which columns hold dates. Then
+   `set_timeline` dates every layer in one call: the map gets a bar with play, pause and a speed.
+    - One value per year on the same places (a forest share per country): make the table wide with
+      a `pivot` step (`prefix: "y"`), join it, then `by: "columns"`, and style the name given in `as`.
+    - An image per period (aerial photographs): one layer per period, `by: "period"`.
+    - Events seen from afar (the fires of a country): outlines vanish at that scale, so turn them into
+      points (`centroid`) and size them by their area, `by: "field"`, with a monthly `step`.
+    - Say which dates the map holds, and which ones are missing.
+9. **Show it** with `show_profile`, and give the user the link: it opens one browser tab, on this
    computer. If a source is heavy or slow, say that the layer takes a moment to appear.
-9. **Look at it** with `diagnose_boot` once the user has opened the link. When a tool refuses a
-   change, fix its cause; do not remove the key it names. If a layer is empty or a
-   capture looks wrong, fix it and show it again before saying the map is ready. If it says the
-   tab is hidden, ask the user to show the map's tab, then look again: a hidden tab draws nothing.
+10. **Look at it** with `diagnose_boot` once the user has opened the link. When a tool refuses a
+    change, fix its cause; do not remove the key it names. If a layer is empty or a
+    capture looks wrong, fix it and show it again before saying the map is ready. If it says the
+    tab is hidden, ask the user to show the map's tab, then look again: a hidden tab draws nothing.
 
 The map has a button that downloads it as a PDF or an image: tell the user. The PDF is a picture of
 the map, which a screen reader cannot read: the list of features and their cards are the

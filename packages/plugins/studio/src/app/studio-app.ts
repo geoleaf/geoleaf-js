@@ -8,8 +8,11 @@
  * Everything the studio does lives behind this module, which the entry loads by `import()` the
  * first time the studio opens: nothing here costs the page anything until then.
  *
- * It wires the adapters to the services and the window to the controller — the composition
- * root. It offers back a draft saved by an earlier visit, and saves on the way out.
+ * It wires the adapters to the services and the panel to the controller — the composition
+ * root. It offers back a draft saved by an earlier visit, and saves each time the panel closes.
+ *
+ * Closing the panel keeps the session: the author reads another panel and comes back to the work
+ * as it was. The session ends with the application.
  */
 
 import "../css/geoleaf-studio.css";
@@ -18,10 +21,13 @@ import {
     Log,
     announce,
     confirmDialog,
-    createModalShell,
-    getGeoLeaf,
+    enlargeSheet,
+    hidePane,
+    parkElements,
+    registerLang,
+    registerPane,
+    showPane,
     tLabel,
-    type ModalShell,
 } from "@geoleaf/host-runtime";
 
 import {
@@ -30,8 +36,6 @@ import {
     createIndexedDbStore,
 } from "../adapters/indexeddb-store.js";
 import { type AssetStore, createEmptyDraft, type ProfileDraft } from "@geoleaf/profile-kit";
-import langEn from "../lang/lang-en.js";
-import langFr from "../lang/lang-fr.js";
 import {
     createAutosave,
     createMemoryAssetStore,
@@ -39,6 +43,10 @@ import {
     type Autosave,
     type DraftStore,
 } from "../services/persistence.js";
+import { formLangs } from "@geoleaf/field-renderer";
+import { clearMenuPreview } from "../adapters/menu-preview.js";
+import { LANGS } from "../lang/index.js";
+import { SHARED_WORDS } from "../lang/shared-words.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, showResumeBanner, type ShellParts } from "../ui/shell.js";
 
@@ -49,9 +57,11 @@ import { openAction } from "./open-actions.js";
 /** Identifier given to a profile created from nothing — renamed in the profile tab. */
 const NEW_PROFILE_ID = "profil";
 
-/** The open window, when there is one. */
+/** The id of the panel: the one its menu function opens. */
+const PANE_ID = "studio";
+
+/** The session, once the studio has been opened. */
 interface OpenStudio {
-    readonly shell: ModalShell;
     readonly parts: ShellParts;
     readonly autosave: Autosave;
     /** The bytes of the data files. */
@@ -72,70 +82,99 @@ function holdsWork(open: OpenStudio): boolean {
 
 let current: OpenStudio | null = null;
 
-// The full dictionaries, registered when this module loads. `registerDict` REPLACES the namespace
-// the entry filled with the button's label alone — both dictionaries carry that key too.
-getGeoLeaf()?.I18n?.registerDict?.("studio", { fr: langFr, en: langEn });
-
 registerFormComponents();
 
 /**
- * Opens the studio, or focuses it when it is already open.
+ * Opens the studio, as it was left when it has been opened before.
  *
- * @returns Resolves once the window is drawn and any saved draft has been offered back.
+ * @returns Resolves to `true` once the panel is shown and any saved draft has been offered back;
+ *   `false` when the page has no interface to show it.
  */
-export async function openStudio(): Promise<void> {
-    if (current) {
-        current.parts.title.focus();
-        return;
-    }
+export async function openStudio(): Promise<boolean> {
+    current ?? (await startSession());
+    return showPane(PANE_ID);
+}
+
+async function startSession(): Promise<void> {
+    // The studio's words and the form library's, in the one language displayed.
+    const words = Promise.all([
+        registerLang("studio", LANGS, SHARED_WORDS),
+        registerLang("form", formLangs),
+    ]);
     const store = await createStore();
     const bytes = store ? createIndexedDbAssetStore(indexedDB) : createMemoryAssetStore();
     const saved = store ? await restoreDraft(store) : null;
+    await words;
     if (current) return;
     const autosave = createAutosave(store ?? memoryStore(), (error) =>
         Log.warn("[GeoLeaf.Studio] draft not saved:", error instanceof Error ? error.name : "error")
     );
-    let parts: ShellParts | undefined;
-    const shell = createModalShell({
-        panelClass: "gl-studio-dialog",
-        onDismiss: () => void closeStudio(),
-        fill(panel) {
-            parts = buildShell(panel, {
-                newProfile: () => void newProfile(),
-                openProfile: () => void openProfile(),
-                undo: () => current?.controller.undo(),
-                redo: () => current?.controller.redo(),
-                close: () => void closeStudio(),
-            });
-            return { title: parts.title };
-        },
+    const parts = buildShell({
+        newProfile: () => void newProfile(),
+        openProfile: () => void openProfile(),
+        undo: () => current?.controller.undo(),
+        redo: () => current?.controller.redo(),
     });
-    if (!parts) throw new Error("The studio window was not built.");
+    parkElements(parts.root);
     const controller = createController(parts, autosave, bytes, newDraft());
     // The page going away takes the temporary layers with it, as closing does.
     const onPageHide = (): void => {
         clearPreviews();
+        clearMenuPreview();
         void autosave.flush();
     };
     window.addEventListener("pagehide", onPageHide);
-    current = { shell, parts, autosave, bytes, controller, onPageHide, blank: true };
+    current = { parts, autosave, bytes, controller, onPageHide, blank: true };
     if (saved) offerResume(current, saved);
     else pruneBytes(bytes, null);
+    registerPane({
+        id: PANE_ID,
+        labelKey: "studio.toolbar.button",
+        selector: ".gl-studio",
+        onOpen: showSession,
+        onClose: () => void leavePanel(),
+        isAvailable: () => current !== null,
+    });
+}
+
+function showSession(): void {
+    if (current && !current.parts.root.isConnected) parkElements(current.parts.root);
+    // After the pane has opened: a sheet opens at half height.
+    queueMicrotask(() => void enlargeSheet());
+}
+
+/** No temporary layer outlives the panel: the map is the host's again. The draft is written. */
+async function leavePanel(): Promise<void> {
+    clearPreviews();
+    clearMenuPreview();
+    await current?.autosave.flush();
 }
 
 /**
- * Closes the studio, then writes the draft, which stays offered back at the next opening.
+ * Closes the panel, then writes the draft.
  *
  * @returns Resolves once the draft is saved.
  */
 export async function closeStudio(): Promise<void> {
+    if (!current) return;
+    hidePane(PANE_ID);
+    await leavePanel();
+}
+
+/**
+ * Ends the session: the draft is written, and offered back at the next opening.
+ *
+ * @returns Resolves once the draft is saved.
+ */
+export async function endStudio(): Promise<void> {
     const open = current;
     if (!open) return;
     current = null;
     window.removeEventListener("pagehide", open.onPageHide);
-    // No temporary layer outlives the studio: the map is the host's again.
     clearPreviews();
-    open.shell.close();
+    clearMenuPreview();
+    hidePane(PANE_ID);
+    open.parts.root.remove();
     await open.autosave.flush();
 }
 
@@ -144,7 +183,7 @@ function offerResume(open: OpenStudio, saved: ProfileDraft): void {
     // Until the author answers, the stored draft is the only copy of that work: nothing done
     // meanwhile on the new profile may overwrite it.
     open.autosave.hold();
-    const button = showResumeBanner(banner, saved.id, (resume) => {
+    showResumeBanner(banner, saved.id, (resume) => {
         banner.hidden = true;
         banner.replaceChildren();
         if (resume) {
@@ -161,9 +200,8 @@ function offerResume(open: OpenStudio, saved: ProfileDraft): void {
             });
         }
         pruneBytes(open.bytes, resume ? saved : null);
-        open.parts.title.focus();
+        open.parts.root.focus();
     });
-    button.focus();
 }
 
 /** A new profile, starting where the host map is looking — the whole world when it cannot say. */

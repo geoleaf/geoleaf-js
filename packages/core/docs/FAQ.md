@@ -5,7 +5,7 @@ title: "GeoLeaf-JS — FAQ"
 # GeoLeaf-JS — FAQ
 
 **Package:** `@geoleaf/core`
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **License:** MIT
 
 ---
@@ -133,32 +133,13 @@ GeoLeaf.boot({
 
 ### How do I add GeoJSON layers?
 
-GeoJSON layers are defined in the JSON profile and managed by `GeoLeaf.LayerManager`.
-There is no `GeoLeaf.GeoJSON` public API.
+In the profile: each layer is named in `config/core/layers.json` and described in its own file, with
+its data and its style. Steps 8 to 11 of the [tutorial](QUICKSTART_TUTORIAL.md) write one from start
+to finish.
 
-Add layers in your profile:
+While the application runs, use `GeoLeaf.Layers` — [API reference](API_REFERENCE.md#layers--feature-data).
 
-```json
-{
-    "layers": [
-        {
-            "id": "regions",
-            "type": "geojson",
-            "url": "/data/regions.geojson",
-            "style": { "color": "#e74c3c", "weight": 2 }
-        }
-    ]
-}
-```
-
-Then access the layer manager:
-
-```js
-GeoLeaf.LayerManager.init({ map });
-GeoLeaf.LayerManager.refresh();
-```
-
-Layer visibility is managed through the LayerManager UI control (toggle buttons in the panel).
+The user switches the layers on and off in the panel **Layers**.
 
 ---
 
@@ -182,6 +163,34 @@ init. Creating POIs interactively is the job of the `@geoleaf-plugins/editor` pl
 GeoLeaf.setTheme("dark"); // via top-level API
 GeoLeaf.Core.setTheme("dark"); // via Core facade
 ```
+
+---
+
+## Interface
+
+### How do I choose the tabs and the buttons?
+
+With a menu file in the profile: it says which functions show, in which tab, in which order and under
+which name. Without one, the default menu holds all that the profile turns on. Three examples to copy:
+[Compose the menu](MENU_GUIDE.md).
+
+### A button I expect does not show. Why?
+
+A menu places functions, it turns none on. Three things to check:
+
+1. the plugin of the function is delivered with the application;
+2. the module is on in the profile — [Menu functions](MENU_FUNCTIONS.md) gives the key of each one;
+3. the menu file names it: a function it leaves out does not show, and the console says so at start-up.
+
+### Can I show the map without the interface around it?
+
+Yes: `ui.showBars: false` in `config/core/ui.json`. The page then opens the panels itself, with
+`GeoLeaf.UI.openPanel("layers")` — recipe 12 of the [cookbook](COOKBOOK.md).
+
+### I come from version 3. What do I change?
+
+Most profiles, nothing. [Moving to version 4](MIGRATION_V4.md) lists the keys, the CSS and the calls
+that are gone.
 
 ---
 
@@ -210,9 +219,9 @@ Three usual suspects, in order of likelihood:
 
 ## Plugins
 
-### How do I install the Storage plugin?
+### How do I install the offline cache plugin?
 
-The Storage plugin (`@geoleaf-plugins/offline-ui`) is MIT, published on npmjs.org:
+`@geoleaf-plugins/offline-ui` is MIT, published on npmjs.org:
 
 ```bash
 npm install @geoleaf-plugins/offline-ui
@@ -221,8 +230,8 @@ npm install @geoleaf-plugins/offline-ui
 ### How do I check which plugins are loaded?
 
 ```js
-GeoLeaf.plugins.isLoaded("storage"); // → true/false
-GeoLeaf.plugins.getLoadedPlugins(); // → ["core", "storage"]
+GeoLeaf.plugins.isLoaded("offline-ui"); // → true/false
+GeoLeaf.plugins.getLoadedPlugins(); // → ["core", "offline-ui"]
 ```
 
 > **ESM import:** `import { PluginRegistry } from "@geoleaf/core"` for bundlers.
@@ -273,7 +282,7 @@ Loading only the MapLibre stylesheet is the most frequent cause of this error:
 
 :::
 
-> GeoLeaf v2 is ESM-only. The `type="module"` attribute is mandatory.
+> GeoLeaf is ESM-only. The `type="module"` attribute is mandatory.
 
 ### "APIController missing"
 
@@ -303,11 +312,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 ### `GeoLeaf.GeoJSON` — is there a public API?
 
-`GeoLeaf.GeoJSON` is internal. Layer loading is configured in the
-JSON profile and accessed via `GeoLeaf.LayerManager`.
-
-If you need layers loaded at runtime, define them in your profile or use the
-configuration API — see [QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md).
+No. Layers are declared in the JSON profile — see [QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md) —
+and read, written or created at runtime through `GeoLeaf.Layers`.
 
 ### `GeoLeaf.BaseLayers` vs `GeoLeaf.Baselayers`
 

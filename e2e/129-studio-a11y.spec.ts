@@ -2,7 +2,7 @@
  * 129 — EVERY SCREEN OF THE STUDIO, SCANNED BY AXE, LIGHT AND DARK, ON A DESKTOP AND AT 320 PX
  *
  * The suite's surface scans (`112-a11y-surfaces`) run on the delivered variants, which do not
- * carry the studio. Here every top-level tab of the studio window is opened, then the three tabs
+ * carry the studio. Here every top-level tab of the studio panel is opened, then the three tabs
  * of a layer that has data (its configuration, its data with the inspector, its styles), then the
  * « Open… » dialog, and each is scanned under the WCAG 2.0, 2.1 and 2.2 A and AA rules
  * (`helpers/axe-config.js`), in the light and the dark theme, on a desktop and at 320 px — the
@@ -32,7 +32,7 @@ interface ThemeApi {
 }
 
 const ORIGIN = "https://studio-a11y.geoleaf.test";
-const WINDOW = ".gl-studio-dialog";
+const PANEL = ".gl-studio";
 // Made-up names, of no profile: the layer is created in the studio, the column read back there.
 const LAYER = "reperes";
 const COLUMN = "habitants";
@@ -122,7 +122,7 @@ for (const [name, options] of Object.entries(VIEWPORTS)) {
     test.describe(`[a11y][studio] ${name}`, () => {
         test.use(options);
 
-        test("every tab of the window, a layer's tabs and the Open dialog: no violation", async ({
+        test("every tab of the panel, a layer's tabs and the Open dialog: no violation", async ({
             page,
             context,
         }) => {
@@ -136,11 +136,11 @@ for (const [name, options] of Object.entries(VIEWPORTS)) {
             await addLayerWithData(page);
             for (const id of await tabsAt(page, 2)) {
                 await visit(page, 2, id);
-                report[`layers/${LAYER}/${id}`] = await scanBothThemes(page, WINDOW);
+                report[`layers/${LAYER}/${id}`] = await scanBothThemes(page, PANEL);
             }
             for (const id of await tabsAt(page, 0)) {
                 await visit(page, 0, id);
-                report[id] = await scanBothThemes(page, WINDOW);
+                report[id] = await scanBothThemes(page, PANEL);
             }
 
             await page.getByRole("button", { name: "Ouvrir…" }).click();

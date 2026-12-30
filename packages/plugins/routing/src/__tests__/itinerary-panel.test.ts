@@ -4,9 +4,7 @@
  * What is under test is the panel's own behaviour — when Compute is available, what happens to
  * a drawn route when the itinerary changes, and which refusals reach the message area.
  *
- * ⚠️ The panel builds its own DOM since 26/08/2026, so there is no shell left to mock: it used
- * to be a `createModalShell` overlay, whose stylesheet this bundle never shipped. Only the
- * kernel seam is stubbed — the panel asks a HOST to hide it, and there is no host here.
+ * The interface around it is stubbed: the panel only asks it to be hidden.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { RouteResult, Waypoint } from "../model.js";
@@ -14,9 +12,8 @@ import type { PanelLabels, PanelHandlers } from "../ui/itinerary-panel.js";
 
 let closed = 0;
 
-// The only seam the panel reaches through: asking the kernel to hide the pane. Counting the
-// calls is what the old mock's `close` counter measured, one indirection further out.
-vi.mock("../ui-seam.js", () => ({
+vi.mock("@geoleaf/host-runtime", async (importActual) => ({
+    ...(await importActual<typeof import("@geoleaf/host-runtime")>()),
     hidePane: () => {
         closed += 1;
     },
@@ -27,11 +24,11 @@ vi.mock("../config.js", () => ({ getPluginConfig: () => ({}) }));
 const { openItineraryPanel } = await import("../ui/itinerary-panel.js");
 
 const labels: PanelLabels = {
-    title: "Itinéraire",
-    close: "Fermer",
     useMyPosition: "Votre position",
     clear: "Vider",
     compute: "Calculer",
+    startGuidance: "Démarrer",
+    missing: "à définir",
     empty: "Aucune étape.",
     origin: "Départ",
     via: "Étape",
@@ -54,6 +51,8 @@ const labels: PanelLabels = {
         add: "ajouter",
         pickOnMap: "carte",
         picking: "cliquez…",
+        hint: "un clic ajoute une étape",
+        found: (n) => `trouvé:${n}`,
         refusal: (reason) => `refus:${reason}`,
     },
 };
@@ -121,12 +120,32 @@ describe("🛑 LE CÂBLAGE — le panneau PORTE son champ d'ajout d'étape", () 
         expect(handlers.onPickOnMap).toHaveBeenCalledTimes(1);
     });
 
+    it("🛑 la saisie sur la carte abaisse la feuille d'un téléphone, et la rend en finissant", () => {
+        // The two classes the stylesheets read: the core's for the height of the sheet, the
+        // plugin's for what it still shows. The list then stays on the stop just placed.
+        const { panel } = open([]);
+        const root = document.querySelector(".gl-routing-panel");
+        const list = document.querySelector<HTMLElement>(".gl-routing-steps");
+        if (!list) throw new Error("no list");
+        Object.defineProperty(list, "scrollHeight", { value: 240 });
+        panel.setPicking(true);
+        expect(root?.className).toBe("gl-routing-panel gl-routing-panel--picking gl-is-over-map");
+        list.scrollTop = 0;
+        panel.addWaypoint({ coordinates: [55.4781, -21.0964] });
+        expect(list.scrollTop).toBe(240);
+        panel.setPicking(false);
+        expect(root?.className).toBe("gl-routing-panel");
+    });
+
     it("le champ ajoute RÉELLEMENT une étape à la liste du panneau", () => {
         const { handlers } = open([]);
         const field = document.querySelector<HTMLInputElement>(".gl-routing-add__field");
         (field as HTMLInputElement).value = "-21.0964, 55.4781";
         document.querySelector<HTMLButtonElement>(".gl-routing-add__submit")?.click();
-        expect(handlers.onChange).toHaveBeenCalledWith([{ coordinates: [55.4781, -21.0964] }]);
+        expect(handlers.onChange).toHaveBeenCalledWith(
+            [{ coordinates: [55.4781, -21.0964] }],
+            false
+        );
     });
 });
 
@@ -171,7 +190,7 @@ describe("a drawn route belongs to the itinerary it was computed for", () => {
     it("tells the host every time the itinerary changes", () => {
         const { panel, handlers } = open([wp("A")]);
         panel.setWaypoints([wp("A"), wp("B")]);
-        expect(handlers.onChange).toHaveBeenCalledWith([wp("A"), wp("B")]);
+        expect(handlers.onChange).toHaveBeenCalledWith([wp("A"), wp("B")], false);
     });
 });
 
@@ -196,7 +215,7 @@ describe("the three plain buttons", () => {
         const { panel, handlers } = open([wp("A"), wp("B")]);
         void panel;
         q<HTMLButtonElement>(".gl-routing-panel__clear").click();
-        expect(handlers.onChange).toHaveBeenLastCalledWith([]);
+        expect(handlers.onChange).toHaveBeenLastCalledWith([], false);
     });
 
     it("clearing the itinerary clears the message about it too", () => {
@@ -230,11 +249,11 @@ describe("the three plain buttons", () => {
         if (g.GeoLeaf) g.GeoLeaf.Introspection = previous;
     });
 
-    it("closes through the shell and tells the host", () => {
-        const { handlers } = open();
-        q<HTMLButtonElement>(".gl-routing-panel__close").click();
+    it("closes by asking the interface, and keeps its content", () => {
+        const { panel } = open();
+        panel.close();
         expect(closed).toBe(1);
-        expect(handlers.onClose).toHaveBeenCalled();
+        expect(panelRoot()).not.toBeNull();
     });
 });
 
@@ -266,6 +285,26 @@ describe("la destination ouverte depuis une fiche reste la destination", () => {
         const after = (handlers.onChange as ReturnType<typeof vi.fn>).mock
             .lastCall![0] as Waypoint[];
         expect(after.map((w) => w.name)).toEqual(["Départ", "Étape", "Plage"]);
+    });
+
+    it("🛑 seule, elle est l'ARRIVÉE, au rang 2 : la ligne du départ dit qu'il reste à donner", () => {
+        const { panel, handlers } = open();
+        panel.setDestination(wp("Reserva"));
+        const rows = () =>
+            [...panelRoot()!.querySelectorAll(".gl-routing-steps__item")].map((li) => [
+                li.querySelector(".gl-routing-steps__role")?.textContent,
+                li.querySelector(".gl-routing-steps__name")?.textContent,
+            ]);
+        const origin = rows()[0]![0];
+        expect(rows()).toHaveLength(2);
+        expect(rows()[1]![1]).toBe("Reserva");
+        expect(rows()[1]![0]).not.toBe(origin);
+        expect(handlers.onChange).toHaveBeenLastCalledWith([wp("Reserva")], true);
+
+        panel.addWaypoint(wp("Départ"));
+        expect(rows().map(([, name]) => name)).toEqual(["Départ", "Reserva"]);
+        expect(rows()[0]![0]).toBe(origin);
+        expect(panelRoot()!.querySelector(".gl-routing-steps__item--missing")).toBeNull();
     });
 
     it("une fois la destination déplacée par l'utilisateur, l'ajout reprend en fin de liste", () => {
@@ -311,7 +350,7 @@ describe("the travel mode selector", () => {
         radios()[1]!.click();
         expect(onSelect).toHaveBeenCalledWith("hike");
         // The controller drops the drawn route from `onChange`: the stops are handed back as is.
-        expect(handlers.onChange).toHaveBeenCalledWith([wp("A"), wp("B")]);
+        expect(handlers.onChange).toHaveBeenCalledWith([wp("A"), wp("B")], false);
         expect(onSelect.mock.invocationCallOrder[0]!).toBeLessThan(
             (handlers.onChange as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!
         );

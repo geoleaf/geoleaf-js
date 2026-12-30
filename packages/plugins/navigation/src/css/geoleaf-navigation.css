@@ -15,9 +15,9 @@
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text, #1a1a1a);
+    color: var(--gl-color-text-main, #1a1a1a);
     border-radius: var(--gl-border-radius, 6px);
-    box-shadow: var(--gl-shadow-panel, 0 2px 8px rgb(0 0 0 / 20%));
+    box-shadow: var(--gl-shadow-medium, 0 2px 6px rgb(0 0 0 / 20%));
     font-size: 1rem;
     line-height: 1.3;
 }
@@ -84,23 +84,9 @@
        l'utilisateur croit déplacer la carte, rien ne bouge, et le coupable est invisible. */
     pointer-events: none;
 
-    /* 🛑 CE COMMENTAIRE A RAISONNÉ SUR LES MAUVAIS VOISINS, et c'est ce qui a coûté le défaut.
-       Il citait `measure` (980) et les contrôles MapLibre (2), et concluait 500. Aucun des deux
-       n'occupe le haut-centre. Les voisins RÉELS de cette coordonnée sont deux, et ni l'un ni
-       l'autre n'était nommé :
-         · `#gl-theme-primary-container` — z 1001 (1490 en mobile), `top: 10px; left: 50%`.
-           Il gagnait de 501 points et masquait ce bandeau entièrement.
-         · `.gl-position-share-badge` — z 900, `top: 10px; left: 50%`, et posé dans LE MÊME
-           parent que cette ancre (`.maplibregl-map`).
-
-       ⚠️ Et le remède n'est PAS de monter le z-index. Le premier voisin est retiré par le mode
-       immersif — passer par-dessus ce qui est déjà retiré ne gagne rien —, et monter au-dessus
-       de 900 enterrerait un indicateur de vie privée dont le rôle est justement de ne pas
-       pouvoir être manqué pendant que des données de localisation quittent le navigateur. Deux
-       bandeaux au même pixel se règlent en les EMPILANT (voir la règle suivante), pas en en
-       enterrant un. 500 reste donc juste — pour une raison qui, elle, est enfin la bonne :
-       au-dessus des contrôles de la carte, et sous les modales de plugin, qu'un bandeau rendrait
-       illisibles pendant qu'on les lit. */
+    /* Au-dessus des contrôles de la carte, sous le badge de partage de position (900) : cet
+       indicateur dit que la position quitte le navigateur, il ne doit jamais être couvert. Les deux
+       se posent en haut au centre ; ils s'empilent (règle suivante). */
     z-index: 500;
 }
 
@@ -135,17 +121,29 @@
        under them, focusable and hidden (WCAG 2.4.11). One toast of two lines fits below. */
     bottom: max(8.25rem, calc(5.25rem + var(--gl-nav-credit-clearance, 0px)));
     transform: translateX(-50%);
+    width: max-content;
     max-width: min(92%, 30rem);
+    box-sizing: border-box;
     padding: 0.6rem 0.8rem;
     background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text, #1a1a1a);
+    color: var(--gl-color-text-main, #1a1a1a);
     border-radius: var(--gl-border-radius, 6px);
-    box-shadow: var(--gl-shadow-panel, 0 2px 8px rgb(0 0 0 / 20%));
+    box-shadow: var(--gl-shadow-medium, 0 2px 6px rgb(0 0 0 / 20%));
     font-size: 0.85rem;
     line-height: 1.4;
 
     /* Au-dessus du bandeau (500) : il s'affiche une fois et se retire, le bandeau reste. */
     z-index: 600;
+}
+
+:is(
+    .gl-nav-banner,
+    .gl-nav-notice,
+    .gl-nav-controls,
+    .gl-nav-notice__dismiss,
+    .gl-nav-controls__button
+) {
+    font-family: var(--gl-font-family, inherit);
 }
 
 .gl-nav-notice p {
@@ -155,11 +153,12 @@
 .gl-nav-notice__dismiss {
     display: block;
     margin-left: auto;
+    min-height: 2.75rem;
     padding: 0.3rem 0.8rem;
-    border: 1px solid var(--gl-color-border, #ccc);
+    border: 1px solid var(--gl-color-border-field, #ccc);
     border-radius: var(--gl-border-radius, 6px);
     background: var(--gl-color-bg-surface-muted, #eee);
-    color: var(--gl-color-text, #1a1a1a);
+    color: var(--gl-color-text-main, #1a1a1a);
     font-size: 0.85rem;
     cursor: pointer;
 }
@@ -186,9 +185,9 @@
     margin: 0;
     padding: 0.4rem 0.6rem;
     background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text, #1a1a1a);
+    color: var(--gl-color-text-main, #1a1a1a);
     border-radius: var(--gl-border-radius, 6px);
-    box-shadow: var(--gl-shadow-panel, 0 2px 8px rgb(0 0 0 / 20%));
+    box-shadow: var(--gl-shadow-medium, 0 2px 6px rgb(0 0 0 / 20%));
     font-size: 0.9rem;
     line-height: 1.3;
 }
@@ -200,11 +199,11 @@
 .gl-nav-controls__button {
     min-height: 2.75rem;
     padding: 0.4rem 0.9rem;
-    border: 1px solid var(--gl-color-border, #ccc);
+    border: 1px solid var(--gl-color-border-field, #ccc);
     border-radius: var(--gl-border-radius, 6px);
     background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text, #1a1a1a);
-    box-shadow: var(--gl-shadow-panel, 0 2px 8px rgb(0 0 0 / 20%));
+    color: var(--gl-color-text-main, #1a1a1a);
+    box-shadow: var(--gl-shadow-medium, 0 2px 6px rgb(0 0 0 / 20%));
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -232,7 +231,7 @@
         flex-basis: 100%;
     }
 
-    /* At the BOTTOM, above the mobile toolbar: at a fixed `top`, « Arrêter le guidage » and the
+    /* At the BOTTOM, above the credits: at a fixed `top`, « Arrêter le guidage » and the
        status line overlapped a banner whose height depends on the road name.
        🛑 And ABOVE the start-of-session notice, which sits at the bottom too and covered both
        buttons: the notice publishes its height on the map container while it is shown

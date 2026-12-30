@@ -540,7 +540,6 @@ GeoLeaf.registry.register(new MyCustomModule());
 
 At startup, `helpers.ts` checks that the loaded plugins are consistent with the profile configuration:
 
-- Logs a warning when `ui.showAddPoi=true` without the AddPOI plugin loaded.
 - Logs a warning when `storage` is defined without the Storage plugin loaded.
 - Logs a warning when `SyncHandler` is loaded without the Storage plugin.
 

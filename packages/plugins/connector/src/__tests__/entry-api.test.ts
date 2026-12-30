@@ -33,7 +33,7 @@ vi.mock("../auth-client.js", () => ({
 }));
 
 vi.mock("../login-ui.js", () => ({
-    showLoginModal: vi.fn().mockResolvedValue(undefined),
+    openLogin: vi.fn().mockResolvedValue(undefined),
     closeLoginModal: vi.fn(),
 }));
 
@@ -47,9 +47,12 @@ vi.mock("../maplibre-bridge.js", () => ({
     installMapLibreBridge: vi.fn(),
 }));
 
-vi.mock("../credential-button.js", () => ({
-    installCredentialButton: vi.fn(),
-    uninstallCredentialButton: vi.fn(),
+vi.mock("../account-pane.js", () => ({
+    ACCOUNT: "connector.account",
+    isAccountWanted: vi.fn(() => false),
+    openAccount: vi.fn(),
+    offerAccount: vi.fn(),
+    withdrawAccount: vi.fn(),
 }));
 
 // ─── Config fixtures ──────────────────────────────────────────────────────────
@@ -215,9 +218,9 @@ describe("GeoLeaf.Connector.configure()", () => {
     let TokenStore: Record<string, ReturnType<typeof vi.fn>>;
     let install: ReturnType<typeof vi.fn>;
     let installMapLibreBridge: ReturnType<typeof vi.fn>;
-    let installCredentialButton: ReturnType<typeof vi.fn>;
-    let uninstallCredentialButton: ReturnType<typeof vi.fn>;
-    let showLoginModal: ReturnType<typeof vi.fn>;
+    let offerAccount: ReturnType<typeof vi.fn>;
+    let withdrawAccount: ReturnType<typeof vi.fn>;
+    let openLogin: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
         vi.resetModules();
@@ -236,11 +239,11 @@ describe("GeoLeaf.Connector.configure()", () => {
         install = fi.install as ReturnType<typeof vi.fn>;
         const mb = await import("../maplibre-bridge.js");
         installMapLibreBridge = mb.installMapLibreBridge as ReturnType<typeof vi.fn>;
-        const cb = await import("../credential-button.js");
-        installCredentialButton = cb.installCredentialButton as ReturnType<typeof vi.fn>;
-        uninstallCredentialButton = cb.uninstallCredentialButton as ReturnType<typeof vi.fn>;
+        const cb = await import("../account-pane.js");
+        offerAccount = cb.offerAccount as ReturnType<typeof vi.fn>;
+        withdrawAccount = cb.withdrawAccount as ReturnType<typeof vi.fn>;
         const lu = await import("../login-ui.js");
-        showLoginModal = lu.showLoginModal as ReturnType<typeof vi.fn>;
+        openLogin = lu.openLogin as ReturnType<typeof vi.fn>;
     });
 
     afterEach(() => {
@@ -258,9 +261,9 @@ describe("GeoLeaf.Connector.configure()", () => {
         expect(installMapLibreBridge).toHaveBeenCalledWith(GETTOKEN_CONFIG);
     });
 
-    it("installs the credential button", async () => {
+    it("offers the account", async () => {
         await Connector.configure(GETTOKEN_CONFIG);
-        expect(installCredentialButton).toHaveBeenCalled();
+        expect(offerAccount).toHaveBeenCalled();
     });
 
     it("registers the Worker headers hook on globalThis", async () => {
@@ -272,19 +275,19 @@ describe("GeoLeaf.Connector.configure()", () => {
 
     it("with getToken that returns a token — does NOT open the login modal", async () => {
         await Connector.configure(GETTOKEN_CONFIG);
-        expect(showLoginModal).not.toHaveBeenCalled();
+        expect(openLogin).not.toHaveBeenCalled();
     });
 
     it("with auth.endpoint and token found in store — does NOT open the login modal", async () => {
         TokenStore["resolveSession"].mockResolvedValue({ token: "cached-tok" });
         await Connector.configure(AUTH_CONFIG);
-        expect(showLoginModal).not.toHaveBeenCalled();
+        expect(openLogin).not.toHaveBeenCalled();
     });
 
     it("with auth.endpoint, no token, and auth.ui=true — opens the login modal", async () => {
         TokenStore["resolveSession"].mockResolvedValue({ token: null, verdict: "absent" });
         await Connector.configure(AUTH_UI_CONFIG);
-        expect(showLoginModal).toHaveBeenCalledWith(AUTH_UI_CONFIG);
+        expect(openLogin).toHaveBeenCalledWith(AUTH_UI_CONFIG, expect.any(Function));
     });
 
     it("with auth.endpoint, no token, and auth.ui omitted — throws ConfigError", async () => {
@@ -297,7 +300,7 @@ describe("GeoLeaf.Connector.configure()", () => {
         async (config: ConnectorConfig) => {
             TokenStore["resolveSession"].mockResolvedValue({ token: null, verdict: "unavailable" });
             await expect(Connector.configure(config)).resolves.toBeUndefined();
-            expect(showLoginModal).not.toHaveBeenCalled();
+            expect(openLogin).not.toHaveBeenCalled();
         }
     );
 
@@ -308,7 +311,7 @@ describe("GeoLeaf.Connector.configure()", () => {
             presented: "old.x.y",
         });
         await Connector.configure(AUTH_UI_CONFIG);
-        expect(showLoginModal).toHaveBeenCalledWith(AUTH_UI_CONFIG);
+        expect(openLogin).toHaveBeenCalledWith(AUTH_UI_CONFIG, expect.any(Function));
         // Declared for the token it concerns, and before the window: the host hears why first.
         expect(TokenStore["declareSessionDead"]).toHaveBeenCalledWith(
             AUTH_UI_CONFIG.baseUrl,
@@ -322,7 +325,7 @@ describe("GeoLeaf.Connector.configure()", () => {
         // interceptor would be missing — and a token obtained later through `openLoginModal()`
         // would be injected nowhere.
         TokenStore["resolveSession"].mockResolvedValue({ token: null, verdict: "absent" });
-        showLoginModal.mockRejectedValueOnce(new Error("Modal closed by user"));
+        openLogin.mockRejectedValueOnce(new Error("Modal closed by user"));
         await expect(Connector.configure(AUTH_UI_CONFIG)).rejects.toThrow("Modal closed by user");
         expect(install).toHaveBeenCalledWith(AUTH_UI_CONFIG);
         expect(installMapLibreBridge).toHaveBeenCalledWith(AUTH_UI_CONFIG);
@@ -341,10 +344,10 @@ describe("GeoLeaf.Connector.configure()", () => {
         TokenStore["resolveSession"].mockResolvedValue({ token: "tok" });
         await Connector.configure(AUTH_CONFIG);
         install.mockClear();
-        uninstallCredentialButton.mockClear();
+        withdrawAccount.mockClear();
 
         await Connector.configure(AUTH_CONFIG);
-        expect(uninstallCredentialButton).toHaveBeenCalled();
+        expect(withdrawAccount).toHaveBeenCalled();
         expect(install).toHaveBeenCalledTimes(1); // re-installed for new config
     });
 });
@@ -357,7 +360,7 @@ describe("GeoLeaf.Connector.openLoginModal()", () => {
         openLoginModal: () => Promise<void>;
     };
     let TokenStore: Record<string, ReturnType<typeof vi.fn>>;
-    let showLoginModal: ReturnType<typeof vi.fn>;
+    let openLogin: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
         vi.resetModules();
@@ -372,7 +375,7 @@ describe("GeoLeaf.Connector.openLoginModal()", () => {
         const ts = await import("../token-store.js");
         TokenStore = ts.TokenStore as unknown as Record<string, ReturnType<typeof vi.fn>>;
         const lu = await import("../login-ui.js");
-        showLoginModal = lu.showLoginModal as ReturnType<typeof vi.fn>;
+        openLogin = lu.openLogin as ReturnType<typeof vi.fn>;
     });
 
     afterEach(() => {
@@ -386,13 +389,13 @@ describe("GeoLeaf.Connector.openLoginModal()", () => {
         );
     });
 
-    it("calls showLoginModal when auth is configured", async () => {
+    it("calls openLogin when auth is configured", async () => {
         TokenStore["resolveSession"].mockResolvedValue({ token: "tok" });
         await Connector.configure(AUTH_UI_CONFIG);
-        showLoginModal.mockClear();
+        openLogin.mockClear();
 
         await Connector.openLoginModal();
-        expect(showLoginModal).toHaveBeenCalledWith(AUTH_UI_CONFIG);
+        expect(openLogin).toHaveBeenCalledWith(AUTH_UI_CONFIG, expect.any(Function));
     });
 });
 
@@ -402,10 +405,10 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
     // 🛑 `geoleaf:connector:auth-error` was emitted by the interceptor AND by the store,
     // and listened to by nobody: the session ended in silence at the worst moment — the
     // return of network, when the outbox is waiting to be pushed. The component that
-    // reopens it already existed (`showLoginModal`); only the link was missing.
+    // reopens it already existed (`openLogin`); only the link was missing.
     let Connector: { configure: (cfg: ConnectorConfig) => Promise<void> };
     let TokenStore: Record<string, ReturnType<typeof vi.fn>>;
-    let showLoginModal: ReturnType<typeof vi.fn>;
+    let openLogin: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
         vi.resetModules();
@@ -414,8 +417,8 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
             TokenStore: Record<string, ReturnType<typeof vi.fn>>;
         });
         TokenStore["resolveSession"].mockResolvedValue({ token: "tok" });
-        ({ showLoginModal } = (await import("../login-ui.js")) as unknown as {
-            showLoginModal: ReturnType<typeof vi.fn>;
+        ({ openLogin } = (await import("../login-ui.js")) as unknown as {
+            openLogin: ReturnType<typeof vi.fn>;
         });
         Connector = (await import("../connector-api.js")) as unknown as typeof Connector;
     });
@@ -426,7 +429,7 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
 
     it("rouvre la fenêtre de connexion sur `auth-error` quand l'interface est autorisée", async () => {
         await Connector.configure(AUTH_UI_CONFIG);
-        showLoginModal.mockClear();
+        openLogin.mockClear();
 
         document.dispatchEvent(
             new CustomEvent("geoleaf:connector:auth-error", {
@@ -435,14 +438,14 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
         );
         await new Promise((r) => setTimeout(r, 0));
 
-        expect(showLoginModal).toHaveBeenCalledTimes(1);
+        expect(openLogin).toHaveBeenCalledTimes(1);
     });
 
     it("🛑 ne la rouvre PAS quand `auth.ui` n'est pas demandée — le silence est le contrat", async () => {
         // An absent `auth.ui` means "the host owns the interface": opening a window an
         // integrator never asked for would be more intrusive than the defect being fixed.
         await Connector.configure(AUTH_CONFIG);
-        showLoginModal.mockClear();
+        openLogin.mockClear();
 
         document.dispatchEvent(
             new CustomEvent("geoleaf:connector:auth-error", {
@@ -451,16 +454,16 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
         );
         await new Promise((r) => setTimeout(r, 0));
 
-        expect(showLoginModal).not.toHaveBeenCalled();
+        expect(openLogin).not.toHaveBeenCalled();
     });
 
     it("🛑 deux échecs rapprochés n'ouvrent qu'UNE fenêtre", async () => {
         // A drain pushes the queue entry by entry: without the guard, a failed tour
         // would open one window per capture.
         await Connector.configure(AUTH_UI_CONFIG);
-        showLoginModal.mockClear();
+        openLogin.mockClear();
         let resolveModal!: () => void;
-        showLoginModal.mockReturnValue(new Promise<void>((r) => (resolveModal = r)));
+        openLogin.mockReturnValue(new Promise<void>((r) => (resolveModal = r)));
 
         for (let i = 0; i < 3; i += 1) {
             document.dispatchEvent(
@@ -472,7 +475,7 @@ describe("reconnexion guidée — l'événement d'échec d'auth avait DEUX émet
         await new Promise((r) => setTimeout(r, 0));
         resolveModal();
 
-        expect(showLoginModal).toHaveBeenCalledTimes(1);
+        expect(openLogin).toHaveBeenCalledTimes(1);
     });
 });
 

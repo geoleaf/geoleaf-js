@@ -20,6 +20,7 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
 import type { EngineMap, Win } from "./helpers/page-api.js";
 import {
@@ -84,11 +85,9 @@ function state(page: Page): Promise<RouteState> {
 }
 
 async function toggleInLayerManager(page: Page): Promise<void> {
-    // A click on the already-active tab folds the panel: open it only when it is not selected.
-    const tab = page.locator("#gl-rp-tab-layers");
-    if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
+    await openPane(page, "core.layers", "layers");
     const toggle = page.locator(
-        `#gl-rp-pane-layers [data-layer-id='${LAYER}'] .gl-layer-manager__item-toggle`
+        `.gl-layer-manager [data-layer-id='${LAYER}'] .gl-layer-manager__item-toggle`
     );
     await expect(toggle).toBeVisible({ timeout: 10_000 });
     // The button drops a click that follows the previous one within its anti-double-click

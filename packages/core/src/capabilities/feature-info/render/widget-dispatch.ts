@@ -441,7 +441,7 @@ function renderActionButton(
         }
 
         // ⚠️ Emitted as a RAW `CustomEvent`, not through `dispatchGeoLeafEvent` —
-        // pattern of `kernel/ui/toolbar-dispatch.ts`. The sanitised bus does
+        // pattern of `kernel/ui/toolbar-dispatch-seam.ts`. The sanitised bus does
         // `JSON.parse(JSON.stringify(detail))`: `button` would arrive as `{}` and both
         // functions as `undefined`, with NO error. Measured on this path before the
         // change, not deduced. `bubbles: false` like every raw seam — subscribers

@@ -109,14 +109,9 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
     // Header + toggle (mirrors the STATUS/CONFIG accordions).
     const header = createElement("div", "gl-cache-zone__header", section);
     const titleEl = createElement("div", "gl-cache-zone__title", header);
-    const icon = document.createElement("span");
-    icon.className = "gl-cache-zone__icon";
-    icon.textContent = "\u{1F5FA}️";
-    icon.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.className = "gl-cache-zone__label";
     label.textContent = t("storage.zone.title");
-    titleEl.appendChild(icon);
     titleEl.appendChild(label);
 
     const toggleBtn = createElement("button", "gl-cache-zone__toggle", header);
@@ -124,14 +119,18 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
     toggleBtn.type = "button";
     toggleBtn.textContent = "▼";
     toggleBtn.setAttribute("aria-label", t("storage.zone.title"));
+    toggleBtn.setAttribute("aria-controls", "gl-cache-zone-content");
+    toggleBtn.setAttribute("aria-expanded", "true");
 
     const content = createElement("div", "gl-cache-zone__content", section);
     self._zoneContent = content;
+    content.id = "gl-cache-zone-content";
     content.style.display = "block";
     toggleBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         const collapsed = content.classList.toggle("gl-cache-collapsible--collapsed");
         toggleBtn.textContent = collapsed ? "▲" : "▼";
+        toggleBtn.setAttribute("aria-expanded", String(!collapsed));
     });
 
     // bbox source buttons.

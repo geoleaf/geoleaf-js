@@ -53,20 +53,8 @@ function buildLightboxDom(imageSrc: string): {
     lightbox.className = "gl-poi-lightbox-global";
     lightbox.style.display = "flex";
 
-    // 🛑 THESE THREE ATTRIBUTES WERE MISSING, AND THE ABSENCE OF A TEST IS WHAT HID THEM.
-    // The lightbox traps focus, closes on Escape and restores focus to its trigger — it
-    // behaves as a modal on every point EXCEPT the one that ANNOUNCES it. Without `role`
-    // and `aria-modal`, a screen reader announces it as an ordinary `div`: the content
-    // behind stays announced as reachable, and nothing signals that a dialog opened.
-    // The repo's three other modals already set them — `share-modal.ts`,
-    // `mobile-toolbar-sheet.ts`, `field-renderer/responsive-modal.ts`. This one alone did
-    // not, and the test that would have seen it has been `skip` since forever: it looks
-    // for `[role="dialog"].gl-poi-lightbox-global`, a selector that would have found
-    // nothing even with the data it was missing.
-    // 📌 `aria.lightbox.title` ALREADY existed in the six dictionaries, translated, and
-    // was called by no code: a key created for this dialog and never wired. Reusing it
-    // avoids a seventh translation — and the i18n gate `requested-keys-exist` rejected the
-    // new key I had written first, which is exactly its office.
+    // The lightbox traps the focus and closes on Escape: `role` and `aria-modal` say so, without
+    // which a screen reader announces an ordinary block and the page behind stays reachable.
     lightbox.setAttribute("role", "dialog");
     lightbox.setAttribute("aria-modal", "true");
     lightbox.setAttribute("aria-label", i18n("aria.lightbox.title", "Galerie d'images"));

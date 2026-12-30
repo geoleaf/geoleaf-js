@@ -399,6 +399,20 @@ describe("attachGalleryEvents", () => {
         expect(() => attachGalleryEvents(null, new LightboxManager())).not.toThrow();
     });
 });
+describe("accordion header", () => {
+    it("keeps its arrow out of the accessible name", () => {
+        const body = buildSidePanelBody(
+            [F({ field: "desc", type: "longtext", label: "Description", accordion: true })],
+            { desc: "Texte" },
+            { layerId: "l1" }
+        );
+        const summary = body.querySelector("summary.gl-accordion__header")!;
+        const spoken = summary.cloneNode(true) as HTMLElement;
+        spoken.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+        expect(summary.textContent).toContain("▼");
+        expect(spoken.textContent).toBe("Description");
+    });
+});
 describe("attachSingleAccordionBehavior", () => {
     it("collapses sibling accordions when one is opened", () => {
         const box = el("div") as HTMLElement;

@@ -19,7 +19,7 @@ vi.mock("@geoleaf/host-runtime", async (importActual) => ({
 }));
 vi.mock("../utils/events.js", () => ({
     // 🛑 DO NOT RE-NEUTRALISE THIS SEAM — measured on 17/08/2026.
-    // Neutralising the seam forces `panel-resize.ts`'s FALLBACK, while `events`
+    // Neutralising the seam forces the caller's FALLBACK, while `events`
     // is a constant module object: in production the condition is always true.
     // Seven suites in the package neutralised it, so that none exercised the
     // path production takes. This mock reproduces `utils/events.ts` exactly, `off` included.
@@ -87,136 +87,21 @@ describe("modules/table/panel", () => {
         const existing = document.createElement("div");
         existing.className = "gl-table-panel";
         document.body.appendChild(existing);
-        const result = TablePanel.create(
-            {} as any,
-            {
-                defaultHeight: "40%",
-                resizable: false,
-            } as any
-        );
+        const result = TablePanel.create({} as any, {} as any);
         expect(result).toBe(existing);
     });
 
     it("create builds panel with table when no existing panel", () => {
-        const result = TablePanel.create(
-            {} as any,
-            {
-                defaultHeight: "50%",
-                resizable: false,
-            } as any
-        );
+        const result = TablePanel.create({} as any, {} as any);
         expect(result).not.toBeNull();
         expect(result.className).toContain("gl-table-panel");
         expect(result.querySelector(".gl-table-panel__table")).not.toBeNull();
-    });
-
-    it("create with resizable true adds resize handle", () => {
-        const result = TablePanel.create(
-            {} as any,
-            {
-                defaultHeight: "40%",
-                resizable: true,
-            } as any
-        );
-        expect(result.querySelector(".gl-table-panel__resize-handle")).not.toBeNull();
-    });
-
-    it("resize handle mousedown and mousemove triggers parseHeight and height update", () => {
-        const result = TablePanel.create(
-            {} as any,
-            {
-                defaultHeight: "40%",
-                resizable: true,
-                minHeight: "300px",
-                maxHeight: "80%",
-            } as any
-        );
-        const handle = result.querySelector(".gl-table-panel__resize-handle") as HTMLElement;
-        handle.querySelector(".gl-table-panel__resize-bar");
-        (result as any).getBoundingClientRect = () => ({ height: 400 });
-        Object.defineProperty(result, "offsetHeight", { value: 400, configurable: true });
-        // ⚠️ The move/release listeners now live on the HANDLE, set at
-        // `pointerdown` and removed at the end — no longer permanently on `document`.
-        handle.dispatchEvent(
-            new PointerEvent("pointerdown", { clientY: 500, button: 0, bubbles: true })
-        );
-        handle.dispatchEvent(new PointerEvent("pointermove", { clientY: 300, bubbles: true }));
-        handle.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-        // ⚠️ This was `expect(result.style.height).toBeDefined()` — an ALWAYS
-        // true assertion (`style.height` returns `""` when nothing is set, and
-        // `""` is defined). It would have passed on a handler doing nothing at
-        // all. The value is computable: starting height 400, cursor from 500
-        // to 300 → delta 200 → 600, within the [300px, 80% of viewport] bounds.
-        expect(result.style.height).toBe("600px");
-    });
-
-    it("🛑 un second pointeur n'ouvre pas un second geste", () => {
-        const result = TablePanel.create(
-            {} as any,
-            { defaultHeight: "40%", resizable: true, minHeight: "300px", maxHeight: "80%" } as any
-        );
-        const handle = result.querySelector(".gl-table-panel__resize-handle") as HTMLElement;
-        Object.defineProperty(result, "offsetHeight", { value: 400, configurable: true });
-
-        handle.dispatchEvent(
-            new PointerEvent("pointerdown", { clientY: 500, button: 0, bubbles: true })
-        );
-        // Second finger: if it rearmed the gesture, `startY` would restart
-        // from 400 and the next movement would yield a wrong height.
-        handle.dispatchEvent(
-            new PointerEvent("pointerdown", { clientY: 400, button: 0, bubbles: true })
-        );
-        handle.dispatchEvent(new PointerEvent("pointermove", { clientY: 300, bubbles: true }));
-        handle.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-
-        expect(result.style.height).toBe("600px");
-    });
-
-    it("un clic droit ne redimensionne pas", () => {
-        const result = TablePanel.create(
-            {} as any,
-            { defaultHeight: "40%", resizable: true, minHeight: "300px", maxHeight: "80%" } as any
-        );
-        const handle = result.querySelector(".gl-table-panel__resize-handle") as HTMLElement;
-        Object.defineProperty(result, "offsetHeight", { value: 400, configurable: true });
-        // The panel is born with `defaultHeight` set: the assertion is about
-        // the ABSENCE of change, not an empty value.
-        const before = result.style.height;
-
-        handle.dispatchEvent(
-            new PointerEvent("pointerdown", { clientY: 500, button: 2, bubbles: true })
-        );
-        handle.dispatchEvent(new PointerEvent("pointermove", { clientY: 300, bubbles: true }));
-
-        expect(result.style.height).toBe(before);
-    });
-
-    it("🛑 `pointercancel` relâche le curseur et la sélection posés sur TOUT le document", () => {
-        const result = TablePanel.create(
-            {} as any,
-            { defaultHeight: "40%", resizable: true, minHeight: "300px", maxHeight: "80%" } as any
-        );
-        const handle = result.querySelector(".gl-table-panel__resize-handle") as HTMLElement;
-        Object.defineProperty(result, "offsetHeight", { value: 400, configurable: true });
-
-        handle.dispatchEvent(
-            new PointerEvent("pointerdown", { clientY: 500, button: 0, bubbles: true })
-        );
-        expect(document.body.style.cursor).toBe("ns-resize");
-
-        // A touch gesture can be claimed away; a mouse gesture cannot. Without
-        // this branch, `ns-resize` and `user-select: none` stayed on the whole page.
-        handle.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true }));
-        expect(document.body.style.cursor).toBe("");
-        expect(document.body.style.userSelect).toBe("");
     });
 
     it("create with enableExportButton true adds export button", () => {
         const result = TablePanel.create(
             {} as any,
             {
-                defaultHeight: "40%",
-                resizable: false,
                 enableExportButton: true,
             } as any
         );
@@ -231,7 +116,7 @@ describe("modules/table/panel", () => {
             _visibility: { current: true },
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector();
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         expect(select).not.toBeNull();
@@ -246,7 +131,7 @@ describe("modules/table/panel", () => {
             _visibility: { current: true },
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         const opt = document.createElement("option");
         opt.value = "ly1";
@@ -267,7 +152,7 @@ describe("modules/table/panel", () => {
             label: "Layer 1",
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector();
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         expect(select.options.length).toBe(1);
@@ -277,8 +162,6 @@ describe("modules/table/panel", () => {
         TablePanel.create(
             {} as any,
             {
-                defaultHeight: "40%",
-                resizable: false,
                 enableExportButton: true,
             } as any
         );
@@ -295,8 +178,6 @@ describe("modules/table/panel", () => {
         TablePanel.create(
             {} as any,
             {
-                defaultHeight: "40%",
-                resizable: false,
                 enableExportButton: true,
             } as any
         );
@@ -311,7 +192,7 @@ describe("modules/table/panel", () => {
     });
 
     it("destroy cleans up event cleanups", () => {
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         expect(() => TablePanel.destroy()).not.toThrow();
     });
 
@@ -321,7 +202,7 @@ describe("modules/table/panel", () => {
         // job is to drive the view model; the rendering belongs to the renderer, and
         // `model-search-selection.test.ts` holds the chain end to end.
         vi.useFakeTimers();
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         viewModel.rebuild(
             [
                 { id: "h", properties: { word: "hello" } },
@@ -363,14 +244,14 @@ describe("modules/table/panel — T22 branch coverage", () => {
 
     it("refreshLayerSelector logs warning when getLayers returns empty map (branch 19.0)", () => {
         getLayers.mockReturnValue(new Map());
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         Log.warn.mockClear();
         TablePanel.refreshLayerSelector();
         expect(Log.warn).toHaveBeenCalled();
     });
 
     it("change event on layer select covers e.target.value not-nullish (branch 14.0)", () => {
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         const opt = document.createElement("option");
         opt.value = "layerX";
@@ -388,7 +269,7 @@ describe("modules/table/panel — T22 branch coverage", () => {
             _visibility: { current: true },
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector();
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         expect(select.options.length).toBe(1); // just the default option
@@ -401,7 +282,7 @@ describe("modules/table/panel — T22 branch coverage", () => {
             _visibility: { current: true },
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector();
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         expect(select.options[1].textContent).toBe("Config Title");
@@ -414,7 +295,7 @@ describe("modules/table/panel — T22 branch coverage", () => {
             _visibility: { current: true },
         });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector();
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         expect(select.options[1].textContent).toBe("id-fallback");
@@ -422,7 +303,7 @@ describe("modules/table/panel — T22 branch coverage", () => {
 
     it("filterTableRows returns early when no tbody (branch 27.0)", () => {
         vi.useFakeTimers();
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         // No tbody added — table is empty
         const input = document.querySelector("[data-table-search]") as HTMLInputElement;
         input.value = "test";
@@ -432,21 +313,11 @@ describe("modules/table/panel — T22 branch coverage", () => {
         vi.useRealTimers();
     });
 
-    it("toggle button click invokes the contract toggle without throwing", () => {
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
-        const toggleBtn = document.querySelector(
-            ".gl-table-panel__toggle-btn"
-        ) as HTMLButtonElement;
-        // The handler simply delegates to TableContract.toggle(); active-state reset
-        // now lives in Table.hide() (see _syncTriggerButtons), not in the panel.
-        expect(() => toggleBtn.click()).not.toThrow();
-    });
-
     it("refreshLayerSelector restores current selection when layer still available (branch 46.0)", () => {
         const map = new Map();
         map.set("ly1", { config: { table: { enabled: true } }, label: "Layer 1" });
         getLayers.mockReturnValue(map);
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         TablePanel.refreshLayerSelector(); // populates ly1
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         select.value = "ly1";
@@ -455,7 +326,7 @@ describe("modules/table/panel — T22 branch coverage", () => {
     });
 
     it("refreshLayerSelector calls setLayer('') when current layer removed and no others (branch 50.1)", () => {
-        TablePanel.create({} as any, { defaultHeight: "40%", resizable: false } as any);
+        TablePanel.create({} as any, {} as any);
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         const opt = document.createElement("option");
         opt.value = "removed-layer";

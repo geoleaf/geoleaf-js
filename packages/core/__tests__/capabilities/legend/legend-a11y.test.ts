@@ -35,6 +35,20 @@ describe("légende — accessibilité", () => {
         expect(container.querySelector(".gl-legend__label")?.textContent).toBe("Musées");
     });
 
+    it("🛑 les classes d'une section sont une liste : lues bout à bout, elles se mélangent", () => {
+        const container = document.createElement("div");
+        const items = [{ label: "24,80 – 30,60" }, { label: "30,60 – 35,00" }];
+        LegendRenderer.renderSection(container, { title: "T", items } as never);
+        const list = container.querySelector('[role="list"]');
+        expect([...(list?.children ?? [])].map((c) => c.getAttribute("role"))).toEqual([
+            "listitem",
+            "listitem",
+        ]);
+        LegendRenderer.renderSection(container, { title: "Vide", items: [] } as never);
+        // A list without an item is refused by the rules, and says nothing.
+        expect(container.querySelectorAll('[role="list"]')).toHaveLength(1);
+    });
+
     it("l'en-tête de l'accordéon désigne le corps qu'il déplie", () => {
         const container = document.createElement("div");
         document.body.appendChild(container);

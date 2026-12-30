@@ -9,7 +9,11 @@ const pkg = readPackageJson(import.meta.url);
 export default {
     input: "src/entry.ts",
     output: {
-        file: "dist/geoleaf-connector.plugin.js",
+        // One file per language next to the entry, of which the page downloads one: the host page
+        // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.
+        dir: "dist",
+        entryFileNames: "geoleaf-connector.plugin.js",
+        chunkFileNames: "geoleaf-connector.[name]-[hash].js",
         format: "es",
         sourcemap: true,
         // The sources already travel in `src/` (files[]): embedding them a

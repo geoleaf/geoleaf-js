@@ -471,6 +471,35 @@
             ]
         },
         {
+            "id": "climat-feux-historique",
+            "label": "Incendies de 2016 à 2025",
+            "type": "secondary",
+            "description": "Dix ans d'incendies de 500 ha et plus, mois par mois, en Europe et autour de la Méditerranée : la barre en haut de la carte les fait défiler, saison après saison (EFFIS, périmètres vus par satellite, toutes causes)",
+            "view": {
+                "bounds": [
+                    [33, -20],
+                    [60, 42]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux_historique",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
             "id": "economie",
             "label": "Économie et société",
             "type": "primary",

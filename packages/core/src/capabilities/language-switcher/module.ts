@@ -6,29 +6,53 @@
  */
 
 /**
- * LanguageSwitcherModule — `ICoreModule` wrapper for the in-core language-switcher
- * capability.
+ * Language switcher — the languages of the interface, offered in the settings.
  *
- * Represents: `GeoLeaf.LanguageSwitcher` (UI language selector). Depends on `geojson`
- * so `init()` runs before the desktop tab strip can announce itself.
+ * The choice is stored and the page is loaded again: only one language is ever downloaded
+ * (`language-switch.ts`).
  */
+import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";
+import { getActiveLang } from "../../utils/i18n/i18n.js";
+import { getOfferedLanguages } from "./config.js";
+import { switchToLanguage } from "./language-switch.js";
 
-import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
-import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
-import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
-import { LanguageSwitcherLifecycle } from "./lifecycle.js";
-
-/** Represents the GeoLeaf UI language switcher. */
+/** The language choice. It draws nothing itself: the interface draws the control it declares. */
 export class LanguageSwitcherModule implements ILifecycleModule {
     readonly id = "language-switcher" as const;
     readonly dependencies = ["geojson"] as const;
 
-    init(_adapter: IMapAdapter, _config: IGeoLeafConfig): void {
-        // No map handle needed: the button lives in the tab strip / mobile toolbar.
-        LanguageSwitcherLifecycle.init();
+    readonly ui: IModuleUISlot = {
+        functions: [
+            {
+                id: "language-switcher.choice",
+                labelKey: "ui.language.button",
+                icon: "language",
+                kind: "field",
+                zone: "settings",
+                order: 20,
+                profileKey: "modules.language-switcher.enabled",
+                defaultVisible: false,
+                control: {
+                    type: "choice",
+                    // Each name is in its own language: `lang` lets a screen reader say it.
+                    getOptions: () =>
+                        getOfferedLanguages().map(({ code, label }) => ({
+                            value: code,
+                            label,
+                            lang: code,
+                        })),
+                    getValue: () => getActiveLang(),
+                    onChange: (code) => void switchToLanguage(code),
+                },
+            },
+        ],
+    };
+
+    init(): void {
+        // Nothing to start: the choice is read when the settings open.
     }
 
     destroy(): void {
-        LanguageSwitcherLifecycle._reset();
+        // Nothing to undo.
     }
 }

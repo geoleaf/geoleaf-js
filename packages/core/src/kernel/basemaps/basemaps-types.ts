@@ -240,6 +240,8 @@ export interface BaseLayerEntry {
     key: string;
     label: string;
     definition: BasemapDefinition;
+    /** The definition as declared, `{time}` still in its addresses; only for a dated basemap. */
+    template?: BasemapDefinition;
     /** Always `null` — backward-compat tombstone, never a layer instance. */
     layer: null;
 }

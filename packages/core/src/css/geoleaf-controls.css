@@ -1,30 +1,6 @@
-/*
- * GeoLeaf — the map-control ROLE contract.
- * ----------------------------------------
- * KERNEL ONLY. This file must never name a capability.
- *
- * Every map control wears `.geoleaf-ctrl` (see `capabilities/geolocation/geolocation.ts` and
- * `capabilities/theme-toggle/theme-toggle.ts`, which already add it). The kernel defines what
- * that role LOOKS like — the reset, the button chrome, the hover, the icon — and each capability
- * defines only what is its own, in its own stylesheet.
- *
- * ## Why this file used to be the blocker (S6)
- *
- * It carried grouped selectors of the form
- *
- *     .geoleaf-ctrl-zoom, .geoleaf-ctrl-fullscreen, .geoleaf-ctrl-geolocation,
- *     .geoleaf-ctrl-theme-toggle { … }
- *
- * which is what made `geolocation` and `theme-toggle` impossible to detach: their CSS was welded
- * into a kernel rule that named them. Two of those four classes turned out to be **dead** —
- * `.geoleaf-ctrl-zoom` and `.geoleaf-ctrl-fullscreen` appear in ZERO shipped JS artifact (Leaflet
- * -era leftovers; zoom/fullscreen are driven from the mobile toolbar). The remaining two already
- * wore a shared role class. So the fix was not a rewrite, it was a deletion plus a rename.
- */
+/* The role of a map control. KERNEL ONLY: never name a capability. A control wears `.geoleaf-ctrl`
+   and gets its look here; its capability adds what is its own, in its own sheet. */
 
-/* =====================================================
-   CONTENEUR COMMUN POUR TOUS LES CONTRÔLES TOPLEFT
-===================================================== */
 /* The engine's top corners start under the top band (`--gl-map-top-inset`, `0px` until a
    strip such as the sync banner covers the top of the map). */
 .gl-main .maplibregl-ctrl-top-left,
@@ -114,25 +90,12 @@ body.gl-theme-dark .geoleaf-ctrl a:hover {
     top: var(--gl-map-top-inset, 0px);
 }
 
-/* 🛑 On a phone the theme selector takes the top row, from the toolbar to the right edge:
-   left on that row, the badge sat UNDER it, half hidden for as long as the network was
-   down. It drops below the row instead. */
-@media (max-width: 768px) {
-    .geoleaf-offline-badge-control {
-        top: calc(56px + var(--gl-map-top-inset, 0px));
-    }
-}
-
 /* The bottom-left corner (scale, coordinates, legend, branding) clears what covers the same
-   edge: the basemap credit while it is expanded — on a phone, at load — and the mobile sheet's
-   header while the sheet is lowered (`setPaneSize("peek")`). Both heights are measured: the first
-   by the adapter (`maplibre-attribution-clearance.ts`), the second by the sheet, which sets it on
-   the map's host. The larger wins; absent both, the corner stays put. `transform`, not `bottom`:
+   edge: the basemap credit while it is expanded — on a phone, at load. The adapter measures its height
+   (`maplibre-attribution-clearance.ts`); without it the corner stays put. `transform`, not `bottom`:
    branding.css pins `bottom` with `!important`. */
 .maplibregl-ctrl-bottom-left {
-    transform: translateY(
-        calc(-1 * max(var(--gl-attrib-clearance, 0px), var(--gl-sheet-peek-clearance, 0px)))
-    );
+    transform: translateY(calc(-1 * var(--gl-attrib-clearance, 0px)));
     transition: transform 160ms ease-out;
 }
 
@@ -141,4 +104,19 @@ body.gl-theme-dark .geoleaf-ctrl a:hover {
     .maplibregl-ctrl-bottom-left {
         transition: none;
     }
+}
+
+/* A credit the data of a tool requires, kept for as long as its result is drawn. It stands in the
+   engine's bottom-right corner, stacked with the map's own by the layout, and lets the map be dragged. */
+.gl-map-credit {
+    float: right;
+    clear: both;
+    margin: 0 0.25rem 0.25rem 0;
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--gl-border-radius);
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    pointer-events: none;
 }

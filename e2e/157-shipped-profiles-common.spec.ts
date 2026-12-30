@@ -36,7 +36,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { deliverableProfiles } from "./helpers/profiles.js";
-import { openPanel } from "./helpers/surfaces.js";
+import { openPane } from "./helpers/shell.js";
 import type {
     CoreMapApi,
     EarlyWin,
@@ -347,7 +347,7 @@ for (const profile of deliverableProfiles()) {
             await expect
                 .poll(() => layerState(page, plan.arriving.id), { timeout: WAIT_MS })
                 .toMatchObject(DRAWN);
-            await openPanel(page, "legend");
+            await openPane(page, "legend.panel", "legend");
             await expect(page.locator(".gl-map-legend")).toBeVisible();
 
             // Every steady styled layer the theme shows has its entry, under the label its

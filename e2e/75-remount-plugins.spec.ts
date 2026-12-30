@@ -8,21 +8,21 @@
 //
 // What it guards, each seen RED on the deployed build before the fix (motive in the commit):
 //
-//   · the toolbar gives every button back — list AND order equal to the one `boot()` drew. A
-//     plugin loaded since the boot lost its button: the toolbars offered the lazy slots of the
-//     plugins NOT loaded yet, and a plugin loaded late declares no slot of its own;
-//   · nothing of a plugin outlives `unmount()` — the table panel stayed open in `<body>`, the
-//     editor and measure menus in the map container, the print selector over it;
+//   · the menu gives every function back — list AND order equal to the one `boot()` drew. A
+//     plugin loaded since the boot lost its button: the menu offered the lazy functions of the
+//     plugins NOT loaded yet, and a plugin loaded late declares none of its own;
+//   · nothing of a plugin outlives `unmount()` — the table stayed open in `<body>`, the tools of
+//     the editor and of the measure went on, the print selector stayed over the map;
 //   · each button WORKS on the new map — the editor and the measure tool kept the engine of the
 //     map that had gone, and armed nothing;
-//   · the credential button of the connector returns, and the map of the next application gets the
+//   · the account of the connector returns in the settings, and the map of the next application gets the
 //     request hook of a configured connector;
 //   · a position being shared stops being sent;
 //   · a plugin loaded after the boot is torn down too (`geocoding`, whose preload is emptied);
 //   · `realtime-layer` loaded after the boot stops polling with the application, and one set of
 //     sources — not two — polls on the next map;
 //   · a pane its plugin removed is not brought back by the host that had adopted it — the
-//     itinerary pane of `routing`, under the mobile sheet AND under the desktop panel;
+//     itinerary pane of `routing`, in the sheet of a phone AND in the pane beside the map;
 //   · a guidance session of `navigation` ends with the application — banner, position watch,
 //     screen wake lock — and is not resumed;
 //   · the offline window of `offline-ui` closes with the application, and gives its listeners back;
@@ -38,9 +38,10 @@ import { test, expect, pinBenchProfile } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import {
     installListenerProbe,
-    liveListeners,
+    liveListenersBesideRequests,
     livePageListeners,
 } from "./helpers/listener-probe.js";
+import { armShape } from "./helpers/editor.js";
 import { bootPage, installSignals, mountAndWait, unmount } from "./helpers/mount.js";
 import type { EngineMap, PluginsApi } from "./helpers/page-api.js";
 import {
@@ -51,6 +52,8 @@ import {
     positionInExtent,
     rewriteBundle,
 } from "./helpers/reference-profile.js";
+import { openPane, openSettings, pickTab, showTabOf, startTool } from "./helpers/shell.js";
+import { toastsGone } from "./helpers/toasts.js";
 
 test.use({ baseURL: baseURL("full") });
 // The tests that open a context of their own pin the reference profile on it: the suite's
@@ -99,6 +102,7 @@ interface Fix {
 /** What this spec calls on the page. */
 interface Api extends PluginsApi {
     Core: { getMap(): { getNativeMap(): EngineMap } };
+    UI: { getOpenMapTool(): string | null; closeMapTool(): void };
     Config: { get(key: string, fallback?: unknown): unknown };
     Navigation: {
         isGuiding(): boolean;
@@ -150,29 +154,31 @@ interface Hooked {
 /** What the plugins hold in the page. */
 interface PluginState {
     tablePanels: number;
-    tableVisible: number;
-    tableOpenClass: boolean;
-    editorRoots: number;
+    tableVisible: boolean;
+    /** The running tool of the map. */
+    tool: string | null;
+    /** The options the running tool shows. */
+    toolOptions: number;
     editorLayers: number;
-    measureRoots: number;
     measureLayers: number;
+    printPanels: number;
     printSelectors: number;
     geocodingControls: number;
     positionBadges: number;
-    credentialButtons: number;
+    /** The functions of the menu on the page: none without an application. */
+    functions: number;
     requestHook: boolean;
     fetchReplaced: boolean;
     intervals: number;
     observers: number;
 }
 
-/** The buttons the toolbars show. */
-interface Bars {
-    actions: (string | null)[];
-    sheets: (string | null)[];
-    desktopTabs: (string | null)[];
-    credentialButtons: number;
-    credentialSeparators: number;
+/** The functions the menu shows, place by place, in the order of the page. */
+interface Menu {
+    /** By tab. */
+    tabs: Record<string, string[]>;
+    bottom: string[];
+    settings: string[];
 }
 
 /**
@@ -318,20 +324,40 @@ async function startGuidance(page: Page): Promise<void> {
     );
 }
 
-/** The buttons the toolbars show, in DOM order — what « the same toolbar » means. */
-function bars(page: Page): Promise<Bars> {
-    return page.evaluate(() => {
-        const list = (attr: string): (string | null)[] =>
-            [...document.querySelectorAll(`[${attr}]`)].map((e) => e.getAttribute(attr));
-        return {
-            actions: list("data-gl-toolbar-action"),
-            sheets: list("data-gl-sheet"),
-            desktopTabs: list("data-gl-desktop-tab"),
-            credentialButtons: document.querySelectorAll(".gc-credential-btn").length,
-            credentialSeparators: document.querySelectorAll(".gc-credential-separator").length,
-        };
-    });
+/** The functions under `root`, in DOM order; the fixed buttons of the interface are left out. */
+function functionsIn(page: Page, root: string): Promise<string[]> {
+    return page
+        .locator(`${root} [data-gl-function]`)
+        .evaluateAll((all) =>
+            all
+                .map((el) => (el as HTMLElement).dataset["glFunction"] ?? "")
+                .filter((id) => !id.startsWith("shell."))
+        );
 }
+
+/** The whole menu — what « the same menu » means. Leaves the page on the tab it was on. */
+async function menu(page: Page): Promise<Menu> {
+    const tabs: Record<string, string[]> = {};
+    const ids = await page
+        .locator("[data-gl-tab]")
+        .evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset["glTab"] ?? ""));
+    const [first] = ids;
+    for (const id of ids) {
+        await pickTab(page, id);
+        tabs[id] = await functionsIn(page, ".gl-shell__ribbon");
+    }
+    if (first) await pickTab(page, first);
+    // A tab that opens on a tool starts it: only the list is read here.
+    await page.evaluate(() => (window as SpecWin).GeoLeaf.UI.closeMapTool());
+    await openSettings(page);
+    const settings = await functionsIn(page, ".gl-shell__header .gl-shell__list");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".gl-shell__header .gl-shell__list")).toHaveCount(0);
+    return { tabs, bottom: await functionsIn(page, ".gl-shell__pane--bottom"), settings };
+}
+
+/** Every function of a menu, wherever it stands. */
+const placed = (m: Menu): string[] => [...Object.values(m.tabs).flat(), ...m.bottom, ...m.settings];
 
 /** What the plugins hold in the page right now. */
 function pluginState(page: Page): Promise<PluginState> {
@@ -352,16 +378,19 @@ function pluginState(page: Page): Promise<PluginState> {
         const timers = w.__glTimers();
         return {
             tablePanels: count(".gl-table-panel"),
-            tableVisible: count(".gl-table-panel.gl-is-visible"),
-            tableOpenClass: document.body.classList.contains("gl-table-open"),
-            editorRoots: count(".gl-editor-root"),
+            tableVisible:
+                document.querySelector(".gl-table-panel")?.checkVisibility({
+                    visibilityProperty: true,
+                }) === true,
+            tool: w.GeoLeaf.UI.getOpenMapTool(),
+            toolOptions: count(".gl-shell__options > *"),
             editorLayers: layers.filter((id) => id.startsWith("td-")).length,
-            measureRoots: count(".gl-measure-root"),
             measureLayers: layers.filter((id) => id.startsWith("gl-measure-")).length,
+            printPanels: count(".gl-print-panel"),
             printSelectors: count(".gl-emprise-overlay"),
-            geocodingControls: count(".gl-geocoding-ctrl"),
+            geocodingControls: count(".gl-geocoding-field"),
             positionBadges: count(".gl-position-share-badge"),
-            credentialButtons: count(".gc-credential-btn"),
+            functions: count("[data-gl-function]"),
             requestHook: hook,
             fetchReplaced: w.fetch !== w.__glNativeFetch,
             intervals: timers.intervals,
@@ -371,54 +400,28 @@ function pluginState(page: Page): Promise<PluginState> {
 }
 
 /**
- * Clicks a toolbar button through the DOM — the path a user's click takes, whatever the
- * viewport shows of the two toolbars.
- */
-async function clickToolbar(page: Page, action: string): Promise<void> {
-    const clicked = await page.evaluate((a) => {
-        const button = document.querySelector<HTMLElement>(`[data-gl-toolbar-action="${a}"]`);
-        button?.click();
-        return button !== null;
-    }, action);
-    expect(clicked, `the toolbar has a « ${action} » button`).toBe(true);
-}
-
-/** Waits for a drawing layer of the editor on the map alive now. */
-function editorArmed(page: Page, timeout = 30_000): Promise<unknown> {
-    return page.waitForFunction(
-        () => {
-            try {
-                const w = window as SpecWin;
-                return !!w.GeoLeaf.Core.getMap().getNativeMap().getLayer("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout }
-    );
-}
-
-/**
- * Brings the plugins to their built state through the toolbar, as a user does: the table open,
- * the editor armed, a measure started. Lazy plugins load on their first click.
+ * Brings the plugins to their built state through the menu, as a user does: the table open, the
+ * print panel open, the drawing tool armed in its place, then a measure started in turn. Lazy plugins load on their first press.
+ *
+ * The tab is shown before its tool is asked for: a tab whose first function is a tool starts it, and
+ * a press on the button of a running tool stops it. The panels come first: leaving a tab stops its
+ * tool.
  */
 async function buildPlugins(page: Page): Promise<void> {
-    await clickToolbar(page, "table");
-    await expect(page.locator(".gl-table-panel.gl-is-visible")).toHaveCount(1, { timeout: 20_000 });
+    await openPane(page, "table.panel", "table");
+    await expect(page.locator(".gl-table-panel")).toBeVisible({ timeout: 20_000 });
 
-    await clickToolbar(page, "editor");
-    const tool = page.locator('button.gl-editor-tool-btn[data-tool="select"]');
-    await tool.waitFor({ state: "visible", timeout: 20_000 });
-    await tool.click();
-    await editorArmed(page);
+    await openPane(page, "print.panel");
+    await expect(page.locator(".gl-print-panel")).toBeVisible({ timeout: 20_000 });
 
-    await clickToolbar(page, "measure");
-    await page.waitForFunction(
-        () => typeof (window as EarlySpecWin).GeoLeaf?.Measure?.startMeasure === "function",
-        null,
-        { timeout: 20_000 }
+    await showTabOf(page, "editor.draw");
+    await armShape(page, "select");
+    expect((await pluginState(page)).editorLayers, "the editor draws on this map").toBeGreaterThan(
+        0
     );
+
+    await showTabOf(page, "measure.tool");
+    await startTool(page, "measure.tool");
     await page.evaluate(() => (window as SpecWin).GeoLeaf.Measure.startMeasure("distance"));
     await expect
         .poll(async () => (await pluginState(page)).measureLayers, { timeout: 20_000 })
@@ -429,7 +432,7 @@ async function buildPlugins(page: Page): Promise<void> {
 async function settle(page: Page): Promise<void> {
     let previous = "";
     for (let i = 0; i < 40; i++) {
-        const current = JSON.stringify([await bars(page), await pluginState(page)]);
+        const current = JSON.stringify(await pluginState(page));
         if (current === previous) return;
         previous = current;
         await page.waitForTimeout(500);
@@ -451,90 +454,98 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
         await bootPage(page);
         await settle(page);
 
-        // B0 is the toolbar `boot()` drew, before any plugin loaded on demand.
-        const b0 = await bars(page);
-        // Non-vacuity: the buttons this spec is about are there to be lost.
-        for (const action of ["table", "editor", "measure", "print", "position-share"]) {
-            expect(b0.actions, `B0 has a « ${action} » button`).toContain(action);
+        // M0 is the menu `boot()` drew, before any plugin loaded on demand.
+        const m0 = await menu(page);
+        // Non-vacuity: the functions this spec is about are there to be lost.
+        for (const id of [
+            "table.panel",
+            "editor.draw",
+            "measure.tool",
+            "print.panel",
+            "position-share.panel",
+            "connector.account",
+        ]) {
+            expect(placed(m0), `M0 has the function « ${id} »`).toContain(id);
         }
-        expect(b0.credentialButtons, "B0 has the credential buttons").toBe(2);
 
         await mountAndWait(page);
         await settle(page);
-        expect(await bars(page), "the takeover drew the toolbar boot() drew").toEqual(b0);
+        expect(await menu(page), "the takeover drew the menu boot() drew").toEqual(m0);
         const idle = await pluginState(page);
 
         await buildPlugins(page);
-        await clickToolbar(page, "print");
-        await expect(page.locator(".gl-emprise-overlay")).toHaveCount(1, { timeout: 20_000 });
         await page.evaluate(() => (window as SpecWin).GeoLeaf.plugins.load("position-share"));
 
         const built = await pluginState(page);
         // Non-vacuity: there IS something to tear down.
-        expect(built.tableVisible).toBe(1);
-        expect(built.tableOpenClass).toBe(true);
-        expect(built.editorRoots).toBe(1);
-        expect(built.editorLayers).toBeGreaterThan(0);
-        expect(built.measureRoots).toBe(1);
-        expect(built.printSelectors).toBe(1);
+        expect(built.tableVisible).toBe(true);
+        expect(built.tool).toBe("measure.tool");
+        expect(built.toolOptions).toBeGreaterThan(0);
+        // One content on the left at a time: the tool took the place of the print panel, which is
+        // left open for the end of this test.
+        expect(built.printPanels).toBe(0);
+        expect(built.functions).toBeGreaterThan(0);
 
         await unmount(page);
         const gone = await pluginState(page);
         expect(
             {
                 tablePanels: gone.tablePanels,
-                tableOpenClass: gone.tableOpenClass,
                 tableIsOpen: await page.evaluate(() => (window as SpecWin).GeoLeaf.Table.isOpen()),
-                editorRoots: gone.editorRoots,
-                measureRoots: gone.measureRoots,
+                tool: gone.tool,
+                toolOptions: gone.toolOptions,
+                printPanels: gone.printPanels,
                 printSelectors: gone.printSelectors,
                 geocodingControls: gone.geocodingControls,
-                credentialButtons: gone.credentialButtons,
+                functions: gone.functions,
                 observers: gone.observers,
                 intervals: gone.intervals,
             },
             "the unmounted application left something of a plugin"
         ).toEqual({
             tablePanels: 0,
-            tableOpenClass: false,
             tableIsOpen: false,
-            editorRoots: 0,
-            measureRoots: 0,
+            tool: null,
+            toolOptions: 0,
+            printPanels: 0,
             printSelectors: 0,
             geocodingControls: 0,
-            credentialButtons: 0,
+            functions: 0,
             observers: 0,
             intervals: 0,
         });
 
         await mountAndWait(page);
         await settle(page);
-        expect(await bars(page), "the toolbar of the next application").toEqual(b0);
+        expect(await menu(page), "the menu of the next application").toEqual(m0);
         const back = await pluginState(page);
         expect(back.intervals, "the intervals of an idle application").toBe(idle.intervals);
         expect(back.tablePanels, "the table is not open on its own").toBe(0);
 
-        // Every button works — on the map alive NOW.
+        // Every function works — on the map alive NOW.
         await buildPlugins(page);
         const rebuilt = await pluginState(page);
-        expect(rebuilt.tableVisible).toBe(1);
-        expect(rebuilt.editorRoots).toBe(1);
-        expect(rebuilt.editorLayers).toBeGreaterThan(0);
-        expect(rebuilt.measureRoots).toBe(1);
+        expect(rebuilt.tableVisible).toBe(true);
+        expect(rebuilt.tool).toBe("measure.tool");
+        expect(rebuilt.toolOptions).toBeGreaterThan(0);
+
+        // The print panel, its area being chosen, takes the place of the tool on this new map…
+        await openPane(page, "print.panel");
+        await page.locator(".gl-print-area").click();
+        await expect(page.locator(".gl-emprise-overlay")).toBeVisible({ timeout: 20_000 });
         expect(
             await page.evaluate(() => {
-                const w = window as SpecWin;
-                const container = w.GeoLeaf.Core.getMap().getNativeMap().getContainer();
-                return {
-                    editor: container.querySelectorAll(".gl-editor-root").length,
-                    measure: container.querySelectorAll(".gl-measure-root").length,
-                };
+                const container = (window as SpecWin).GeoLeaf.Core.getMap()
+                    .getNativeMap()
+                    .getContainer();
+                return container.querySelectorAll(".gl-emprise-overlay").length;
             }),
-            "the menus sit in the container of the new map"
-        ).toEqual({ editor: 1, measure: 1 });
-
-        await clickToolbar(page, "print");
-        await expect(page.locator(".gl-emprise-overlay")).toHaveCount(1, { timeout: 20_000 });
+            "the print selector sits in the container of the new map"
+        ).toBe(1);
+        // …and leaves with the application too.
+        await unmount(page);
+        const last = await pluginState(page);
+        expect([last.printPanels, last.printSelectors, last.toolOptions]).toEqual([0, 0, 0]);
 
         expect(pageErrors, `uncaught errors: ${pageErrors.join(" | ")}`).toEqual([]);
     });
@@ -562,25 +573,22 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             await settle(page);
             await buildPlugins(page);
             await settle(page);
-            counts.push(await liveListeners(page));
+            // Every mount announces its theme: that toast holds seven listeners until it closes.
+            await toastsGone(page);
+            // Beside the requests in flight, as in `71-mount-remount`: their `abort` listeners
+            // read the network at that instant, not what the page holds.
+            counts.push(await liveListenersBesideRequests(page));
         }
 
         // Judged on the series, as in `71-mount-remount`: a leak drifts, jitter does not.
-        // ⚠️ From the SECOND cycle on. Measured, over three runs: the first cycle reads a few
-        // listeners more than every following one (608, 608, 613), which are equal to each other
-        // (602). Judged against that first reading, a leak of one or two listeners per cycle
-        // would have hidden under it for the whole series.
+        // The whole series, the first cycle included: with the notifications gone, ten runs under
+        // load read the same number at every cycle.
         const JITTER = 2;
-        const steady = counts.slice(1);
         const first = counts[0] ?? 0;
         expect(first, "listener probe observed nothing — it is not wired").toBeGreaterThan(50);
         expect(
-            Math.max(...steady) - (steady[0] ?? 0),
+            Math.max(...counts) - Math.min(...counts),
             `live listeners drifted across ${CYCLES} cycles: ${counts.join(", ")}`
-        ).toBeLessThanOrEqual(JITTER);
-        expect(
-            Math.max(...counts) - first,
-            `the first cycle is not the highest: ${counts.join(", ")}`
         ).toBeLessThanOrEqual(JITTER);
         console.info(
             `[remount-plugins] live listeners over ${CYCLES} cycles: ${counts.join(", ")}`
@@ -705,14 +713,16 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
         const gone = await pluginState(page);
         // THE DECISION: the session is the host's, an unmount does not give `fetch` back.
         expect(gone.fetchReplaced, "window.fetch after unmount()").toBe(true);
-        expect(gone.credentialButtons).toBe(0);
+        expect(gone.functions, "functions left after unmount()").toBe(0);
 
         await mountAndWait(page);
         await settle(page);
         const back = await pluginState(page);
         expect(back.fetchReplaced).toBe(true);
         expect(back.requestHook, "the request hook on the map of the next application").toBe(true);
-        expect(back.credentialButtons, "the credential buttons of the next application").toBe(2);
+        expect((await menu(page)).settings, "the account of the next application").toContain(
+            "connector.account"
+        );
     });
 
     test("a plugin loaded after the boot is torn down too — geocoding, its preload emptied", async ({
@@ -760,13 +770,13 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
                 },
                 `${baseURL("full")}/dist/geoleaf-geocoding.plugin.js?late`
             );
-            await expect(page.locator(".gl-geocoding-ctrl")).toHaveCount(1, { timeout: 15_000 });
+            await expect(page.locator(".gl-geocoding-field")).toHaveCount(1, { timeout: 15_000 });
 
             await unmount(page);
             expect((await pluginState(page)).geocodingControls, "after unmount()").toBe(0);
 
             await mountAndWait(page);
-            await expect(page.locator(".gl-geocoding-ctrl")).toHaveCount(1, { timeout: 15_000 });
+            await expect(page.locator(".gl-geocoding-field")).toHaveCount(1, { timeout: 15_000 });
         } finally {
             await context.close();
         }
@@ -885,14 +895,14 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
     // beside it. The defect was the host's: any hosted pane its plugin removes was in that case.
     for (const host of [
         {
-            name: "the mobile sheet",
-            viewport: { width: 1280, height: 720 },
-            within: "#gl-sheet-panel-body",
+            name: "the sheet of a phone",
+            viewport: { width: 412, height: 839 },
+            within: '[data-gl-layout="narrow"] > .gl-shell__pane--left',
         },
         {
-            name: "the desktop panel",
+            name: "the pane beside the map",
             viewport: { width: 1600, height: 900 },
-            within: ".gl-rp-pane",
+            within: '[data-gl-layout="wide"] > .gl-shell__pane--left',
         },
     ]) {
         test(`a pane its plugin removed is not brought back by ${host.name} — routing`, async ({
@@ -909,8 +919,8 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             const pageErrors: string[] = [];
             page.on("pageerror", (e) => pageErrors.push(e.message));
             /** Opens the itinerary pane and reads where its roots sit. */
-            const openPane = async (): Promise<{ panes: number; hosted: number }> => {
-                await clickToolbar(page, "routing");
+            const openRouting = async (): Promise<{ panes: number; hosted: number }> => {
+                await openPane(page, "routing.panel", "routing");
                 await expect(page.locator(".gl-routing-panel")).not.toHaveCount(0, {
                     timeout: 20_000,
                 });
@@ -931,7 +941,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
 
                 // The witness: ONE pane, and it is THIS host that holds it — else the test would
                 // pass on the other host, whatever this one does.
-                expect(await openPane(), `the pane is open in ${host.name}`).toEqual({
+                expect(await openRouting(), `the pane is open in ${host.name}`).toEqual({
                     panes: 1,
                     hosted: 1,
                 });
@@ -945,7 +955,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
                 await mountAndWait(page);
                 await settle(page);
                 expect(await page.locator(".gl-routing-panel").count(), "after mount()").toBe(0);
-                expect(await openPane(), "the next opening builds ONE pane").toEqual({
+                expect(await openRouting(), "the next opening builds ONE pane").toEqual({
                     panes: 1,
                     hosted: 1,
                 });
@@ -1029,6 +1039,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
         // between two cycles of this very test — on nothing the window does.
         /** Two equal readings, 500 ms apart: the window keeps rendering after it shows. */
         const settledListeners = async (): Promise<number> => {
+            await toastsGone(page);
             let previous = -1;
             for (let i = 0; i < 40; i++) {
                 const current = await livePageListeners(page);
@@ -1051,18 +1062,18 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
         const open: number[] = [];
         const gone: number[] = [];
         for (let i = 1; i <= CYCLES; i++) {
-            await clickToolbar(page, "offline-ui");
-            await expect(page.locator("#gl-cache-modal")).toBeVisible({ timeout: 20_000 });
+            await openPane(page, "offline-ui.cache");
+            await expect(page.locator("#gl-cache-panel")).toBeVisible({ timeout: 20_000 });
             open.push(await settledListeners());
             await unmount(page);
             await expect(
-                page.locator("#gl-cache-modal"),
+                page.locator("#gl-cache-panel"),
                 "the window of the unmounted application is still in the page"
             ).toHaveCount(0);
             gone.push(await settledListeners());
             await mountAndWait(page);
             await settle(page);
-            expect(await page.locator("#gl-cache-modal").count(), "after mount()").toBe(0);
+            expect(await page.locator("#gl-cache-panel").count(), "after mount()").toBe(0);
             idle.push(await settledListeners());
         }
 

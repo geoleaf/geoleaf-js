@@ -22,6 +22,7 @@ import {
     type LayerConfig,
     type ProfileTheme,
 } from "./helpers/reference-profile.js";
+import { openPane } from "./helpers/shell.js";
 import { recordToasts } from "./helpers/toasts.js";
 
 /** A theme that paints a joined layer by classes: the values missing, no class is true. */
@@ -67,8 +68,8 @@ test.describe("table de jointure refusée", () => {
         expect(witness.served).toBeGreaterThan(0);
         expect(refused, "la table n'a pas été demandée").toBeGreaterThan(0);
 
-        await page.locator('[data-gl-rp-tab="legend"]').first().click();
-        await expect(page.locator("#gl-rp-pane-legend")).toContainText("Sans donnée");
+        await openPane(page, "legend.panel", "legend");
+        await expect(page.locator(".gl-shell__pane .gl-map-legend")).toContainText("Sans donnée");
     });
 });
 

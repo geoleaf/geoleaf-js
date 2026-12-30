@@ -56,6 +56,11 @@ partagé.
 - `resolveClusterStyle(déclaré, base, où)` (`style-resolve.ts`) : contrôle un bloc `style` et le pose, clé
   par clé, sur celui qu'il surcharge.
 
+**La décision descend du profil vers la source, jamais l'inverse.** `getClusterOptions()` du moteur
+dit avec quelles options une source a été créée, ce qui découle déjà de cette décision : la relire
+serait un aller-retour. Conséquence à connaître : une configuration modifiée après la création de
+la source ne change pas cette source.
+
 Le regroupement lui-même est **natif MapLibre** (`cluster: true`) : aucune dépendance externe de
 type supercluster.
 

@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/websocket",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf WebSocket Plugin — Generic real-time transport infrastructure for GeoLeaf JS",
@@ -47,10 +47,10 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0"
+        "@geoleaf/core": "^3.0.0 || ^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@types/node": "^22.20.8",

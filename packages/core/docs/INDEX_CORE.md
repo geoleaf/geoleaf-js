@@ -60,6 +60,9 @@ Documentation for the **GeoLeaf Core** library (MIT only). This index covers the
 
 - **[API Reference](API_REFERENCE.md)** — 27 named ESM exports + public facades + global namespace — v3.0.0
 - **[Events API](EVENTS_API.md)** — Event bus, event types — v3.0.0
+- **[Compose the menu](MENU_GUIDE.md)** — The tabs, functions and settings of the interface, with three examples
+- **[Moving to version 4](MIGRATION_V4.md)** — What a profile, a stylesheet, a page or a plugin changes
+- **[Menu functions](MENU_FUNCTIONS.md)** — Identifiers a menu file can place, generated from the code
 - **[Notifications API](notifications/NOTIFICATIONS_API.md)** — Notification system API — v3.0.0
 - **TypeDoc (generated)** — Run `npm run docs:api` in `packages/core` to generate locally at `packages/core/docs/api/`
 

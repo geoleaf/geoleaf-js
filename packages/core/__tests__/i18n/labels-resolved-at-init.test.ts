@@ -54,18 +54,6 @@ async function importBranding() {
     return (await import("../../src/capabilities/branding/branding.js")).Branding;
 }
 
-/** Mounts the layer manager and returns the options its control was created with. */
-function mountLayerManager(
-    lm: Awaited<ReturnType<typeof importLayerManager>>,
-    options: Record<string, unknown> = {}
-): Record<string, unknown> {
-    const create = vi.fn((_opts: Record<string, unknown>) => ({ addTo: vi.fn() }));
-    _g.GeoLeaf = { ..._g.GeoLeaf, _LayerManagerControl: { create } };
-    lm.init({ map: {}, ...options });
-    expect(create).toHaveBeenCalledTimes(1);
-    return create.mock.calls[0]![0];
-}
-
 /** Mounts the branding overlay and returns the text it displays. */
 function mountBranding(branding: Awaited<ReturnType<typeof importBranding>>): string | null {
     const map = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
@@ -86,45 +74,6 @@ describe("importing a control resolves no label", () => {
         await importLayerManager();
         await importBranding();
         expect(document.documentElement.lang).toBe(HOST_LANG);
-    });
-});
-
-describe("layer manager — the default title follows the language resolved at boot", () => {
-    it.each([
-        ["en", langEn["ui.layer_manager.title"]],
-        ["es", langEs["ui.layer_manager.title"]],
-    ])("ui.language=%s configured AFTER the import", async (lang, expected) => {
-        const lm = await importLayerManager();
-        configure({ "ui.language": lang });
-        await boot();
-        expect(mountLayerManager(lm).title).toBe(expected);
-    });
-
-    it("a profile `labels` override configured after the import is honoured", async () => {
-        const lm = await importLayerManager();
-        configure({ labels: { "ui.layer_manager.title": "Réseau" } });
-        await boot();
-        expect(mountLayerManager(lm).title).toBe("Réseau");
-    });
-
-    it("a title passed by the caller keeps priority over the default", async () => {
-        const lm = await importLayerManager();
-        configure({ "ui.language": "en" });
-        await boot();
-        expect(mountLayerManager(lm, { title: "Mine" }).title).toBe("Mine");
-    });
-
-    it("a title from `layerManagerConfig` keeps priority over the default", async () => {
-        const lm = await importLayerManager();
-        configure({ "ui.language": "en" });
-        await boot();
-        _g.GeoLeaf = {
-            Config: {
-                get: (key: string) =>
-                    key === "layerManagerConfig" ? { title: "Couches du profil" } : undefined,
-            },
-        };
-        expect(mountLayerManager(lm).title).toBe("Couches du profil");
     });
 });
 

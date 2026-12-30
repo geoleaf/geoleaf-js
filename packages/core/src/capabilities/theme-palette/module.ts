@@ -6,28 +6,49 @@
  */
 
 /**
- * ThemePaletteModule — `ICoreModule` wrapper for the in-core theme-palette capability.
+ * Theme palette — the accent colour of the interface, offered in the settings.
  *
- * Represents: `GeoLeaf.ThemePalette` (accent-colour palette). `init()` applies the
- * resolved palette BEFORE the UI is painted — that is what prevents the default-colour
- * flash — then mounts the button when enabled.
+ * 🛑 The palette applies whether the choice is offered or not: an integrator who fixes a brand
+ * colour sets `enabled: false` and keeps `default`. Applied from `init()`, before anything is
+ * painted: no flash of the default colour.
  */
+import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";
+import { getPalettes } from "./config.js";
+import { applyPalette, getPalette, resolveInitialPalette } from "./palette-engine.js";
 
-import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
-import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
-import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
-import { ThemePaletteLifecycle } from "./lifecycle.js";
-
-/** Represents the GeoLeaf accent-colour palette. */
+/** The palette choice. It draws nothing itself: the interface draws the control it declares. */
 export class ThemePaletteModule implements ILifecycleModule {
     readonly id = "theme-palette" as const;
     readonly dependencies = ["geojson"] as const;
 
-    init(_adapter: IMapAdapter, _config: IGeoLeafConfig): void {
-        ThemePaletteLifecycle.init();
+    readonly ui: IModuleUISlot = {
+        functions: [
+            {
+                id: "theme-palette.choice",
+                labelKey: "ui.palette.title",
+                icon: "palette",
+                kind: "field",
+                zone: "settings",
+                order: 30,
+                profileKey: "modules.theme-palette.enabled",
+                defaultVisible: false,
+                control: {
+                    type: "choice",
+                    getOptions: () =>
+                        getPalettes().map(({ id, label }) => ({ value: id, label: label || id })),
+                    getValue: getPalette,
+                    onChange: (id) => applyPalette(id),
+                },
+            },
+        ],
+    };
+
+    init(): void {
+        // Not persisted: reading a preference must not rewrite it.
+        applyPalette(resolveInitialPalette(), false);
     }
 
     destroy(): void {
-        ThemePaletteLifecycle._reset();
+        // The palette is a property of the page, kept for the next application.
     }
 }

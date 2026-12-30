@@ -108,7 +108,7 @@ const DEFAULTS: PluginConfig = {
     intervalMs: 30000,
     minDistanceM: 10,
 
-    // Read by the toolbar slot as `modules.position-share.showButton` — the SAME branch this
+    // Read by the menu entry as `modules.position-share.showButton` — the SAME branch this
     // file reads. INV-CONFIG forbids a second one, and `PC-14` now enforces it.
     showButton: true,
 

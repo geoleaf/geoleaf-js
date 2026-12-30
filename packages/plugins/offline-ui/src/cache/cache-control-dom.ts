@@ -19,50 +19,14 @@ import type { CacheControlState } from "./cache-control-types.js";
 
 // ─── DOM construction ────────────────────────────────────────────────
 
-/** Builds the top-level DOM structure (header, body, toggle). */
+/** Builds the top-level DOM structure (wrapper and body). */
 export function buildStructure(self: CacheControlState): void {
     // Main wrapper
     const container = self._container!;
     const wrapper = createElement("div", "gl-cache-control__wrapper", container);
 
-    // Header: title + collapse button
-    const header = createElement("div", "gl-cache-control__header", wrapper);
-
-    const titleEl = createElement("div", "gl-cache-control__title", header);
-    const iconSpan = document.createElement("span");
-    iconSpan.className = "gl-cache-control__icon";
-    iconSpan.textContent = "\u{1F4BE}";
-    iconSpan.setAttribute("aria-hidden", "true");
-    const textNode = document.createTextNode(" " + t("storage.toolbar.button"));
-    titleEl.appendChild(iconSpan);
-    titleEl.appendChild(textNode);
-
-    // Prevent header click events from propagating to the map
-    header.addEventListener("click", (e) => e.stopPropagation());
-
-    // Toggle button
-    if (self.options.collapsible) {
-        const toggleBtn = createElement("button", "gl-cache-control__toggle", header);
-        self._toggleBtn = toggleBtn;
-        toggleBtn.type = "button";
-        toggleBtn.setAttribute("aria-label", t("storage.toolbar.button"));
-        // A disclosure: it says whether the panel is open, and which element it opens.
-        toggleBtn.setAttribute("aria-controls", "gl-cache-control-body");
-        toggleBtn.setAttribute("aria-expanded", String(!self.options.collapsed));
-        toggleBtn.textContent = "\u27F1";
-
-        toggleBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            self._toggleCollapsed();
-        });
-    }
-
     self._bodyEl = createElement("div", "gl-cache-control__body", wrapper);
     self._bodyEl.id = "gl-cache-control-body";
-
-    if (self.options.collapsed && container) {
-        container.classList.add("gl-cache-control--collapsed");
-    }
 
     // Build the content
     buildContent(self);
@@ -118,7 +82,7 @@ function buildContent(self: CacheControlState): void {
 /** The sync, quarantine and pre-departure blocks, then the STATUT accordion — full mode only. */
 function buildAdministrationBlocks(self: CacheControlState, bodyEl: HTMLElement): void {
     // 🛑 FIRST, so it lands ABOVE the STATUT accordion — and built here rather than inserted
-    // into `#gl-cache-modal-body` from outside. Both tab initialisers call
+    // into `#gl-cache-panel-body` from outside. Both tab initialisers call
     // `clearElementFast()` on that node, so anything posted there is wiped by the first tab
     // switch; and a round trip through Export rebuilds this body wholesale, which is exactly
     // the path a one-shot insertion would not survive.
@@ -138,14 +102,9 @@ function buildAdministrationBlocks(self: CacheControlState, bodyEl: HTMLElement)
     const statusHeader = createElement("div", "gl-cache-status__header", statusSection);
 
     const statusTitle = createElement("div", "gl-cache-status__title", statusHeader);
-    const statusIcon = document.createElement("span");
-    statusIcon.className = "gl-cache-status__icon";
-    statusIcon.textContent = "\u{1F4CA}";
-    statusIcon.setAttribute("aria-hidden", "true");
     const statusLabel = document.createElement("span");
     statusLabel.className = "gl-cache-status__label";
     statusLabel.textContent = t("storage.status.title");
-    statusTitle.appendChild(statusIcon);
     statusTitle.appendChild(statusLabel);
 
     const statusToggleBtn = createElement("button", "gl-cache-status__toggle", statusHeader);
@@ -200,14 +159,9 @@ function buildDownloadButton(self: CacheControlState, actionsSection: HTMLElemen
     self._downloadBtn = downloadBtn;
     downloadBtn.id = "gl-cache-download";
     downloadBtn.title = t("storage.warn.btn.ready");
-    const dlIcon = document.createElement("span");
-    dlIcon.className = "gl-btn__icon";
-    dlIcon.textContent = "\u2B07\uFE0F";
-    dlIcon.setAttribute("aria-hidden", "true");
     const dlText = document.createElement("span");
     dlText.className = "gl-btn__text";
     dlText.textContent = t("storage.download.btn");
-    downloadBtn.appendChild(dlIcon);
     downloadBtn.appendChild(dlText);
 }
 
@@ -222,14 +176,9 @@ function buildClearButton(self: CacheControlState, actionsSection: HTMLElement):
     clearBtn.id = "gl-cache-clear";
     clearBtn.title = t("storage.download.clearBtn");
     clearBtn.disabled = true;
-    const clearIcon = document.createElement("span");
-    clearIcon.className = "gl-btn__icon";
-    clearIcon.textContent = "\u{1F5D1}\uFE0F";
-    clearIcon.setAttribute("aria-hidden", "true");
     const clearText = document.createElement("span");
     clearText.className = "gl-btn__text";
     clearText.textContent = t("storage.download.clearBtn");
-    clearBtn.appendChild(clearIcon);
     clearBtn.appendChild(clearText);
 }
 
@@ -259,14 +208,9 @@ function buildProgress(self: CacheControlState, bodyEl: HTMLElement): void {
     self._stopBtn = stopBtn;
     stopBtn.id = "gl-cache-stop";
     stopBtn.title = t("storage.download.stop");
-    const stopIcon = document.createElement("span");
-    stopIcon.className = "gl-btn__icon";
-    stopIcon.textContent = "\u23F9\uFE0F";
-    stopIcon.setAttribute("aria-hidden", "true");
     const stopText = document.createElement("span");
     stopText.className = "gl-btn__text";
     stopText.textContent = t("storage.download.stop");
-    stopBtn.appendChild(stopIcon);
     stopBtn.appendChild(stopText);
 }
 
@@ -278,14 +222,9 @@ function buildLayerSelectionSection(self: CacheControlState, parentEl: HTMLEleme
     const layersHeader = createElement("div", "gl-cache-layers__header", layersSection);
 
     const headerTitle = createElement("div", "gl-cache-layers__title", layersHeader);
-    const layerIcon = document.createElement("span");
-    layerIcon.className = "gl-cache-layers__icon";
-    layerIcon.textContent = "\u2699\uFE0F";
-    layerIcon.setAttribute("aria-hidden", "true");
     const layerLabel = document.createElement("span");
     layerLabel.className = "gl-cache-layers__label";
     layerLabel.textContent = t("storage.config.title");
-    headerTitle.appendChild(layerIcon);
     headerTitle.appendChild(layerLabel);
 
     const layersToggleBtn = createElement("button", "gl-cache-layers__toggle", layersHeader);

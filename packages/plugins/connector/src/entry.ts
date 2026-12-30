@@ -7,19 +7,13 @@
  * https://geoleaf.dev
  */
 
-import type { ConnectorConfig } from "./config.js";
-import { installCredentialButton, uninstallCredentialButton } from "./credential-button.js";
-import { isConfigured, reinstallCredentialButton } from "./connector-api.js";
+import { openAccount, withdrawAccount } from "./account-pane.js";
+import { isAccountOffered, isConfigured, offerAccountAgain } from "./connector-api.js";
 import { buildPublicApi } from "./public-api.js";
-import { registerPluginModule } from "@geoleaf/host-runtime";
+import { registerPluginModule, registerLang } from "@geoleaf/host-runtime";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // Public API review — `createConnector` and `ConnectorInstance` are
 // re-exported from their new module. They are documented for the advanced
@@ -39,14 +33,7 @@ const _g = globalThis as {
 // merged table directly and never splits on "."; a nested dictionary would resolve
 // to nothing. The French entries mirror the modal's former hardcoded strings, so a
 // host that never merges these dictionaries renders identically (see utils/i18n.ts).
-_g.GeoLeaf?.I18n?.registerDict?.("connector", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+void registerLang("connector", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Connector`. */
 export type ConnectorApi = ReturnType<typeof buildPublicApi>;
@@ -63,91 +50,44 @@ if (_g.GeoLeaf) {
     _g.GeoLeaf.Connector = buildPublicApi();
 }
 
-// ─── The credential button, for each application of the page ────────────────
+// ─── The account, for each application of the page ──────────────────────────
 //
-// UI-only bootstrap: mounts the credential button from the profile's
-// `ui.showCredentialButton`, without requiring GeoLeaf.Connector.configure(). If configure()
-// runs later, uninstallCredentialButton() inside _configure removes this standalone button and
-// _configure re-installs it with real auth.
-//
-// 🛑 THE BUTTON IS PUT BACK AT EVERY BOOT (1.3.5). It sits in the core's bars, which
-// `GeoLeaf.mount()` removes with the application and builds again at the next boot. The two
-// listeners below were `{ once: true }` behind a one-way latch: the second application had no
-// credential button, configured or not. They now stay for the life of the page, and the
-// teardown — registered with the core's module registry, further down — releases what must be
-// released for the next boot to install again.
+// `GeoLeaf.mount()` takes the interface down with the application and builds it again at the next
+// boot: the panel goes with it, and is declared again then. These listeners stay for the life of
+// the page.
 //
 // ⚠️ WHAT THE TEARDOWN DOES NOT TOUCH, deliberately: `window.fetch`, the worker headers hook,
 // the stored session. `configure()` is the HOST's call, made once for the page — it is not
 // part of the application the boot starts. Giving `fetch` back at `unmount()` would leave the
 // next application without its token until the host configured again.
-
-let _uiOnlyBooted = false;
-
-function _readUiShowCredentialButtonFlag(): boolean {
-    // Read through GeoLeaf.Config.getActiveProfile() — the only runtime-exposed
-    // path to the profile's ui section (merged from ui.json). GeoLeaf.config
-    // does not exist at runtime.
-    const g = globalThis as Record<string, unknown>;
-    const gl = g["GeoLeaf"] as Record<string, unknown> | undefined;
-    const Config = gl?.["Config"] as
-        { getActiveProfile?: () => Record<string, unknown> | null } | undefined;
-    const profile = Config?.getActiveProfile?.();
-    const ui = (profile?.["ui"] ?? undefined) as Record<string, unknown> | undefined;
-    return ui?.["showCredentialButton"] === true;
-}
-
-function _autoBootstrapUiOnly(): void {
-    // Through the accessor, not a variable: the state lives in connector-api.ts. An explicit
-    // configure() ran — finished or not: its button is the one to show, with real auth.
-    if (reinstallCredentialButton()) return;
-    if (_uiOnlyBooted) return;
-    if (_readUiShowCredentialButtonFlag()) {
-        _uiOnlyBooted = true;
-
-        // Minimal standalone config — not passed through validateConfig.
-        // credential-button._shouldEnable() reads ui.showCredentialButton directly.
-        // Empty auth.endpoint signals UI-only click mode (event dispatch only).
-        const uiOnlyCfg = {
-            baseUrl: typeof location === "undefined" ? "" : location.origin,
-            auth: {
-                endpoint: "",
-                credentialButton: { enabled: true, iconVariant: "lock" as const },
-            },
-        } as ConnectorConfig;
-
-        installCredentialButton(uiOnlyCfg);
-    }
-}
-
-/**
- * Takes the credential button down with the application, and lets the next boot install it
- * again. Nothing else: see the note above on what a teardown must leave alone.
- */
-function _teardownUi(): void {
-    uninstallCredentialButton();
-    _uiOnlyBooted = false;
-}
-
-/** @internal — exposed for tests only, resets the auto-bootstrap latch. */
-export function _resetAutoBootstrapForTests(): void {
-    _uiOnlyBooted = false;
-}
-
 if (typeof document !== "undefined") {
-    // geoleaf:profile:loaded — fired after the active profile (including ui.json)
-    //   is loaded and merged; getActiveProfile() is then populated.
-    // geoleaf:map:ready — safety net, fires later during boot.
-    // geoleaf:config:loaded fires BEFORE profile load so the flag is not yet
-    //   readable via getActiveProfile() — not used.
-    document.addEventListener("geoleaf:profile:loaded", _autoBootstrapUiOnly);
-    document.addEventListener("geoleaf:map:ready", _autoBootstrapUiOnly);
-    // Fallback: plugin script loaded after events already fired
-    if (_readUiShowCredentialButtonFlag()) _autoBootstrapUiOnly();
+    document.addEventListener("geoleaf:profile:loaded", offerAccountAgain);
+    document.addEventListener("geoleaf:map:ready", offerAccountAgain);
 }
 
-// The teardown, on both loading paths — the connector has no toolbar slot of its own.
-registerPluginModule({ id: "connector", destroy: _teardownUi });
+// The teardown, on both loading paths, and the menu function.
+registerPluginModule({
+    id: "connector",
+    destroy: withdrawAccount,
+    ui: {
+        isAvailable: isAccountOffered,
+        functions: [
+            {
+                id: "connector.account",
+                labelKey: "connector.modal.title",
+                icon: "user",
+                kind: "field",
+                zone: "settings",
+                order: 50,
+                control: {
+                    type: "button",
+                    isAvailable: isAccountOffered,
+                    run: () => void openAccount(),
+                },
+            },
+        ],
+    },
+});
 
 if (_g.GeoLeaf?.plugins?.register) {
     _g.GeoLeaf.plugins.register("connector", {

@@ -1,369 +1,338 @@
 /*!
- * @geoleaf-plugins/geocoding — DOM Control
+ * @geoleaf-plugins/geocoding — Address search field and results
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 /**
+ * The search: a field, which the interface puts in the ribbon — at the top of the map on a phone —
+ * and a panel for its results. Both wait in a hidden block of the page until they are taken in.
  *
- * Builds, mounts and wires the geocoding search widget (input + results dropdown)
- * into a map container element. Uses the plugin-local {@link createPillSearchInput}
- * helper for the input pill so the look matches the POI search field.
- *
- * Security:
- * - User input goes through `encodeURIComponent` inside providers — never concatenated raw.
- * - Result labels are inserted via `textContent`, never `innerHTML`.
- * - Map drag/zoom events are stopped on the widget wrapper to prevent map interactions
- *   while typing.
+ * ARIA 1.2 combobox: the field controls its list, the focus stays in it, and
+ * `aria-activedescendant` names the option the arrows reached. Results are written as text, never
+ * as markup.
  */
-
+import {
+    announce,
+    createSVGIcon,
+    hidePane,
+    parkElements,
+    registerPane,
+    showPane,
+    tLabel as t,
+} from "@geoleaf/host-runtime";
+import { withDefaults } from "./config.js";
 import type { IGeocodingProvider } from "./provider.js";
 import type { GeocodingConfig, GeocodingResult } from "./types.js";
-import { createPillSearchInput } from "./ui/pill-search.js";
-import type { PillSearchHandles, PillSearchOptions } from "./ui/pill-search.js";
-import { tLabel as t } from "@geoleaf/host-runtime";
-import { withDefaults } from "./config.js";
 
-/**
- * Handle returned by {@link mountGeocodingControl}.
- * `reveal` toggles the mobile visibility of the pill (formerly handled by the
- * core mobile toolbar's `_handleSearch`); `destroy` unmounts everything.
- */
+/** The panel of the results, as the menu function `opens` it. */
+export const PANE_ID = "geocoding";
+
+/** The field, as the menu function names it. */
+export const FIELD_SELECTOR = ".gl-geocoding-field";
+
+const LOADING = "gl-geocoding-field--loading";
+const SEARCH_PATH = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5";
+const CLOSE_PATH = "M6 6l12 12M18 6 6 18";
+
+/** A mounted search. */
 export interface GeocodingControlHandle {
-    /** Removes the widget and all its listeners. */
-    destroy: () => void;
-    /**
-     * Toggles the floating pill on mobile (`gl-geocoding-ctrl--mobile-visible`),
-     * optionally syncing a triggering toolbar button's active state, and focuses
-     * the input when revealing.
-     * @param button - Optional toolbar button that triggered the toggle.
-     */
-    reveal: (button?: HTMLElement | null) => void;
+    /** Removes it, with its listeners. */
+    destroy(): void;
+    /** Puts the focus in the field. */
+    focus(): void;
 }
 
-/** Numbers the controls mounted, so that each list has an id of its own. */
+/** Numbers the searches mounted, so that each list has an id of its own. */
 let _controlSeq = 0;
 
-/** Stops event propagation to prevent map pan/zoom while interacting. */
-function _stopProp(e: Event): void {
-    e.stopPropagation();
+function icon(path: string): Node {
+    const svg = createSVGIcon(18, 18, path);
+    svg.setAttribute("aria-hidden", "true");
+    return svg;
+}
+
+interface FieldParts {
+    readonly root: HTMLElement;
+    readonly input: HTMLInputElement;
+    readonly clear: HTMLButtonElement;
+}
+
+function buildField(placeholder: string, listId: string): FieldParts {
+    const root = document.createElement("div");
+    root.className = "gl-geocoding-field";
+    root.setAttribute("role", "search");
+    root.setAttribute("aria-label", t("geocoding.toolbar.button", "Recherche d’adresse"));
+
+    const input = document.createElement("input");
+    // `text`, not `search`: HTML refuses the role `combobox` on a search field without `list`.
+    input.type = "text";
+    input.className = "gl-geocoding-field__input";
+    input.placeholder = placeholder;
+    input.title = placeholder;
+    input.enterKeyHint = "search";
+    const attributes = {
+        "aria-label": placeholder,
+        role: "combobox",
+        "aria-autocomplete": "list",
+        "aria-expanded": "false",
+        "aria-haspopup": "listbox",
+        "aria-controls": listId,
+        autocomplete: "off",
+        autocorrect: "off",
+        spellcheck: "false",
+    };
+    for (const [name, value] of Object.entries(attributes)) input.setAttribute(name, value);
+
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "gl-geocoding-field__clear";
+    clear.setAttribute("aria-label", t("geocoding.control.clearAriaLabel", "Effacer la recherche"));
+    clear.title = clear.getAttribute("aria-label") ?? "";
+    clear.hidden = true;
+    clear.append(icon(CLOSE_PATH));
+
+    root.append(icon(SEARCH_PATH), input, clear);
+    return { root, input, clear };
+}
+
+interface PanelParts {
+    readonly root: HTMLElement;
+    readonly list: HTMLUListElement;
+    /**
+     * What the list does not show: nothing found, or how much to type. Not a live region: written
+     * while its pane is closed, nothing of it was read — `_say` announces it.
+     */
+    readonly status: HTMLElement;
+}
+
+function buildPanel(name: string, listId: string): PanelParts {
+    const root = document.createElement("div");
+    root.className = "gl-geocoding-panel";
+    const status = document.createElement("p");
+    status.className = "gl-geocoding-status";
+    const list = document.createElement("ul");
+    list.className = "gl-geocoding-results";
+    list.id = listId;
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", name);
+    root.append(status, list);
+    return { root, list, status };
+}
+
+function buildOption(result: GeocodingResult, id: string): HTMLLIElement {
+    const option = document.createElement("li");
+    option.id = id;
+    option.className = "gl-geocoding-result-item";
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.textContent = result.label;
+    // What tells two results of the same name apart, on its own line.
+    if (result.detail) {
+        const detail = document.createElement("span");
+        detail.className = "gl-geocoding-result-detail";
+        detail.textContent = result.detail;
+        option.append(detail);
+    }
+    return option;
+}
+
+/** The option an arrow goes to, or `null` for another key or an empty list. */
+function nextIndex(key: string, from: number, count: number): number | null {
+    if (count === 0) return null;
+    if (key === "ArrowDown") return Math.min(from + 1, count - 1);
+    if (key === "ArrowUp") return from < 0 ? count - 1 : Math.max(from - 1, 0);
+    return null;
+}
+
+function countText(count: number): string {
+    if (count === 0) return t("geocoding.control.noResults", "Aucun résultat");
+    if (count === 1) return t("geocoding.control.resultOne", "1");
+    return t("geocoding.control.resultMany", "{0}").replace("{0}", String(count));
+}
+
+/** The search itself: what is typed, what is asked, what is shown. */
+class AddressSearch implements GeocodingControlHandle {
+    private readonly _field: FieldParts;
+    private readonly _panel: PanelParts;
+    private readonly _config: ReturnType<typeof withDefaults>;
+    private _results: readonly GeocodingResult[] = [];
+    private _active = -1;
+    private _timer: ReturnType<typeof setTimeout> | undefined;
+
+    constructor(
+        private readonly _provider: IGeocodingProvider,
+        config: GeocodingConfig,
+        private readonly _onSelect: (result: GeocodingResult) => void
+    ) {
+        this._config = withDefaults(config);
+        const placeholder =
+            config.placeholder ?? t("geocoding.control.placeholder", "Rechercher une adresse…");
+        const listId = `gl-geocoding-results-${++_controlSeq}`;
+        this._field = buildField(placeholder, listId);
+        this._panel = buildPanel(placeholder, listId);
+        parkElements(this._field.root, this._panel.root);
+        this._clearResults();
+        this._listen();
+        registerPane({
+            id: PANE_ID,
+            labelKey: "geocoding.toolbar.button",
+            selector: ".gl-geocoding-panel",
+        });
+    }
+
+    focus(): void {
+        this._field.input.focus();
+    }
+
+    destroy(): void {
+        clearTimeout(this._timer);
+        hidePane(PANE_ID);
+        this._field.root.remove();
+        this._panel.root.remove();
+    }
+
+    private _listen(): void {
+        const { input, clear } = this._field;
+        input.addEventListener("input", () => this._onType());
+        input.addEventListener("keydown", (e) => this._onKeyDown(e));
+        clear.addEventListener("click", () => this._reset());
+        this._panel.list.addEventListener("click", (e) => {
+            const option = e.target instanceof Element ? e.target.closest("li") : null;
+            this._choose([...this._panel.list.children].findIndex((li) => li === option));
+        });
+    }
+
+    private _query(): string {
+        return this._field.input.value.trim();
+    }
+
+    /** Waits for a pause in the typing before it asks. */
+    private _onType(): void {
+        clearTimeout(this._timer);
+        this._field.clear.hidden = this._field.input.value === "";
+        // The previous answer no longer describes what is typed.
+        if (this._query().length < this._config.minChars) {
+            const wasAnswered = this._results.length > 0;
+            this._clearResults();
+            if (wasAnswered) this._say();
+        } else this._timer = setTimeout(() => void this._search(), this._config.debounceMs);
+    }
+
+    private async _search(): Promise<void> {
+        clearTimeout(this._timer);
+        const query = this._query();
+        if (query.length < this._config.minChars) return;
+        this._field.root.classList.add(LOADING);
+        try {
+            const results = await this._provider.search(query, this._config.resultLimit);
+            // An answer that comes after the text has changed is not shown.
+            if (this._query() === query) this._show(results);
+        } finally {
+            this._field.root.classList.remove(LOADING);
+        }
+    }
+
+    private _show(results: readonly GeocodingResult[]): void {
+        const { list, status } = this._panel;
+        this._results = results;
+        list.replaceChildren(...results.map((r, i) => buildOption(r, `${list.id}-${i}`)));
+        list.hidden = results.length === 0;
+        status.textContent = countText(results.length);
+        this._field.input.setAttribute("aria-expanded", String(results.length > 0));
+        this._setActive(-1);
+        showPane(PANE_ID);
+        this._say();
+    }
+
+    /** Reads the status out. */
+    private _say(): void {
+        announce(this._panel.status.textContent, { key: "geocoding:status" });
+    }
+
+    private _clearResults(): void {
+        const { list, status } = this._panel;
+        this._results = [];
+        list.replaceChildren();
+        list.hidden = true;
+        status.textContent = t(
+            "geocoding.control.hint",
+            "Saisissez au moins {0} caractères."
+        ).replace("{0}", String(this._config.minChars));
+        this._field.input.setAttribute("aria-expanded", "false");
+        this._setActive(-1);
+    }
+
+    /** An empty field, and nothing more on screen. The focus stays in it. */
+    private _reset(): void {
+        clearTimeout(this._timer);
+        this._field.input.value = "";
+        this._field.clear.hidden = true;
+        this._clearResults();
+        hidePane(PANE_ID);
+        this.focus();
+    }
+
+    private _setActive(index: number): void {
+        const { input } = this._field;
+        this._active = index;
+        const options = [...this._panel.list.children];
+        for (const [i, option] of options.entries()) {
+            option.setAttribute("aria-selected", String(i === index));
+        }
+        const active = options.at(index);
+        if (index < 0 || !active) {
+            input.removeAttribute("aria-activedescendant");
+            return;
+        }
+        input.setAttribute("aria-activedescendant", active.id);
+        active.scrollIntoView?.({ block: "nearest" });
+    }
+
+    private _choose(index: number): void {
+        const result = this._results.at(index);
+        if (index < 0 || !result) return;
+        this._field.input.value = result.label;
+        this._field.clear.hidden = false;
+        this._clearResults();
+        hidePane(PANE_ID);
+        this._onSelect(result);
+    }
+
+    private _onKeyDown(e: KeyboardEvent): void {
+        const to = nextIndex(e.key, this._active, this._results.length);
+        if (to !== null) {
+            e.preventDefault();
+            this._setActive(to);
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (this._active >= 0) this._choose(this._active);
+            else void this._search();
+        } else if (e.key === "Escape") this._onEscape(e);
+    }
+
+    /** The results first, then the text; an empty field leaves the key to the interface. */
+    private _onEscape(e: KeyboardEvent): void {
+        if (this._results.length > 0) {
+            this._clearResults();
+            hidePane(PANE_ID);
+        } else if (this._field.input.value !== "") this._reset();
+        else return;
+        e.preventDefault();
+    }
 }
 
 /**
- * Places the control in the page so that the Tab order follows what the eye sees: the search
- * is drawn at the top of the map, so it comes before what the page lays over the map beside it
- * (theme bars, toggles) and before the map itself.
+ * Builds the search and declares its panel.
  *
- * Mounted last INSIDE the map, it came after the engine's canvas and its control corners: the
- * keyboard reached it after the scale and the credits at the bottom (RGAA 12.8). It goes into
- * the map's host instead — right after the host's leading heading, or else just before the map
- * — when the host is positioned, so the control keeps the same containing block. A host that
- * is not positioned (a bare page, a test) keeps the old mount, inside the map.
- *
- * @param mapContainer The map's container.
- * @param control The control's root.
- */
-function _mount(mapContainer: HTMLElement, control: HTMLElement): void {
-    const host = mapContainer.parentElement;
-    const positioned = ["relative", "absolute", "fixed", "sticky"];
-    if (!host || !positioned.includes(getComputedStyle(host).position)) {
-        mapContainer.appendChild(control);
-        return;
-    }
-    let heading: Element | null = null;
-    for (let el = host.firstElementChild; el && el !== mapContainer; el = el.nextElementSibling) {
-        if (/^H[1-6]$/.test(el.tagName)) heading = el;
-    }
-    if (heading) heading.after(control);
-    else mapContainer.before(control);
-}
-
-/**
- * Builds and mounts the geocoding search control next to a map container ({@link _mount}).
- *
- * @param mapContainer - The HTMLElement returned by `adapter.getContainer()`.
- * @param provider     - Active geocoding provider instance.
- * @param config       - Geocoding configuration from profile.
- * @param onSelect     - Callback invoked when the user selects a result.
- * @returns A {@link GeocodingControlHandle} (`destroy` + `reveal`).
+ * @param provider - Asked at each search.
+ * @param config - The `modules.geocoding` block.
+ * @param onSelect - Called with the result the user has chosen.
  */
 export function mountGeocodingControl(
-    mapContainer: HTMLElement,
     provider: IGeocodingProvider,
     config: GeocodingConfig,
     onSelect: (result: GeocodingResult) => void
 ): GeocodingControlHandle {
-    const { debounceMs, minChars, resultLimit: limit, position } = withDefaults(config);
-    const placeholder =
-        config.placeholder ?? t("geocoding.control.placeholder", "Rechercher une adresse…");
-
-    // ── DOM construction ──────────────────────────────────────────────────────
-    // Outer wrapper: carries positioning classes and event-stop listeners.
-    // The pill (.gl-pill-search) and the dropdown (<ul>) are block siblings
-    // inside it so the dropdown never distorts the pill’s flex layout.
-
-    const ctrlWrapper = document.createElement("div");
-    ctrlWrapper.className = `gl-geocoding-ctrl gl-geocoding-ctrl--${position}`;
-    // No landmark here: the pill is the search landmark, named. Two nested `search` landmarks
-    // were announced for one search.
-
-    const pillOptions: PillSearchOptions = {
-        placeholder,
-        ariaLabel: t("geocoding.control.searchAriaLabel", "Recherche d’adresse"),
-        submitAriaLabel: t("geocoding.control.submitAriaLabel", "Lancer la recherche"),
-        clearAriaLabel: t("geocoding.control.clearAriaLabel", "Effacer la recherche"),
-        // `text`, not `search`: the field is a combobox, a role HTML refuses on a
-        // `type="search"` without `list` (the Nu validator rejects it).
-        inputType: "text",
-        onInput: (value) => _onInput(value),
-        onSubmit: (value) => _onSubmit(value),
-        onClear: () => _clearResults(),
-    };
-    const pill: PillSearchHandles = createPillSearchInput(pillOptions);
-
-    const { root: pillRoot, input } = pill;
-    // ARIA 1.2 combobox: the input CONTROLS its list (`aria-owns` was 1.1's pattern, and axe
-    // reported the combobox missing a required attribute), and the focus stays in the input
-    // while `aria-activedescendant` names the option the arrows reached.
-    const listId = `gl-geocoding-results-${++_controlSeq}`;
-    input.setAttribute("role", "combobox");
-    input.setAttribute("aria-autocomplete", "list");
-    input.setAttribute("aria-expanded", "false");
-    input.setAttribute("aria-haspopup", "listbox");
-    input.setAttribute("aria-controls", listId);
-
-    const resultsList = document.createElement("ul");
-    resultsList.className = "gl-geocoding-results";
-    resultsList.id = listId;
-    resultsList.setAttribute("role", "listbox");
-    // A listbox must have a name: the field's own, as the ARIA combobox pattern names it.
-    resultsList.setAttribute("aria-label", input.getAttribute("aria-label") ?? placeholder);
-    resultsList.hidden = true;
-
-    // Outside the listbox, which may only hold options: the status line of the search. It says
-    // « no result » to the eye and the ear, and how many results came back to the ear only —
-    // the list shows them. The plugin's own region rather than the shared announcer: the boot
-    // budget had no room for it.
-    const noResults = document.createElement("div");
-    noResults.className = "gl-geocoding-no-results";
-    noResults.setAttribute("role", "status");
-    noResults.textContent = t("geocoding.control.noResults", "Aucun résultat");
-    noResults.hidden = true;
-
-    ctrlWrapper.appendChild(pillRoot);
-    ctrlWrapper.appendChild(resultsList);
-    ctrlWrapper.appendChild(noResults);
-    _mount(mapContainer, ctrlWrapper);
-
-    // ── Internal state ────────────────────────────────────────────────────────
-
-    let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    let _currentResults: GeocodingResult[] = [];
-
-    // ── Private helpers ───────────────────────────────────────────────────────
-
-    function _showResults(results: GeocodingResult[]): void {
-        _currentResults = results;
-        // Clear previous items — textContent will be used for each new item (no XSS risk)
-        resultsList.replaceChildren();
-        resultsList.hidden = results.length === 0;
-        input.setAttribute("aria-expanded", results.length > 0 ? "true" : "false");
-        input.removeAttribute("aria-activedescendant");
-
-        results.forEach((result, idx) => {
-            const li = document.createElement("li");
-            li.id = `${listId}-${idx}`;
-            li.className = "gl-geocoding-result-item";
-            li.setAttribute("role", "option");
-            li.setAttribute("aria-selected", "false");
-            li.dataset.idx = String(idx);
-            li.textContent = result.label; // safe — textContent, not innerHTML
-            // The detail that tells two same-named results apart — text only, on its own line.
-            if (result.detail) {
-                const detail = document.createElement("span");
-                detail.className = "gl-geocoding-result-detail";
-                detail.textContent = result.detail;
-                li.appendChild(detail);
-            }
-            resultsList.appendChild(li);
-        });
-    }
-
-    function _clearResults(): void {
-        _currentResults = [];
-        resultsList.replaceChildren();
-        resultsList.hidden = true;
-        noResults.hidden = true;
-        input.setAttribute("aria-expanded", "false");
-        input.removeAttribute("aria-activedescendant");
-    }
-
-    async function _doSearch(query: string): Promise<void> {
-        ctrlWrapper.classList.add("gl-geocoding-ctrl--loading");
-        try {
-            const results = await provider.search(query, limit);
-            // Discard stale responses if the input changed while fetching
-            if (input.value.trim() === query) {
-                _showResults(results);
-                const label =
-                    results.length === 0
-                        ? t("geocoding.control.noResults", "Aucun résultat")
-                        : results.length === 1
-                          ? t("geocoding.control.resultOne", "1")
-                          : t("geocoding.control.resultMany", "{0}");
-                noResults.textContent = label.replace("{0}", String(results.length));
-                noResults.classList.toggle("gl-geocoding-sr-only", results.length > 0);
-                noResults.hidden = false;
-            }
-        } finally {
-            ctrlWrapper.classList.remove("gl-geocoding-ctrl--loading");
-        }
-    }
-
-    /** Debounced input handler — triggers a search when minChars is reached. */
-    function _onInput(rawValue: string): void {
-        const query = rawValue.trim();
-
-        if (_debounceTimer !== null) clearTimeout(_debounceTimer);
-        // The previous answer no longer describes what is typed.
-        noResults.hidden = true;
-
-        if (query.length < minChars) {
-            _clearResults();
-            return;
-        }
-        _debounceTimer = setTimeout(() => void _doSearch(query), debounceMs);
-    }
-
-    /** Immediate submit — skips debounce (Enter key or magnifier click). */
-    function _onSubmit(rawValue: string): void {
-        const query = rawValue.trim();
-        if (query.length < minChars) return;
-        if (_debounceTimer !== null) {
-            clearTimeout(_debounceTimer);
-            _debounceTimer = null;
-        }
-        void _doSearch(query);
-    }
-
-    function _onResultClick(e: Event): void {
-        const target = (e.target as HTMLElement).closest("[data-idx]");
-        if (!target) return;
-
-        const idx = Number((target as HTMLElement).dataset.idx);
-        const result = _currentResults[idx];
-        if (!result) return;
-
-        input.value = result.label;
-        _clearResults();
-        onSelect(result);
-    }
-
-    function _onListKeyDown(e: KeyboardEvent): void {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            const items = resultsList.querySelectorAll<HTMLElement>(".gl-geocoding-result-item");
-            if (items.length === 0) return;
-            e.preventDefault();
-
-            const current = resultsList.querySelector<HTMLElement>("[aria-selected='true']");
-            let nextIdx = 0;
-
-            if (current) {
-                const currentIdx = Number(current.dataset.idx);
-                nextIdx =
-                    e.key === "ArrowDown"
-                        ? Math.min(currentIdx + 1, items.length - 1)
-                        : Math.max(currentIdx - 1, 0);
-                current.setAttribute("aria-selected", "false");
-            } else if (e.key === "ArrowUp") {
-                nextIdx = items.length - 1;
-            }
-
-            const next = items[nextIdx];
-            next?.setAttribute("aria-selected", "true");
-            if (next) input.setAttribute("aria-activedescendant", next.id);
-            next?.scrollIntoView?.({ block: "nearest" });
-            return;
-        }
-
-        // Escape closes the list first; the pill clears the input on the next one.
-        if (e.key === "Escape" && !resultsList.hidden) {
-            e.preventDefault();
-            // Immediate: the pill's own handler sits on the same input.
-            e.stopImmediatePropagation();
-            _clearResults();
-            return;
-        }
-
-        if (e.key === "Enter") {
-            const selected = resultsList.querySelector<HTMLElement>("[aria-selected='true']");
-            if (selected) {
-                // Pre-empt the helper's onSubmit when a result is highlighted
-                e.preventDefault();
-                e.stopPropagation();
-                selected.click();
-            }
-        }
-    }
-
-    function _onDocumentClick(e: Event): void {
-        if (!ctrlWrapper.contains(e.target as Node)) {
-            _clearResults();
-        }
-    }
-
-    // ── Event listeners ───────────────────────────────────────────────────────
-
-    // Arrow / Enter navigation through the results dropdown — bound at capture
-    // phase to run before the pill helper's keydown handler (Enter → submit).
-    input.addEventListener("keydown", _onListKeyDown, true);
-    resultsList.addEventListener("click", _onResultClick);
-    document.addEventListener("click", _onDocumentClick);
-
-    // Prevent map interactions when user is engaging with the geocoding widget
-    ctrlWrapper.addEventListener("mousedown", _stopProp);
-    ctrlWrapper.addEventListener("touchstart", _stopProp, { passive: true });
-    ctrlWrapper.addEventListener("dblclick", _stopProp);
-    ctrlWrapper.addEventListener("wheel", _stopProp, { passive: false });
-
-    // ── Reveal (mobile pill toggle) ───────────────────────────────────────────
-    // Formerly handled by core mobile-toolbar `_handleSearch`. The plugin now
-    // owns the reveal: it toggles the mobile-visible class on the wrapper, keeps
-    // the triggering toolbar button's active state in sync, and focuses the input
-    // when the pill becomes visible.
-
-    function reveal(button?: HTMLElement | null): void {
-        const visibleClass = "gl-geocoding-ctrl--mobile-visible";
-        const wasVisible = ctrlWrapper.classList.contains(visibleClass);
-        ctrlWrapper.classList.toggle(visibleClass, !wasVisible);
-        if (button) {
-            button.classList.toggle("gl-map-toolbar__btn--active", !wasVisible);
-            button.setAttribute("aria-expanded", String(!wasVisible));
-        }
-        if (!wasVisible) {
-            // Focus the address input when revealing for fast keyboard use
-            input.focus();
-        }
-    }
-
-    // ── Destroy / cleanup ─────────────────────────────────────────────────────
-
-    function destroy(): void {
-        if (_debounceTimer !== null) {
-            clearTimeout(_debounceTimer);
-        }
-
-        input.removeEventListener("keydown", _onListKeyDown, true);
-        resultsList.removeEventListener("click", _onResultClick);
-        document.removeEventListener("click", _onDocumentClick);
-        ctrlWrapper.removeEventListener("mousedown", _stopProp);
-        ctrlWrapper.removeEventListener("touchstart", _stopProp);
-        ctrlWrapper.removeEventListener("dblclick", _stopProp);
-        ctrlWrapper.removeEventListener("wheel", _stopProp);
-
-        pill.destroy();
-        ctrlWrapper.remove();
-    }
-
-    return { destroy, reveal };
+    return new AddressSearch(provider, config, onSelect);
 }

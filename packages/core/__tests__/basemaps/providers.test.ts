@@ -27,7 +27,8 @@ function presetTiles(key: string): string[] {
 describe("basemaps/providers", () => {
     it("DEFAULT_BASELAYERS has street, topo, satellite", () => {
         expect(DEFAULT_BASELAYERS.street).toBeDefined();
-        expect(preset("street").label).toBe("Street");
+        // Unnamed here: the facade names them in the language displayed.
+        expect(preset("street")).not.toHaveProperty("label");
         expect(preset("street").url).toContain("openstreetmap");
         expect(DEFAULT_BASELAYERS.topo).toBeDefined();
         expect(DEFAULT_BASELAYERS.satellite).toBeDefined();

@@ -20,11 +20,11 @@ import { events as _events } from "./utils/events.js";
 import type { EventCleanup } from "./event-cleanups.js";
 
 const _FORMAT_LABELS: Record<string, string> = {
-    geojson: "GeoJSON",
-    csv: "CSV",
-    kml: "KML",
-    gpx: "GPX",
-    excel: "Excel (.xlsx)",
+    geojson: "GeoJSON", // i18n-neutral: a format's own name
+    csv: "CSV", // i18n-neutral: a format's own name
+    kml: "KML", // i18n-neutral: a format's own name
+    gpx: "GPX", // i18n-neutral: a format's own name
+    excel: "Excel (.xlsx)", // i18n-neutral: a format's own name
 };
 
 let _docListenerBound = false;
@@ -61,17 +61,25 @@ function _items(dropdown: HTMLElement): HTMLElement[] {
     return [...dropdown.querySelectorAll<HTMLElement>(".gl-table-export-dropdown__item")];
 }
 
-/** Positions the menu under its trigger and opens it. */
+/** Room between the trigger and its menu, and around the menu, in CSS pixels. */
+const GAP_PX = 4;
+
+/** Opens the menu against its trigger: under it, or above when the window has no room below. */
 function _open(group: HTMLElement, trigger: HTMLElement, dropdown: HTMLElement): void {
-    // .gl-table-panel has transform → it is the containing block for position:fixed children.
-    // We must offset relative to the panel, not the viewport.
-    const panelEl = trigger.closest<HTMLElement>(".gl-table-panel");
-    const panelRect = panelEl?.getBoundingClientRect() ?? { top: 0, left: 0 };
-    const rect = trigger.getBoundingClientRect();
-    dropdown.style.top = `${rect.bottom - panelRect.top + 4}px`;
-    dropdown.style.left = `${rect.left - panelRect.left}px`;
+    dropdown.style.top = "0";
+    dropdown.style.left = "0";
     group.classList.add("gl-is-open");
     trigger.setAttribute("aria-expanded", "true");
+    // Where « 0, 0 » falls is READ, never assumed: a `fixed` element counts from the window, unless
+    // an ancestor is transformed — which depends on the pane the table stands in.
+    const origin = dropdown.getBoundingClientRect();
+    const rect = trigger.getBoundingClientRect();
+    const below = rect.bottom + GAP_PX;
+    const doesFit = below + origin.height <= window.innerHeight - GAP_PX;
+    const top = doesFit ? below : Math.max(GAP_PX, rect.top - GAP_PX - origin.height);
+    const left = Math.max(GAP_PX, Math.min(rect.left, window.innerWidth - GAP_PX - origin.width));
+    dropdown.style.top = `${top - origin.top}px`;
+    dropdown.style.left = `${left - origin.left}px`;
 }
 
 /** Arrows, Home, End, Escape and Tab inside an open menu. */

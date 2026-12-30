@@ -492,6 +492,45 @@ describe("MaplibreAdapter — Layers", () => {
                 "visible"
             );
         });
+
+        const drawn = () => mockMapInstance.setLayoutProperty.mock.calls.at(-1)?.[2] as unknown;
+
+        it("a muted layer stays off the map, and keeps its switch", () => {
+            adapter.setLayerMuted("toggle", true, "time");
+            expect(drawn()).toBe("none");
+            expect(adapter.getLayerRegistry().get("toggle")?.visible).toBe(true);
+            adapter.showLayer("toggle");
+            expect(drawn()).toBe("none");
+            adapter.setLayerMuted("toggle", false, "time");
+            expect(drawn()).toBe("visible");
+        });
+
+        it("a layer switched off while muted stays off once let go", () => {
+            adapter.setLayerMuted("toggle", true, "time");
+            adapter.hideLayer("toggle");
+            adapter.setLayerMuted("toggle", false, "time");
+            expect(drawn()).toBe("none");
+        });
+
+        it("two owners mute apart, and a layer may be muted before it exists", () => {
+            adapter.setLayerMuted("toggle", true, "time");
+            adapter.setLayerMuted("toggle", true, "other");
+            adapter.setLayerMuted("toggle", false, "time");
+            expect(drawn()).toBe("none");
+            adapter.setLayerMuted("later", true, "time");
+            mockMapInstance.setLayoutProperty.mockClear();
+            adapter.addRasterLayer("later", {
+                source: "tiles",
+                tiles: ["https://t.example.test/{z}/{x}/{y}"],
+                opacity: 1,
+                zIndex: 1,
+            } as never);
+            expect(mockMapInstance.setLayoutProperty).toHaveBeenCalledWith(
+                "gl-later-raster",
+                "visibility",
+                "none"
+            );
+        });
     });
 
     describe("updateLayerData", () => {

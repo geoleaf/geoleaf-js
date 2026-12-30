@@ -20,6 +20,8 @@ const { bootWithPreset } = await import("../../src/app/boot-core.ts");
 const { CapabilityRegistry } = await import("../../src/kernel/api/capability-registry.ts");
 const { NetworkError } = await import("../../src/utils/errors/errors.ts");
 const { getLabel } = await import("../../src/utils/i18n/i18n.ts");
+const { beginBoot, holdReveal, noteProfileFailures, resetBootFailure } =
+    await import("../../src/app/boot-failure.ts");
 const { markProfileLoadFatal, recordProfileFailure } =
     await import("../../src/kernel/config/profile-load-report.ts");
 
@@ -320,6 +322,40 @@ describe("the default failure screen", () => {
 
         expect(failed).toHaveLength(1);
         expect(document.querySelector(".gl-boot-failure")).toBeNull();
+    });
+});
+
+describe("a declared resource that failed while a map can show", () => {
+    const failure = (resource: string) => ({
+        resource,
+        url: "x.json",
+        required: false,
+        message: "HTTP 404",
+    });
+
+    beforeEach(() => beginBoot({}));
+    afterEach(() => resetBootFailure());
+
+    it("holds the reveal, and names the resource", () => {
+        const veil = mountVeil();
+        noteProfileFailures([failure("Files.mappingFile")], { hold: true });
+        expect(holdReveal(vi.fn())).toBe(true);
+        expect(veil.textContent).toContain("Files.mappingFile");
+    });
+
+    it("does not hold it for the menu file alone: the default menu answers", () => {
+        mountVeil();
+        noteProfileFailures([failure("Files.menuFile")], { hold: true });
+        expect(holdReveal(vi.fn())).toBe(false);
+    });
+
+    it("beside another, names the other alone", () => {
+        const veil = mountVeil();
+        const failures = [failure("Files.menuFile"), failure("Files.mappingFile")];
+        noteProfileFailures(failures, { hold: true });
+        expect(holdReveal(vi.fn())).toBe(true);
+        expect(veil.textContent).toContain("Files.mappingFile");
+        expect(veil.textContent).not.toContain("Files.menuFile");
     });
 });
 

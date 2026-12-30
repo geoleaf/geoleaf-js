@@ -1,5 +1,5 @@
 /**
- * The sign-in window, the credential button and the end of a session, read as an assistive
+ * The sign-in window and the end of a session, read as an assistive
  * technology reads them.
  *
  * ## The defects this pins
@@ -9,7 +9,6 @@
  *   refusal heard nothing of it.
  * - A `429` counted down in that live line: thirty announcements for a thirty-second wait.
  * - The form mounted in an element of the host dropped the focus to `<body>` when it left.
- * - The credential button was named « Connexion » in every language, signed in or not.
  * - A `"pair"` session ended at its refresh token's expiry without a word before: no warning, no
  *   way to ask for more time.
  */
@@ -61,7 +60,6 @@ vi.mock("../pair-session.js", () => ({ PairSessions: { establish: vi.fn() } }));
 
 import { closeLoginModal, showLoginModal } from "../login-ui.js";
 import { AuthClient, AuthError } from "../auth-client.js";
-import { installCredentialButton, uninstallCredentialButton } from "../credential-button.js";
 import { armSessionWarning, disarmSessionWarning } from "../session-warning.js";
 
 // The warning comes five minutes before the end, as the module documents it.
@@ -100,7 +98,6 @@ beforeEach(() => {
 afterEach(() => {
     closeLoginModal();
     disarmSessionWarning();
-    uninstallCredentialButton();
     vi.useRealTimers();
     document.body.innerHTML = "";
     delete (globalThis as { GeoLeaf?: unknown }).GeoLeaf;
@@ -169,45 +166,6 @@ describe("sign-in window — mounted in the host", () => {
         );
         expect(panel.querySelector("#gc-login")).toBeNull();
         expect(document.activeElement).toBe(opener);
-    });
-});
-
-describe("credential button — named after the session", () => {
-    const BUTTON: ConnectorConfig = {
-        baseUrl: BASE,
-        auth: { endpoint: `${BASE}/auth`, credentialButton: { enabled: true } },
-    };
-
-    function mountBar(): void {
-        const tabs = document.createElement("div");
-        tabs.className = "gl-rp-tabs";
-        document.body.appendChild(tabs);
-    }
-
-    it("takes its name from the active language", () => {
-        (globalThis as { GeoLeaf?: unknown }).GeoLeaf = {
-            I18n: { getLabel: (k: string) => (k === "connector.button.signIn" ? "Sign in" : k) },
-        };
-        mountBar();
-        installCredentialButton(BUTTON);
-        expect(document.querySelector(".gc-credential-btn")?.getAttribute("aria-label")).toBe(
-            "Sign in"
-        );
-    });
-
-    it("says the session is open once it is, and no more once it ended", () => {
-        mountBar();
-        installCredentialButton(BUTTON);
-        const btn = document.querySelector(".gc-credential-btn")!;
-        expect(btn.getAttribute("aria-label")).toBe("Connexion");
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:connector:authenticated", { detail: { baseUrl: BASE } })
-        );
-        expect(btn.getAttribute("aria-label")).toBe("Session ouverte");
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:connector:signed-out", { detail: { baseUrl: BASE } })
-        );
-        expect(btn.getAttribute("aria-label")).toBe("Connexion");
     });
 });
 

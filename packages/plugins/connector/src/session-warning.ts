@@ -87,11 +87,11 @@ const CSS = `
 }
 .gc-session-warning__actions .gc-session-warning__extend {
   border-color: transparent;
-  background: var(--gl-color-accent, #3b82f6);
+  background: var(--gl-color-accent, #c2410c);
   color: var(--gl-color-accent-contrast, #ffffff);
 }
 .gc-session-warning__actions button:focus-visible {
-  outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #3b82f6));
+  outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
   outline-offset: 2px;
 }
 `;

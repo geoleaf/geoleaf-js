@@ -40,6 +40,13 @@ import {
     updateToolbarButtonsState,
 } from "./selection-actions.js";
 import { attachRowActivation, rememberSelectionBeforeClick } from "./row-activation.js";
+import {
+    appendOpenerCell,
+    appendOpenerHeader,
+    leadingColumns,
+    ROW_OPENER_CLASS,
+    settleRowOpener,
+} from "./row-opener.js";
 import type { EventCleanup } from "./event-cleanups.js";
 import type {
     SortState,
@@ -137,7 +144,7 @@ function _renderTableBody(
         _attachRowSelectionEvents(tbody);
         attachRowActivation(tbody);
         table.appendChild(tbody);
-        if (rows.length === 0) table.appendChild(_emptyNote(columns.length + 1));
+        if (rows.length === 0) table.appendChild(_emptyNote(columns.length + leadingColumns()));
     }
 }
 
@@ -206,6 +213,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
     clearElementFast(table);
     table.appendChild(_buildCaption(layerId));
 
+    settleRowOpener();
     // Create the thead
     const thead = createTableHead(layerConfig.columns, sortState);
     table.appendChild(thead);
@@ -323,6 +331,7 @@ function createTableHead(columns: TableColumnDef[], sortState: SortState): HTMLE
     const thead = $create("thead");
     const tr = $create("tr");
     tr.appendChild(_buildCheckboxTh());
+    appendOpenerHeader(tr);
     columns.forEach((col: TableColumnDef) => {
         tr.appendChild(_buildSortableTh(col, sortState));
     });
@@ -402,6 +411,8 @@ function _attachRowSelectionEvents(tbody: HTMLElement): void {
         const mouse = e as MouseEvent;
         // A click on the checkbox is the checkbox's: its `change` handles it.
         if ((mouse.target as HTMLElement).getAttribute?.("type") === "checkbox") return;
+        // The button opens the row, and leaves the selection alone.
+        if (e.target instanceof Element && e.target.closest(`.${ROW_OPENER_CLASS}`)) return;
         // The second click of a double-click: the gesture activates the row, it does not
         // toggle it twice (see row-activation.ts).
         if (mouse.detail > 1) return;
@@ -457,10 +468,14 @@ function createTableRow(
     const cells = columns.map((col: TableColumnDef) =>
         formatValue(viewModel.readField(feature, col.field), col.type)
     );
-    const tdCheckbox = _buildRowCheckboxTd(cells.find((c) => c.trim() !== "") || featureId);
+    const name = cells.find((c) => c.trim() !== "") || featureId;
+    // Reached with Tab, a row without a name is read « row », and nothing else.
+    tr.setAttribute("aria-label", name);
+    const tdCheckbox = _buildRowCheckboxTd(name);
     const checkbox = tdCheckbox.querySelector<HTMLInputElement>(".gl-table-panel__checkbox");
     if (checkbox) checkbox.checked = selectedIds.has(String(featureId));
     tr.appendChild(tdCheckbox);
+    appendOpenerCell(tr, name);
     columns.forEach((col: TableColumnDef, i: number) => {
         const td = $create("td", { className: "gl-table-panel__td" });
         td.textContent = cells[i] ?? "";

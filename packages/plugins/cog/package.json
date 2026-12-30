@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/cog",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf COG Plugin — Load and render Cloud Optimized GeoTIFF files as MapLibre image layers",
@@ -49,13 +49,14 @@
         "prepublishOnly": "npm run build"
     },
     "dependencies": {
-        "geotiff": "^3.0.5"
+        "geotiff": "^3.0.5",
+        "lerc": "^3.0.0"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0"
+        "@geoleaf/core": "^3.0.0 || ^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@vitest/coverage-istanbul": "^4.1.11",

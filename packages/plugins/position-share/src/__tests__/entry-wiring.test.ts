@@ -11,24 +11,26 @@
  * `vi.resetModules()`, so one load per test would leave a listener behind each time and every
  * exact call count would drift upward with the test order.
  */
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 
 interface RegisteredSlot {
     id: string;
     ui?: {
-        mobileIcon?: { profileKey?: string; action?: string; labelKey?: string };
-        desktopTabButton?: { profileKey?: string; action?: string; labelKey?: string };
+        functions?: readonly { profileKey?: string; action?: string }[];
     };
 }
 
-const registerDict = vi.fn();
+const registerLang = vi.fn();
 const registerPlugin = vi.fn();
 const registerSlot = vi.fn();
-const toggle = vi.fn();
+let page: ReturnType<typeof createFakeInterface>;
 
 beforeAll(async () => {
+    page = createFakeInterface();
     (globalThis as Record<string, unknown>).GeoLeaf = {
-        I18n: { registerDict },
+        UI: page.UI,
+        I18n: { registerLang },
         plugins: { register: registerPlugin },
         registry: { register: registerSlot },
         Config: { get: () => ({}) },
@@ -37,9 +39,7 @@ beforeAll(async () => {
     await import("../entry.js");
 });
 
-beforeEach(() => {
-    toggle.mockClear();
-});
+beforeEach(() => page.UI.closePane());
 
 afterAll(() => {
     delete (globalThis as Record<string, unknown>).GeoLeaf;
@@ -64,45 +64,43 @@ describe("entry.ts wiring", () => {
         expect(manifest.optional).toEqual(["realtime-layer", "websocket"]);
     });
 
-    it("registers the i18n dictionaries before anything reads a label", () => {
-        expect(registerDict).toHaveBeenCalledWith(
+    it("declares its language files before anything reads a label", () => {
+        expect(registerLang).toHaveBeenCalledWith(
             "position-share",
-            expect.objectContaining({ fr: expect.anything(), en: expect.anything() })
+            expect.objectContaining({ fr: expect.any(Function), en: expect.any(Function) }),
+            expect.any(Object)
         );
     });
 
     // INV-CONFIG: the button must obey the SAME profile branch `config.ts` reads. The scaffold
     // wrote `ui.show<Namespace>` until 08/08/2026 — two keys, two casings, and a button that
     // stayed invisible with nothing in the output to say why.
-    it("declares its toolbar slot under modules.<id>, never ui.showXxx", () => {
+    it("declares its menu function under modules.<id>, never ui.showXxx", () => {
         expect(registerSlot).toHaveBeenCalledTimes(1);
         const [slot] = registerSlot.mock.calls[0] as [RegisteredSlot];
         expect(slot.id).toBe("position-share");
-        for (const variant of [slot.ui?.mobileIcon, slot.ui?.desktopTabButton]) {
-            expect(variant?.profileKey).toBe("modules.position-share.showButton");
-            expect(variant?.action).toBe("position-share");
-        }
+        expect(slot.ui?.functions).toEqual([
+            expect.objectContaining({
+                profileKey: "modules.position-share.showButton",
+                action: "position-share",
+            }),
+        ]);
     });
 
-    it("toggles emission when the toolbar fires its action", () => {
-        const host = (globalThis as Record<string, unknown>).GeoLeaf as Record<string, unknown>;
-        (host.PositionShare as Record<string, unknown>).toggle = toggle;
-
+    it("opens its panel on the action of its function, and starts nothing by itself", () => {
         document.dispatchEvent(
             new CustomEvent("geoleaf:toolbar:action", { detail: { action: "position-share" } })
         );
-
-        expect(toggle).toHaveBeenCalledTimes(1);
+        expect(page.UI.getOpenPanel()).toBe("position-share.panel");
+        expect(page.holder.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe(
+            "false"
+        );
     });
 
-    it("ignores toolbar actions addressed to another plugin", () => {
-        const host = (globalThis as Record<string, unknown>).GeoLeaf as Record<string, unknown>;
-        (host.PositionShare as Record<string, unknown>).toggle = toggle;
-
+    it("ignores the actions addressed to another plugin", () => {
         document.dispatchEvent(
             new CustomEvent("geoleaf:toolbar:action", { detail: { action: "table" } })
         );
-
-        expect(toggle).not.toHaveBeenCalled();
+        expect(page.UI.getOpenPanel()).toBeNull();
     });
 });

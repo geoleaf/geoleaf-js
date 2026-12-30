@@ -22,22 +22,24 @@
  * that keeps the path, so a routine patch of a dependency does not churn the baseline; a NEW
  * package appearing without integrity does.
  *
- * ⚠️ This gate does NOT claim the residual entries are fixable by a plain re-generation. On
- * this repo, measured 31/08/2026: `npm install` (npm 10.9.8), a clean `rm -rf node_modules &&
+ * The set was drained on 29/12/2026, by a lock written from nothing: the baseline is empty.
+ *
+ * ⚠️ A plain re-generation does not drain it. Measured on this repo, 31/08/2026: `npm install` (npm 10.9.8), a clean `rm -rf node_modules &&
  * npm install`, and `npm@11.6.2 install --package-lock-only` ALL leave the exact same set:
  * npm keeps what an existing lock says, and an entry without a hash stays without one.
  *
- * 🛑 **The gap is NOT a development-only matter.** This header said so until 24/12/2026; the
- * frozen set holds PRODUCTION dependencies too — code that is bundled into what this repository
- * builds and ships. The run prints the split (production, optional, development) on every
- * pass: read it there, it is not copied here.
+ * 🛑 **The gap is NOT a development-only matter.** The frozen set held PRODUCTION dependencies
+ * too — code that is bundled into what this repository builds and ships. The run prints the
+ * split (production, optional, development) on every pass.
  *
  * Draining the set takes a lock written from NOTHING (no `node_modules`, no lock), under the
  * declared `packageManager`. ⚠️ That resolution obeys the quarantine of `.npmrc`: it fails
  * (`ETARGET`) as long as a range of a manifest can only be met by a version younger than seven
  * days, and it resolves an OLDER version than the lock holds wherever the newest one is still
  * in quarantine (both measured 24/12/2026). Read the version diff before keeping the result.
- * This gate's job is to stop the gap GROWING, not to assert it is trivially drainable.
+ * Read also the MAJORS it lets in: a package that no manifest bounds takes its newest version
+ * (`typescript` 6 at the root, measured 29/12/2026, until the root declared its own range).
+ * This gate's job is to stop the gap from coming back.
  *
  *   LI-01  an in-scope entry absent from the baseline and lacking `integrity` → ERROR.
  *   LI-02  a baseline entry now carrying `integrity` (or whose path is gone) → ERROR until

@@ -6,36 +6,43 @@
  */
 
 /**
- * ThemeToggleModule — `ICoreModule` wrapper for the in-core theme-toggle capability.
- *
- * Represents: `GeoLeaf.ThemeToggle` (light/dark theme toggle button).
- * Reclassified to `capabilities/theme-toggle/` (migrated from
- * `modules/built-in/ui/control-theme-toggle.ts`).
- *
- * Registered conditionally in `boot.ts` (opt-out registration gate — profile-level).
- * `init()` runs post-merge, so the lifecycle reads the merged config and mounts the
- * button only when `modules.theme-toggle.enabled === true` (default OFF, opt-in).
+ * ThemeToggleModule — `ICoreModule` wrapper for the in-core theme-toggle capability: the light or
+ * dark switch of the settings, offered when `modules.theme-toggle.enabled` is `true` (opt-in).
  */
 
-import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
-import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
-import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
-import { ThemeToggleLifecycle } from "./lifecycle.js";
+import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";
+import { _UITheme } from "../../kernel/ui/index.js";
 
-/**
- * Represents the GeoLeaf light/dark theme toggle button.
- * Depends on `geojson` (mounts after the map; the theme engine is kernel-global).
- */
+/** The light or dark switch. It draws nothing itself: the interface draws its control. */
 export class ThemeToggleModule implements ILifecycleModule {
     readonly id = "theme-toggle" as const;
     readonly dependencies = ["geojson"] as const;
 
-    init(adapter: IMapAdapter, _config: IGeoLeafConfig): void {
-        // The boot-created MaplibreAdapter is the live map (addControl available).
-        ThemeToggleLifecycle.init(adapter);
+    readonly ui: IModuleUISlot = {
+        functions: [
+            {
+                id: "theme-toggle.switch",
+                labelKey: "ui.theme_toggle.label",
+                icon: "moon",
+                kind: "field",
+                zone: "settings",
+                order: 40,
+                profileKey: "modules.theme-toggle.enabled",
+                defaultVisible: false,
+                control: {
+                    type: "switch",
+                    isOn: () => _UITheme.getCurrentTheme() === "dark",
+                    onToggle: () => _UITheme.toggleTheme(),
+                },
+            },
+        ],
+    };
+
+    init(): void {
+        // Nothing to start: the switch reads the theme when the settings open.
     }
 
     destroy(): void {
-        ThemeToggleLifecycle._reset();
+        // Nothing to undo.
     }
 }

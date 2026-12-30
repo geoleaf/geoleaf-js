@@ -29,16 +29,19 @@ type Node = {
     properties?: Record<string, Node>;
     oneOf?: Node[];
     anyOf?: Node[];
+    items?: Node;
 };
 
-/** The address arguments of a schema, as `a.b` paths; a union's variant is named `a(kind)`. */
+/** The address arguments of a schema, as `a.b` paths; a list is `a[]`, a union's variant `a(kind)`. */
 function addressPaths(node: Node, path = ""): string[] {
     if (node.type === "string") return node.maxLength === ADDRESS_LENGTH ? [path] : [];
     const out: string[] = [];
     for (const variant of [...(node.oneOf ?? []), ...(node.anyOf ?? [])]) {
-        const kind = variant.properties?.["kind"]?.const;
+        const { kind: byKind, op } = variant.properties ?? {};
+        const kind = byKind?.const ?? op?.const;
         out.push(...addressPaths(variant, typeof kind === "string" ? `${path}(${kind})` : path));
     }
+    if (node.items !== undefined) out.push(...addressPaths(node.items, `${path}[]`));
     for (const [key, child] of Object.entries(node.properties ?? {})) {
         out.push(...addressPaths(child, path === "" ? key : `${path}.${key}`));
     }
@@ -57,12 +60,19 @@ const BASEMAP = { profile: "p", label: "Fond", attribution: "© Someone" };
 const CALLS: Readonly<Record<string, (address: string) => object>> = {
     "inspect_source:url": (url) => ({ url }),
     "prepare_data:url": (url) => ({ url, output: "out.csv", steps: [] }),
+    "prepare_data:more[]": (url) => ({ url, more: [url], output: "out.csv", steps: [] }),
+    "prepare_data:steps[](join).url": (url) => ({
+        url,
+        output: "out.csv",
+        steps: [{ op: "join", url, on: { left: "a", right: "a" } }],
+    }),
     "add_layer:source(geojson).url": (url) => layer({ kind: "geojson", url }),
     "add_layer:source(geojsonService).url": (url) => layer({ kind: "geojsonService", url }),
     "add_layer:source(flatgeobuf).url": (url) => layer({ kind: "flatgeobuf", url }),
     "add_layer:source(vectorTiles).tilesUrl": (tilesUrl) =>
         layer({ kind: "vectorTiles", tilesUrl, layerName: "roads" }),
     "add_layer:source(rasterTiles).url": (url) => layer({ kind: "rasterTiles", url }),
+    "add_layer:source(wms).url": (url) => layer({ kind: "wms", url, layers: "a" }),
     "add_join:table(linked).url": (url) => ({
         profile: "p",
         layer: "l",
@@ -163,6 +173,7 @@ describe("the table of the tools and the local addresses", () => {
         const named = (node: Node, key = ""): string[] => [
             ...(node.type === "string" && /url$|endpoint$/i.test(key) ? [key] : []),
             ...[...(node.oneOf ?? []), ...(node.anyOf ?? [])].flatMap((v) => named(v, key)),
+            ...(node.items === undefined ? [] : named(node.items, key)),
             ...Object.entries(node.properties ?? {}).flatMap(([k, child]) => named(child, k)),
         ];
         for (const tool of ALL_TOOLS) {

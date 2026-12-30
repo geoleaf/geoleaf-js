@@ -54,6 +54,7 @@
 import { chromium } from "@playwright/test";
 import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 import { baseURL } from "../e2e/helpers/base-url.ts";
+import { REFERENCE_PROFILE } from "../e2e/helpers/reference-profile.ts";
 
 const URL = process.env.GEOLEAF_PROBE_URL || `${baseURL("core")}/`;
 
@@ -133,6 +134,14 @@ const run = async () => {
         permissions: ["geolocation"],
         geolocation: HERE,
     });
+    // The demo's default profile draws a vector basemap, which the wait below does not know.
+    await context.addInitScript((id) => {
+        try {
+            localStorage.setItem("gl-profile", id);
+        } catch {
+            // No storage for this document: it boots no profile.
+        }
+    }, REFERENCE_PROFILE);
     const page = await context.newPage();
 
     // The intercepted backend. `posts` is the ledger every HTTP assertion reads, and
@@ -217,7 +226,7 @@ const run = async () => {
     );
 
     // 🛑 A PROGRAMMATIC click, not `locator.click()`, and the difference is the point. The
-    // control is in the DOM but NOT VISIBLE — the mobile toolbar owns the visible affordance.
+    // control is in the DOM but NOT VISIBLE — the round button of the map owns the visible affordance.
     // Playwright refuses to click an invisible element; the plugin calls `link.click()`
     // directly, which works. Driving it any other way would test a path the plugin never takes.
     if (hasControl > 0) {
@@ -367,8 +376,8 @@ const run = async () => {
         (await page.locator(".gl-position-share-badge").count()) === 1
     );
     check(
-        "la pastille annonce son état aux technologies d'assistance",
-        (await page.locator('.gl-position-share-badge[role="status"]').count()) === 1
+        "la pastille ne se fait pas passer pour une annonce : un message dit le début et la fin",
+        (await page.locator(".gl-position-share-badge:is([role], [aria-live])").count()) === 0
     );
 
     await page.evaluate(() => /** @type {any} */ (globalThis).GeoLeaf.PositionShare.stop());
@@ -410,7 +419,7 @@ const run = async () => {
     });
     check(
         "Ws absent : l'erreur nomme la cause et le geste",
-        /GeoLeaf\.Ws is absent/i.test(wsAbsent),
+        /needs GeoLeaf\.Ws connected — call GeoLeaf\.Ws\.init\(\)/.test(wsAbsent),
         wsAbsent.slice(0, 160)
     );
 
@@ -435,7 +444,7 @@ const run = async () => {
     });
     check(
         "Ws non connecté : l'erreur nomme l'état et le geste",
-        /disconnected/i.test(wsState.msg),
+        /needs GeoLeaf\.Ws connected — call GeoLeaf\.Ws\.init\(\)/.test(wsState.msg),
         wsState.msg.slice(0, 160)
     );
     check(

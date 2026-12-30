@@ -145,35 +145,6 @@ describe("GeoLeaf.LayerManager", () => {
     });
 
     describe("Default options", () => {
-        it("should have default position", () => {
-            expect(Legend._options.position).toBe("bottomright");
-        });
-
-        // The title was hardcoded to « Gestionnaire de layers », franglais
-        // VISIBLE on screen. It now goes through `ui.layer_manager.title`,
-        // whose FR default is « Gestionnaire de couches ». The panel becomes
-        // translatable in passing (the neighbouring `ui.layer_manager.*` keys
-        // already existed).
-        //
-        // It is resolved when the control is BUILT, not at import: resolved at
-        // import, it was frozen in the default language before any profile or
-        // host had set one (`__tests__/i18n/labels-resolved-at-init.test.ts`).
-        it("should resolve its default title through i18n — at init, not at import", () => {
-            expect(Legend._options.title).toBeUndefined();
-            Legend.init({ map: mockMap });
-            expect(G.GeoLeaf._LayerManagerControl.create).toHaveBeenCalledWith(
-                expect.objectContaining({ title: "Gestionnaire de couches" })
-            );
-        });
-
-        it("should be collapsible by default", () => {
-            expect(Legend._options.collapsible).toBe(true);
-        });
-
-        it("should not be collapsed by default", () => {
-            expect(Legend._options.collapsed).toBe(false);
-        });
-
         it("should have empty sections array by default", () => {
             expect(Legend._options.sections).toEqual([]);
         });
@@ -226,10 +197,6 @@ describe("GeoLeaf.LayerManager", () => {
         it("should have _map reference", () => {
             expect(Legend._map).toBe(mockMap);
         });
-
-        it("should have collapsed option", () => {
-            expect(typeof Legend._options.collapsed).toBe("boolean");
-        });
     });
 
     describe("_mergeOptions()", () => {
@@ -254,24 +221,6 @@ describe("GeoLeaf.LayerManager", () => {
 
             const basemapSection = Legend._options.sections.find((s) => s.id === "basemap");
             expect((basemapSection as LMSection).items.length).toBeGreaterThan(0);
-        });
-    });
-
-    describe("legendConfig integration", () => {
-        it('should load sections from Config.get("legendConfig")', () => {
-            G.GeoLeaf.Config.get = vi.fn((key: string) => {
-                if (key === "layerManagerConfig") {
-                    return {
-                        title: "Custom Legend",
-                        sections: [{ id: "custom", label: "Custom Section", order: 1 }],
-                    };
-                }
-                return null;
-            });
-
-            Legend.init({ map: mockMap });
-
-            expect(Legend._options.title).toBe("Custom Legend");
         });
     });
 });

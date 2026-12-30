@@ -1,88 +1,61 @@
 /**
- * 203 — ON A PHONE, A TOOL JUST OPENED IS IN FRONT, AND ITS CONTENT IS WITHIN REACH
+ * 203 — ON A PHONE, A TOOL JUST STARTED HAS ALL ITS OPTIONS WITHIN REACH
  *
- * In landscape the bars of the top — search, themes — cover a third of a phone's height, and the
- * isochrone window, the measure menu and the editor's opened UNDER them: their first controls
- * could not be pressed. They open over the bars now, and give way to a panel opened at the
- * bottom. On a 320 px screen the table's toolbar pushed every row off the screen; and the
- * isochrone window took the keyboard 31 presses to enter.
+ * In landscape a phone is 360 px high, and what covered the options of the isochrones, of the
+ * measure and of the editor left their first controls out of reach. Each one can be pressed, and
+ * the map keeps the room to work on. On a 320 px screen the table's toolbar pushed every row off
+ * the screen; and the options of a tool come right after its button for the keyboard, where a
+ * window took 31 presses to enter.
  */
 import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane, pressFunction, startTool, toolOptions } from "./helpers/shell.js";
 import { bootMapUntilIdle } from "./helpers/boot.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
-const SURFACES = [
-    { action: "isochrone", root: ".gl-isochrone" },
-    { action: "measure", root: ".gl-measure-root" },
-    { action: "editor", root: ".gl-editor-root" },
-] as const;
-
-/** The bars of the top of the map: the themes, and the address search. */
-const BARS = "#gl-theme-primary-container, #gl-theme-secondary-container, [class*=geocoding]";
-
-/** Presses a toolbar button, wherever this layout shows it. */
-async function press(page: Page, action: string): Promise<void> {
-    const button = page
-        .locator(`[data-gl-toolbar-action="${action}"]`)
-        .filter({ visible: true })
-        .first();
-    await button.scrollIntoViewIfNeeded();
-    await button.click();
-}
+const TOOLS = ["isochrone.tool", "measure.tool", "editor.draw"] as const;
 
 /**
- * The visible controls of a surface that something else covers at their centre. A control
- * scrolled out of its own list is not covered: it is asked only of those inside the surface.
+ * The options of the running tool that cannot be pressed: once brought into view — the pane
+ * scrolls —, something else answers at their centre, or they are off the screen.
  */
-const covered = (page: Page, root: string) =>
-    page.evaluate(
-        ({ selector, bars }) => {
-            const surface = document.querySelector(selector);
-            if (!surface) return ["absent"];
-            const found: string[] = [];
-            for (const el of surface.querySelectorAll("button, input")) {
-                const box = el.getBoundingClientRect();
-                const x = box.x + box.width / 2;
-                const y = box.y + box.height / 2;
-                const top = document.elementFromPoint(x, y);
-                if (!top || !box.width || surface.contains(top)) continue;
-                if (top.closest(bars)) found.push(`${el.className} sous ${top.className}`);
+const outOfReach = (page: Page) =>
+    page.evaluate(() => {
+        const options = [...document.querySelectorAll(".gl-shell__options button")];
+        if (options.length === 0) return ["absent"];
+        const found: string[] = [];
+        for (const el of options) {
+            // Not drawn now: a gesture that has nothing to act on yet.
+            if (el.getClientRects().length === 0) continue;
+            el.scrollIntoView({ behavior: "instant", block: "nearest", inline: "center" });
+            const box = el.getBoundingClientRect();
+            const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            if (!top || !el.contains(top)) {
+                found.push(`${el.textContent} sous ${top?.className ?? "le bord"}`);
             }
-            return found;
-        },
-        { selector: root, bars: BARS }
-    );
+        }
+        return found;
+    });
 
-for (const { action, root } of SURFACES) {
-    test(`🛑 téléphone en paysage : ${action} s'ouvre devant les barres du haut`, async ({
+for (const id of TOOLS) {
+    test(`🛑 téléphone en paysage : chaque option de ${id} est à portée`, async ({
         page,
         context,
     }) => {
         await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
         await page.setViewportSize({ width: 863, height: 360 });
         await bootMapUntilIdle(page);
-        await press(page, action);
-        await expect(page.locator(root)).toBeVisible();
-        await expect.poll(() => covered(page, root)).toEqual([]);
-        const level = await page
-            .locator(root)
-            .evaluate((el) => Number(getComputedStyle(el).zIndex));
-        const bars = await page.evaluate(
-            (selector) =>
-                Math.max(
-                    ...[...document.querySelectorAll(selector)]
-                        .map((el) => Number(getComputedStyle(el).zIndex))
-                        .filter(Number.isFinite)
-                ),
-            BARS
-        );
-        expect(level).toBeGreaterThanOrEqual(bars);
+        const options = await startTool(page, id);
+        await expect(options).toBeVisible();
+        await expect.poll(() => outOfReach(page)).toEqual([]);
+        // And the tool leaves the map to work on: more than half of the screen's height.
+        const box = await page.locator("#geoleaf-map canvas.maplibregl-canvas").boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThan(180);
     });
 }
 
@@ -90,7 +63,7 @@ test("🛑 320 px : une ligne entière du tableau est à l'écran", async ({ pag
     await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
     await page.setViewportSize({ width: 320, height: 640 });
     await bootMapUntilIdle(page);
-    await press(page, "table");
+    await openPane(page, "table.panel", "table");
     const select = page.locator(".gl-table-panel__select");
     await expect(select).toBeVisible();
     await select.selectOption({ index: 1 });
@@ -108,23 +81,31 @@ test("🛑 320 px : une ligne entière du tableau est à l'écran", async ({ pag
     await expect(page.locator(".gl-table-panel tfoot td")).toBeVisible();
 });
 
-test("🛑 la fenêtre d'isochrones prend le focus et le rend à son bouton", async ({
+test("🛑 les options d'un outil suivent son bouton au clavier, et Échap le rend", async ({
     page,
     context,
 }) => {
     await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
     await page.setViewportSize({ width: 1440, height: 900 });
     await bootMapUntilIdle(page);
-    const button = page
-        .locator('[data-gl-toolbar-action="isochrone"]')
-        .filter({ visible: true })
-        .first();
+    await pressFunction(page, "isochrone.tool");
+    await expect(toolOptions(page).locator("button").first()).toBeVisible();
+    // Stopped and started again, by the keyboard alone this time.
+    const button = page.locator('button[data-gl-function="isochrone.tool"]:visible');
     await button.focus();
     await page.keyboard.press("Enter");
+    await expect(toolOptions(page)).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(toolOptions(page).locator("button").first()).toBeVisible();
+    // The pane takes the focus, as every pane a button opens: its options come next.
+    await expect(
+        page.locator(".gl-shell__pane--left :focus, .gl-shell__pane--left:focus")
+    ).toHaveCount(1);
     const focusInside = () =>
-        page.evaluate(() => !!document.activeElement?.closest(".gl-isochrone"));
-    await expect.poll(focusInside).toBe(true);
+        page.evaluate(() => !!document.activeElement?.closest(".gl-shell__options"));
+    for (let k = 0; k < 4 && !(await focusInside()); k++) await page.keyboard.press("Tab");
+    expect(await focusInside()).toBe(true);
     await page.keyboard.press("Escape");
-    await expect(page.locator(".gl-isochrone__panel")).toBeHidden();
+    await expect(toolOptions(page)).toBeHidden();
     await expect(button).toBeFocused();
 });

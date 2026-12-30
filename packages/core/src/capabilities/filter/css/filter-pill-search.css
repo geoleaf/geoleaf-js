@@ -1,13 +1,5 @@
 @layer gl.capabilities {
-    /**
- * GeoLeaf – Shared pill-shaped search input (.gl-pill-search)
- * -----------------------------------------------------------
- * Visual base for the POI textual filter in the filter panel.
- *
- * The base class carries the look (pill shape, padding, border,
- * background, shadow). Positioning is left to consumer-specific
- * classes.
- */
+    /* The search field: magnifier, input, clear. Its place is the consumer's own class. */
 
     /* ── Wrapper ─────────────────────────────────────────────────────────────── */
 
@@ -35,7 +27,7 @@
     .gl-pill-search:has(.gl-pill-search__input:not(:placeholder-shown)) {
         border-color: var(--gl-color-state-indicator);
         box-shadow:
-            0 0 0 2px var(--gl-color-accent-alpha),
+            0 0 0 2px var(--gl-color-accent-soft),
             0 2px 12px rgba(0, 0, 0, 0.18);
     }
 
@@ -76,8 +68,8 @@
         justify-content: center;
         border: none;
         border-radius: 50%;
-        background: var(--gl-color-accent, #2563eb);
-        color: var(--gl-color-accent-contrast, #f9fafb);
+        background: var(--gl-color-accent, #475569);
+        color: var(--gl-color-accent-contrast, #ffffff);
         cursor: pointer;
         transition:
             background 0.15s ease,

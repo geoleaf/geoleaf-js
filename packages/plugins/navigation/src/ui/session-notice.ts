@@ -73,10 +73,11 @@ const HEIGHT_VAR = "--gl-nav-notice-height";
  * Shows the start-of-session notice.
  *
  * @param labels The two sentences and the button.
+ * @param onDismiss Called when the button that had the focus goes with the notice.
  * @returns The live notice. Safe when no map is available — the guidance still runs, and it is the
  *          notice that is lost rather than the session.
  */
-export function showSessionNotice(labels: NoticeLabels): SessionNotice {
+export function showSessionNotice(labels: NoticeLabels, onDismiss?: () => void): SessionNotice {
     removeSessionNotice();
 
     const container = getNativeMap<ContainerCapableMap>()?.getContainer?.();
@@ -97,7 +98,11 @@ export function showSessionNotice(labels: NoticeLabels): SessionNotice {
     ok.type = "button";
     ok.className = "gl-nav-notice__dismiss";
     ok.textContent = labels.dismiss;
-    ok.addEventListener("click", removeSessionNotice);
+    ok.addEventListener("click", () => {
+        const wasFocused = document.activeElement === ok;
+        removeSessionNotice();
+        if (wasFocused) onDismiss?.();
+    });
     el.append(ok);
 
     container.append(el);

@@ -35,9 +35,15 @@
             "id": "filiere",
             "kind": "taxonomy",
             "taxonomyRef": "filieres",
-            "label": "Filière des centrales",
-            "field": "filiere",
-            "layers": ["centrales"]
+            "label": "Filière des centrales"
+        },
+        {
+            "id": "proximity",
+            "kind": "proximity",
+            "radiusMin": 10,
+            "radiusMax": 1000,
+            "radiusStep": 10,
+            "radiusDefault": 200
         }
     ]
 }

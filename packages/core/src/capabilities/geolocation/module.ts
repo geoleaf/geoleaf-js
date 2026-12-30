@@ -25,7 +25,7 @@ import { GeolocationLifecycle } from "./lifecycle.js";
 
 /**
  * Represents the GeoLeaf geolocation (GPS) control.
- * Depends on `geojson` (mounts after the map + layers; toolbar delegates clicks to it).
+ * Depends on `geojson` (mounts after the map + layers; the menu delegates clicks to it).
  */
 export class GeolocationModule implements ILifecycleModule {
     readonly id = "geolocation" as const;

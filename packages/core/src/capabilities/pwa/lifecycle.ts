@@ -35,6 +35,7 @@ import { SWRegister } from "../../kernel/storage/index.js";
 import { Helpers } from "../../utils/general/helpers-namespace.js";
 import { PWAManager } from "./pwa-manager.js";
 import type { PWAConfig } from "./pwa-manager.js";
+import { getActiveLang } from "../../utils/i18n/i18n.js";
 import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** The `modules.pwa` block subset that PwaLifecycle acts on — derived, not redeclared. */
@@ -261,7 +262,10 @@ export const PwaLifecycle = {
         // and the `timeout` option guarantees the callback runs even if idle never comes.
         Helpers.lazyExecute(() => {
             void SWRegister.register({ scope: "./" })
-                .then(() => Log.info("[PWA] Service Worker registered."))
+                .then(() => {
+                    Log.info("[PWA] Service Worker registered.");
+                    SWRegister.keepLanguage(getActiveLang());
+                })
                 .catch((err: unknown) =>
                     Log.warn("[PWA] Service Worker registration failed:", errorMessage(err))
                 );

@@ -82,20 +82,6 @@
             "confidence": "haute",
             "rationale": "Extraite de `isochrone/src/ui/layer-list.ts` (252 → 216 lignes), qui la consomme sans changer de comportement — sa suite de 16 tests reste verte, seule l'annonce passe par la région partagée. Dans host-runtime parce que routing (étapes) et field-renderer (liste, galerie) en sont les consommateurs suivants."
         },
-        "packages/libs/host-runtime/src/ui/floating-panel.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "La moitié clavier d'un panneau d'outils flottant : rôle toolbar, focus itinérant, Échap, focus entré à l'ouverture et rendu à la fermeture, poignée déplacée aux flèches",
-            "confidence": "haute",
-            "rationale": "Consommateurs : les menus d'editor et de measure, qui n'avaient aucun clavier. Dans host-runtime à côté de `drag.ts`, dont il réutilise la géométrie (`readDragOffset`, `applyDragOffset`) pour que la flèche et le glisser déplacent le panneau par la même règle."
-        },
         "packages/libs/host-runtime/src/ui/roving.ts": {
             "kind": "file",
             "name": "ok",

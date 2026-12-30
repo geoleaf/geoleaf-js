@@ -11,6 +11,7 @@
 
 import { frameZonesIfUnreadable } from "./frame-zones.js";
 import { AttributionNote } from "./attribution.js";
+import { reachesNowhere } from "./coverage.js";
 import { durationLimitExceeded, requestInBatches } from "./compute.js";
 import { getPluginConfig, isColour, isDuration, isTravelMode } from "./config.js";
 import {
@@ -138,7 +139,8 @@ function syncDecorations(map: IsochroneMap): void {
  *
  * Refused before any request, in this order: a call that cannot be read, no map, no usable
  * engine, a computation already running, a duration beyond the provider's limit, a batch beyond
- * the cap. Then the engine is asked, all or nothing.
+ * the cap. Then the engine is asked, all or nothing. An answer that reaches nowhere is refused too:
+ * nothing is drawn.
  *
  * @param options Origin, and optionally mode and durations — the profile's otherwise.
  * @returns The identifiers of the zones drawn, top first, or why none was.
@@ -167,6 +169,10 @@ export async function computeIsochrone(options: ComputeOptions): Promise<Compute
     if (!outcome.ok) {
         notify();
         return outcome;
+    }
+    if (reachesNowhere(outcome.contours)) {
+        notify();
+        return { ok: false, reason: "not-covered" };
     }
 
     // The map may have gone while the engine answered: the zones then have nowhere to land.

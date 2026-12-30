@@ -1,25 +1,8 @@
-/*
- * GeoLeaf UI – Couche d’UI générique
- * ----------------------------------
- * - Tous les thèmes (couleurs, header, bouton de thème, zoom) sont gérés par :
- *     • geoleaf-theme.css  (variables de thème)
- *     • geoleaf-core.css   (header, bouton de thème, zoom)
- * - Ce fichier ne contient plus aucun style de thème doublon.
- * - Il sert uniquement de couche d’UI générique réutilisable (helpers, layout).
- */
+/* The page, the map's frame, and the parts the capabilities share: buttons, folding sections. */
 
-/* ========================================================================== */
-/* 1. Layout générique page / carte                                           */
-/* ========================================================================== */
-
-/* Conteneur principal : la page GeoLeaf occupe toute la hauteur.
-   height (pas min-height) pour que flex: 1 fonctionne correctement
-   sur les enfants (notamment .gl-main > #geoleaf-map).
-   100dvh, et non 100vh seul : 100vh est la PLUS GRANDE fenêtre, barre du navigateur
-   mobile repliée — la bande basse de la page passait dessous, inatteignable dans un onglet.
-   100vh reste en repli pour un moteur sans dvh.
-   Déclaration unique : geoleaf-core.css portait un bloc .gl-page redondant
-   (sous-ensemble strict de celui-ci, même layer, importé avant) — retiré. */
+/* `height`, not `min-height`, so that `flex: 1` works on the children. 100dvh, and not 100vh alone:
+   100vh is the LARGEST window, a phone's bar folded — the foot of the page went under it, out of
+   reach. 100vh stays for an engine without dvh. */
 .gl-page {
     display: flex;
     flex-direction: column;
@@ -30,32 +13,26 @@
     font-family: var(--gl-font-family);
 }
 
-/* Wrapper principal (en dessous du header) */
+/* What the interface is laid around. */
 .gl-main {
     flex: 1;
     display: flex;
     flex-direction: column;
     position: relative;
-    min-height: 0; /* Pour éviter les débordements flex */
-
-    /* 🛑 CE JETON EST LE CONTRAT DE LA BANDE HAUTE, et il vaut `0px` tant que personne ne
-       l'occupe. `.gl-main` est le bloc conteneur de la carte (`inset: 0`) ET de toutes les
-       surfaces posées en absolu contre son bord haut. Une surface qui s'y installe en flux
-       ne les pousse donc pas : elle les RECOUVRE. Elle publie ici sa hauteur mesurée, et
-       celles qui s'ancrent en haut l'ajoutent à leur `top`.
-       ⚠️ Écrit ici et pas chez le producteur : le défaut doit exister même quand aucun
-       producteur n'est chargé, sinon chaque consommateur porte son propre repli. */
-    --gl-map-top-inset: 0px;
-}
-
-/* Carte plein écran dans la zone principale */
-.gl-main__map {
-    position: relative;
-    flex: 1;
     min-height: 0;
+
+    /* The band at the top of the map: `0px` while nobody occupies it. This box contains the map and
+       every surface laid against its top edge. A surface placed there would cover them: it
+       publishes its measured height here, and those anchored at the top add it to their `top`.
+       Declared here, not by the producer: the default must exist when none is loaded. */
+    --gl-map-top-inset: 0px;
+
+    /* Never animated: the boot frames the start view in this box, and reads it at once. The rule
+       for reduced motion gives EVERY element a duration, which made this margin one frame late —
+       the view was framed in a map 356 px wider than the one shown. */
+    transition-property: none;
 }
 
-/* Map en absolu dans son conteneur */
 #geoleaf-map,
 .gl-map {
     width: 100%;
@@ -63,57 +40,16 @@
     position: absolute;
     inset: 0;
     outline: none;
+    /* The engine's sheet, in no layer, gives its own font to all the map holds. */
+    font-family: var(--gl-font-family) !important;
 }
 
-/* ========================================================================== */
-/* 2. Grilles et layout utilitaires                                           */
-/* ========================================================================== */
+/* ── Buttons ── */
 
-.gl-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+/* A browser gives its controls a font of their own. No weight, so that a sheet can choose another. */
+:where(.gl-page, .gl-shell) :where(button, input, select, textarea) {
+    font-family: inherit;
 }
-
-.gl-stack--row {
-    flex-direction: row;
-    align-items: center;
-}
-
-/* Alignements courants */
-.gl-align-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.gl-align-between {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.gl-align-start {
-    display: flex;
-    align-items: flex-start;
-}
-
-/* Marges utilitaires (utilisées ponctuellement dans la démo) */
-.gl-mt-sm {
-    margin-top: 0.5rem;
-}
-
-.gl-mt-md {
-    margin-top: 1rem;
-}
-
-.gl-mt-lg {
-    margin-top: 1.5rem;
-}
-
-/* ========================================================================== */
-/* 3. Boutons et contrôles génériques                                         */
-/* ========================================================================== */
 
 .gl-btn {
     display: inline-flex;
@@ -155,13 +91,6 @@
     box-shadow: var(--gl-shadow-soft);
 }
 
-/* Variante "subtile" (moins d’ombre, moins d’accent) */
-.gl-btn--subtle {
-    box-shadow: none;
-    background: var(--gl-color-bg-surface-muted);
-}
-
-/* Variante "accent" (utilise la couleur principale GeoLeaf) */
 .gl-btn--accent {
     background: var(--gl-color-accent);
     color: var(--gl-color-accent-contrast);
@@ -169,199 +98,24 @@
 }
 
 .gl-btn--accent:hover {
-    background: var(--gl-color-accent-soft);
-    color: var(--gl-color-text-main);
-}
-
-/* Amélioration de la visibilité du bouton accent en mode dark */
-.gl-theme-dark .gl-btn--accent {
-    background: var(--gl-color-accent);
-    color: var(--gl-color-accent-contrast);
-    font-weight: 600;
-    border: 1px solid var(--gl-color-accent-soft);
-    box-shadow:
-        0 2px 8px var(--gl-color-accent-soft),
-        0 0 0 1px color-mix(in srgb, var(--gl-color-accent) 20%, transparent);
-}
-
-.gl-theme-dark .gl-btn--accent:hover {
     background: var(--gl-color-accent-hover);
-    color: var(--gl-color-accent-contrast);
-    border-color: color-mix(in srgb, var(--gl-color-accent) 30%, transparent);
-    box-shadow:
-        0 4px 12px var(--gl-color-accent-soft),
-        0 0 0 1px color-mix(in srgb, var(--gl-color-accent) 24%, transparent);
 }
 
-/* Variante "ghost" (fond transparent) */
-.gl-btn--ghost {
-    background: transparent;
-    border-color: var(--gl-color-border-soft);
-    box-shadow: none;
-}
-
-.gl-btn--ghost:hover {
-    background: var(--gl-color-bg-surface-muted);
-    box-shadow: var(--gl-shadow-soft);
-}
-
-/* Boutons icône seuls (ronds) */
-.gl-icon-btn {
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-
-    border-radius: 9999px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    border: 1px solid var(--gl-color-border-soft);
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
-
-    cursor: pointer;
-    box-shadow: var(--gl-shadow-soft);
-
-    transition:
-        background-color 150ms ease,
-        border-color 150ms ease,
-        box-shadow 150ms ease,
-        transform 120ms ease;
-}
-
-.gl-icon-btn:hover {
-    background: var(--gl-color-bg-surface-muted);
-    border-color: var(--gl-color-border-strong);
-    box-shadow: var(--gl-shadow-medium);
-    transform: translateY(-1px);
-}
-
-.gl-icon-btn:active {
-    transform: translateY(0);
-    box-shadow: var(--gl-shadow-soft);
-}
-
-/* État "actif" pour les boutons de basemap, filtres, etc. */
-.gl-btn--active,
-.gl-icon-btn--active {
-    background: var(--gl-color-accent-soft);
-    color: var(--gl-color-text-main);
-    border-color: var(--gl-color-state-indicator);
-    box-shadow: inset 0 0 0 1px var(--gl-color-state-indicator);
-}
-
-/* ========================================================================== */
-/* 4. Cartes / panneaux flottants                                             */
-/* ========================================================================== */
-
-.gl-panel {
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
-    border-radius: 0.75rem;
-
-    border: 1px solid var(--gl-color-border-soft);
-    box-shadow: var(--gl-shadow-medium);
-
-    padding: 0.75rem 1rem;
-}
-
-/* Panneaux en overlay (ex : panneau info en bas à droite) */
-.gl-panel--overlay {
-    position: absolute;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 800;
-}
-
-/* Titre de panneau avec petite ligne subtile */
-.gl-panel__title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-}
-
-.gl-panel__subtitle {
-    font-size: 0.75rem;
-    color: var(--gl-color-text-muted);
-    margin-bottom: 0.5rem;
-}
-
-.gl-panel__divider {
-    height: 1px;
-    background: var(--gl-color-border-soft);
-    margin: 0.5rem 0 0.75rem;
-}
-
-/* ========================================================================== */
-/* 5. Badges / Tags                                                            */
-/* ========================================================================== */
-
-.gl-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-
-    padding: 0.2rem 0.55rem;
-    border-radius: 9999px;
-
-    font-size: 0.7rem;
-    line-height: 1.1;
-    font-weight: 500;
-
-    border: 1px solid var(--gl-color-border-soft);
-    background: var(--gl-color-bg-surface-muted);
-    color: var(--gl-color-text-main);
-}
-
-.gl-badge__dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 9999px;
-    background: var(--gl-color-accent);
-}
-
-/* Variante badge "muted" */
-.gl-badge--muted {
-    background: transparent;
-    color: var(--gl-color-text-muted);
-}
-
-/* Variante badge spéciale pour les couches, filtres, etc. */
-.gl-badge--layer-manager {
-    font-size: 0.72rem;
-    padding-inline: 0.65rem;
-}
-
-/* ------------------------------------------------------------
-   LEFT PANEL – CONTENEUR DES CONTRÔLES DE FOND DE CARTE
-
-   Seul le conteneur est stylé ici. Les boutons le sont dans
-   geoleaf-baselayers.css, via [data-gl-baselayer] — le même hook que celui
-   lu par le JS (querySelectorAll / closest) et par les tests.
-
-   Un bloc .gl-baselayer-btn coexistait ici : basemaps/ui.ts posait les DEUX
-   hooks sur le même bouton, et geoleaf-baselayers.css étant importé après à
-   spécificité égale, il gagnait la quasi-totalité des conflits. Les rares
-   déclarations qui s'appliquaient encore ont été reprises là-bas ; le reste
-   était neutralisé à l'exécution. Voir S12.
-   ------------------------------------------------------------ */
+/* ── The basemap buttons laid on the map (`ui.showBaseLayerControls`) ── */
 
 .gl-left-panel {
-    /* Was declared twice in this block (absolute then relative); relative won
-       as the later declaration, so only it is kept — no rendering change. */
     position: relative;
     /* Below the top band when a strip covers the top of the map (`--gl-map-top-inset`, `0px`
        otherwise): at `10px` flat, these buttons were drawn over the strip and hid its text. */
     top: calc(10px + var(--gl-map-top-inset, 0px));
-    left: 60px;
+    left: 10px;
     z-index: var(--gl-z-control);
     display: none;
     flex-direction: row;
     gap: 0;
     pointer-events: auto;
     /* Use theme variables so alternate themes can override the look */
-    background: var(--gl-color-overlay-strong);
+    background: color-mix(in srgb, var(--gl-color-bg-overlay) 85%, transparent);
     border-radius: 50px;
     padding: 6px 8px;
     box-shadow: var(--gl-shadow-medium);
@@ -370,20 +124,16 @@
     border: 1px solid var(--gl-color-border-soft);
 }
 
-/* ------------------------------------------------------------
-   POI PANEL – ACCORDÉONS (SECTIONS REPLIABLES)
-   ------------------------------------------------------------ */
+/* ── The folding sections of a card: a native `<details>` ── */
 
-/* Conteneur générique d’une section accordéon */
 .gl-accordion {
     border-radius: 8px;
-    background: var(--gl-color-surface-elevated);
-    border: 1px solid var(--gl-color-border-subtle);
+    background: var(--gl-color-bg-surface-muted);
+    border: 1px solid var(--gl-color-border-soft);
     margin-bottom: 0.5rem;
     overflow: hidden;
 }
 
-/* Bouton d’en-tête cliquable */
 .gl-accordion__header {
     width: 100%;
     display: flex;
@@ -399,64 +149,7 @@
     text-align: left;
 }
 
-/* Focus clavier visible (accessibilité) */
 .gl-accordion__header:focus-visible {
     outline: 2px solid var(--gl-color-focus-ring);
     outline-offset: 2px;
 }
-
-/* The `__title` / `__icon` / `__body` rules that lived here are gone (4.3, LOW-42).
-   They styled the JS-driven accordion that `_UIDomUtils.attachAccordionBehavior` opened
-   by toggling `gl-is-open` — purged in this same task, and it was the only writer of that
-   class on a `.gl-accordion`. None of those three elements has an emitter either: the live
-   accordion is a native `<details>` built by `feature-info/render/sidepanel-content.ts`,
-   which emits `__header` / `__arrow` / `__panel` and is styled by
-   `capabilities/feature-info/css/*-gallery.css` off `details[open]`.
-   `.gl-accordion` and `.gl-accordion__header` above stay: that markup is real. */
-
-/* Intégration harmonieuse dans le panneau POI */
-.gl-poi-panel__section.gl-accordion {
-    margin-bottom: 0.75rem;
-}
-
-/* ========================================================================== */
-/* Mode immersif — `body.gl-immersive`, posé par kernel/ui/immersive.ts       */
-/* ========================================================================== */
-
-/* Le mode retire le chrome que LE CŒUR possède, pour qu'un appelant qui a besoin de toute
-   la surface l'obtienne sans savoir quels contrôles existent. Il ne nomme aucun appelant :
-   c'est ce qui laisse `no-plugin-in-core` intact pendant qu'un plugin pilote un mode d'UI
-   applicatif.
-
-   ⚠️ Le `!important` n'est PAS de la coquetterie, et le mécanisme est l'INVERSION DES
-   COUCHES, pas la spécificité. Ce fichier entre en `layer(gl.kernel)` et
-   `capabilities/theme-selector/css/theme-selector.css` en `gl.capabilities`, déclarées dans
-   cet ordre par `geoleaf-main.css`. Pour les déclarations NORMALES, la couche la plus tardive
-   gagne — `gl.capabilities` battrait ce fichier. Pour les déclarations `!important`, l'ordre
-   s'INVERSE : `gl.kernel` l'emporte. Or `theme-selector.css` porte `display: block !important`
-   sous `@media (max-width: 768px)`. Sans `!important` ici, le masquage échouerait EN MOBILE
-   SEULEMENT — exactement là où ce mode sert.
-
-   📌 Conséquence assumée : ces règles battent aussi `gl.overrides`, le point d'entrée offert
-   à l'intégrateur, qui ne peut les reprendre que depuis une feuille HORS COUCHE (la sienne,
-   servie à côté du bundle). Acceptable pour un MODE ; ça ne le serait pas pour un style. */
-
-body.gl-immersive #gl-theme-primary-container,
-body.gl-immersive #gl-theme-secondary-container,
-body.gl-immersive #gl-right-panel,
-body.gl-immersive .gl-proximity-bar {
-    display: none !important;
-}
-
-/* ⚠️ Ciblé par RÔLE, jamais par `#gl-filter-toggle`. Cet id n'est créé nulle part dans le
-   cœur : il est écrit en dur dans la page hôte (`apps/geoleaf-app/index.html`), et le cœur ne
-   fait que le lire. Une règle du cœur sur un id que le cœur ne possède pas est morte, en
-   silence, chez tout intégrateur qui nomme son bouton autrement. `data-gl-role` est au moins
-   un contrat annoncé. */
-body.gl-immersive [data-gl-role="filter-toggle"] {
-    display: none !important;
-}
-
-/* ⚠️ `.gl-map-toolbar__group` n'est PAS listé ici : `kernel/ui/mobile/css/mobile-toolbar-bar.css`
-   le masque déjà sous `.gl-map-toolbar--fullscreen`. Deux règles pour le même effet sur le même
-   élément, posées par deux écouteurs du même événement, c'est le doublon qu'on cherche à éviter. */

@@ -12,28 +12,25 @@
 import {
     adoptStylesheet,
     announce,
-    createBottomPanel,
     createEl,
-    createPanelResizeHandle,
     findLine,
     getGeoLeaf,
     sewLine,
+    showPane,
+    hidePane,
+    parkElements,
     tLabel,
-    type BottomPanel,
-    type BottomPanelCloseReason,
     type LineFeature,
     type LinePosition,
-    type PanelResizeHandle,
 } from "@geoleaf/host-runtime";
 import { pointAt } from "./chart-scale.js";
 import css from "./css/elevation-profile.lazy.css";
 import { distanceText, metresText, phrase } from "./figure-text.js";
 import { frameLine } from "./frame-line.js";
-import { PANEL_DICTIONARIES } from "./lang/dictionaries.js";
 import { createLineMarker } from "./line-marker.js";
 import { computeProfile, type ElevationProfile, type ProfileFailure } from "./line-profile.js";
 import type { OpenRequest } from "./open-button.js";
-import { figures, footerRow, headerRow, messageBlock } from "./panel-content.js";
+import { figures, footerRow, messageBlock, titleBlock } from "./panel-content.js";
 import { drawProfile, type ProfileChart } from "./profile-chart.js";
 import { createCursor, type ProfileCursor } from "./profile-cursor.js";
 
@@ -50,8 +47,8 @@ type Refusal =
 
 /** A phone, held either way: the card and the panel together would leave no map to see. */
 const PHONE = "(max-width: 768px), (max-height: 500px)";
-/** Longer than the panel takes to slide out, at any width. */
-const SLIDE_OUT_MS = 600;
+/** The id of the panel, in the interface. */
+export const PROFILE_PANE = "elevation-profile";
 
 /** The sentence of each reason the computation gives. `aborted` has none: nobody is waiting. */
 const REFUSAL_OF: Record<Exclude<ProfileFailure, "aborted">, Refusal> = {
@@ -71,42 +68,20 @@ function refusalOf(reason: Exclude<ProfileFailure, "aborted">): Refusal {
     return why === "unreachable" && navigator.onLine === false ? "offline" : why;
 }
 
-/** The panel on the page. */
-interface Shell {
-    readonly container: HTMLElement;
-    readonly body: HTMLElement;
-    readonly panel: BottomPanel;
-    readonly handle: PanelResizeHandle;
-}
-
-let shell: Shell | null = null;
+/** The panel, on the page as long as the application is. */
+let container: HTMLElement | null = null;
 /** Takes down what is shown: the computation, the cursor, the point on the map. */
 let clearCurrent: (() => void) | null = null;
 /** Opens again the card put away on a phone. */
 let reopenCard: (() => void) | null = null;
 
-/** The panel, built when none is on the page. */
-function ensureShell(): Shell {
-    if (shell) return shell;
-    // The button's two labels are registered apart: this one does not replace them.
-    getGeoLeaf()?.I18n?.registerDict?.("elevation-profile.panel", PANEL_DICTIONARIES);
+/** The panel, built when none is on the page: out of sight until the interface takes it. */
+function ensureContainer(): HTMLElement {
+    if (container) return container;
     adoptStylesheet(css, "gl-elevation-profile");
-    const container = createEl("div", "gl-elevation-profile");
-    container.style.height = "40%";
-    const handle = createPanelResizeHandle(container, {
-        label: tLabel("elevation-profile.panel.resize"),
-        minHeight: "20%",
-        maxHeight: "80%",
-    });
-    const body = createEl("div", "gl-ep-body");
-    container.append(handle.element, body);
-    document.body.append(container);
-    const panel = createBottomPanel(container, {
-        label: tLabel("elevation-profile.panel.title"),
-        onRequestClose: closeProfilePanel,
-    });
-    shell = { container, body, panel, handle };
-    return shell;
+    container = createEl("div", "gl-elevation-profile", { tabindex: "-1" });
+    parkElements(container);
+    return container;
 }
 
 /** The name on the card the button was pressed in, or an empty string. */
@@ -204,10 +179,10 @@ function runProfile(body: HTMLElement, line: readonly LinePosition[]): () => voi
         // Closed, or on another circuit by now.
         if (signal.aborted) return;
         if (outcome.ok) {
-            const stopFraming = shell ? frameLine(outcome.profile, shell.container) : undefined;
+            const stopFraming = frameLine(outcome.profile);
             const clear = showProfile(body, outcome.profile);
             takeDown = () => {
-                stopFraming?.();
+                stopFraming();
                 clear();
             };
         } else if (outcome.reason !== "aborted") {
@@ -216,7 +191,7 @@ function runProfile(body: HTMLElement, line: readonly LinePosition[]): () => voi
     };
     const retry = (): void => {
         // The button pressed is about to go: the focus stays in the panel.
-        shell?.container.focus({ preventScroll: true });
+        container?.focus({ preventScroll: true });
         void run();
     };
     void run();
@@ -226,10 +201,17 @@ function runProfile(body: HTMLElement, line: readonly LinePosition[]): () => voi
     };
 }
 
+/** Gives up what is shown, and what would open the card again. */
+function clear(): void {
+    clearCurrent?.();
+    clearCurrent = null;
+    reopenCard = null;
+}
+
 /**
- * Shows the profile of the line a card is about.
+ * Opens the panel on the line of the card the button was pressed in.
  *
- * @param request The press of the card's button.
+ * @param request - The press: the feature, and what holds the button.
  */
 export function openProfilePanel(request: OpenRequest): void {
     // Read before the card goes.
@@ -237,22 +219,11 @@ export function openProfilePanel(request: OpenRequest): void {
     const found = findLine(request);
     const opener = putCardAway(request, found.ok ? found.feature : null);
 
-    const { container, body, panel } = ensureShell();
-    clearCurrent?.();
-    clearCurrent = null;
-    const title = name
-        ? phrase("elevation-profile.panel.titled", name)
-        : tLabel("elevation-profile.panel.title");
+    const panel = ensureContainer();
+    clear();
     const content = createEl("div", "gl-ep-content");
-    body.replaceChildren(
-        headerRow(title, () => closeProfilePanel("escape")),
-        content
-    );
-    panel.open();
-    // Opening moves in a focus something held. A popup takes it away with it, and on a panel already
-    // open the card has just moved it elsewhere: the panel answers a press, so it comes here.
-    if (!container.contains(document.activeElement)) container.focus({ preventScroll: true });
-    container.setAttribute("aria-label", title);
+    panel.replaceChildren(...(name ? [titleBlock(name)] : []), content);
+    showPane(PROFILE_PANE);
     reopenCard = opener;
 
     const line = found.ok ? sewLine(found.parts) : null;
@@ -268,32 +239,34 @@ export function openProfilePanel(request: OpenRequest): void {
     clearCurrent = runProfile(content, line);
 }
 
-/**
- * Closes the panel and takes the point off the map. On a phone, the card comes back — unless
- * something else took the place: it would cover what has just opened.
- *
- * @param reason Who closes it.
- */
-function closeProfilePanel(reason: BottomPanelCloseReason): void {
-    if (!shell) return;
-    const { container, panel, handle } = shell;
+/** Opened from the menu, without a line: says where a profile comes from. */
+export function showHint(): void {
+    if (clearCurrent) return;
+    const panel = ensureContainer();
+    if (panel.childElementCount === 0) {
+        panel.replaceChildren(messageBlock(tLabel("elevation-profile.panel.hint")));
+    }
+}
+
+/** Whether nothing else has taken the place of the panel: another panel, or a tool. */
+function isScreenFree(): boolean {
+    const ui: { getOpenPanel?(): string | null; getOpenMapTool?(): string | null } | undefined =
+        getGeoLeaf()?.UI;
+    return !ui?.getOpenPanel?.() && !ui?.getOpenMapTool?.();
+}
+
+/** The interface no longer shows the panel: the card put away comes back, if nothing replaced it. */
+export function onPanelClosed(): void {
     const reopen = reopenCard;
-    shell = null;
-    reopenCard = null;
-    // First: it gives the focus back, if it is still inside. The cursor taken away before, the
-    // focus would be nowhere.
-    panel.destroy();
-    clearCurrent?.();
-    clearCurrent = null;
-    handle.dispose();
-    // After it has slid out.
-    setTimeout(() => container.remove(), SLIDE_OUT_MS);
-    if (reason === "escape") reopen?.();
+    clear();
+    container?.replaceChildren();
+    if (reopen) setTimeout(() => isScreenFree() && reopen());
 }
 
 /** Takes the panel down with the application, at once. */
 export function destroyProfilePanel(): void {
-    const container = shell?.container;
-    closeProfilePanel("replaced");
+    clear();
+    hidePane(PROFILE_PANE);
     container?.remove();
+    container = null;
 }

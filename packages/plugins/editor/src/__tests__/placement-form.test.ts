@@ -19,7 +19,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const _submitFeature = vi.fn();
 const _clearMarker = vi.fn();
-const _activate = vi.fn();
 const _notify = vi.fn();
 
 vi.mock("../persistence/submit.js", () => ({
@@ -30,14 +29,10 @@ vi.mock("../events.js", () => ({
 }));
 const _placeAt = vi.fn();
 vi.mock("../drawing/placement-mode.js", () => ({
-    DEFAULT_SNAP_METERS: 50,
-    PlacementMode: { clearMarker: () => _clearMarker() },
+    PlacementMode: {
+        clearMarker: () => _clearMarker(),
+    },
     placeAt: (...args: unknown[]) => _placeAt(...args),
-}));
-vi.mock("../drawing/placement-api.js", () => ({
-    buildPlacementApi: () => ({
-        activate: (map: unknown, cb: unknown) => _activate(map, cb),
-    }),
 }));
 vi.mock("../drawing/geo-compute.js", () => ({
     applyComputedFields: (_schema: unknown, geometry: unknown) => ({ _geom: geometry }),
@@ -46,14 +41,8 @@ vi.mock("../internal.js", () => ({
     _getLabel: (k: string) => k,
     _notify: (kind: string, msg: string) => _notify(kind, msg),
 }));
-let _access: { pickPoint: ReturnType<typeof vi.fn> } | null = null;
-const _warnMissing = vi.fn();
-vi.mock("@geoleaf/host-runtime", () => ({
-    getGeoLeaf: () => (globalThis as Record<string, unknown>).GeoLeaf,
-    getMapAccess: () => _access,
-    MAP_ACCESS_CAPABILITY: "map-access",
-    warnCapabilityMissing: (...args: unknown[]) => _warnMissing(...args),
-}));
+let _userPosition: { lat: number; lng: number; accuracy?: number } | null = null;
+vi.mock("@geoleaf/host-runtime", () => ({ readUserPosition: () => _userPosition }));
 
 let _cfg: Record<string, unknown> = {};
 let _accuracyField: string | null = null;
@@ -62,7 +51,7 @@ vi.mock("../config.js", () => ({
     accuracyFieldOf: () => _accuracyField,
 }));
 
-const { initAddForm, destroyAddForm, openAddForm, startPoiCapture, buildAddFormApi } =
+const { initAddForm, destroyAddForm, openAddForm, openFormAtUserPosition, buildAddFormApi } =
     await import("../add-form/placement-form.js");
 const { discardDraft } = await import("../draft-state.js");
 const { resumeCapture } = await import("../local-draft-restore.js");
@@ -70,9 +59,6 @@ const { resumeCapture } = await import("../local-draft-restore.js");
 /** Captures the options handed to the modal, so the test can drive onSave/onCancel. */
 let opened: Record<string, unknown>[] = [];
 const wiring = { adapter: {}, strategy: "prompt" } as unknown;
-
-/** The "modify the existing one" seam, injected by `entry.ts` in production. */
-const _editExisting = vi.fn(async () => true);
 
 function mount(getWiring: () => unknown = () => wiring) {
     opened = [];
@@ -83,16 +69,13 @@ function mount(getWiring: () => unknown = () => wiring) {
             return () => (o as { onCancel?: () => void }).onCancel?.();
         },
         getWiring: getWiring as () => never,
-        editExisting: _editExisting,
     });
 }
 
 beforeEach(() => {
     _submitFeature.mockReset().mockResolvedValue(undefined);
     _clearMarker.mockReset();
-    _activate.mockReset();
     _notify.mockReset();
-    _editExisting.mockReset().mockResolvedValue(true);
     _accuracyField = null;
     _cfg = { poiAddDefaultPosition: "placement-mode" };
     mount();
@@ -207,188 +190,44 @@ describe("La sauvegarde", () => {
 
 // --- l'orchestration de capture --------------------------------------------------
 
-describe("startPoiCapture", () => {
-    it("arme le mode placement par défaut", () => {
-        startPoiCapture(null);
-        expect(_activate).toHaveBeenCalledTimes(1);
+describe("openFormAtUserPosition", () => {
+    beforeEach(() => {
+        _userPosition = { lat: -21.1, lng: 55.5, accuracy: 7 };
+    });
+
+    it("opens the form there when the profile asks for it", () => {
+        _cfg = { poiAddDefaultPosition: "geolocation" };
+        expect(openFormAtUserPosition()).toBe(true);
+        const compute = opened[0]!["computeValues"] as (s: unknown) => { _geom: unknown };
+        expect(compute([])._geom).toEqual({ type: "Point", coordinates: [55.5, -21.1] });
+    });
+
+    it("leaves the point to the map by default", () => {
+        expect(openFormAtUserPosition()).toBe(false);
         expect(opened).toHaveLength(0);
     });
 
-    it("ouvre le formulaire quand le tap rend une position libre", () => {
-        startPoiCapture(null);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({ latlng: { lat: 5, lng: 6 }, snapped: null, intent: "create" });
-        expect(opened).toHaveLength(1);
-    });
-
-    // 🛑 THE DEFECT THIS REPLACES. This callback used to read `result?.latlng` alone, so a
-    // placement SNAPPED onto an existing feature opened a CREATION form on that feature's
-    // own coordinates — two records at the same point, indistinguishable in the server's records.
-    it("« modifier l'existant » ouvre l'entité voisine et n'ouvre AUCUN formulaire de création", async () => {
-        startPoiCapture(null);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({
-            latlng: { lat: 5, lng: 6 },
-            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "candelabres", id: "c-7" },
-            intent: "edit",
-        });
-        await vi.waitFor(() => expect(_editExisting).toHaveBeenCalledWith("candelabres", "c-7"));
+    it("leaves it to the map too while no position is known", () => {
+        _cfg = { poiAddDefaultPosition: "geolocation" };
+        _userPosition = null;
+        expect(openFormAtUserPosition()).toBe(false);
         expect(opened).toHaveLength(0);
     });
 
-    it("dit franchement que l'entité existante n'a pas pu être ouverte", async () => {
-        _editExisting.mockResolvedValue(false);
-        startPoiCapture(null);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({
-            latlng: { lat: 5, lng: 6 },
-            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "candelabres", id: "c-7" },
-            intent: "edit",
-        });
-        await vi.waitFor(() =>
-            expect(_notify).toHaveBeenCalledWith("error", "editor.placement.editUnavailable")
+    // A position with no recorded precision cannot be told apart from a surveyed one.
+    it.each([
+        ["written where the layer names a field", "precision_m", { nom: "Banc", precision_m: 7 }],
+        ["written nowhere when the layer names none", null, { nom: "Banc" }],
+    ])("the accuracy is %s", async (_case, field, properties) => {
+        _cfg = { poiAddDefaultPosition: "geolocation" };
+        _accuracyField = field;
+        openFormAtUserPosition();
+        const save = opened[0]!["onSave"] as (v: unknown, l: string) => Promise<unknown>;
+        await save({ nom: "Banc" }, "bancs");
+        const [, request] = _submitFeature.mock.calls[0]!;
+        expect((request as { feature: { properties: unknown } }).feature.properties).toEqual(
+            properties
         );
-    });
-
-    // "Modify the existing one" on an entity that carries neither `id` nor `properties.id`
-    // fell through every branch: nothing opened, nothing was said, and the pin stayed.
-    it("« modifier l'existant » sur une entité sans identifiant le dit, retire l'épingle et rend la main", () => {
-        const settled = vi.fn();
-        startPoiCapture(null, settled);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({
-            latlng: { lat: 5, lng: 6 },
-            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "campings" },
-            intent: "edit",
-        });
-        expect(_notify).toHaveBeenCalledWith("error", "editor.error.noFeatureId");
-        expect(_notify).toHaveBeenCalledTimes(1);
-        expect(_clearMarker).toHaveBeenCalledTimes(1);
-        expect(_editExisting).not.toHaveBeenCalled();
-        expect(opened).toHaveLength(0);
-        expect(settled).toHaveBeenCalledTimes(1);
-    });
-
-    // The pin planted on the existing entity stayed over the selected copy: dragging it
-    // replayed the callback as a creation, and opened a creation form on that entity.
-    it("« modifier l'existant » retire l'épingle : l'entité sélectionnée n'en porte pas", async () => {
-        const settled = vi.fn();
-        startPoiCapture(null, settled);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({
-            latlng: { lat: 5, lng: 6 },
-            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "candelabres", id: "c-7" },
-            intent: "edit",
-        });
-        await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
-        expect(_clearMarker).toHaveBeenCalledTimes(1);
-        expect(_notify).not.toHaveBeenCalled();
-    });
-
-    it("« abandon » n'ouvre rien et rend la main", () => {
-        const settled = vi.fn();
-        startPoiCapture(null, settled);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({ latlng: { lat: 5, lng: 6 }, snapped: { id: "c-7" }, intent: "abandon" });
-        expect(opened).toHaveLength(0);
-        expect(_editExisting).not.toHaveBeenCalled();
-        expect(settled).toHaveBeenCalledTimes(1);
-    });
-
-    it("rend la main à l'appelant quand la capture est abandonnée", () => {
-        const settled = vi.fn();
-        startPoiCapture(null, settled);
-        (_activate.mock.calls[0]![1] as (r: unknown) => void)(null);
-        expect(settled).toHaveBeenCalledTimes(1);
-        expect(opened).toHaveLength(0);
-    });
-
-    it("utilise le point GPS quand il existe ET que la config le demande", () => {
-        _cfg = { poiAddDefaultPosition: "geolocation" };
-        (globalThis as Record<string, unknown>).GeoLeaf = {
-            Geolocation: { getState: () => ({ userPosition: { lat: 7, lng: 8 } }) },
-        };
-        startPoiCapture(null);
-        expect(_activate).not.toHaveBeenCalled();
-        expect(opened).toHaveLength(1);
-    });
-
-    // --- la précision GPS -------------------------------------------------
-    //
-    // 🛑 The core measures `accuracy` and this module used to DROP it, in a way the compiler
-    // could not see: `startPoiCapture` re-typed the core's snapshot to `{ lat; lng }` when
-    // reading it. A field position with no recorded precision cannot be told apart from a
-    // surveyed one.
-
-    it("écrit la précision GPS quand le profil a nommé le champ", async () => {
-        _cfg = { poiAddDefaultPosition: "geolocation" };
-        _accuracyField = "precision_gps_m";
-        (globalThis as Record<string, unknown>).GeoLeaf = {
-            Geolocation: { getState: () => ({ userPosition: { lat: 7, lng: 8, accuracy: 4.2 } }) },
-        };
-        startPoiCapture(null);
-        await (opened[0]!["onSave"] as (v: unknown, l: string) => Promise<void>)(
-            { nom: "L7" },
-            "candelabres"
-        );
-        expect(_submitFeature.mock.calls[0]![1].feature.properties).toEqual({
-            nom: "L7",
-            precision_gps_m: 4.2,
-        });
-    });
-
-    // 🛑 `buildCollectionBody` only copies the keys the layer whitelists, so a property no
-    // profile declared is dropped on the wire. Writing one anyway would look like it worked.
-    it("n'écrit RIEN quand le profil n'a nommé aucun champ", async () => {
-        _cfg = { poiAddDefaultPosition: "geolocation" };
-        _accuracyField = null;
-        (globalThis as Record<string, unknown>).GeoLeaf = {
-            Geolocation: { getState: () => ({ userPosition: { lat: 7, lng: 8, accuracy: 4.2 } }) },
-        };
-        startPoiCapture(null);
-        await (opened[0]!["onSave"] as (v: unknown, l: string) => Promise<void>)(
-            { nom: "L7" },
-            "candelabres"
-        );
-        expect(_submitFeature.mock.calls[0]![1].feature.properties).toEqual({ nom: "L7" });
-    });
-
-    // 🛑 A tap carries no measurement. Attributing a GPS precision to a finger-placed point
-    // would be a FALSE value, which is worse than a missing one.
-    it("n'invente aucune précision pour un point posé au doigt sur la carte", async () => {
-        _accuracyField = "precision_gps_m";
-        startPoiCapture(null);
-        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
-        cb({ latlng: { lat: 5, lng: 6 }, snapped: null, intent: "create" });
-        await (opened[0]!["onSave"] as (v: unknown, l: string) => Promise<void>)(
-            { nom: "L7" },
-            "candelabres"
-        );
-        expect(_submitFeature.mock.calls[0]![1].feature.properties).toEqual({ nom: "L7" });
-    });
-
-    it("🛑 retombe sur le placement quand le GPS n'a pas de point, sans échouer", () => {
-        _cfg = { poiAddDefaultPosition: "geolocation" };
-        (globalThis as Record<string, unknown>).GeoLeaf = {
-            Geolocation: { getState: () => ({ userPosition: null }) },
-        };
-        startPoiCapture(null);
-        expect(_activate).toHaveBeenCalledTimes(1);
-    });
-
-    it("ignore le GPS quand la config demande le placement", () => {
-        (globalThis as Record<string, unknown>).GeoLeaf = {
-            Geolocation: { getState: () => ({ userPosition: { lat: 7, lng: 8 } }) },
-        };
-        startPoiCapture(null);
-        expect(_activate).toHaveBeenCalledTimes(1);
-        expect(opened).toHaveLength(0);
-    });
-
-    it("ne jette pas quand la capacité de géolocalisation est absente", () => {
-        _cfg = { poiAddDefaultPosition: "geolocation" };
-        expect(() => startPoiCapture(null)).not.toThrow();
-        expect(_activate).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -429,45 +268,6 @@ describe("discardDraft — une capture en cours", () => {
         const onSave = opened[0]!["onSave"] as (v: unknown, l: string) => Promise<void>;
         void onSave({}, "layer-1");
         expect(discardDraft()).toBe(false);
-    });
-});
-
-describe("startPoiCapture — from the keyboard", () => {
-    const opener = document.createElement("button");
-    afterEach(() => {
-        _access = null;
-        _placeAt.mockReset();
-        _warnMissing.mockReset();
-        _activate.mockReset();
-        _cfg = {};
-    });
-
-    it("asks the core's pointer, and places what it answers as a tap", async () => {
-        _access = { pickPoint: vi.fn(() => Promise.resolve({ lng: 2.3, lat: 48.8 })) };
-        _cfg = { poiSnapMeters: 12 };
-        startPoiCapture(null, () => {}, opener);
-        // Titled after the gesture that opened it (« Add POI »), not the drawing tool « Point ».
-        expect(_access.pickPoint).toHaveBeenCalledWith(
-            expect.objectContaining({ returnFocusTo: opener, prompt: "editor.toolbar.poi_add" })
-        );
-        await vi.waitFor(() => expect(_placeAt).toHaveBeenCalled());
-        expect(_placeAt.mock.calls[0]?.slice(0, 2)).toEqual([{ lng: 2.3, lat: 48.8 }, null]);
-        expect(_placeAt.mock.calls[0]?.[3]).toBe(12);
-        expect(_activate).not.toHaveBeenCalled();
-    });
-
-    it("gives the button back when the choice is cancelled", async () => {
-        _access = { pickPoint: vi.fn(() => Promise.resolve(null)) };
-        const settled = vi.fn();
-        startPoiCapture(null, settled, opener);
-        await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
-        expect(_placeAt).not.toHaveBeenCalled();
-    });
-
-    it("waits for a tap, and says why, without the capability", () => {
-        startPoiCapture(null, () => {}, opener);
-        expect(_warnMissing).toHaveBeenCalledWith("editor", "map-access");
-        expect(_activate).toHaveBeenCalledTimes(1);
     });
 });
 

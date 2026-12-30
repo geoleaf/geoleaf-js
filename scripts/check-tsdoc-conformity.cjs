@@ -131,7 +131,7 @@
  * ⚠️ **TSD-06's two oracles are NOT enough here, and that is measured, not assumed.** A
  * `{@link}` legitimately designates a **module** —
  * `{@link module:contracts/preset.contract}`,
- * `{@link desktop-panel-theme.appendThemeToggleToTabs}` — and a module is neither an
+ * `{@link function-catalog.readFunctionCatalog}` — and a module is neither an
  * exported symbol nor a declaration. With the two oracles alone, the first measurement
  * returned **10 unresolved targets of which 8 were perfectly alive modules**: a gate
  * that would have had to be silenced eight times on day one, i.e. not a gate. The third

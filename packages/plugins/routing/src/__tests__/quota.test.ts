@@ -23,11 +23,15 @@ let captured: { handlers: PanelHandlers; labels: PanelLabels } | null = null;
 const _computingStates: boolean[] = [];
 
 vi.mock("@geoleaf/host-runtime", () => ({
+    showPane: () => true,
+    lowerSheet: async () => false,
+    raiseSheet: async () => undefined,
     // ⚠️ Required: `compute()` reaches `travelProfile()` before any request,
     // and without this seam the configuration throws — hence ZERO requests,
     // and seven tests failing without saying why. An incomplete mock reads as
     // a defect of the code it doubles.
     coreConfigGet: () => ({}),
+    getUINotifications: () => undefined,
     tLabel: (k: string) => k,
     getActiveLang: () => _lang,
     getGeoLeaf: () => undefined,
@@ -55,6 +59,7 @@ vi.mock("../publish.js", () => ({
 }));
 
 vi.mock("../ui/itinerary-panel.js", () => ({
+    PANE_ID: "routing",
     openItineraryPanel: (labels: PanelLabels, handlers: PanelHandlers) => {
         captured = { labels, handlers };
         return {
@@ -178,7 +183,7 @@ describe("🛑 Le compteur de requêtes — sans lui, « le cache marche » est 
         // The guard is on the itinerary, not on « busy »: the list edited meanwhile is another
         // one, and its computation must not be swallowed.
         captured?.handlers.onCompute(TRIP);
-        captured?.handlers.onChange([...TRIP].reverse());
+        captured?.handlers.onChange([...TRIP].reverse(), false);
         captured?.handlers.onCompute([...TRIP].reverse());
         await settle();
         expect(_requests).toHaveLength(2);

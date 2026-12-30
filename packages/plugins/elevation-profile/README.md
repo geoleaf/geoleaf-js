@@ -1,7 +1,7 @@
 # `@geoleaf-plugins/elevation-profile`
 
 MIT plugin for [GeoLeaf](https://geoleaf.dev). A button on the card of a line shows its elevation
-profile at the bottom of the screen: the curve coloured by slope, total climb and descent, a walking
+profile at the foot of the map: the curve coloured by slope, total climb and descent, a walking
 time, and a cursor that a point follows on the map. When the line carries no altitude, they are read
 in public elevation tiles — no routing engine, no elevation server, no key.
 
@@ -51,11 +51,13 @@ An `action` widget in the `attributes` of the layer, whose lines are `LineString
 ```
 
 - `labelKey` shows the button in the language of the interface: the plugin carries the key in its six
-  languages. It needs `@geoleaf/core` 3.31.0; an older core shows `label`.
+  languages.
 - `payloadFields` names the property that tells the line apart from another one on the same path, when
   the data has no `id`.
 - A popup closes when the profile opens. The side panel stays open beside it on a computer; on a
   phone, where the two would hide the map, it is put away and comes back when the profile closes.
+- The panel is a panel of the interface, which gives it its title, its height handle and its close
+  button. Another panel at the foot of the map takes its place.
 - The map moves to show the whole line above the panel, keeping its tilt and reading the altitudes of
   the line. It may adjust once the relief is drawn, then stays where the user puts it.
 - **A line in several parts is joined end to end**, whatever their order and their direction, when no
@@ -64,6 +66,12 @@ An `action` widget in the `attributes` of the layer, whose lines are `LineString
 - The cursor answers the mouse, a finger and the keyboard: arrows, Page Up, Page Down, Home, End.
 - The point on the map needs `globalThis.maplibregl`, like the other plugins that place a marker;
   without it, the curve works alone.
+
+## In the menu
+
+The plugin declares one function, `elevation-profile.panel`: a panel at the foot of the map, in the
+bottom row when the profile has no menu file. It is proposed only when the card of a layer carries the
+button. Opened without a line, the panel says to open the card of a route first.
 
 ## Without a network
 

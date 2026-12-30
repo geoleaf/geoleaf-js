@@ -10,21 +10,16 @@
  * This test writes the rule by DERIVING it from the code, never from a list:
  *
  *   - `install.ts` and `<id>-capability.ts`     → mandatory, no exception;
- *   - `lifecycle.ts`                            → iff the capability DRIVES
+ *   - `lifecycle.ts`                            → only where the capability DRIVES
  *                                                 something, i.e. declares
  *                                                 `createModule` or
- *                                                 `sharedLifecycle` in its installer;
+ *                                                 `sharedLifecycle` in its installer.
+ *                                                 A module that only declares functions
+ *                                                 to the menu does without one;
  *   - `public-api.ts`                           → iff the outside world enters
  *                                                 the capability (a
  *                                                 `modules/geoleaf.*.ts` facade
  *                                                 or `bundle-esm-entry.ts` references it).
- *
- * The only case that does not read directly is the SUB-FEATURE: `permalink`
- * does declare a `createModule`, but it builds `share/`'s module, whose
- * lifecycle thus lives in `permalink/share/`. The contract already carries
- * the marker saying so — the `moduleGate` field, "the module's gate when it
- * differs from the capability's". The rule consumes it instead of hardcoding
- * `permalink`.
  *
  * ⚠️ Three documents described this family wrong: they listed `permalink` as
  * "without createModule" (it has one) and OMITTED `vector-tiles` (which
@@ -85,15 +80,11 @@ function classify(id: string) {
     const createsModule = /^ {4}createModule\(/m.test(installer);
     const drivesSharedLifecycle = /^ {4}sharedLifecycle\(/m.test(installer);
     const isSubFeatureModule = /^ {4}moduleGate:/m.test(installer);
-    const subdirs = readdirSync(dir, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name);
     return {
         dir,
         drivesALifecycle: createsModule || drivesSharedLifecycle,
         isSubFeatureModule,
         hasRootLifecycle: existsSync(join(dir, "lifecycle.ts")),
-        hasSubFeatureLifecycle: subdirs.some((s) => existsSync(join(dir, s, "lifecycle.ts"))),
         hasPublicApi: existsSync(join(dir, "public-api.ts")),
         hasConfig: existsSync(join(dir, "config.ts")),
         isReachedFromOutside: new RegExp(`capabilities/${id}/`).test(externalEntryPoints),
@@ -117,16 +108,24 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(existsSync(join(dir, `${id}-capability.ts`))).toBe(true);
     });
 
-    it.each(IDS)("%s — a un lifecycle SSI elle pilote quelque chose", (id) => {
+    it.each(IDS)("%s — n'a un lifecycle que si elle pilote quelque chose", (id) => {
         const c = classify(id);
-        if (!c.drivesALifecycle) {
-            // Pull-based: it answers when queried, it subscribes to nothing.
-            expect(c.hasRootLifecycle).toBe(false);
-            return;
-        }
-        // The lifecycle lives at the root — unless the created module is a
-        // sub-feature's, which `moduleGate` signals (permalink → share/).
-        expect(c.hasRootLifecycle || (c.isSubFeatureModule && c.hasSubFeatureLifecycle)).toBe(true);
+        if (!c.drivesALifecycle) expect(c.hasRootLifecycle).toBe(false);
+    });
+
+    it("cinq capacités pilotent sans lifecycle : leur module ne fait que déclarer", () => {
+        // The settings and the share panel: the interface draws them, nothing subscribes.
+        const declarative = IDS.filter((id) => {
+            const c = classify(id);
+            return c.drivesALifecycle && !c.hasRootLifecycle;
+        }).sort();
+        expect(declarative).toEqual([
+            "language-switcher",
+            "permalink",
+            "profile-switcher",
+            "theme-palette",
+            "theme-toggle",
+        ]);
     });
 
     it.each(IDS)("%s — a un public-api SSI on entre dans la capacité de l'extérieur", (id) => {
@@ -163,7 +162,6 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(c.drivesALifecycle).toBe(true);
         expect(c.isSubFeatureModule).toBe(true);
         expect(c.hasRootLifecycle).toBe(false);
-        expect(c.hasSubFeatureLifecycle).toBe(true);
     });
 
     it("pwa et offline sont les 2 seules capacités app-globales (sharedLifecycle)", () => {
@@ -175,12 +173,10 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(appGlobal).toEqual(["offline", "pwa"]);
     });
 
-    it("14 capacités portent les 5 fichiers canoniques — et non « aucune »", () => {
+    it("10 capacités portent les 5 fichiers canoniques — et non « aucune »", () => {
         // The premise the roadmap carried since its v1.0.0 was false. The
         // count is pinned here so it cannot rewrite itself inadvertently.
-        // 10 → 13 since: the 3 selector capabilities are born complete
-        // (config + lifecycle + public-api), on the `scale`/`theme-toggle` pattern;
-        // 13 → 14 with `map-access`, born complete on the same pattern.
+        // The settings lost their lifecycle when the interface began to draw them.
         const complete = IDS.filter((id) => {
             const c = classify(id);
             return c.hasConfig && c.hasRootLifecycle && c.hasPublicApi;
@@ -192,13 +188,9 @@ describe("capabilities — taxonomie du scaffold", () => {
             "filter",
             "geolocation",
             "labels",
-            "language-switcher",
             "legend",
             "map-access",
-            "profile-switcher",
             "scale",
-            "theme-palette",
-            "theme-toggle",
             "toast-renderer",
         ]);
     });

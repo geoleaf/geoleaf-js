@@ -363,6 +363,88 @@
             ]
         },
         {
+            "id": "climat-foret",
+            "label": "Forêt depuis 1990",
+            "type": "secondary",
+            "description": "Où la forêt recule et où elle gagne : l'écart de chaque pays avec 1990, année par année. La barre en haut de la carte le fait défiler (FAO, traitement Our World in Data)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays_foret",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-crues-paraguay",
+            "label": "Crues au Paraguay, décembre 2026",
+            "type": "secondary",
+            "description": "La pluie tombée chaque jour et l'eau là où il n'y en a pas d'habitude, en rouge, du 1er au 26 décembre 2026. Le gris signale une zone sans donnée, souvent des nuages : il ne dit pas qu'il n'y a pas d'eau (NASA, IMERG et VIIRS)",
+            "view": {
+                "bounds": [
+                    [-31, -64],
+                    [-21, -52]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "crues_pluie",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "crues_eau",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-pluie",
+            "label": "Pluie : 7 jours passés, 5 jours prévus",
+            "type": "secondary",
+            "description": "La pluie observée par satellite jour par jour, puis la prévision mondiale de six heures en six heures. Les deux ne se mesurent pas de la même façon : chacune a sa légende (NASA, IMERG ; Environnement et Changement climatique Canada)",
+            "view": {
+                "bounds": [
+                    [-56, -170],
+                    [75, 180]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pluie_prevue",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "pluie_observee",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
             "id": "climat-cyclones",
             "label": "Cyclones 2024 à 2026",
             "type": "secondary",

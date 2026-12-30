@@ -198,6 +198,8 @@ export interface GeoJSONLayerEntry {
     isVectorTile?: boolean;
     /** Drawn from an image or from raster tiles: no features. */
     isRaster?: boolean;
+    /** The addresses an image layer was declared with, `{time}` still in them. */
+    rasterTemplate?: string[];
     _visibility?: { logicalState?: boolean; current?: boolean; [key: string]: unknown };
     _maplibreSubLayerIds?: string[];
     /**

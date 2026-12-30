@@ -15,8 +15,8 @@
  * `:root[data-gl-palette] .gl-theme-*` on the body. That is why a dark palette that does not
  * redeclare a token reads the base dark theme's, not its own root's.
  *
- * Only literals resolve: `inherit`, `currentColor` and `color-mix()` return `null`, and the
- * caller counts them as unjudged rather than guessing.
+ * Literals and `color-mix(in srgb, …)` of literals resolve: `inherit`, `currentColor` and any other
+ * function return `null`, and the caller counts them as unjudged rather than guessing.
  */
 
 const fs = require("fs");
@@ -165,6 +165,33 @@ function parseVar(value) {
 }
 
 /**
+ * Resolve `color-mix(in srgb, <a> [p%], <b> [q%])`, alpha premultiplied as the browser does.
+ * @param {string} value @param {Tokens} tokens @param {number} depth
+ * @returns {Rgba | null}
+ */
+function resolveMix(value, tokens, depth) {
+    const m = /^color-mix\(\s*in srgb\s*,([^]*)\)$/i.exec(value);
+    if (!m) return null;
+    const sides = m[1].split(/,(?![^(]*\))/).map((side) => {
+        const text = side.trim();
+        const share = /\s([\d.]+)%$/.exec(text);
+        const color = resolveColor(share ? text.slice(0, share.index) : text, tokens, depth + 1);
+        return color && { color, share: share ? Number(share[1]) / 100 : null };
+    });
+    const [a, b] = sides;
+    if (sides.length !== 2 || !a || !b) return null;
+    const shareA = a.share ?? (b.share === null ? 0.5 : 1 - b.share);
+    const shareB = b.share ?? 1 - shareA;
+    const total = shareA + shareB;
+    const wa = (shareA / total) * a.color[3];
+    const wb = (shareB / total) * b.color[3];
+    const alpha = wa + wb;
+    if (alpha === 0) return [0, 0, 0, 0];
+    const mix = (/** @type {0 | 1 | 2} */ i) => (a.color[i] * wa + b.color[i] * wb) / alpha;
+    return [mix(0), mix(1), mix(2), alpha * Math.min(total, 1)];
+}
+
+/**
  * Resolve a CSS colour value to RGBA in a theme context, or `null` when it is not a literal.
  * @param {string} raw
  * @param {Tokens} tokens
@@ -195,6 +222,7 @@ function resolveColor(raw, tokens, depth = 0) {
                   : parseFloat(parts[3]);
         return [parseFloat(parts[0]), parseFloat(parts[1]), parseFloat(parts[2]), alpha];
     }
+    if (lower.startsWith("color-mix(")) return resolveMix(value, tokens, depth);
     const v = parseVar(value);
     if (v) {
         const hit = tokens[v.name];

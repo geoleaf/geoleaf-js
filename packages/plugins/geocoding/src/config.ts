@@ -8,7 +8,7 @@ import { coreConfigGet } from "@geoleaf/host-runtime";
 
 /** The keys the plugin gives a default to — what {@link getPluginConfig} always returns set. */
 type DefaultedKey =
-    "enabled" | "provider" | "debounceMs" | "minChars" | "resultLimit" | "position" | "flyToZoom";
+    "enabled" | "provider" | "debounceMs" | "minChars" | "resultLimit" | "flyToZoom";
 
 /** A configuration merged over the defaults: every defaulted key is set. */
 export type ResolvedGeocodingConfig = GeocodingConfig &
@@ -26,7 +26,6 @@ export const DEFAULTS: Required<Pick<GeocodingConfig, DefaultedKey>> = {
     debounceMs: 300,
     minChars: 3,
     resultLimit: 5,
-    position: "top-left",
     flyToZoom: 15,
 };
 

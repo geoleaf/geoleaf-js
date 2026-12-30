@@ -218,34 +218,6 @@
             "confidence": "haute",
             "rationale": "46 LOC, exporte `adoptStylesheet` — l'une des 4 ancres obligatoires de PSF-01 (T2 §2). En-tête : consolidé au PLUGINS S1 depuis les copies identiques d'editor et connector"
         },
-        "packages/libs/host-runtime/src/ui/drag.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Glisser-déposer souris d'un menu flottant : lecture et écriture de l'offset en propriétés CSS personnalisées, borné au conteneur",
-            "confidence": "haute",
-            "rationale": "95 LOC, 2 importeurs (index.ts et touch-drag.ts). Porte la géométrie partagée (readDragOffset/applyDragOffset) marquée `@internal`, ce qui empêche les chemins souris et tactile de diverger"
-        },
-        "packages/libs/host-runtime/src/ui/menu-position.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Ancrage d'un sous-menu flottant à droite de la barre de pilules, centré verticalement dessus et borné au conteneur de carte",
-            "confidence": "haute",
-            "rationale": "76 LOC, exporte `positionMenuNear` + MenuPositionOptions. En-tête : consolidé au PLUGINS S5 depuis editor et measure « written a sprint apart … had not yet drifted » — X2e soldé avant divergence"
-        },
         "packages/libs/host-runtime/src/ui/modal-shell.ts": {
             "kind": "file",
             "name": "ok",
@@ -259,34 +231,6 @@
             "description": "Échafaudage partagé des surfaces modales : overlay, panneau portant son rôle ARIA, piège de focus câblé au congé, et démontage qui les défait dans le bon ordre",
             "confidence": "haute",
             "rationale": "Existence justifiée par une duplication mesurée à TROIS exemplaires — deux dans un module de plugin, une dans le dialogue de confirmation voisin — dont l'objet répété n'était pas du balisage mais un contrat d'accessibilité en cinq clauses. La gate de clones passait dessus : le clone est sous son seuil et chaque copie se lit comme de l'assemblage DOM ordinaire. 🛑 Le contenu est pris en RAPPEL et non rendu à l'appelant : activer un piège de focus sur un panneau encore vide ne focalise rien, et l'extraction a failli livrer ce défaut. Emplacement adossé au fait que le paquet est déjà importé par les trois appelants — étendre l'emprunt, pas introduire une dépendance. Gardé par 8 assertions, 4 mutations vues rougir chacune sur une seule."
-        },
-        "packages/libs/host-runtime/src/ui/tooltip.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Infobulles positionnées en JavaScript pour les menus flottants (showTooltip, hideTooltip, wireTooltips), les menus rognant leur débordement",
-            "confidence": "haute",
-            "rationale": "61 LOC. Homonymie `showTooltip`/`hideTooltip` avec capabilities/feature-info du cœur : signatures différentes, exclusion documentée dans verify-plugin-shared-fork (PEER_SOURCE) — T2 §4 la range en « ne pas fusionner »"
-        },
-        "packages/libs/host-runtime/src/ui/touch-drag.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Pendant tactile du glisser-déposer, réutilisant la géométrie de drag.ts et portant seul l'exclusion de couverture",
-            "confidence": "haute",
-            "rationale": "63 LOC. X2b écarté par décision documentée (règle 3), en-tête l.8-11 : « They are split because touch events are not exercisable outside a real browser, so only the touch half carries a coverage exclusion ». Exporte `wireTouchDrag`, ancre PSF-01"
         },
         "packages/plugins/cog/src": {
             "kind": "dir",
@@ -679,20 +623,6 @@
             "description": "Hub de types du plugin FlatGeobuf : FgbBbox, FgbLoadOptions, FgbBboxOptions, FgbLayerOptions et FgbLoadResult",
             "confidence": "haute",
             "rationale": "6 importeurs, tous intra-paquet — le hub de types le plus consommé du lot. T5 §5 : `types.ts` non préfixé dans un dossier déjà nommé, conforme"
-        },
-        "packages/libs/host-runtime/src/css/tooltip.lazy.css": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Présentation du tooltip flottant, clé sur la classe partagée .gl-tooltip",
-            "confidence": "haute",
-            "rationale": "39 LOC. Née de l'extraction STRUCT S2 (F8) des blocs strictement identiques d'editor et de measure (19 déclarations chacun, seul le préfixe de classe différait). Clé sur `.gl-tooltip` et non sur la liste des deux sélecteurs plugin : recabler des noms de plugins dans la bibliothèque partagée grossirait à chaque plugin. Fuite mesurée nulle — les 5 plugins qui n'utilisent pas `wireTooltips` (cog, flatgeobuf, websocket, realtime-layer, file-import) sont identiques à l'octet près avant/après ⚠️ Renommée en `.lazy.css` le 27/08/2026 : l'import d'effet de bord au niveau module faisait adopter cette feuille par 9 bundles de plugin dont le JS avait été élagué. Le suffixe coupe l'injection à la source ; le seam l'adopte à l'appel par `adoptStylesheet`. Gardé par `checkOrphanStylesheets` (check-bundle-size.cjs), vu rouge sur mutation."
         },
         "packages/libs/host-runtime/src/css/modal-shell.lazy.css": {
             "kind": "file",

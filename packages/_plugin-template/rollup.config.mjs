@@ -10,10 +10,13 @@ const pkg = readPackageJson(import.meta.url);
 export default {
     input: "src/entry.ts",
     output: {
-        file: "dist/geoleaf-__PLUGIN_NAME__.plugin.js",
+        // One file per language next to the entry, of which the page downloads one: the host page
+        // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.
+        dir: "dist",
+        entryFileNames: "geoleaf-__PLUGIN_NAME__.plugin.js",
+        chunkFileNames: "geoleaf-__PLUGIN_NAME__.[name]-[hash].js",
         format: "es",
         sourcemap: true,
-        inlineDynamicImports: true,
     },
     // @geoleaf/core is always external (provided by the host page).
     external: [/^@geoleaf\/core/ /* <map> */, "maplibre-gl" /* </map> */],

@@ -142,7 +142,28 @@ describe("bandeau de synchronisation", () => {
         // `build-deploy.cjs` with `/gm` regexes and guarded by APP-04/05/08 — a markup anchor
         // there would be a standing risk for a strip a `querySelector` can find.
         expect(main.firstElementChild).toBe(banner());
-        expect(banner()!.getAttribute("role")).toBe("status");
+        // Two buttons in it: a live region would read them out with the rest.
+        expect(banner()!.getAttribute("role")).toBe("group");
+        expect(banner()!.hasAttribute("aria-live")).toBe(false);
+    });
+
+    test("🛑 ce qui change est annoncé, faits séparés, et une fois encore quand le bandeau part", async () => {
+        const spoken = () =>
+            [...document.querySelectorAll('[aria-live="polite"] > *')].map((n) => n.textContent);
+        mountSyncBanner();
+        await repaint();
+        // Nothing shown, nothing said.
+        expect(spoken()).toEqual([]);
+        Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+        await repaint();
+        await vi.waitFor(() => expect(spoken().at(-1)).toBe("Hors ligne, Rien en attente"));
+        const count = spoken().length;
+        await repaint();
+        expect(spoken()).toHaveLength(count);
+        Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+        await repaint();
+        expect(shown()).toBe(false);
+        await vi.waitFor(() => expect(spoken().at(-1)).toBe("En ligne, Rien en attente"), 4000);
     });
 
     // 🛑 In flow, the strip pushed the map down by its height when it appeared (21 to 27 px

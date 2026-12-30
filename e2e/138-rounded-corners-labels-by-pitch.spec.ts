@@ -25,6 +25,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
+import { awaitSettledCamera } from "./helpers/camera.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMap } from "./helpers/boot.js";
 import type { CoreMapApi, EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
@@ -152,6 +153,8 @@ async function bootWithKeys(page: Page, context: BrowserContext): Promise<void> 
     await page.goto("/");
     await bootMap(page);
     expect(witness.bundle, "le bundle du profil n'a pas été réécrit").toBeGreaterThan(0);
+    // The start frames the map once more when it is revealed: moved before, it would come back.
+    await awaitSettledCamera(page);
     await page.evaluate(
         (view) => (window as Win<KeysApi>).GeoLeaf.Core.getMap().getNativeMap().jumpTo(view),
         IN_VIEW

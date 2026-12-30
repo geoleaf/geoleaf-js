@@ -40,7 +40,7 @@ export interface IModuleInfo {
     /** IDs of direct dependencies declared by the module. */
     readonly dependencies: readonly string[];
 
-    /** `true` when the module declares a UI slot (toolbar icon or filter tab). */
+    /** `true` when the module declares a UI slot (an entry of the menu). */
     readonly hasUI: boolean;
 }
 

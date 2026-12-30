@@ -140,7 +140,7 @@ export default defineConfig({
             // 0-40%: the layer-selector cluster (`populate` end to end, ~1,380 l.),
             // download-handler, sync-manager, cache-control-zone, export-logic,
             // cache-control (the FACTORY, imported WITHOUT extension to get around
-            // the cross-plugin stub), entry + orchestrator, modal-manager,
+            // the cross-plugin stub), entry + orchestrator, cache-pane,
             // button-control. Istanbul measurement, deterministic:
             //
             //   |            | prior threshold | measure 24/07 after | new threshold |

@@ -30,6 +30,7 @@ vi.mock("../../src/kernel/basemaps/registry.ts", () => ({
     // here with the value it had in fact — no test touches it, and giving it
     // a spy would change what is tested.
     refreshBasemap: undefined,
+    resolveSource: vi.fn(),
 }));
 
 const createBaseLayerControlsUI = vi.hoisted(() => vi.fn());
@@ -78,6 +79,20 @@ describe("basemaps/facade (step 3.1)", () => {
         expect(createBaseLayerControlsUI).toHaveBeenCalled();
         expect(bindUIOnce).toHaveBeenCalled();
         expect(refreshUI).toHaveBeenCalled();
+    });
+
+    it("les fonds par défaut portent un nom de la langue affichée, et cèdent à celui déclaré", () => {
+        const url = window.location.href;
+        window.history.replaceState(null, "", "?lang=de");
+        Baselayers.init();
+        Baselayers.init({ baselayers: { topo: { label: "Relief" }, street: {} as never } });
+        window.history.replaceState(null, "", url);
+        const [defaults, declared] = registerBaseLayers.mock.calls.map(([arg]) => arg);
+        expect(defaults.street.label).toBe("Straßenkarte");
+        expect(defaults.satellite.label).toBe("Satellit");
+        expect(declared.topo.label).toBe("Relief");
+        expect(declared.street).toMatchObject({ label: "Straßenkarte" });
+        expect(declared.street.tiles).toHaveLength(3);
     });
 
     it("init avec options.map calls setMap", () => {

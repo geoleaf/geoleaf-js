@@ -159,9 +159,11 @@ function isChunk(distDir, dir, file) {
  *
  * @param {string} label Readable name of the perimeter (package or deploy variant).
  * @param {string} distDir Absolute path of the `dist/`.
+ * @param {string} [bootstrap] A deployed variant's `init.js`: it stands beside `dist/`, and it is
+ *   what names the application's own language files.
  * @returns {{label: string, scanned: number, duplicates: object[], orphans: string[]}}
  */
-function analyse(label, distDir) {
+function analyse(label, distDir, bootstrap) {
     const duplicates = [];
     let scanned = 0;
 
@@ -200,6 +202,10 @@ function analyse(label, distDir) {
     }
 
     // DIST-02 — a chunk no entry reaches, directly or through other chunks.
+    if (bootstrap && fs.existsSync(bootstrap)) {
+        const text = fs.readFileSync(bootstrap, "utf-8");
+        corpus.push({ abs: bootstrap, name: path.basename(bootstrap), chunk: false, text });
+    }
     const live = new Set(corpus.filter((c) => !c.chunk).map((c) => c.abs));
     const queue = corpus.filter((c) => !c.chunk);
     while (queue.length > 0) {
@@ -231,7 +237,7 @@ if (fs.existsSync(deployRoot)) {
     for (const variant of fs.readdirSync(deployRoot)) {
         const dist = path.join(deployRoot, variant, "dist");
         if (!fs.existsSync(dist)) continue;
-        results.push(analyse("deploy/" + variant, dist));
+        results.push(analyse("deploy/" + variant, dist, path.join(dist, "..", "init.js")));
     }
 }
 

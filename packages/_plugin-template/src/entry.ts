@@ -10,10 +10,14 @@ import "./css/geoleaf-__PLUGIN_NAME__.css";
 /* </ui> */
 import { buildPublicApi } from "./public-api.js";
 /* <ui> */
-import { open__PLUGIN_NAMESPACE__ } from "./__PLUGIN_NAME__-api.js";
+import {
+    destroy__PLUGIN_NAMESPACE__Panel,
+    open__PLUGIN_NAMESPACE__,
+    register__PLUGIN_NAMESPACE__Panel,
+} from "./__PLUGIN_NAME__-api.js";
 // The toolbar listener is the one copy `@geoleaf/host-runtime` holds: it filters the action
 // and is safe without a DOM. Do not listen for the core's toolbar event directly.
-import { onToolbarAction } from "@geoleaf/host-runtime";
+import { onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 /* </ui> */
 // Reaching the namespace: `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
@@ -24,19 +28,16 @@ import { onToolbarAction } from "@geoleaf/host-runtime";
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
 import { getGeoLeaf } from "@geoleaf/host-runtime";
 /* <i18n> */
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
+import { registerLang } from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
 /* </i18n> */
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
 /* <i18n> */
-// 1 — Register i18n dictionaries FIRST so labels resolve during boot.
-getGeoLeaf()?.I18n?.registerDict?.("__PLUGIN_NAME__", {
-    fr: langFr,
-    en: langEn,
-});
+// 1 — Declare the language files FIRST: the boot downloads the one displayed, and waits for it.
+void registerLang("__PLUGIN_NAME__", LANGS);
 /* </i18n> */
 
 /** The API this plugin mounts as `GeoLeaf.__PLUGIN_NAMESPACE__`. */
@@ -75,54 +76,35 @@ getGeoLeaf()?.plugins?.register?.("__PLUGIN_NAME__", {
 });
 
 /* <ui> */
-// Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
 
-// 4 & 5 — Register toolbar slot + wire the action event listener.
+// 4 — Declare the panel, and the function of the menu that opens it.
 //
-// ⚠️ `profileKey` MUST sit under `modules.<id>.*` — the SAME namespace `config.ts` reads.
-// This file wrote `ui.show__PLUGIN_NAMESPACE__` until 08/08/2026, and the two tokens do not
-// even substitute alike: `__PLUGIN_NAMESPACE__` is PascalCase, `__PLUGIN_NAME__` kebab-case
-// (`create-plugin.cjs`). A plugin scaffolded as `mon-plugin` therefore read its config at
-// `modules.mon-plugin` while its button obeyed `ui.showMonPlugin` — two keys, two casings,
-// two branches of the profile. Filling the profile the way `config.ts` documents left the
-// button INVISIBLE, with nothing in the output to say why. `selfValidate()` now rejects any
-// `profileKey` outside `modules.<id>.`. Reference shape: `packages/plugins/table/src/entry.ts`.
-// The slot is declared only on the EAGER path — when the integrator loads this bundle before
-// `GeoLeaf.boot()`, as the package README prescribes. There is no `init.js` on that path, so
-// THIS call is the ONLY declaration of the slot and it is honoured.
+// A profile places the function by its id, and the interface decides where its button stands at
+// each width. `icon` is a name of the shared set. `registerPluginModule` handles both ways a bundle
+// is loaded: before `GeoLeaf.boot()`, this declaration is the only one; on demand, the host has
+// already declared the same function with `registerLazyForAction()`, and the button belongs to it.
 //
-// After `init()` — the LAZY path, where a host declares the slot itself with
-// `registerLazyForAction()` and loads the bundle on demand — the toolbar is already built: the
-// registration would be stored, never drawn, and would log a warning whose intended reader has
-// already done what it recommends elsewhere.
-//
-// ⚠️ `!== true`, not `=== false`: a host without `isInitialized` yields `undefined`, and the
-// slot IS declared. Failing open is the right way round — a spurious warning costs a console
-// line, a missing declaration costs the button.
-if (getGeoLeaf()?.registry?.isInitialized?.() !== true) {
-    getGeoLeaf()?.registry?.register?.({
-        id: "__PLUGIN_NAME__",
-        ui: {
-            mobileIcon: {
-                icon: _ICON,
+// ⚠️ `profileKey` MUST sit under `modules.<id>.*` — the SAME namespace `config.ts` reads: any other
+// branch would leave the button blind to the configuration the README documents.
+register__PLUGIN_NAMESPACE__Panel();
+registerPluginModule({
+    id: "__PLUGIN_NAME__",
+    destroy: destroy__PLUGIN_NAMESPACE__Panel,
+    ui: {
+        functions: [
+            {
+                id: "__PLUGIN_NAME__.panel",
                 labelKey: "__PLUGIN_NAME__.toolbar.button",
-                profileKey: "modules.__PLUGIN_NAME__.showButton",
-                requiresPlugin: "__PLUGIN_NAME__",
+                icon: "layers",
+                kind: "panel",
+                zone: "explore",
                 action: "__PLUGIN_NAME__",
-            },
-            desktopTabButton: {
-                icon: _ICON,
-                labelKey: "__PLUGIN_NAME__.toolbar.button",
                 profileKey: "modules.__PLUGIN_NAME__.showButton",
-                requiresPlugin: "__PLUGIN_NAME__",
-                action: "__PLUGIN_NAME__",
             },
-        },
-    });
-}
+        ],
+    },
+});
 
+// 5 — The menu function opens the panel.
 onToolbarAction("__PLUGIN_NAME__", () => open__PLUGIN_NAMESPACE__());
 /* </ui> */

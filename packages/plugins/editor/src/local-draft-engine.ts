@@ -20,16 +20,13 @@
  *
  * An entry has ONE key of the store, held here from its first write — or from its resumption — to
  * its end: what a form writes and erases is its own, never another entry kept beside it.
- *
- * Its labels come with it, in the six languages: they are registered when the chunk loads.
  */
 
 import type { FieldConfig } from "@geoleaf/field-renderer";
-import { chooseDialog, getGeoLeaf, Log } from "@geoleaf/host-runtime";
+import { chooseDialog, Log } from "@geoleaf/host-runtime";
 
 import type { TerraDrawAdapterInstance } from "./drawing/terra-draw-adapter.js";
 import { _getLabel, _notify } from "./internal.js";
-import DRAFT_LABELS from "./lang/draft-labels.js";
 import { resumeCapture, resumeDrawnShape } from "./local-draft-restore.js";
 import {
     purgeLocalDraft,
@@ -43,9 +40,6 @@ import {
     type LocalDraftDeps,
     type LocalDraftSource,
 } from "./local-draft.js";
-
-// Registered as the chunk lands: the offer and its outcomes, in the six languages.
-getGeoLeaf()?.I18n?.registerDict?.("editor-draft", DRAFT_LABELS);
 
 const _isScalar = (value: unknown): boolean =>
     typeof value === "string" ||
@@ -211,7 +205,7 @@ type OfferOutcome = "resumed" | "none" | "waiting";
  * @param deps - See {@link ResumeDeps}.
  * @returns See {@link OfferOutcome}.
  * @example
- * if ((await offerLocalDraft(deps)) === "none") startPoiCapture();
+ * if ((await offerLocalDraft(deps)) === "none") selectTool("point");
  */
 export async function offerLocalDraft(deps: ResumeDeps): Promise<OfferOutcome> {
     if (_offering) return "waiting";

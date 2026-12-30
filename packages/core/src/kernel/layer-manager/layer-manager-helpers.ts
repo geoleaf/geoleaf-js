@@ -36,11 +36,6 @@ export interface LMItem {
 
 /** Options accepted by `GeoLeaf._LayerManagerControl.create()`. */
 export interface LMControlOptions {
-    position?: string;
-    title?: string;
-    collapsible?: boolean;
-    collapsed?: boolean;
-    collapsedByDefault?: boolean;
     sections?: LMSection[];
 }
 
@@ -63,7 +58,6 @@ export interface LMControlInstance {
     remove(): void;
     _buildStructure(): void;
     _renderSections(sections: LMSection[]): void;
-    _toggleCollapsed(): void;
     updateSections(sections: LMSection[]): void;
     refresh(): void;
 }
@@ -80,8 +74,6 @@ export interface LMSection {
 
 /** The LayerManager module options object that the helpers mutate. */
 interface LMOptions {
-    title?: string;
-    collapsed?: boolean;
     sections?: LMSection[];
     map?: unknown;
     [key: string]: unknown;
@@ -98,8 +90,6 @@ interface LMConfigSection {
 
 /** The `layerManagerConfig` configuration block consumed by {@link _applyLayerManagerConfig}. */
 export interface LMConfig {
-    title?: string;
-    collapsedByDefault?: boolean;
     sections?: LMConfigSection[];
     [key: string]: unknown;
 }
@@ -149,11 +139,6 @@ export interface LMGlobalLike {
  * @internal
  */
 export function _applyLayerManagerConfig(lmConfig: LMConfig, options: LMOptions): void {
-    if (lmConfig.title) options.title = lmConfig.title;
-
-    if (typeof lmConfig.collapsedByDefault === "boolean")
-        options.collapsed = lmConfig.collapsedByDefault;
-
     if (!(Array.isArray(lmConfig.sections) && lmConfig.sections.length > 0)) return;
 
     const configSections: LMSection[] = lmConfig.sections
@@ -161,8 +146,6 @@ export function _applyLayerManagerConfig(lmConfig: LMConfig, options: LMOptions)
         .sort((a, b) => (a.order || 0) - (b.order || 0))
         .map((s) => ({
             id: s.id,
-            // Same idiom as the guarded assignments of
-            // `options.title`/`options.collapsed` a few lines above in this file.
             ...(s.label !== undefined && { label: s.label }),
             ...(s.order !== undefined && { order: s.order }),
             ...(s.collapsedByDefault !== undefined && {

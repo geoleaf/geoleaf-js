@@ -19,6 +19,7 @@ import {
     tLabel as t,
 } from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../../utils/core-utils.js";
+import { formatSize } from "../../utils/size-format.js";
 import { StorageContract } from "../../shared/storage-contract.js";
 import { updateSelection } from "../selection-writer.js";
 import { estimateVectorZone } from "../../sync/vector-zone-estimate.js";
@@ -63,7 +64,6 @@ interface WarningSpec {
      * and a name built by template is invisible to it (PLUGINS S2).
      */
     variantClass: string;
-    icon: string;
     title: string;
     detail?: string;
     hint: string;
@@ -75,13 +75,6 @@ function _renderWarning(warningEl: HTMLElement, spec: WarningSpec): void {
 
     const warningItem = document.createElement("div");
     warningItem.className = spec.variantClass;
-
-    const iconSpan = document.createElement("span");
-    iconSpan.className = "gl-cache-warning__icon";
-    iconSpan.textContent = spec.icon;
-    // Drawn, not read: the title that follows says the same (RGAA 13.5).
-    iconSpan.setAttribute("aria-hidden", "true");
-    warningItem.appendChild(iconSpan);
 
     const textSpan = document.createElement("span");
     textSpan.className = "gl-cache-warning__text";
@@ -481,8 +474,6 @@ Object.assign(LS, {
             }
 
             const totalSize = selection.totalEstimatedSize || 0;
-            const totalSizeGB = (totalSize / 1024 / 1024 / 1024).toFixed(2);
-            const totalSizeMB = (totalSize / 1024 / 1024).toFixed(1);
 
             // Fourth reader of one measurement, and the only one to type it structurally
             // rather than as `StorageEstimate`. Like `download-handler.ts` it reads raw, for
@@ -520,27 +511,24 @@ Object.assign(LS, {
             ) {
                 isError = true;
                 const availableSpace = quotaInfo.quota - quotaInfo.usage;
-                const shortageGB = ((totalSize - availableSpace) / 1024 / 1024 / 1024).toFixed(2);
+                const shortage = formatSize(totalSize - availableSpace);
                 _renderWarning(warningEl, {
                     variantClass: "gl-cache-warning__item gl-cache-warning__error",
-                    icon: "❌",
                     title: t("storage.warn.insufficient"),
-                    hint: `${t("storage.warn.required")} : ${totalSizeGB} GB. ${t("storage.warn.missing")} : ${shortageGB} GB`,
+                    hint: `${t("storage.warn.required")} : ${formatSize(totalSize)}. ${t("storage.warn.missing")} : ${shortage}`,
                 });
             } else if (totalSize > CACHE_SIZE_CRITICAL) {
                 _renderWarning(warningEl, {
                     variantClass: "gl-cache-warning__item gl-cache-warning__critical",
-                    icon: "⚠️",
                     title: t("storage.warn.critical"),
-                    detail: ` ${t("storage.warn.largeDownload")} (${totalSizeGB} GB)`,
+                    detail: ` ${t("storage.warn.largeDownload")} (${formatSize(totalSize)})`,
                     hint: t("storage.warn.wifiStrong"),
                 });
             } else if (totalSize > CACHE_SIZE_WARNING) {
                 _renderWarning(warningEl, {
                     variantClass: "gl-cache-warning__item gl-cache-warning__warning",
-                    icon: "⚠️",
                     title: t("storage.warn.attention"),
-                    detail: ` ${t("storage.warn.significantDownload")} (${totalSizeMB} MB)`,
+                    detail: ` ${t("storage.warn.significantDownload")} (${formatSize(totalSize, 1)})`,
                     hint: t("storage.warn.wifiAdvised"),
                 });
             } else {

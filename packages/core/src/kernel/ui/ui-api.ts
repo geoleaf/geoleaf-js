@@ -29,7 +29,6 @@
  * DELEGATED MODULES:
  * - Theme Management    -> _UITheme (ui/theme.js)
  * - Notifications       -> _UINotifications (ui/notifications.js)
- * - Event Delegation    -> _UIEventDelegation (ui/event-delegation.js)
  */
 
 import { Log } from "../../utils/log/index.js";
@@ -44,7 +43,6 @@ interface UIInitOptions {
     filterContainer?: HTMLElement;
     buttonSelector?: string;
     autoInitOnDomReady?: boolean;
-    enableEventDelegation?: boolean;
     config?: unknown;
 }
 
@@ -79,7 +77,6 @@ function checkModuleAvailability(): ModuleAvailabilityStatus {
         // `geoleaf:app:ready`) and is intentionally not probed here. Consumers read the
         // `GeoLeaf.Filter` contract (S13 — the former filter-panel shims were removed).
         notifications: !!_g.GeoLeaf._UINotifications,
-        eventDelegation: !!_g.GeoLeaf._UIEventDelegation,
     };
 
     const missing = Object.entries(modules)
@@ -109,45 +106,6 @@ function checkModuleAvailability(): ModuleAvailabilityStatus {
 // catch-up is what masked the other for months: `UI.applyTheme` worked, so nothing
 // suggested a twin block stayed dead just below. Both surfaces are now wired in
 // the same place, as lazy delegation.
-
-// ========================================
-//   EVENT DELEGATION INTEGRATION
-// ========================================
-
-let _delegationInitialized = false;
-
-/**
- * Initializes UI event delegation (accordions).
- */
-function initializeEventDelegation(): void {
-    const delegation = _g.GeoLeaf._UIEventDelegation;
-    if (_delegationInitialized || !delegation) return;
-
-    // Filter-input reactivity is owned by the in-core `filter` capability; the former
-    // filter-panel refresh wiring here was removed with the legacy filter-panel shims.
-
-    // Event listeners for the accordions.
-    //
-    // ⚠️ S9 — this currently binds NOTHING, and the fix is not ours to make here.
-    // `.gl-poi-panel` was dropped from the selector: no code has ever set that class
-    // (its stylesheet, feature-info-panel-content.css, was 100 % unreferenced and was
-    // removed at S9 along with the PanelBuilder README documenting an API that no
-    // longer exists). What remains, `.gl-filter-panel`, is an **id** everywhere else
-    // in the codebase — `#gl-filter-panel` (ui.module.ts, desktop-panel.ts,
-    // mobile-toolbar-sheet.ts) — never a class, so this querySelectorAll returns an
-    // empty list too. Turning it into `#gl-filter-panel` would ACTIVATE delegation
-    // that has been inert for a long time: a behaviour change, out of scope for a CSS
-    // sprint. Backlogged rather than silently switched on.
-    document.addEventListener("DOMContentLoaded", () => {
-        const accordionContainers = document.querySelectorAll(".gl-filter-panel");
-        accordionContainers.forEach((container) => {
-            delegation.attachAccordionEvents(container);
-        });
-    });
-
-    _delegationInitialized = true;
-    Log.info("[UI.Orchestrator] Event delegation initialised");
-}
 
 // ========================================
 //   MAIN INITIALIZATION HELPERS
@@ -194,21 +152,15 @@ function _initThemeControl(config: Record<string, unknown>): void {
  * @param {HTMLElement} options.filterContainer - Filter container
  * @param {string} options.buttonSelector - Theme button selector
  * @param {boolean} options.autoInitOnDomReady - Auto-init on DOMContentLoaded
- * @param {boolean} options.enableEventDelegation - Enable event delegation (default: true)
  */
 _g.GeoLeaf.UI.init = function (options: UIInitOptions = {}) {
     const config = {
         buttonSelector: options.buttonSelector || '[data-gl-role="theme-toggle"]',
         autoInitOnDomReady: !!options.autoInitOnDomReady,
-        enableEventDelegation: options.enableEventDelegation !== false,
     };
 
     _checkAndLogModules();
     _initThemeControl(config);
-
-    if (config.enableEventDelegation) {
-        initializeEventDelegation();
-    }
 
     if (Log) {
         Log.info(
@@ -227,24 +179,6 @@ _g.GeoLeaf.UI.init = function (options: UIInitOptions = {}) {
  */
 _g.GeoLeaf.UI.getModuleStatus = function () {
     return checkModuleAvailability();
-};
-
-/**
- * General teardown of the UI resources
- */
-_g.GeoLeaf.UI.cleanup = function () {
-    // Event listener teardown
-    if (_g.GeoLeaf._UIEventDelegation && _g.GeoLeaf._UIEventDelegation.cleanupAllListeners) {
-        const cleaned = _g.GeoLeaf._UIEventDelegation.cleanupAllListeners();
-        if (Log && cleaned > 0) {
-            Log.info(`[UI.Orchestrator] ${cleaned} event listeners cleaned up`);
-        }
-    }
-
-    // Reset delegation flag
-    _delegationInitialized = false;
-
-    Log.info("[UI.Orchestrator] Cleanup complete");
 };
 
 // Version info

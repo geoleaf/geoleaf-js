@@ -4,15 +4,14 @@
 //
 // Plugin-validation rewrite. The previous spec assumed the editor was
 // EAGER at boot; it is LAZY (init.js `registerLazy('editor')`) — `GeoLeaf.Editor`,
-// the `.gl-editor-root` pill and the Terra Draw engine only exist once the plugin
-// is loaded (a toolbar action, or `GeoLeaf.plugins.load('editor')`). The driver
-// `armEditor()` reproduces that load; the boot-state test asserts the real lazy
-// boundary (everything absent before the editor is used).
+// its drawing tool and the Terra Draw engine only exist once the plugin is loaded (a function of
+// the menu, or `GeoLeaf.plugins.load('editor')`). `loadEditor()` (`helpers/editor.ts`) reproduces
+// that load; the boot-state test asserts the real lazy boundary (everything absent before the
+// editor is used).
 //
-// DOM contract — packages/plugins/editor/src/sub-menu/floating-menu.ts:
-//   - pill container   .gl-editor-root
-//   - tool buttons     button.gl-editor-tool-btn[data-tool="point|line|polygon|select"]
-//   - active tool      .gl-editor-tool-btn--active
+// The drawing tool — packages/plugins/editor/src/sub-menu/draw-tool.ts — is entered by its button
+// in the menu and shows its shapes among the options of the running tool, each one a button whose
+// `aria-pressed` says whether it is armed (`armShape()`, `drawOption()`).
 // Form modal (field-renderer responsive modal, shared with addpoi):
 //   - panel            .gl-form-modal-panel
 //   - layer dropdown   .gl-form-modal__layer select   (header slot) — SCOPED to the layer
@@ -45,19 +44,18 @@ import { baseURL } from "./helpers/base-url.js";
 import { scanPage } from "./helpers/axe-config.js";
 import { GEOLEAF_DB, readStore } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import { waitEditorMap } from "./helpers/editor.js";
+import { armShape, drawOption, enterDrawTool, loadEditor } from "./helpers/editor.js";
+import { toolOptions } from "./helpers/shell.js";
 import type { CoreMapApi, EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
     bundleLayer,
     layerWith,
-    positionInExtent,
     rewriteBundle,
     titleProperty,
 } from "./helpers/reference-profile.js";
 
 const TERRA_DRAW_CHUNK = /geoleaf-editor\.terra-draw-[^/]+\.js$/;
-const POINT_BTN = 'button.gl-editor-tool-btn[data-tool="point"]';
 /** The proof layer: the editable point layer of the reference profile. */
 const LAYER = layerWith(
     { geometry: "point", editable: true, titled: true },
@@ -67,8 +65,6 @@ const LAYER = layerWith(
 const TITLE = titleProperty(LAYER);
 /** The write target given to the proof layer. Never answered: the device holds the save. */
 const ENDPOINT = "https://backend.test/captures";
-/** Where the form is opened without a tap: the middle of the profile's extent. */
-const MIDDLE = positionInExtent(0.5, 0.5);
 
 /** A sync handler, by the two methods `offline-ui` consumes. */
 interface SyncHandler {
@@ -148,63 +144,17 @@ test.beforeEach(async ({ context }) => {
     });
 });
 
-/** Waits for the map, then loads the lazy editor plugin (what the toolbar action does). */
-async function armEditor(page: Page): Promise<void> {
-    await waitEditorMap(page);
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-        null,
-        { timeout: 10000 }
-    );
-}
-
-/** Opens the menu, arms the point tool, and lets _ensureAdapter()+setMode settle. */
-async function activatePointTool(page: Page): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    const pb = page.locator(POINT_BTN);
-    await expect(pb).toBeVisible({ timeout: 5000 });
-    await pb.click();
-    // The --active class is applied synchronously; the Terra Draw adapter arms
-    // asynchronously — `onToolSelect` fires `_ensureAdapter().then(a => a.setMode(tool))`
-    // (entry.ts), i.e. lazy import() → createTerraDrawAdapter → (await map idle) →
-    // start() → setMode. A fixed sleep was a race: a click landing before setMode() is
-    // simply swallowed and no feature is ever created.
-    await expect(pb).toHaveClass(/gl-editor-tool-btn--active/, { timeout: 8000 });
-    // Deterministic gate: TerraDrawMapLibreGLAdapter.register() — reached from
-    // `adapter.start()` inside _startAdapter — adds its own MapLibre sources/layers
-    // `td-point` / `td-linestring` / `td-polygon` to the style. `td-point` present ⇒
-    // start() has run, so the pending setMode() is one microtask away.
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 15000 }
-    );
-    // Short settle: let the pending setMode() microtask and the first style render commit.
-    await page.waitForTimeout(300);
-}
-
 test.beforeEach(async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
 });
 
-test("[editor] editor API, pill and drawing engine are all absent at boot (lazy)", async ({
+test("[editor] editor API, tool options and drawing engine are all absent at boot (lazy)", async ({
     page,
 }) => {
     const state = await page.evaluate(
         (re) => ({
             editor: typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor,
-            pill: document.querySelector(".gl-editor-root") != null,
             terra: performance
                 .getEntriesByType("resource")
                 .some((e) => new RegExp(re).test(e.name)),
@@ -212,7 +162,7 @@ test("[editor] editor API, pill and drawing engine are all absent at boot (lazy)
         TERRA_DRAW_CHUNK.source
     );
     expect(state.editor).toBe("undefined");
-    expect(state.pill).toBe(false);
+    await expect(toolOptions(page)).toBeHidden();
     expect(state.terra).toBe(false);
 });
 
@@ -242,7 +192,7 @@ test("[editor] 5.1-b — le handler de synchronisation `poi` est absent au boot,
     expect(before.addpoi).toBe("undefined");
     expect(before.handler).toBe("undefined");
 
-    await armEditor(page);
+    await loadEditor(page);
 
     const after = await page.evaluate(() => {
         const h = (window as EarlyWin<EarlyApi>).GeoLeaf?.Sync?.getHandler?.("poi");
@@ -267,37 +217,18 @@ test("[editor] 5.1-b — le handler de synchronisation `poi` est absent au boot,
 });
 
 /**
- * 🛑 **THESE THREE TESTS RUN IN A MOBILE VIEWPORT, AND IT IS NOT A COMFORT.**
- * `poi-add` is a slot of the **mobile pill** (`kernel/ui/mobile/`). At the
- * suite's default width (1280×720) the button is indeed **in the DOM** — the
- * first test showed it — but it is not **interactable**: the click timed out.
- * Measured at the first run. Testing the pill on desktop is testing a surface
- * not rendered there.
+ * These tests run at the size of a PHONE, where a point is captured in the field: the functions
+ * of the menu share a narrower row there, and what does not fit goes to a list.
  */
-test.describe("[editor] 5.1-f — la capture de POI (pilule MOBILE)", () => {
+test.describe("[editor] 5.1-f — la capture de POI, au téléphone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     /**
-     * THE "ADD A POI" BUTTON, AND THIS IS THE ONLY NET IT HAS.
-     *
-     * 🛑 This test replaces `10-addpoi.spec.js`, which carried the `poi-add`
-     * button's only E2E coverage and ran on `deploy-addpoi` — a variant since
-     * removed. The journey itself is NOT dead: it changed owner. Deleting it
-     * without porting it would have removed the only proof a button reaches
-     * the screen.
-     *
-     * ⚠️ **And that is exactly the breakage mechanism the port had to avoid.**
-     * The core drew it by probing `GeoLeaf.AddPOI.AddForm` AT BOOT, which only
-     * held because `addpoi` was loaded through an eager `<script>` tag.
-     * `editor` is LAZY: the same probe would return `false` forever. The first
-     * assertion thus establishes the button is there BEFORE any load — without
-     * it, the rest would pass on a button appearing only after the fact, and
-     * would prove nothing.
-     *
-     * ⚠️ No gate sees this: `ci:local` and the E2E were green in both states
-     * back when a sibling export button was registered yet invisible.
+     * 🛑 The editor is LAZY: a function deduced at boot from its namespace would never be in the
+     * menu. The first assertion establishes the button is there BEFORE any load — without it, the
+     * rest would pass on a button appearing only after the fact, and would prove nothing.
      */
-    test("[editor] 5.1-f — le bouton `poi-add` est là AU BOOT, plugin non chargé", async ({
+    test("[editor] 5.1-f — l'outil Dessiner est là AU BOOT, plugin non chargé", async ({
         page,
     }) => {
         const before = await page.evaluate(() => ({
@@ -308,14 +239,19 @@ test.describe("[editor] 5.1-f — la capture de POI (pilule MOBILE)", () => {
         expect(before.editor).toBe("undefined");
         expect(before.addpoi).toBe("undefined");
 
-        const btn = page.locator('[data-gl-toolbar-action="poi-add"]').first();
-        await expect(btn).toBeAttached({ timeout: 10000 });
+        const btn = page.locator('[data-gl-function="editor.draw"]:visible');
+        const tabs = page.locator("[data-gl-tab]:visible");
+        await expect(tabs.first()).toBeVisible({ timeout: 10000 });
+        for (let i = 0; i < (await tabs.count()) && (await btn.count()) === 0; i++) {
+            await tabs.nth(i).click();
+        }
+        await expect(btn).toHaveCount(1);
 
         // The accessible name must be a LABEL, never the raw key: `getLabel`
         // returns the key when it does not know, and the plugin's dictionary
         // is not loaded at this instant. What forces `init.js` to register the
         // label itself.
-        const label = await btn.getAttribute("aria-label");
+        const label = (await btn.innerText()).trim();
         expect(label).toBeTruthy();
         expect(label).not.toMatch(/^editor\./);
     });
@@ -323,7 +259,7 @@ test.describe("[editor] 5.1-f — la capture de POI (pilule MOBILE)", () => {
     test("[editor] 5.1-f — `GeoLeaf.Editor.AddForm` remplace `GeoLeaf.AddPOI.AddForm`", async ({
         page,
     }) => {
-        await armEditor(page);
+        await loadEditor(page);
         const api = await page.evaluate(() => {
             const G: EarlyApi = (window as EarlyWin<EarlyApi>).GeoLeaf || {};
             return {
@@ -340,41 +276,22 @@ test.describe("[editor] 5.1-f — la capture de POI (pilule MOBILE)", () => {
         expect(api.legacy).toBe("undefined");
     });
 
-    test("[editor] 5.1-f — cliquer `poi-add` charge le plugin et ouvre le formulaire", async ({
+    test("[editor] 5.1-f — Dessiner, Point, un appui sur la carte : le formulaire s'ouvre", async ({
         page,
     }) => {
-        // 🛑 NO `force: true`, AND IT IS MEASURED. The toolbar is built before
-        // its click listener is set: a forced click lands in that interval and
-        // is NEVER dispatched — silently, no console error. Verified by probe,
-        // three times: forced click → `GeoLeaf.Editor` stays `undefined`;
-        // actionable click → loaded. `force` short-circuits precisely the wait
-        // that makes this test deterministic, and a `waitForTimeout` would
-        // only hide the race behind a number.
-        const btn = page.locator('.gl-map-toolbar [data-gl-toolbar-action="poi-add"]').first();
-        await expect(btn).toBeVisible({ timeout: 15000 });
-        await btn.click({ timeout: 15000 });
-
-        // The click goes through `ensureLoadedForAction`: the bundle downloads BEFORE the dispatch.
-        await page.waitForFunction(
-            () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-            null,
-            { timeout: 15000 }
-        );
-
-        // The flow arms placement mode; the tap is short-circuited by calling
-        // the form directly, which is what the placement callback does.
-        await page.evaluate(
-            (at) => (window as Win<Api>).GeoLeaf.Editor.AddForm?.openAddForm?.(at),
-            MIDDLE
-        );
+        // 🛑 PRESSED AS A USER DOES, never `force: true`: a forced click can land before the listener
+        // is set, and is then never dispatched — silently, with no console error. The press loads
+        // the plugin, which was not there.
+        await armShape(page, "point");
+        await page.locator(".maplibregl-canvas").click({ position: { x: 195, y: 160 } });
         await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 8000 });
     });
 });
 
-test("[editor] loading the editor registers the public API and the floating pill", async ({
+test("[editor] loading the editor registers the public API and the drawing tool", async ({
     page,
 }) => {
-    await armEditor(page);
+    await loadEditor(page);
     const api = await page.evaluate(() => {
         const E = (window as Win<Api>).GeoLeaf.Editor;
         return {
@@ -388,25 +305,23 @@ test("[editor] loading the editor registers the public API and the floating pill
     expect(api.toggleMenu).toBe("function");
     expect(api.setActiveTool).toBe("function");
     expect(api.getActiveTool).toBe("function");
-    // initEditorMenu (on plugin load) appends .gl-editor-root to the map container.
-    await expect(page.locator(".gl-editor-root")).toBeAttached({ timeout: 10000 });
+    await enterDrawTool(page);
+    await expect(drawOption(page, "select")).toBeVisible({ timeout: 10000 });
 });
 
-test("[editor] floating menu exposes the creation tools", async ({ page }) => {
-    await armEditor(page);
+test("[editor] the drawing tool offers its shapes", async ({ page }) => {
+    await loadEditor(page);
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    for (const tool of ["point", "line", "polygon", "select"]) {
-        await expect(page.locator(`button.gl-editor-tool-btn[data-tool="${tool}"]`)).toBeVisible({
-            timeout: 5000,
-        });
+    for (const tool of ["point", "line", "polygon", "select"] as const) {
+        await expect(drawOption(page, tool)).toBeVisible({ timeout: 5000 });
     }
 });
 
 test("[editor] activating a tool ensures the Terra Draw engine is loaded (separate chunk)", async ({
     page,
 }) => {
-    await armEditor(page);
-    await activatePointTool(page);
+    await loadEditor(page);
+    await armShape(page, "point");
     const loaded = await page.evaluate(
         (re) => performance.getEntriesByType("resource").some((e) => new RegExp(re).test(e.name)),
         TERRA_DRAW_CHUNK.source
@@ -419,14 +334,14 @@ test("[editor] activating a tool ensures the Terra Draw engine is loaded (separa
 test("[editor] drawing a point fires feature-created and opens the form modal", async ({
     page,
 }) => {
-    await armEditor(page);
+    await loadEditor(page);
     await page.evaluate(() => {
         (window as FlagWin).__edFc = false;
         document.addEventListener("geoleaf:editor:feature-created", () => {
             (window as FlagWin).__edFc = true;
         });
     });
-    await activatePointTool(page);
+    await armShape(page, "point");
     // Place a point — exact location is irrelevant; Terra Draw point mode creates on click.
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     // `waitForFunction(fn, arg, options)` — the timeout must be 3rd;
@@ -443,8 +358,8 @@ test("[editor] drawing a point fires feature-created and opens the form modal", 
 test("[editor] discardDraft closes the open form, and leaves nothing to discard", async ({
     page,
 }) => {
-    await armEditor(page);
-    await activatePointTool(page);
+    await loadEditor(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 8000 });
 
@@ -473,31 +388,13 @@ function drawnFeatures(
 }
 
 // A shape still being TRACED had no public way out. `setActiveTool(null)` only clears the
-// menu's highlight — measured: the engine keeps drawing, a click adds a vertex — and
+// highlight of the option — measured: the engine keeps drawing, a click adds a vertex — and
 // `discardDraft` knows a finished shape, not one in progress.
 test("[editor] cancelDrawing abandons the shape being traced, and disarms the tool", async ({
     page,
 }) => {
-    await armEditor(page);
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    const tool = page.locator('button.gl-editor-tool-btn[data-tool="polyline"]');
-    await expect(tool).toBeVisible({ timeout: 5000 });
-    await tool.click();
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-linestring");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 15000 }
-    );
-    await page.waitForTimeout(300);
+    await loadEditor(page);
+    await armShape(page, "polyline");
 
     // Two vertices of a polyline: a shape in progress, not a finished one — no form opens.
     const canvas = page.locator(".maplibregl-canvas");
@@ -552,26 +449,8 @@ test("[editor] the stroke takes the palette's accent, keeps it in dark, and foll
         });
 
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.UI.applyTheme("dark"));
-    await armEditor(page);
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    const tool = page.locator('button.gl-editor-tool-btn[data-tool="polyline"]');
-    await expect(tool).toBeVisible({ timeout: 5000 });
-    await tool.click();
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-linestring");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 15000 }
-    );
-    await page.waitForTimeout(300);
+    await loadEditor(page);
+    await armShape(page, "polyline");
 
     const canvas = page.locator(".maplibregl-canvas");
     await canvas.click({ position: { x: 220, y: 200 } });
@@ -602,7 +481,7 @@ test("[editor] the stroke takes the palette's accent, keeps it in dark, and foll
 test("[editor] discardDraft from the feature-created listener: the form never opens", async ({
     page,
 }) => {
-    await armEditor(page);
+    await loadEditor(page);
     await page.evaluate(() => {
         const w = window as Win<Api> & Flags;
         w.__edDiscarded = undefined;
@@ -611,7 +490,7 @@ test("[editor] discardDraft from the feature-created listener: the form never op
             w.__edDiscarded = w.GeoLeaf.Editor.discardDraft(id);
         });
     });
-    await activatePointTool(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await page.waitForFunction(() => (window as FlagWin).__edDiscarded !== undefined, null, {
         timeout: 8000,
@@ -625,8 +504,8 @@ test("[editor] discardDraft from the feature-created listener: the form never op
 test("[editor] destroying the editor with its form open closes the form without throwing", async ({
     page,
 }) => {
-    await armEditor(page);
-    await activatePointTool(page);
+    await loadEditor(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 8000 });
     // The form's cancel removes its shape through the drawing engine: destroying the engine
@@ -652,8 +531,8 @@ test("[editor] destroying the editor with its form open closes the form without 
 test("[editor] picking a layer renders its schema and saving reaches the outbox — online too", async ({
     page,
 }) => {
-    await armEditor(page);
-    await activatePointTool(page);
+    await loadEditor(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 8000 });
 
@@ -688,14 +567,14 @@ test("[editor] offline, saving a drawn point enqueues it to the Storage sync que
     page,
     context,
 }) => {
-    await armEditor(page);
+    await loadEditor(page);
     await page.evaluate(() => {
         (window as FlagWin).__edQueued = false;
         document.addEventListener("geoleaf:editor:feature-sync-queued", () => {
             (window as FlagWin).__edQueued = true;
         });
     });
-    await activatePointTool(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 8000 });
     expect(rewritten.served, "the bundle was not rewritten").toBeGreaterThan(0);
@@ -736,7 +615,7 @@ test("[editor] offline, saving a drawn point enqueues it to the Storage sync que
 });
 
 test("[editor] full variant — editor surface passes WCAG 2.2 AA axe scan", async ({ page }) => {
-    await armEditor(page);
+    await loadEditor(page);
     // The core "Chargement des données…" toast (transient, fired by a layer's
     // remote fetch) carries a known low-contrast style; wait for it
     // to clear so the scan reflects the editor's steady state.

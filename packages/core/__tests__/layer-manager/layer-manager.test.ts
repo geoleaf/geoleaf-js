@@ -89,26 +89,6 @@ describe("layer-manager", () => {
             expect((LayerManager._control as LMControl).refresh).toHaveBeenCalled();
             vi.useRealTimers();
         });
-
-        it("init merges layerManagerConfig when Config.get returns it", () => {
-            const fakeControl = { addTo: vi.fn() };
-            host.GeoLeaf = host.GeoLeaf || {};
-            host.GeoLeaf._LayerManagerControl = { create: vi.fn(() => fakeControl) };
-            host.GeoLeaf.Config = {
-                get: vi.fn((path: string) =>
-                    path === "layerManagerConfig"
-                        ? {
-                              title: "Layers",
-                              sections: [{ id: "custom", label: "Custom", order: 1 }],
-                          }
-                        : undefined
-                ),
-            };
-            host.GeoLeaf.Baselayers = undefined;
-            LayerManager.init({ map: {} });
-            expect(LayerManager._options.title).toBe("Layers");
-            expect(LayerManager._options.sections.some((s) => s.id === "custom")).toBe(true);
-        });
     });
 
     describe("branches supplémentaires", () => {
@@ -124,22 +104,6 @@ describe("layer-manager", () => {
             delete host.GeoLeaf.Log;
             host.GeoLeaf.Config = undefined;
             host.GeoLeaf._LayerManagerControl = undefined;
-        });
-
-        // ── _applyLayerManagerConfig ─────────────────────────────────────────
-
-        it("collapsedByDefault: true dans layerManagerConfig — line 46", () => {
-            setupL();
-            const fakeControl = { addTo: vi.fn(), updateSections: vi.fn() };
-            host.GeoLeaf._LayerManagerControl = { create: vi.fn(() => fakeControl) };
-            host.GeoLeaf.Config = {
-                get: vi.fn((k: string) =>
-                    k === "layerManagerConfig" ? { collapsedByDefault: true, sections: [] } : null
-                ),
-            };
-            const LM = getLM();
-            LM.init({ map: {} });
-            expect(LM._options.collapsed).toBe(true);
         });
 
         it("sort callback invoqué avec 2+ sections (line 54)", () => {

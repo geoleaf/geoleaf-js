@@ -17,12 +17,27 @@ import {
     getActiveKey,
     getActiveLayer,
     resetBasemapRegistry,
+    resolveSource,
 } from "./registry.js";
 import { setMapSky } from "./sky.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import { createBaseLayerControlsUI, bindUIOnce, refreshUI, destroyUI } from "./ui.js";
 import type { BasemapDefinition, BaselayersInitOptions } from "./basemaps-types.js";
 
 export type { BaselayersInitOptions };
+
+/** The built-in basemaps' names. */
+const DEFAULT_LABEL_KEYS: Readonly<Record<string, string>> = {
+    street: "ui.basemap.street",
+    topo: "ui.basemap.topo",
+    satellite: "ui.basemap.satellite",
+};
+
+/** A built-in basemap, named in the language displayed; `undefined` for any other key. */
+function _builtIn(key: string): BasemapDefinition | undefined {
+    if (!Object.hasOwn(DEFAULT_BASELAYERS, key)) return undefined;
+    return { ...DEFAULT_BASELAYERS[key], label: getLabel(DEFAULT_LABEL_KEYS[key] ?? key) };
+}
 
 /**
  * The basemaps `init` registers. A caller that declares basemaps gets those and no other: the
@@ -38,16 +53,17 @@ function _basemapsToRegister(declared: unknown): Record<string, BasemapDefinitio
         declared && typeof declared === "object"
             ? Object.entries(declared as Record<string, BasemapDefinition>)
             : [];
-    if (entries.length === 0) return DEFAULT_BASELAYERS;
+    if (entries.length === 0) {
+        return Object.fromEntries(
+            Object.keys(DEFAULT_BASELAYERS).map((key) => [key, _builtIn(key) ?? {}])
+        );
+    }
     return Object.fromEntries(
         entries.map(([key, def]) => {
             const ownSource = Boolean(
                 def?.url || def?.tiles || def?.style || def?.wmts || def?.wms || def?.imageSource
             );
-            const base =
-                !ownSource && Object.prototype.hasOwnProperty.call(DEFAULT_BASELAYERS, key)
-                    ? DEFAULT_BASELAYERS[key]
-                    : undefined;
+            const base = ownSource ? undefined : _builtIn(key);
             return [key, base ? { ...base, ...def } : def];
         })
     );
@@ -146,5 +162,6 @@ export const Baselayers = {
     getActiveKey,
     getActiveId: getActiveKey,
     getActiveLayer,
+    resolveSource,
     destroy: destroyUI,
 };

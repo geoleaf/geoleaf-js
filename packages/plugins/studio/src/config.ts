@@ -17,7 +17,7 @@ import { coreConfigGet } from "@geoleaf/host-runtime";
 
 const DEFAULTS = {
     enabled: true,
-    // Read by the toolbar slot of `entry.ts` as `modules.studio.showButton` — the
+    // Read by the menu entry of `entry.ts` as `modules.studio.showButton` — the
     // SAME branch this file reads. That template declared its button under
     // `ui.show<Namespace>` until 08/08/2026: a second branch, which did not even share this
     // one's casing, so a scaffolded plugin's button could not be switched on from the config

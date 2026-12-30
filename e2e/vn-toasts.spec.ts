@@ -52,12 +52,12 @@ interface MapState {
 /** Toasts present and NOT on their way out — the count `maxVisible` bounds. */
 const VISIBLE = ".gl-toast:not(.gl-toast--removing)";
 
-/** The 4 types and the colour their CSS rule imposes on the border (notifications.css). */
+/** The 4 types and the colour the clear theme gives their border (`--gl-color-<type>`). */
 const TYPES = [
-    { type: "success", rgb: "rgb(16, 185, 129)" }, // #10b981
-    { type: "error", rgb: "rgb(239, 68, 68)" }, //    #ef4444
-    { type: "warning", rgb: "rgb(245, 158, 11)" }, // #f59e0b
-    { type: "info", rgb: "rgb(59, 130, 246)" }, //    #3b82f6
+    { type: "success", rgb: "rgb(27, 107, 36)" }, // #1b6b24
+    { type: "error", rgb: "rgb(185, 28, 28)" }, //   #b91c1c
+    { type: "warning", rgb: "rgb(163, 74, 6)" }, //  #a34a06
+    { type: "info", rgb: "rgb(29, 78, 216)" }, //    #1d4ed8
 ];
 
 test.describe("VN — toasts (C.4, C.5, D.3, D.4)", () => {

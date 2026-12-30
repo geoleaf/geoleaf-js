@@ -72,7 +72,7 @@ afterEach(async () => {
     (await import("../fetch-interceptor.js")).uninstall();
     (await import("../session-resume.js")).disarmSessionResume();
     (await import("../renewal-retry.js")).disarmRenewalRetry();
-    (await import("../credential-button.js")).uninstallCredentialButton();
+    (await import("../account-pane.js")).withdrawAccount();
     (await import("../pair-session.js")).PairSessions.disarmChannel();
     const host = globalThis as { __GEOLEAF_CONNECTOR_AUTH_LISTENER__?: EventListener };
     const listener = host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__;
@@ -221,7 +221,11 @@ describe("le démarrage public — auth.requireSession: false", () => {
         );
         expect(overlay()).toBeNull();
         api.openLoginModal().catch(() => undefined);
-        expect(panel.querySelector(".gc-mount .gc-notice")?.textContent).toBe("Appareil partagé");
+        await vi.waitFor(() =>
+            expect(panel.querySelector(".gc-mount .gc-notice")?.textContent).toBe(
+                "Appareil partagé"
+            )
+        );
         panel.querySelector<HTMLButtonElement>(".gc-close")?.click();
     });
 

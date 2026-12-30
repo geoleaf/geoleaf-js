@@ -240,6 +240,21 @@ describe("registerSpriteIcons", () => {
         });
     });
 
+    describe("canvas read-back", () => {
+        it("opens the context as one that will be read, so the pixels are not fetched from the GPU", async () => {
+            const map = createMockMap();
+            vi.mocked(HTMLCanvasElement.prototype.getContext).mockClear();
+            const spriteEl = createSpriteEl();
+            spriteEl.appendChild(
+                createSymbol("icon-read-back", svgEl("path", { d: "M0 0 L24 24" }))
+            );
+            await registerSpriteIcons(map);
+            expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledExactlyOnceWith("2d", {
+                willReadFrequently: true,
+            });
+        });
+    });
+
     describe("empty canvas", () => {
         it("skips and warns when rendered canvas has no visible pixels", async () => {
             _mockImageData = _makeEmptyImageData(CANVAS_SIZE);

@@ -420,6 +420,20 @@ describe("PWA banners — i18n + app name", () => {
         expect(must(banner, "banner").textContent).not.toContain("GeoLeaf");
     });
 
+    it("takes its place in the grid of the interface, which keeps its bars free", () => {
+        setUA(androidUA);
+        InstallPrompt._reset();
+        const shell = document.createElement("div");
+        shell.className = "gl-shell";
+        document.body.appendChild(shell);
+        InstallPrompt.init("Atlas Field");
+        fireBeforeInstallPrompt();
+        const banner = document.getElementById("gl-install-banner");
+        expect(banner?.parentElement).toBe(shell);
+        expect(banner?.style.position).toBe("");
+        shell.remove();
+    });
+
     it("install-prompt banner text uses the configured app name", () => {
         setUA(androidUA);
         localStorage.clear();

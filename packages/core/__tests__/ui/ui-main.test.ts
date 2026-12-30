@@ -47,13 +47,6 @@ describe("GeoLeaf.UI", () => {
             },
         };
 
-        // Mock event delegation sub-module
-        G.GeoLeaf._UIEventDelegation = {
-            attachAccordionEvents: vi.fn(),
-            attachFilterInputEvents: vi.fn(),
-            cleanupAllListeners: vi.fn().mockReturnValue(0),
-        };
-
         vi.resetModules();
         // Phase 7 B11: capture named export
         const uiModule = await import("../../src/api/geoleaf.ui.js");

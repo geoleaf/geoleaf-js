@@ -240,6 +240,19 @@ describe("opening through the API, with no trigger — the map is the way back",
         expect(document.activeElement).toBe(canvas);
     });
 
+    it("🛑 gives it back from the close button of the pane that shows the card, outside of it", () => {
+        stubGeoLeaf();
+        const pane = document.createElement("section");
+        pane.className = "gl-shell__pane";
+        const [row, close] = [document.createElement("button"), document.createElement("button")];
+        document.body.append(row, pane);
+        openSidePanel(DETAIL, undefined, { returnFocusTo: row });
+        pane.append(close, document.querySelector(".gl-poi-sidepanel")!);
+        close.focus();
+        closeSidePanel();
+        expect(document.activeElement).toBe(row);
+    });
+
     it("with no map either, the focus is still taken out of the hidden panel", () => {
         stubGeoLeaf();
         openSidePanel(DETAIL);

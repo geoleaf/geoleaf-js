@@ -20,6 +20,7 @@ const labels: StepListLabels = {
     remove: (n) => `Retirer ${n}`,
     moved: (n, r, c) => `${n}, position ${r} sur ${c}`,
     empty: "Aucune étape.",
+    missing: "À définir",
     leg: (m, s) => `${Math.round(m)}m/${Math.round(s)}s`,
 };
 

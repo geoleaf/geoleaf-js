@@ -28,6 +28,7 @@
         "_comment": "S10->S13: featuresFile (B2) + uiFile (B3) implicit + layersFile (B5, S13). taxonomy/themes/basemaps are added as core files for S12/C3. validate-profiles tolerates absent referenced companions; the per-family fixture files live under config/core/ and layers/.",
         "featuresFile": "config/core/features.json",
         "layersFile": "config/core/layers.json",
+        "menuFile": "config/core/menu.json",
         "modules": {
             "offline": "config/plugins/offline.json",
             "geocoding": "config/plugins/geocoding.json",

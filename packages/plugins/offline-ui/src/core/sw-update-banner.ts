@@ -29,7 +29,7 @@
  * method from its own interface.
  */
 
-import { tLabel as t } from "@geoleaf/host-runtime";
+import { announce, tLabel as t } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 
 /** The core's update gesture. Read at CALL time; absent on a core that does not wait. */
@@ -91,10 +91,10 @@ function _show(): void {
 
     const root = createElement("div", "gl-sw-update");
     root.id = BANNER_ID;
-    // `status`, not `alert`: said by a screen reader when it has finished, and the focus
-    // stays where the user is typing.
-    root.setAttribute("role", "status");
-    root.setAttribute("aria-live", "polite");
+    // Not a live region: it holds two buttons, which were read with the message. The message is
+    // said once the reader has finished, and the focus stays where the user is typing.
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", t("storage.update.message"));
 
     const text = createElement("span", "gl-sw-update__text", root);
     text.textContent = t("storage.update.message");
@@ -116,6 +116,7 @@ function _show(): void {
 
     // In the shell, which publishes how much of its top the sync strip takes.
     (document.querySelector(".gl-main") ?? document.body).appendChild(root);
+    announce(t("storage.update.message"), { key: "offline:update" });
 }
 
 /**

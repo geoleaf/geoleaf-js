@@ -27,8 +27,8 @@ export type TravelMode = "car" | "foot" | "bike";
  * - **aborted** — the caller cancelled. Not an error, and reported as nothing.
  *
  * ⚠️ There is no reason for "no road near this point", on purpose: no engine was ever seen
- * refusing such a point. The public instance answers it with a polygon the size of one grid
- * cell, which is a success — and this package does not judge a geometry.
+ * refusing such a point. It answers a polygon the size of one grid cell, which is a success: the
+ * plugin reads it as `not-covered` (see {@link ComputeRefusal}), a provider passes it on.
  */
 export type IsochroneFailure = "timeout" | "network" | "http" | "malformed" | "aborted";
 
@@ -140,9 +140,18 @@ export interface RuntimeOverrides {
  * - **busy** — a computation is already running. It is never queued behind.
  * - **too-long** — a duration exceeds what the provider declares; `limit` carries it.
  * - **cap-reached** — the batch would exceed `maxLayers`; `limit` carries the cap.
+ * - **not-covered** — the engine answered, and its longest zone reaches nowhere: no road near the
+ *   point, or a place outside the area its data covers.
  */
 export type ComputeRefusal =
-    IsochroneFailure | "invalid" | "no-map" | "no-engine" | "busy" | "too-long" | "cap-reached";
+    | IsochroneFailure
+    | "invalid"
+    | "no-map"
+    | "no-engine"
+    | "busy"
+    | "too-long"
+    | "cap-reached"
+    | "not-covered";
 
 /** What `compute()` is given. */
 export interface ComputeOptions {

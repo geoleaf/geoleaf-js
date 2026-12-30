@@ -138,13 +138,13 @@ describe("STM-06 — a dangerous address typed for a source or a basemap", () =>
     const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
     beforeEach(() => {
-        parts = buildShell(document.body, {
+        parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         controller = createController(
             parts,
             autosave,
@@ -318,13 +318,13 @@ describe("STM-09 — an address that carries a key", () => {
             "fetch",
             vi.fn(() => Promise.reject(new TypeError("Failed to fetch")))
         );
-        const parts = buildShell(document.body, {
+        const parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         createController(
             parts,
             autosave,

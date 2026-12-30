@@ -1,7 +1,7 @@
 /**
  * 147 — A CIRCUIT PREPARED AT HOME, WALKED WITHOUT A NETWORK.
  *
- * The journey, whole: the zone is prepared with the button of the offline window; the network goes;
+ * The journey, whole: the zone is prepared with the button of the offline panel; the network goes;
  * the application is OPENED AGAIN; the circuit is there, its profile is drawn, it is followed, and
  * what does need a network says so.
  *
@@ -27,6 +27,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test as base, expect, pinBenchProfile, turnReliefOff } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { recordRequests } from "./helpers/offline.js";
 import { GEOLEAF_DB, readRecord } from "./helpers/idb.js";
@@ -63,7 +64,7 @@ if (!FIRST) throw new Error("the circuit layer carries no feature");
 const LENGTHS = [-2, -1, 0, 1].map((tenths) =>
     ((Math.round(lineKm(FIRST) * 10) + tenths) / 10).toFixed(1).replace(".", ",")
 );
-/** Another layer of the profile the offline window can prepare: not the circuit's. */
+/** Another layer of the profile the offline panel can prepare: not the circuit's. */
 const OTHER = layerWith(
     { localFile: true, where: (layer) => layer.id !== CIRCUIT.layer },
     "une autre couche à fichier local que celle du circuit"
@@ -214,7 +215,7 @@ async function visitTwice(page: Page): Promise<void> {
 }
 
 /**
- * The layers the offline window has saved, or `null` before it has.
+ * The layers the offline panel has saved, or `null` before it has.
  *
  * @returns Their identifiers.
  */
@@ -229,14 +230,13 @@ async function savedLayers(page: Page): Promise<string[] | null> {
 }
 
 /**
- * Prepares one layer alone, with the offline window and its button.
+ * Prepares one layer alone, with the offline panel and its button.
  *
  * @param page The page.
  * @param id The layer's identifier.
  */
 async function prepareLayer(page: Page, id: string): Promise<void> {
-    // Declared twice, for the wide screen and for the phone's sheet: the one shown is meant.
-    await page.locator('[data-gl-toolbar-action="offline-ui"]:visible').click();
+    await openPane(page, "offline-ui.cache");
     const layer = page.locator(`#geoleaf-cache-layer-${id}`);
     await expect(layer).toBeVisible({ timeout: 20_000 });
     // The rows come one by one, ticked, and the first choice is saved once they are all there: a row
@@ -284,12 +284,12 @@ test.describe("147 — a circuit without a network", () => {
         // The profile, with its credit, and not one elevation tile asked for.
         await page.locator(".gl-fi-popup-ml .gl-poi-popup__link").click();
         await cardButton(page, "elevation-profile.open", SIDE).click();
-        const profile = page.locator(".gl-elevation-profile.gl-is-visible");
+        const profile = page.locator(".gl-shell__pane--bottom .gl-elevation-profile:visible");
         await expect(profile.getByRole("slider")).toBeVisible({ timeout: 20_000 });
         await expect(profile).toContainText(new RegExp(`(?:${LENGTHS.join("|")})\\skm`));
         await expect(profile).toContainText("Altitudes :");
         expect(attempts.urls.filter(isProfileElevation)).toEqual([]);
-        await profile.getByRole("button", { name: "Fermer le profil" }).click();
+        await page.locator('.gl-shell__pane--bottom [data-gl-function="shell.close"]').click();
 
         // « Y aller » needs an engine: it says the connection is what is missing.
         await cardButton(page, "routing.destination", SIDE).click();
@@ -305,9 +305,10 @@ test.describe("147 — a circuit without a network", () => {
             ] as LngLat);
         };
         await at(0, -0.01);
-        await expect(route.locator(".gl-routing-steps__name")).toHaveCount(2);
-        await route.getByRole("button", { name: "Calculer" }).click();
-        await expect(route).toContainText("Vérifiez votre connexion", { timeout: 20_000 });
+        await expect(route.locator(".gl-routing-steps__name").first()).toHaveText("Votre position");
+        await expect(route).toContainText("Calcul impossible : pas de connexion au serveur", {
+            timeout: 20_000,
+        });
 
         // « Commencer » needs nothing: guided, lost, then back on the path. The map had followed the walker.
         await showCircuit(page, CIRCUIT);
@@ -348,7 +349,7 @@ test.describe("147 — a circuit without a network", () => {
         await showCircuit(page, CIRCUIT);
         await clickCircuit(page, CIRCUIT);
         await cardButton(page, "elevation-profile.open").click();
-        const profile = page.locator(".gl-elevation-profile.gl-is-visible");
+        const profile = page.locator(".gl-shell__pane--bottom .gl-elevation-profile:visible");
         await expect(profile).toContainText("Profil indisponible hors réseau", { timeout: 20_000 });
         await expect(profile.getByRole("slider")).toHaveCount(0);
     });

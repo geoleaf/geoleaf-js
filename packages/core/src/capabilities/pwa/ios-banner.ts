@@ -18,6 +18,7 @@
 
 import { applyCssText } from "../../utils/general/dom-helpers.js";
 import { DOMSecurity, type SvgShape } from "../../kernel/security/index.js";
+import { createBannerFrame, mountBanner } from "./banner-frame.js";
 import { isIOSInstallable } from "./platform.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 
@@ -85,7 +86,7 @@ function _buildBannerHeader(banner: HTMLElement, appName: string): HTMLElement {
         [
             "background:transparent",
             "border:none",
-            "color:#aaa",
+            "color:inherit",
             "cursor:pointer",
             "font-size:20px",
             "padding:0",
@@ -122,34 +123,7 @@ function _buildBannerBody(): HTMLElement {
 }
 
 function _createBanner(appName: string): HTMLElement {
-    const div = document.createElement("div");
-    div.id = "gl-ios-install-banner";
-    div.setAttribute("role", "complementary");
-    div.setAttribute("aria-label", getLabel("pwa.ios.aria", appName));
-    applyCssText(
-        div,
-        [
-            "position:fixed",
-            "bottom:0",
-            "left:0",
-            "right:0",
-            "background:#1c1c1e",
-            "color:#fff",
-            "padding:16px 16px 20px",
-            "box-shadow:0 -2px 16px rgba(0,0,0,0.4)",
-            // Over the map's controls, UNDER the panels, the sheets and the windows: an invitation
-            // does not stand between a reader and the button of the panel they opened.
-            "z-index:calc(var(--gl-z-panel,1040) - 1)",
-            // On `document.body`, outside the application's root: `inherit` gave the banner
-            // the host page's default font. The stack is repeated as the fallback — an inline
-            // style is read by no gate, and the banner may show before the theme sheet.
-            "font-family:var(--gl-font-family,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif)",
-            "font-size:13px",
-            "border-top-left-radius:12px",
-            "border-top-right-radius:12px",
-        ].join(";")
-    );
-
+    const div = createBannerFrame("gl-ios-install-banner", getLabel("pwa.ios.aria", appName));
     div.appendChild(_buildBannerHeader(div, appName));
     div.appendChild(_buildBannerBody());
     return div;
@@ -170,8 +144,16 @@ export const IosBanner = {
         _timer = setTimeout(() => {
             _timer = null;
             _banner = _createBanner(appName);
-            document.body.appendChild(_banner);
+            mountBanner(_banner);
         }, 1500);
+    },
+
+    /** Shows the instructions at once, even to a user who had closed them. */
+    show(appName = "GeoLeaf"): void {
+        if (!isIOSInstallable() || _banner) return;
+        this._reset();
+        _banner = _createBanner(appName);
+        mountBanner(_banner);
     },
 
     /**

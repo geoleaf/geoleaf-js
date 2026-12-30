@@ -179,6 +179,12 @@ describe("joinFeatures — sentinels, overwrites, unsafe names", () => {
         expect(counts.overwrittenFields).toEqual(["rate"]);
     });
 
+    it("says nothing is replaced when the layer is joined again to the same table", () => {
+        const fs = features("1");
+        joinFeatures(fs, table("GEO,VAL\n1,2\n"), DECL);
+        expect(joinFeatures(fs, table("GEO,VAL\n1,2\n"), DECL).overwrittenFields).toEqual([]);
+    });
+
     it("🛑 never writes a field named `__proto__`, `constructor` or `prototype`", () => {
         const decl: JoinDeclaration = {
             ...DECL,

@@ -484,20 +484,6 @@
             "confidence": "haute",
             "rationale": "54 LOC, 1 importeur (install.ts) ; famille `<cap>-capability.ts` 18/18 = invariant T5 §1. L'en-tête l.16-21 documente la dissociation entre porte de boot et défaut visible."
         },
-        "packages/core/src/capabilities/theme-toggle/theme-toggle.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Contrôle d'exécution du bouton : construit les icônes soleil et lune, câble clic et clavier, et se resynchronise sur l'événement de thème",
-            "confidence": "haute",
-            "rationale": "157 LOC, 1 importeur (lifecycle.ts) ; T5 §1 fixe à 300 LOC le seuil d'examen du fichier `<cap>.ts` — 157 est en dessous, et le nom reprend l'identifiant de capacité `theme-toggle` déclaré l.31 du fichier de déclaration."
-        },
         "packages/core/src/capabilities/theme-toggle/config.ts": {
             "kind": "file",
             "name": "ok",
@@ -525,20 +511,6 @@
             "description": "Installeur autosuffisant : monte `GeoLeaf.ThemeToggle` et fournit la fabrique de module de la capacité",
             "confidence": "haute",
             "rationale": "38 LOC, 1 importeur (`presets/manifest.full.ts:40`) ; `install.ts` 18/18 = invariant T5 §1. L'en-tête l.12 rappelle la frontière tenue : le moteur de thème `_UITheme` reste kernel."
-        },
-        "packages/core/src/capabilities/theme-toggle/lifecycle.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Montage idempotent du bouton, avec la porte tardive lue sur la configuration fusionnée qui décide de sa visibilité",
-            "confidence": "haute",
-            "rationale": "43 LOC, 1 importeur (module.ts) ; `lifecycle.ts` 14/18 (T5 §1). L'en-tête l.11-14 justifie l'ordre : `registry.init()` court après `loadActiveProfileResources`, donc aucun report sur `app:ready` n'est nécessaire."
         },
         "packages/core/src/capabilities/theme-toggle/module.ts": {
             "kind": "file",

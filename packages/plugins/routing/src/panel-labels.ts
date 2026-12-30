@@ -11,6 +11,11 @@ import { getActiveLang, tLabel } from "@geoleaf/host-runtime";
 import type { PanelLabels } from "./ui/itinerary-panel.js";
 
 /**
+ * The failures that all mean « no server to calculate »: the user can do the same thing about each.
+ */
+const NO_SERVER: ReadonlySet<string> = new Set(["timeout", "network", "http", "refused"]);
+
+/**
  * Every string the panel renders, in the interface language.
  *
  * @returns The labels.
@@ -23,13 +28,12 @@ export function panelLabels(): PanelLabels {
     const said = (family: string, reason: string, general: string) =>
         t(`${family}.${camelCase(reason)}`, t(`${family}.${general}`));
     return {
-        title: t("panel.title"),
-        close: t("panel.close"),
         useMyPosition: t("origin.you"),
         clear: t("panel.clear"),
         compute: t("panel.compute"),
         startGuidance: t("panel.startGuidance"),
         empty: t("panel.empty"),
+        missing: t("step.missing"),
         origin: t("step.origin"),
         via: t("step.via"),
         destination: t("step.destination"),
@@ -51,12 +55,21 @@ export function panelLabels(): PanelLabels {
                 : formatDistance(metres),
         straight: (kind) => t(kind === "leg" ? "straight.leg" : "straight.gap"),
         mode: { group: t("mode.label"), name: (mode) => t(`mode.${mode}`) },
-        failure: (reason) => said("error", reason, "http"),
+        failure: (reason) =>
+            t(
+                NO_SERVER.has(reason) ? "error.noServer" : `error.${camelCase(reason)}`,
+                t("error.noServer")
+            ),
         input: {
             field: t("add.field"),
             add: t("add.submit"),
             pickOnMap: t("add.pick"),
             picking: t("add.picking"),
+            hint: t("add.hint"),
+            found: (count) =>
+                count === 1
+                    ? t("add.resultOne")
+                    : t("add.resultMany").replace("{0}", String(count)),
             refusal: (reason) => said("add", reason, "notCoordinates"),
         },
     };

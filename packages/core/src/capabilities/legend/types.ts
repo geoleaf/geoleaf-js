@@ -179,19 +179,8 @@ export interface RenderGenHolder {
 
 // ─── Module config (`modules.legend`) ───────────────────────────────────────
 
-/**
- * The `modules.legend` config block (S10 F2 — migrated from `ui.showLegend` +
- * `legendConfig`). Read via `getLegendConfig()`; mirrors the capability
- * `configSchema` in `legend-capability.ts`. `enabled` is opt-out. `collapsible`
- * is not exposed here — it is a fixed control constant, not a profile setting.
- */
+/** The `modules.legend` block, read by `getLegendConfig()`. */
 export interface LegendModuleConfig {
     /** Enable the legend (opt-out — active unless a profile sets `false`). */
     enabled: boolean;
-    /** Legend panel title. */
-    title?: string;
-    /** Legend control position on the map. */
-    position?: string;
-    /** Whether the legend starts collapsed. */
-    collapsedByDefault?: boolean;
 }

@@ -15,9 +15,10 @@
  *
  * The preparation therefore asks the worker to keep those files (`PRECACHE_LAZY_PLUGINS`). The
  * worker holds their list, derived at build time from the deployed `init.js`: the page never
- * spells a content-hashed name.
+ * spells a content-hashed name. The page says its language: only its files are kept.
  */
 
+import { getActiveLang } from "../../../utils/i18n/i18n.js";
 import { Log } from "../../../utils/log/index.js";
 
 /**
@@ -56,7 +57,9 @@ export async function keepPluginCode(): Promise<PluginCodeReport | null> {
             resolve(event.data as PluginCodeReport);
         };
     });
-    controller.postMessage({ type: "PRECACHE_LAZY_PLUGINS" }, [channel.port2]);
+    controller.postMessage({ type: "PRECACHE_LAZY_PLUGINS", lang: getActiveLang() }, [
+        channel.port2,
+    ]);
     const report = await answer;
     channel.port1.close();
 

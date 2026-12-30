@@ -266,7 +266,7 @@ couche MVT sont donc ceux du chemin GeoJSON, pas des événements propres à cet
 
 Pas de `module.ts`, donc aucune arête dans le tri topologique. Sa position dans
 `presets/manifest.full.ts` est **libre** — le manifeste le dit sur place : elle ne possède ni module
-ni icône de barre d'outils mobile, donc l'appendre à la fin laisse tous les index d'enregistrement
+ni fonction de menu, donc l'appendre à la fin laisse tous les index d'enregistrement
 antérieurs intacts, ce qui compte parce que l'ordre d'insertion est observable par introspection.
 
 ### Frontière `capabilities/` → `kernel/` (règle ESLint R.8)

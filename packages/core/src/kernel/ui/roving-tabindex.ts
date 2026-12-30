@@ -7,18 +7,13 @@
 
 /**
  * GeoLeaf UI – Shared keyboard arithmetic for roving-tabindex widgets (WCAG 2.1 §1.5.5).
- *
- * Lives in `ui/` root because both `ui/desktop/` (tab strip) and `ui/mobile/`
- * (toolbar pill) implement roving tabindex and the ESLint `no-restricted-imports`
- * boundary forbids them from importing each other.
  */
 
 /**
  * Maps an arrow / Home / End key press to the index that should receive focus.
  *
  * Pure index arithmetic — the caller owns `preventDefault()`, focus and any
- * `tabindex` bookkeeping, because those differ between the two widgets (the
- * mobile toolbar swaps `tabindex` on move, the desktop tab strip only focuses).
+ * `tabindex` bookkeeping.
  *
  * @param key - The `KeyboardEvent.key` value.
  * @param currentIndex - Index of the currently focused item, already validated as in-range.

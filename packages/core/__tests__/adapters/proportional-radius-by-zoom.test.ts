@@ -90,7 +90,7 @@ describe("radiusByZoom is checked where the style meets its data", () => {
     const FEATURES = [{ properties: { pop: 400 } }];
     // An invalid block is not resolved: the document comes back as read, with no `maxValue`.
     const resolvedOf = (block: Record<string, unknown>) => {
-        const drawn = withStyleProportional("l", { proportional: block }, FEATURES)
+        const drawn = withStyleProportional("l", { proportional: block }, { features: FEATURES })
             ?.proportional as (ResolvedProportional & Record<string, unknown>) | undefined;
         return drawn && typeof drawn.maxValue === "number" ? drawn : null;
     };

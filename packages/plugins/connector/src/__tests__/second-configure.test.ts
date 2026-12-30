@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
 import { makeIDBDouble } from "./helpers/idb-double.js";
 import type { ConnectorConfig } from "../config.js";
 
@@ -57,7 +58,7 @@ afterEach(async () => {
     (await import("../fetch-interceptor.js")).uninstall();
     (await import("../session-resume.js")).disarmSessionResume();
     (await import("../renewal-retry.js")).disarmRenewalRetry();
-    (await import("../credential-button.js")).uninstallCredentialButton();
+    (await import("../account-pane.js")).withdrawAccount();
     const host = globalThis as { __GEOLEAF_CONNECTOR_AUTH_LISTENER__?: EventListener };
     const listener = host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__;
     if (listener) document.removeEventListener("geoleaf:connector:auth-error", listener);
@@ -134,62 +135,22 @@ describe("ce qu'un configure() inachevé laisse derrière lui", () => {
     });
 });
 
-describe("le bouton d'identification", () => {
-    function bars(): void {
-        const tabs = document.createElement("div");
-        tabs.className = "gl-rp-tabs";
-        document.body.appendChild(tabs);
-    }
-    const buttons = () => document.querySelectorAll(".gl-rp-tabs .gc-credential-btn");
-
-    it("🛑 le bouton « UI seule » est remplacé par celui du premier configure()", async () => {
-        bars();
-        const { installCredentialButton } = await import("../credential-button.js");
-        installCredentialButton({
-            baseUrl: location.origin,
-            auth: { endpoint: "", credentialButton: { enabled: true } },
-        });
-        expect(buttons()).toHaveLength(1);
-        await store.save(A, "tok.x.y", Date.now() + HOUR);
-        await api.configure(configFor(A, { credentialButton: { enabled: true } }));
-
-        expect(buttons()).toHaveLength(1);
-        const clicked = vi.fn();
-        document.addEventListener("geoleaf:connector:credential-button-clicked", (e) =>
-            clicked((e as CustomEvent).detail)
-        );
-        (buttons()[0] as HTMLButtonElement).click();
-        await vi.waitFor(() =>
-            expect(clicked).toHaveBeenCalledWith({ baseUrl: A, authenticated: true })
-        );
-    });
-
-    it("🛑 une fenêtre fermée ne coûte pas le bouton qui la rouvre", async () => {
-        bars();
+describe("le compte", () => {
+    it("🛑 une fenêtre fermée ne coûte pas le compte qui redemande la session", async () => {
+        const page = createFakeInterface();
+        const host = globalThis as { GeoLeaf?: object | undefined };
+        const saved = host.GeoLeaf;
+        host.GeoLeaf = { ...saved, UI: page.UI };
         const first = api.configure(
             configFor(A, { ui: true, credentialButton: { enabled: true } })
         );
         await vi.waitFor(() => expect(document.querySelector(".gc-overlay")).not.toBeNull());
         document.querySelector<HTMLButtonElement>(".gc-close")?.click();
         await expect(first).rejects.toThrow("Modal closed by user");
-        expect(buttons()).toHaveLength(1);
-        (buttons()[0] as HTMLButtonElement).click();
-        await vi.waitFor(() => expect(document.querySelector(".gc-overlay")).not.toBeNull());
-    });
-
-    it("🛑 il revient avec l'application suivante, même après une fenêtre fermée", async () => {
-        bars();
-        const first = api.configure(
-            configFor(A, { ui: true, credentialButton: { enabled: true } })
-        );
-        await vi.waitFor(() => expect(document.querySelector(".gc-overlay")).not.toBeNull());
-        document.querySelector<HTMLButtonElement>(".gc-close")?.click();
-        await first.catch(() => undefined);
-        (await import("../credential-button.js")).uninstallCredentialButton();
-        document.body.replaceChildren();
-        bars();
-        expect(api.reinstallCredentialButton()).toBe(true);
-        expect(buttons()).toHaveLength(1);
+        const { openAccount } = await import("../account-pane.js");
+        await openAccount();
+        expect(page.holder.querySelector("#gc-login-form")).not.toBeNull();
+        host.GeoLeaf = saved;
     });
 });
 

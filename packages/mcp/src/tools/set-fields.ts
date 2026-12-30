@@ -14,13 +14,24 @@
  * names the data holds are third-party text: an unknown name is refused with them quoted under a
  * data key, never in the sentence.
  *
- * Called again, it replaces the facts. It keeps the buttons `set_circuits` wrote and never removes
+ * It also declares the columns the table plugin lists the layer's features in: the table reads its
+ * own list, apart from the card, and a layer without one leaves it empty.
+ *
+ * Called again, it replaces the facts, and the columns when they are given. It keeps the buttons `set_circuits` wrote and never removes
  * a field the user edits: a fact list that leaves one out is refused, with its name.
  */
 
 import { z } from "zod";
 
-import { type ProfileDraft, layerConfigPath, setValue, sourceKindOf } from "@geoleaf/profile-kit";
+import {
+    type JsonObject,
+    type ProfileDraft,
+    isJsonObject,
+    layerConfigPath,
+    moduleIds,
+    setValue,
+    sourceKindOf,
+} from "@geoleaf/profile-kit";
 
 import { boundedText } from "../net/sniff.js";
 import { RootError, rootRefusal } from "../profile-root.js";
@@ -31,6 +42,7 @@ import {
     factAttributes,
     fieldNameSchema,
     knownFields,
+    pathOf,
     shownTextSchema,
     unknownNames,
 } from "../profile/attribute-fields.js";
@@ -43,6 +55,9 @@ import { identifierSchema, profileIdSchema } from "./validate-profile.js";
 
 /** The most facts a card takes: past it, a card is a table. */
 const MAX_FACTS = 30;
+
+/** The most columns a table takes: past it, none is wide enough to read. */
+const MAX_COLUMNS = 12;
 
 /** A field path of the profile handed back with a refusal, cut. */
 const MAX_NAME_SHOWN = 64;
@@ -98,6 +113,26 @@ const inputSchema = z.object({
         .max(MAX_FACTS)
         .default([])
         .describe("The facts of the card, the most useful first. The title is not repeated here."),
+    columns: z
+        .array(
+            z.object({
+                name: fieldNameSchema.describe("The feature property, as the data names it."),
+                label: shownTextSchema(120).describe(
+                    "The column's heading, in the map's language."
+                ),
+                type: z
+                    .enum(["string", "number", "date"])
+                    .optional()
+                    .describe(
+                        "How the cell is written; by default a number the data holds as one is written as a number."
+                    ),
+            })
+        )
+        .max(MAX_COLUMNS)
+        .optional()
+        .describe(
+            "The columns of the data table for this layer, in order, the title included if wanted. Shown by the table plugin. Left out, the table is not changed; an empty list takes the layer out of it."
+        ),
 });
 
 type FieldsArgs = z.infer<typeof inputSchema>;
@@ -115,10 +150,12 @@ function factsOf(args: FieldsArgs): Fact[] {
 
 /** Why the arguments cannot make a card, before the profile is read; or `null`. */
 function argsRefusal(args: FieldsArgs): Outcome | null {
-    const names = args.fields.map((f) => f.name);
-    const twice = names.find((name, i) => names.indexOf(name) !== i);
-    if (twice !== undefined) {
-        return refuse("field-twice", "a property is named twice in fields", { field: twice });
+    for (const list of ["fields", "columns"] as const) {
+        const names = (args[list] ?? []).map((f) => f.name);
+        const twice = names.find((name, i) => names.indexOf(name) !== i);
+        if (twice !== undefined) {
+            return refuse("field-twice", `a property is named twice in ${list}`, { field: twice });
+        }
     }
     const unit = args.fields.find(
         (f) => f.unit !== undefined && FACT_WIDGETS[f.widget] !== "number"
@@ -138,7 +175,61 @@ function layerRefusal(draft: ProfileDraft, args: FieldsArgs): Outcome | null {
     if (sourceKindOf(layerConfig(draft, args.layer)) === "raster") {
         return refuse("raster-layer", "an image layer has no features to click");
     }
-    return unknownNames(draft, args.layer, [args.title, ...args.fields.map((f) => f.name)]);
+    return unknownNames(draft, args.layer, [
+        ...new Set([args.title, ...[...args.fields, ...(args.columns ?? [])].map((f) => f.name)]),
+    ]);
+}
+
+/**
+ * The layer's table with the columns asked for. What a column held and this tool does not set (its
+ * width, whether it sorts) is kept; so are the search and the sort, unless a column they read goes.
+ */
+function tableOf(
+    draft: ProfileDraft,
+    args: FieldsArgs,
+    asked: NonNullable<FieldsArgs["columns"]>
+): JsonObject {
+    const before = layerConfig(draft, args.layer)["table"];
+    const held = isJsonObject(before) ? before : {};
+    if (asked.length === 0) return { ...held, enabled: false };
+    const known = knownFields(draft, args.layer);
+    const heldColumns = Array.isArray(held["columns"]) ? held["columns"].filter(isJsonObject) : [];
+    const columns = asked.map(({ name, label, type }): JsonObject => {
+        const field = pathOf(name);
+        const kept = heldColumns.find((c) => c["field"] === field) ?? {};
+        const shown = type ?? (known?.get(name) === "number" ? "number" : undefined);
+        return { ...kept, field, label, ...(shown !== undefined ? { type: shown } : {}) };
+    });
+    const isColumn = (path: unknown): boolean => columns.some((c) => c["field"] === path);
+    const { searchFields, defaultSort, ...rest } = held;
+    const searched = Array.isArray(searchFields) ? searchFields.filter(isColumn) : [];
+    return {
+        ...rest,
+        enabled: true,
+        columns,
+        ...(searched.length > 0 ? { searchFields: searched } : {}),
+        ...(isJsonObject(defaultSort) && isColumn(defaultSort["field"]) ? { defaultSort } : {}),
+    };
+}
+
+/** The write of the layer's table; none when no columns were given. */
+function tableWrites(draft: ProfileDraft, args: FieldsArgs): ReturnType<typeof setValue>[] {
+    if (args.columns === undefined) return [];
+    const table = tableOf(draft, args, args.columns);
+    return [setValue(layerConfigPath(args.layer), "/table", table)];
+}
+
+/** What the client has to know of the table: the columns written, and the plugin that shows them. */
+function tableNotes(draft: ProfileDraft, args: FieldsArgs): JsonObject {
+    if (args.columns === undefined) return {};
+    const shown = { columns: args.columns.length };
+    return args.columns.length === 0 || moduleIds(draft).includes("table")
+        ? shown
+        : {
+              ...shown,
+              tableNote:
+                  "the profile does not use the table plugin, so no table shows: call set_menu with table.panel and addPlugins true",
+          };
 }
 
 /** The facts whose widget reads another type than the data holds: they may show raw. */
@@ -189,12 +280,13 @@ async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
         const draft = [
             setValue(config, "/attributes", made.block),
             setValue(config, "/interactiveShape", true),
+            ...tableWrites(opened.draft, args),
         ].reduce((d, command) => command.apply(d), opened.draft);
         const saved = await saveProfile(ctx.root, opened, draft);
         if (saved.kind === "blocked") {
             return refuse(
                 "invalid-profile",
-                "the card would make the profile invalid; nothing was written",
+                "the card or the table would make the profile invalid; nothing was written",
                 saved.validation
             );
         }
@@ -209,6 +301,7 @@ async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
             layer: args.layer,
             title: args.title,
             facts: args.fields.filter((f) => f.name !== args.title).length,
+            ...tableNotes(opened.draft, args),
             ...removedNote(saved),
             warnings: saved.warnings,
             ...(mismatched.length > 0
@@ -236,7 +329,7 @@ export const setFieldsTool = defineTool({
     name: "set_fields",
     title: "Set what a click on a feature shows",
     description:
-        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel). Without it a click shows nothing. Names are checked against embedded data; those of linked data are not, and the answer says so. inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. Validated before anything is written.",
+        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel). Without it a click shows nothing. Names are checked against embedded data; those of linked data are not, and the answer says so. inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. With columns, it also declares those the data table lists the layer in. Validated before anything is written.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,

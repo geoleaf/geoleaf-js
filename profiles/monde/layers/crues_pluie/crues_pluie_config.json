@@ -1,0 +1,26 @@
+{
+    "id": "crues_pluie",
+    "label": "Pluie du jour (mm par heure, moyenne du jour)",
+    "zIndex": 22,
+    "time": {
+        "dates": {
+            "from": "2026-12-01",
+            "to": "2026-12-26",
+            "step": "P1D"
+        },
+        "hold": false,
+        "param": "TIME"
+    },
+    "data": {
+        "raster": {
+            "kind": "wms",
+            "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+            "layers": "IMERG_Precipitation_Rate",
+            "tileSize": 512,
+            "opacity": 0.6,
+            "legendUrl": "https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.png"
+        },
+        "licence": "Domaine public",
+        "attribution": "NASA EOSDIS GIBS — GPM IMERG"
+    }
+}

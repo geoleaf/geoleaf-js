@@ -18,13 +18,19 @@ import type { FilterConfig, FilterFieldDescriptor, TaxonomySubValue } from "../t
 import type { ActiveField } from "../engine/types.js";
 import { kmToMetres } from "../units.js";
 
+/** The ids of the fields the panel shows. */
+export function shownFieldIds(panelEl: HTMLElement | null): ReadonlySet<string> {
+    const groups = panelEl?.querySelectorAll<HTMLElement>("[data-gl-filter-id]") ?? [];
+    return new Set(Array.from(groups, (group) => group.dataset["glFilterId"] ?? ""));
+}
+
 /** Reads the panel DOM into the engine's active-field list. */
 export function readActiveFilter(panelEl: HTMLElement | null, config: FilterConfig): ActiveField[] {
     const active: ActiveField[] = [];
     for (const field of config.fields ?? []) {
         if (field.kind === "proximity") {
-            // Proximity is driven by the toolbar (no panel group since S5); read the
-            // toolbar wrapper directly, whether or not the panel is mounted.
+            // The area is carried by an element of its own, so that a host page can place one
+            // without the panel.
             const af = _readProximity(field);
             if (af) active.push(af);
             continue;
@@ -50,7 +56,7 @@ function _readField(group: HTMLElement, field: FilterFieldDescriptor): ActiveFie
             return _readRange(group, field);
         case "boolean":
             return _readBoolean(group, field);
-        // `proximity` is read from the toolbar wrapper in readActiveFilter (no panel group).
+        // `proximity` is read from its own element in readActiveFilter.
         default:
             return null;
     }
@@ -157,7 +163,7 @@ function _readProximity(field: FilterFieldDescriptor): ActiveField | null {
     };
 }
 
-/** The mobile proximity toolbar wrapper, when it carries an active proximity. */
+/** The element that carries the area, when one is placed. */
 function _activeToolbar(): HTMLElement | null {
     if (typeof document === "undefined") return null;
     const toolbar = document.getElementById("gl-proximity-toolbar-wrapper");

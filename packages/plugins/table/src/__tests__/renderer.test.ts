@@ -205,6 +205,22 @@ describe("GeoLeaf._TableRenderer", () => {
             expect(row.classList.contains("gl-is-selected")).toBe(true);
         });
 
+        it("🛑 a row reached with Tab has a name: without one it is read « row »", () => {
+            TableRenderer.render(container, {
+                layerId: "test-layer",
+                features: mockFeatures,
+                selectedIds: new Set(),
+                sortState: {},
+                config: {},
+            });
+            const row = container.querySelector('tr[data-feature-id="f1"]');
+            const cells = [...row.querySelectorAll(".gl-table-panel__td")];
+            const first = cells.find(
+                (c) => c.textContent.trim() !== "" && !c.querySelector("input")
+            );
+            expect(row.getAttribute("aria-label")).toBe(first.textContent);
+        });
+
         it("should clear table when no layerId", () => {
             TableRenderer.render(container, {
                 layerId: null,

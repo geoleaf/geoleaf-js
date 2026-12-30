@@ -17,7 +17,7 @@
 
 import type { ClassesDeclaration, RepresentationWarning } from "../../contracts/join.contract.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
-import { registerLifecycleTeardown } from "../../kernel/shared/index.js";
+import { datedFields, registerLifecycleTeardown } from "../../kernel/shared/index.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
 import { Log } from "../../utils/log/index.js";
 import {
@@ -209,7 +209,8 @@ export function resolveStyleClasses(
     const lines: ConsoleLine[] = [];
     const representation = _representationLine(layerId, decl.field, def);
     if (representation) lines.push(representation);
-    const breaks = computeClasses(_fieldValues(features, decl.field), decl.method, decl.count);
+    const values = datedFields(decl.field, def).flatMap((field) => _fieldValues(features, field));
+    const breaks = computeClasses(values, decl.method, decl.count);
     if (!breaks) {
         _sayNumberlessLater(layerId, decl.field);
     } else if (breaks.merged) {

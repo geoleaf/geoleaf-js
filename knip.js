@@ -191,6 +191,7 @@ const BY_NAME = {
         ignoreDependencies: ["@geoleaf/core"],
     },
     "@geoleaf-plugins/studio": PLUGIN_WITH_API,
+    "@geoleaf-plugins/timeline": PLUGIN_WITH_API,
 
     // The deployable application (T2). Its files are loaded by `index.html` through
     // `<script type="module">`, so nothing in the JS graph ever imports them — without
@@ -209,6 +210,9 @@ const BY_NAME = {
     },
 
     // Internal libraries.
+    // The types of a helper written in JavaScript: TypeScript pairs the two files by their name,
+    // and no import says so.
+    "@geoleaf/build-config": { ignore: ["vitest/{lang-table,fake-interface}.d.mts"] },
     "@geoleaf/field-renderer": LIB_BASE,
     "@geoleaf/host-runtime": LIB_BASE,
     "@geoleaf/profile-bundle": LIB_BASE,

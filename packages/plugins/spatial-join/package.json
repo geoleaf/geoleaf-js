@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/spatial-join",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf plugin: counts, sums or averages the points of a layer in each polygon of another, written on the polygons",
@@ -47,11 +47,11 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^3.0.0 || ^4.0.0",
         "maplibre-gl": "^6.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@vitest/coverage-istanbul": "^4.1.11",

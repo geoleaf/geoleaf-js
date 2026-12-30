@@ -146,14 +146,14 @@ async function waitReady(page: Page): Promise<void> {
         { id: LAYER.id, count: COUNT },
         { timeout: 120_000 }
     );
-    await expect(page.locator(".gl-geocoding-ctrl .gl-pill-search__input")).toBeVisible({
+    await expect(page.locator(".gl-geocoding-field__input")).toBeVisible({
         timeout: 30_000,
     });
 }
 
 /** Types into the search box, the way a user does — key by key. */
 async function typeQuery(page: Page, text: string): Promise<void> {
-    const input = page.locator(".gl-geocoding-ctrl .gl-pill-search__input");
+    const input = page.locator(".gl-geocoding-field__input");
     await input.fill("");
     await input.pressSequentially(text);
 }
@@ -239,7 +239,10 @@ test.describe("59 — a reference is found and recentred on, off-network", () =>
 
         // A reference nobody holds is SAID to be absent — an empty list reads as a bug.
         await typeQuery(page, "PT-999999");
-        await expect(page.locator(".gl-geocoding-no-results")).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator(".gl-geocoding-panel .gl-geocoding-status")).toHaveText(
+            /^(Aucun résultat|No results?)/,
+            { timeout: 15_000 }
+        );
         await expect(page.locator(".gl-geocoding-result-item")).toHaveCount(0);
 
         geocoders.stop();

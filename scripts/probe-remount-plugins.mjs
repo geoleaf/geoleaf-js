@@ -12,10 +12,9 @@
  *
  * WHAT IT MEASURES, in three runs:
  *   A. as shipped — the plugins brought to their BUILT state on a mounted application (the
- *      credential button, the table panel open, the editor armed, position-share loaded, a
- *      measure started, the print area selector open), then three readings: built, after
- *      `unmount()`, after the next `mount()`. Each reading counts the plugins' DOM, the toolbar
- *      buttons, the drawing layers, the live listeners, timers and mutation observers. Then what
+ *      account, the table open, the editor armed, position-share loaded, a measure started, the
+ *      print panel open), then three readings: built, after `unmount()`, after the next
+ *      `mount()`. Each reading counts the plugins' DOM, the functions of the open tab, the drawing layers, the live listeners, timers and mutation observers. Then what
  *      each plugin still DOES on the new map.
  *   B. activated — what the shipped profile does not turn on: a configured connector (is
  *      `window.fetch` given back? does the NEW map get the request hook?) and position-share
@@ -43,6 +42,7 @@ import { chromium } from "@playwright/test";
 import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 import { baseURL } from "../e2e/helpers/base-url.ts";
 import { installListenerProbe } from "../e2e/helpers/listener-probe.ts";
+import { openPane, startTool } from "../e2e/helpers/shell.ts";
 
 const ORIGIN = process.env.GEOLEAF_PROBE_URL || baseURL("full");
 const MAP_ID = "geoleaf-map";
@@ -135,11 +135,8 @@ function reading(page) {
         } catch {
             /* no map: the application is unmounted */
         }
-        const panel = document.querySelector(".gl-table-panel");
         const shown = (/** @type {string} */ sel) =>
-            [...document.querySelectorAll(sel)].filter(
-                (e) => getComputedStyle(e).display !== "none"
-            ).length;
+            [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility()).length;
         return {
             "cartes vivantes": (() => {
                 try {
@@ -148,30 +145,23 @@ function reading(page) {
                     return -1;
                 }
             })(),
-            "connector · bouton d'identification": count(".gc-credential-btn"),
-            "connector · séparateur": count(".gc-credential-separator"),
+            "connector · volet du compte": count(".gc-account"),
             "table · panneau dans le document": count(".gl-table-panel"),
-            "table · classe gl-table-open sur body":
-                document.body.classList.contains("gl-table-open"),
-            // `offsetParent` is null for a `position: fixed` element whatever it shows: the
-            // panel is read by the class that slides it in.
-            "table · panneau visible (gl-is-visible)": panel
-                ? panel.classList.contains("gl-is-visible")
-                : "pas de panneau",
-            "editor · racine du menu": count(".gl-editor-root"),
-            "editor · racine dans la carte courante": count(`#geoleaf-map .gl-editor-root`),
+            "table · panneau visible": shown(".gl-table-panel"),
+            "interface · outil en cours": G.UI?.getOpenMapTool?.() ?? "aucun",
+            "interface · options de l'outil": count(".gl-shell__options > *"),
             "editor · couches de dessin (td-*)": layers.filter((id) => id.startsWith("td-")).length,
             "position-share · badge": count(".gl-position-share-badge"),
             "measure · couches (gl-measure-*)": layers.filter((id) => id.startsWith("gl-measure-"))
                 .length,
-            "measure · racine du menu": count(".gl-measure-root"),
+            "measure · tableau des sommets": count(".gl-measure-recap"),
+            "print · panneau": count(".gl-print-panel"),
             "print · sélecteurs d'emprise": count(".gl-emprise-overlay"),
             "print · sélecteurs d'emprise affichés": shown(".gl-emprise-overlay"),
-            "geocoding · contrôle": count(".gl-geocoding-ctrl"),
+            "geocoding · contrôle": count(".gl-geocoding-field"),
             "connector · crochet de requête sur la carte courante": hook,
-            "boutons · actions de barre": values("data-gl-toolbar-action").join(" "),
-            "boutons · feuilles mobiles": values("data-gl-sheet").join(" "),
-            "boutons · onglets de bureau": values("data-gl-desktop-tab").join(" "),
+            "menu · fonctions dessinées": values("data-gl-function").join(" "),
+            "menu · onglets": values("data-gl-tab").join(" "),
             "window.fetch remplacé": w.fetch !== w.__probeFetch,
             "intervalles vivants": counts.intervals,
             "observateurs de mutation vivants": counts.observers,
@@ -269,40 +259,33 @@ async function attempt(name, step) {
     }
 }
 
+/** Starts the drawing tool and presses its selection option. */
+async function armSelection(/** @type {import("@playwright/test").Page} */ page) {
+    const options = await startTool(page, "editor.draw");
+    const select = options.getByRole("button", { name: /^(Sélection|Select)$/ });
+    if ((await select.getAttribute("aria-pressed")) !== "true") await select.click();
+}
+
 /** Brings the four plugins, and the witness, to their built state. */
 async function buildAsShipped(/** @type {import("@playwright/test").Page} */ page) {
     const load = (/** @type {string} */ name) =>
         page.evaluate((n) => /** @type {any} */ (window).GeoLeaf.plugins.load(n), name);
     await attempt("table : chargé, panneau ouvert", async () => {
         await load("table");
-        // The panel is built by the toolbar ACTION — `Table.open()` alone toggles a panel that
-        // does not exist yet.
-        await page.evaluate(() =>
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "table" } })
-            )
-        );
+        await openPane(page, "table.panel", "table");
         await page
             .locator(".gl-table-panel")
             .first()
             .waitFor({ state: "attached", timeout: 15_000 });
     });
-    await attempt("editor : chargé, menu ouvert, outil armé", async () => {
+    await attempt("editor : chargé, outil armé", async () => {
         await load("editor");
         await page.waitForFunction(
             () => typeof (/** @type {any} */ (window).GeoLeaf?.Editor) === "object",
             null,
             { timeout: 20_000 }
         );
-        const tool = page.locator('button.gl-editor-tool-btn[data-tool="select"]');
-        for (let i = 0; i < 3 && !(await tool.isVisible()); i++) {
-            await page.evaluate(() => {
-                const w = /** @type {any} */ (window);
-                w.GeoLeaf.Editor.toggleMenu();
-            });
-            await page.waitForTimeout(300);
-        }
-        await tool.click();
+        await armSelection(page);
         await page.waitForFunction(
             () => {
                 try {
@@ -323,100 +306,61 @@ async function buildAsShipped(/** @type {import("@playwright/test").Page} */ pag
             /** @type {any} */ (window).GeoLeaf.Measure.startMeasure("distance")
         );
     });
-    await attempt("print : chargé, sélecteur d'emprise ouvert", async () => {
+    await attempt("print : chargé, panneau ouvert", async () => {
         await load("print");
-        await page.evaluate(() =>
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "print" } })
-            )
-        );
-        await page
-            .locator(".gl-emprise-overlay")
-            .first()
-            .waitFor({ state: "attached", timeout: 15_000 });
+        await openPane(page, "print.panel");
+        await page.locator(".gl-print-panel").waitFor({ state: "visible", timeout: 15_000 });
     });
     await settle(page);
 }
 
 /** What the plugins still DO after the remount — asked of each, on the new map. */
 async function functionAfterRemount(/** @type {import("@playwright/test").Page} */ page) {
-    await attempt("table : l'action de barre après remontage", () =>
-        page.evaluate(() => {
-            const w = /** @type {any} */ (window);
-            // ⚠️ The action TOGGLES: what it leaves is read against what it found, never alone.
-            const state = () => {
-                const panel = document.querySelector(".gl-table-panel");
+    await attempt("table : rouvrir le panneau après remontage", async () => {
+        const state = () =>
+            page.evaluate(() => {
+                const panels = [...document.querySelectorAll(".gl-table-panel")];
+                const isOpen = /** @type {any} */ (window).GeoLeaf.Table.isOpen();
                 return (
-                    `isOpen()=${w.GeoLeaf.Table.isOpen()}, ` +
-                    `panneaux=${document.querySelectorAll(".gl-table-panel").length}, ` +
-                    `visible=${panel ? panel.classList.contains("gl-is-visible") : "—"}`
+                    `isOpen()=${isOpen}, panneaux=${panels.length}, ` +
+                    `visibles=${panels.filter((e) => e.checkVisibility()).length}`
                 );
-            };
-            const before = state();
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "table" } })
-            );
-            const once = state();
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "table" } })
-            );
-            return `avant [${before}] ; après une action [${once}] ; après deux [${state()}]`;
-        })
-    );
-    await attempt("measure : commencer une mesure après remontage", async () => {
-        await page.evaluate(() => {
-            const w = /** @type {any} */ (window);
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "measure" } })
-            );
-            w.GeoLeaf.Measure.startMeasure("distance");
-        });
-        await page.waitForTimeout(1000);
-        return page.evaluate(() => {
-            const w = /** @type {any} */ (window);
-            const native = w.GeoLeaf.Core.getMap().getNativeMap();
-            const layers = native
-                .getStyle()
-                .layers.filter((/** @type {any} */ l) => l.id.startsWith("gl-measure-")).length;
-            const inMap = native.getContainer().querySelectorAll(".gl-measure-root").length;
-            return (
-                `couches gl-measure-* sur la NOUVELLE carte : ${layers} ; racine du menu dans ` +
-                `le conteneur de la carte : ${inMap}`
-            );
-        });
+            });
+        const before = await state();
+        await openPane(page, "table.panel", "table");
+        return `avant [${before}] ; après [${await state()}]`;
     });
-    await attempt("print : ouvrir le flux après remontage", async () => {
-        const before = await page.evaluate(
-            () =>
-                [...document.querySelectorAll(".gl-emprise-overlay")].filter(
-                    (e) => getComputedStyle(e).display !== "none"
-                ).length
-        );
+    await attempt("measure : commencer une mesure après remontage", async () => {
+        const options = await startTool(page, "measure.tool");
         await page.evaluate(() =>
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "print" } })
-            )
+            /** @type {any} */ (window).GeoLeaf.Measure.startMeasure("distance")
         );
         await page.waitForTimeout(1000);
-        const after = await page.evaluate(
+        const layers = await page.evaluate(
             () =>
-                [...document.querySelectorAll(".gl-emprise-overlay")].filter(
-                    (e) => getComputedStyle(e).display !== "none"
-                ).length
+                /** @type {any} */ (window).GeoLeaf.Core.getMap()
+                    .getNativeMap()
+                    .getStyle()
+                    .layers.filter((/** @type {any} */ l) => l.id.startsWith("gl-measure-")).length
         );
-        return `sélecteurs d'emprise affichés ${before} → ${after}`;
+        return (
+            `couches gl-measure-* sur la NOUVELLE carte : ${layers} ; ` +
+            `options de l'outil affichées : ${await options.isVisible()}`
+        );
+    });
+    await attempt("print : saisir la zone après remontage", async () => {
+        const shown = page.locator(".gl-emprise-overlay:visible");
+        await openPane(page, "print.panel");
+        const before = await shown.count();
+        await page.locator(".gl-print-area").click();
+        await page.waitForTimeout(1000);
+        return `sélecteurs d'emprise affichés ${before} → ${await shown.count()}`;
     });
     await attempt("editor : armer un outil après remontage", async () => {
-        const tool = page.locator('button.gl-editor-tool-btn[data-tool="select"]');
-        for (let i = 0; i < 3 && !(await tool.isVisible()); i++) {
-            await page.evaluate(() => {
-                const w = /** @type {any} */ (window);
-                w.GeoLeaf.Editor.toggleMenu();
-            });
-            await page.waitForTimeout(300);
-        }
-        const visible = await tool.isVisible();
-        if (visible) await tool.click();
+        const visible = await armSelection(page).then(
+            () => true,
+            () => false
+        );
         const armed = await page
             .waitForFunction(
                 () => {
@@ -622,7 +566,7 @@ try {
         // late path does not exist as shipped. Its preload gets an EMPTY module, and the real
         // bundle is evaluated below under another URL: a module is cached by its URL.
         let emptied = 0;
-        await context.route(/\/dist\/geoleaf-geocoding\.plugin\.js$/, (route) => {
+        await context.route(/\/dist\/geoleaf-geocoding\.plugin\.js(?!\?late)/, (route) => {
             emptied += 1;
             return route.fulfill({
                 status: 200,
@@ -644,7 +588,7 @@ try {
                 await import(url);
             }, `${ORIGIN}/dist/geoleaf-geocoding.plugin.js?late`);
             await page
-                .locator(".gl-geocoding-ctrl")
+                .locator(".gl-geocoding-field")
                 .first()
                 .waitFor({ state: "attached", timeout: 15_000 });
             return `${emptied} préchargement(s) vidé(s)`;

@@ -1,7 +1,7 @@
 /**
  * 66 — "CAN I LEAVE?" SAYS THE WRITE SESSION, ON THE SHIPPED BUNDLE.
  *
- * The gesture this proves: before leaving, the user opens the offline window. When the connector
+ * The gesture this proves: before leaving, the user opens the offline panel. When the connector
  * manages the session (`auth.endpoint`), the check says whether it is valid and until when, or
  * that it expired or is absent — and a session that captures cannot use degrades the verdict.
  *
@@ -23,6 +23,7 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { bootWithoutServiceWorker, seedConnectorToken } from "./helpers/connector.js";
 import type { PluginsApi, Win } from "./helpers/page-api.js";
 
@@ -106,12 +107,12 @@ async function prepareDevice(page: Page) {
 }
 
 /**
- * Opens the offline window, where the check lives.
+ * Opens the offline panel, where the check lives.
  */
-async function openOfflineWindow(page: Page) {
+async function openOfflinePanel(page: Page) {
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.Storage.whenReady());
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
-    await expect(page.locator("#gl-cache-modal")).toHaveCount(1, { timeout: 5_000 });
+    await openPane(page, "offline-ui.cache");
+    await expect(page.locator("#gl-cache-panel")).toHaveCount(1, { timeout: 5_000 });
     const check = page.locator(".gl-cache-preflight");
     await expect(check).toBeVisible({ timeout: 10_000 });
     return check;
@@ -130,8 +131,8 @@ test("[offline] the check says a valid session and until when — and its end wh
     const report = await page.evaluate(() => (window as Win<Api>).GeoLeaf.Storage.preflight());
     expect(report?.session).toEqual({ state: "valid", expiresAt });
 
-    // ② The window says it, as a clock reading, and the device is ready.
-    const check = await openOfflineWindow(page);
+    // ② The panel says it, as a clock reading, and the device is ready.
+    const check = await openOfflinePanel(page);
     const line = page.locator(".gl-cache-preflight__session");
     await expect(line).toHaveAttribute("data-session", "valid");
     const clock = await page.evaluate(
@@ -145,7 +146,7 @@ test("[offline] the check says a valid session and until when — and its end wh
     await expect(line).toContainText(clock);
     await expect(check).toHaveAttribute("data-verdict", "ready");
 
-    // ③ Signed out from the page: the window follows at once — no session, captures will wait.
+    // ③ Signed out from the page: the panel follows at once — no session, captures will wait.
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.Connector.logout());
     await expect(line).toHaveAttribute("data-session", "absent");
     await expect(check).toHaveAttribute("data-verdict", "degraded");
@@ -161,7 +162,7 @@ test("[offline] an expired session degrades the check", async ({ page }) => {
     });
     await configureConnector(page);
 
-    const check = await openOfflineWindow(page);
+    const check = await openOfflinePanel(page);
     await expect(page.locator(".gl-cache-preflight__session")).toHaveAttribute(
         "data-session",
         "expired"

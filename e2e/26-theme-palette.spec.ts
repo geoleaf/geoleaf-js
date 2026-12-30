@@ -3,7 +3,7 @@
 // THE SPEC THAT MATTERS MOST OF THE THREE, and for a precise reason: the
 // CDC's risk no. 1 can only be caught here. purgecss does not see an
 // attribute set in JavaScript; if the `:root[data-gl-palette=…]` blocks were
-// purged from the PRODUCTION CSS, the button would work, the attribute would
+// purged from the PRODUCTION CSS, the choice would work, the attribute would
 // be set, every unit test would stay green — and the screen would not change.
 // So the COMPUTED COLOUR is verified on the deploy, not the attribute's
 // presence.
@@ -16,6 +16,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import type { EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
+import { setting } from "./helpers/shell.js";
 
 /** The palette capability, as this spec calls it. */
 interface PaletteApi {
@@ -33,15 +34,20 @@ type WitnessWin = Window & typeof globalThis & { __glReloadWitness?: string };
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const PALETTE_BTN = ".gl-rp-palette-btn";
-const POPOVER = ".gl-palette-popover";
-const ITEM = ".gl-palette-popover__item";
+/** Chooses a palette in the settings. */
+async function choosePalette(page: Page, id: string): Promise<void> {
+    await (await setting(page, "theme-palette.choice")).locator("select").selectOption(id);
+}
 
-/** The "green" palette's green, as defined by the sheet recovered from git. */
-const GREEN_ACCENT = "#16a34a";
-
-/** rgb(22, 163, 74) — what `getComputedStyle` returns for #16a34a. */
-const GREEN_RGB = "rgb(22, 163, 74)";
+/** The shipped palettes and the colour each fills with in light. */
+const FILLS: Record<string, string> = {
+    default: "#475569",
+    orange: "#c2410c",
+    green: "#15803d",
+    blue: "#1d4ed8",
+    violet: "#7c3aed",
+};
+const PALETTES = Object.keys(FILLS);
 
 async function bootReady(page: Page): Promise<void> {
     await page.waitForFunction(
@@ -55,6 +61,32 @@ async function bootReady(page: Page): Promise<void> {
     await page.waitForTimeout(1200);
 }
 
+/** The colour painted on each part a palette must reach. A sample stands for the main button. */
+function paintedParts(page: Page): Promise<Record<string, string>> {
+    return page.evaluate(() => {
+        const painted = (el: Element | null, name: string): string => {
+            if (!el) throw new Error(`${name}: not on the page`);
+            return getComputedStyle(el).backgroundColor;
+        };
+        const shell = document.querySelector(".gl-shell");
+        const sample = document.createElement("div");
+        sample.style.transition = "none";
+        sample.innerHTML =
+            '<button class="gl-btn gl-btn--accent"></button><button aria-pressed="true"></button>';
+        for (const child of sample.children) (child as HTMLElement).style.transition = "none";
+        shell?.append(sample);
+        const colours = {
+            header: painted(document.querySelector(".gl-shell__header"), "header"),
+            tab: painted(document.querySelector('.gl-shell__nav [aria-selected="true"]'), "tab"),
+            ribbon: painted(document.querySelector(".gl-shell__ribbon"), "ribbon"),
+            button: painted(sample.children[0] ?? null, "button"),
+            selection: painted(sample.children[1] ?? null, "selection"),
+        };
+        sample.remove();
+        return colours;
+    });
+}
+
 /** Computed value of the accent token, as the browser resolves it. */
 function readAccent(page: Page): Promise<string> {
     return page.evaluate(() =>
@@ -63,16 +95,17 @@ function readAccent(page: Page): Promise<string> {
 }
 
 test.describe("theme-palette — palette de couleur d'accent", () => {
-    test("le bouton est présent et l'API expose les 3 palettes", async ({ page }) => {
+    test("le choix est présent et l'API expose les cinq palettes", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        await expect(page.locator(PALETTE_BTN).first()).toBeVisible();
+        const offered = (await setting(page, "theme-palette.choice")).locator("option");
+        await expect(offered).toHaveCount(PALETTES.length);
 
         const palettes = await page.evaluate(
             () => (window as EarlyWin<EarlyApi>).GeoLeaf?.ThemePalette?.list?.() ?? []
         );
-        expect(palettes.map((p) => p.id)).toEqual(["default", "green", "blue"]);
+        expect(palettes.map((p) => p.id)).toEqual(PALETTES);
     });
 
     test("choisir « Vert » repeint l'accent — SANS rechargement", async ({ page }) => {
@@ -95,9 +128,7 @@ test.describe("theme-palette — palette de couleur d'accent", () => {
             (window as WitnessWin).__glReloadWitness = "alive";
         });
 
-        await page.locator(PALETTE_BTN).first().click();
-        await expect(page.locator(POPOVER)).toBeVisible();
-        await page.locator(`${ITEM}[data-gl-palette="green"]`).click();
+        await choosePalette(page, "green");
 
         // 1 — the attribute is set
         await expect(page.locator("html")).toHaveAttribute("data-gl-palette", "green");
@@ -107,86 +138,70 @@ test.describe("theme-palette — palette de couleur d'accent", () => {
         //     visually changed.
         const after = await readAccent(page);
         expect(after).not.toBe(before);
-        expect([GREEN_ACCENT, GREEN_RGB]).toContain(after);
+        expect(after).toBe(FILLS["green"]);
 
         // 3 — no reload: the switch is hot.
         const witness = await page.evaluate(() => (window as WitnessWin).__glReloadWitness ?? null);
         expect(witness).toBe("alive");
     });
 
-    test("les 3 palettes sont DISTINCTES, et « default » rend bien l'orange", async ({ page }) => {
-        // ⚠️ THE TEST THAT WAS MISSING, and the absence let a real defect
-        // through.
-        //
-        // The suite only checked the green. Yet the recovered sheets carry
-        // MULTI-LINE selector lists (`body.gl-theme-light,\n.gl-theme-light {`):
-        // the transformation had scoped only the second line, leaving
-        // `body.gl-theme-*` GLOBAL. Both palettes thus repainted every page,
-        // and the last one imported — blue — won: "default" and "blue" both
-        // displayed blue. The green passed because it also carries a scoped
-        // `:root` rule.
-        //
-        // Checking ONE palette proves nothing about the others: they must be
-        // compared.
-        await page.goto("/");
-        await bootReady(page);
+    // One palette checked proves nothing about the others, and a variable that changes proves nothing
+    // about the screen: the PAINTED colour of each part is read, in both themes.
+    for (const mode of ["light", "dark"]) {
+        test(`${mode} : chaque palette repeint bandeau, onglet, ruban, bouton et sélection`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.goto("/");
+            await bootReady(page);
+            await setting(page, "theme-palette.choice");
+            await page.evaluate((id) => {
+                (window as EarlyWin<EarlyApi>).GeoLeaf?.UI?.applyTheme?.(id);
+            }, mode);
 
-        /** Accent read on <html> (`:root` rule) AND on <body> (`gl-theme-*` rule). */
-        const accents = (id: string) =>
-            page.evaluate((palette) => {
-                (window as Win<PaletteApi>).GeoLeaf.ThemePalette.set(palette);
-                return {
-                    html: getComputedStyle(document.documentElement)
-                        .getPropertyValue("--gl-color-accent")
-                        .trim(),
-                    body: getComputedStyle(document.body)
-                        .getPropertyValue("--gl-color-accent")
-                        .trim(),
-                };
-            }, id);
+            const seen = new Map<string, Record<string, string>>();
+            for (const id of [...PALETTES, "default"]) {
+                await page.evaluate(
+                    (palette) => (window as Win<PaletteApi>).GeoLeaf.ThemePalette.set(palette),
+                    id
+                );
+                const painted = await paintedParts(page);
+                // Back to the default: the attribute's absence inherits nothing of the last one.
+                if (seen.has(id)) expect(painted).toEqual(seen.get(id));
+                seen.set(id, painted);
+            }
+            await expect(page.locator("html")).not.toHaveAttribute("data-gl-palette", /.*/);
 
-        const def = await accents("default");
-        const green = await accents("green");
-        const blue = await accents("blue");
-
-        // Each palette renders ITS colour, at the `:root` level.
-        expect(def.html.toLowerCase()).toBe("#f97316"); // GeoLeaf orange
-        expect(green.html.toLowerCase()).toBe("#16a34a");
-        expect(blue.html.toLowerCase()).toBe("#2563eb");
-
-        // And the values the UI sees (<body> level) are distinct too — THIS
-        // level is the one the defect contaminated.
-        expect(new Set([def.body, green.body, blue.body]).size).toBe(3);
-
-        // Coming back to "default" restores the orange: the attribute's
-        // absence must inherit nothing from the last applied palette.
-        const back = await accents("default");
-        expect(back.html.toLowerCase()).toBe("#f97316");
-        expect(back.body).toBe(def.body);
-        await expect(page.locator("html")).not.toHaveAttribute("data-gl-palette", /.*/);
-    });
+            const parts = Object.keys(seen.get("default") ?? {});
+            expect(parts).toHaveLength(5);
+            for (const part of parts) {
+                const colours = PALETTES.map((id) => seen.get(id)?.[part]);
+                expect(new Set(colours).size, `${part} : ${colours.join(" ")}`).toBe(
+                    PALETTES.length
+                );
+            }
+        });
+    }
 
     test("la palette survit au rechargement (localStorage)", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        await page.locator(PALETTE_BTN).first().click();
-        await page.locator(`${ITEM}[data-gl-palette="green"]`).click();
+        await choosePalette(page, "green");
         await expect(page.locator("html")).toHaveAttribute("data-gl-palette", "green");
 
         await page.reload();
         await bootReady(page);
 
         await expect(page.locator("html")).toHaveAttribute("data-gl-palette", "green");
-        expect([GREEN_ACCENT, GREEN_RGB]).toContain(await readAccent(page));
+        expect(await readAccent(page)).toBe(FILLS["green"]);
     });
 
     test("la palette et le mode clair/sombre sont indépendants", async ({ page }) => {
         await page.goto("/");
         await bootReady(page);
 
-        await page.locator(PALETTE_BTN).first().click();
-        await page.locator(`${ITEM}[data-gl-palette="green"]`).click();
+        await choosePalette(page, "green");
 
         // Mode switch via the theme API (the toggle is another capability).
         const modeBefore = await page.evaluate(() => document.body.className);

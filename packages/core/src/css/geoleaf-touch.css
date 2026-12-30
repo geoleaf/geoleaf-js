@@ -1,0 +1,71 @@
+/*!
+ * GeoLeaf — a finger's size: 44 × 44 CSS px for every control of the interface
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* One rule for the core and the plugins: a component states the size of its
+   drawing, for a mouse, and never has to repeat this one. Keyed on the pointer, not on the width:
+   a tablet is touched too, a narrow window on a desk is not. */
+@media (pointer: coarse) {
+    .gl-shell
+        :is(button, select, input:not([type="checkbox"], [type="radio"], [type="color"])):not(
+            .gl-shell__switch,
+            .gl-shell__handle,
+            .gl-layer-manager__item-toggle,
+            .gl-layer-manager__label-toggle
+        ) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* A switch, a tag, a sheet's handle keep their drawing: only what answers the finger grows. */
+    .gl-shell__switch,
+    .gl-shell__handle {
+        position: relative;
+    }
+
+    .gl-shell__switch::after {
+        content: "";
+        position: absolute;
+        inset: -10px 0;
+    }
+
+    /* Below stands the button that closes the sheet, 12 px above stand the map's buttons. */
+    [data-gl-layout="narrow"] .gl-shell__handle {
+        height: 32px;
+    }
+
+    .gl-shell__handle::after {
+        content: "";
+        position: absolute;
+        inset: -12px 0 0;
+    }
+
+    .gl-map-compass__button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .gl-layer-manager__item-row {
+        min-height: 44px;
+    }
+
+    .gl-layer-manager__item-controls {
+        gap: 16px;
+        width: auto;
+        padding-inline: 12px 4px;
+    }
+
+    .gl-layer-manager__item-toggle::before {
+        inset: -13px -5px;
+    }
+
+    .gl-layer-manager .gl-layer-manager__label-toggle::before {
+        inset: -13px;
+    }
+
+    .gl-pill-search {
+        padding-block: 0;
+    }
+}

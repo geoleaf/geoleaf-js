@@ -116,7 +116,7 @@ afterEach(async () => {
     (await import("../session-resume.js")).disarmSessionResume();
     (await import("../renewal-retry.js")).disarmRenewalRetry();
     (await import("../session-warning.js")).disarmSessionWarning();
-    (await import("../credential-button.js")).uninstallCredentialButton();
+    (await import("../account-pane.js")).withdrawAccount();
     delete (globalThis.navigator as { locks?: unknown }).locks;
     delete (globalThis as Record<string, unknown>)["__GEOLEAF_WORKER_HEADERS_HOOK__"];
     vi.unstubAllGlobals();

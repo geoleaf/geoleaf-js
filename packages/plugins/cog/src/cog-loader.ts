@@ -9,6 +9,7 @@ import { fromUrl, GeoTIFF, GeoTIFFImage } from "geotiff";
 import type { CogInfo, CogLoadOptions, CogRasterData } from "./types.js";
 import { assertBlocksFit, countImages } from "./cog-guards.js";
 import { installBoundedDecoders } from "./cog-bounded-decoders.js";
+import { guardedDecoders } from "./cog-guarded-decoders.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -273,6 +274,7 @@ export async function loadViewportRasters(
 
     const rasters = (await image.readRasters({
         interleave: false,
+        pool: guardedDecoders(image),
         ...(opts.signal && { signal: opts.signal }),
     })) as Array<
         | Int8Array

@@ -36,7 +36,7 @@ declare global {
     }
 
     /**
-     * Canonical structural view of `GeoLeaf.ThemeSelector` — the theme switch bar
+     * Canonical structural view of `GeoLeaf.ThemeSelector` — the themes of the map
      * (in-core `theme-selector` capability, mounted by its installer).
      *
      * PROMOTED here from `capabilities/permalink/permalink-types.ts`, which had written
@@ -56,17 +56,19 @@ declare global {
          * declares a `view` moves the camera to it; `keepView` leaves the camera where it is.
          */
         setTheme?: (themeId: string, options?: { keepView?: boolean }) => Promise<void>;
-        /** Removes the selector: releases its listeners, empties its containers and resets its state. */
+        /** Forgets the themes: the next `init()` starts from nothing. */
         destroy?: GeoLeafThemeSelectorFacade["destroy"];
         /** The primary themes of the active profile. */
         getPrimaryThemes?: GeoLeafThemeSelectorFacade["getPrimaryThemes"];
         /** The secondary themes of the active profile. */
         getSecondaryThemes?: GeoLeafThemeSelectorFacade["getSecondaryThemes"];
+        /** The themes the interface offers: those of the groups the profile leaves enabled. */
+        getOfferedThemes?: GeoLeafThemeSelectorFacade["getOfferedThemes"];
         /** Every theme of the active profile. */
         getThemes?: GeoLeafThemeSelectorFacade["getThemes"];
-        /** Mounts the selector for a profile, into the containers it is given. */
+        /** Loads the themes of a profile. */
         init?: GeoLeafThemeSelectorFacade["init"];
-        /** Whether the selector has loaded a profile's themes, even if its interface is not displayed. */
+        /** Whether the themes of a profile are loaded. */
         isInitialized?: GeoLeafThemeSelectorFacade["isInitialized"];
         /** Activates the next secondary theme. */
         nextTheme?: GeoLeafThemeSelectorFacade["nextTheme"];
@@ -131,7 +133,7 @@ declare global {
         typeof import("./capabilities/toast-renderer/public-api.js").Notifications;
 
     /**
-     * The theme switch bar as the `theme-selector` capability mounts it — what the members of {@link GeoLeafThemeSelector} are typed from. A type alone.
+     * The themes of the map as the `theme-selector` capability mounts it — what the members of {@link GeoLeafThemeSelector} are typed from. A type alone.
      */
     type GeoLeafThemeSelectorFacade =
         typeof import("./capabilities/theme-selector/theme-selector.js").ThemeSelector;
@@ -275,18 +277,15 @@ declare global {
         VERSION?: string;
         /** Build tag, set by `ui-api.ts`. */
         BUILD?: string;
-        /** Boots the UI kernel (delegation, theme, containers). */
+        /** Boots the UI kernel: the theme, and the button of the page that switches it. */
         init?: (options?: {
             map?: unknown;
             mapContainer?: HTMLElement;
             filterContainer?: HTMLElement;
             buttonSelector?: string;
             autoInitOnDomReady?: boolean;
-            enableEventDelegation?: boolean;
             config?: unknown;
         }) => unknown;
-        /** Tears listeners down and resets the delegation flag. */
-        cleanup?: () => void;
         /** Availability report for the UI sub-modules. */
         getModuleStatus?: () => unknown;
 
@@ -388,26 +387,9 @@ declare global {
             success?: (msg: string, opts?: number | Record<string, unknown>) => unknown;
             dismiss?: (id: HTMLElement) => unknown;
         };
-        // ⚠️ The six entries below used to cite `globals/globals.ui.ts` through
-        // `:210`. The numbers were removed on 13/08/2026: lines were inserted into that
-        // file and the four citations all went false at once, with no gate able to see
-        // it. The function name, on the other hand, does not drift.
-        /** Mounts the mobile toolbar. Set by `setupUIKernel()` in `globals/globals.ui.ts`. */
-        initMobileToolbar?: typeof import("./kernel/ui/mobile/mobile-toolbar.js").initMobileToolbar;
-        /** Tears the mobile toolbar down. Set by `setupUIKernel()`. */
-        destroyMobileToolbar?: typeof import("./kernel/ui/mobile/mobile-toolbar.js").destroyMobileToolbar;
-        /** Mounts the desktop side-panel. Set by `setupUIKernel()`. */
-        initDesktopPanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").initDesktopPanel;
-        /** Reveals the desktop side-panel. Set by `setupUIKernel()`. */
-        activateDesktopPanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").activateDesktopPanel;
-        /** Tears the desktop side-panel down. Set by `setupUIKernel()`. */
-        destroyDesktopPanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").destroyDesktopPanel;
         /**
-         * Opens a side-panel tab by id, **without toggling** — calling it twice with the same
-         * id leaves the panel open.
-         *
-         * ⚠️ This is what separates it from a click on the tab, which closes an already-open
-         * tab. Set by `setupUIKernel()`.
+         * Opens a panel by its id, **without toggling** — called twice with the same id, it leaves
+         * the panel open.
          *
          * @example
          * ```js
@@ -415,18 +397,18 @@ declare global {
          * GeoLeaf?.UI?.openPanel("layers"); // true — not a toggle
          * ```
          */
-        openPanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").openPanel;
+        openPanel?: typeof import("./kernel/ui/shell/shell.js").openShellPanel;
         /**
-         * Closes whichever side-panel tab is open. A no-op when none is.
+         * Closes the panel named, or every panel when none is. A no-op when it is not open.
          *
          * @example
          * ```js
          * GeoLeaf?.UI?.closePanel();
          * ```
          */
-        closePanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").closePanel;
+        closePanel?: typeof import("./kernel/ui/shell/shell.js").closeShellPanel;
         /**
-         * The id of the open side-panel tab, or `null` when closed or not built.
+         * The id of the open panel, or `null`.
          *
          * @example
          * ```js
@@ -434,15 +416,29 @@ declare global {
          * GeoLeaf?.UI?.getOpenPanel(); // "legend"
          * ```
          */
-        getOpenPanel?: typeof import("./kernel/ui/desktop/desktop-panel.js").getOpenPanel;
+        getOpenPanel?: typeof import("./kernel/ui/shell/shell.js").getOpenShellPanel;
+
+        /** Lays the interface around the map. Called again, it replaces the one there was. */
+        initShell?: typeof import("./kernel/ui/shell/shell.js").initShell;
+        /** Takes the interface off the page, and gives back every element it held. */
+        destroyShell?: typeof import("./kernel/ui/shell/shell.js").destroyShell;
+        /** Declares a tool of the map: one runs at a time, its options drawn by the interface. */
+        registerMapTool?: typeof import("./kernel/ui/map-tools.js").registerMapTool;
+        /** Starts a tool, after stopping the one that runs. */
+        openMapTool?: typeof import("./kernel/ui/map-tools.js").openMapTool;
+        /** Stops the running tool, asking first when an input would be lost. */
+        closeMapTool?: typeof import("./kernel/ui/map-tools.js").closeMapTool;
+        /** The identifier of the running tool, or `null`. */
+        getOpenMapTool?: typeof import("./kernel/ui/map-tools.js").getOpenMapTool;
+        /** Draws a menu to try it, or the profile's again when none is given. Nothing is saved. */
+        setMenu?: typeof import("./kernel/ui/shell/shell.js").setShellMenu;
 
         /**
-         * Offers a panel surface to whichever host is live — the desktop side panel above
-         * 1440px, the mobile sheet below it.
+         * Declares a panel to the interface, which shows it in a side pane, in the bottom pane or
+         * in a sheet, as the width allows.
          *
-         * The host ADOPTS the element named by `selector`: it moves the node, and puts it
-         * back where it came from on close. Register before or after boot; a registration
-         * arriving late is synced into an already-built panel.
+         * The interface ADOPTS the element named by `selector`: it moves the node, and puts it
+         * back where it came from when it leaves. Register before or after boot.
          *
          * @example
          * ```js
@@ -456,12 +452,7 @@ declare global {
         registerPanelPane?: typeof import("./kernel/ui/panel-panes.js").registerPanelPane;
 
         /**
-         * Opens a registered pane on whichever host is live.
-         *
-         * ⚠️ Prefer this to {@link GeoLeafUIFacade.openPanel} from a plugin: `openPanel`
-         * drives the DESKTOP panel and answers `false` below its breakpoint, where the same
-         * content belongs in the mobile sheet. A caller reacting to a click on a feature
-         * cannot be asked to know which surface the current width implies.
+         * Opens a declared panel, at any width. `false` when no interface can show it.
          *
          * @example
          * ```js
@@ -470,29 +461,24 @@ declare global {
          */
         openPane?: typeof import("./kernel/ui/panel-panes.js").openPane;
 
-        /** Closes the pane on every live host. */
+        /** Closes the declared panel named, or every panel when none is. */
         closePane?: typeof import("./kernel/ui/panel-panes.js").closePane;
 
         /**
-         * Sets the height of the open mobile sheet: `"peek"` leaves only its header on screen and
-         * makes it non-modal — transparent backdrop letting the map take gestures, no focus trap,
-         * no `aria-modal` — and `"full"` restores the default height. While lowered, the map's
-         * bottom-left corner and the mobile toolbar rise above the header. A tap on the header of a
-         * reduced sheet restores it too, and closing or reopening the sheet always gives `"full"`.
+         * Sets the height of the open sheet: `"peek"` leaves its head alone on screen, so the map
+         * can be read; `"half"` is the height it opens at; `"full"` takes the screen.
          *
-         * ⚠️ A no-op resolving `false` when no mobile sheet is open — always the case at desktop
-         * widths. Resolves `true` once the panel has reached the height, which is when what it
-         * covers can be measured.
+         * ⚠️ Resolves `false` when no sheet is open — always the case on a wide screen.
          *
          * @example
          * ```js
-         * // Lower the sheet, then measure what is left of the map once it has settled.
+         * // Lower the sheet to show what the map has just framed.
          * GeoLeaf?.UI?.setPaneSize?.("peek").then((lowered) => {
-         *     if (lowered) console.log("only the sheet's header is on screen");
+         *     if (lowered) console.log("only the head of the sheet is on screen");
          * });
          * ```
          */
-        setPaneSize?: typeof import("./kernel/ui/mobile/mobile-toolbar-sheet.js").setPaneSize;
+        setPaneSize?(size: "peek" | "half" | "full"): Promise<boolean>;
 
         /**
          * Turns the immersive UI mode on or off — strips the chrome the kernel owns, and
@@ -609,10 +595,6 @@ declare global {
             enable: (...args: unknown[]) => unknown;
             disable: (...args: unknown[]) => unknown;
             getStatus: (...args: unknown[]) => unknown;
-        };
-        _UIEventDelegation?: {
-            attachAccordionEvents: (...args: unknown[]) => unknown;
-            cleanupAllListeners: () => number;
         };
         /** Public `GeoLeaf.Filter` facade — generic attribute filter capability (S5/S13). */
         Filter?: {
@@ -832,6 +814,8 @@ declare global {
             loadLayerLegend(layerId: string, styleId: string, layerConfig: unknown): void;
             /** Shows or hides a layer from the legend. */
             setLayerVisibility(layerId: string, visible: boolean): void;
+            /** Keeps a layer's block out of the legend while it draws nothing, its switch untouched. */
+            setLayerMuted(layerId: string, isMuted: boolean): void;
             /** Every layer the legend knows, indexed by identifier. */
             getAllLayers(): Map<string, unknown>;
             /** Hides the panel without unmounting it — layer state is preserved. */
@@ -866,6 +850,8 @@ declare global {
             getLayerCategories(
                 layerId: string
             ): Record<string, import("./capabilities/taxonomy/types.js").TaxonomyCategory>;
+            /** Every taxonomy in use, with the layers it serves and the columns it reads there. */
+            getBindings(): import("./capabilities/taxonomy/types.js").TaxonomyBinding[];
             /** Resolves a point's sprite icon, accounting for its category and tint. */
             resolvePoiIcon(
                 poi: import("./capabilities/taxonomy/resolver.js").TaxonomyFeatureLike
@@ -1324,13 +1310,10 @@ declare global {
              * element, so moving its children would leave `getContainer()` pointing at
              * the old node.
              *
-             * ⚠️ **The shell does not follow**: the side panel and the mobile pill live
-             * in `glMain`, not in the map container. Remounting them is the host's job,
-             * and it is two recipes — `UI.destroyDesktopPanel()` → `initDesktopPanel()` →
-             * `activateDesktopPanel()` for the panel, `UI.destroyMobileToolbar()` →
-             * `initMobileToolbar()` for the pill. 🛑 Run either destroy BEFORE dropping
-             * the old shell: both give back nodes they had moved, and only to a parent
-             * that still exists.
+             * ⚠️ **The interface does not follow**: its bars and its panes stand around the
+             * element of the map, not in it. Laying them again is the host's job:
+             * `UI.destroyShell()` BEFORE dropping the old parent — it gives back the nodes it
+             * held —, then `UI.initShell()`.
              */
             reattach(mapId: string, parent: HTMLElement): boolean;
             /**
@@ -1373,7 +1356,7 @@ declare global {
             register?(name: string, meta?: Record<string, unknown>): void;
             registerLazy?(name: string, resolver: () => Promise<unknown>): void;
             /**
-             * Declares the toolbar slot of a plugin loaded on demand — its button exists before
+             * Declares the menu entry of a plugin loaded on demand — its button exists before
              * its bundle does, and the first press loads the plugin. Call it before the boot.
              */
             registerLazyForAction?: (typeof import("./kernel/api/plugin-registry.js").PluginRegistry)["registerLazyForAction"];
@@ -1394,9 +1377,9 @@ declare global {
             getLayerLoader?: GeoLeafPluginRegistry["getLayerLoader"];
             /** Returns the UI descriptors of every plugin registered lazy — its bundle loaded or not. */
             getLazyUISlots?: GeoLeafPluginRegistry["getLazyUISlots"];
-            /** Returns true if the action is backed by a lazy plugin that is not yet loaded. Used by the toolbar interceptor before dispatching actions. */
+            /** Returns true if the action is backed by a lazy plugin that is not yet loaded. Used by the interface before dispatching actions. */
             isLazyAction?: GeoLeafPluginRegistry["isLazyAction"];
-            /** Returns true if the plugin is registered lazy but not yet loaded. Used by toolbar guards to show buttons before the bundle downloads. */
+            /** Returns true if the plugin is registered lazy but not yet loaded. Used by the menu to show buttons before the bundle downloads. */
             isLazyAvailable?: GeoLeafPluginRegistry["isLazyAvailable"];
             /** Lazily loads a plugin by name. */
             load?: GeoLeafPluginRegistry["load"];
@@ -1416,6 +1399,10 @@ declare global {
         /** Internationalization façade (`GeoLeaf.I18n`). */
         I18n?: {
             registerDict?(...args: unknown[]): unknown;
+            /** Declares a plugin's language files: the page downloads the one it displays. */
+            registerLang?: typeof import("./utils/i18n/i18n.js").registerLang;
+            /** Resolves once the labels of the language displayed can be read. */
+            loadLang?: typeof import("./utils/i18n/i18n.js").loadLang;
             getLabel?(key: string, fallback?: string): string;
             t?(key: string, ...args: unknown[]): string;
             /** The language code the boot fixed for the page — what a consumer formats numbers and dates with. */
@@ -1851,6 +1838,8 @@ declare global {
         SpatialJoin?: GeoLeafPluginApi<"SpatialJoin">;
         /** `@geoleaf-plugins/elevation-profile` — elevation profile of a line: altitudes, climb, slopes (3.31.0). */
         ElevationProfile?: GeoLeafPluginApi<"ElevationProfile">;
+        /** `@geoleaf-plugins/timeline` — the dated layers of a map played over time, all at one date (4.0.0). */
+        Timeline?: GeoLeafPluginApi<"Timeline">;
 
         /** @internal Service Worker registration (`kernel/storage/sw-register.ts`). */
 

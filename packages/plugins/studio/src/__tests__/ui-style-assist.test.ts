@@ -62,13 +62,13 @@ function draftWith(style: JsonObject, data: boolean): ProfileDraft {
 async function styleTab(draft: ProfileDraft, store: AssetStore = createMemoryAssetStore()) {
     const saved: ProfileDraft[] = [];
     const noop = (): void => undefined;
-    const parts = buildShell(document.body, {
+    const parts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: noop,
         redo: noop,
-        close: noop,
     });
+    document.body.append(parts.root);
     const autosave = {
         schedule: (d: ProfileDraft) => void saved.push(d),
         flush: () => Promise.resolve(),

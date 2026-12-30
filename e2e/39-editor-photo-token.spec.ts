@@ -21,9 +21,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape, loadEditor } from "./helpers/editor.js";
 import { readStore, GEOLEAF_DB } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
     bundleLayer,
@@ -74,16 +74,6 @@ const PHOTO_FIELD = ((): string => {
     return propertyName(field);
 })();
 
-/** What this spec calls on the page. */
-interface Api extends PluginsApi {
-    Editor: { toggleMenu(): void };
-}
-
-/** The namespace before the boot: every member may be missing. */
-interface EarlyApi extends EarlyCoreMapApi {
-    Editor?: unknown;
-}
-
 /** The flag this spec lays on `window`. */
 type FlagWindow = Window & typeof globalThis & { __edQueued?: boolean };
 
@@ -128,15 +118,6 @@ function armUploadEndpoint(page: Page): Promise<{ served: number }> {
     });
 }
 
-async function armEditor(page: Page): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-        null,
-        { timeout: 15000 }
-    );
-}
-
 /**
  * Drives the whole field gesture: open the capture form, cut the network, attach the photo,
  * save. Shared by the two configurations this file compares — an endpoint, or none.
@@ -146,33 +127,8 @@ async function armEditor(page: Page): Promise<void> {
 async function captureAPhotoOffNetwork(page: Page, context: BrowserContext): Promise<void> {
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
-    await armEditor(page);
-
-    // ⚠️ `toggleMenu()` TOGGLES, so calling it blind depends on a state this test does not
-    // own — measured here: the button was present and hidden, i.e. the call had CLOSED an
-    // already-open menu. Toggling until the tool is reachable asserts the intent ("the menu
-    // is open") instead of assuming the starting point.
-    const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-    for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-        await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-        await page.waitForTimeout(300);
-    }
-    await expect(pointBtn).toBeVisible({ timeout: 10000 });
-    await pointBtn.click();
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 20000 }
-    );
+    await loadEditor(page);
+    await armShape(page, "point");
 
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 10000 });

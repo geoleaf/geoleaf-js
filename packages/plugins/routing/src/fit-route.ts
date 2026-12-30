@@ -7,10 +7,15 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { coveredInsets, getNativeMap, paddingClearOf, type Insets } from "@geoleaf/host-runtime";
+import {
+    coveredInsets,
+    getNativeMap,
+    lowerSheet,
+    paddingClearOf,
+    type Insets,
+} from "@geoleaf/host-runtime";
 import type { RouteResult } from "./model.js";
 import { decodePolyline, unrollLongitudes } from "./polyline.js";
-import { lowerSheet } from "./ui-seam.js";
 
 /**
  * ## 🛑 The map moves only when the route is NOT already visible — or visible and unreadable
@@ -93,7 +98,7 @@ const FIT_DURATION_MS = 600;
  * provider snaps stops to the network, so a waypoint can sit a few metres off the line it
  * produced: fitting the line alone can leave a marker just outside the frame — the one thing a
  * user looks for first. And a line along a coast bulges far past its stops: fitted on the stops
- * alone, 364 of 1417 vertices fell under a phone's toolbar. The line is decoded at precision 5,
+ * alone, 364 of 1417 vertices fell under a phone's bars. The line is decoded at precision 5,
  * the one every normaliser of this package re-encodes to.
  *
  * @param route The computed route.
@@ -194,7 +199,7 @@ export function fitRouteIfOutOfView(route: RouteResult): boolean {
     if (!box) return false;
 
     // 🛑 « On screen » means on the part of the map the user can SEE. Judged against the whole
-    // canvas, a route under the side panel or the theme bar counted as visible and the map did
+    // canvas, a route under a panel or a bar counted as visible and the map did
     // not move; fitted with a uniform margin, the arrival landed under the panel — measured at
     // x = 1334 of 1440, the panel covering from x ≈ 1084, the camera pitched at 60°.
     const container = map.getContainer?.();
@@ -271,7 +276,7 @@ function landedOn(map: FittableMap, target: Camera): boolean {
  * 🛑 The engine fits a pitched camera FLAT. It sizes and centres the ground box as if seen from
  * above, then keeps the pitch — and at 60° the near side of the box widens on screen. Replayed on
  * the engine's own camera code, the stop at the bottom right of a Buenos Aires route landed 9 px
- * from the side panel where a flat camera leaves 96; the padding that keeps the toolbar clear
+ * from the side panel where a flat camera leaves 96; the padding that keeps the bars clear
  * (106 px on the left) had pushed it there. Only the projection AFTER the move says where the
  * stops are, so it is read then.
  *
@@ -283,7 +288,7 @@ function landedOn(map: FittableMap, target: Camera): boolean {
  * moving would take the map from the user for good. And only a fit that LANDED where the engine
  * said it would: a flight the user interrupted (the engine ends it with the same `moveend`, with
  * no trace of the gesture) is theirs, and a camera the profile's bounds clamped cannot be helped
- * by more padding — that one gets the room of the mobile sheet instead, see `revealPastSheet`.
+ * by more padding — that one gets the room of the sheet of a phone instead, see `revealPastSheet`.
  */
 function settleInView(
     map: FittableMap,
@@ -335,7 +340,7 @@ function heldBack(map: FittableMap, target: Camera): boolean {
 }
 
 /**
- * Lowers the mobile sheet to its header, then fits `box` once more against what is left.
+ * Lowers the sheet of a phone to its header, then fits `box` once more against what is left.
  *
  * 🛑 The bounds cannot be argued with: on a phone, the open sheet leaves a band too short for the
  * zoom the route needs, and the camera stops at the zoom the bounds allow — measured at 8.58 for a

@@ -7,8 +7,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PANEL_DICTIONARIES } from "../lang/dictionaries.js";
-import { destroyPanel, wireOpenButton } from "../open-button.js";
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
+import { destroyPanel, leavePanel, showPanel, wireOpenButton } from "../open-button.js";
 import { footerRow } from "../panel-content.js";
 
 type Json = Record<string, unknown>;
@@ -28,6 +29,7 @@ const feature = (id: string, coordinates: unknown, type = "LineString", name = i
 let features: Json[] = [];
 let config: Json = {};
 let unwire: () => void;
+let ui: ReturnType<typeof createFakeInterface>;
 let markers: { at: [number, number]; on: boolean }[] = [];
 const easeTo = vi.fn();
 const openSidePanel = vi.fn();
@@ -51,8 +53,9 @@ class FakeMarker {
     }
 }
 
-const panel = (): HTMLElement | null =>
-    document.querySelector(".gl-elevation-profile.gl-is-visible");
+const ENGLISH = langTable(import.meta.url, "en");
+
+const panel = (): HTMLElement | null => ui.holder.querySelector(".gl-elevation-profile");
 const slider = (): HTMLElement => panel()!.querySelector<HTMLElement>("[role=slider]")!;
 const text = (selector: string): string => panel()?.querySelector(selector)?.textContent ?? "";
 const drawn = (): Promise<unknown> =>
@@ -109,15 +112,26 @@ beforeEach(() => {
     matches.mockReturnValue(false);
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(PLOT.width);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(PLOT.height);
-    vi.stubGlobal("matchMedia", () => ({ matches: matches() }));
+    vi.stubGlobal("matchMedia", () => ({
+        matches: matches(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }));
     vi.stubGlobal("maplibregl", { Marker: FakeMarker });
     const map = document.createElement("div");
     map.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 800);
     document.body.append(map);
+    ui = createFakeInterface();
+    ui.UI.registerPanelPane({
+        id: "elevation-profile",
+        selector: ".gl-elevation-profile",
+        onOpen: () => void showPanel(),
+        onClose: leavePanel,
+    });
     vi.stubGlobal("GeoLeaf", {
+        UI: ui.UI,
         I18n: {
-            getLabel: (key: string) =>
-                (PANEL_DICTIONARIES.en as Record<string, string>)[key] ?? key,
+            getLabel: (key: string) => ENGLISH[key] ?? key,
             getActiveLang: () => "en",
         },
         Config: { get: (key: string, or: unknown) => (key.endsWith("profile") ? config : or) },
@@ -146,8 +160,7 @@ describe("opening", () => {
         await drawn();
         expect(close).toHaveBeenCalledOnce();
         expect(setBusy.mock.calls).toEqual([[true], [false]]);
-        expect(text(".gl-ep-title")).toBe("Profile — Tour du lac");
-        expect(panel()!.getAttribute("aria-label")).toBe("Profile — Tour du lac");
+        expect(text(".gl-ep-title")).toBe("Tour du lac");
         expect(text(".gl-ep-figures")).toContain("786 m");
         expect(panel()!.querySelectorAll(".gl-ep-ground").length).toBeGreaterThan(0);
         expect(markers).toEqual([{ at: [6, 45], on: true }]);
@@ -169,7 +182,7 @@ describe("opening", () => {
         await vi.waitFor(() => expect(markers).toHaveLength(2));
         expect(panel()).toBe(first);
         expect(document.querySelectorAll(".gl-elevation-profile")).toHaveLength(1);
-        expect(text(".gl-ep-title")).toBe("Profile — Retour");
+        expect(text(".gl-ep-title")).toBe("Retour");
         expect(markers.map((m) => m.on)).toEqual([false, true]);
     });
 
@@ -178,6 +191,16 @@ describe("opening", () => {
         await drawn();
         expect(easeTo).toHaveBeenCalledOnce();
         expect(easeTo.mock.calls[0]![0].center[0]).toBeCloseTo(6.005, 4);
+    });
+});
+
+describe("the panel, opened from the menu", () => {
+    it("says where a profile comes from, and gives way to the first one", async () => {
+        ui.UI.openPane("elevation-profile");
+        await vi.waitFor(() => expect(text(".gl-ep-message")).not.toBe(""));
+        press("a");
+        await drawn();
+        expect(panel()!.querySelector(".gl-ep-message")).toBeNull();
     });
 });
 
@@ -219,41 +242,15 @@ describe("the card", () => {
         expect(close).not.toHaveBeenCalled();
     });
 
-    it("gets the focus back on its button when Escape closes the panel", async () => {
-        // The first press of the page is the one that fetches, and disables the button meanwhile.
-        vi.resetModules();
-        unwire();
-        const fresh = await import("../open-button.js");
-        unwire = fresh.wireOpenButton();
-        const { button } = press("a", "gl-poi-sidepanel");
-        await drawn();
-        expect(panel()!.contains(document.activeElement)).toBe(true);
-        slider().focus();
-        slider().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-        expect(panel()).toBeNull();
-        expect(document.activeElement).toBe(button);
-        fresh.destroyPanel();
-    });
-
-    it("gone with its popup, the focus is in the panel, and Escape closes it", async () => {
-        press("a");
-        await drawn();
-        expect(panel()!.contains(document.activeElement)).toBe(true);
-        document.activeElement!.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-        );
-        expect(panel()).toBeNull();
-    });
-
     it("leaves on a phone, and comes back whole when the panel closes", async () => {
         matches.mockReturnValue(true);
         const { close } = press("a", "gl-poi-sidepanel");
         await drawn();
         expect(close).toHaveBeenCalledOnce();
-        panel()!.querySelector<HTMLElement>(".gl-ep-close")!.click();
+        ui.UI.closePane();
         expect(panel()).toBeNull();
         expect(markers[0]!.on).toBe(false);
-        expect(openSidePanel).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(openSidePanel).toHaveBeenCalledOnce());
         expect(openSidePanel.mock.calls[0]![0]).toMatchObject({
             layerId: "trails",
             featureId: "a",
@@ -265,9 +262,10 @@ describe("the card", () => {
         matches.mockReturnValue(true);
         press("a", "gl-poi-sidepanel");
         await drawn();
-        document.body.classList.add("gl-immersive");
-        await vi.waitFor(() => expect(panel()).toBeNull());
-        document.body.classList.remove("gl-immersive");
+        ui.UI.registerPanelPane({ id: "other", selector: ".other" });
+        ui.UI.openPane("other");
+        expect(panel()).toBeNull();
+        await new Promise((resolve) => setTimeout(resolve, 10));
         expect(openSidePanel).not.toHaveBeenCalled();
     });
 });
@@ -357,9 +355,10 @@ describe("text from the data and the profile", () => {
 
 describe("the dictionaries", () => {
     it("hold the same strings in the six languages", () => {
-        const keys = Object.keys(PANEL_DICTIONARIES.fr).sort();
-        for (const dict of Object.values(PANEL_DICTIONARIES)) {
-            expect(Object.keys(dict).sort()).toEqual(keys);
+        const keys = Object.keys(langTable(import.meta.url, "fr")).sort();
+        expect(keys.length).toBeGreaterThan(10);
+        for (const code of ["en", "es", "pt", "it", "de"]) {
+            expect(Object.keys(langTable(import.meta.url, code)).sort()).toEqual(keys);
         }
     });
 });

@@ -14,6 +14,7 @@ import type { DirectSection, RouteResult } from "./model.js";
 import { decodePolyline, unrollLongitudes } from "./polyline.js";
 import { roleAt } from "./composition.js";
 import { getPluginConfig } from "./config.js";
+import { arePinsShown } from "./stop-pins.js";
 
 /**
  * ## 🛑 This plugin does NOT draw
@@ -195,8 +196,9 @@ export function publishRoute(route: RouteResult, layerId: string = routeLayerId(
     // The stops already carry `properties.step`; all that remained was asking
     // the core's capability to draw it. ⚠️ After `setData`: the capability
     // reads the layer, and calling it before would hand it the previous
-    // route's entities to label.
-    showStepLabels(layerId);
+    // route's entities to label. ⚠️ Not under the pins of the panel, which already carry the ranks:
+    // this is for a route published by a program, without a panel.
+    if (!arePinsShown()) showStepLabels(layerId);
     return { ok: true, layerId, features: features.length };
 }
 

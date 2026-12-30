@@ -28,7 +28,7 @@ vi.mock("../utils/dom-helpers.js", () => ({
 }));
 vi.mock("../utils/events.js", () => ({
     // 🛑 DO NOT RE-NEUTRALISE THIS SEAM — measured on 17/08/2026.
-    // Neutralising the seam forces `panel-resize.ts`'s FALLBACK, while `events`
+    // Neutralising the seam forces the caller's FALLBACK, while `events`
     // is a constant module object: in production the condition is always true.
     // Seven suites in the package neutralised it, so that none exercised the
     // path production takes. This mock reproduces `utils/events.ts` exactly, `off` included.

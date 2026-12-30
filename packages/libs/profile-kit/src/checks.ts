@@ -16,6 +16,7 @@
 import { type DataAsset, layerDataDir } from "./assets.js";
 import { isOffGlobe, readPlace, readSummary, summarize } from "./inspect.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
+import { MENU_FILE } from "./menu.js";
 import { formatPointer } from "./json-pointer.js";
 import {
     LAYERS_DIR,
@@ -193,6 +194,60 @@ export function checkLayers(files: ReadonlyMap<string, JsonObject>): Finding[] {
     return out;
 }
 
+/** The functions a menu list gives a second place to. `seen` holds those already placed. */
+function menuRepeats(
+    items: JsonValue | undefined,
+    keys: (string | number)[],
+    seen: Set<string>
+): Finding[] {
+    return asArray(items).flatMap((item, i) => {
+        const id = asObject(item)["function"];
+        if (typeof id !== "string") return [];
+        if (!seen.has(id)) {
+            seen.add(id);
+            return [];
+        }
+        const at = [...keys, i, "function"];
+        return [find("warning", "studio.check.menu-duplicate", MENU_FILE, at, id)];
+    });
+}
+
+/**
+ * Checks what the menu schema cannot tell: a tab identifier used once, the start-up tab among the
+ * tabs, and each function placed once — across the tabs and beside them, then in the bottom panel, then in the
+ * settings. The map drops the second one and goes on: each finding is a warning.
+ *
+ * @param files - The documents as they will be written, by path.
+ * @returns The findings.
+ */
+export function checkMenu(files: ReadonlyMap<string, JsonObject>): Finding[] {
+    const menu = files.get(MENU_FILE);
+    if (!menu) return [];
+    const out: Finding[] = [];
+    const tabs = new Set<unknown>();
+    const placed = new Set<string>();
+    asArray(menu["tabs"]).forEach((value, i) => {
+        const tab = asObject(value);
+        const id = tab["id"];
+        if (typeof id === "string" && tabs.has(id)) {
+            const at = ["tabs", i, "id"];
+            out.push(find("warning", "studio.check.duplicate-id", MENU_FILE, at, id));
+            return;
+        }
+        tabs.add(id);
+        out.push(...menuRepeats(tab["items"], ["tabs", i, "items"], placed));
+    });
+    out.push(...menuRepeats(menu["main"], ["main"], placed));
+    const start = menu["defaultTab"];
+    if (typeof start === "string" && !tabs.has(start)) {
+        out.push(find("warning", "studio.check.menu-default", MENU_FILE, ["defaultTab"], start));
+    }
+    for (const area of ["bottom", "settings"]) {
+        out.push(...menuRepeats(menu[area], [area], new Set()));
+    }
+    return out;
+}
+
 /**
  * The source families a layer configuration declares at once. Armed vector tiles and a file are
  * one family: the map falls back to the file when the tiles cannot be used; disarmed tiles are
@@ -259,9 +314,16 @@ export function checkLayer(
     // The fields a join adds at load time are the layer's too: a style may class on them.
     const joined = Object.keys(asObject(asObject(config["join"])["fields"]));
     const counted = spatialJoinFields(layerId, files);
+    // The value of the date shown goes by a name of its own, which no feature carries at first.
+    const dated = asObject(config["time"])["as"];
     const known =
         summary && summary.count > 0 && summary.fieldsOmitted === 0
-            ? new Set([...summary.fields.map((f) => f.name), ...joined, ...counted])
+            ? new Set([
+                  ...summary.fields.map((f) => f.name),
+                  ...joined,
+                  ...counted,
+                  String(dated ?? ""),
+              ])
             : null;
     asArray(styles["available"]).forEach((entry, i) => {
         const file = asObject(entry)["file"];

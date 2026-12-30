@@ -7,7 +7,6 @@
         "showCacheButton": true
     },
     "layerManagerConfig": {
-        "collapsedByDefault": false,
         "sections": [
             {
                 "id": "data-pays",

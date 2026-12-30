@@ -40,7 +40,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { readStore, seedStore, GEOLEAF_DB } from "./helpers/idb.js";
-import { armEditor } from "./helpers/editor.js";
+import { armEditor, drawOption, projectMidVertex } from "./helpers/editor.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, EarlyWin, LayersApi, Win } from "./helpers/page-api.js";
@@ -169,45 +169,6 @@ async function armWritableLayer(context: BrowserContext): Promise<{ served: numb
     return witness;
 }
 
-/** Page coordinates of the loaded line's middle vertex — see spec 38 for the waits' motives. */
-async function projectMidVertex(page: Page): Promise<{ x: number; y: number }> {
-    await expect
-        .poll(
-            async () =>
-                page.evaluate((id) => {
-                    const G = (window as Win<Api>).GeoLeaf;
-                    const map = G.Core.getMap().getNativeMap();
-                    // A projection taken mid-animation is stale by the time the mouse acts on
-                    // it — spec 43 already carried this guard; see `helpers/camera.js`.
-                    if (map.isMoving()) return 0;
-                    const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-                        [number, number][] | undefined;
-                    const middle = coords?.[Math.floor(coords.length / 2)];
-                    if (!middle) return 0;
-                    if (map.getZoom() < 8) {
-                        map.jumpTo({ center: middle, zoom: 9 });
-                        return 0;
-                    }
-                    return map.queryRenderedFeatures().filter((f) => f.layer.id.includes(id))
-                        .length;
-                }, LAYER.id),
-            { timeout: 30000, intervals: [500], message: "la ligne n'est jamais rendue à l'écran" }
-        )
-        .toBeGreaterThan(0);
-
-    return page.evaluate((id) => {
-        const G = (window as Win<Api>).GeoLeaf;
-        const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-            [number, number][] | undefined;
-        const c = coords?.[Math.floor(coords.length / 2)];
-        if (!c) throw new Error(`no line loaded in ${id}`);
-        const map = G.Core.getMap().getNativeMap();
-        const p = map.project(c);
-        const rect = map.getContainer().getBoundingClientRect();
-        return { x: p.x + rect.left, y: p.y + rect.top };
-    }, LAYER.id);
-}
-
 /**
  * Serves the entity, seeds it as a download leaves it, arms the editor and SELECTS the entity's
  * copy at its middle vertex — the ground every test below starts from.
@@ -286,7 +247,7 @@ async function openServedEntity(
     await awaitSettledCamera(page);
 
     // Select — the gesture of spec 38, on a writable layer this time.
-    const mid = await projectMidVertex(page);
+    const mid = await projectMidVertex(page, LAYER.id);
     await page.mouse.click(mid.x, mid.y);
     await page.waitForFunction(
         () => {
@@ -425,7 +386,7 @@ test("[editor] une entité rapatriée, supprimée par la pastille, quitte sa cou
 }) => {
     const { sent, errors } = await openServedEntity(page, context);
 
-    await page.locator('button.gl-editor-action-btn[data-action="delete"]').click();
+    await drawOption(page, "delete").click();
     await confirmDeletion(page);
 
     // Before the fix: nothing announced, the layer still holding the entity.

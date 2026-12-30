@@ -39,7 +39,7 @@ function installGeoLeaf() {
 
 function makeSelf(): any {
     const self: any = {
-        options: { position: "topright", collapsed: false, collapsible: false },
+        options: {},
         _eventCleanups: [],
         _map: null,
         _container: document.createElement("div"),
@@ -52,7 +52,6 @@ function makeSelf(): any {
     self._handleDownload = vi.fn(() => Promise.resolve());
     self._handleClear = vi.fn(() => Promise.resolve());
     self._handleStop = vi.fn();
-    self._toggleCollapsed = vi.fn();
     return self;
 }
 
@@ -108,7 +107,25 @@ describe("the check says what the core read", () => {
         const self = await mount();
         const root = self._container.querySelector(".gl-cache-preflight");
         expect(root?.getAttribute("data-verdict")).toBe("notReady");
-        expect(root?.getAttribute("role")).toBe("status");
+        cleanup(self);
+    });
+
+    test("🛑 the verdict alone is said, and only once it changes", async () => {
+        const spoken = () => document.getElementById("gl-live-polite")?.textContent ?? "";
+        const self = await mount();
+        // The whole block as a live region was read again at each refresh, its parts joined.
+        expect(self._container.querySelector(".gl-cache-preflight[role], [aria-live]")).toBeNull();
+        expect(
+            self._container.querySelector(".gl-cache-preflight__title")?.getAttribute("role")
+        ).toBe("heading");
+        await self._refreshPreflight();
+        await new Promise((r) => setTimeout(r, 80));
+        expect(spoken()).toBe("");
+        check = { ...check, verdict: "ready" };
+        await self._refreshPreflight();
+        await vi.waitFor(() =>
+            expect(spoken()).toBe("storage.preflight.title storage.preflight.verdict.ready")
+        );
         cleanup(self);
     });
 

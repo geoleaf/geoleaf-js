@@ -33,6 +33,7 @@ import packages from "../scripts/lib/packages.cjs";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMapUntilLoaded } from "./helpers/boot.js";
+import { openPane } from "./helpers/shell.js";
 import type { CoreMapApi, EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import {
     type LayerField,
@@ -211,7 +212,7 @@ async function clickPoiUntil(page: Page, selector: string): Promise<void> {
  *
  * 🛑 IT WAS 3 s, AND THIS FILE HAD ALREADY PAID THAT LESSON ONCE — its own comment below
  * recounts an earlier version that was "FLAKY for a reason that says nothing about the
- * feature": below 1440px the host is the mobile sheet, which slides up over ~0.2s. Measured
+ * feature": the panel slides in over ~0.2s. Measured
  * across four full passes: `:102` and `:150` go red IN THE SUITE and pass IN ISOLATION (16/16,
  * twice), with and without the sync banner, with and without the drain tick — i.e. what varies
  * is not the product but the machine.
@@ -256,34 +257,30 @@ test.describe("① le plugin est chargé — le bouton EXISTE et ouvre l'itinér
         // and green here on every run. The user saw a dead button; the suite saw a pass.
         // ⚠️ `toBeInViewport` and not a hand-rolled `boundingBox()` comparison. The first
         // version of this check did the arithmetic itself and was FLAKY for a reason that says
-        // nothing about the feature: below 1440px the host is the mobile sheet, which slides up
-        // over ~0.2s, so a single instantaneous box lands at y=730 in a 720-tall viewport once
-        // in a few runs. This matcher retries until the animation settles — and still fails on
+        // nothing about the feature: the pane slides in over ~0.2s, so a single instantaneous box
+        // may land outside. This matcher retries until the animation settles — and still fails on
         // a panel parked off screen, which is the defect it exists to catch.
         await expect(panel).toBeInViewport();
 
-        // And it is DOCKED, not floating: the kernel adopts it into a host. A panel that
-        // rendered correctly but outside any host would mean the registry silently did nothing
-        // — and, since the panel hides itself by default, it would not render at all.
-        //
-        // ⚠️ BOTH hosts are accepted on purpose. This suite runs at 1280×720 (see
-        // `playwright.config.js`), which is BELOW the 1440px breakpoint of the desktop side
-        // panel — so the surface that actually adopts it here is the mobile sheet. Asserting
-        // `#gl-rp-pane-routing` alone would have been red for a reason that says nothing about
-        // the feature, and pinning the sheet alone would stop measuring anything the day the
-        // viewport widens.
-        await expect(
-            page.locator(
-                "#gl-rp-pane-routing .gl-routing-panel, .gl-sheet-panel__body .gl-routing-panel"
-            )
-        ).toHaveCount(1);
+        // And it is DOCKED, not floating: the interface adopts it into its left pane, the same
+        // element at every width. A panel that rendered outside it would mean the registry
+        // silently did nothing.
+        await expect(page.locator(".gl-shell__pane--left .gl-routing-panel")).toHaveCount(1);
 
-        // The POI is the DESTINATION and not a stop: the operator starts from a
-        // POI they are looking at and wants to go there. A single stop, so
-        // `roleAt` names it both start and end — what counts here is that its
-        // NAME arrived, i.e. that `payloadFields` joined the property. Without
-        // it, the row would display coordinates.
-        await expect(panel.locator(".gl-routing-steps__name")).toContainText(POI_NAME);
+        // The POI is the DESTINATION and not a start: the operator is looking at it and wants to
+        // go there. The start is still to be given, and its row says so. Its NAME arrived, i.e.
+        // `payloadFields` joined the property: without it, the row would display coordinates.
+        const steps = panel.locator(".gl-routing-steps__item");
+        await expect(steps).toHaveCount(2);
+        await expect(steps.nth(0)).toContainText("À définir");
+        await expect(steps.nth(1)).toContainText("Arrivée");
+        await expect(steps.nth(1)).toContainText(POI_NAME);
+        await expect(page.locator(".gl-routing-pin")).toHaveCount(1);
+        await expect(
+            page.locator(".gl-routing-pin--destination.gl-routing-pin--second")
+        ).toBeVisible();
+        // The GPS is off: said, and not switched on by a button that did not ask for it.
+        await expect(page.locator(".gl-toast", { hasText: "GPS non activé" })).toBeVisible();
     });
 
     test("la popup se ferme quand le panneau s'ouvre", async ({ page }) => {
@@ -561,7 +558,7 @@ test.describe("③ l'attribution ODbL — une obligation de licence, vue dans un
     });
 });
 
-test.describe("④ composer un trajet à TROIS points, depuis la barre d'outils", () => {
+test.describe("④ composer un trajet à TROIS points, depuis le menu", () => {
     // 🛑 THIS BLOCK IS THE WORK'S SATISFACTION CRITERION, AND ITS ORACLE IS THE
     // DOM.
     //
@@ -574,19 +571,13 @@ test.describe("④ composer un trajet à TROIS points, depuis la barre d'outils"
     // So: open the panel like a user, type, and COUNT THE ROWS. No network call
     // — composing is not computing.
 
-    /** Opens the route panel through the toolbar button. */
+    /** Opens the route panel from its function in the menu. */
     async function openPanel(page: Page): Promise<void> {
         await bootMapUntilLoaded(page);
-        // ⚠️ Through the bar's EVENT and not a click on its button: the slot is
-        // rendered by the core and its shape depends on the mobile or desktop
-        // layout. What is proven here is the panel, not the bar — which block
-        // `②` already covers in both directions.
-        await page.evaluate(() => {
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "routing" } })
-            );
-        });
-        await page.waitForSelector(".gl-routing-panel", { timeout: 5000 });
+        // The boot veil takes the clicks until it is gone.
+        await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
+        await openPane(page, "routing.panel", "routing");
+        await expect(page.locator(".gl-routing-panel")).toBeVisible({ timeout: 5000 });
     }
 
     /**

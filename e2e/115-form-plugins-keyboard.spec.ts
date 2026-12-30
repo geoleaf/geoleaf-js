@@ -1,9 +1,9 @@
 // Keyboard-only journeys through the plugins that hold forms and dialogs: the table, printing,
-// the sign-in window, the offline window.
+// the sign-in window, the offline panel.
 //
 // WHY. These plugins were built for the pointer: a table whose headers sorted on a click and whose
 // rows opened nothing, a print area that only a drag could draw, a sign-in error said to the eye,
-// an offline window whose tabs were two buttons. Each journey is played with the keyboard ALONE
+// an offline panel whose tabs were two buttons. Each journey is played with the keyboard ALONE
 // once its surface is up — no click, no `element.focus()`, names read from the accessibility tree
 // where the journey depends on them — and asserts where the focus IS after the key: a lost focus is
 // the defect a keyboard user cannot recover from without reloading the page.
@@ -16,8 +16,8 @@ import type { Locator, Page } from "@playwright/test";
 import { baseURL } from "./helpers/base-url.js";
 import { installSignals, bootPage } from "./helpers/mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
-import { tabTo } from "./helpers/keyboard.js";
-import type { CoreMapApi, Win } from "./helpers/page-api.js";
+import { tabTo, tabToTab } from "./helpers/keyboard.js";
+import type { CoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import {
     askForConnector,
     layerFeatures,
@@ -110,12 +110,48 @@ function holdsFocus(locator: Locator): Promise<boolean> {
     return locator.evaluate((el) => el.contains(document.activeElement));
 }
 
+/** The button of a function of the menu, in the row that shows it. */
+function functionButton(page: Page, id: string): Locator {
+    return page.locator(`button[data-gl-function="${id}"]`).filter({ visible: true }).first();
+}
+
+/** The title of the pane that holds `content`: where the focus goes when a button opens it. */
+function paneTitle(page: Page, content: string): Locator {
+    return page
+        .locator(".gl-shell__pane")
+        .filter({ has: page.locator(content) })
+        .locator("h2");
+}
+
 /**
- * The toolbar button of an action, the one drawn at this width — the toolbar renders a copy per
- * layout, and only one is visible.
+ * Presses a function of the ribbon with the keyboard: the tab that holds it, then its row — each
+ * one Tab stop, walked with the arrows.
  */
-function toolbarButton(page: Page, action: string): Locator {
-    return page.locator(`[data-gl-toolbar-action="${action}"]`).filter({ visible: true }).first();
+async function pressWithKeys(page: Page, tabName: string, id: string): Promise<Locator> {
+    const tab = page.getByRole("tab", { name: tabName, exact: true });
+    await tabToTab(page, tab);
+    await page.keyboard.press("Enter");
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    const button = functionButton(page, id);
+    await expect(button).toBeVisible();
+    const row = page.locator(".gl-shell__ribbon [role=toolbar]").first();
+    for (let i = 0; i < 40 && !(await holdsFocus(row)); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 12; i++) {
+        if (await button.evaluate((el) => el === document.activeElement)) break;
+        await page.keyboard.press("ArrowRight");
+    }
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Enter");
+    return button;
+}
+
+/** Opens the table with the keyboard: the button of the bottom pane opens its first function. */
+async function openTableWithKeys(page: Page): Promise<Locator> {
+    await tabTo(page, functionButton(page, "shell.bottom"));
+    await page.keyboard.press("Enter");
+    const panel = page.locator(".gl-table-panel");
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+    return panel;
 }
 
 test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
@@ -134,12 +170,8 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         await page.route(LIVE_FEED, (route) => route.abort());
         await boot(page);
 
-        // 1. The toolbar's table button opens the panel.
-        const open = toolbarButton(page, "table");
-        await tabTo(page, open);
-        await page.keyboard.press("Enter");
-        const panel = page.locator(".gl-table-panel.gl-is-visible");
-        await expect(panel).toHaveCount(1, { timeout: 20_000 });
+        // 1. The button of the bottom pane opens the table.
+        const panel = await openTableWithKeys(page);
 
         // 2. The layer is chosen from its select, with the arrows.
         const select = page.locator("#geoleaf-table-layer-selector");
@@ -179,18 +211,15 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         await page.keyboard.press("Enter");
         const side = page.locator(".gl-poi-sidepanel.open");
         await expect(side).toBeVisible({ timeout: 10_000 });
-        await expect.poll(() => holdsFocus(side)).toBe(true);
+        // The card is shown in the right pane, whose close button takes the focus.
+        const cardPane = page.locator(".gl-shell__pane--right");
+        await expect.poll(() => holdsFocus(cardPane)).toBe(true);
         await expect(popup).toHaveCount(0);
         await page.keyboard.press("Escape");
         await expect(side).toBeHidden();
         await expect(panel.locator(`tr[data-feature-id="${beyondId}"]`)).toBeFocused();
-        // Closed, the panel is no longer painted: slid aside only, a strip of it stayed drawn over
-        // the toolbar at the right edge. Read once its slide-out has had time to end.
-        await expect
-            .poll(() =>
-                page.locator(".gl-poi-sidepanel").evaluate((el) => getComputedStyle(el).visibility)
-            )
-            .toBe("hidden");
+        // Closed, the pane is no longer painted: no strip of it stays at the right edge.
+        await expect(cardPane).toBeHidden();
 
         // 5. A row within the map's limits opens the popup a click would, the map brought to it
         // when needed.
@@ -245,10 +274,7 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
             })
         );
         await boot(page);
-        await tabTo(page, toolbarButton(page, "table"));
-        await page.keyboard.press("Enter");
-        const panel = page.locator(".gl-table-panel.gl-is-visible");
-        await expect(panel).toHaveCount(1, { timeout: 20_000 });
+        const panel = await openTableWithKeys(page);
         await page.locator("#geoleaf-table-layer-selector").selectOption(LIVE.id);
         const rows = panel.locator("tr[data-feature-id]");
         await expect(rows.first()).toBeVisible({ timeout: 15_000 });
@@ -260,7 +286,11 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         let deepest = 0;
         for (let i = 0; i < 120; i++) {
             await page.keyboard.press("Tab");
-            const at = await page.evaluate(() => {
+            const at = await page.evaluate(async () => {
+                // One frame per press: the window of rows follows on the scroll event, which the
+                // browser sends with the next frame. Measured on a loaded machine: 62 presses in
+                // 400 ms without one, past the last row drawn — no keyboard goes that fast.
+                await new Promise((drawn) => requestAnimationFrame(drawn));
                 const a = document.activeElement;
                 const row = a?.closest("tr[data-feature-id]");
                 return row
@@ -273,20 +303,29 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         expect(deepest, "the deepest row reached").toBeGreaterThan(50);
     });
 
-    test("print: the current view, the dialog, Escape → back on the toolbar button", async ({
+    test("print: the panel, the area without a pointer, Escape → back on the menu button", async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await boot(page);
 
-        // 1. The print button opens the area selector; its way in for the keyboard takes the focus.
-        const open = toolbarButton(page, "print");
-        await tabTo(page, open);
-        await page.keyboard.press("Enter");
-        const keyboardWay = page.locator(".gl-emprise-keyboard");
-        await expect(keyboardWay).toBeFocused({ timeout: 15_000 });
+        // 1. The print function opens its panel on the current view; the focus is on its title.
+        const open = await pressWithKeys(page, "Partager", "print.panel");
+        const panel = page.locator(".gl-print-panel");
+        await expect(panel).toBeVisible({ timeout: 15_000 });
+        // Soft: the rest of the journey is judged whatever this one says.
+        await expect.soft(paneTitle(page, ".gl-print-panel")).toBeFocused({ timeout: 20_000 });
 
-        // 2. It hands the choice to the map's keyboard chooser: "the current view" comes first.
+        // 2. The area is a tool of the map, whose options hold its way in for the keyboard.
+        await tabTo(page, panel.locator(".gl-print-area"));
+        await page.keyboard.press("Enter");
+        const keyboardWay = page
+            .locator(".gl-shell__options")
+            .getByRole("button", { name: "Saisir la zone" });
+        await expect(keyboardWay).toBeVisible();
+        await tabTo(page, keyboardWay);
+
+        // 3. It hands the choice to the map's keyboard chooser: "the current view" comes first.
         await page.keyboard.press("Enter");
         const chooser = page
             .getByRole("dialog")
@@ -295,61 +334,48 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         await expect.poll(() => holdsFocus(chooser)).toBe(true);
         await page.keyboard.press("Enter");
 
-        // 3. The preview is a named modal dialog holding the focus.
-        const dialog = page.getByRole("dialog").filter({ has: page.locator("#gl-print-title") });
-        await expect(dialog).toBeVisible({ timeout: 15_000 });
-        await expect(dialog).toHaveAttribute("aria-modal", "true");
-        // The preview draws a second map as it opens, which holds the main thread: on a runner
-        // without a GPU this one read took 6 s, past the poll's default 5 s, while the focus was
-        // already on the title field. The budget covers the read, not a wait for the focus.
-        await expect.poll(() => holdsFocus(dialog), { timeout: 20_000 }).toBe(true);
+        // 4. The area chosen, the tool ends and the panel is still there; the focus is not lost.
+        await expect(chooser).toHaveCount(0);
+        await expect(page.locator(".gl-shell__options")).toBeHidden();
+        await expect(panel).toBeVisible();
+        await expect
+            .poll(() => page.evaluate(() => document.activeElement?.tagName))
+            .not.toBe("BODY");
 
-        // 4. Tab stays inside it.
-        for (let i = 0; i < 25; i++) await page.keyboard.press("Tab");
-        expect(await holdsFocus(dialog)).toBe(true);
-
-        // 5. Escape closes it, and the focus is back on the button the flow started from.
+        // 5. Escape closes the panel, and the focus is back on the button the flow started from.
+        await tabTo(page, panel.locator("#gl-print-title"));
         await page.keyboard.press("Escape");
-        await expect(dialog).toHaveCount(0);
+        await expect(panel).toHaveCount(0);
         await expect(open).toBeFocused();
     });
 
-    test("offline: tabs with the arrows, Escape → back on the toolbar button", async ({ page }) => {
+    test("offline: tabs with the arrows, Escape → back on the menu button", async ({ page }) => {
         test.setTimeout(120_000);
         await boot(page);
 
-        const open = toolbarButton(page, "offline-ui");
-        await tabTo(page, open);
-        await page.keyboard.press("Enter");
-        const dialog = page.getByRole("dialog").filter({ has: page.getByRole("tablist") });
-        await expect(dialog).toBeVisible({ timeout: 15_000 });
-        // The focus lands in the window — on its content, not on the close cross.
-        await expect.poll(() => holdsFocus(dialog)).toBe(true);
-        await expect(dialog.locator(".gl-cache-modal__close")).not.toBeFocused();
+        const open = await pressWithKeys(page, "Partager", "offline-ui.cache");
+        const panel = page.locator("#gl-cache-panel");
+        await expect(panel).toBeVisible({ timeout: 15_000 });
+        // The focus lands on the title of the pane, not on the close cross.
+        await expect(paneTitle(page, "#gl-cache-panel")).toBeFocused();
 
-        // The tab list is one tab stop, BEFORE the content the focus lands on: Shift+Tab reaches it
-        // (forward, the walk goes through every layer of the list first). The arrows then move
-        // between its tabs and select them.
-        const importTab = dialog.getByRole("tab", { name: /import/i });
-        const exportTab = dialog.getByRole("tab", { name: /export/i });
-        for (let i = 0; i < 10; i++) {
-            if (await importTab.evaluate((el) => el === document.activeElement)) break;
-            await page.keyboard.press("Shift+Tab");
-        }
-        await expect(importTab).toBeFocused();
+        // The tab list is one tab stop. The arrows then move between its tabs and select them.
+        const prepareTab = panel.getByRole("tab", { name: "Préparation" });
+        const enteredTab = panel.getByRole("tab", { name: "Données saisies" });
+        await tabTo(page, prepareTab, 10);
         await page.keyboard.press("ArrowRight");
-        await expect(exportTab).toBeFocused();
-        await expect(exportTab).toHaveAttribute("aria-selected", "true");
-        await expect(importTab).toHaveAttribute("aria-selected", "false");
-        await expect(dialog.getByRole("tabpanel")).toHaveAttribute(
+        await expect(enteredTab).toBeFocused();
+        await expect(enteredTab).toHaveAttribute("aria-selected", "true");
+        await expect(prepareTab).toHaveAttribute("aria-selected", "false");
+        await expect(panel.getByRole("tabpanel")).toHaveAttribute(
             "aria-labelledby",
-            (await exportTab.getAttribute("id")) ?? "export-tab-id"
+            (await enteredTab.getAttribute("id")) ?? "entered-tab-id"
         );
         await page.keyboard.press("ArrowLeft");
-        await expect(importTab).toBeFocused();
+        await expect(prepareTab).toBeFocused();
 
         await page.keyboard.press("Escape");
-        await expect(dialog).toHaveCount(0);
+        await expect(panel).toBeHidden();
         await expect(open).toBeFocused();
     });
 });
@@ -381,8 +407,14 @@ test.describe("[a11y][keyboard] sign-in window — deploy-core", () => {
     }) => {
         test.setTimeout(90_000);
         await boot(page);
-        // The connector is lazy: its credential button says it is loaded (11-connector).
-        await expect(page.locator(".gc-credential-btn").first()).toBeVisible({ timeout: 10_000 });
+        // The connector is lazy: its namespace says it is loaded.
+        await page.waitForFunction(
+            () =>
+                typeof (window as EarlyWin<Partial<ConnectorApi>>).GeoLeaf?.Connector?.configure ===
+                "function",
+            null,
+            { timeout: 10_000 }
+        );
         await page.evaluate(
             ({ baseUrl, endpoint }) => {
                 // Not awaited: with `auth.ui` and no token, configure() waits for the window.

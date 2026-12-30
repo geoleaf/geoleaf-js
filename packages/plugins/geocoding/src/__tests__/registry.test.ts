@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     provider: { search: vi.fn(async () => []) },
-    mountControl: vi.fn(() => ({ destroy: vi.fn(), reveal: vi.fn() })),
+    mountControl: vi.fn(() => ({ destroy: vi.fn(), focus: vi.fn() })),
 }));
 
 vi.mock("../provider-registry.js", () => ({
@@ -206,7 +206,7 @@ describe("GeocodingRegistry", () => {
 
         it("_onMapReady mounts control when enabled and container is present", () => {
             const container = document.createElement("div");
-            mocks.mountControl.mockReturnValueOnce({ destroy: vi.fn(), reveal: vi.fn() });
+            mocks.mountControl.mockReturnValueOnce({ destroy: vi.fn(), focus: vi.fn() });
             setConfig({ enabled: true, flyToZoom: 16 });
             _g.GeoLeaf.Core = { getMap: () => ({ getContainer: () => container }) };
             document.dispatchEvent(new Event("geoleaf:map:ready"));
@@ -231,8 +231,8 @@ describe("GeocodingRegistry", () => {
             const destroy1 = vi.fn();
             const destroy2 = vi.fn();
             mocks.mountControl
-                .mockReturnValueOnce({ destroy: destroy1, reveal: vi.fn() })
-                .mockReturnValueOnce({ destroy: destroy2, reveal: vi.fn() });
+                .mockReturnValueOnce({ destroy: destroy1, focus: vi.fn() })
+                .mockReturnValueOnce({ destroy: destroy2, focus: vi.fn() });
             setConfig({ enabled: true });
             _g.GeoLeaf.Core = { getMap: () => ({ getContainer: () => container }) };
             // First mount

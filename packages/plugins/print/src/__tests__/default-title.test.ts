@@ -1,7 +1,7 @@
 /** The sheet's default title: the profile's label, the theme on screen under it. */
 import { afterEach, describe, expect, it } from "vitest";
 import { profileTitle, themeSubtitle } from "../default-title.js";
-import { buildModalDom } from "../modal-dom.js";
+import { buildPanelDom } from "../panel-dom.js";
 import { getPrintConfig } from "../config.js";
 
 const g = globalThis as { GeoLeaf?: unknown };
@@ -27,7 +27,7 @@ function host(profile: unknown, theme: string | null, print: Record<string, unkn
 
 /** The title the preview opens with. */
 function opened(opts: { title?: string } = {}): string {
-    return buildModalDom({
+    return buildPanelDom({
         getLabel: (key: string) => key,
         config: getPrintConfig(),
         opts,

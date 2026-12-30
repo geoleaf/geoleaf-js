@@ -96,15 +96,15 @@ function onLayerToggle(e: Event): void {
 
 /** Re-applies endpoint markers across every currently-registered layer. */
 function sweep(): void {
-    decorateLayers(() => true);
+    decorateLayers(() => true, false);
 }
 
 /** `geoleaf:filters:applied` — a line the filter hides takes its endpoint markers with it. */
 function onFiltersApplied(): void {
-    decorateLayers(followsFilter);
+    decorateLayers(followsFilter, true);
 }
 
-function decorateLayers(concerns: (layerId: string) => boolean): void {
+function decorateLayers(concerns: (layerId: string) => boolean, isFilterPass: boolean): void {
     const config = getRouteConfig();
     if (!config.enabled) return;
     const adapter = getAdapter();
@@ -113,7 +113,7 @@ function decorateLayers(concerns: (layerId: string) => boolean): void {
     for (const layerId of registry.getAllLayerIds()) {
         if (!concerns(layerId)) continue;
         const geom = registry.getGeometryTypes(layerId);
-        applyToLayer(adapter, config, layerId, geom ? Array.from(geom) : []);
+        applyToLayer(adapter, config, layerId, geom ? Array.from(geom) : [], isFilterPass);
     }
 }
 

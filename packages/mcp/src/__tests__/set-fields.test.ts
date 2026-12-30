@@ -460,3 +460,68 @@ describe("set_fields, past the review", () => {
         });
     });
 });
+
+describe("set_fields — the columns of the table", () => {
+    const tableIn = async () => (await json(CONFIG))["table"] as unknown;
+    const NAME = { name: "name", label: "Fort" };
+
+    it("🔴 lists the layer in the table: its columns by path, a number written as one", async () => {
+        await addSites(PROPS);
+        const out = await run({ columns: [NAME, { name: "km", label: "Length" }] });
+        expect(out).toMatchObject({
+            ok: true,
+            data: { columns: 2, tableNote: expect.stringContaining("addPlugins") },
+        });
+        expect(await tableIn()).toEqual({
+            enabled: true,
+            columns: [
+                { field: "properties.name", label: "Fort" },
+                { field: "properties.km", label: "Length", type: "number" },
+            ],
+        });
+        expect(await validateProfile(root, "kourou")).toMatchObject({ ok: true });
+    });
+
+    it("leaves the table alone when no columns are given, and takes the layer out on an empty list", async () => {
+        await addSites(PROPS);
+        await run({ columns: [NAME] });
+        const written = await tableIn();
+        await run({});
+        expect(await tableIn()).toEqual(written);
+        expect(await run({ columns: [] })).toMatchObject({ ok: true, data: { columns: 0 } });
+        expect(await tableIn()).toMatchObject({ enabled: false });
+    });
+
+    it("keeps what it does not set, and drops a sort or a search on a column that goes", async () => {
+        await addSites(PROPS);
+        const wide = { field: "properties.name", label: "Old", width: "40%", sortable: false };
+        const table = {
+            enabled: true,
+            columns: [wide, { field: "properties.km" }],
+            searchFields: ["properties.name", "properties.km"],
+            defaultSort: { field: "properties.km", order: "desc" },
+        };
+        const next = { ...(await json(CONFIG)), table };
+        await writeFile(join(root, "kourou", CONFIG), JSON.stringify(next), "utf8");
+        await run({ columns: [NAME] });
+        expect(await tableIn()).toEqual({
+            enabled: true,
+            columns: [{ ...wide, label: "Fort" }],
+            searchFields: ["properties.name"],
+        });
+    });
+
+    it("refuses a column no feature holds, or named twice, and writes nothing", async () => {
+        await addSites(PROPS);
+        const before = await raw(CONFIG);
+        expect(await run({ columns: [{ name: "ghost", label: "Ghost" }] })).toMatchObject({
+            ok: false,
+            code: "no-property",
+        });
+        expect(await run({ columns: [NAME, NAME] })).toMatchObject({
+            ok: false,
+            code: "field-twice",
+        });
+        expect(await raw(CONFIG)).toBe(before);
+    });
+});

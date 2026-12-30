@@ -3,7 +3,7 @@
  *
  * Bug A (introduced in S2 rewrite 68df50a5): ExportLogic.initializeCacheContent
  * built the cache control DOM via onAdd but never appended it to
- * #gl-cache-modal-body — it only cleared the body — leaving the Import tab blank.
+ * #gl-cache-panel-body — it only cleared the body — leaving the Import tab blank.
  *
  * Bug B: the layer list was read from profile.json (`profile.layers`), but the
  * served profile.json has no `layers` array; layers live in the file referenced
@@ -56,10 +56,11 @@ describe("ExportLogic.initializeCacheContent — mounts the control (Bug A)", ()
         ButtonControl.init({ id: "map" }, { ui: { showCacheButton: true } });
 
         body = document.createElement("div");
-        body.id = "gl-cache-modal-body";
+        body.id = "gl-cache-panel-body";
         document.body.appendChild(body);
 
         built = document.createElement("div");
+        built.className = "gl-cache-control";
         cacheControlStub.CacheControl = {
             create: vi.fn(() => ({ onAdd: vi.fn(() => built) })),
         };
@@ -70,7 +71,7 @@ describe("ExportLogic.initializeCacheContent — mounts the control (Bug A)", ()
         if (body && body.parentNode) body.parentNode.removeChild(body);
     });
 
-    test("appends the .gl-cache-control element into #gl-cache-modal-body", () => {
+    test("appends the .gl-cache-control element into #gl-cache-panel-body", () => {
         ExportLogic.initializeCacheContent();
 
         expect(plantedCacheControl().create).toHaveBeenCalled();
@@ -102,7 +103,7 @@ describe("ExportLogic.initializeCacheContent — mounts the control (Bug A)", ()
         plantedCacheControl().create = vi.fn((opts: { mode?: unknown }) => {
             const c = {
                 mode: opts.mode,
-                onAdd: vi.fn(() => document.createElement("div")),
+                onAdd: vi.fn(() => createElement("div", "gl-cache-control")),
                 onRemove: vi.fn(),
             };
             controls.push(c);

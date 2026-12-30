@@ -15,7 +15,7 @@ Some configuration keys in `profile.json` and `ui.json` only take effect once th
 | Profile key                      | Required plugin                                                    | Effect once the plugin is loaded                                |
 | -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
 | `ui.showCacheButton`             | `@geoleaf-plugins/offline-ui`                                      | Shows the offline cache management button                       |
-| `modules.editor.showAddPoi`      | `@geoleaf-plugins/editor`                                          | Shows the add-POI button                                        |
+| `modules.editor.enabledTools`    | `@geoleaf-plugins/editor`                                          | The shapes the drawing tool offers                              |
 | `modules.offline`                | _(in-core engine; its interface is `@geoleaf-plugins/offline-ui`)_ | Configures the offline cache (tiles, profile, declared origins) |
 | `layer.attributes.fields[].edit` | `@geoleaf-plugins/editor`                                          | Makes the field editable, per layer                             |
 | _(no key)_                       | `@geoleaf-plugins/connector`                                       | fetch interceptor — enabled on import                           |
@@ -131,20 +131,20 @@ Cache configuration can be refined for each basemap:
 
 ## Plugin Editor — `@geoleaf-plugins/editor`
 
-### Enable the add button
+### Add a point
 
-In `config/plugins/editor.json` — the file holds the `modules.editor` block itself:
+A point is one of the shapes of the drawing tool (`editor.draw`). To open its form at the user's own
+position instead of waiting for a place on the map, in `config/plugins/editor.json` — the file holds
+the `modules.editor` block itself:
 
 ```json
 {
-    "showAddPoi": true
+    "poiAddDefaultPosition": "geolocation"
 }
 ```
 
 ::: warning
-This key used to live under `ui.showAddPoi`. It has been removed from the `ui` schema
-(`additionalProperties: false`), so writing it there now makes `npm run validate:profiles` fail.
-Its default has changed as well: `false` (opt-in) became `true` (opt-out).
+`ui.showAddPoi` and `modules.editor.showAddPoi` are gone, with the button they showed.
 :::
 
 ### ~~The `poiAddConfig` block in `profile.json`~~ — REMOVED
@@ -157,10 +157,10 @@ form a closed list (`profiles/schemas/profile.schema.json` → `properties`), an
 key is **rejected**, not ignored.
 :::
 
-| Old                            | New                                                                          |
-| ------------------------------ | ---------------------------------------------------------------------------- |
-| `poiAddConfig.enabled`         | no key any more — the plugin is loaded **lazily** when the button is pressed |
-| `poiAddConfig.defaultPosition` | `modules.editor.poiAddDefaultPosition` (in `config/plugins/editor.json`)     |
+| Old                            | New                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `poiAddConfig.enabled`         | no key any more — the plugin is loaded **lazily** when its function is pressed |
+| `poiAddConfig.defaultPosition` | `modules.editor.poiAddDefaultPosition` (in `config/plugins/editor.json`)       |
 
 ---
 
@@ -659,10 +659,6 @@ The table is now the MIT plugin `@geoleaf-plugins/table`. Its configuration live
 | `exportFormats`      | `('geojson'\|'csv'\|'kml'\|'gpx'\|'excel')[]` | `["geojson", "csv", "kml", "gpx", "excel"]` | Formats offered in the export dropdowns, in this order.                                                                                |
 | `csvSeparator`       | `',' \| ';'`                                  | `","`                                       | Separator used for CSV export. Useful for Excel compatibility in locales that use `;`.                                                 |
 | `csvIncludeGeometry` | `boolean`                                     | `false`                                     | Includes a `__geometry` column (WKT/GeoJSON) in the CSV export.                                                                        |
-| `resizable`          | `boolean`                                     | `true`                                      | Allows vertical resizing of the table panel.                                                                                           |
-| `defaultHeight`      | `string`                                      | `"40%"`                                     | Initial height of the panel.                                                                                                           |
-| `minHeight`          | `string`                                      | `"20%"`                                     | Minimum height when resizing.                                                                                                          |
-| `maxHeight`          | `string`                                      | `"60%"`                                     | Maximum height when resizing.                                                                                                          |
 
 ### Example — restrict the formats and force the `;` separator
 

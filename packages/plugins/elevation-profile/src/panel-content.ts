@@ -26,21 +26,9 @@ function textEl<K extends keyof HTMLElementTagNameMap>(
     return el;
 }
 
-/**
- * The panel's first row: its title and the button that closes it.
- *
- * @param title The title.
- * @param onClose Called when the button is pressed.
- * @returns The row.
- */
-export function headerRow(title: string, onClose: () => void): HTMLElement {
-    const row = createEl("div", "gl-ep-header");
-    const close = textEl("button", "gl-ep-close", "×");
-    close.type = "button";
-    close.setAttribute("aria-label", tLabel("elevation-profile.panel.close"));
-    close.addEventListener("click", onClose);
-    row.append(textEl("h2", "gl-ep-title", title), close);
-    return row;
+/** The name of the circuit whose profile is shown. */
+export function titleBlock(title: string): HTMLElement {
+    return textEl("h3", "gl-ep-title", title);
 }
 
 /**

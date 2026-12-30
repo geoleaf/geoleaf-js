@@ -8,14 +8,15 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted ("<plugin>.toolbar.button"). `GeoLeaf.I18n.getLabel`
 // indexes the merged table directly and never splits on "." — a nested dictionary
 // resolves to nothing and silently falls back to French (audit C-5).
-// `satisfies Record<string, string>` makes that a compile error rather than a
+// `LangDict` makes a missing, extra or nested key a compile error rather than a
 // runtime surprise; keep it.
-const langTemplateEn = {
-    "position-share.toolbar.button": "Share",
+const langTemplateEn: LangDict = {
+    "position-share.menu.panel": "Share my position",
     "position-share.status.emitting": "Sharing my position",
     "position-share.status.stopped": "Position sharing stopped",
     "position-share.error.noGeolocation":
@@ -26,6 +27,7 @@ const langTemplateEn = {
     "position-share.error.notConfigured":
         "The position sharing configuration is incomplete: the position cannot be shared.",
     "position-share.error.refused": "The server refused the position: sharing has stopped.",
-} satisfies Record<string, string>;
+    "position-share.panel.note": "A banner stays on screen while sharing is on.",
+};
 
 export default langTemplateEn;

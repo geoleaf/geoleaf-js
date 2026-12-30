@@ -10,7 +10,7 @@
  *
  * Defines the module system interfaces that make GeoLeaf extensible:
  *
- * - `IModuleUISlot` — how a module registers its toolbar/panel UI
+ * - `IModuleUISlot` — how a module registers its functions and panels
  * - `ICoreModule` — lifecycle contract every module must implement
  * - `IModuleRegistry` — orchestrates module registration, dependency
  *   resolution, initialisation, and teardown
@@ -24,40 +24,203 @@ import type { IGeoLeafConfig } from "./config.contract.ts";
 import type { IMapAdapter } from "./map-adapter.contract.ts";
 import type { IModuleInfo, IModuleSchema } from "./introspection.contract.ts";
 
+// ─── Menu functions ──────────────────────────────────────────────────────────
+
+/**
+ * What a menu function is, which decides how the interface shows it:
+ * - `"panel"` — a content opened in the side pane;
+ * - `"tool"` — a mode on the map, one at a time, with options of its own;
+ * - `"bottom"` — a tab of the bottom pane;
+ * - `"action"` — one gesture, nothing stays open;
+ * - `"field"` — a control drawn in place: a search box, a choice, a switch.
+ */
+export type MenuFunctionKind = "panel" | "tool" | "bottom" | "action" | "field";
+
+/**
+ * Where a function goes when the profile brings no menu: beside the tabs (`main`), one of the four
+ * tabs of the default menu, the bottom pane, or the settings menu. A profile with a menu file places its functions
+ * itself, and this value is not read.
+ */
+export type MenuFunctionZone =
+    "main" | "explore" | "analyze" | "edit" | "share" | "bottom" | "settings";
+
+/**
+ * One function a module offers to the menu.
+ *
+ * The menu file of a profile names functions by `id`; the interface finds here how to show each
+ * one and whether it may be. The menu arranges, it never switches on: a function whose
+ * conditions fail is absent, wherever the menu puts it.
+ *
+ * @example
+ * ```typescript
+ * const legend: MenuFunctionDeclaration = {
+ *     id: "legend.panel",
+ *     labelKey: "aria.toolbar.legend",
+ *     icon: "legend",
+ *     kind: "panel",
+ *     zone: "explore",
+ *     opens: "legend",
+ *     profileKey: "modules.legend.enabled",
+ * };
+ * ```
+ */
+export interface MenuFunctionDeclaration {
+    /**
+     * Stable identifier, `<owner>.<function>`: the capability or the plugin, a dot, then
+     * lowercase letters, digits and hyphens. Profiles write it down — never rename it.
+     *
+     * @example `"legend.panel"`
+     */
+    readonly id: string;
+
+    /** i18n key of the name, resolved when drawn. The profile may replace the name. */
+    readonly labelKey: string;
+
+    /** Name of an icon, from the closed list a menu file uses too (`menu.schema.json`). */
+    readonly icon: string;
+
+    /** What the function is. */
+    readonly kind: MenuFunctionKind;
+
+    /** Its place in the default menu. */
+    readonly zone: MenuFunctionZone;
+
+    /** Rank within its zone, lowest first. Without one, after those that have it. */
+    readonly order?: number;
+
+    /** Toolbar action emitted by its button, through `geoleaf:toolbar:action`. */
+    readonly action?: string;
+
+    /** Surface its button opens, when it emits no action: the id of a pane or of a sheet. */
+    readonly opens?: string;
+
+    /** Configuration key that withholds the function when it is `false`. */
+    readonly profileKey?: string;
+
+    /** Older key, read only when `profileKey` is not defined. A new module declares none. */
+    readonly legacyProfileKey?: string;
+
+    /** Whether the function is offered when neither key is defined. @default true */
+    readonly defaultVisible?: boolean;
+
+    /** Plugin that must be loaded, or loadable on demand. */
+    readonly requiresPlugin?: string;
+
+    /**
+     * For a `"field"`: what the interface draws, in the settings menu or in place. A field
+     * without one is shown only if it emits an action, drawn then as a button.
+     */
+    readonly control?: MenuFieldControl;
+}
+
+/** One entry of a choice. */
+interface MenuFieldOption {
+    /** What `onChange` receives. */
+    readonly value: string;
+    /** Its name, already in the right language. */
+    readonly label: string;
+    /** Language of the name, when it is not the interface's (`"de"` for « Deutsch »). */
+    readonly lang?: string;
+}
+
+/** One value among several. Shown when it has two options at least. */
+export interface MenuFieldChoice {
+    readonly type: "choice";
+    /**
+     * Placed in the settings, it shows in the header instead, beside the logo, where the window is
+     * wide enough. A phone keeps it in the settings.
+     */
+    readonly isInHeader?: boolean;
+    /** The entries, read each time the menu opens. */
+    getOptions(): readonly MenuFieldOption[];
+    /** The entry in force, or `null`. */
+    getValue(): string | null;
+    /** The user has chosen. */
+    onChange(value: string): void;
+}
+
+/** On or off. */
+interface MenuFieldSwitch {
+    readonly type: "switch";
+    /** Whether it is on, read each time the menu opens and after each use. */
+    isOn(): boolean;
+    /** The user has used it. */
+    onToggle(): void;
+}
+
+/** A gesture done at once, offered only while it can be done. */
+interface MenuFieldButton {
+    readonly type: "button";
+    /** Whether it can be done now, read each time the menu opens. */
+    isAvailable(): boolean;
+    /** The user has asked for it. */
+    run(): void;
+}
+
+/**
+ * A control the module builds itself, a search box for instance. The interface takes the element in
+ * where the menu places the function — in the ribbon, or at the top of the map on a phone — and
+ * gives it back when it leaves. Until the element exists, a button stands for it.
+ */
+interface MenuFieldElement {
+    readonly type: "element";
+    /** CSS selector of the element. It may appear later than this declaration. */
+    readonly selector: string;
+}
+
+/**
+ * The control of a `"field"` function. The module says what there is to choose; the interface
+ * draws it, the same way for every module.
+ *
+ * @example
+ * ```typescript
+ * const contrast: MenuFieldControl = {
+ *     type: "switch",
+ *     isOn: () => document.body.classList.contains("contrast"),
+ *     onToggle: () => void document.body.classList.toggle("contrast"),
+ * };
+ * ```
+ */
+export type MenuFieldControl =
+    MenuFieldChoice | MenuFieldSwitch | MenuFieldButton | MenuFieldElement;
+
 // ─── UI Slots ─────────────────────────────────────────────────────────────────
 
 /**
- * UI integration slot declared by a module.
- *
- * A module may optionally declare:
- * - a **mobile toolbar icon** rendered in the bottom pill
- * - a **desktop filter tab** rendered in the right-hand filter panel
- *
- * Both are opt-in. A module that declares neither simply has no UI presence
- * (e.g. a data connector module).
+ * What a module offers to the interface: its **menu functions**, which a profile arranges in its
+ * menu file. A module that declares none has no presence in it (e.g. a data connector module).
  *
  * @example
  * ```typescript
  * const ui: IModuleUISlot = {
- *     mobileIcon: {
- *         icon: '<svg …>…</svg>',
- *         labelKey: 'aria.toolbar.legend',
- *         profileKey: 'modules.legend.enabled',
- *     },
- *     filterTab: {
- *         labelKey: 'legend.filterTab',
- *         order: 10,
- *         render() { return buildLegendPanel(); },
- *     },
+ *     functions: [
+ *         {
+ *             id: "notes.panel",
+ *             labelKey: "notes.title",
+ *             icon: "note",
+ *             kind: "panel",
+ *             zone: "edit",
+ *             opens: "notes",
+ *         },
+ *     ],
  * };
  * ```
  */
 export interface IModuleUISlot {
     /**
+     * The functions this module offers to the menu.
+     *
+     * A module that declares only `mobileIcon` or `desktopTabButton` still gets one function,
+     * `<module id>.button`, derived from them. Declaring this list replaces that derivation,
+     * even when the list is empty. `requiresCapability` and `isAvailable` apply to every one.
+     */
+    functions?: readonly MenuFunctionDeclaration[];
+
+    /**
      * In-core capability every button of this slot drives. When the bundle does not embark it,
-     * or the merged profile switches it off (its own gate or a dependency's), neither the
-     * mobile icon nor the desktop button is rendered: a control that can only fail is not
-     * offered. Unknown — nothing declared yet, or no registry — keeps the buttons.
+     * or the merged profile switches it off (its own gate or a dependency's), nothing is
+     * offered: a control that can only fail is not. Unknown — nothing declared yet, or no
+     * registry — keeps the buttons.
      *
      * @example `'offline'`
      */
@@ -74,15 +237,12 @@ export interface IModuleUISlot {
     isAvailable?(): boolean;
 
     /**
-     * Mobile toolbar (bottom pill) integration.
-     *
-     * When declared, the registry renders a button in the mobile pill using
-     * the provided icon and label. The button is hidden when the profile key
-     * evaluates to `false`.
+     * A button declared before {@link IModuleUISlot.functions} existed. Still read, so that a
+     * module written then keeps its place in a menu; a new module declares `functions`.
      */
     mobileIcon?: {
         /**
-         * SVG icon markup rendered inside the pill button.
+         * SVG icon markup rendered inside the button.
          *
          * @security This field **must** be a static, hardcoded SVG string
          * written by the module developer. **Never** assign content that
@@ -139,52 +299,24 @@ export interface IModuleUISlot {
         /**
          * Optional toolbar action identifier mapped to `data-gl-toolbar-action`.
          * When set, the click handler dispatches the named action (e.g. `"search"`)
-         * instead of opening a sheet modal. Also enables action-specific CSS rules.
+         * instead of opening the pane of the same id as the module.
          *
          * @example `'search'`
          */
         action?: string;
 
         /**
-         * Render order in the mobile pill. Lower values appear first.
+         * Rank among the functions of the same zone, when the profile brings no menu file. Lower
+         * comes first.
          *
-         * Same semantics as {@link IModuleUISlot.filterTab}`.order` — this field aligns the
-         * two halves of the same interface, which declared an explicit order on one side and
-         * relied on an implicit one on the other.
-         *
-         * ⚠️ Without it, pills render in **module registration order**, which is an emergent
-         * property of the manifest: `presets/manifest.full.ts` orders its installers for
-         * load-bearing reasons of its own (see that file's header — it is the registry), and the
-         * toolbar layout was one more meaning silently riding on the same list. Reordering the
-         * manifest for any of the others moved the buttons.
-         *
-         * ⚠️ This sentence carried a count and a list until 08/08/2026 — « three unrelated
-         * load-bearing reasons (topo-sort tie-breaks, `sharedLifecycle` sequencing, dependency
-         * edges) » — and BOTH were wrong. `sharedLifecycle` sequencing was refuted by socle-init
-         * 7.4 (`__tests__/presets/shared-lifecycle-order.test.ts`), and « dependency edges » was
-         * never one of the manifest's stated reasons at all — it was invented here, and copied
-         * from here into `scripts/gen-entry.cjs`. The count is gone rather than corrected,
-         * because a second copy of a list can only drift from the list.
-         *
-         * Modules that omit it keep the previous behaviour: they render after every ordered
-         * one, in registration order.
-         *
-         * @default undefined — render after all ordered icons, in registration order
+         * @default undefined — after the ordered ones, in registration order
          * @example `10`
          */
         order?: number;
     };
 
     /**
-     * Desktop tab-strip button integration.
-     *
-     * When declared, the registry renders an icon button in the right-hand
-     * desktop tab strip (`.gl-rp-tabs`), inserted above the share button.
-     * On mobile the button is hidden — only `mobileIcon` is shown on small
-     * screens.
-     *
-     * Shares the same guard semantics as `mobileIcon`: `profileKey` controls
-     * config-driven visibility, `requiresPlugin` gates on plugin presence.
+     * The same older declaration, for wide screens. Read when `mobileIcon` is absent or withheld.
      */
     desktopTabButton?: {
         /**
@@ -216,55 +348,6 @@ export interface IModuleUISlot {
 
         /** Toolbar action dispatched on click via `geoleaf:toolbar:action`. */
         action?: string;
-
-        /**
-         * Visual rendering in the desktop tab strip.
-         * - `"icon"` (default): a 28×28 icon button in the bottom stack (`.gl-rp-tab-btn`),
-         *   using `icon`.
-         * - `"tab"`: a vertical-text tab matching the built-in Filtrer/Couches/Légende
-         *   tabs (`.gl-rp-tab`), showing `labelKey` as text (the `icon` is ignored).
-         *   Use when the slot replaces a former core tab (e.g. the extracted Table).
-         */
-        variant?: "icon" | "tab";
-    };
-
-    /**
-     * Desktop filter panel tab integration.
-     *
-     * When declared, the registry renders a tab in the right-hand filter panel.
-     * Tabs are sorted by `order` (ascending) before rendering.
-     *
-     * **`render` is required** — it may not be omitted when `filterTab` is declared.
-     * TypeScript enforces this at compile time. The registry calls `render()`
-     * exactly once (lazy, returned element is cached), which guarantees
-     * performance and enables straightforward unit testing:
-     * `const el = module.ui.filterTab.render()`.
-     */
-    filterTab?: {
-        /**
-         * i18n key resolved at render time to produce the tab title.
-         *
-         * @example `'search.filterTabLabel'`
-         */
-        labelKey: string;
-
-        /**
-         * Insertion order relative to other filter tabs. Lower values appear first.
-         *
-         * @default 0
-         */
-        order?: number;
-
-        /**
-         * Renders and returns the tab content as an `HTMLElement`.
-         *
-         * Called exactly once by the registry (returned element is cached).
-         * The module is responsible for the full lifecycle of the returned DOM —
-         * `destroy()` must clean up anything created here.
-         *
-         * @returns The root element of the tab content.
-         */
-        render(): HTMLElement;
     };
 }
 
@@ -348,9 +431,7 @@ export interface ILifecycleModule {
     /**
      * Optional UI slot declaration.
      *
-     * Declare this when the module contributes UI to the mobile toolbar pill
-     * or the desktop filter panel. The registry collects all slots via
-     * `getUISlots()` and passes them to the UI orchestrator.
+     * Declare this when the module offers functions to the menu.
      */
     readonly ui?: IModuleUISlot;
 
@@ -387,7 +468,7 @@ export interface ILifecycleModule {
 /**
  * A registration that contributes **only** a UI slot — no boot lifecycle.
  *
- * This is the shape a lazy plugin uses to place a toolbar pill or a desktop tab
+ * This is the shape a lazy plugin uses to place a button
  * without embarking any code at boot: the registry stores it for UI queries and
  * never calls lifecycle hooks on it.
  *
@@ -533,7 +614,7 @@ export interface IModuleRegistry {
      * A lifecycle module is not initialised for the application already running, which it
      * joined by itself, but `destroy()` reaches it: it is torn down with the others, and
      * initialised like them from the next `init()` on. A UI slot is not drawn before the next
-     * mount, the toolbar being built once per boot, and a warning says so.
+     * mount, the menu being composed once per boot, and a warning says so.
      *
      * Throws a `GeoLeafError` when the module is neither a lifecycle module (`init` and
      * `destroy`, both functions) nor a UI-only slot (`{ id, ui }`).
@@ -604,8 +685,7 @@ export interface IModuleRegistry {
     /**
      * Collects and returns the `ui` slot of every module that declares one.
      *
-     * Used by the UI orchestrator to build the mobile toolbar and the filter
-     * panel tabs without coupling the UI layer to specific module classes.
+     * Tells what the modules offer to the interface, without naming their classes.
      *
      * Returns an empty array when no module declares a UI slot.
      */

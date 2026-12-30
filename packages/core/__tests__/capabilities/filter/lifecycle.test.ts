@@ -1,100 +1,126 @@
 /**
- * Unit tests — capabilities/filter/lifecycle.ts (S5, F4)
+ * The life of the filter panel: mounted once the application is ready, true to the map after.
  *
- * FilterLifecycle mounts the mapping-driven panel on `geoleaf:app:ready` (deferred
- * so POI/GeoJSON data is loaded), wires Apply/Reset + debounced auto-apply, inits
- * the reused proximity module and installs the `_UIFilterPanel*` consumer shims.
- * Inert when the resolved config carries no `fields` (un-migrated profile).
+ * The store of layers is a double; everything from the control to the pass is the real code. The
+ * cases that follow the map were red before it did: the panel was built once, for every map.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FilterConfig } from "../../../src/capabilities/filter/types.js";
 
+interface Layer {
+    id: string;
+    visible: boolean;
+    features: { properties: Record<string, unknown> }[];
+}
+
 const h = vi.hoisted(() => ({
-    cfg: {
-        value: {
-            enabled: true,
-            fields: [{ id: "searchText", kind: "text", label: "Recherche" }],
-        } as FilterConfig,
-    },
-    applyFilterFromPanel: vi.fn(),
-    resolveOptionsWithData: vi.fn(() => ({})),
-    resetFilterControls: vi.fn(),
-    proximityInit: vi.fn(),
-    proximityDestroy: vi.fn(),
+    config: { value: {} as unknown },
+    layers: [] as unknown[],
+    filterFeatures: vi.fn(),
     getMap: vi.fn((): unknown => null),
 }));
 
-vi.mock("../../../src/capabilities/filter/config.js", () => ({
-    getFilterConfig: () => h.cfg.value,
+vi.mock("../../../src/kernel/config/config-primitives.js", () => ({
+    Config: { get: () => h.config.value },
 }));
-vi.mock("../../../src/capabilities/filter/apply.js", () => ({
-    applyFilterFromPanel: h.applyFilterFromPanel,
-    resolveOptionsWithData: h.resolveOptionsWithData,
-}));
-vi.mock("../../../src/capabilities/filter/panel/write.js", () => ({
-    resetFilterControls: h.resetFilterControls,
+vi.mock("../../../src/kernel/geojson/index.js", () => ({
+    GeoJSONCore: {
+        filterFeatures: h.filterFeatures,
+        getAllLayers: () => h.layers,
+        getLayerById: (id: string) => (h.layers as Layer[]).find((l) => l.id === id) ?? null,
+    },
 }));
 vi.mock("../../../src/api/geoleaf.core.js", () => ({ Core: { getMap: h.getMap } }));
-vi.mock("../../../src/capabilities/filter/panel/proximity/proximity.js", () => ({
-    FilterPanelProximity: { initProximityFilter: h.proximityInit, destroy: h.proximityDestroy },
-}));
 
 const { FilterLifecycle } = await import("../../../src/capabilities/filter/lifecycle.ts");
+const { buildPublicApi } = await import("../../../src/capabilities/filter/public-api.ts");
 const { markAppReady, resetAppReady } = await import("../../../src/kernel/shared/app-ready.ts");
 
-function appReady() {
-    document.dispatchEvent(new CustomEvent("geoleaf:app:ready"));
+const CONFIG: FilterConfig = {
+    enabled: true,
+    fields: [
+        { id: "searchText", kind: "text", searchFields: ["properties.name"], layers: ["sites"] },
+        { id: "kind", kind: "tag", field: "properties.kind", layers: ["sites"] },
+        { id: "power", kind: "tag", field: "properties.power", layers: ["plants"] },
+    ],
+};
+
+const layer = (id: string, visible: boolean, ...rows: Record<string, unknown>[]): Layer => ({
+    id,
+    visible,
+    features: rows.map((properties) => ({ properties })),
+});
+
+const fire = (name: string, detail: object = {}) =>
+    document.dispatchEvent(new CustomEvent(name, { detail }));
+const panel = () => document.getElementById("gl-filter-panel");
+const fields = () =>
+    [...document.querySelectorAll<HTMLElement>("#gl-filter-panel [data-gl-filter-id]")].map(
+        (g) => g.dataset["glFilterId"]
+    );
+const badge = (value: string) => document.querySelector<HTMLElement>(`[data-tag-value="${value}"]`);
+const clear = () => document.querySelector<HTMLElement>("[data-gl-action='filter-clear']")!;
+const passes = () => h.filterFeatures.mock.calls.length;
+
+function mount(): void {
+    FilterLifecycle.init();
+    fire("geoleaf:app:ready");
 }
 
+/** Puts another map in place, as the theme engine does: everything hidden, then its own layers. */
+function switchTo(...shown: string[]): void {
+    fire("geoleaf:theme:applying");
+    const all = h.layers as Layer[];
+    for (const l of all) l.visible = false;
+    fire("geoleaf:layer:toggle");
+    vi.advanceTimersByTime(900);
+    for (const l of all) l.visible = shown.includes(l.id);
+    fire("geoleaf:layer:toggle");
+    fire("geoleaf:theme:applied");
+}
+
+let reasons: string[] = [];
+const onApplied = (e: Event) =>
+    void reasons.push((e as CustomEvent<{ reason: string }>).detail.reason);
+
 beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
     document.body.innerHTML = "";
-    h.cfg.value = {
-        enabled: true,
-        fields: [{ id: "searchText", kind: "text", label: "Recherche" }],
-    };
+    reasons = [];
+    h.config.value = CONFIG;
     h.getMap.mockReturnValue(null);
+    h.layers = [
+        layer("sites", true, { name: "Pont", kind: "nature" }, { name: "Tour", kind: "culture" }),
+        layer("plants", false, { power: "wind" }),
+    ];
+    document.addEventListener("geoleaf:filters:applied", onApplied);
 });
 
 afterEach(() => {
+    document.removeEventListener("geoleaf:filters:applied", onApplied);
     FilterLifecycle._reset();
     resetAppReady();
+    vi.useRealTimers();
 });
 
-describe("FilterLifecycle — mount on app:ready", () => {
-    it("mounts the panel when the profile is migrated", () => {
-        FilterLifecycle.init();
-        expect(document.getElementById("gl-filter-panel")).toBeNull(); // deferred
-        appReady();
-        expect(document.getElementById("gl-filter-panel")).toBeTruthy();
-    });
-
-    it("is inert when the config carries no fields (un-migrated profile)", () => {
-        h.cfg.value = { enabled: true };
-        FilterLifecycle.init();
-        appReady();
-        expect(document.getElementById("gl-filter-panel")).toBeNull();
-    });
-
-    it("is inert when the capability is disabled", () => {
-        h.cfg.value = { enabled: false, fields: [{ id: "t", kind: "text" }] };
-        FilterLifecycle.init();
-        appReady();
-        expect(document.getElementById("gl-filter-panel")).toBeNull();
-    });
-
-    it("initialises the proximity module with the active adapter", () => {
-        h.getMap.mockReturnValue({ id: "adapter" });
-        FilterLifecycle.init();
-        appReady();
-        expect(h.proximityInit).toHaveBeenCalledWith({ id: "adapter" });
-    });
-
-    it("init() is idempotent (second call does not double-mount)", () => {
+describe("FilterLifecycle — mounting", () => {
+    it("mounts once the application is ready, and once only", () => {
         FilterLifecycle.init();
         FilterLifecycle.init();
-        appReady();
+        expect(panel()).toBeNull();
+        fire("geoleaf:app:ready");
         expect(document.querySelectorAll("#gl-filter-panel")).toHaveLength(1);
+    });
+
+    it("is inert without a field, or switched off", () => {
+        h.config.value = { enabled: true };
+        mount();
+        expect(panel()).toBeNull();
+        FilterLifecycle._reset();
+        h.config.value = { ...CONFIG, enabled: false };
+        mount();
+        expect(panel()).toBeNull();
     });
 
     // 🛑 A profile without a default theme dispatched `geoleaf:app:ready` before this module's
@@ -102,230 +128,268 @@ describe("FilterLifecycle — mount on app:ready", () => {
     it("an init that runs AFTER the reveal mounts the panel at once", () => {
         markAppReady();
         FilterLifecycle.init();
-        expect(document.getElementById("gl-filter-panel")).toBeTruthy();
+        expect(panel()).toBeTruthy();
+    });
+
+    it("_reset() unmounts the panel and lets everything go", () => {
+        mount();
+        FilterLifecycle._reset();
+        expect(panel()).toBeNull();
+        fire("geoleaf:app:ready");
+        expect(panel()).toBeNull();
     });
 });
 
-describe("FilterLifecycle — wiring", () => {
-    it("applies on the Apply action", () => {
-        FilterLifecycle.init();
-        appReady();
-        (document.querySelector('[data-gl-action="filter-apply"]') as HTMLElement).click();
-        expect(h.applyFilterFromPanel).toHaveBeenCalledTimes(1);
-    });
-
-    it("resets controls then applies on the Reset action", () => {
-        FilterLifecycle.init();
-        appReady();
-        (document.querySelector('[data-gl-action="filter-reset"]') as HTMLElement).click();
-        expect(h.resetFilterControls).toHaveBeenCalledTimes(1);
-        expect(h.applyFilterFromPanel).toHaveBeenCalledTimes(1);
-    });
-
-    it("toggles the panel open/closed from #gl-filter-toggle", () => {
-        const toggle = document.createElement("button");
-        toggle.id = "gl-filter-toggle";
-        document.body.appendChild(toggle);
-        FilterLifecycle.init();
-        appReady();
-        const panel = document.getElementById("gl-filter-panel") as HTMLElement;
-        toggle.click();
-        expect(panel.classList.contains("gl-is-open")).toBe(true);
-        toggle.click();
-        expect(panel.classList.contains("gl-is-open")).toBe(false);
-    });
-
-    // The button said nothing of the panel it opens: no `aria-controls`, no `aria-expanded`.
-    // The state follows the panel itself, whoever opens or closes it (the button, the
-    // panel's own close button, the mobile sheet).
-    it("#gl-filter-toggle exposes what it controls and whether it is open", async () => {
-        const toggle = document.createElement("button");
-        toggle.id = "gl-filter-toggle";
-        document.body.appendChild(toggle);
-        FilterLifecycle.init();
-        appReady();
-        const panel = document.getElementById("gl-filter-panel") as HTMLElement;
-        expect(toggle.getAttribute("aria-controls")).toBe("gl-filter-panel");
-        expect(toggle.getAttribute("aria-expanded")).toBe("false");
-        toggle.click();
-        await Promise.resolve();
-        expect(toggle.getAttribute("aria-expanded")).toBe("true");
-        // Closed from elsewhere: the button follows.
-        panel.classList.remove("gl-is-open");
-        await Promise.resolve();
-        expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    });
-
-    // The page shipped the button named in English whatever the language. The name is the
-    // dictionary's, and it names the control — the state stays `aria-expanded`'s.
-    it("#gl-filter-toggle is named from the dictionary, over the page's own label", () => {
-        const toggle = document.createElement("button");
-        toggle.id = "gl-filter-toggle";
-        toggle.setAttribute("aria-label", "Open filter panel");
-        toggle.title = "Filters panel";
-        document.body.appendChild(toggle);
-        FilterLifecycle.init();
-        appReady();
-        expect(toggle.getAttribute("aria-label")).toBe("Filtres");
-        expect(toggle.getAttribute("title")).toBe("Filtres");
-        toggle.click();
-        expect(toggle.getAttribute("aria-label")).toBe("Filtres");
-    });
-});
-
-// A layer's store changed while a filter is active: the filter judges it again — after a
-// quiet moment, and no later than a bound when the writes never stop.
-describe("FilterLifecycle — geoleaf:layer:updated", () => {
-    const updated = () =>
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:layer:updated", { detail: { layerId: "ly1" } })
-        );
-
-    /** Mounts the panel and types a search text: a filter is active. */
-    function mountWithActiveFilter() {
-        FilterLifecycle.init();
-        appReady();
-        const input = document.querySelector("#gl-filter-panel input") as HTMLInputElement;
-        input.value = "pont";
-        return input;
-    }
-
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
-    it("un filtre actif est rejugé une fois, après le silence", () => {
-        mountWithActiveFilter();
-        updated();
-        updated();
+describe("FilterLifecycle — the controls apply by themselves", () => {
+    it("a choice filters after a quiet moment, with nothing to press", () => {
+        mount();
+        badge("nature")!.click();
         vi.advanceTimersByTime(299);
-        expect(h.applyFilterFromPanel).not.toHaveBeenCalled();
+        expect(passes()).toBe(0);
         vi.advanceTimersByTime(1);
-        expect(h.applyFilterFromPanel).toHaveBeenCalledTimes(1);
+        expect(passes()).toBe(1);
+        expect(reasons).toEqual(["filter"]);
     });
 
-    it("aucun filtre actif : rien à rejuger", () => {
-        FilterLifecycle.init();
-        appReady();
-        updated();
+    it("continuous typing applies only when it stops", () => {
+        mount();
+        const input = panel()!.querySelector("input")!;
+        for (let i = 0; i < 30; i++) {
+            input.value += "x";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            vi.advanceTimersByTime(100);
+        }
+        expect(passes()).toBe(0);
+        vi.advanceTimersByTime(300);
+        expect(passes()).toBe(1);
+    });
+
+    it("« clear all » shows only while a filter is active, and clears at once", () => {
+        mount();
+        expect(clear().hidden).toBe(true);
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        expect(clear().hidden).toBe(false);
+        clear().click();
+        expect(passes()).toBe(2);
+        expect(clear().hidden).toBe(true);
+        expect(badge("nature")!.classList.contains("gl-is-selected")).toBe(false);
+    });
+});
+
+describe("FilterLifecycle — the panel follows the map", () => {
+    it("🛑 shows only the fields of the layers displayed", () => {
+        mount();
+        expect(fields()).toEqual(["searchText", "kind"]);
+        switchTo("plants");
+        expect(fields()).toEqual(["power"]);
+    });
+
+    it("🛑 keeps a choice still useful on the next map, and filters its layers", () => {
+        mount();
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        switchTo("sites", "plants");
+        expect(badge("nature")!.classList.contains("gl-is-selected")).toBe(true);
+        expect(passes()).toBe(2);
+        expect(reasons).toEqual(["filter", "data"]);
+    });
+
+    it("🛑 drops a choice that means nothing on the next map", () => {
+        mount();
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        switchTo("plants");
+        expect(buildPublicApi().hasActiveFilters()).toBe(false);
+        expect(clear().hidden).toBe(true);
+        expect(reasons).toEqual(["filter", "filter"]);
+    });
+
+    it("what is only drawn over a layer calls for no pass; a layer added, once it is stored, does", () => {
+        mount();
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        const before = passes();
+        const add = (layerId: string) =>
+            document.dispatchEvent(new CustomEvent("geoleaf:layer:added", { detail: { layerId } }));
+        // The markers of a route, drawn again at each pass: heard as a layer, they never let go.
+        const redraw = () => add("route-any-endpoints");
+        document.addEventListener("geoleaf:filters:applied", redraw);
+        redraw();
+        vi.advanceTimersByTime(5000);
+        document.removeEventListener("geoleaf:filters:applied", redraw);
+        expect(passes()).toBe(before);
+
+        // On the map first, in the store a moment later.
+        add("late");
+        vi.advanceTimersByTime(300);
+        expect(passes()).toBe(before);
+        (h.layers as Layer[]).push({ ...(h.layers as Layer[])[0]!, id: "late" });
+        vi.advanceTimersByTime(1000);
+        expect(passes()).toBe(before + 1);
+    });
+
+    it("a layer shown or hidden by hand brings or takes its fields", () => {
+        mount();
+        (h.layers as Layer[])[1]!.visible = true;
+        fire("geoleaf:layer:toggle");
+        vi.advanceTimersByTime(100);
+        expect(fields()).toEqual(["searchText", "kind", "power"]);
+    });
+
+    it("leaves the control being used untouched", () => {
+        mount();
+        const input = panel()!.querySelector("input")!;
+        input.focus();
+        input.value = "po";
+        (h.layers as Layer[])[1]!.visible = true;
+        fire("geoleaf:layer:toggle");
+        vi.advanceTimersByTime(100);
+        expect(panel()!.querySelector("input")).toBe(input);
+        expect(input.value).toBe("po");
+    });
+
+    it("a map whose application never ends does not freeze the panel", () => {
+        mount();
+        fire("geoleaf:theme:applying");
+        (h.layers as Layer[])[1]!.visible = true;
+        vi.advanceTimersByTime(5000);
+        expect(fields()).toContain("power");
+    });
+
+    it("says so when nothing displayed can be filtered", () => {
+        mount();
+        switchTo();
+        expect(fields()).toEqual([]);
+        expect(panel()!.textContent).toContain("Aucun filtre pour les couches affichées");
+    });
+});
+
+describe("FilterLifecycle — a layer is written under an active filter", () => {
+    const write = () => fire("geoleaf:layer:updated", { layerId: "sites" });
+
+    it("judges it again once, after the silence, and says the data asked", () => {
+        mount();
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        write();
+        write();
+        vi.advanceTimersByTime(100);
+        expect(reasons).toEqual(["filter", "data"]);
+    });
+
+    it("no filter active: nothing to judge", () => {
+        mount();
+        write();
         vi.advanceTimersByTime(2000);
-        expect(h.applyFilterFromPanel).not.toHaveBeenCalled();
+        expect(passes()).toBe(0);
     });
 
     // 🛑 A TRAILING WAIT NEVER ENDS UNDER A STREAM: writes closer together than the wait kept
     // the map on the verdict from before the burst for as long as it lasted.
-    it("🛑 des écritures plus serrées que la temporisation sont rejugées PENDANT la rafale", () => {
-        mountWithActiveFilter();
-        for (let i = 0; i < 30; i++) {
-            updated();
-            vi.advanceTimersByTime(100);
-        }
-        expect(h.applyFilterFromPanel.mock.calls.length).toBeGreaterThanOrEqual(2);
-    });
-
-    // The bound is the stream's, not the keyboard's: typing keeps the trailing wait alone.
-    it("la SAISIE reste en attente traînante : une frappe continue n'applique qu'à son arrêt", () => {
-        const input = mountWithActiveFilter();
-        for (let i = 0; i < 30; i++) {
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            vi.advanceTimersByTime(100);
-        }
-        expect(h.applyFilterFromPanel).not.toHaveBeenCalled();
+    it("🛑 a burst that never stops is judged WHILE it lasts", () => {
+        mount();
+        badge("nature")!.click();
         vi.advanceTimersByTime(300);
-        expect(h.applyFilterFromPanel).toHaveBeenCalledTimes(1);
+        for (let i = 0; i < 40; i++) {
+            write();
+            vi.advanceTimersByTime(60);
+        }
+        expect(reasons.filter((r) => r === "data").length).toBeGreaterThanOrEqual(2);
     });
 
-    // 🛑 THE PASS SAYS WHO ASKED FOR IT. A host relayed every `geoleaf:filters:applied` to its
-    // server search, which rewrote the layer — hence this event, hence a pass, hence the
-    // relay again, without end. The reason is what lets a listener stop there.
-    describe("la cause de la passe", () => {
-        /** The reason each pass was applied with, in order. */
-        const reasons = () => h.applyFilterFromPanel.mock.calls.map((c) => c[2]);
-
-        it("une passe née d'une écriture de couche est dite `data`", () => {
-            mountWithActiveFilter();
-            updated();
-            vi.advanceTimersByTime(300);
-            expect(reasons()).toEqual(["data"]);
-        });
-
-        it("sous une rafale d'écritures, chaque passe reste `data`", () => {
-            mountWithActiveFilter();
-            for (let i = 0; i < 30; i++) {
-                updated();
-                vi.advanceTimersByTime(100);
-            }
-            expect(new Set(reasons())).toEqual(new Set(["data"]));
-        });
-
-        it("une saisie est dite `filter`", () => {
-            const input = mountWithActiveFilter();
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            vi.advanceTimersByTime(300);
-            expect(reasons()).toEqual(["filter"]);
-        });
-
-        it("une saisie pendant l'attente d'une écriture requalifie la passe en `filter`", () => {
-            const input = mountWithActiveFilter();
-            updated();
-            vi.advanceTimersByTime(100);
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            vi.advanceTimersByTime(300);
-            expect(reasons()).toEqual(["filter"]);
-        });
-
-        it("la requalification ne survit pas à sa passe : l'écriture suivante est `data`", () => {
-            const input = mountWithActiveFilter();
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            vi.advanceTimersByTime(300);
-            updated();
-            vi.advanceTimersByTime(300);
-            expect(reasons()).toEqual(["filter", "data"]);
-        });
-
-        it("Appliquer et Réinitialiser sont dits `filter`, même une écriture en attente", () => {
-            mountWithActiveFilter();
-            updated();
-            (document.querySelector('[data-gl-action="filter-apply"]') as HTMLElement).click();
-            expect(reasons()).toEqual(["filter"]);
-            // And the click disarmed the write's pass: nothing left to fire.
-            vi.advanceTimersByTime(2000);
-            expect(reasons()).toEqual(["filter"]);
-        });
+    it("🛑 a choice no entity bears for now stays: the extent of the layer moved", () => {
+        mount();
+        badge("nature")!.click();
+        vi.advanceTimersByTime(300);
+        (h.layers as Layer[])[0]!.features = [{ properties: { name: "Tour", kind: "culture" } }];
+        write();
+        vi.advanceTimersByTime(100);
+        expect(badge("nature")!.classList.contains("gl-is-selected")).toBe(true);
     });
 });
 
-describe("FilterLifecycle — reset", () => {
-    it("_reset() unmounts the panel and detaches the listener", () => {
-        FilterLifecycle.init();
-        appReady();
-        expect(document.getElementById("gl-filter-panel")).toBeTruthy();
-        FilterLifecycle._reset();
-        expect(document.getElementById("gl-filter-panel")).toBeNull();
-        // Listener detached: a later app:ready does not re-mount.
-        appReady();
-        expect(document.getElementById("gl-filter-panel")).toBeNull();
+describe("FilterLifecycle — a filter restored before its layer", () => {
+    const LINK = { fields: [{ id: "power", kind: "tag" as const, values: ["wind"] }] };
+
+    it("🛑 filters at once, and shows in the panel when its field appears", () => {
+        mount();
+        buildPublicApi().applyFilter(LINK);
+        expect(buildPublicApi().getActiveFilter()).toEqual(LINK);
+        expect(clear().hidden).toBe(false);
+        (h.layers as Layer[])[1]!.visible = true;
+        fire("geoleaf:layer:toggle");
+        vi.advanceTimersByTime(100);
+        expect(badge("wind")!.classList.contains("gl-is-selected")).toBe(true);
+        expect(buildPublicApi().getActiveFilter()).toEqual(LINK);
     });
 
-    // `initProximityFilter` attaches two DOCUMENT-level listeners whose
-    // cleanups live in `ProximityState.eventCleanups`, and `FilterPanelProximity.destroy()`
-    // is the only code that releases them. `_reset()` used to purge the panel and toggle
-    // listeners only, so the proximity listeners, circle and draggable marker survived
-    // `FilterModule.destroy()`. Teardown must mirror setup.
-    it("_reset() tears the proximity module down (mirrors the mount)", () => {
-        h.getMap.mockReturnValue({ id: "adapter" });
-        FilterLifecycle.init();
-        appReady();
-        expect(h.proximityInit).toHaveBeenCalledTimes(1);
-        FilterLifecycle._reset();
-        expect(h.proximityDestroy).toHaveBeenCalledTimes(1);
+    it("is taken by the map the link asks for next", () => {
+        mount();
+        buildPublicApi().applyFilter(LINK);
+        switchTo("plants");
+        expect(badge("wind")!.classList.contains("gl-is-selected")).toBe(true);
     });
 
-    it("_reset() does not tear proximity down when it was never mounted", () => {
-        h.getMap.mockReturnValue(null); // no adapter → `_initProximity` is a no-op
-        FilterLifecycle.init();
-        appReady();
-        expect(h.proximityInit).not.toHaveBeenCalled();
-        FilterLifecycle._reset();
-        expect(h.proximityDestroy).not.toHaveBeenCalled();
+    it("is forgotten by a reset", () => {
+        mount();
+        buildPublicApi().applyFilter(LINK);
+        buildPublicApi().reset();
+        expect(buildPublicApi().hasActiveFilters()).toBe(false);
+    });
+});
+
+describe("FilterLifecycle — the area", () => {
+    const AREA: FilterConfig = { enabled: true, fields: [{ id: "around", kind: "proximity" }] };
+    const map = () => ({
+        hasLayer: () => false,
+        addGeoJSONLayer: vi.fn(),
+        removeLayer: vi.fn(),
+        createMarker: vi.fn(),
+        removeMarker: vi.fn(),
+        on: vi.fn(),
+        off: vi.fn(),
+        getContainer: () => document.body,
+    });
+
+    it("🛑 is a field of the panel, titled by the interface when the profile does not", () => {
+        h.config.value = AREA;
+        h.getMap.mockReturnValue(map());
+        mount();
+        expect(fields()).toEqual(["around"]);
+        expect(panel()!.querySelector("h3")!.textContent).toBe("Proximité");
+        expect(panel()!.querySelector(".gl-filter-panel__proximity button")).toBeTruthy();
+    });
+
+    it("a restored area is drawn, survives the next pass, and is cleared with the rest", () => {
+        const adapter = map();
+        h.config.value = AREA;
+        h.getMap.mockReturnValue(adapter);
+        mount();
+        buildPublicApi().applyFilter({
+            fields: [
+                {
+                    id: "around",
+                    kind: "proximity",
+                    proximity: { center: { lat: 1, lng: 2 }, radiusKm: 5 },
+                },
+            ],
+        });
+        expect(adapter.addGeoJSONLayer).toHaveBeenCalledOnce();
+        buildPublicApi().applyNow();
+        expect(buildPublicApi().hasActiveFilters()).toBe(true);
+        clear().click();
+        expect(buildPublicApi().hasActiveFilters()).toBe(false);
+    });
+
+    it("🛑 closing the pane stops waiting for a click on the map", () => {
+        const adapter = map();
+        h.config.value = AREA;
+        h.getMap.mockReturnValue(adapter);
+        mount();
+        panel()!.querySelector<HTMLElement>(".gl-filter-panel__proximity button")!.click();
+        expect(adapter.on).toHaveBeenCalledWith("click", expect.any(Function));
+        fire("geoleaf:panel:closed", { tabId: "filters" });
+        expect(adapter.off).toHaveBeenCalledWith("click", expect.any(Function));
     });
 });

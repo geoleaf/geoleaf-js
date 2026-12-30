@@ -81,9 +81,9 @@ describe("LegendControl", () => {
         });
 
         it("returns a legend instance", () => {
-            const ctrl = LegendControl.create({ title: "My Legend" }) as LegendInstance;
+            const ctrl = LegendControl.create({ sections: [] }) as LegendInstance;
             expect(ctrl).not.toBeNull();
-            expect(ctrl._glOptions.title).toBe("My Legend");
+            expect(ctrl._glOptions.sections).toEqual([]);
         });
 
         it("starts with _container=null before addTo", () => {
@@ -101,16 +101,9 @@ describe("LegendControl", () => {
 
     describe("addTo() and _buildStructure()", () => {
         it("creates container element after addTo", () => {
-            const ctrl = LegendControl.create({ title: "Legend" }) as LegendInstance;
+            const ctrl = LegendControl.create({}) as LegendInstance;
             ctrl.addTo(makeMockMap());
             expect(ctrl._container).not.toBeNull();
-        });
-
-        it("calls map.addControl with container", () => {
-            const map = makeMockMap();
-            const ctrl = LegendControl.create({ position: "topright" }) as LegendInstance;
-            ctrl.addTo(map);
-            expect(map.addControl).toHaveBeenCalledWith(expect.any(HTMLElement), "topright");
         });
 
         it("uses 'bottomleft' as default position", () => {
@@ -118,62 +111,6 @@ describe("LegendControl", () => {
             const ctrl = LegendControl.create({}) as LegendInstance;
             ctrl.addTo(map);
             expect(map.addControl).toHaveBeenCalledWith(expect.any(HTMLElement), "bottomleft");
-        });
-
-        it("adds gl-map-legend--collapsed class when collapsed=true", () => {
-            const ctrl = LegendControl.create({ collapsed: true }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            expect(
-                (ctrl._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(true);
-        });
-
-        it("does NOT add collapsed class when collapsed=false", () => {
-            const ctrl = LegendControl.create({ collapsed: false }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            expect(
-                (ctrl._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(false);
-        });
-
-        it("builds header when title is provided", () => {
-            const ctrl = LegendControl.create({ title: "Test Legend" }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            const header = (ctrl._container as HTMLElement).querySelector(".gl-map-legend__header");
-            expect(header).not.toBeNull();
-            const titleEl = (ctrl._container as HTMLElement).querySelector(".gl-map-legend__title");
-            expect(titleEl?.textContent).toBe("Test Legend");
-        });
-
-        it("does NOT build header when title is absent", () => {
-            const ctrl = LegendControl.create({}) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            const header = (ctrl._container as HTMLElement).querySelector(".gl-map-legend__header");
-            expect(header).toBeNull();
-        });
-
-        it("adds toggle button when collapsible=true", () => {
-            const ctrl = LegendControl.create({
-                title: "Test",
-                collapsible: true,
-            }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            const toggleBtn = (ctrl._container as HTMLElement).querySelector(
-                ".gl-map-legend__toggle"
-            );
-            expect(toggleBtn).not.toBeNull();
-        });
-
-        it("does NOT add toggle button when collapsible=false", () => {
-            const ctrl = LegendControl.create({
-                title: "Test",
-                collapsible: false,
-            }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            const toggleBtn = (ctrl._container as HTMLElement).querySelector(
-                ".gl-map-legend__toggle"
-            );
-            expect(toggleBtn).toBeNull();
         });
 
         it("renders sections when sections are provided", () => {
@@ -200,50 +137,9 @@ describe("LegendControl", () => {
 
     // ── _toggleCollapsed() ────────────────────────────────────────────────────
 
-    describe("_toggleCollapsed()", () => {
-        it("adds collapsed class when not collapsed", () => {
-            const ctrl = LegendControl.create({ title: "T" }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            ctrl._toggleCollapsed();
-            expect(
-                (ctrl._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(true);
-            expect(ctrl._glOptions.collapsed).toBe(true);
-        });
-
-        it("removes collapsed class when already collapsed", () => {
-            const ctrl = LegendControl.create({ title: "T", collapsed: true }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            ctrl._toggleCollapsed();
-            expect(
-                (ctrl._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(false);
-            expect(ctrl._glOptions.collapsed).toBe(false);
-        });
-
-        it("toggle button click triggers _toggleCollapsed", () => {
-            const ctrl = LegendControl.create({ title: "T", collapsible: true }) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            const btn = (ctrl._container as HTMLElement).querySelector<HTMLElement>(
-                ".gl-map-legend__toggle"
-            );
-            expect(btn).not.toBeNull();
-            (btn as HTMLElement).click();
-            expect(ctrl._glOptions.collapsed).toBe(true);
-        });
-    });
-
     // ── show() / hide() ───────────────────────────────────────────────────────
 
     describe("show()", () => {
-        it("sets container display to 'block'", () => {
-            const ctrl = LegendControl.create({}) as LegendInstance;
-            ctrl.addTo(makeMockMap());
-            (ctrl._container as HTMLElement).style.display = "none";
-            ctrl.show();
-            expect((ctrl._container as HTMLElement).style.display).toBe("block");
-        });
-
         it("does not crash when _container is null", () => {
             const ctrl = LegendControl.create({}) as LegendInstance;
             // do not call addTo → _container is null
@@ -298,6 +194,11 @@ describe("LegendControl", () => {
             ctrl.updateMultiLayerContent([]);
             await new Promise((r) => setTimeout(r, 50));
             expect(LegendRendererMock.renderAccordion).not.toHaveBeenCalled();
+            // The pane says why it is empty, and stops saying so as soon as there is an entry.
+            expect(ctrl._container?.textContent).toBe("legend.empty");
+            ctrl.updateMultiLayerContent([{ layerId: "l1", label: "L1" }]);
+            await new Promise((r) => setTimeout(r, 50));
+            expect(ctrl._container?.textContent).toBe("");
         });
     });
 
@@ -324,7 +225,7 @@ describe("LegendControl", () => {
 
         it("runs cleanup functions on remove", () => {
             const cleanup = vi.fn();
-            const ctrl = LegendControl.create({ title: "T", collapsible: true }) as LegendInstance;
+            const ctrl = LegendControl.create({}) as LegendInstance;
             ctrl.addTo(makeMockMap());
             ctrl._cleanups.push(cleanup);
             ctrl.remove();
@@ -369,7 +270,8 @@ describe("ensureSpriteLoaded branches", () => {
             getLabel: (key: string) => key,
         }));
         vi.mock("../../../src/kernel/security/dom-security.js", () => ({
-            DOMSecurity: { clearElementFast: vi.fn() },
+            // `vi.mock` is hoisted: this one, the last, serves the whole file. It has to clear.
+            DOMSecurity: { clearElementFast: (el: HTMLElement | null) => el?.replaceChildren() },
         }));
         vi.mock("../../../src/utils/controls/propagation-blocker.js", () => ({
             blockMapPropagation: vi.fn(),

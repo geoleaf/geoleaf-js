@@ -23,6 +23,7 @@ import {
     rewriteBundle,
     themeShowing,
 } from "./helpers/reference-profile.js";
+import { openPane, pressFunction } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("full") });
 
@@ -30,7 +31,7 @@ test.use({ baseURL: baseURL("full") });
 type Api = LayersApi & {
     Filter: { isEnabled(): boolean };
     Layers: { getVisibleSubset(layerId: string): unknown[] | null };
-    Table?: { show(): void; setLayer(layerId: string): void };
+    Table?: { setLayer(layerId: string): void };
 };
 
 // The basemap is not this spec's subject: its third-party latency must not decide it.
@@ -82,25 +83,16 @@ test("[table] les lignes suivent le filtre du panneau, et reviennent quand il es
     );
     expect(witness.served, "le bundle du profil n'a pas été réécrit").toBeGreaterThan(0);
 
-    // The filter panel first: opening it afterwards would close the table, and a closed table
-    // does not re-read its rows.
-    await page.getByRole("button", { name: "Filtres" }).first().click();
-    const panel = page.locator(".gl-filter-panel.gl-is-open");
+    await openPane(page, "filter.panel", "filters");
+    const panel = page.locator(".gl-filter-panel");
     await expect(panel).toBeVisible({ timeout: WAIT_MS });
     const input = panel.locator(`[data-gl-filter-id="${FIELD.id}"] input.gl-pill-search__input`);
 
-    // The table is a lazy plugin: its toolbar action loads it, builds the panel and opens it.
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
-    // The action builds the panel and opens it on its own time: wait for the panel, then open
-    // through `show()` (`open()` is a toggle: it would close what the action opened) before choosing the layer.
+    // The table is a lazy plugin: its function loads it, builds the panel and opens it. The filters
+    // stay beside it.
+    await pressFunction(page, "table.panel");
     const table = page.locator(".gl-table-panel");
-    await expect(table).toBeAttached({ timeout: WAIT_MS });
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Table?.show());
-    await expect(table, "le tableau est ouvert").toHaveClass(/gl-is-visible/, {
-        timeout: WAIT_MS,
-    });
+    await expect(table, "le tableau est ouvert").toBeVisible({ timeout: WAIT_MS });
     await page.evaluate((id) => (window as Win<Api>).GeoLeaf.Table?.setLayer(id), LAYER.id);
     const rows = page.locator(ROWS);
     await expect(rows.first(), "le tableau liste la couche avant tout filtre").toBeAttached({
@@ -122,7 +114,7 @@ test("[table] les lignes suivent le filtre du panneau, et reviennent quand il es
     expect(await subset(), "le noyau tient un sous-ensemble vide").toBe(0);
 
     await input.fill("");
-    await expect(table, "le tableau est resté ouvert sous le filtre").toHaveClass(/gl-is-visible/);
+    await expect(table, "le tableau est resté ouvert sous le filtre").toBeVisible();
     await expect(rows.first(), "le filtre levé, les lignes reviennent").toBeAttached({
         timeout: WAIT_MS,
     });

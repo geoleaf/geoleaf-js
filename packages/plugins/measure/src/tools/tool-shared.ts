@@ -9,7 +9,7 @@
  * polygon, differing only by a local variable name in annotation. The cursor guard was
  * NOT: polygon resolves its cursor dynamically (`pointer` while snapping to the first
  * vertex, `crosshair` otherwise), so it is parameterised by a resolver rather than
- * lifted verbatim. Same treatment as `wireTouchDrag` at S1.
+ * lifted verbatim.
  *
  * 📌 Since 14/08/2026 the guard also arms inside `createDragTool`, so all five drawing tools
  * carry it — not just the three click tools named above. Circle and rect were the only ones

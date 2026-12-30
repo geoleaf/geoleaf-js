@@ -11,16 +11,13 @@
 
 const langStudioFr = {
     "studio.toolbar.button": "Studio",
-    "studio.title": "Studio",
     "studio.profile": "Profil : {id}",
     "studio.status.clean": "Aucune modification",
     "studio.status.modified": "Fichiers modifiés : {n}",
     "studio.actions": "Actions du studio",
     "studio.action.new": "Nouveau",
-    "studio.action.undo": "Annuler",
     "studio.action.redo": "Rétablir",
     "studio.action.open": "Ouvrir…",
-    "studio.action.close": "Fermer",
     "studio.action.removeLayer": "Retirer la couche",
     "studio.action.removeModule": "Retirer le module",
     "studio.new.confirmTitle": "Commencer un nouveau profil ?",
@@ -42,8 +39,6 @@ const langStudioFr = {
     "studio.tabs.root": "Arborescence du profil",
     "studio.tabs.level": "Contenu de {path}",
     "studio.mark.modified": ", modifié",
-    "studio.tab.profile": "Profil",
-    "studio.tab.allLayers": "Couches",
     "studio.tab.addLayer": "Ajouter une couche",
     "studio.tab.addModule": "Ajouter un module",
     "studio.tab.layerConfig": "Config",
@@ -179,7 +174,6 @@ const langStudioFr = {
         "Ce style est gradué (« classes ») : la carte calcule ses règles. Retirez « classes » pour écrire des règles à la main.",
     "studio.style.barred.classes":
         "Ce style a des règles (« styleRules ») : retirez-les pour en faire un style gradué (« classes »).",
-    "studio.form.add": "Ajouter",
     "studio.id.invalid":
         "Identifiant refusé : lettres minuscules, chiffres, tirets et tirets bas seulement, en commençant par une lettre ou un chiffre.",
     "studio.id.taken": "Cet identifiant existe déjà dans le profil.",
@@ -438,21 +432,16 @@ const langStudioFr = {
     "studio.basemap.licence.osm":
         "ODbL — la politique d'usage des tuiles de la Fondation OpenStreetMap s'applique",
     "studio.basemap.licence.ign-plan": "Licence Ouverte Etalab 2.0",
-    "studio.basemap.licence.ign-ortho": "Licence Ouverte Etalab 2.0",
     "studio.basemap.addPreset": "Ajouter ce fond",
     "studio.basemap.kind": "Ce que vous avez",
     "studio.basemap.kind.xyz": "Modèle de tuiles ({z}/{x}/{y})",
     "studio.basemap.kind.style": "Style de carte vectorielle (JSON)",
     "studio.basemap.kind.pmtiles": "Archive PMTiles",
-    "studio.basemap.kind.wms": "Service WMS",
-    "studio.basemap.kind.wmts": "Service WMTS",
-    "studio.basemap.url": "Adresse (https://)",
     "studio.basemap.label": "Nom affiché",
     "studio.basemap.attribution": "Attribution (mention de la source)",
     "studio.basemap.read": "Lire le service",
     "studio.basemap.readFirst":
         "Lisez d'abord le service à cette adresse, puis choisissez sa couche.",
-    "studio.basemap.layer": "Couche",
     "studio.basemap.format": "Format d'image",
     "studio.basemap.matrixSet": "Grille de tuiles",
     "studio.basemap.add": "Ajouter le fond",
@@ -471,10 +460,8 @@ const langStudioFr = {
     "studio.caps.read_zero": "Service lu : aucune couche proposée.",
     "studio.open.title": "Ouvrir un profil",
     "studio.open.text": "Ouvrir une archive zip de profil, ou un profil que sert l'application.",
-    "studio.open.cancel": "Annuler",
     "studio.open.zip": "Fichier zip…",
     "studio.open.served": "Profil servi : {id}",
-    "studio.open.confirm": "Remplacer le brouillon",
     "studio.open.done": "Profil {id} ouvert.",
     "studio.open.failed": "Le profil n'a pas pu être lu.",
     "studio.open.too-large": "Profil trop lourd : au-delà des plafonds du studio.",
@@ -495,14 +482,12 @@ const langStudioFr = {
     "studio.open.reason.bundle": "bundle compilé, recalculé à l'écriture",
     "studio.open.reason.generated": "généré à l'export",
     "studio.open.reason.not-sanitized": "icône non nettoyable",
-    "studio.open.ok": "Fermer",
     "studio.open.reading": "Lecture du profil…",
     "studio.tab.validation": "Validation",
     "studio.tab.export": "Export",
     "studio.validate.run": "Valider",
     "studio.validate.never": "Pas encore validé.",
     "studio.validate.summary": "Erreurs : {errors}. Avertissements : {warnings}.",
-    "studio.check.error": "Erreur",
     "studio.check.warning": "Avertissement",
     "studio.schema.required": "champ requis : {detail}",
     "studio.schema.requireOne": "déclarer l'un de ces champs : {detail}",
@@ -517,13 +502,15 @@ const langStudioFr = {
     "studio.schema.maxItems": "liste trop longue (nombre maximal d'éléments : {detail})",
     "studio.schema.pattern": "forme du texte non reconnue",
     "studio.schema.invalid": "non conforme au schéma ({detail})",
-    "studio.check.type": "type attendu : {detail}",
     "studio.check.enum": "valeur hors de la liste ({detail})",
     "studio.check.range": "valeur hors bornes ({detail})",
     "studio.check.missing": "fichier référencé absent : {detail}",
     "studio.check.two-sources": "deux familles de source dans une couche",
     "studio.check.invalid-id": "identifiant invalide : {detail}",
     "studio.check.duplicate-id": "identifiant en double : {detail}",
+    "studio.check.menu-duplicate":
+        "fonction rangée deux fois, seule la première place compte : {detail}",
+    "studio.check.menu-default": "onglet de départ absent du menu : {detail}",
     "studio.check.field": "attribut absent des données : {detail}",
     "studio.check.scheme": "adresse au schéma refusé",
     "studio.check.plugin": "demande le plugin {detail}",
@@ -572,7 +559,6 @@ const langStudioFr = {
     "studio.publish.clean": "Nettoyer…",
     "studio.publish.cleanTitle": "Supprimer ces fichiers du serveur ?",
     "studio.publish.cleanText": "Fichiers à supprimer : {count}. Cette action ne s'annule pas.",
-    "studio.publish.delete": "Supprimer",
     "studio.publish.cleaned": "Fichiers supprimés : {count}.",
     "studio.readme.title": "Profil {label} ({id})",
     "studio.readme.intro":
@@ -587,6 +573,27 @@ const langStudioFr = {
     "studio.readme.remote": "Servir depuis un autre serveur",
     "studio.readme.remote.body":
         "Le dossier peut être servi par tout serveur web : `data.profilesBasePath` en donne l'adresse absolue, et ce serveur doit permettre la lecture depuis l'origine de l'application (CORS).",
-} satisfies Record<string, string>;
+    "studio.menu.none":
+        "La carte montre le menu par défaut. Composez le vôtre pour choisir les onglets, leur ordre et leurs noms.",
+    "studio.menu.compose": "Composer le menu",
+    "studio.menu.help":
+        "Les noms s'écrivent dans la langue du profil. Une fonction sans nom suit la langue de l'interface. Le menu range les fonctions, il n'en active aucune.",
+    "studio.menu.start": "Onglet ouvert au démarrage",
+    "studio.menu.tabName": "Nom de l'onglet",
+    "studio.menu.shownName": "Nom affiché",
+    "studio.menu.function": "Fonction à ajouter",
+    "studio.menu.line": "Trait",
+    "studio.menu.addLine": "Ajouter un trait",
+    "studio.menu.addTab": "Ajouter un onglet",
+    "studio.menu.newTab": "Nouvel onglet",
+    "studio.menu.remove": "Retirer du menu",
+    "studio.menu.default": "Revenir au menu par défaut",
+    "studio.menu.noPreview": "Cette page n'a pas d'interface pour essayer le menu.",
+    "studio.cmd.setMenu": "menu",
+    "studio.cmd.removeMenu": "retour au menu par défaut",
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langStudioFr, string>;
 
 export default langStudioFr;

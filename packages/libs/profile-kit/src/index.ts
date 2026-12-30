@@ -33,6 +33,7 @@ export * from "./json.js";
 export * from "./json-pointer.js";
 export * from "./layer-files.js";
 export * from "./materialize.js";
+export * from "./menu.js";
 export * from "./open-draft.js";
 export * from "./paths.js";
 export * from "./profile-out.js";

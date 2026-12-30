@@ -1,384 +1,139 @@
-/**
- * @geoleaf-plugins/geocoding — Address Search Control styles
- * ---------------------------------------------------------
- * Self-contained styles for the `.gl-geocoding-ctrl` widget AND the
- * `.gl-pill-search` input it uses. The plugin must not depend on core CSS
- * files (the shared pill component stays in core for the POI filter), so the
- * needed pill rules are duplicated here.
- *
- * Theme variables (`--gl-color-*`) are provided by the core theme on :root;
- * every `var()` carries a fallback so the plugin renders even if a variable
- * is missing. Injected at runtime via CSSOM (cspStyleInject, INV-CSS).
- */
-
-/* ════════════════════════════════════════════════════════════════════════════
-   Pill-shaped search input (.gl-pill-search) — duplicated subset
-   ════════════════════════════════════════════════════════════════════════════ */
-
-.gl-pill-search {
+/* Address search. The field stands in the ribbon, or at the top of the map on a phone; its results
+   in a pane. The interface gives both their room: nothing here is positioned over the map. */
+.gl-geocoding-field {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.35rem 0.45rem 0.35rem 1rem;
-    border-radius: 9999px;
-    background: var(--gl-color-bg-surface, #fff);
-    border: 1px solid var(--gl-color-border-soft, #e2e8f0);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+    gap: 8px;
     box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding-left: 12px;
+    border: 1px solid var(--gl-color-border-field);
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
 }
 
-.gl-pill-search:focus-within {
-    /* Painted by forced colours, where the ring below (a shadow) is dropped. */
-    outline: 2px solid transparent;
-    box-shadow:
-        0 0 0 2px var(--gl-color-focus-ring, #2563eb),
-        0 2px 12px rgba(0, 0, 0, 0.18);
+.gl-geocoding-field:focus-within {
+    outline: 2px solid var(--gl-color-focus-ring);
+    outline-offset: -1px;
 }
 
-/* Active-search highlight when the input is not empty */
-.gl-pill-search:has(.gl-pill-search__input:not(:placeholder-shown)) {
-    border-color: var(--gl-color-state-indicator, var(--gl-color-accent, #2563eb));
-    box-shadow:
-        0 0 0 2px var(--gl-color-accent-alpha, rgba(37, 99, 235, 0.25)),
-        0 2px 12px rgba(0, 0, 0, 0.18);
+.gl-geocoding-field > svg {
+    flex: none;
+    color: var(--gl-color-text-muted);
 }
 
-.gl-pill-search__input {
-    flex: 1 1 auto;
+/* Two classes: the core gives every input of the interface its own frame. */
+.gl-geocoding-field .gl-geocoding-field__input {
+    flex: 1;
     min-width: 0;
-    border: none;
+    height: 100%;
+    padding: 0;
+    border: 0;
     outline: none;
-    font-size: 0.9rem;
-    line-height: 1.4;
-    padding: 0.2rem 0;
-    appearance: none;
-    -webkit-appearance: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    /* Under 16 px, iOS zooms the page in when the field takes the focus. */
+    font-size: max(1em, var(--gl-geocoding-font-min, 0px));
+    text-overflow: ellipsis;
 }
 
-/* The input's colours, under the pill on purpose: (0,2,0). This sheet is adopted outside the
-   cascade layers, and the core's host guard (unlayered too) reverts `color` and `background`
-   on every `gl-*` input at (0,1,1): at a single class the guard won, and only the filter
-   capability's layered copy of this rule, when embedded, kept the input from the browser's
-   white field. Placed before the loading rule below, which must still win its background. */
-.gl-pill-search .gl-pill-search__input {
-    background: transparent;
-    color: var(--gl-color-text-main, #1e293b);
+@media (pointer: coarse) {
+    .gl-geocoding-field {
+        --gl-geocoding-font-min: 16px;
+
+        height: 44px;
+    }
 }
 
-.gl-pill-search__input::placeholder {
-    color: var(--gl-color-text-muted, #6b7280);
+.gl-geocoding-field__input::placeholder {
+    color: var(--gl-color-text-muted);
     opacity: 1;
 }
 
-/* Remove native clear button on type=search (Chrome/Safari) */
-.gl-pill-search__input::-webkit-search-cancel-button {
+.gl-geocoding-field__clear {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--gl-color-text-muted);
+    cursor: pointer;
+}
+
+@media (pointer: coarse) {
+    .gl-geocoding-field__clear {
+        width: 44px;
+    }
+}
+
+.gl-geocoding-field__clear[hidden] {
     display: none;
 }
 
-/* ── Submit (magnifier) button ────────────────────────────────────────────── */
-
-.gl-pill-search__submit {
-    flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: var(--gl-color-accent, #2563eb);
-    color: var(--gl-color-accent-contrast, #f9fafb);
-    cursor: pointer;
-    transition:
-        background 0.15s ease,
-        transform 0.1s ease,
-        filter 0.15s ease;
-    touch-action: manipulation;
-    padding: 0;
+.gl-geocoding-field__clear:hover {
+    color: var(--gl-color-text-main);
 }
 
-.gl-pill-search__submit:hover {
-    filter: brightness(1.1);
+.gl-geocoding-field--loading > svg {
+    animation: gl-geocoding-wait 0.8s ease-in-out infinite alternate;
 }
 
-.gl-pill-search__submit:active {
-    transform: scale(0.9);
-}
-
-.gl-pill-search__submit svg {
-    width: 18px;
-    height: 18px;
-    pointer-events: none;
-}
-
-/* ── Clear (×) button ────────────────────────────────────────────────────── */
-
-.gl-pill-search__clear {
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--gl-color-text-muted, #94a3b8);
-    cursor: pointer;
-    transition:
-        color 0.15s ease,
-        background 0.15s ease,
-        transform 0.1s ease;
-    touch-action: manipulation;
-    padding: 0;
-}
-
-.gl-pill-search__clear:hover {
-    background: var(--gl-color-bg-surface-muted, #f1f5f9);
-    color: var(--gl-color-text-main, #1e293b);
-}
-
-.gl-pill-search__clear:active {
-    transform: scale(0.9);
-}
-
-.gl-pill-search__clear svg {
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-}
-
-/* Submit button is only useful on mobile (virtual keyboard needs explicit submit).
-   On desktop the search triggers automatically on input (debounce). */
-@media (min-width: 769px) {
-    .gl-pill-search__submit {
-        display: none;
+@keyframes gl-geocoding-wait {
+    to {
+        opacity: 0.25;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .gl-pill-search__submit,
-    .gl-pill-search__clear {
-        transition: none;
-    }
-    .gl-pill-search__submit:active,
-    .gl-pill-search__clear:active {
-        transform: none;
+    .gl-geocoding-field--loading > svg {
+        animation: none;
+        opacity: 0.4;
     }
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   Geocoding control (.gl-geocoding-ctrl)
-   ════════════════════════════════════════════════════════════════════════════ */
-
-.gl-geocoding-ctrl {
-    position: absolute;
-    z-index: calc(var(--gl-z-floating, 1042) + 3);
-    width: 320px;
-    max-width: calc(100% - 2rem);
-    font-family: inherit;
+.gl-geocoding-panel {
+    padding: 8px;
 }
 
-/* The core's entity list is a window, above this bar — until the entity it opened is shown: it
-   then steps down just under the feature popups, not to hide the very surface it opened, and
-   this bar covered its title and its close button (a focused control hidden, WCAG 2.4.11). The
-   bar steps down with it, just under it, on the same two conditions. */
-:root:has(.gl-map-access):has(.gl-poi-popup) .gl-geocoding-ctrl,
-body.gl-poi-sidepanel-open:has(.gl-map-access) .gl-geocoding-ctrl {
-    z-index: calc(var(--gl-z-map-popup, 1030) - 2);
+.gl-geocoding-status {
+    margin: 0;
+    padding: 4px 12px 8px;
+    color: var(--gl-color-text-muted);
+    font-size: 0.75rem;
 }
-
-/* Position variants */
-.gl-geocoding-ctrl--top-right {
-    top: calc(0.75rem + var(--gl-map-top-inset, 0px));
-    right: 3rem; /* same inset as the top-left variant */
-}
-
-.gl-geocoding-ctrl--top-left {
-    top: calc(0.75rem + var(--gl-map-top-inset, 0px));
-    left: 3rem;
-}
-
-.gl-geocoding-ctrl--bottom-right {
-    bottom: 0.75rem;
-    right: 3rem;
-}
-
-.gl-geocoding-ctrl--bottom-left {
-    bottom: 0.75rem;
-    left: 3rem;
-}
-
-/* From 769 to 1439 px the pill, top left, shares the top row with what the core centres there.
-   - The theme bar (about 484 px) ran under it up to about 1235 px, a focused theme entirely
-     hidden at 900 px and below. The pill declares the row it holds, `--gl-map-search-band`;
-     the theme bar, and what is laid out under it, start below that row.
-   - The proximity bar opens in that row: it starts after the pill instead of under it.
-   From 1440 px the core lays both out around the pill itself. Unlayered, these rules outrank
-   the core's layered ones; the `.gl-is-visible` pair is restated because the core's visible
-   state sets `transform` too. */
-@media (min-width: 769px) and (max-width: 1439px) {
-    :root:has(.gl-geocoding-ctrl--top-left) {
-        --gl-map-search-band: var(--gl-map-search-row);
-    }
-    :root:has(.gl-geocoding-ctrl--top-left) .gl-proximity-bar {
-        left: calc(3rem + 320px + 0.5rem);
-        width: min(440px, calc(100% - 3rem - 320px - 2.5rem));
-        transform: scale(0.96);
-    }
-    :root:has(.gl-geocoding-ctrl--top-left) .gl-proximity-bar.gl-is-visible {
-        transform: scale(1);
-    }
-}
-
-/* From 1440 px the theme bar stays on the pill's row, centred. The pill declares how far it
-   reaches into that row from the map's left edge, `--gl-map-search-reach` (its 3rem inset + its
-   320 px): the core keeps a centred bar that far, plus a gap, from both edges. A bar of five themes
-   (719 px) ran 8 px under the pill at 1440 px. Declared at every width, outside any media
-   query: the core reads it from 1440 px only, and the plugin's boot budget had no room for the
-   wrapper.
-   `--gl-map-search-row` is the height of the pill's row — its 0.75rem top, its field, a gap — and
-   grows with the reader's text: 50 px alone left the pill over the theme bar with the text at
-   200 %. A floating tool that opens at the top of the map starts under it, at any width. */
-:root:has(.gl-geocoding-ctrl--top-left) {
-    --gl-map-search-row: max(50px, 3.125rem);
-    --gl-map-search-reach: calc(3rem + 320px);
-}
-
-/* Mobile toggle visibility — the pill is hidden by default in the mobile
-   breakpoint (see @media below) and revealed by the toolbar geocoding button
-   (registry.open → control.reveal) via .gl-geocoding-ctrl--mobile-visible. */
-
-/* Pill stretches to full wrapper width */
-.gl-geocoding-ctrl .gl-pill-search {
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* ── Results dropdown ────────────────────────────────────────────────────── */
 
 .gl-geocoding-results {
-    list-style: none;
-    margin: 0.35rem 0 0 0;
+    margin: 0;
     padding: 0;
-    width: 100%;
-    background: var(--gl-color-bg-surface, #fff);
-    border: 1px solid var(--gl-color-border-soft, #e2e8f0);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-    max-height: 240px;
-    overflow-y: auto;
+    list-style: none;
 }
 
 .gl-geocoding-result-item {
-    padding: 0.55rem 0.85rem;
-    cursor: pointer;
-    font-size: 0.8125rem;
+    padding: 10px 12px;
+    border-radius: 8px;
     line-height: 1.35;
-    color: var(--gl-color-text-main, #1e293b);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: background 0.1s;
-}
-
-/* What tells two same-named results apart (postcode, kind, county), under the label. */
-.gl-geocoding-result-detail {
-    display: block;
-    font-size: 0.85em;
-    color: var(--gl-color-text-muted, #64748b);
-}
-
-.gl-geocoding-result-item:last-child {
-    border-bottom: none;
+    cursor: pointer;
 }
 
 .gl-geocoding-result-item:hover {
-    background: var(--gl-color-accent-soft, var(--gl-color-bg-surface-muted, #eef2ff));
-    color: var(--gl-color-text-main, #1e293b);
+    background: var(--gl-color-bg-surface-muted);
 }
 
-/* The selected result is told by a contour too, not by the veil alone (hover has the veil). */
+/* Told by a contour too, not by the veil alone: hovering has the veil. */
 .gl-geocoding-result-item[aria-selected="true"] {
-    background: var(--gl-color-accent-soft, var(--gl-color-bg-surface-muted, #eef2ff));
-    color: var(--gl-color-text-main, #1e293b);
-    box-shadow: inset 3px 0 0 var(--gl-color-state-indicator, var(--gl-color-accent, #2563eb));
+    background: var(--gl-color-bg-surface-muted);
+    box-shadow: inset 3px 0 0 var(--gl-color-state-indicator);
 }
 
-/* A search that found nothing says so — an empty list reads as a bug. */
-.gl-geocoding-no-results {
-    margin: 0.35rem 0 0 0;
-    padding: 0.55rem 0.85rem;
+.gl-geocoding-result-detail {
+    display: block;
+    color: var(--gl-color-text-muted);
     font-size: 0.8125rem;
-    color: var(--gl-color-text-muted, #64748b);
-    background: var(--gl-color-bg-surface, #fff);
-    border: 1px solid var(--gl-color-border-soft, #e2e8f0);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-
-.gl-geocoding-no-results[hidden] {
-    display: none;
-}
-
-/* The count of results: said to a screen reader, out of sight — the list shows them. */
-.gl-geocoding-no-results.gl-geocoding-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-}
-
-/* ── Loading indicator ───────────────────────────────────────────────────── */
-/* Inline SVG spinner injected as background-image on the input to avoid
-   adding extra DOM nodes. */
-
-.gl-geocoding-ctrl--loading .gl-pill-search__input {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10' opacity='.25'/%3E%3Cpath d='M12 2a10 10 0 0 1 10 10'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.7s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.45rem center;
-    background-size: 14px;
-}
-
-/* ── Responsive ──────────────────────────────────────────────────────────── */
-
-@media (max-width: 768px) {
-    /* Hide by default on mobile — toggled by the geocoding toolbar button */
-    .gl-geocoding-ctrl:not(.gl-geocoding-ctrl--mobile-visible) {
-        display: none;
-    }
-
-    .gl-geocoding-ctrl--top-right,
-    .gl-geocoding-ctrl--top-left {
-        top: calc(0.5rem + var(--gl-map-top-inset, 0px));
-        left: 4rem; /* leaves room for the mobile pill toolbar (left side) */
-        right: 0.5rem;
-        width: auto;
-        max-width: none;
-    }
-
-    .gl-geocoding-ctrl--bottom-right,
-    .gl-geocoding-ctrl--bottom-left {
-        bottom: 0.5rem;
-        left: 4rem;
-        right: 0.5rem;
-        width: auto;
-        max-width: none;
-    }
-}
-
-/* On desktop the search bar is always visible (see @media above), so the pill
-   toolbar button is redundant — hide it. This is the exact inverse of the bar:
-   button shown ⟺ bar hidden (≤ 768px); button hidden ⟺ bar shown (≥ 769px).
-   `!important` mirrors the core pattern (`[data-gl-desktop-slot]`). */
-@media (min-width: 769px) {
-    .gl-map-toolbar__btn[data-gl-sheet="geocoding"] {
-        display: none !important;
-    }
 }

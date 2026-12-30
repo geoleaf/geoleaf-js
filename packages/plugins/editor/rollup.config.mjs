@@ -2,7 +2,7 @@
  * GeoLeaf Editor Plugin — Rollup Config
  * © 2026 Mattieu Pottier — MIT License
  */
-import { pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
+import { langChunk, pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
 
 const pkg = readPackageJson(import.meta.url);
 
@@ -36,6 +36,8 @@ export default {
         // of the entry, which is what would have seen it.
         manualChunks(id) {
             if (/[\\/]node_modules[\\/]terra-draw/.test(id)) return "terra-draw";
+            // The editor's words and the form library's: one file per language.
+            return langChunk(id);
         },
     },
     // Core and maplibre-gl loaded separately by the host page.

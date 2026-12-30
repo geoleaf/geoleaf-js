@@ -7,9 +7,7 @@
 
 /**
  * GeoLeaf UI Filter Panel - Proximity GPS Mode
- * Proximity mode activation from the GPS position — works for both the panel and the toolbar.
- * Eliminates duplication between activateGPSMode() (panel) and the GPS branch
- * of toggleProximityToolbar() (toolbar).
+ * Proximity mode activation from the GPS position — works for both the panel and the tool.
  */
 import { getLog } from "../../../../utils/general/di-accessors.js";
 import type { IMapAdapter } from "../../../../contracts/map-adapter.contract.js";
@@ -29,7 +27,7 @@ interface GPSModeOptions {
 /**
  * Activates GPS mode on a given DOM wrapper.
  * Usable from the panel (wrapper resolved via container.closest) as well as from the
- * toolbar (virtual wrapper resolved via getElementById).
+ * tool (virtual wrapper resolved via getElementById).
  *
  * @param map        - MapLibre map instance
  * @param wrapper    - The [data-gl-filter-id="proximity"] element carrying the data-proximity-* attributes

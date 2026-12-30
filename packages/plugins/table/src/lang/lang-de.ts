@@ -10,24 +10,23 @@
  * (`_active[key] ?? _pluginActive[key]`), so a copy here would never be read.
  * https://geoleaf.dev
  */
-const lang_de: Record<string, string> = {
+import type { LangDict } from "./lang-fr.js";
+
+const lang_de: LangDict = {
     "table.toolbar.button": "Tabelle",
     "ui.table.layer_placeholder": "Ebene auswählen...",
-    "ui.table.no_visible_layer": "Keine sichtbare Ebene",
+    "ui.table.no_visible_layer": "Keine Ebene mit Tabelle",
     "ui.table.zoomToSelection": "Auf Auswahl zoomen",
     "ui.table.highlight": "Hervorheben",
     "ui.table.exportSelection": "Exportieren",
-    "ui.table.exportLayer": "Ebene",
     "ui.table.searchCount": "Zeilen: {n} / {total}",
     "ui.table.capped": "Ebene gekürzt: {kept} von {total} Zeilen angezeigt.",
     "ui.table.empty": "Keine Zeile anzuzeigen.",
     "ui.table.nothingToExport": "Nichts zu exportieren.",
-    "aria.table.panel": "Datentabelle",
-    "aria.table.resize": "Höhe der Tabelle",
-    "aria.table.hide": "Tabelle ausblenden",
     "aria.table.layerSelect": "Anzuzeigende Ebene",
     "aria.table.selectAll": "Alle Zeilen auswählen",
     "aria.table.selectRow": "Zeile {row} auswählen",
+    "aria.table.openRow": "Details öffnen: {row}",
     "aria.table.search": "Tabelle durchsuchen",
 };
 

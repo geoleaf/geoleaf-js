@@ -17,6 +17,7 @@ import {
     checkExtents,
     checkLayer,
     checkLayers,
+    checkMenu,
     checkStartView,
     checkWeight,
 } from "./checks.js";
@@ -144,6 +145,7 @@ export function validate(
         ...checkSchemas(files, validators),
         ...checkModules(files, descriptor),
         ...checkLayers(files),
+        ...checkMenu(files),
         ...layerIds(draft).flatMap((id) => checkLayer(id, files, draft.assets)),
         ...checkClusterStyles(layerIds(draft), files),
         ...checkExtents(layerIds(draft), files, draft.assets),
@@ -172,6 +174,7 @@ export function loadValidators(): Promise<Validators> {
         layerConfig: m.layerConfig,
         layers: m.layers,
         mapping: m.mapping,
+        menu: m.menu,
         profile: m.profile,
         style: m.style,
         themes: m.themes,

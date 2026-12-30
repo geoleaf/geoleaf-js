@@ -350,10 +350,14 @@ function extractLinks(content) {
         if (fences.consume(ln)) continue;
         if (fences.inCode) continue;
 
+        // Images go FIRST: in a badge, `[![alt](image)](target)`, reading the raw line stopped at
+        // the image's own parentheses and never saw the link's target.
+        const text = ln.replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+
         // Match [text](target) — exclude image syntax ![ and empty targets
         const linkRe = /(?<!!)\[(?:[^\]]*)\]\(([^)]+)\)/g;
         let m;
-        while ((m = linkRe.exec(ln)) !== null) {
+        while ((m = linkRe.exec(text)) !== null) {
             const raw = m[1].trim();
             if (raw) links.push({ target: raw, line: i + 1 });
         }

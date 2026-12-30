@@ -77,6 +77,7 @@ import {
     buildVectorTileLayer,
     updateVectorTileLayerStyle as applyVectorTileLayerStyle,
 } from "./maplibre-vector-tiles.js";
+import { LayerVisibility } from "./maplibre-layer-visibility.js";
 import { buildRasterLayer, setRasterLayerOpacity } from "./maplibre-raster.js";
 import * as viewAccess from "./maplibre-view-access.js";
 import { setUpMap } from "./maplibre-map-setup.js";
@@ -121,6 +122,9 @@ export class MaplibreAdapter implements IMapAdapter {
     private readonly _markers: Map<string, MaplibreMarker> = new Map();
     /** Each layer's filters, by owner — see {@link MaplibreAdapter._composeFilterSlots}. */
     private readonly _filterSlots: Map<string, Map<string, unknown>> = new Map();
+    private readonly _visibility = new LayerVisibility(this._layerRegistry, () =>
+        this._requireMap()
+    );
     /** Engine layers built outside a layer's sub-layers that follow its filters (its labels). */
     private readonly _filterFollowers: Map<string, Set<string>> = new Map();
     /** The filter each sub-layer was built with — see {@link MaplibreAdapter._builtFilter}. */
@@ -472,13 +476,15 @@ export class MaplibreAdapter implements IMapAdapter {
 
     /** Adds a raster layer at its rank — see `IMapAdapter.addRasterLayer`. */
     addRasterLayer(layerId: string, spec: RasterLayerSpec): string[] {
-        return buildRasterLayer(
+        const subIds = buildRasterLayer(
             this._requireMap(),
             this._layerRegistry,
             () => this._ensureSentinel(),
             layerId,
             spec
         );
+        this._visibility.refresh(layerId);
+        return subIds;
     }
 
     /** Sets a raster layer's opacity — see `IMapAdapter.setRasterOpacity`. */
@@ -529,26 +535,17 @@ export class MaplibreAdapter implements IMapAdapter {
 
     /** Shows all sub-layers for the given GeoLeaf layer. */
     showLayer(id: string): void {
-        const map = this._requireMap();
-        const subIds = this._layerRegistry.getSubLayerIds(id);
-        for (const subId of subIds) {
-            if (map.getLayer(subId)) {
-                map.setLayoutProperty(subId, "visibility", "visible");
-            }
-        }
-        this._layerRegistry.setVisible(id, true);
+        this._visibility.set(id, true);
     }
 
     /** Hides all sub-layers for the given GeoLeaf layer. */
     hideLayer(id: string): void {
-        const map = this._requireMap();
-        const subIds = this._layerRegistry.getSubLayerIds(id);
-        for (const subId of subIds) {
-            if (map.getLayer(subId)) {
-                map.setLayoutProperty(subId, "visibility", "none");
-            }
-        }
-        this._layerRegistry.setVisible(id, false);
+        this._visibility.set(id, false);
+    }
+
+    /** Keeps a layer off the map, or lets it go — see `IMapAdapter.setLayerMuted`. */
+    setLayerMuted(id: string, isMuted: boolean, owner: string): void {
+        this._visibility.mute(id, isMuted, owner);
     }
 
     /** Replaces the GeoJSON data of an existing source. */

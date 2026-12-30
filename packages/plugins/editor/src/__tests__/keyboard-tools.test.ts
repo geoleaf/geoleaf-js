@@ -37,7 +37,6 @@ vi.mock("../selection/keyboard-move.js", () => ({
 }));
 
 const { runKeyboardTool } = await import("../keyboard-tools.js");
-const { activatedByKey } = await import("../internal.js");
 import type { TerraDrawAdapterInstance } from "../drawing/terra-draw-adapter.js";
 
 const adapter = { setMode: vi.fn() } as unknown as TerraDrawAdapterInstance;
@@ -121,21 +120,5 @@ describe("the select tool", () => {
             expect(_notify).toHaveBeenCalledWith("error", "editor.placement.editUnavailable")
         );
         expect(_openPanel).not.toHaveBeenCalled();
-    });
-});
-
-describe("activatedByKey", () => {
-    it("reads the focus a key leaves visible", () => {
-        const el = document.createElement("button");
-        el.matches = ((s: string) => s === ":focus-visible") as typeof el.matches;
-        expect(activatedByKey(el)).toBe(true);
-    });
-
-    it("answers no when the engine does not know the selector", () => {
-        const el = document.createElement("button");
-        el.matches = (() => {
-            throw new SyntaxError("unknown pseudo-class");
-        }) as typeof el.matches;
-        expect(activatedByKey(el)).toBe(false);
     });
 });

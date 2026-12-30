@@ -16,19 +16,20 @@
  * it is.
  */
 import { GeoJSONShared } from "../../kernel/geojson/index.js";
-import { resolveRasterLayerSpec } from "../../kernel/basemaps/index.js";
+import { atFirstDate, resolveRasterLayerSpec } from "../../kernel/basemaps/index.js";
 import { getLog } from "../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { layerCredit } from "../../utils/general/layer-credit.js";
 import { addOpacitySlider } from "./opacity-control.js";
 import { whenStyleReady, type StyleReadyMap } from "../../utils/general/style-ready.js";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
-import type { RasterSourceConfig } from "../../contracts/raster-layer.contract.js";
+import type { RasterLayerSpec, RasterSourceConfig } from "../../contracts/raster-layer.contract.js";
 import type { GeoJSONLayerEntry, GeoJSONLayerDef } from "../../kernel/geojson/core-types.js";
 
 /** What the loader hands over: a layer definition that may carry `data.raster`, and its credit. */
 type RasterLayerDef = GeoJSONLayerDef & {
     zIndex?: unknown;
+    time?: unknown;
     data?: { raster?: unknown; attribution?: unknown; licence?: unknown };
 };
 
@@ -47,12 +48,19 @@ function _rasterOf(def: unknown): RasterSourceConfig | null {
     return raster && typeof raster === "object" ? (raster as RasterSourceConfig) : null;
 }
 
+/** The spec with every address at the first date the layer declares. */
+function _atFirstDate(spec: RasterLayerSpec, time: unknown): RasterLayerSpec {
+    return spec.source === "image"
+        ? { ...spec, url: atFirstDate(spec.url, time) }
+        : { ...spec, tiles: spec.tiles.map((tile) => atFirstDate(tile, time)) };
+}
+
 function _entry(
     layerId: string,
     layerLabel: string,
     def: RasterLayerDef,
     subIds: string[],
-    opacity: number
+    spec: RasterLayerSpec
 ): GeoJSONLayerEntry {
     return {
         id: layerId,
@@ -64,7 +72,8 @@ function _entry(
         features: [],
         geometryType: RASTER_GEOMETRY,
         isRaster: true,
-        rasterOpacity: opacity,
+        rasterOpacity: spec.opacity,
+        rasterTemplate: spec.source === "image" ? [spec.url] : spec.tiles,
         currentStyle: null,
         _maplibreLayerId: layerId,
         _maplibreSubLayerIds: subIds,
@@ -132,11 +141,8 @@ const RasterLayer = {
         const styleMap = adapter.getNativeMap?.() as StyleReadyMap | null | undefined;
         if (typeof styleMap?.isStyleLoaded === "function") await whenStyleReady(styleMap);
 
-        const subIds = adapter.addRasterLayer(layerId, spec);
-        GeoJSONShared.state.layers.set(
-            layerId,
-            _entry(layerId, layerLabel, def, subIds, spec.opacity)
-        );
+        const subIds = adapter.addRasterLayer(layerId, _atFirstDate(spec, def.time));
+        GeoJSONShared.state.layers.set(layerId, _entry(layerId, layerLabel, def, subIds, spec));
         const LayerManager = getGeoLeaf()?._GeoJSONLayerManager as
             { updateLayerVisibilityByZoom?: () => void } | undefined;
         LayerManager?.updateLayerVisibilityByZoom?.();

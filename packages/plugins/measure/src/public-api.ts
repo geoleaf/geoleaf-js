@@ -18,7 +18,7 @@ import {
     registerMeasureType,
 } from "./measure-api.js";
 
-export { openMeasureMenu } from "./measure-api.js";
+export { registerMeasureTool, toggleMeasure } from "./measure-api.js";
 
 /** @internal Returns all public API functions as an object. */
 export function buildPublicApi() {

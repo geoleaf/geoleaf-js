@@ -485,6 +485,35 @@ describe("RouteLifecycle", () => {
         expect(drawn()).toEqual(["kept", "hidden", "kept", "hidden"]);
     });
 
+    it("a filter pass moves the endpoints without taking their layer off the map", () => {
+        configGet.mockReturnValue(CONFIG);
+        const { adapter, added, removed } = makeAdapter();
+        const updated: unknown[] = [];
+        adapter.updateLayerData = (_id, data) => updated.push(data);
+        adapter.getLayerRegistry = () => ({
+            getAllLayerIds: () => ["routes"],
+            getGeometryTypes: () => new Set(["LineString"]),
+            get: (id) => (added.some((a) => a.id === id) ? {} : undefined),
+        });
+        coreGetMap.mockReturnValue(adapter);
+        layersGetFeatures.mockReturnValue(oneLine());
+        const pass = () => document.dispatchEvent(new CustomEvent("geoleaf:filters:applied"));
+        RouteLifecycle.init();
+        document.dispatchEvent(new CustomEvent("geoleaf:map:ready"));
+        const removals = removed.length;
+
+        layersGetVisibleSubset.mockReturnValue([]);
+        pass();
+        layersGetVisibleSubset.mockReturnValue(null);
+        pass();
+        expect(added).toHaveLength(1);
+        expect(removed).toHaveLength(removals);
+        expect(updated).toMatchObject([
+            { features: [] },
+            { features: [{ properties: { role: "start" } }, { properties: { role: "end" } }] },
+        ]);
+    });
+
     it("is inert when the capability is disabled (graceful degradation)", () => {
         layersGetFeatures.mockReturnValue([
             line("r1", [

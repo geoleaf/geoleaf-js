@@ -32,8 +32,9 @@ import type { Route } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
+import { armShape } from "./helpers/editor.js";
 import { goOffline, recordRequests } from "./helpers/offline.js";
-import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import type { EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
     boundTaxonomy,
@@ -58,6 +59,7 @@ interface Choice {
 
 /** What this spec calls on the page. */
 type Api = PluginsApi & {
+    Editor: object;
     Storage: {
         whenReady(): Promise<unknown>;
         CacheManager: {
@@ -70,7 +72,6 @@ type Api = PluginsApi & {
         };
         DB: { getPreference(key: string, fallback: null): Promise<{ options?: Choice[] } | null> };
     };
-    Editor: { toggleMenu(): void };
 };
 
 /** Whether the editor offers a field a static list of choices. */
@@ -211,26 +212,7 @@ test.describe("60 — an option list loaded by URL fills off-network", () => {
             null,
             { timeout: 15_000 }
         );
-        const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-        for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-            await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-            await page.waitForTimeout(300);
-        }
-        await pointBtn.click();
-        await page.waitForFunction(
-            () => {
-                const native = (
-                    window as EarlyWin<EarlyCoreMapApi>
-                ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-                try {
-                    return !!native?.getLayer?.("td-point");
-                } catch {
-                    return false;
-                }
-            },
-            null,
-            { timeout: 20_000 }
-        );
+        await armShape(page, "point");
 
         await goOffline(context, page);
         offline = true;

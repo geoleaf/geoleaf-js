@@ -1,457 +1,219 @@
 /**
- * Tests for control.ts — DOM widget: input, debounce, keyboard nav, destroy.
- *
- * Ported from the core suite (`__tests__/geocoding/geocoding-control.test.js`).
- * Plugin adaptations:
- *  - import path `../control.js`;
- *  - `mountGeocodingControl` returns a handle object `{ destroy, reveal }`
- *    (the core returned a bare `destroy` function), so call sites use
- *    `handle.destroy()`.
- * The DOM structure (pill-search + results list) and CSS classes are identical
- * to the core widget, so the selectors and assertions carry over unchanged.
+ * The address search: what is typed, what is asked, what the results panel shows, and what a
+ * screen reader is told.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mountGeocodingControl } from "../control.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mountGeocodingControl, type GeocodingControlHandle } from "../control.js";
+import type { IGeocodingProvider } from "../provider.js";
+import type { GeocodingConfig, GeocodingResult } from "../types.js";
 
-describe("mountGeocodingControl", () => {
-    let container;
-    let provider;
-    let onSelect;
-    let handle;
+const CONFIG: GeocodingConfig = {
+    debounceMs: 0,
+    minChars: 3,
+    resultLimit: 5,
+    placeholder: "Search…",
+};
+const ROSARIO: GeocodingResult[] = [
+    { label: "Rosario, Santa Fe", lat: -32.9, lng: -60.6 },
+    { label: "Rosario, Uruguay", lat: -34.3, lng: -57.3, detail: "city" },
+    { label: "Rosario, Mexico", lat: 23, lng: -105.8 },
+];
 
-    const defaultConfig = {
-        debounceMs: 0, // instant for tests
-        minChars: 3,
-        resultLimit: 5,
-        placeholder: "Search…",
-        position: "top-right",
-    };
+const ask = vi.fn<IGeocodingProvider["search"]>();
+const onSelect = vi.fn();
+const ui = { registerPanelPane: vi.fn(), openPane: vi.fn(() => true), closePane: vi.fn() };
+const page = globalThis as { GeoLeaf?: unknown };
+const before = page.GeoLeaf;
+let search: GeocodingControlHandle;
 
-    beforeEach(() => {
-        container = document.createElement("div");
-        document.body.appendChild(container);
+function one<T extends Element>(selector: string): T {
+    const el = document.querySelector<T>(selector);
+    if (!el) throw new Error(`no ${selector}`);
+    return el;
+}
+const input = () => one<HTMLInputElement>(".gl-geocoding-field input");
+const clear = () => one<HTMLButtonElement>(".gl-geocoding-field button");
+const list = () => one<HTMLElement>(".gl-geocoding-results");
+const options = () => [...list().children];
+const status = () => one<HTMLElement>(".gl-geocoding-panel .gl-geocoding-status");
+/** What the page's polite region holds: what a screen reader was told, in order. */
+const said = () =>
+    [...document.querySelectorAll('[aria-live="polite"]')].map((r) => r.textContent).join("|");
+const press = (key: string): KeyboardEvent => {
+    const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    input().dispatchEvent(e);
+    return e;
+};
+const settle = () => new Promise((r) => setTimeout(r, 5));
+async function type(text: string): Promise<void> {
+    input().value = text;
+    input().dispatchEvent(new Event("input"));
+    await settle();
+}
 
-        provider = { search: vi.fn(async () => []) };
-        onSelect = vi.fn();
+beforeEach(() => {
+    vi.clearAllMocks();
+    // What an earlier test said, and the pause it puts between two announcements.
+    for (const region of document.querySelectorAll("[aria-live]")) region.replaceChildren();
+    ask.mockResolvedValue([]);
+    page.GeoLeaf = { UI: ui };
+    search = mountGeocodingControl({ search: ask }, CONFIG, onSelect);
+});
 
-        handle = mountGeocodingControl(container, provider, defaultConfig, onSelect);
+afterEach(() => {
+    search.destroy();
+    page.GeoLeaf = before;
+});
+
+describe("typing", () => {
+    it("asks nothing under the minimum, and says how much to type", async () => {
+        await type("ab");
+        expect(ask).not.toHaveBeenCalled();
+        expect(status().textContent).toBe("Saisissez au moins 3 caractères.");
+        expect(ui.openPane).not.toHaveBeenCalled();
     });
 
-    afterEach(() => {
-        handle.destroy();
-        container.remove();
-        vi.useRealTimers();
+    it("shows the results in the panel, their number and their detail", async () => {
+        ask.mockResolvedValueOnce(ROSARIO);
+        await type("Rosario");
+        expect(ask).toHaveBeenCalledWith("Rosario", 5);
+        expect(ui.openPane).toHaveBeenCalledWith("geocoding");
+        expect(options()).toHaveLength(3);
+        expect(options()[1]?.querySelector("span")?.textContent).toBe("city");
+        expect(status().textContent).toContain("3");
     });
 
-    function getInput() {
-        return container.querySelector(".gl-pill-search__input");
-    }
-    function getClearBtn() {
-        return container.querySelector(".gl-pill-search__clear");
-    }
-    function getResultsList() {
-        return container.querySelector(".gl-geocoding-results");
-    }
-    function getItems() {
-        return container.querySelectorAll(".gl-geocoding-result-item");
-    }
-
-    // ── DOM construction ──────────────────────────────────────────────────────
-
-    describe("DOM construction", () => {
-        it("creates wrapper with correct class, the pill holding the one search landmark", () => {
-            const wrapper = container.querySelector(".gl-geocoding-ctrl");
-            expect(wrapper).not.toBeNull();
-            expect(wrapper.hasAttribute("role")).toBe(false);
-            expect(wrapper.querySelectorAll('[role="search"]').length).toBe(1);
-            expect(wrapper.classList.contains("gl-geocoding-ctrl--top-right")).toBe(true);
-        });
-
-        it("creates search input with correct attributes", () => {
-            const input = getInput();
-            // A combobox in `type="text"`: HTML refuses the role on a `type="search"` without `list`.
-            expect(input.type).toBe("text");
-            expect(input.getAttribute("role")).toBe("combobox");
-            expect(input.placeholder).toBe("Search…");
-            expect(input.getAttribute("aria-autocomplete")).toBe("list");
-        });
-
-        it("creates clear button (initially hidden)", () => {
-            const btn = getClearBtn();
-            expect(btn).not.toBeNull();
-            expect(btn.hidden).toBe(true);
-        });
-
-        it("creates results list (initially hidden)", () => {
-            const list = getResultsList();
-            expect(list).not.toBeNull();
-            expect(list.hidden).toBe(true);
-        });
+    it("says so when nothing is found — an empty list reads as a bug", async () => {
+        await type("PT-999999");
+        expect(ui.openPane).toHaveBeenCalledWith("geocoding");
+        expect(status().textContent).toBe("Aucun résultat");
+        expect(list().hidden).toBe(true);
     });
 
-    // ── Input / search ────────────────────────────────────────────────────────
-
-    describe("input behavior", () => {
-        it("does not trigger search if query is shorter than minChars", async () => {
-            const input = getInput();
-            input.value = "ab";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-            expect(provider.search).not.toHaveBeenCalled();
-        });
-
-        it("shows clear button when input has text", () => {
-            const input = getInput();
-            input.value = "hello";
-            input.dispatchEvent(new Event("input"));
-            expect(getClearBtn().hidden).toBe(false);
-        });
-
-        it("hides clear button when input is empty", () => {
-            const input = getInput();
-            input.value = "";
-            input.dispatchEvent(new Event("input"));
-            expect(getClearBtn().hidden).toBe(true);
-        });
-
-        it("triggers search for text >= minChars", async () => {
-            const results = [{ label: "Paris", lat: 48.8, lng: 2.3 }];
-            provider.search.mockResolvedValueOnce(results);
-
-            const input = getInput();
-            input.value = "Par";
-            input.dispatchEvent(new Event("input"));
-
-            // Wait for async search (debounceMs: 0)
-            await new Promise((r) => setTimeout(r, 50));
-
-            expect(provider.search).toHaveBeenCalledWith("Par", 5);
-            expect(getItems()).toHaveLength(1);
-            expect(getItems()[0].textContent).toBe("Paris");
-        });
-
-        it("says so when a search finds nothing — an empty list is indistinguishable from a bug", async () => {
-            // provider.search resolves [] by default
-            const input = getInput();
-            input.value = "PT-999999";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-
-            const status = container.querySelector(".gl-geocoding-no-results");
-            expect(status).not.toBeNull();
-            expect(status.hidden).toBe(false);
-            expect(status.getAttribute("role")).toBe("status");
-            expect(status.textContent).toBe("Aucun résultat");
-            expect(getItems()).toHaveLength(0);
-
-            // …and stops saying it as soon as the query changes.
-            input.value = "PT";
-            input.dispatchEvent(new Event("input"));
-            expect(status.hidden).toBe(true);
-        });
-
-        it("uses textContent for result labels (not innerHTML)", async () => {
-            provider.search.mockResolvedValueOnce([
-                { label: "<script>xss</script>", lat: 0, lng: 0 },
-            ]);
-
-            const input = getInput();
-            input.value = "xss";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-
-            const item = getItems()[0];
-            expect(item.textContent).toBe("<script>xss</script>");
-            // innerHTML would contain the literal text, not executable script
-            expect(item.children.length).toBe(0);
-        });
+    it("drops an answer that comes after the text has changed", async () => {
+        let answer: (r: GeocodingResult[]) => void = () => undefined;
+        ask.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+        await type("Ros");
+        input().value = "Lyon";
+        answer(ROSARIO);
+        await settle();
+        expect(options()).toHaveLength(0);
     });
 
-    // ── Clear button ──────────────────────────────────────────────────────────
-
-    describe("clear button", () => {
-        it("clears input and hides results on click", async () => {
-            provider.search.mockResolvedValueOnce([{ label: "A", lat: 1, lng: 2 }]);
-
-            const input = getInput();
-            input.value = "abc";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-
-            getClearBtn().click();
-
-            expect(input.value).toBe("");
-            expect(getResultsList().hidden).toBe(true);
-            expect(getClearBtn().hidden).toBe(true);
-        });
-    });
-
-    // ── Result selection ──────────────────────────────────────────────────────
-
-    describe("result click selection", () => {
-        it("calls onSelect and sets input value on result click", async () => {
-            const result = { label: "Lyon", lat: 45.7, lng: 4.8 };
-            provider.search.mockResolvedValueOnce([result]);
-
-            const input = getInput();
-            input.value = "Lyon";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-
-            getItems()[0].click();
-
-            expect(onSelect).toHaveBeenCalledWith(result);
-            expect(input.value).toBe("Lyon");
-            expect(getResultsList().hidden).toBe(true);
-        });
-    });
-
-    // ── Keyboard navigation ───────────────────────────────────────────────────
-
-    describe("keyboard navigation", () => {
-        beforeEach(async () => {
-            provider.search.mockResolvedValueOnce([
-                { label: "A", lat: 1, lng: 1 },
-                { label: "B", lat: 2, lng: 2 },
-                { label: "C", lat: 3, lng: 3 },
-            ]);
-
-            const input = getInput();
-            input.value = "ABC";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-        });
-
-        it("ArrowDown selects first result", () => {
-            getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            expect(getItems()[0].getAttribute("aria-selected")).toBe("true");
-        });
-
-        it("ArrowDown moves selection down", () => {
-            const input = getInput();
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            expect(getItems()[0].getAttribute("aria-selected")).toBe("false");
-            expect(getItems()[1].getAttribute("aria-selected")).toBe("true");
-        });
-
-        it("ArrowUp from no selection selects last item", () => {
-            getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
-            expect(getItems()[2].getAttribute("aria-selected")).toBe("true");
-        });
-
-        it("ArrowDown does not exceed last item", () => {
-            const input = getInput();
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            expect(getItems()[2].getAttribute("aria-selected")).toBe("true");
-        });
-
-        it("ArrowUp does not go below 0", () => {
-            const input = getInput();
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
-            expect(getItems()[0].getAttribute("aria-selected")).toBe("true");
-        });
-
-        it("Enter selects the highlighted item", () => {
-            const input = getInput();
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-            expect(onSelect).toHaveBeenCalledWith({ label: "A", lat: 1, lng: 1 });
-        });
-
-        it("Escape closes the results first, then clears the input", () => {
-            getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-            expect(getResultsList().hidden).toBe(true);
-            expect(getInput().value).not.toBe("");
-            getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-            expect(getInput().value).toBe("");
-        });
-
-        // It blurred the field: the focus fell back on the page, and the next Tab started over.
-        it("Escape on an empty input keeps the focus", () => {
-            const input = getInput();
-            input.value = "";
-            input.focus();
-            expect(document.activeElement).toBe(input);
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-            expect(document.activeElement).toBe(input);
-        });
-    });
-
-    // ── Outside click ─────────────────────────────────────────────────────────
-
-    describe("outside click", () => {
-        it("hides results on click outside wrapper", async () => {
-            provider.search.mockResolvedValueOnce([{ label: "A", lat: 1, lng: 1 }]);
-            const input = getInput();
-            input.value = "abc";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 50));
-
-            expect(getResultsList().hidden).toBe(false);
-
-            // Click outside
-            document.dispatchEvent(new Event("click"));
-            expect(getResultsList().hidden).toBe(true);
-        });
-    });
-
-    // ── Event propagation ─────────────────────────────────────────────────────
-
-    describe("event propagation", () => {
-        it("stops mousedown propagation on wrapper", () => {
-            const wrapper = container.querySelector(".gl-geocoding-ctrl");
-            const event = new MouseEvent("mousedown", { bubbles: true });
-            const spy = vi.fn();
-            container.addEventListener("mousedown", spy);
-
-            wrapper.dispatchEvent(event);
-            expect(spy).not.toHaveBeenCalled();
-
-            container.removeEventListener("mousedown", spy);
-        });
-
-        it("stops dblclick propagation on wrapper", () => {
-            const wrapper = container.querySelector(".gl-geocoding-ctrl");
-            const event = new MouseEvent("dblclick", { bubbles: true });
-            const spy = vi.fn();
-            container.addEventListener("dblclick", spy);
-
-            wrapper.dispatchEvent(event);
-            expect(spy).not.toHaveBeenCalled();
-
-            container.removeEventListener("dblclick", spy);
-        });
-    });
-
-    // ── Destroy ───────────────────────────────────────────────────────────────
-
-    describe("destroy", () => {
-        it("removes wrapper from DOM", () => {
-            handle.destroy();
-            expect(container.querySelector(".gl-geocoding-ctrl")).toBeNull();
-            // Re-create so afterEach handle.destroy() doesn't fail
-            handle = mountGeocodingControl(container, provider, defaultConfig, onSelect);
-        });
-    });
-
-    // ── Reveal (mobile pill toggle) ───────────────────────────────────────────
-
-    describe("reveal", () => {
-        it("toggles the mobile-visible class and syncs the toolbar button", () => {
-            const wrapper = container.querySelector(".gl-geocoding-ctrl");
-            const button = document.createElement("button");
-
-            handle.reveal(button);
-            expect(wrapper.classList.contains("gl-geocoding-ctrl--mobile-visible")).toBe(true);
-            expect(button.classList.contains("gl-map-toolbar__btn--active")).toBe(true);
-            expect(button.getAttribute("aria-expanded")).toBe("true");
-
-            handle.reveal(button);
-            expect(wrapper.classList.contains("gl-geocoding-ctrl--mobile-visible")).toBe(false);
-            expect(button.getAttribute("aria-expanded")).toBe("false");
-        });
-    });
-
-    // ── Stale response handling ───────────────────────────────────────────────
-
-    describe("stale response handling", () => {
-        it("discards results if input changed during fetch", async () => {
-            let fetchResolve;
-            provider.search.mockImplementationOnce(
-                () =>
-                    new Promise((r) => {
-                        fetchResolve = r;
-                    })
-            );
-
-            const input = getInput();
-            input.value = "Par";
-            input.dispatchEvent(new Event("input"));
-            await new Promise((r) => setTimeout(r, 10));
-
-            // Change input while fetch is pending
-            input.value = "Lyon";
-
-            // Resolve the stale "Par" search
-            fetchResolve([{ label: "Paris", lat: 48, lng: 2 }]);
-            await new Promise((r) => setTimeout(r, 10));
-
-            // Stale results should be discarded
-            expect(getItems()).toHaveLength(0);
-        });
-    });
-
-    // ── Default config values ─────────────────────────────────────────────────
-
-    describe("config defaults", () => {
-        // No `GeoLeaf.I18n` is mounted in this suite, so `t()` returns its hardcoded
-        // French fallback by design. This asserts THAT — the offline/unbooted path —
-        // and nothing about i18n resolution: it stayed green all through audit C-5,
-        // when `en` silently served French. Key↔dictionary resolution is covered by
-        // `i18n.test.ts`; dictionary shape by `npm run check-i18n-shape`.
-        it("falls back to the French label when no host i18n is mounted", () => {
-            const h2 = mountGeocodingControl(container, provider, {}, onSelect);
-            const inputs = container.querySelectorAll(".gl-pill-search__input");
-            // Second input from default config
-            const lastInput = inputs[inputs.length - 1];
-            expect(lastInput.placeholder).toContain("adresse");
-            h2.destroy();
-        });
-
-        it("uses specified position class", () => {
-            const h2 = mountGeocodingControl(
-                container,
-                provider,
-                { position: "bottom-left" },
-                onSelect
-            );
-            const wrappers = container.querySelectorAll(".gl-geocoding-ctrl");
-            const lastWrapper = wrappers[wrappers.length - 1];
-            expect(lastWrapper.classList.contains("gl-geocoding-ctrl--bottom-left")).toBe(true);
-            h2.destroy();
-        });
+    it("writes a result as text, never as markup", async () => {
+        ask.mockResolvedValueOnce([{ label: "<img src=x>", lat: 0, lng: 0, detail: "<b>x</b>" }]);
+        await type("xss");
+        expect(options()[0]?.textContent).toBe("<img src=x><b>x</b>");
+        expect(list().querySelector("img, b")).toBeNull();
     });
 });
 
-describe("mountGeocodingControl — place in the Tab order", () => {
-    const config = { debounceMs: 300, minChars: 3, resultLimit: 5, position: "top-left" } as const;
-    const provider = { search: vi.fn(async () => []) };
-
-    afterEach(() => {
-        document.body.innerHTML = "";
+describe("choosing", () => {
+    beforeEach(async () => {
+        ask.mockResolvedValueOnce(ROSARIO);
+        await type("Rosario");
     });
 
-    it("in a positioned host, comes after its heading and before the bars over the map", () => {
-        // The page's shell: a heading, the theme bars, then the map — all in one positioned host.
-        const host = document.createElement("main");
-        host.style.position = "relative";
-        host.innerHTML =
-            '<h1>Title</h1><div id="themes"><button>Theme</button></div><div id="map"></div>';
-        document.body.appendChild(host);
-        const map = host.querySelector<HTMLElement>("#map")!;
-
-        const handle = mountGeocodingControl(map, provider, config, vi.fn());
-        expect([...host.children].map((c) => c.id || c.tagName.toLowerCase())).toEqual([
-            "h1",
-            "div",
-            "themes",
-            "map",
-        ]);
-        expect(host.children[1]!.classList.contains("gl-geocoding-ctrl")).toBe(true);
-        handle.destroy();
+    it("by a click: the field takes the name, the panel closes", () => {
+        options()[1]?.querySelector("span")?.click();
+        expect(onSelect).toHaveBeenCalledWith(ROSARIO[1]);
+        expect(input().value).toBe("Rosario, Uruguay");
+        expect(ui.closePane).toHaveBeenCalledWith("geocoding");
     });
 
-    it("in a host that is not positioned, stays inside the map", () => {
-        const map = document.createElement("div");
-        document.body.appendChild(map);
-        const handle = mountGeocodingControl(map, provider, config, vi.fn());
-        expect(map.querySelector(".gl-geocoding-ctrl")).not.toBeNull();
-        handle.destroy();
+    it("by the arrows, which stop at both ends, and Enter", () => {
+        const active = () =>
+            document.getElementById(input().getAttribute("aria-activedescendant")!);
+        press("ArrowUp");
+        expect(active()?.textContent).toBe("Rosario, Mexico");
+        press("ArrowDown");
+        expect(active()?.textContent).toBe("Rosario, Mexico");
+        press("ArrowUp");
+        press("ArrowUp");
+        press("ArrowUp");
+        expect(active()?.textContent).toBe("Rosario, Santa Fe");
+        expect(active()?.getAttribute("aria-selected")).toBe("true");
+        press("Enter");
+        expect(onSelect).toHaveBeenCalledWith(ROSARIO[0]);
+        expect(input().hasAttribute("aria-activedescendant")).toBe(false);
+    });
+
+    it("Escape gives up the results, then the text, then leaves the key to the interface", () => {
+        expect(press("Escape").defaultPrevented).toBe(true);
+        expect(options()).toHaveLength(0);
+        expect(input().value).toBe("Rosario");
+        expect(press("Escape").defaultPrevented).toBe(true);
+        expect(input().value).toBe("");
+        expect(document.activeElement).toBe(input());
+        expect(press("Escape").defaultPrevented).toBe(false);
+    });
+
+    it("the clear button empties all and keeps the focus in the field", () => {
+        expect(clear().hidden).toBe(false);
+        clear().click();
+        expect(input().value).toBe("");
+        expect(options()).toHaveLength(0);
+        expect(clear().hidden).toBe(true);
+        expect(ui.closePane).toHaveBeenCalledWith("geocoding");
+        expect(document.activeElement).toBe(input());
+    });
+});
+
+describe("what a screen reader is told", () => {
+    it("one search landmark, a combobox that controls a named list, silent icons", () => {
+        expect(document.querySelectorAll('[role="search"]')).toHaveLength(1);
+        expect(input().type).toBe("text");
+        expect(input().getAttribute("role")).toBe("combobox");
+        expect(document.getElementById(input().getAttribute("aria-controls")!)).toBe(list());
+        expect(list().getAttribute("aria-label")).toBe(input().getAttribute("aria-label"));
+        const icons = [...document.querySelectorAll(".gl-geocoding-field svg")];
+        expect(icons).toHaveLength(2);
+        expect(icons.every((svg) => svg.getAttribute("aria-hidden") === "true")).toBe(true);
+    });
+
+    it("🛑 the number of results is said, though its pane was closed when it was written", async () => {
+        ask.mockResolvedValueOnce(ROSARIO.slice(0, 2));
+        await type("Rosario");
+        await vi.waitFor(() => expect(said()).toContain(status().textContent));
+    });
+
+    it("🛑 a choice does not ask for three characters", async () => {
+        ask.mockResolvedValueOnce(ROSARIO);
+        await type("Rosario");
+        press("ArrowDown");
+        press("Enter");
+        await vi.waitFor(() => expect(said()).not.toBe(""));
+        expect(status().closest("[aria-live], [role=status]")).toBeNull();
+        expect(said()).not.toContain("caractères");
+    });
+
+    it("two searches on one page have two lists", () => {
+        const first = list().id;
+        const other = mountGeocodingControl({ search: ask }, {}, onSelect);
+        const ids = [...document.querySelectorAll(".gl-geocoding-results")].map((l) => l.id);
+        expect(new Set(ids).size).toBe(2);
+        expect(ids).toContain(first);
+        // No profile text: the label of the plugin.
+        const all = document.querySelectorAll<HTMLInputElement>(".gl-geocoding-field input");
+        expect(all[1]?.placeholder).toContain("adresse");
+        other.destroy();
+    });
+});
+
+describe("its place", () => {
+    it("declares its panel, and waits out of sight until the interface takes it", () => {
+        expect(ui.registerPanelPane).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "geocoding", selector: ".gl-geocoding-panel" })
+        );
+        expect(input().closest("[hidden]")).not.toBeNull();
+    });
+
+    it("leaves the page whole, even once the interface has taken it", () => {
+        const pane = document.createElement("div");
+        document.body.append(pane);
+        pane.append(one(".gl-geocoding-field"), one(".gl-geocoding-panel"));
+        search.destroy();
+        expect(document.querySelector('[class^="gl-geocoding"]')).toBeNull();
+        pane.remove();
     });
 });

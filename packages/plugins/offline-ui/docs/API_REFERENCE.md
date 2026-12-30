@@ -8,32 +8,32 @@
 ## This plugin has no namespace of its own
 
 `@geoleaf-plugins/offline-ui` mounts **no namespace**. It is an interface: loading it registers
-a toolbar button, a window and six dictionaries. It adds a single public member to the core's
+a menu function, a panel and the dictionaries of six languages. It adds a single public member to the core's
 `UI` façade.
 
 ### `GeoLeaf.UI.CacheButton.openModal(options?)`
 
-Opens the offline preparation window: the same call as the toolbar action, for a host that
+Opens the offline preparation panel: the same call as the menu function, for a host that
 offers its own button.
 
-| Option | Type                   | Default  | Effect                                                    |
-| ------ | ---------------------- | -------- | --------------------------------------------------------- |
-| `mode` | `"simple"` \| `"full"` | `"full"` | `"simple"`: the field window, without what administers it |
+| Option | Type                   | Default  | Effect                                                   |
+| ------ | ---------------------- | -------- | -------------------------------------------------------- |
+| `mode` | `"simple"` \| `"full"` | `"full"` | `"simple"`: the field panel, without what administers it |
 
-`{ mode: "simple" }` (since 1.8.0) opens the field window instead: the choice of zone, the
+`{ mode: "simple" }` (since 1.8.0) opens the field panel instead: the choice of zone, the
 download with its progress and its stop, the state in one line (« Zone ready for offline use,
 updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data or refuses the
-storage, a warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
-full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
+storage, a warning. Quota, layer configuration, zoom ceiling, the two tabs (« Preparation » and « Entered data ») and purge stay in the
+full panel, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
 list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
-layer, and no basemap. In both windows, a download over an empty layer list asks first (« No
+layer, and no basemap. In both panels, a download over an empty layer list asks first (« No
 layer is selected… Download anyway? ») only when the profile offers a layer to prepare; a profile
-with none downloads without the question (1.8.4). Since 1.8.5, in both windows,
+with none downloads without the question (1.8.4). Since 1.8.5, in both panels,
 the button of the saved zone (current view or profile area) is marked as chosen
 (`aria-pressed="true"`) — never the route corridor, which estimates and does not choose —
 « Stop » leaves as soon as the gesture ends, and the zone line and its estimate are written in the
 active language (« Zone : … · z14 », « ~860 ko »). An unknown mode is warned about
-and opens the full window. Switching mode between two openings rebuilds the window's body.
+and opens the full panel. Switching mode between two openings rebuilds the panel's body.
 
 ```js
 document.querySelector("#my-offline-button").addEventListener("click", () => {
@@ -51,15 +51,15 @@ facade of **`@geoleaf/core`**. It exists without this plugin, and its reference 
 - [the offline write cycle](../../../core/docs/OFFLINE_WRITE_CYCLE.md) — the write queue, the
   entries set aside and their exits, the pre-departure check.
 
-What follows is the **list of what the window calls**, so that an integrator who wants the same
+What follows is the **list of what the panel calls**, so that an integrator who wants the same
 information in an interface of their own knows where it comes from. The signatures are the
 core's; they are not repeated here, where they would drift.
 
 ---
 
-## What the window reads
+## What the panel reads
 
-| The window shows                           | It reads                                                      |
+| The panel shows                            | It reads                                                      |
 | ------------------------------------------ | ------------------------------------------------------------- |
 | Whether the engine is ready                | `GeoLeaf.Storage.isAvailable()`, `whenReady()`                |
 | A profile's cache: state, size             | `GeoLeaf.Storage.CacheManager.getCacheStatus(profileId)`      |
@@ -70,11 +70,11 @@ core's; they are not repeated here, where they would drift.
 | The captures set aside, with their motive  | `GeoLeaf.Storage.DB.listPendingEdits()`                       |
 | Which motives a retry can lift             | `GeoLeaf.Storage.requeueableReasons()`                        |
 | "Can I leave?"                             | `GeoLeaf.Storage.preflight()` (core ≥ 3.10.0)                 |
-| The tallies of the Export tab              | `GeoLeaf.Storage.getStats()`                                  |
+| The tallies of « Entered data »            | `GeoLeaf.Storage.getStats()`                                  |
 | The application's journal                  | `GeoLeaf.Log.exportDiagnostic()`                              |
 | Whether an update of the application waits | `GeoLeaf.PWA.isUpdateWaiting()` (core ≥ 3.15.0)               |
 
-## What the window does
+## What the panel does
 
 | The gesture                            | It calls                                                           |
 | -------------------------------------- | ------------------------------------------------------------------ |
@@ -86,7 +86,7 @@ core's; they are not repeated here, where they would drift.
 | Discard a capture set aside, confirmed | `GeoLeaf.Storage.discardQuarantined(entryId, localId)`             |
 
 ⚠️ **A discard takes the entry's `localId` as it was LISTED.** That is the core's rule, not a
-detail of this window: a capture cannot be destroyed by something that never enumerated it.
+detail of this panel: a capture cannot be destroyed by something that never enumerated it.
 
 ⚠️ **Deleting a cache does not delete field work.** `clearCache(profileId)` removes what can be
 downloaded again. The captures still owed to the server are in the write queue, which deleting
@@ -94,11 +94,11 @@ a cache never touches.
 
 ---
 
-## Events the window follows
+## Events the panel follows
 
 All are dispatched on `document`, by the core.
 
-| Event                               | The window then                                          |
+| Event                               | The panel then                                           |
 | ----------------------------------- | -------------------------------------------------------- |
 | `geoleaf:cache:progress`            | Moves the progress bar                                   |
 | `geoleaf:offline:pull-progress`     | Says which layer's entities are being pulled             |
@@ -108,7 +108,7 @@ All are dispatched on `document`, by the core.
 | `geoleaf:offline:outbox-queued`     | Re-reads the write queue                                 |
 | `geoleaf:offline:outbox-drained`    | Re-reads the write queue                                 |
 | `geoleaf:offline:quarantine-exited` | Re-reads the captures set aside                          |
-| `geoleaf:storage:quota-exceeded`    | Raises a notice — whether the window is open or not      |
+| `geoleaf:storage:quota-exceeded`    | Raises a notice — whether the panel is open or not       |
 
 The "Can I leave?" block also follows the session, when `@geoleaf-plugins/connector` is
 loaded: it re-reads its state on `geoleaf:connector:authenticated`, `:token-refreshed`,
@@ -118,7 +118,7 @@ It also listens to the browser's own `online` and `offline` events, not to `geol
 `geoleaf:offline`: those come from the core's connectivity detector, which a profile may switch
 off (see [offline-detector.md](offline-detector.md)).
 
-Outside the window, the « A new version is ready » banner follows three more:
+Outside the panel, the « A new version is ready » banner follows three more:
 
 | Event                       | The banner then                                                                                                                                                                                                  |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

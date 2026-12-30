@@ -148,6 +148,34 @@ describe("Legend _reset (create → destroy → recreate)", () => {
         expect(rebuildSpy).not.toHaveBeenCalled();
     });
 
+    it("keeps a muted layer's block out, lets it back, and forgets it on _reset", () => {
+        const map = { addControl: vi.fn(), removeControl: vi.fn() };
+        const listed = () => {
+            Legend._rebuildDisplay();
+            const control = mockControlCreate.mock.results.at(-1)?.value;
+            return control.updateMultiLayerContent.mock.lastCall[0].map(
+                (block: { layerId: string }) => block.layerId
+            );
+        };
+        const open = () => {
+            Legend.init(map);
+            const info = Legend.getAllLayers().get("layer1");
+            Object.assign(info ?? {}, {
+                visible: true,
+                legendData: { sections: [{ items: [{ label: "one" }] }] },
+            });
+        };
+        Legend.setLayerMuted("layer1", true); // before the layer is known
+        open();
+        expect(listed()).toEqual([]);
+        Legend.setLayerMuted("layer1", false);
+        expect(listed()).toEqual(["layer1"]);
+        Legend.setLayerMuted("layer1", true);
+        Legend._reset();
+        open();
+        expect(listed()).toEqual(["layer1"]);
+    });
+
     it("recreates from a clean slate after _reset (no residual state)", () => {
         const map = { addControl: vi.fn(), removeControl: vi.fn() };
         Legend.init(map);

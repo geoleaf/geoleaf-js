@@ -8,7 +8,7 @@
  * members (`init`, `closeModal`, `Modules`) are wiring for the core and stay off the contract.
  * https://geoleaf.dev
  */
-import { ModalManager, type OpenModalOptions } from "./ui/cache-button/modal-manager.js";
+import { CachePane, type OpenModalOptions } from "./ui/cache-button/cache-pane.js";
 
 /**
  * Where this facade is mounted on the namespace. offline-ui owns no namespace of its own: it
@@ -33,6 +33,6 @@ export function buildPublicApi() {
          * GeoLeaf.UI.CacheButton.openModal();
          * GeoLeaf.UI.CacheButton.openModal({ mode: "simple" });
          */
-        openModal: (options?: OpenModalOptions) => ModalManager.openModal(options),
+        openModal: (options?: OpenModalOptions) => CachePane.openModal(options),
     };
 }

@@ -1,7 +1,7 @@
 /*!
  * @geoleaf-plugins/routing — Whether the plugin is offered at all
  *
- * The toolbar slot and the hostable pane are registered before the profile is merged — this
+ * The menu entry and the hostable pane are registered before the profile is merged — this
  * plugin loads EAGER —, so neither can read the profile when it registers. The kernel reads this
  * predicate at render instead (`isAvailable()`), and `openPanel` reads it too.
  *

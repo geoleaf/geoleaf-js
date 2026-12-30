@@ -28,6 +28,8 @@ export interface ProfileWithFiles {
         layersFile?: string;
         basemapsFile?: string;
         uiFile?: string;
+        /** Menu of the interface: tabs, functions, bottom panel, settings. */
+        menuFile?: string;
         featuresFile?: string;
         /** POI data normalization mapping (mapping.json — per-source named blocks). */
         mappingFile?: string;
@@ -97,6 +99,7 @@ export interface EnrichedProfileParams {
     profileId: string;
     themes: Record<string, unknown> | null;
     mapping?: Record<string, unknown> | null;
+    menu?: Record<string, unknown> | null;
     layersSource: unknown[];
     layersConfigs: LayerConfigResult[];
 }

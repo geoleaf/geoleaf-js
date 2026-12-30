@@ -359,6 +359,10 @@ GeoLeaf.Notifications.error("Critical error");
 - `bottom-right`
 - `top-center`
 
+The stack leaves this place, for as long as it has to, in two cases: a dialog is open, or it would
+cover the popup open on the map. It then stands beside it, or above it when the screen is too
+narrow.
+
 ### CSS animations
 
 ```css

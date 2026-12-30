@@ -61,6 +61,17 @@
     margin-left: auto;
 }
 
+/* A row of the menu: the name takes the room its signs leave. */
+.gl-studio-style-list__item > .gl-studio-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.gl-studio-btn--sign {
+    min-width: 2.25rem;
+    padding-inline: 0.5rem;
+}
+
 /* The draw order: name, rank and nature on one line, the themes under it. */
 .gl-studio-order__item {
     margin: 0.4rem 0;

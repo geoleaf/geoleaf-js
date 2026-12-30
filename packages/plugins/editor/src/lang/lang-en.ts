@@ -3,35 +3,20 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const lang_en: Record<string, string> = {
+const lang_en: LangDict = {
     // Toolbar
-    "editor.toolbar.button": "Edit",
-
-    // Sub-menu group labels
-    "editor.menu.tools": "Drawing tools",
-    "editor.menu.history": "History",
-    "editor.menu.actions": "Actions",
+    "editor.menu.draw": "Draw",
 
     // Tool labels & hints
-    "editor.tool.point.label": "Point",
-    "editor.tool.point.hint": "Click on the map to place a point.",
-    "editor.tool.line.label": "Line",
-    "editor.tool.line.hint": "Click to set 2 points. Press Enter or double-click to finish.",
+    "editor.tool.point.hint": "Click to place the point",
+    "editor.tool.line.hint": "Click both ends",
     "editor.tool.polyline.label": "Polyline",
-    "editor.tool.polyline.hint": "Click to add vertices. Double-click or Enter to finish.",
-    "editor.tool.polygon.label": "Polygon",
-    "editor.tool.noTarget": "No layer accepts this geometry",
-    "editor.tool.polygon.hint":
-        "Click to add vertices. Snap to first vertex, double-click or Enter to close.",
+    "editor.tool.noTarget": "{tool}: no layer accepts this geometry",
     "editor.tool.select.label": "Select",
-    "editor.tool.select.hint": "Click an editable feature to select it and edit its vertices.",
-    "editor.tool.undo.label": "Undo",
-    "editor.tool.undo.hint": "Undo last action (Ctrl+Z)",
+    "editor.tool.select.hint": "Click the feature to edit",
     "editor.tool.redo.label": "Redo",
-    "editor.tool.redo.hint": "Redo last undone action (Ctrl+Shift+Z)",
-    "editor.tool.delete.label": "Delete",
-    "editor.tool.delete.hint": "Delete selected feature (Del)",
 
     // History — dynamic undo/redo tooltips ({op} = operation label below)
     "editor.history.undoOf": "Undo: {op}",
@@ -51,10 +36,8 @@ const lang_en: Record<string, string> = {
     "editor.modal.layer.writeRefused":
         "This layer cannot send its captures: its write address is refused. The capture will be kept on the device.",
     "editor.modal.btn.save": "Save",
-    "editor.modal.btn.cancel": "Cancel",
     // 5.2 — read by the shared lib (`responsive-modal.ts`) on the delete button that
     // `editor` itself arms, yet only `addpoi` declared it. See lang-fr.ts for the full note.
-    "editor.modal.btn.delete": "Delete",
     "editor.modal.btn.deleteConfirm": "Delete permanently",
     "editor.modal.delete.title": "Confirm deletion",
     "editor.modal.delete.body": "This action cannot be undone. Delete this feature?",
@@ -62,9 +45,6 @@ const lang_en: Record<string, string> = {
     "editor.modal.cancel.discardBtn": "Discard input",
 
     // Form validation
-    "editor.form.required": "This field is required.",
-    "editor.form.invalidUrl": "Invalid URL. Accepted protocols: http, https, mailto, tel.",
-    "editor.form.invalidPhone": "Invalid phone number.",
     "editor.form.outOfRange": "Value must be between {min} and {max}.",
     "editor.form.maxLengthExceeded": "Maximum {max} characters allowed.",
 
@@ -94,18 +74,9 @@ const lang_en: Record<string, string> = {
     "editor.sync.detail.title": "Pending operations",
     "editor.sync.detail.empty": "No pending operations.",
     "editor.sync.detail.retry": "Retry now",
-    "editor.sync.detail.close": "Close",
     "editor.sync.detail.state.inFlight": "Sending",
     "editor.sync.detail.state.failed": "Failed, will retry",
     "editor.sync.detail.state.quarantined": "Set aside",
-    "editor.sync.detail.reason.retryBudgetExhausted": "the server never answered",
-    "editor.sync.detail.reason.notImplementedByServer": "the server does not know this operation",
-    "editor.sync.detail.reason.authRequired": "session expired",
-    "editor.sync.detail.reason.layerNoLongerWritable":
-        "no server to send it to: kept on this device",
-    "editor.sync.detail.reason.dialectNotSupported": "write mode not supported",
-    "editor.sync.detail.reason.rejectedByServer": "refused by the server",
-    "editor.sync.detail.reason.deletedOnServer": "deleted on the server",
     "editor.sync.detail.quarantined.title": "Captures set aside",
     "editor.sync.detail.requeueAll": "Retry all",
     "editor.sync.detail.discard": "Discard",
@@ -128,18 +99,10 @@ const lang_en: Record<string, string> = {
         "This feature has no identifier: it can be neither edited nor deleted.",
 
     // Aria / accessibility
-    "editor.aria.closeMenu": "Close edit menu",
     "editor.aria.closeModal": "Close form",
-    "editor.aria.dragMenu": "Drag edit menu",
-
-    // Form validator errors (keys returned by field-renderer/validators.ts)
-    // Field-renderer runtime errors (image upload, hours, dropdown fetch)
-
-    // Field-renderer secondary labels
 
     // Accessibility
     "editor.placement.prompt": "Tap the map to place the point",
-    "editor.placement.existingDetected": "Existing feature detected:",
     "editor.placement.markerNew": "New point (drag to adjust)",
     "editor.placement.markerExisting": "Existing point (drag to adjust)",
     "editor.placement.duplicateTitle": "A feature already exists here",
@@ -149,7 +112,6 @@ const lang_en: Record<string, string> = {
     "editor.placement.duplicateUnnamed": "A feature",
     "editor.placement.editUnavailable": "Could not open the existing feature.",
     // 5.1-f — the "add a POI" flow, moved down from the core with the button it serves.
-    "editor.toolbar.poi_add": "Add POI",
     "editor.addform.unavailable": "The editor is not ready — try again in a moment.",
     "editor.export.session": "Export this session",
     "editor.export.empty": "No feature created in this session.",
@@ -162,6 +124,20 @@ const lang_en: Record<string, string> = {
     "editor.keyboard.movePrompt": "New place of the entity's centre",
     "editor.keyboard.done": "Done",
     "editor.keyboard.noOpenFeature": "First open the information of the entity to edit.",
+
+    // The entry kept across a reload
+    "editor.draft.resume.confirm": "An interrupted entry was found. Resume your entry?",
+    "editor.draft.resume.accept": "Resume",
+    "editor.draft.resume.decline": "Discard the entry",
+    "editor.draft.resumed": "Entry resumed.",
+    "editor.draft.resumedMissing": "Entry resumed. To fill in again: {fields}.",
+    "editor.draft.discarded.schema":
+        "The interrupted entry was not resumed: the form of its layer has changed.",
+    "editor.draft.discarded.layer":
+        "The interrupted entry was not resumed: its layer can no longer be edited.",
+    "editor.draft.discarded.unreadable":
+        "The interrupted entry was not resumed: it cannot be read.",
+    "editor.tool.shape.hint": "Double-click or Enter to finish",
 };
 
 export default lang_en;

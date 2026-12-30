@@ -11,6 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { registerCoverageCollection } from "./helpers/coverage.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
@@ -30,6 +31,7 @@ import {
     lineKm,
     referenceCircuit,
 } from "./helpers/reference-profile.js";
+import { toastsGone } from "./helpers/toasts.js";
 
 test.use({ baseURL: baseURL("coverage"), serviceWorkers: "block" });
 
@@ -58,7 +60,8 @@ const LENGTHS = [-2, -1, 0, 1].map((tenths) =>
 const SIDE = ".gl-poi-sidepanel";
 
 /** The panel of the elevation profile, once shown. */
-const panelOf = (page: Page): Locator => page.locator(".gl-elevation-profile.gl-is-visible");
+const panelOf = (page: Page): Locator =>
+    page.locator(".gl-shell__pane--bottom .gl-elevation-profile:visible");
 
 /** Expects the curve of the circuit, with its name and its figures. */
 async function expectCurve(page: Page): Promise<void> {
@@ -141,15 +144,18 @@ test.describe("on a wide screen", () => {
         await bootPage(page);
         await showCircuit(page, CIRCUIT);
         // The table is fetched, then built, by the first press of its button.
-        await page.locator('[data-gl-toolbar-action="table"]:visible').click();
+        await openPane(page, "table.panel", "table");
         const table = page.locator(".gl-table-panel");
-        await expect(table).toHaveClass(/gl-is-visible/, { timeout: 20_000 });
+        await expect(table).toBeVisible({ timeout: 20_000 });
+        // The open table lifts the notifications to the middle of the map, where the circuit is
+        // clicked: this variant says at boot that it cannot read a layer.
+        await toastsGone(page);
 
         await clickCircuit(page, CIRCUIT);
         await page.locator(".gl-fi-popup-ml .gl-poi-popup__link").click();
         await cardButton(page, OPEN, SIDE).click();
         await expectCurve(page);
-        await expect(table).not.toHaveClass(/gl-is-visible/);
+        await expect(table).toBeHidden();
         await expect(page.locator(SIDE)).toBeVisible();
     });
 });
@@ -167,7 +173,7 @@ test.describe("on a phone", () => {
         await expectCurve(page);
         await expect(cardButton(page, OPEN, SIDE)).toBeHidden();
 
-        await panelOf(page).getByRole("button", { name: "Fermer le profil" }).click();
+        await page.locator('.gl-shell__pane--bottom [data-gl-function="shell.close"]').click();
         await expect(panelOf(page)).toHaveCount(0);
         await expect(cardButton(page, OPEN, SIDE)).toBeVisible({ timeout: 10_000 });
         await expect(page.locator(SIDE)).toContainText(CIRCUIT.title);

@@ -1,0 +1,28 @@
+{
+    "_comment": "Reference menu: every key of menu.schema.json at least once.",
+    "defaultTab": "explore",
+    "tabs": [
+        {
+            "id": "explore",
+            "icon": "map",
+            "items": [
+                { "function": "geocoding.search" },
+                { "function": "core.layers" },
+                { "function": "legend.panel" },
+                { "function": "filter.panel", "label": "Rechercher un site" }
+            ]
+        },
+        {
+            "id": "releves",
+            "label": "Mes relevés",
+            "items": [
+                { "function": "isochrone.tool", "icon": "pin" },
+                { "separator": true },
+                { "function": "position-share.panel" }
+            ]
+        }
+    ],
+    "main": [{ "function": "routing.panel" }],
+    "bottom": [{ "function": "table.panel" }],
+    "settings": [{ "function": "language-switcher.choice" }]
+}

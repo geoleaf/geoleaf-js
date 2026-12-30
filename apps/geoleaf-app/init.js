@@ -13,85 +13,49 @@
 // modules.pwa.enabled), not here, so a core-only page honours the opt-in gate.
 
 // Lazy-load table / print / measure / isochrone / editor on first use, and each plugin of a gated
-// block below that the variant keeps. Bundles are NOT loaded at boot; toolbar buttons appear
-// immediately via registerLazyForAction. Icons are copied from each plugin's entry.ts and are
-// stable across minor versions.
+// block below that the variant keeps. Bundles are NOT loaded at boot; `registerLazyForAction`
+// declares what the plugin offers, so the menu shows its buttons at once.
 //
-// 🛑 EVERY SLOT BELOW DECLARES `modules.<id>.showButton` AS `profileKey`, WITH THE `ui.show*`
-// FLAG AS `legacyProfileKey` — NEVER THE LEGACY KEY ALONE. The pair mirrors what the owning
-// package declares in its own `entry.ts`, and the two declarations must not drift: this file
-// draws the button when the plugin is lazy, `entry.ts` draws it when an integrator loads the
-// bundle eagerly, and a profile cannot tell which one it is talking to. A plugin born after the
-// `ui.show*` flags (table, position-share, isochrone) has none, and declares `profileKey` alone —
-// what binds is the identity with its `entry.ts`, which SLOT-01 checks.
-//
-// ⚠️ Four slots carried the legacy key ALONE until 20/08/2026 — print, measure, editor and
-// geocoding. Measured on a served profile: `modules.print.showButton: false` left the button
-// drawn, because the slot never read that key, while `getPrintConfig()` reads it as its ONLY
-// source. The flag the plugin documents and the flag the button obeys were two different
-// flags. `resolveUISlotVisibility` tries `profileKey` first and falls back to
-// `legacyProfileKey` only when it resolves to undefined, so declaring both honours the
-// canonical key without breaking a profile that still writes the legacy one.
-//
-// 📌 The legacy key is `ui.showPrint`, NOT `showPrint`: `config/core/ui.json` wraps its
-// payload in a `"ui"` object, and `profile-loader.ts` spreads that payload into the profile
-// root — so the flag lands back under `ui.`. A probe that patches one level too high reads
-// `undefined` and makes a live key look dead. It cost a wrong diagnosis on this very line.
+// 🛑 EVERY FUNCTION BELOW DECLARES `modules.<id>.showButton` AS `profileKey`, WITH THE OLDER
+// `ui.show*` FLAG, WHERE ONE EXISTS, AS `legacyProfileKey` — NEVER THE LEGACY KEY ALONE. The pair
+// mirrors what the owning package declares in its own `entry.ts`: this file draws the button when
+// the plugin is lazy, `entry.ts` when an integrator loads the bundle eagerly, and a profile cannot
+// tell which one it is talking to. SLOT-01 checks that the two agree.
 (function () {
     const gl = /** @type {GeoLeafAtBoot | undefined} */ (window.GeoLeaf);
     if (!gl?.plugins || !gl?.registry || !gl?.I18n) return;
 
+    // The names of the buttons below, and the page's own words. A `labelKey` is read when the
+    // button is drawn, before the plugin and its language file are there, so the application
+    // carries them — but no text is written in this file. `scripts/build-deploy.cjs` reads each
+    // `labelKey` below in the `src/lang/` of the plugin that owns it, writes one file per
+    // language, and replaces the next line by their declaration; the page downloads one.
+    // Served from the sources, the line stays a comment and each button is named by its raw key.
+    //
+    // 🛑 ONE line, exactly once, and BEFORE the boot: the build throws on anything else (APP-14).
+    // __GEOLEAF_APP_LANGS__
+
     // ── Table ─────────────────────────────────────────────────────────────────
-    const _TABLE_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<rect x="3" y="3" width="18" height="18" rx="2"/>' +
-        '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>' +
-        "</svg>";
-    gl.I18n.registerDict("table", {
-        fr: { "table.toolbar.button": "Tableau" },
-        en: { "table.toolbar.button": "Table" },
-        es: { "table.toolbar.button": "Tabla" },
-        pt: { "table.toolbar.button": "Tabela" },
-        it: { "table.toolbar.button": "Tabella" },
-        de: { "table.toolbar.button": "Tabelle" },
-    });
     gl.plugins.registerLazy("table", () => import("./dist/geoleaf-table.plugin.js"));
     gl.plugins.registerLazyForAction("table", "table", {
         // Hidden when the profile sets `modules.table.enabled: false` — what `enabled`
         // governs for this plugin (`APP_SHELL.md`, the table of `enabled` per plugin).
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _TABLE_ICON,
-            labelKey: "table.toolbar.button",
-            profileKey: "modules.table.showButton",
-            action: "table",
-        },
-        desktopTabButton: {
-            icon: _TABLE_ICON,
-            labelKey: "table.toolbar.button",
-            profileKey: "modules.table.showButton",
-            action: "table",
-            variant: "tab",
-        },
+        functions: [
+            {
+                id: "table.panel",
+                labelKey: "table.toolbar.button",
+                icon: "table",
+                kind: "bottom",
+                zone: "bottom",
+                order: 20,
+                action: "table",
+                profileKey: "modules.table.showButton",
+            },
+        ],
     });
 
     // ── Print ─────────────────────────────────────────────────────────────────
-    const _PRINT_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<polyline points="6 9 6 2 18 2 18 9"/>' +
-        '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
-        '<rect x="6" y="14" width="12" height="8"/>' +
-        "</svg>";
-    gl.I18n.registerDict("print", {
-        fr: { "print.toolbar.button": "Imprimer" },
-        en: { "print.toolbar.button": "Print" },
-        es: { "print.toolbar.button": "Imprimir" },
-        pt: { "print.toolbar.button": "Imprimir" },
-        it: { "print.toolbar.button": "Stampa" },
-        de: { "print.toolbar.button": "Drucken" },
-    });
     gl.plugins.registerLazy("print", () => import("./dist/geoleaf-print.plugin.js"));
     gl.plugins.registerLazyForAction("print", "print", {
         // Gated on `modules.print.enabled` — this plugin's `entry.ts` carries the
@@ -100,82 +64,61 @@
         // there with `showButton: true` — the button IS the emission switch).
         // `geocoding` has no lazy slot at all (see its block below).
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _PRINT_ICON,
-            labelKey: "print.toolbar.button",
-            profileKey: "modules.print.showButton",
-            legacyProfileKey: "ui.showPrint",
-            action: "print",
-        },
-        desktopTabButton: {
-            icon: _PRINT_ICON,
-            labelKey: "print.toolbar.button",
-            profileKey: "modules.print.showButton",
-            legacyProfileKey: "ui.showPrint",
-            action: "print",
-        },
+        functions: [
+            {
+                id: "print.panel",
+                labelKey: "print.toolbar.button",
+                icon: "print",
+                kind: "panel",
+                zone: "share",
+                order: 30,
+                action: "print",
+                profileKey: "modules.print.showButton",
+                legacyProfileKey: "ui.showPrint",
+            },
+        ],
     });
 
     // ── Measure ───────────────────────────────────────────────────────────────
-    const _MEASURE_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M2 20 L20 2"/>' +
-        '<path d="M2 20 L2 14 L8 20 Z"/>' +
-        '<line x1="6" y1="18" x2="9" y2="15"/>' +
-        '<line x1="10" y1="14" x2="13" y2="11"/>' +
-        '<line x1="14" y1="10" x2="17" y2="7"/>' +
-        "</svg>";
-    gl.I18n.registerDict("measure", {
-        fr: { "measure.toolbar.button": "Mesurer" },
-        en: { "measure.toolbar.button": "Measure" },
-        es: { "measure.toolbar.button": "Medir" },
-        pt: { "measure.toolbar.button": "Medir" },
-        it: { "measure.toolbar.button": "Misurare" },
-        de: { "measure.toolbar.button": "Messen" },
-    });
     gl.plugins.registerLazy("measure", () => import("./dist/geoleaf-measure.plugin.js"));
     gl.plugins.registerLazyForAction("measure", "measure", {
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _MEASURE_ICON,
-            labelKey: "measure.toolbar.button",
-            profileKey: "modules.measure.showButton",
-            legacyProfileKey: "ui.showMeasure",
-            action: "measure",
-        },
+        functions: [
+            {
+                id: "measure.tool",
+                labelKey: "measure.toolbar.button",
+                icon: "measure",
+                kind: "tool",
+                zone: "analyze",
+                order: 10,
+                action: "measure",
+                profileKey: "modules.measure.showButton",
+                legacyProfileKey: "ui.showMeasure",
+            },
+        ],
     });
 
     // ── Isochrone ─────────────────────────────────────────────────────────────
     // No `legacyProfileKey`: the plugin was born after the `ui.show*` flags, and its `entry.ts`
     // declares `modules.isochrone.showButton` alone. Gated on `modules.isochrone.enabled`, as its
     // `entry.ts` withholds the slot on the same key.
-    // ⚠️ No `desktopTabButton` either: above 1440 px the core moves every slot that has one to the
-    // right-hand band, and this button belongs to the left-hand pill at every width, beside the
-    // map's own tools — as `measure` does.
-    const _ISOCHRONE_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
-    gl.I18n.registerDict("isochrone", {
-        fr: { "isochrone.toolbar.button": "Isochrones" },
-        en: { "isochrone.toolbar.button": "Isochrones" },
-        es: { "isochrone.toolbar.button": "Isócronas" },
-        pt: { "isochrone.toolbar.button": "Isócronas" },
-        it: { "isochrone.toolbar.button": "Isocrone" },
-        de: { "isochrone.toolbar.button": "Isochronen" },
-    });
     gl.plugins.registerLazy("isochrone", () => import("./dist/geoleaf-isochrone.plugin.js"));
     gl.plugins.registerLazyForAction("isochrone", "isochrone", {
         // Hidden when the profile sets `modules.isochrone.enabled: false` — what `enabled`
         // governs for this plugin (`APP_SHELL.md`, the table of `enabled` per plugin).
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _ISOCHRONE_ICON,
-            labelKey: "isochrone.toolbar.button",
-            profileKey: "modules.isochrone.showButton",
-            action: "isochrone",
-        },
+        functions: [
+            {
+                id: "isochrone.tool",
+                labelKey: "isochrone.toolbar.button",
+                icon: "clock",
+                kind: "tool",
+                zone: "analyze",
+                order: 20,
+                action: "isochrone",
+                profileKey: "modules.isochrone.showButton",
+            },
+        ],
     });
 
     // ─── GEOLEAF-DEPLOY:GATED-BLOCK editor ─── START ────────────────────────────
@@ -185,123 +128,64 @@
     // button gets painted, and the click leaves on a 404.
     // ⚠️ EVERY `editor` REGISTRATION MUST LIVE BETWEEN THESE TWO MARKERS — APP-07 checks it.
     // ── Editor ────────────────────────────────────────────────────────────────
-    const _EDITOR_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>' +
-        '<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' +
-        "</svg>";
-    // 🛑 LAZY-SLOT LABELS ARE DECLARED HERE, NOT IN THE PACKAGE. `labelKey` is resolved AT BOOT
-    // into the button's aria-label, while the plugin's own dictionary only loads on first click
-    // — and `I18n.getLabel` returns the raw KEY when it does not know it. A label living only
-    // in the package therefore yields a button whose accessible name is the key. Values are
-    // DERIVED from the package catalogue, never rewritten.
-    gl.I18n.registerDict("editor", {
-        fr: {
-            "editor.toolbar.button": "Éditeur",
-            "editor.export.session": "Exporter cette session",
-            "editor.toolbar.poi_add": "Ajouter un POI",
-        },
-        en: {
-            "editor.toolbar.button": "Editor",
-            "editor.export.session": "Export this session",
-            "editor.toolbar.poi_add": "Add POI",
-        },
-        es: {
-            "editor.toolbar.button": "Editor",
-            "editor.export.session": "Exportar esta sesión",
-            "editor.toolbar.poi_add": "Añadir POI",
-        },
-        pt: {
-            "editor.toolbar.button": "Editor",
-            "editor.export.session": "Exportar esta sessão",
-            "editor.toolbar.poi_add": "Adicionar POI",
-        },
-        it: {
-            "editor.toolbar.button": "Editor",
-            "editor.export.session": "Esporta questa sessione",
-            "editor.toolbar.poi_add": "Aggiungi POI",
-        },
-        de: {
-            "editor.toolbar.button": "Editor",
-            "editor.export.session": "Diese Sitzung exportieren",
-            "editor.toolbar.poi_add": "POI hinzufügen",
-        },
-    });
     gl.plugins.registerLazy("editor", () => import("./dist/geoleaf-editor.plugin.js"));
     gl.plugins.registerLazyForAction("editor", "editor", {
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _EDITOR_ICON,
-            labelKey: "editor.toolbar.button",
-            profileKey: "modules.editor.showButton",
-            legacyProfileKey: "ui.showEditor",
-            action: "editor",
-        },
+        functions: [
+            {
+                id: "editor.draw",
+                labelKey: "editor.menu.draw",
+                icon: "draw",
+                kind: "tool",
+                zone: "edit",
+                order: 10,
+                action: "editor",
+                profileKey: "modules.editor.showButton",
+                legacyProfileKey: "ui.showEditor",
+            },
+        ],
     });
 
-    // Session export button. It must be declared HERE: the toolbar is built at boot while the
+    // Session export button. It must be declared HERE: the menu is composed at boot while the
     // plugin is lazy, so registering it from the package produces no button at all.
-    const _EXPORT_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>' +
-        "</svg>";
     gl.plugins.registerLazyForAction("editor-export-session", "editor", {
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _EXPORT_ICON,
-            labelKey: "editor.export.session",
-            profileKey: "modules.editor.showExport",
-            action: "editor-export-session",
-        },
-    });
-
-    // "Add POI" button — this is the only place that makes it visible. The core used to draw it
-    // by probing a global at boot, which only worked while the owning plugin was eager.
-    const _POI_ADD_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M12 2 C 6.5 2 2 6.5 2 12 C 2 17.5 6.5 22 12 22 C 17.5 22 22 17.5 22 12' +
-        ' C 22 6.5 17.5 2 12 2 M12 8 L12 16 M8 12 L16 12"/>' +
-        "</svg>";
-    gl.plugins.registerLazyForAction("poi-add", "editor", {
-        gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _POI_ADD_ICON,
-            labelKey: "editor.toolbar.poi_add",
-            profileKey: "modules.editor.showAddPoi",
-            action: "poi-add",
-        },
+        functions: [
+            {
+                id: "editor.export",
+                labelKey: "editor.export.session",
+                icon: "export",
+                kind: "action",
+                zone: "share",
+                order: 40,
+                action: "editor-export-session",
+                profileKey: "modules.editor.showExport",
+            },
+        ],
     });
     // ─── GEOLEAF-DEPLOY:GATED-BLOCK editor ─── END ──────────────────────────────
     // ─── GEOLEAF-DEPLOY:GATED-BLOCK studio ─── START ────────────────────────────
     // 🛑 FUNCTIONAL MARKER — `build-deploy.cjs` strips this block on every variant but the
     // workstation one (`includeStudio`, `WORKSTATION_ONLY_FLAGS`): the profile editor is a
     // workstation tool, never part of a deliverable. Checked by APP-07.
-    // No `legacyProfileKey`: the plugin was born after the `ui.show*` flags. No
-    // `desktopTabButton`: the button stays in the left-hand pill at every width, as its
-    // `entry.ts` declares. The label is declared here because the plugin's dictionary loads
-    // with it, on the first click.
-    const _STUDIO_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2' +
-        ' 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L13 13.6l-3.6.8.8-3.6z"/></svg>';
-    gl.I18n.registerDict("studio", {
-        fr: { "studio.toolbar.button": "Studio" },
-        en: { "studio.toolbar.button": "Studio" },
-    });
+    // No `legacyProfileKey`: the plugin was born after the `ui.show*` flags.
     gl.plugins.registerLazy("studio", () => import("./dist/geoleaf-studio.plugin.js"));
     gl.plugins.registerLazyForAction("studio", "studio", {
         // Hidden when the profile sets `modules.studio.enabled: false`, as its `entry.ts`
         // withholds the slot on the same key.
         gateOnModuleEnabled: true,
-        mobileIcon: {
-            icon: _STUDIO_ICON,
-            labelKey: "studio.toolbar.button",
-            profileKey: "modules.studio.showButton",
-            action: "studio",
-        },
+        functions: [
+            {
+                id: "studio.panel",
+                labelKey: "studio.toolbar.button",
+                icon: "studio",
+                kind: "panel",
+                zone: "share",
+                order: 70,
+                action: "studio",
+                profileKey: "modules.studio.showButton",
+            },
+        ],
     });
     // ─── GEOLEAF-DEPLOY:GATED-BLOCK studio ─── END ──────────────────────────────
 
@@ -326,20 +210,7 @@
     // only signal would be a `warn`.
     gl.plugins.registerLazy("flatgeobuf", () => import("./dist/geoleaf-flatgeobuf.plugin.js"));
 
-    // ── Toolbar slot — the button is declared BEFORE the bundle ────────────────
-    gl.I18n.registerDict("geocoding", {
-        fr: { "geocoding.toolbar.button": "Rechercher" },
-        en: { "geocoding.toolbar.button": "Search" },
-        es: { "geocoding.toolbar.button": "Buscar" },
-        pt: { "geocoding.toolbar.button": "Pesquisar" },
-        it: { "geocoding.toolbar.button": "Cercare" },
-        de: { "geocoding.toolbar.button": "Suchen" },
-    });
-    const _SEARCH_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>' +
-        "</svg>";
+    // ── Geocoding ─────────────────────────────────────────────────────────────
     gl.plugins.registerLazy("geocoding", () => import("./dist/geoleaf-geocoding.plugin.js"));
     // 🛑 NO lazy slot for geocoding, and it is not an omission. Its control mounts on
     // `geoleaf:map:ready`, so the plugin only works PRELOADED — `beforeBoot` does it when the
@@ -348,21 +219,6 @@
     // nothing: the click downloaded the bundle and opened nothing.
 
     // ── Position share ────────────────────────────────────────────────────────
-    const _POSITION_SHARE_ICON =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-        ' stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="12" cy="12" r="3"/>' +
-        '<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>' +
-        '<circle cx="12" cy="12" r="8"/>' +
-        "</svg>";
-    gl.I18n.registerDict("position-share", {
-        fr: { "position-share.toolbar.button": "Partager" },
-        en: { "position-share.toolbar.button": "Share" },
-        es: { "position-share.toolbar.button": "Compartir" },
-        pt: { "position-share.toolbar.button": "Partilhar" },
-        it: { "position-share.toolbar.button": "Condividi" },
-        de: { "position-share.toolbar.button": "Teilen" },
-    });
     gl.plugins.registerLazy(
         "position-share",
         () => import("./dist/geoleaf-position-share.plugin.js")
@@ -370,19 +226,18 @@
     gl.plugins.registerLazyForAction("position-share", "position-share", {
         // Not offered without the geolocation capability: there would be no position to share.
         requiresCapability: "geolocation",
-        mobileIcon: {
-            icon: _POSITION_SHARE_ICON,
-            labelKey: "position-share.toolbar.button",
-            profileKey: "modules.position-share.showButton",
-            action: "position-share",
-        },
-        desktopTabButton: {
-            icon: _POSITION_SHARE_ICON,
-            labelKey: "position-share.toolbar.button",
-            profileKey: "modules.position-share.showButton",
-            action: "position-share",
-            variant: "tab",
-        },
+        functions: [
+            {
+                id: "position-share.panel",
+                labelKey: "position-share.menu.panel",
+                icon: "broadcast",
+                kind: "panel",
+                zone: "share",
+                order: 50,
+                action: "position-share",
+                profileKey: "modules.position-share.showButton",
+            },
+        ],
     });
 
     // ── Profile-dependent — preloaded by `beforeBoot`, below ───────────────────
@@ -392,11 +247,12 @@
     );
     gl.plugins.registerLazy("connector", () => import("./dist/geoleaf-connector.plugin.js"));
     gl.plugins.registerLazy("spatial-join", () => import("./dist/geoleaf-spatial-join.plugin.js"));
+    gl.plugins.registerLazy("timeline", () => import("./dist/geoleaf-timeline.plugin.js"));
 
-    // ── navigation — LAZY, and WITHOUT a toolbar slot ────────────────────────────────────
+    // ── navigation — LAZY, and WITHOUT a menu entry ────────────────────────────────────
     //
     // 🛑 No `registerLazyForAction` here, deliberately. Guidance has nothing to
-    // follow while no route exists: a toolbar button would be a control that
+    // follow while no route exists: a button would be a control that
     // does nothing most of the time, and the plugin declares none for exactly
     // that reason. The entry point lives where the route
     // lives — in `routing`'s panel, which is loaded EAGER and thus always knows
@@ -507,7 +363,7 @@ function _warnNonBooleanRealtime(rt, id) {
  * Reads, on one config node, the blocks of the plugins that must be preloaded when enabled.
  *
  * @param {ConfigNode} n A config node.
- * @param {{ websocket: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean }} out
+ * @param {{ websocket: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean, timeline: boolean, table: boolean }} out
  *   The needs being collected, set in place.
  */
 function _readPluginBlocks(n, out) {
@@ -531,6 +387,20 @@ function _readPluginBlocks(n, out) {
     if (sj && typeof sj === "object" && sj.enabled !== false && Array.isArray(sj.joins)) {
         if (sj.joins.length > 0) out.spatialJoin = true;
     }
+    // `timeline` is declared by the layers and the basemaps, in their `time` block: its bar
+    // stands on the map from the start, so no click would ever load it.
+    if (n.time && typeof n.time === "object" && !Array.isArray(n.time)) out.timeline = true;
+}
+
+/**
+ * Whether the profile opens the table by itself. The plugin loads on its first click otherwise.
+ *
+ * @param {ConfigNode} n A config node.
+ * @returns {boolean}
+ */
+function _tableStartsOpen(n) {
+    const tb = n.table;
+    return !!tb && typeof tb === "object" && tb.enabled !== false && tb.defaultVisible === true;
 }
 
 /**
@@ -545,7 +415,7 @@ function _readPluginBlocks(n, out) {
  * plugin that would say it is not loaded for it.
  *
  * @param {unknown} node The merged profile config handed over by `beforeBoot`.
- * @returns {{ realtime: boolean, websocket: boolean, credentialButton: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean }}
+ * @returns {{ realtime: boolean, websocket: boolean, credentialButton: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean, timeline: boolean, table: boolean }}
  */
 function _scanProfileNeeds(node) {
     const out = {
@@ -555,6 +425,8 @@ function _scanProfileNeeds(node) {
         geocoding: false,
         positionShare: false,
         spatialJoin: false,
+        timeline: false,
+        table: false,
     };
     const seen = new Set();
     /** @type {(n: ConfigNode | null | undefined, ownerId?: string) => void} */
@@ -570,6 +442,7 @@ function _scanProfileNeeds(node) {
         }
         if (n.showCredentialButton === true) out.credentialButton = true;
         _readPluginBlocks(n, out);
+        if (_tableStartsOpen(n)) out.table = true;
         for (const v of Object.values(n)) {
             if (v && typeof v === "object") walk(/** @type {ConfigNode} */ (v), id);
         }
@@ -588,14 +461,6 @@ function _scanProfileNeeds(node) {
 (function () {
     const gl = /** @type {GeoLeafAtBoot | undefined} */ (window.GeoLeaf);
     if (!gl?.I18n || !gl?.Config) return;
-    gl.I18n.registerDict("app", {
-        fr: { "app.skip_to_map": "Aller à la carte" },
-        en: { "app.skip_to_map": "Skip to map" },
-        es: { "app.skip_to_map": "Ir al mapa" },
-        pt: { "app.skip_to_map": "Ir para o mapa" },
-        it: { "app.skip_to_map": "Vai alla mappa" },
-        de: { "app.skip_to_map": "Zur Karte springen" },
-    });
     const profileTitle = () => {
         const profile = gl.Config.getActiveProfile?.() ?? {};
         for (const v of [profile.displayLabel, profile.label]) {
@@ -643,6 +508,8 @@ GeoLeaf.boot({
         if (needs.geocoding) needed.push("geocoding");
         if (needs.positionShare) needed.push("position-share");
         if (needs.spatialJoin) needed.push("spatial-join");
+        if (needs.timeline) needed.push("timeline");
+        if (needs.table) needed.push("table");
 
         // `Promise.all` rather than a sequential loop: these loads are independent and sit on
         // the boot path, so serialising them would add one round-trip per plugin.

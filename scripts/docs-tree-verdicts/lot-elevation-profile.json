@@ -19,7 +19,6 @@
         "packages/plugins/elevation-profile/src/geometry-elevation.ts",
         "packages/plugins/elevation-profile/src/kept-elevations.ts",
         "packages/plugins/elevation-profile/src/lang",
-        "packages/plugins/elevation-profile/src/lang/action-label.ts",
         "packages/plugins/elevation-profile/src/lang/dictionaries.ts",
         "packages/plugins/elevation-profile/src/lang/lang-de.ts",
         "packages/plugins/elevation-profile/src/lang/lang-en.ts",
@@ -281,20 +280,6 @@
             "description": "Textes du greffon en six langues",
             "confidence": "haute",
             "rationale": "Patron des greffons."
-        },
-        "packages/plugins/elevation-profile/src/lang/action-label.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Les deux textes du bouton, en six langues",
-            "confidence": "haute",
-            "rationale": "Seuls textes nécessaires avant que le panneau soit chargé."
         },
         "packages/plugins/elevation-profile/src/lang/dictionaries.ts": {
             "kind": "file",

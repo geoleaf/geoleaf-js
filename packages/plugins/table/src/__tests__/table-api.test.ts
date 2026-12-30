@@ -12,6 +12,8 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
+
 vi.mock("@geoleaf/host-runtime", async (importActual) => ({
     ...(await importActual<typeof import("@geoleaf/host-runtime")>()),
     Log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -29,7 +31,7 @@ vi.mock("../utils/dom-helpers.js", () => ({
 }));
 vi.mock("../utils/events.js", () => ({
     // 🛑 DO NOT RE-NEUTRALISE THIS SEAM — measured on 17/08/2026.
-    // Neutralising the seam forces `panel-resize.ts`'s FALLBACK, while `events`
+    // Neutralising the seam forces the caller's FALLBACK, while `events`
     // is a constant module object: in production the condition is always true.
     // Seven suites in the package neutralised it, so that none exercised the
     // path production takes. This mock reproduces `utils/events.ts` exactly, `off` included.
@@ -76,6 +78,7 @@ describe("modules/table/table-api", () => {
         globalThis.GeoLeaf = globalThis.GeoLeaf || {};
         globalThis.GeoLeaf.Config = null;
         globalThis.GeoLeaf.GeoJSON = null;
+        globalThis.GeoLeaf.UI = createFakeInterface().UI;
         mockMap = {
             on: vi.fn(),
             fire: vi.fn(),
@@ -164,66 +167,37 @@ describe("modules/table/table-api", () => {
         );
     });
 
-    it("show adds is-visible and sets _isVisible and fires event when _container set", () => {
-        TableModule._container = document.createElement("div");
-        TableModule._map = mockMap;
-        const spy = vi.spyOn(document, "dispatchEvent");
-        TableModule.show();
-        expect(TableModule._container.classList.contains("gl-is-visible")).toBe(true);
-        expect(TableModule._isVisible).toBe(true);
-        expect(mockMap.fire).toHaveBeenCalledWith("geoleaf:table:opened", {});
-        expect(spy).toHaveBeenCalled();
-        spy.mockRestore();
-    });
+    describe("its panel, shown by the interface", () => {
+        beforeEach(() => TableModule.init({ map: mockMap, config: { enabled: true } }));
 
-    it("hide removes is-visible and clears highlight when _container set", () => {
-        TableModule._container = document.createElement("div");
-        TableModule._container.classList.add("gl-is-visible");
-        TableModule._map = mockMap;
-        TableModule._highlightLayers = [{ __mock: true }];
-        mockMap.hasLayer.mockReturnValue(true);
-        TableModule.hide();
-        expect(TableModule._container.classList.contains("gl-is-visible")).toBe(false);
-        expect(TableModule._isVisible).toBe(false);
-        expect(TableModule._highlightLayers).toEqual([]);
-    });
+        it("opens and closes there, and says so once each time", () => {
+            TableModule.show();
+            TableModule.show();
+            expect(globalThis.GeoLeaf.UI.getOpenPanel?.()).toBe("table");
+            expect(TableModule._isVisible).toBe(true);
+            TableModule.hide();
+            expect(globalThis.GeoLeaf.UI.getOpenPanel?.()).toBeNull();
+            expect(TableModule._isVisible).toBe(false);
+            expect(mockMap.fire.mock.calls).toEqual([
+                ["geoleaf:table:opened", {}],
+                ["geoleaf:table:closed", {}],
+            ]);
+        });
 
-    it("toggle calls hide when visible and show when not", () => {
-        TableModule._container = document.createElement("div");
-        TableModule._isVisible = true;
-        TableModule.toggle();
-        expect(TableModule._isVisible).toBe(false);
-        TableModule.toggle();
-        expect(TableModule._isVisible).toBe(true);
-    });
+        it("follows the interface when that is what closes it, and takes its highlight along", () => {
+            TableModule.show();
+            TableModule._highlightLayers = [{ __mock: true }];
+            globalThis.GeoLeaf.UI.closePane?.("table");
+            expect(TableModule._isVisible).toBe(false);
+            expect(TableModule._highlightLayers).toEqual([]);
+        });
 
-    it("show/hide sync the desktop tab and mobile pill active state", () => {
-        TableModule._container = document.createElement("div");
-        TableModule._map = mockMap;
-        const deskTab = document.createElement("button");
-        deskTab.setAttribute("data-gl-desktop-tab", "table");
-        const pill = document.createElement("button");
-        pill.setAttribute("data-gl-sheet", "table");
-        document.body.append(deskTab, pill);
-
-        TableModule.show();
-        expect(deskTab.classList.contains("gl-table-tab-active")).toBe(true);
-        // 🛑 aria-pressed, not aria-selected: the strip's button is no tab — axe, critical.
-        expect(deskTab.getAttribute("aria-pressed")).toBe("true");
-        expect(deskTab.hasAttribute("aria-selected")).toBe(false);
-        expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(true);
-        expect(pill.getAttribute("aria-expanded")).toBe("true");
-        expect(document.body.classList.contains("gl-table-open")).toBe(true);
-
-        TableModule.hide();
-        expect(deskTab.classList.contains("gl-table-tab-active")).toBe(false);
-        expect(deskTab.getAttribute("aria-pressed")).toBe("false");
-        expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(false);
-        expect(pill.getAttribute("aria-expanded")).toBe("false");
-        expect(document.body.classList.contains("gl-table-open")).toBe(false);
-
-        deskTab.remove();
-        pill.remove();
+        it("toggles", () => {
+            TableModule.toggle();
+            expect(TableModule._isVisible).toBe(true);
+            TableModule.toggle();
+            expect(TableModule._isVisible).toBe(false);
+        });
     });
 
     it("setLayer with unknown layerId does nothing", () => {
@@ -573,25 +547,8 @@ describe("modules/table/table-api", () => {
         expect(TableModule._highlightLayers.length).toBe(0);
     });
 
-    // 🛑 The drawer covered the bottom of the left toolbar: it publishes its real height, which the
-    // toolbar takes off its band — the drawer is resizable, a fixed percentage would lie.
-    describe("le tiroir publie sa hauteur", () => {
-        it("open: the body carries --gl-table-panel-height; closed: it is gone", () => {
-            const container = document.createElement("div");
-            Object.defineProperty(container, "offsetHeight", { value: 270, configurable: true });
-            TableModule._container = container;
-            TableModule._map = {
-                on: () => {},
-                off: () => {},
-                getCanvas: () => document.createElement("canvas"),
-            } as never;
-            TableModule.show();
-            expect(document.body.style.getPropertyValue("--gl-table-panel-height")).toBe("270px");
-            TableModule.hide();
-            expect(document.body.style.getPropertyValue("--gl-table-panel-height")).toBe("");
-        });
-
-        it("the sheet lets the headers wrap", async () => {
+    describe("the sheet", () => {
+        it("lets the headers wrap", async () => {
             const { readFileSync } = await import("node:fs");
             const { resolve } = await import("node:path");
             const css = readFileSync(

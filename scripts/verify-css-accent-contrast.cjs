@@ -100,6 +100,8 @@ const ACCENT_TEXT = "--gl-color-accent-text";
 const STATUS_TEXT = [
     { token: "--gl-color-danger", veil: "--gl-color-danger-alpha" },
     { token: "--gl-color-success", veil: null },
+    { token: "--gl-color-warning", veil: null },
+    { token: "--gl-color-info", veil: null },
     { token: "--gl-color-text-muted", veil: null },
 ];
 /** WCAG 1.4.11 — a graphical object that conveys a state, against what it is drawn on. */
@@ -232,6 +234,23 @@ for (const ctx of contexts) {
         if (ratio < MIN_RATIO) {
             violations.push(
                 `theme context ${ctx.label}\n      \`${ACCENT_TEXT}\` on ${name} — ${ratio.toFixed(2)}:1`
+            );
+        }
+    }
+}
+
+// ── The header bar: its text, and the text of its open tab ───────────────────
+for (const ctx of contexts) {
+    for (const [text, ground] of [
+        ["--gl-color-bar-text", "--gl-color-bar"],
+        ["--gl-color-bar-on-text", "--gl-color-bar-on"],
+    ]) {
+        const fg = resolveColor(`var(${text})`, ctx.tokens);
+        const bg = resolveColor(`var(${ground})`, ctx.tokens);
+        const ratio = fg && bg ? contrast(fg, bg) : 0;
+        if (ratio < MIN_RATIO) {
+            violations.push(
+                `theme context ${ctx.label}\n      \`${text}\` on ${ground} — ${ratio.toFixed(2)}:1`
             );
         }
     }

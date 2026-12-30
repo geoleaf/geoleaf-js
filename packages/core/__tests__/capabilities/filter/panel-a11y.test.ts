@@ -9,11 +9,11 @@
  * nor whether it was on.
  */
 import { describe, expect, it } from "vitest";
+import { viewsOf } from "./views.js";
 import { renderFilterPanel } from "../../../src/capabilities/filter/panel/render.js";
 
 const CONFIG = {
     enabled: true,
-    title: "Filtrer",
     fields: [
         { id: "searchText", kind: "text", label: "Recherche" },
         { id: "categories", kind: "taxonomy", label: "Catégories", field: "fclass" },
@@ -26,13 +26,14 @@ const OPTIONS = {
     categories: {
         categories: {
             CULTURES: { label: "Culture", subcategories: { MUSEE: { label: "Musée" } } },
+            NATURE: { label: "Nature" },
         },
     },
     tags: { values: [{ value: "free", label: "Gratuit" }] },
 } as never;
 
 function panel(): HTMLElement {
-    const node = renderFilterPanel(CONFIG, OPTIONS);
+    const node = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
     document.body.replaceChildren(node);
     return node;
 }
@@ -55,6 +56,18 @@ describe("panneau de filtres — noms et états", () => {
         expect(controlled).toBeTruthy();
         const subList = document.getElementById(controlled as string);
         expect(subList?.classList.contains("gl-filter-tree--subcategories")).toBe(true);
+    });
+
+    it("🛑 seule de son arbre, une catégorie montre d'emblée ses sous-catégories", () => {
+        const only = {
+            categories: {
+                categories: { LUM: { label: "Éclairage", subcategories: { A: {}, B: {} } } },
+            },
+        } as never;
+        const root = renderFilterPanel(viewsOf(CONFIG, only));
+        expect(arrow(root).getAttribute("aria-expanded")).toBe("true");
+        const subList = root.querySelector(".gl-filter-tree--subcategories");
+        expect(subList?.hasAttribute("inert")).toBe(false);
     });
 
     it("une sous-liste repliée sort de l'ordre de tabulation, et y revient dépliée", () => {

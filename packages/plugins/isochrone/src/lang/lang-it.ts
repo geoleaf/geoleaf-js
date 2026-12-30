@@ -12,34 +12,25 @@
  * a key present in one language only falls back silently, which reads as a translation bug
  * long after the fact. `{name}` placeholders are filled by the window.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted ("<plugin>.toolbar.button"). `GeoLeaf.I18n.getLabel`
 // indexes the merged table directly and never splits on "." — a nested dictionary
 // resolves to nothing and silently falls back to French.
-// `satisfies Record<string, string>` makes that a compile error rather than a
+// `LangDict` makes a missing, extra or nested key a compile error rather than a
 // runtime surprise; keep it.
-const langTemplateIt = {
+const langTemplateIt: LangDict = {
     "isochrone.toolbar.button": "Isocrone",
-    "isochrone.panel.title": "Isocrone",
-    "isochrone.panel.close": "Chiudi la finestra",
-    "isochrone.panel.collapse": "Comprimi la finestra",
-    "isochrone.panel.expand": "Espandi la finestra",
-    "isochrone.form.mode": "Modalità",
-    "isochrone.form.durations": "Durata",
     "isochrone.form.minutes": "{minutes} min",
+    "isochrone.form.durations": "Durate",
     "isochrone.form.pick": "Posiziona il punto",
     "isochrone.form.pickPrompt": "Origine delle zone",
     "isochrone.form.myPosition": "La mia posizione",
-    "isochrone.form.cancel": "Annulla",
     "isochrone.origin.label": "Punto di partenza",
-    "isochrone.mode.car": "Auto",
-    "isochrone.mode.foot": "A piedi",
-    "isochrone.mode.bike": "Bicicletta",
     "isochrone.status.computing": "Calcolo in corso…",
     "isochrone.status.locating": "Ricerca della posizione…",
-    "isochrone.status.picking": "Fai clic sulla mappa per posizionare il punto — Esc per annullare",
-    "isochrone.status.pickingPointer":
-        "Scegli il punto: frecce, coordinate o clic sulla mappa — Esc per annullare",
+    "isochrone.status.picking": "Clicca sulla mappa",
+    "isochrone.status.pickingPointer": "Indica il punto",
     "isochrone.status.done": "Zone aggiunte: {count}",
     "isochrone.status.cancelled": "Calcolo annullato",
     "isochrone.status.cleared": "Tutte le zone sono state rimosse",
@@ -55,13 +46,9 @@ const langTemplateIt = {
     "isochrone.list.down": "Sposta giù — {row}",
     "isochrone.list.remove": "Rimuovi — {row}",
     "isochrone.list.moved": "{row}: posizione {rank} di {count}",
-    "isochrone.error.timeout": "Il motore non ha risposto in tempo",
-    "isochrone.error.network": "Il motore non è raggiungibile — rete, indirizzo o chiave rifiutata",
-    "isochrone.error.http": "Il motore ha rifiutato la richiesta (stato {status})",
     "isochrone.error.httpCode":
         "Il motore ha rifiutato la richiesta (stato {status}, codice {code})",
     "isochrone.error.malformed": "La risposta del motore è illeggibile",
-    "isochrone.error.noEngine": "Nessun motore di calcolo è configurato",
     "isochrone.error.noMap": "Nessuna mappa è visualizzata",
     "isochrone.error.busy": "Un calcolo è già in corso",
     "isochrone.error.tooLong": "Durata limitata a {limit} minuti da questo motore",
@@ -70,8 +57,8 @@ const langTemplateIt = {
     "isochrone.error.capReached_one": "Limite di 1 livello raggiunto",
     "isochrone.error.invalid":
         "La richiesta è illeggibile: verifica il punto, la modalità e le durate",
-    "isochrone.error.noDuration": "Seleziona almeno una durata",
+    "isochrone.error.noDuration": "Scegli almeno una durata",
     "isochrone.error.noPosition": "Posizione non disponibile — GPS negato, assente o troppo lento",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateIt;

@@ -1,368 +1,162 @@
-/* =======================================================================
-   GeoLeaf – Fichier de thème centralisé (Theme v1 harmonisé)
-   ======================================================================= */
+/* The variables of every GeoLeaf surface. No component writes a colour of its own.
 
-/* -----------------------------------------------------------------------
-   Palette par défaut (fallback) – très proche du thème LIGHT
-   ----------------------------------------------------------------------- */
+   A PALETTE is two colours, one for each theme; everything tinted below is derived from them. The
+   attribute `data-gl-palette` on <html> chooses it, and an integrator's own palette is the same two
+   lines (`capabilities/theme-palette/css/theme-palette.css`). */
 :root {
-    /* Breakpoints responsive (Mobile Friendly) – utiliser ces valeurs en JS ou en référence ;
-       les media queries CSS utilisent les mêmes valeurs en px (var() non supporté dans @media). */
-    --gl-bp-sm: 480px; /* Smartphone */
-    --gl-bp-md: 640px; /* Grande phablet / transition */
-    --gl-bp-lg: 768px; /* Tablette 6″ – seuil « icônes seules » barre pill mobile */
-    --gl-bp-xl: 1024px; /* PC 10″ / 13″ */
+    /* The default palette, slate. `light` carries white text; `dark` carries dark text. */
+    --gl-palette-light: #475569;
+    --gl-palette-dark: #a9b8cc;
 
     /* Stacking scale of every GeoLeaf surface. GeoLeaf has no stacking root of its own: its
-       toolbar, selectors and panels are inserted NEXT TO the map, in the host's element, and its
-       windows in the host's <body>. So every level here competes with the host's page, and all
-       but the signals are kept under 1050, where common modal dialogs sit (Bootstrap's modal and
-       its backdrop are 1055 / 1050, its off-canvas panels 1045): a dialog the host opens must
-       cover GeoLeaf. The order between GeoLeaf's own surfaces is the one their former hard-coded
-       levels gave them. A host moves the whole scale, or one token. */
-    --gl-z-control: 1000; /* map controls: toolbar, side panel, recentre, theme selector */
+       panels are inserted NEXT TO the map, in the host's element, and its windows in the host's
+       <body>. So every level here competes with the host's page, and all but the signals are kept
+       under 1050, where common modal dialogs sit (Bootstrap's modal and its backdrop are
+       1055 / 1050, its off-canvas panels 1045): a dialog the host opens must cover GeoLeaf. A host
+       moves the whole scale, or one token. */
+    --gl-z-control: 1000; /* map controls */
     --gl-z-control-raised: 1001; /* a control that must beat its neighbour */
-    --gl-z-control-tooltip: 1010; /* a tooltip next to a control */
     --gl-z-map-popup: 1030; /* the engine's feature popup */
-    --gl-z-panel: 1040; /* fixed panels: feature, filter, table; the banners that ask, at -1 */
-    --gl-z-panel-popover: 1041; /* a toolbar popover over a panel: language, palette */
-    --gl-z-floating: 1042; /* floating bars over a panel, +0 to +3: mobile theme, proximity, search */
-    --gl-z-panel-overlay: 1045; /* a panel's own menus */
-    --gl-z-sheet: 1046; /* mobile sheets and their backdrop, +0 / +1 */
-    --gl-z-tooltip: 1048; /* the mobile toolbar's tooltip */
-    --gl-z-window: 1049; /* GeoLeaf's own windows: share, print, cache, form, viewers */
+    --gl-z-panel: 1040; /* panels: feature, table; the banners that ask, at -1 */
+    --gl-z-panel-overlay: 1045; /* the bars, and a panel's own menus */
+    --gl-z-sheet: 1046; /* the sheet of a phone and its backdrop, +0 / +1 */
+    --gl-z-window: 1049; /* GeoLeaf's own windows: share, print, form, viewers */
     --gl-z-signal: 1090; /* boot veil, notifications (+0 to +9): above everything */
 
-    /* Couleurs générales */
-    --gl-color-bg-page: #f3f4f6;
-    --gl-color-bg-surface: #ffffff;
-    --gl-color-bg-surface-muted: #f9fafb;
-    --gl-color-bg-overlay: rgba(255, 255, 255, 0.78);
-
-    --gl-color-text-main: #0f172a;
-    /* The scheme native controls (a select's list, a field) are drawn in. Read by each
-       control, never set on a host element: GeoLeaf does not repaint the host's page. */
-    --gl-color-scheme: light;
-    --gl-color-text-muted: #6b7280;
-    --gl-color-text-inverse: #f9fafb;
-
-    --gl-color-border-soft: rgba(15, 23, 42, 0.08);
-    --gl-color-border-strong: rgba(15, 23, 42, 0.22);
-
-    /* Accent (boutons, icônes, toggles actifs) */
-    --gl-color-accent: #f97316; /* Orange chaud GeoLeaf/MyLatinTrip */
-    --gl-color-accent-soft: rgba(249, 115, 22, 0.14);
-
-    /* POI */
-    --gl-color-poi-fill: #1d4ed8; /* Bleu marqueur */
-    --gl-color-poi-stroke: #ffffff;
-    --gl-color-poi-fill-default: #4a90e5; /* Couleur par défaut si aucune catégorie */
-    --gl-color-poi-stroke-default: #ffffff; /* Contour par défaut si aucune catégorie */
-
-    /* Badges POI par défaut */
-    --gl-color-badge-category-bg: rgba(249, 115, 22, 0.12);
-    --gl-color-badge-category-border: rgba(249, 115, 22, 0.25);
-    --gl-color-badge-subcategory-bg: rgba(0, 0, 0, 0.04);
-    --gl-color-badge-subcategory-border: rgba(0, 0, 0, 0.08);
-
-    /* Panneau latéral POI */
-    --gl-sidepanel-width: 420px;
-
-    /* Itinéraire */
-    --gl-color-route-line: #2563eb;
-
-    /* Légende */
-    --gl-color-legend-bg: rgba(255, 255, 255, 0.7);
-    --gl-color-legend-border: rgba(209, 213, 219, 0.85);
-    --gl-color-legend-text: #111827;
-
-    /* Popup POI */
-    --gl-color-popup-bg: rgba(255, 255, 255, 0.7);
-    --gl-color-popup-border: rgba(209, 213, 219, 0.75);
-    --gl-color-popup-text: #111827;
-    /* Trait sous le titre de la popup POI (fallback ≈ light) */
-    --gl-poi-title-border: #2f2f2f;
-
-    /* Focus ring (accessibilité) */
-    --gl-color-focus-ring: #2684ff;
-
-    /* Ombres */
-    --gl-shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.12);
-    --gl-shadow-medium: 0 2px 6px rgba(15, 23, 42, 0.18);
-
-    /* Additional theme-aware variables used across the UI */
-    --gl-shadow-panel: -8px 0 30px rgba(2, 6, 23, 0.35);
-    --gl-color-gallery-item-bg: rgba(0, 0, 0, 0.04);
-    --gl-color-accent-contrast: #020617;
-    --gl-color-accent-hover: #ff9d57;
-    /* The accent AS a text colour. The accent itself is a fill: written as text on a surface
-       it measures 2.80:1 here and 1.46:1 in the light theme. This is its text counterpart —
-       4.5:1 or more on the surface, the muted surface and the accent's own soft veil. */
-    --gl-color-accent-text: #b93b0b;
-    /* The sign of a state (pressed, selected, on, current) and of a field being hovered or
-       filled: a contour, held to 3:1 on the surfaces (WCAG 1.4.11). It follows the accent's
-       text colour, so it is REDECLARED beside each `--gl-color-accent-text`: a `var()` resolves
-       on the element that declares it, and a value inherited from the root would keep the
-       root's colour under a theme on the body. */
-    --gl-color-state-indicator: var(--gl-color-accent-text);
-    /* The border of a text-entry control: the only edge that says where to type, 3:1 on every
-       surface of every theme and palette (3.24:1 at worst, blue palette's surface). The soft
-       and strong borders stay what they are — decoration. */
-    --gl-color-border-field: #7a828f;
-
-    /* Aliases utilitaires pour harmoniser toutes les couches UI.
-
-       🛑 CES SIX LIGNES NE SUFFISENT PAS, ET C'EST CONTRE-INTUITIF — elles sont REPRISES
-       À L'IDENTIQUE dans `.gl-theme-light` et `.gl-theme-dark` plus bas, et la répétition
-       n'est pas une redondance : c'est ce qui les fait vivre.
-
-       Une propriété personnalisée dont la valeur contient un `var()` est SUBSTITUÉE LÀ OÙ
-       ELLE EST DÉCLARÉE, pas là où elle est lue. Déclarés ici seulement, ces six alias se
-       calculent UNE FOIS contre les défauts de `:root` ; `body.gl-theme-dark` redéfinit
-       ensuite `--gl-color-text-main`, mais l'alias, lui, est déjà figé et les descendants
-       n'héritent que de sa valeur substituée.
-
-       Mesuré dans Chromium le 27/08/2026, avant correction, sous `.gl-theme-dark` :
-       `--gl-color-text-main` = #e5e7eb tandis que `--gl-color-text` = #0f172a ; pire,
-       `--gl-color-surface-elevated` rendait #f9fafb — un blanc cassé — là où le thème
-       sombre veut #121212. 28 sites répartis sur 7 feuilles lisaient ces alias et
-       sortaient donc aux couleurs CLAIRES dans tous les thèmes sombres.
-
-       ⚠️ Le trio `--gl-accordion-*` juste en dessous était déjà repris dans les deux
-       blocs et n'a JAMAIS souffert du défaut — il a servi de témoin pour établir le
-       mécanisme et vérifier le remède. Toute nouvelle ligne de cette forme
-       (`--x: var(--y)` où `--y` dépend du thème) doit être ajoutée AUX TROIS ENDROITS,
-       faute de quoi elle sera gelée sans que rien ne rougisse. */
-    --gl-color-text: var(--gl-color-text-main);
-    --gl-color-text-secondary: var(--gl-color-text-muted);
-    --gl-color-border: var(--gl-color-border-soft);
-    --gl-color-border-subtle: var(--gl-color-border-soft);
-    --gl-panel-border: var(--gl-color-border-soft);
-    --gl-color-surface-elevated: var(--gl-color-bg-surface-muted);
-
-    /* Opacités / overlays génériques dérivés du thème */
-    --gl-color-overlay-soft: color-mix(in srgb, var(--gl-color-bg-overlay) 50%, transparent);
-    --gl-color-overlay-strong: color-mix(in srgb, var(--gl-color-bg-overlay) 85%, transparent);
-    --gl-color-overlay-stronger: color-mix(in srgb, var(--gl-color-bg-overlay) 95%, transparent);
-
-    /* Accent en alpha réutilisable (focus, halos) */
-    --gl-color-accent-alpha: color-mix(in srgb, var(--gl-color-accent) 20%, transparent);
-
-    /* Accordion shared design tokens */
-    --gl-accordion-border-radius: 6px;
-    --gl-accordion-border-color: var(--gl-color-border-soft);
-    --gl-accordion-header-bg: var(--gl-color-bg-surface-muted);
-    --gl-accordion-header-bg-hover: var(--gl-color-bg-surface);
-    --gl-accordion-header-padding: 0 0.75rem;
-    --gl-accordion-header-min-height: 36px;
-    --gl-accordion-arrow-size: 0.75rem;
-    --gl-accordion-body-padding: 0.8rem;
-
-    /* Largeur partagée des panneaux contrôle flottants (layer manager, légende) */
-    --gl-panel-control-width: 270px;
-
-    /* Tooltips (barre pill + sous-menus plugins) */
-    --gl-color-tooltip-bg: rgba(0, 0, 0, 0.78);
-    --gl-color-tooltip-text: #ffffff;
-
-    /* PLUGINS S10 — jetons partagés par les plugins de formulaire (field-renderer,
-       editor, measure, storage). Ils étaient référencés `var(--gl-…)` par ~45 sites
-       sans être définis nulle part : chacun retombait sur son fallback en dur, et
-       ces fallbacks avaient DÉRIVÉ (le `--gl-font-size-sm` couvrait 6 valeurs de
-       0,75 à 0,85rem). Définis ici, ils sont désormais la source unique — les
-       fallbacks des sites deviennent dormants. Invariants au thème (une taille de
-       police ne change pas en dark) → déclarés dans :root uniquement.
-       Valeurs canoniques = pluralité mesurée sur les sites existants. */
-    /* The application's font stack. On `:root`, not on the application's own root: a node
-       put on `document.body` — the share dialog, the toasts, an install banner — sits
-       OUTSIDE `.gl-page` and inherited the host page's default instead, a serif in a
-       document that declares none. Those roots read this token; `.gl-page` does too. */
+    /* Sizes and fonts. The font stack stands on `:root`, not on the application's own root: a node
+       put on `document.body` — the share dialog, the toasts — sits outside `.gl-page` and
+       inherited the host page's default instead. */
     --gl-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --gl-font-size-sm: 0.78rem;
     --gl-font-size-base: 0.875rem;
     --gl-border-radius: 6px;
-    /* Danger and success are written as TEXT: each theme sets what reads on ITS surfaces, and
-       on the danger's own veil. Declared here alone they left 4.2:1 on the dark theme's black
-       and 2.96:1 on a dark palette. Judged in every context by verify-css-accent-contrast. */
-    --gl-color-danger: #b91c1c;
-    --gl-color-danger-alpha: rgba(211, 47, 47, 0.1);
-    /* Text on a danger background. */
-    --gl-color-danger-contrast: #ffffff;
-
-    /* 🛑 THE COUNTERPART OF `danger`, AND IT WAS MISSING WHILE BEING USED. The sync strip's
-       connectivity dot has read `var(--gl-color-success, #16a34a)` since R7, and that token
-       was defined NOWHERE: the dot fell back to its hard-coded green in every theme, so the
-       one element whose whole job is to be noticed was the one element the theme could not
-       reach. It went unseen because `verify-css-tokens.cjs` walks plugins and libs, and the
-       strip is in the core — the defect surfaced only when a plugin referenced the same
-       token. Defined here, next to its opposite, both sites become theme-driven. */
-    --gl-color-success: #1b6b24;
+    --gl-sidepanel-width: 420px;
+    --gl-accordion-border-radius: 6px;
+    --gl-accordion-header-padding: 0 0.75rem;
+    --gl-accordion-header-min-height: 36px;
+    --gl-accordion-arrow-size: 0.75rem;
+    --gl-accordion-body-padding: 0.8rem;
 }
 
-/* PC 10″ (769–1024px) : side panel légèrement réduit pour laisser plus de carte visible */
 @media (min-width: 769px) and (max-width: 1024px) {
     :root {
         --gl-sidepanel-width: 360px;
     }
 }
 
-/* -----------------------------------------------------------------------
-   Thème LIGHT – appliqué quand le <body> a la classe .gl-theme-light
-   Aussi disponible directement sur .gl-theme-light pour support fullscreen
-   ----------------------------------------------------------------------- */
-body.gl-theme-light,
+/* ── Light, and a page that names no theme ── */
+:root,
 .gl-theme-light {
+    /* The scheme native controls (a select's list, a field) are drawn in. Read by each control,
+       never set on a host element: GeoLeaf does not repaint the host's page. */
+    --gl-color-scheme: light;
+
     --gl-color-bg-page: #f3f4f6;
     --gl-color-bg-surface: #ffffff;
-    --gl-color-bg-surface-muted: #f9fafb;
-    --gl-color-bg-overlay: rgba(255, 255, 255, 0.78);
+    --gl-color-bg-surface-muted: color-mix(in srgb, var(--gl-palette-light) 4%, #f8f8f8);
+    --gl-color-bg-overlay: rgba(255, 255, 255, 0.82);
 
     --gl-color-text-main: #0f172a;
-    --gl-color-scheme: light;
-    --gl-color-text-muted: #6b7280;
+    --gl-color-text-muted: #5f6673;
     --gl-color-text-inverse: #f9fafb;
 
     --gl-color-border-soft: rgba(15, 23, 42, 0.08);
     --gl-color-border-strong: rgba(15, 23, 42, 0.22);
+    /* The border of a text-entry control, the only edge that says where to type: 3:1. */
+    --gl-color-border-field: #7a828f;
+
+    /* The accent as a fill, its hover, what is written on it, and its veil. */
+    --gl-color-accent: var(--gl-palette-light);
+    --gl-color-accent-hover: color-mix(in srgb, var(--gl-palette-light) 86%, #000);
+    --gl-color-accent-contrast: #ffffff;
+    --gl-color-accent-soft: color-mix(in srgb, var(--gl-palette-light) 14%, transparent);
+    /* The accent as a TEXT colour: 4.5:1 on the surface, the muted surface and the veil. */
+    --gl-color-accent-text: color-mix(in srgb, var(--gl-palette-light) 86%, #000);
+
+    /* The header of the interface, and its open tab. */
+    --gl-color-bar: color-mix(in srgb, var(--gl-palette-light) 50%, #17130f);
+    --gl-color-bar-text: #f6f6f4;
+    --gl-color-bar-on: color-mix(in srgb, var(--gl-palette-light) 12%, #fff);
+    --gl-color-bar-on-text: color-mix(in srgb, var(--gl-palette-light) 50%, #17130f);
 
     --gl-color-danger: #b91c1c;
+    --gl-color-danger-alpha: rgba(211, 47, 47, 0.1);
     --gl-color-danger-contrast: #ffffff;
     --gl-color-success: #1b6b24;
+    --gl-color-warning: #a34a06;
+    --gl-color-info: #1d4ed8;
 
-    /* Accent chaud mais discret */
-    --gl-color-accent: #f4cfb4;
-    --gl-color-accent-soft: rgba(249, 115, 22, 0.14);
-
-    /* POI / itinéraire identiques dans les deux thèmes pour la lisibilité */
-    --gl-color-poi-fill: #1d4ed8;
-    --gl-color-poi-stroke: #ffffff;
-    --gl-color-poi-fill-default: #4a90e5;
-    --gl-color-poi-stroke-default: #ffffff;
-
-    --gl-color-route-line: #2563eb;
-
-    --gl-color-legend-bg: rgba(255, 255, 255, 0.7);
+    /* What is laid on the map. */
+    --gl-color-legend-bg: rgba(255, 255, 255, 0.8);
     --gl-color-legend-border: rgba(209, 213, 219, 0.85);
-    --gl-color-legend-text: #111827;
-
-    --gl-color-popup-bg: rgba(255, 255, 255, 0.7);
+    --gl-color-popup-bg: rgba(255, 255, 255, 0.82);
     --gl-color-popup-border: rgba(209, 213, 219, 0.75);
-    --gl-color-popup-text: #111827;
-    /* Gris anthracite en light */
-    --gl-poi-title-border: #2f2f2f;
 
-    /* Badges POI */
-    --gl-color-badge-category-bg: rgba(249, 115, 22, 0.2);
-    --gl-color-badge-category-border: rgba(249, 115, 22, 0.25);
-    --gl-color-badge-subcategory-bg: rgba(0, 0, 0, 0.2);
-    --gl-color-badge-subcategory-border: rgba(0, 0, 0, 0.25);
-
-    /* Focus ring (accessibilité) */
-    --gl-color-focus-ring: #2684ff;
-
-    /* Alias utilitaires — REPRIS de `:root` à dessein : voir la note à leur déclaration.
-       Sans cette reprise ils resteraient figés sur les valeurs de `:root`. */
-    --gl-color-text: var(--gl-color-text-main);
-    --gl-color-text-secondary: var(--gl-color-text-muted);
-    --gl-color-border: var(--gl-color-border-soft);
-    --gl-color-border-subtle: var(--gl-color-border-soft);
-    --gl-panel-border: var(--gl-color-border-soft);
-    --gl-color-surface-elevated: var(--gl-color-bg-surface-muted);
-
-    /* Accordion shared design tokens */
-    --gl-accordion-border-radius: 6px;
-    --gl-accordion-border-color: var(--gl-color-border-soft);
-    --gl-accordion-header-bg: var(--gl-color-bg-surface-muted);
-    --gl-accordion-header-bg-hover: var(--gl-color-bg-surface);
-    --gl-accordion-header-padding: 0 0.75rem;
-    --gl-accordion-header-min-height: 36px;
-    --gl-accordion-arrow-size: 0.75rem;
-    --gl-accordion-body-padding: 0.8rem;
+    --gl-shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.12);
+    --gl-shadow-medium: 0 2px 6px rgba(15, 23, 42, 0.18);
+    --gl-shadow-panel: -8px 0 30px rgba(2, 6, 23, 0.35);
 }
 
-/* -----------------------------------------------------------------------
-   Thème DARK – appliqué quand le <body> a la classe .gl-theme-dark
-   Aussi disponible directement sur .gl-theme-dark pour support fullscreen
-   ----------------------------------------------------------------------- */
-body.gl-theme-dark,
+/* ── Dark ── */
 .gl-theme-dark {
-    --gl-color-bg-page: #000000;
-    --gl-color-bg-surface: #000000;
-    --gl-color-bg-surface-muted: #121212;
-    --gl-color-bg-overlay: rgba(15, 23, 42, 0.7);
-
-    --gl-color-text-main: #e5e7eb;
     --gl-color-scheme: dark;
-    --gl-color-text-muted: #9ca3af;
-    --gl-color-text-inverse: #eaeaea;
 
-    --gl-color-border-soft: rgba(148, 163, 184, 0.35);
-    --gl-color-border-strong: rgba(148, 163, 184, 0.55);
+    --gl-color-bg-page: #131312;
+    --gl-color-bg-surface: color-mix(in srgb, var(--gl-palette-dark) 4%, #1e1e1d);
+    --gl-color-bg-surface-muted: color-mix(in srgb, var(--gl-palette-dark) 7%, #282826);
+    --gl-color-bg-overlay: rgba(24, 24, 23, 0.82);
 
-    /* POI / itinéraire identiques dans les deux thèmes pour la lisibilité */
-    --gl-color-poi-fill: #1d4ed8;
-    --gl-color-poi-stroke: #ffffff;
-    --gl-color-poi-fill-default: #4a90e5;
-    --gl-color-poi-stroke-default: #ffffff;
-    --gl-color-border-strong: rgba(148, 163, 184, 0.55);
+    --gl-color-text-main: #f0f0ed;
+    --gl-color-text-muted: #a8adb5;
+    --gl-color-text-inverse: #161310;
 
-    /* Lighter than the light theme's: 7.6:1 and 12:1 on black. A danger FILL takes dark text. */
-    --gl-color-danger: #f87171;
-    --gl-color-danger-contrast: #020617;
+    --gl-color-border-soft: rgba(168, 173, 181, 0.3);
+    --gl-color-border-strong: rgba(168, 173, 181, 0.5);
+    --gl-color-border-field: #8b929e;
+
+    --gl-color-accent: var(--gl-palette-dark);
+    --gl-color-accent-hover: color-mix(in srgb, var(--gl-palette-dark) 82%, #fff);
+    --gl-color-accent-contrast: #161310;
+    --gl-color-accent-soft: color-mix(in srgb, var(--gl-palette-dark) 20%, transparent);
+    --gl-color-accent-text: var(--gl-palette-dark);
+
+    --gl-color-bar: color-mix(in srgb, var(--gl-palette-light) 30%, #121110);
+    --gl-color-bar-text: #f6f6f4;
+    --gl-color-bar-on: var(--gl-palette-dark);
+    --gl-color-bar-on-text: #161310;
+
+    --gl-color-danger: #fa8a8a;
+    --gl-color-danger-contrast: #161310;
     --gl-color-success: #4ade80;
+    --gl-color-warning: #fbbf24;
+    --gl-color-info: #7ab2ff;
 
-    /* Accent chaud mais légèrement adouci pour le dark */
-    --gl-color-accent: #b75708;
-    --gl-color-accent-soft: rgba(251, 146, 60, 0.2);
-    /* Text on accent background: white gives 4.8:1 on #b75708 (WCAG AA ✓) */
-    --gl-color-accent-contrast: #ffffff;
-    /* The accent as a text colour, on the dark surfaces: 9.3:1 on black. */
-    --gl-color-accent-text: #fb923c;
+    --gl-color-legend-bg: rgba(24, 24, 23, 0.82);
+    --gl-color-legend-border: rgba(168, 173, 181, 0.35);
+    --gl-color-popup-bg: rgba(24, 24, 23, 0.84);
+    --gl-color-popup-border: rgba(168, 173, 181, 0.35);
+}
+
+/* ── The same in every theme ──
+   A variable whose value holds a `var()` is resolved WHERE IT IS DECLARED: written on `:root`
+   alone, these would keep the light colours under a dark theme set on the body. */
+:root,
+.gl-theme-light,
+.gl-theme-dark {
+    /* The sign of a state — pressed, selected, on —: a contour, held to 3:1 on the surfaces. */
     --gl-color-state-indicator: var(--gl-color-accent-text);
-    /* The hover goes DARKER here: the text on it is white, and the root hover (a lighter
-       orange, meant for dark text) left it at 2.1:1. White gives 6.3:1 on #9a4a07. */
-    --gl-color-accent-hover: #9a4a07;
-
-    --gl-color-poi-fill: #3b82f6; /* bleu légèrement plus clair */
-    --gl-color-poi-stroke: #ffffff;
-
-    --gl-color-route-line: #60a5fa;
-
-    --gl-color-legend-bg: rgba(15, 23, 42, 0.7);
-    --gl-color-legend-border: rgba(55, 65, 81, 0.9);
-    --gl-color-legend-text: #e5e7eb;
-
-    --gl-color-popup-bg: rgba(15, 23, 42, 0.7);
-    --gl-color-popup-border: rgba(55, 65, 81, 0.7);
-    --gl-color-popup-text: #e5e7eb;
-    /* Blanc en dark */
-    --gl-poi-title-border: #ffffff;
-
-    /* Badges POI */
-    --gl-color-badge-category-bg: rgba(249, 115, 22, 0.5);
-    --gl-color-badge-category-border: rgba(249, 115, 22, 0.5);
-    --gl-color-badge-subcategory-bg: rgba(139, 138, 138, 0.5);
-    --gl-color-badge-subcategory-border: rgba(0, 0, 0, 0.5);
-
-    /* Focus ring (accessibilité) - same as light */
     --gl-color-focus-ring: #2684ff;
-
-    /* Alias utilitaires — REPRIS de `:root` à dessein : voir la note à leur déclaration.
-       Sans cette reprise ils resteraient figés sur les valeurs de `:root`. */
-    --gl-color-text: var(--gl-color-text-main);
-    --gl-color-text-secondary: var(--gl-color-text-muted);
-    --gl-color-border: var(--gl-color-border-soft);
-    --gl-color-border-subtle: var(--gl-color-border-soft);
-    --gl-panel-border: var(--gl-color-border-soft);
-    --gl-color-surface-elevated: var(--gl-color-bg-surface-muted);
-
-    /* Accordion shared design tokens */
-    --gl-accordion-border-radius: 6px;
+    --gl-color-legend-text: var(--gl-color-text-main);
+    --gl-color-popup-text: var(--gl-color-text-main);
+    --gl-color-badge-category-bg: color-mix(in srgb, var(--gl-color-accent) 18%, transparent);
+    --gl-color-badge-category-border: color-mix(in srgb, var(--gl-color-accent) 35%, transparent);
+    --gl-color-badge-subcategory-bg: color-mix(in srgb, var(--gl-color-text-main) 10%, transparent);
+    --gl-color-badge-subcategory-border: color-mix(
+        in srgb,
+        var(--gl-color-text-main) 20%,
+        transparent
+    );
     --gl-accordion-border-color: var(--gl-color-border-soft);
     --gl-accordion-header-bg: var(--gl-color-bg-surface-muted);
     --gl-accordion-header-bg-hover: var(--gl-color-bg-surface);
-    --gl-accordion-header-padding: 0 0.75rem;
-    --gl-accordion-header-min-height: 36px;
-    --gl-accordion-arrow-size: 0.75rem;
-    --gl-accordion-body-padding: 0.8rem;
 }

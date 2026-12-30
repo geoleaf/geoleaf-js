@@ -13,7 +13,9 @@
  * locales. Rewriting them would have introduced silent variants where the
  * work aims for the opposite.
  */
-const lang_it: Record<string, string> = {
+import type { LangDict } from "./lang-fr.js";
+
+const lang_it: LangDict = {
     "form.aria.badgeColor": "Colore del badge",
     "form.aria.colorPicker": "Scegli un colore",
     "form.aria.coordsCapture": "Cattura la posizione dalla mappa",

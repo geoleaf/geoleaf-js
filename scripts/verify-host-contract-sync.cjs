@@ -167,6 +167,10 @@ const ORACLE_EXEMPT = new Map([
         "monté par @geoleaf-plugins/elevation-profile — paresseux (`registerLazy`), donc absent d'un boot core seul",
     ],
     [
+        "Timeline",
+        "monté par @geoleaf-plugins/timeline — préchargé par l'app au `beforeBoot` quand une couche ou un fond porte un bloc `time`, donc absent d'un boot core seul",
+    ],
+    [
         "SpatialJoin",
         "monté par @geoleaf-plugins/spatial-join — préchargé par l'app au `beforeBoot` quand le profil déclare une jointure, donc absent d'un boot core seul",
     ],

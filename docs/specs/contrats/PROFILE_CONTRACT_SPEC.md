@@ -275,6 +275,9 @@ Source de vérité du schéma : `profiles/schemas/profile.schema.json`.
 >   et `Files.taxonomyFile`). Mesuré : `profiles/schemas/` ne contient **pas** `taxonomy.schema.json`, et
 >   `find profiles -name taxonomy.json` ne rend que des `config/plugins/taxonomy.json`. La taxonomie est un
 >   **module** — la note de §4 le disait déjà, l'arbre de §3 ne l'avait pas suivi.
+> - **`menuFile` s'ajoute aux clés de `Files`** (28/12/2026) → `profiles/_reference/config/core/menu.json` dans le profil de référence, jugé par `menu.schema.json`.
+>   Il range les fonctions de l'interface par onglets. Il est facultatif : sans lui, l'interface dessine son
+>   menu par défaut. Une faute est nommée en console et n'arrête pas la carte.
 > - **`config/plugins/storage.json` s'appelle `offline.json`**, et la clé `Files.modules` est **`offline`**,
 >   pas `storage` (mesuré sur `profiles/monde/profile.json`). Le plugin est `@geoleaf-plugins/offline-ui`,
 >   la capacité in-core est `offline`.
@@ -841,6 +844,7 @@ des schémas au-delà de la règle de durcissement, et l'état du **validateur**
 | `profile.json`                            | `profile.schema.json`           | ✅                                                                                                                                                                                                                                                                            |
 | `config/core/layers.json`                 | `layers.schema.json`            | ✅                                                                                                                                                                                                                                                                            |
 | `config/core/ui.json`                     | `ui.schema.json`                | ✅                                                                                                                                                                                                                                                                            |
+| `Files.menuFile` (facultatif)             | `menu.schema.json`              | ✅                                                                                                                                                                                                                                                                            |
 | `config/core/basemaps.json`               | `basemaps.schema.json`          | ✅                                                                                                                                                                                                                                                                            |
 | `config/core/themes.json`                 | `themes.schema.json`            | ✅                                                                                                                                                                                                                                                                            |
 | `config/core/features.json`               | `features.schema.json`          | ✅                                                                                                                                                                                                                                                                            |

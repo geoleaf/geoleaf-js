@@ -1,0 +1,174 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "geoleaf/menu",
+    "title": "GeoLeaf Menu",
+    "description": "menu.json — the menu of the interface: its tabs, the functions each one holds, those that stand beside the tabs, the functions of the bottom panel and the settings menu. Names are written in the language of the profile. The menu arranges functions, it never enables one: a module turned off stays absent. What a schema cannot tell — a function no module declares, the same function or the same tab identifier twice — is not judged here.",
+    "type": "object",
+    "required": ["tabs"],
+    "additionalProperties": false,
+    "patternProperties": {
+        "^_comment": {}
+    },
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "defaultTab": {
+            "$ref": "#/definitions/tabId",
+            "description": "Identifier of the tab open at start-up. Absent, or naming a tab that is not shown: the first tab shown."
+        },
+        "tabs": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The tabs, in the order they are shown.",
+            "items": {
+                "$ref": "#/definitions/menuTab"
+            }
+        },
+        "main": {
+            "type": "array",
+            "description": "The functions that stand beside the tabs, one press away whichever tab is open, in the order they are shown. For one or two functions used most: a phone counts them among its five buttons.",
+            "items": {
+                "$ref": "#/definitions/menuFunction"
+            }
+        },
+        "bottom": {
+            "type": "array",
+            "description": "The functions of the bottom panel, in the order they are shown.",
+            "items": {
+                "$ref": "#/definitions/menuItem"
+            }
+        },
+        "settings": {
+            "type": "array",
+            "description": "The functions of the settings menu, in the order they are shown.",
+            "items": {
+                "$ref": "#/definitions/menuItem"
+            }
+        }
+    },
+    "definitions": {
+        "tabId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "menuName": {
+            "type": "string",
+            "pattern": "\\S"
+        },
+        "iconName": {
+            "type": "string",
+            "enum": [
+                "broadcast",
+                "clock",
+                "draw",
+                "elevation",
+                "export",
+                "filter",
+                "install",
+                "keyboard",
+                "language",
+                "layers",
+                "legend",
+                "link",
+                "list",
+                "map",
+                "measure",
+                "moon",
+                "note",
+                "offline",
+                "palette",
+                "pin",
+                "print",
+                "radius",
+                "route",
+                "search",
+                "settings",
+                "share",
+                "studio",
+                "table",
+                "timeline",
+                "tools",
+                "trash",
+                "user"
+            ]
+        },
+        "menuTab": {
+            "type": "object",
+            "required": ["id", "items"],
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "id": {
+                    "$ref": "#/definitions/tabId",
+                    "description": "Stable identifier of the tab: lowercase letters, digits and hyphens, unique in the file."
+                },
+                "label": {
+                    "$ref": "#/definitions/menuName",
+                    "description": "Name of the tab, in the language of the profile. Plain text. Absent: the core's name, in the language of the interface, for the identifiers `explore`, `observe`, `map`, `analyze`, `access`, `edit`, `capture`, `workshop`, `field`, `tools` and `share`; the identifier itself for any other."
+                },
+                "icon": {
+                    "$ref": "#/definitions/iconName",
+                    "description": "Name of the tab's icon. A name of the list only: neither markup nor an address."
+                },
+                "items": {
+                    "type": "array",
+                    "description": "The functions of the tab and the separators between them, in the order they are shown.",
+                    "items": {
+                        "$ref": "#/definitions/menuItem"
+                    }
+                }
+            }
+        },
+        "menuItem": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/menuFunction"
+                },
+                {
+                    "$ref": "#/definitions/menuSeparator"
+                }
+            ]
+        },
+        "menuFunction": {
+            "type": "object",
+            "required": ["function"],
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "function": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+\\.[a-z][a-z0-9-]*$",
+                    "description": "The function, as `<module>.<function>`: the identifier of the capability or plugin that declares it, or `core`."
+                },
+                "label": {
+                    "$ref": "#/definitions/menuName",
+                    "description": "Name shown instead of the module's own, in the language of the profile. Plain text. Absent: the module's name, in the language of the interface."
+                },
+                "icon": {
+                    "$ref": "#/definitions/iconName",
+                    "description": "Name of the icon shown instead of the module's own. A name of the list only: neither markup nor an address."
+                }
+            }
+        },
+        "menuSeparator": {
+            "type": "object",
+            "required": ["separator"],
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "separator": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "A line between two groups of functions."
+                }
+            }
+        }
+    }
+}

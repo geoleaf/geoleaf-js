@@ -13,6 +13,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { scanPage, scanComponent } from "./helpers/axe-config.js";
 import type { EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import { positionInExtent } from "./helpers/reference-profile.js";
+import { openPane } from "./helpers/shell.js";
 
 /** The forged selection handed to the side panel. */
 interface PanelDetail {
@@ -62,7 +63,7 @@ test.describe("[a11y][baseline] axe scans — 2 deploy variants", () => {
     // ⚠️ A SCAN DISAPPEARED HERE, AND IT IS A DELETION, NOT A REPOINT.
     // It targeted `deploy-addpoi`, with this motive: "that variant had NO a11y scan, and it
     // is the only one where the add-POI button and form are rendered". The motive fell with
-    // the variant — the `poi-add` button and its form now live on `deploy-full`, which the
+    // the variant — a point is drawn with the editor, whose form lives on `deploy-full`, which the
     // scan below already covers. Repointing it would have produced a byte-for-byte
     // DUPLICATE, exactly what an earlier architecture note refused to do for another
     // retired variant. The POI journey's a11y surface is therefore not lost: it sits in the
@@ -104,14 +105,12 @@ test.describe("[a11y][ui-components] ARIA sur composants UI actifs", () => {
         expect(results.violations).toEqual([]);
     });
 
-    test("contrôles zoom MapLibre ont des labels accessibles", async ({ page }) => {
-        // GeoLeaf toolbar zoom controls must have accessible names for screen readers.
-        // Use toBeAttached (not toBeVisible) — controls exist in DOM but may be
-        // considered "hidden" by Playwright due to toolbar overflow in headless.
-        const zoomIn = page.locator('[data-gl-toolbar-action="zoom-in"]');
-        const zoomOut = page.locator('[data-gl-toolbar-action="zoom-out"]');
-        await expect(zoomIn).toBeAttached({ timeout: 5000 });
-        await expect(zoomOut).toBeAttached({ timeout: 5000 });
+    test("boutons de zoom ont des labels accessibles", async ({ page }) => {
+        // The zoom buttons laid on the map must have accessible names for screen readers.
+        const zoomIn = page.locator('[data-gl-function="shell.zoom-in"]');
+        const zoomOut = page.locator('[data-gl-function="shell.zoom-out"]');
+        await expect(zoomIn).toBeVisible({ timeout: 5000 });
+        await expect(zoomOut).toBeVisible({ timeout: 5000 });
         // Verify aria-label or title is present
         const zoomInLabel =
             (await zoomIn.getAttribute("aria-label")) ?? (await zoomIn.getAttribute("title"));
@@ -126,7 +125,7 @@ test.describe("[a11y][ui-components] ARIA sur composants UI actifs", () => {
         //  1. the BUNDLE is lazy (registerLazy)  → plugins.load('table')
         //  2. the DOM PANEL is lazy: without `modules.table.defaultVisible` (the reference
         //     profile), `geoleaf:map:ready` builds nothing; `TableLifecycle.ensureInitialized()`
-        //     builds the DOM on the first `table` toolbar action.
+        //     builds the DOM the first time its pane opens.
         // Loading the bundle alone therefore leaves `.gl-table-panel` out of the DOM.
         await page.evaluate(() => (window as Win<PluginsApi>).GeoLeaf.plugins.load("table"));
         await page.waitForFunction(
@@ -134,14 +133,9 @@ test.describe("[a11y][ui-components] ARIA sur composants UI actifs", () => {
             null,
             { timeout: 10000 }
         );
-        await expect(page.locator('[data-gl-toolbar-action="table"]').first()).toBeAttached({
-            timeout: 10000,
-        });
-        await page.evaluate(() => {
-            document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-        });
+        await openPane(page, "table.panel", "table");
         const tablePanel = page.locator(".gl-table-panel");
-        await expect(tablePanel).toBeAttached({ timeout: 10000 });
+        await expect(tablePanel).toBeVisible({ timeout: 10000 });
         const results = await scanComponent(page, ".gl-table-panel");
         expect(results.violations).toEqual([]);
     });
@@ -149,7 +143,7 @@ test.describe("[a11y][ui-components] ARIA sur composants UI actifs", () => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Group 3 — Focus management and keyboard navigation
-// Behavioural tests: Escape, Tab, focus trap, focus return.
+// Behavioural tests: Tab, and where the focus lands when a surface opens.
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe("[a11y][keyboard] navigation clavier / focus management", () => {
@@ -196,9 +190,8 @@ test.describe("[a11y][keyboard] navigation clavier / focus management", () => {
 
         // Exposure to assistive technologies once OPEN — which is what the title says.
         // The shell is a named landmark, and `openSidePanel` flips `aria-hidden`
-        // back to "false" + removes `inert` (sidepanel.ts): closed, the drawer
-        // stays in the DOM, hidden by a mere `transform: translateX(100%)`, so
-        // off-screen ≠ hidden — the aria-hidden/inert pair is what takes it out
+        // back to "false" + removes `inert` (sidepanel.ts): closed, the card
+        // stays in the DOM — the aria-hidden/inert pair is what takes it out
         // of the a11y tree and the tab order.
         expect(await sidepanel.getAttribute("role")).toBe("complementary");
         expect(await sidepanel.getAttribute("aria-label")).toBeTruthy();
@@ -206,9 +199,11 @@ test.describe("[a11y][keyboard] navigation clavier / focus management", () => {
         expect(await sidepanel.getAttribute("inert")).toBeNull();
 
         // Focus management (this group's subject): opening moves focus onto
-        // the close button (sidepanel.ts), so keyboard/screen-reader users land
-        // INSIDE the panel — impossible had the subtree stayed inert.
-        await expect(sidepanel.locator("[data-action='close']")).toBeFocused();
+        // the close button of the pane that holds the card, so keyboard and
+        // screen-reader users land beside its first line.
+        const pane = page.locator(".gl-shell__pane--right", { has: sidepanel });
+        await expect(pane).toBeVisible();
+        await expect(pane.locator(".gl-shell__pane-head button")).toBeFocused();
     });
 });
 
@@ -234,30 +229,23 @@ test.describe("[a11y][mobile] viewport 375×667", () => {
         expect(results.violations).toEqual([]);
     });
 
-    test("mobile toolbar (.gl-map-toolbar) a role=toolbar si présent", async ({ page }) => {
-        // The mobile toolbar is always initialized by initMobileToolbar() when .gl-main exists.
-        const toolbar = page.locator(".gl-map-toolbar");
-        await expect(toolbar).toBeAttached({ timeout: 10000 });
-        const role = await toolbar.getAttribute("role");
-        expect(role).toBe("toolbar");
-        const results = await scanComponent(page, ".gl-map-toolbar");
+    test("ruban de fonctions (role=toolbar) nommé, passe axe scan", async ({ page }) => {
+        // The ribbon of the open tab, at the foot of a phone's screen.
+        const toolbar = page.locator('.gl-shell__ribbon [role="toolbar"]');
+        await expect(toolbar).toBeVisible({ timeout: 10000 });
+        await expect(toolbar).toHaveAccessibleName(/\S/);
+        const results = await scanComponent(page, ".gl-shell__ribbon");
         expect(results.violations).toEqual([]);
     });
 
-    test("sheet modal ([role=dialog][aria-modal]) passe axe si ouvert", async ({ page }) => {
-        // The sheet overlay is created at initMobileToolbar() init time.
-        // Open it via the layers toolbar button (showLayerManager: true in the reference profile).
-        const sheetTrigger = page.locator('[data-gl-sheet="layers"]').first();
-        await expect(sheetTrigger).toBeAttached({ timeout: 10000 });
-        await sheetTrigger.click();
-        const sheet = page.locator('.gl-sheet-overlay[aria-modal="true"]').first();
+    test("feuille des couches ouverte : nommée, titrée, passe axe scan", async ({ page }) => {
+        // A phone's sheet leaves the map usable above it: a named region, not a modal dialog.
+        await openPane(page, "core.layers", "layers");
+        const sheet = page.locator(".gl-shell__pane--left");
         await expect(sheet).toBeVisible({ timeout: 5000 });
-        // Verify required ARIA attributes
-        const ariaLabel =
-            (await sheet.getAttribute("aria-labelledby")) ??
-            (await sheet.getAttribute("aria-label"));
-        expect(ariaLabel).toBeTruthy();
-        const results = await scanComponent(page, ".gl-sheet-overlay");
+        await expect(sheet).toHaveAccessibleName(/\S/);
+        await expect(sheet.getByRole("heading", { level: 2 }).first()).toHaveText(/\S/);
+        const results = await scanComponent(page, ".gl-shell__pane--left");
         expect(results.violations).toEqual([]);
     });
 });

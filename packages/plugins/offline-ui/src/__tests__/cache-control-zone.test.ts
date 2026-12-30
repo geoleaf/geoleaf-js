@@ -202,6 +202,22 @@ describe("buildZoneSelectionSection", () => {
     });
 });
 
+describe("zone toggle — state told to assistive technology", () => {
+    test("aria-expanded follows the content, and names it", () => {
+        installStorage();
+        buildZoneSelectionSection(self, parent);
+        const toggle = $(".gl-cache-zone__toggle", parent);
+        const content = el(self._zoneContent);
+        expect(content.id).not.toBe("");
+        expect(toggle.getAttribute("aria-controls")).toBe(content.id);
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        toggle.click();
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        toggle.click();
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    });
+});
+
 describe("applyZone — capture bbox", () => {
     test("« vue courante » (bornes méthode) → persiste la zone et rend résumé + estimation", async () => {
         const store = installStorage();

@@ -5,16 +5,10 @@
    sits at the 700-line cap (PC-08). `data-state` is matched literally, for purgecss.
    ========================================================================== */
 
-/* Same warning token as the pre-departure block, with its dark value: the theme defines none. */
 .gl-cache-simple {
-    --gl-cache-simple-warning: #b45309;
     margin: 0 0 8px;
     font-size: 0.875rem;
     line-height: 1.4;
-}
-
-body.gl-theme-dark .gl-cache-simple {
-    --gl-cache-simple-warning: #fbbf24;
 }
 
 .gl-cache-simple__state {
@@ -22,12 +16,12 @@ body.gl-theme-dark .gl-cache-simple {
 }
 
 .gl-cache-simple__state[data-state="ready"] {
-    color: var(--gl-color-success, #16a34a);
+    color: var(--gl-color-success, #1b6b24);
 }
 
 .gl-cache-simple__warning {
     margin-top: 4px;
-    color: var(--gl-cache-simple-warning);
+    color: var(--gl-color-warning, #a34a06);
 }
 
 .gl-cache-simple__warning[hidden],
@@ -42,7 +36,7 @@ body.gl-theme-dark .gl-cache-simple {
     align-items: center;
     gap: 4px 12px;
     margin-top: 8px;
-    color: var(--gl-cache-simple-warning);
+    color: var(--gl-color-warning, #a34a06);
 }
 
 .gl-cache-simple__selection-all {
@@ -66,6 +60,6 @@ body.gl-theme-dark .gl-cache-simple {
 }
 
 /* The Import / Export tabs belong to the full window. */
-.gl-cache-modal__tabs[hidden] {
+.gl-cache-panel__tabs[hidden] {
     display: none;
 }

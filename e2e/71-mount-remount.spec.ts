@@ -31,8 +31,7 @@ import {
 import type { EngineMap, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
-    filterField,
-    layerById,
+    boundTaxonomy,
     otherDeliverableProfile,
     rewriteBundle,
     themeShowing,
@@ -90,7 +89,8 @@ interface Snapshot {
     sources: string[];
     basemap: string | null;
     modules: string[];
-    rightPanels: number;
+    headers: number;
+    panes: number;
     filterPanels: number;
 }
 
@@ -124,7 +124,8 @@ function snapshot(page: Page): Promise<Snapshot> {
                 .getActiveModules()
                 .map((m) => m.id)
                 .sort(),
-            rightPanels: document.querySelectorAll("#gl-right-panel").length,
+            headers: document.querySelectorAll(".gl-shell__header").length,
+            panes: document.querySelectorAll(".gl-shell__pane").length,
             filterPanels: document.querySelectorAll("#gl-filter-panel").length,
         };
     });
@@ -152,9 +153,8 @@ async function expectEmpty(page: Page, label: string): Promise<void> {
         maps: (window as MountedWin).GeoLeaf.Core.listMaps(),
         canvases: document.querySelectorAll(".maplibregl-canvas").length,
         layerManagerEntries: document.querySelectorAll(".gl-layer-manager__item").length,
-        rightPanels: document.querySelectorAll("#gl-right-panel").length,
+        interfaceParts: document.querySelectorAll('.gl-shell, [class*="gl-shell__"]').length,
         filterPanels: document.querySelectorAll("#gl-filter-panel").length,
-        leftPanels: document.querySelectorAll("#gl-left-panel").length,
         registryArmed: (window as MountedWin).GeoLeaf.registry.isInitialized(),
         managedListeners: (window as MountedWin).GeoLeaf.Utils.events.getCount(),
     }));
@@ -162,9 +162,8 @@ async function expectEmpty(page: Page, label: string): Promise<void> {
         maps: [],
         canvases: 0,
         layerManagerEntries: 0,
-        rightPanels: 0,
+        interfaceParts: 0,
         filterPanels: 0,
-        leftPanels: 0,
         registryArmed: false,
         managedListeners: 0,
     });
@@ -176,7 +175,7 @@ const OTHER_PROFILE = otherDeliverableProfile();
 const OWN = `${REFERENCE_PROFILE}-`;
 const THEIRS = `${OTHER_PROFILE}-`;
 /** The layer the profile's taxonomy classifies: its points are drawn with the sprite's icons. */
-const ICON_LAYER = layerById(filterField("taxonomy").layers?.[0] ?? "");
+const ICON_LAYER = boundTaxonomy({ geometry: "point" }, "une couche de points").layer;
 
 test.describe("71-mount-remount — the application, unmounted and mounted again", () => {
     test("ten mount → unmount cycles give the whole application back, without a leak", async ({
@@ -199,7 +198,8 @@ test.describe("71-mount-remount — the application, unmounted and mounted again
         expect(s0.styleLayers, "S0 has no style layer").toBeGreaterThan(0);
         expect(s0.basemap, "S0 has no active basemap").not.toBeNull();
         expect(s0.modules, "S0 runs no capability").toContain("legend");
-        expect(s0.rightPanels).toBe(1);
+        expect(s0.headers).toBe(1);
+        expect(s0.panes, "left, right and bottom").toBe(3);
 
         await mountAndWait(page);
         expect(

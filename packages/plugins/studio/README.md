@@ -1,11 +1,14 @@
 # `@geoleaf-plugins/studio`
 
 MIT plugin for [GeoLeaf](https://geoleaf.dev): a profile editor that runs inside the application.
-It opens a window docked to the side of the map, shows the profile being written as tabs that
+It opens a panel beside the map, shows the profile being written as tabs that
 mirror its files (`profile.json`, the core files, one tab per plugin, one per layer), and keeps
 the draft in the browser between two visits.
 
 It mounts `GeoLeaf.Studio` and registers itself with the core at load time.
+
+The author also composes the menu of the interface — its tabs, the functions each holds, the bottom
+pane and the settings — and tries it on the page before taking the profile out.
 
 An author can start a profile or open an existing one (a zip archive, or a profile the
 application serves), edit its files, layers and styles with a preview on the map, validate it,
@@ -22,7 +25,7 @@ GeoLeaf equivalent is listed after the import, and no existing style is replaced
 npm install @geoleaf-plugins/studio
 ```
 
-It needs `@geoleaf/core` 3.26.1 or later (peer dependency): the studio validates a profile
+It needs `@geoleaf/core` 4.0 or later (peer dependency): the studio validates a profile
 against that version's schemas, and freezes graduated classes with its join capability.
 
 Load it **after** `@geoleaf/core` and **before** `GeoLeaf.boot()` — the plugin registers itself
@@ -35,9 +38,9 @@ on import, and the core reads that registry once, at boot.
 
 ### What a page pays for the button
 
-The bundle a page loads holds the toolbar button and the `GeoLeaf.Studio` namespace, nothing
-else. The studio itself — window, editing model, storage, stylesheet, full dictionaries — is a
-separate chunk the plugin fetches by `import()` the first time the studio opens. Deploy every
+The bundle a page loads holds the menu button and the `GeoLeaf.Studio` namespace, nothing
+else. The studio itself — panel, editing model, storage, stylesheet, the words of the language shown —
+is a separate chunk the plugin fetches by `import()` the first time the studio opens. Deploy every
 `geoleaf-studio.*.js` file of `dist/` next to the entry: the browser resolves the chunk
 relatively to it.
 
@@ -95,10 +98,10 @@ reads are listed afterwards, and deleted only on confirmation.
 Every key below is read through `src/config.ts`, the plugin's single door onto the profile.
 A key absent from the profile takes the default shown here.
 
-| Key          | Type      | Default | Description                                                                          |
-| ------------ | --------- | ------- | ------------------------------------------------------------------------------------ |
-| `enabled`    | `boolean` | `true`  | Mounts the plugin. Switching it off leaves the bundle loaded but inert.              |
-| `showButton` | `boolean` | `true`  | Shows the toolbar button. Read by the core registry through the slot's `profileKey`. |
+| Key          | Type      | Default | Description                                                                        |
+| ------------ | --------- | ------- | ---------------------------------------------------------------------------------- |
+| `enabled`    | `boolean` | `true`  | Offers the studio. Switched off, the bundle is loaded but shows nothing.           |
+| `showButton` | `boolean` | `true`  | Offers the function `studio.panel`: a panel, in the Share tab without a menu file. |
 
 This table is **gated**: `check-plugin-readme-config.cjs` requires every member of
 `PluginConfig` (`src/config.ts`) to appear here. Add a key to the interface without documenting
@@ -107,10 +110,10 @@ integrator cannot find.
 
 ## Public API (`GeoLeaf.Studio`)
 
-| Member    | Description                                                                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `open()`  | Opens the studio, loading it on the first call; a draft saved by an earlier visit is offered back. Resolves to `false` when `enabled` is `false` or the studio could not load. |
-| `close()` | Closes the studio, then writes the draft, which is offered back at the next opening.                                                                                           |
+| Member    | Description                                                                                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open()`  | Opens the studio, loading it on the first call; a draft saved by an earlier visit is offered back. Resolves to `false` when `enabled` is `false`, when the studio could not load, or when the page has no interface to show it. |
+| `close()` | Closes the panel and takes the previews off the map, then writes the draft. The next opening shows the work as it was left.                                                                                                     |
 
 ## Keyboard
 

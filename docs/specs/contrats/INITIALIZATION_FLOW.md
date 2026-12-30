@@ -168,11 +168,9 @@ sequenceDiagram
 
     %% Phase 8: UI
     Note over Boot,UI: PHASE 8 — UI
-    Boot->>UI: GeoLeaf.setTheme(uiTheme)
-    Boot->>UI: GeoLeaf.UI.init({ map, config })
-    Boot->>UI: UI.buildFilterPanelFromActiveProfile()
-    Boot->>UI: UI.initFilterToggle() + initProximityFilter()
-    Boot->>UI: UI._UINotifications.init()
+    Boot->>UI: GeoLeaf.UI.init({ map, mapContainer, config }) — thème clair ou sombre
+    Boot->>UI: initUIPanels() — fautes du menu dites en console, puis GeoLeaf.UI.initShell()
+    Note over UI: le gestionnaire de couches, l'échelle, les coordonnées, le filtre<br/>et la légende se montent sur geoleaf:app:ready
 
     %% Phase 9: un seul orchestrateur — le registre de modules
     Note over Boot,Registry: PHASE 9 — registry.init(adapter, config), ordre topologique
@@ -199,21 +197,22 @@ sequenceDiagram
 
 ## Tableau des étapes critiques
 
-| #         | Étape                       | Fichier source                                                                                             | Point de synchronisation                                                     | Erreurs courantes                                   |
-| --------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
-| **1**     | Chargement bundle core      | `bundle-esm-entry.ts` → `geoleaf.esm.js`                                                                   | Imports Rollup (B1→B11)                                                      | Script 404, ordre incorrect                         |
-| **1.5**   | Plugins + enregistrement    | `geoleaf-*.plugin.js`                                                                                      | `PluginRegistry.register()`                                                  | Plugin 404, namespace conflit                       |
-| **2**     | `GeoLeaf.boot()`            | `app/boot-install.ts` → `app/boot-core.ts`                                                                 | `_app.startApp()` → `bootWithPreset()`                                       | GeoLeaf non défini                                  |
-| **3**     | Config globale              | `kernel/config/geoleaf-config/`                                                                            | `GeoLeaf.loadConfig()` Promise                                               | JSON invalide, CORS                                 |
-| **4**     | Profil actif                | `kernel/config/profile.ts`                                                                                 | `loadActiveProfileResources()`                                               | profile.json 404, mapping manquant                  |
-| **4.5**   | Hook `beforeBoot` de l'hôte | `app/boot-core.ts`                                                                                         | hook awaité, watchdog suspendu                                               | un rejet abandonne le boot (`geoleaf:boot:aborted`) |
-| **5**     | ModuleRegistry.init()       | `app/module-registry.ts`                                                                                   | Tri topologique, chaque `init()` awaité                                      | Dépendance circulaire, module manquant              |
-| **6.2**   | Carte MapLibre              | `app/boot-modules/core-map-lifecycle.ts` + `MaplibreAdapter`                                               | `GeoLeaf.init()`, appelé par `CoreMapModule.init()`                          | mapId invalide, MapLibre non chargé                 |
-| ~~**7**~~ | ~~Modules secondaires~~     | —                                                                                                          | **PHASE SUPPRIMÉE (S5)** — voir le bandeau en tête                           | —                                                   |
-| **7.5**   | Storage + SW                | façade in-core (`globals/globals.storage.ts`) ; capacités `offline` et `pwa`, conduites par `SharedModule` | `Storage.init()` → `geoleaf:storage:initialized`                             | IndexedDB indisponible, SW 404                      |
-| **8**     | Couches GeoJSON             | `app/boot-modules/geojson.module.ts`                                                                       | `GeoJSONModule.init()` → `GeoJSON.loadFromActiveProfile()`                   | GeoJSON malformé, coords invalides                  |
-| **9**     | UI                          | `app/boot-modules/ui.module.ts`                                                                            | `UIModule.init()`, qui arme la révélation                                    | Conteneurs DOM absents                              |
-| **11**    | Reveal + events             | `app/init-reveal.ts`                                                                                       | `geoleaf:theme:applied` ; sans thème par défaut, la fin de `registry.init()` | Bounds vides, timeout 5s de secours                 |
+| #         | Étape                       | Fichier source                                                                                             | Point de synchronisation                                                          | Erreurs courantes                                   |
+| --------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **1**     | Chargement bundle core      | `bundle-esm-entry.ts` → `geoleaf.esm.js`                                                                   | Imports Rollup (B1→B11)                                                           | Script 404, ordre incorrect                         |
+| **1.5**   | Plugins + enregistrement    | `geoleaf-*.plugin.js`                                                                                      | `PluginRegistry.register()`                                                       | Plugin 404, namespace conflit                       |
+| **2**     | `GeoLeaf.boot()`            | `app/boot-install.ts` → `app/boot-core.ts`                                                                 | `_app.startApp()` → `bootWithPreset()`                                            | GeoLeaf non défini                                  |
+| **3**     | Config globale              | `kernel/config/geoleaf-config/`                                                                            | `GeoLeaf.loadConfig()` Promise                                                    | JSON invalide, CORS                                 |
+| **4**     | Profil actif                | `kernel/config/profile.ts`                                                                                 | `loadActiveProfileResources()`                                                    | profile.json 404, mapping manquant                  |
+| **4.5**   | Hook `beforeBoot` de l'hôte | `app/boot-core.ts`                                                                                         | hook awaité, watchdog suspendu                                                    | un rejet abandonne le boot (`geoleaf:boot:aborted`) |
+| **4.6**   | Langue de l'interface       | `app/boot-core.ts`                                                                                         | la seule langue à afficher est chargée, avant le hook et après lui                | fichier de langue 404                               |
+| **5**     | ModuleRegistry.init()       | `app/module-registry.ts`                                                                                   | Tri topologique, chaque `init()` awaité                                           | Dépendance circulaire, module manquant              |
+| **6.2**   | Carte MapLibre              | `app/boot-modules/core-map-lifecycle.ts` + `MaplibreAdapter`                                               | `GeoLeaf.init()`, appelé par `CoreMapModule.init()`                               | mapId invalide, MapLibre non chargé                 |
+| ~~**7**~~ | ~~Modules secondaires~~     | —                                                                                                          | **PHASE SUPPRIMÉE (S5)** — voir le bandeau en tête                                | —                                                   |
+| **7.5**   | Storage + SW                | façade in-core (`globals/globals.storage.ts`) ; capacités `offline` et `pwa`, conduites par `SharedModule` | `Storage.init()` → `geoleaf:storage:initialized`                                  | IndexedDB indisponible, SW 404                      |
+| **8**     | Couches GeoJSON             | `app/boot-modules/geojson.module.ts`                                                                       | `GeoJSONModule.init()` → `GeoJSON.loadFromActiveProfile()`                        | GeoJSON malformé, coords invalides                  |
+| **9**     | UI                          | `app/boot-modules/ui.module.ts`                                                                            | `UIModule.init()`, qui monte l'interface autour de la carte et arme la révélation | Conteneurs DOM absents                              |
+| **11**    | Reveal + events             | `app/init-reveal.ts`                                                                                       | `geoleaf:theme:applied` ; sans thème par défaut, la fin de `registry.init()`      | Bounds vides, timeout 5s de secours                 |
 
 ---
 
@@ -227,7 +226,8 @@ GeoLeaf.boot();
 // → _app.startApp()  →  bootWithPreset(preset, ctx)
 // → GeoLeaf.loadConfig()
 // → Config.loadActiveProfileResources()
-// → hook beforeBoot (de l'hôte, s'il en passe un)
+// → langue de l'interface
+// → hook beforeBoot (de l'hôte, s'il en passe un), puis la langue s'il l'a changée
 // → _registry.init()
 ```
 
@@ -277,7 +277,7 @@ await _registry.init(adapter, effectiveCfg, { onModuleError, shouldContinue });
 // Accès après init
 const geojson = _registry.get<GeoJSONModule>("geojson");
 _registry.has("ui"); // → true
-_registry.getUISlots(); // → IModuleUISlot[] pour toolbar mobile + filtres desktop
+_registry.getUISlots(); // → IModuleUISlot[] : ce que les modules offrent au menu
 _registry.destroy(); // teardown en ordre inverse
 ```
 
@@ -310,10 +310,9 @@ l'autre silencieuses :
 1. son `init()` n'est pas appelé — la boucle d'init a tourné une fois, sur un ordre topologique
    calculé avant que ce module n'existe ; il l'est à partir du montage suivant. Son `destroy()`,
    lui, est bien appelé au démontage ;
-2. **son créneau UI n'est pas rendu avant le montage suivant.** `_appendRegistryIcons()`
-   parcourt `registry.getAll()` **une fois par boot**, depuis `createToolbarDom()`, et rien ne le
-   rejoue entre deux. Un `mobileIcon` déclaré là est stocké, et dessiné au prochain boot
-   seulement.
+2. **son créneau UI n'est pas rendu avant le montage suivant.** Le menu est composé **une fois par
+   boot**, depuis `registry.getAll()`, et rien ne le rejoue entre deux. Une fonction déclarée là est
+   stockée, et dessinée au prochain boot seulement.
 
 C'est le point 2 qui faisait chercher un problème d'ORDRE là où il n'y en avait pas : le module
 **est** enregistré, l'introspection le confirme, et rien n'apparaît. `ModuleRegistry.register()`

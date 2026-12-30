@@ -29,5 +29,5 @@ export const ProximityState: IProximityState = {
     /** Pre-selected radius before the marker is placed */
     pendingRadius: null,
     /** Cleanups for the registered event listeners. */
-    eventCleanups: [],
+    onMoved: null,
 };

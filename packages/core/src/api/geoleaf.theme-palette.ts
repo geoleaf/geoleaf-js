@@ -7,7 +7,7 @@
 
 /**
  *
- * Public `GeoLeaf.ThemePalette` facade — accent-colour palette (orange / green / blue).
+ * Public `GeoLeaf.ThemePalette` facade — accent-colour palette.
  * In-core capability.
  *
  * ⚠️ Distinct from `ThemeToggle` (light/dark) and `ThemeSelector` (MAP themes): the

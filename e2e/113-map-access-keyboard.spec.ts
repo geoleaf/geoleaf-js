@@ -9,7 +9,7 @@
 // Each journey asserts where the focus IS after each key, because losing it is the defect a
 // keyboard user cannot recover from without starting the page over.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -17,6 +17,7 @@ import { installSignals, bootPage } from "./helpers/mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { tabTo } from "./helpers/keyboard.js";
 import type { Win } from "./helpers/page-api.js";
+import { openPane } from "./helpers/shell.js";
 import {
     layerDataPath,
     layerWith,
@@ -68,6 +69,30 @@ const TYPED = (() => {
     return { lat: Math.round(spot.lat * 2) / 2, lng: Math.round(spot.lng * 2) / 2 };
 })();
 
+/**
+ * Reaches a function of the ribbon with the keyboard alone: Tab to the row's one stop, then the
+ * arrow until its button holds the focus.
+ */
+async function reachFunction(page: Page, target: Locator): Promise<void> {
+    await expect(target).toBeVisible({ timeout: 10_000 });
+    const isOnRow = (): Promise<boolean> =>
+        page.evaluate(
+            () =>
+                document.activeElement?.matches('.gl-shell__ribbon [role="toolbar"] > button') ===
+                true
+        );
+    for (let i = 0; i < 80 && !(await isOnRow()); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 12; i++) {
+        if (await target.evaluate((el) => el === document.activeElement)) return;
+        await page.keyboard.press("ArrowRight");
+    }
+    await expect(target, "not reached with the arrows").toBeFocused();
+}
+
+/** The button of the ribbon that opens the list. */
+const listAction = (page: Page): Locator =>
+    page.locator('.gl-shell__ribbon button[data-gl-function="map-access.list"]');
+
 async function boot(page: Page): Promise<void> {
     await installSignals(page);
     await armAppReadyWitness(page);
@@ -77,7 +102,7 @@ async function boot(page: Page): Promise<void> {
 }
 
 test.describe("[a11y][keyboard] consult an entity", () => {
-    test("toolbar → list → entity → its surface → back to the entry", async ({ page }) => {
+    test("ribbon → list → entity → its surface → back to the entry", async ({ page }) => {
         test.setTimeout(90_000);
         // The list is built from what the view holds, and the live layer boots from a
         // local snapshot, then polls the live feed once the map is up. Let through, the feed
@@ -106,16 +131,19 @@ test.describe("[a11y][keyboard] consult an entity", () => {
             })
             .toBeGreaterThan(0);
 
-        // 1. The toolbar action is reached with Tab and named.
-        const action = page.getByRole("button", { name: LIST_NAME }).first();
-        await tabTo(page, action);
+        // 1. The function is reached in the ribbon, and named.
+        const action = listAction(page);
+        await reachFunction(page, action);
+        await expect(action).toHaveAccessibleName(LIST_NAME);
         await page.keyboard.press("Enter");
 
-        // 2. A named region opens, the focus in its search field.
+        // 2. A named region opens in its pane, the focus on the title; the search comes next.
         const region = page.getByRole("region", { name: LIST_NAME });
         await expect(region).toBeVisible();
-        await expect(region.getByRole("searchbox")).toBeFocused();
-        await expect(action).toHaveAttribute("aria-expanded", "true");
+        const pane = page.locator(".gl-shell__pane", { has: region });
+        await expect(pane.getByRole("heading", { name: LIST_NAME })).toBeFocused();
+        await expect(action).toHaveAttribute("aria-pressed", "true");
+        await tabTo(page, region.getByRole("searchbox"), 5);
 
         // 3. Tab reaches the first entity of the list (not a cluster).
         const entry = region
@@ -136,15 +164,13 @@ test.describe("[a11y][keyboard] consult an entity", () => {
         await expect
             .poll(() => surface.evaluate((el) => el.contains(document.activeElement)))
             .toBe(true);
-        // ...and the list it was opened from does not cover it: the surface comes above the
-        // window. Whether the entity lies under the list depends on the data, so the list is
-        // brought over the surface first — what is tested is the stacking, not the layout.
+        // ...and the pane it was opened from does not cover it, wherever the entity stands: the
+        // map ends where the pane begins.
         const covered = await surface.evaluate((el) => {
-            const list = document.getElementById("gl-map-access") as HTMLElement;
+            const list = document
+                .getElementById("gl-map-access")
+                ?.closest(".gl-shell__pane") as HTMLElement;
             const r = el.getBoundingClientRect();
-            const frame = (list.offsetParent as HTMLElement).getBoundingClientRect();
-            list.style.left = `${r.left - frame.left}px`;
-            list.style.top = `${r.top - frame.top}px`;
             const hits: [number, number][] = [];
             for (const fx of [0.1, 0.5, 0.9])
                 for (const fy of [0.1, 0.5, 0.9]) {
@@ -153,8 +179,6 @@ test.describe("[a11y][keyboard] consult an entity", () => {
                     const hit = document.elementFromPoint(x, y);
                     if (hit && list.contains(hit)) hits.push([fx, fy]);
                 }
-            list.style.left = "";
-            list.style.top = "";
             return hits;
         });
         expect(covered, "points of the open surface hidden by the entity list").toEqual([]);
@@ -162,15 +186,17 @@ test.describe("[a11y][keyboard] consult an entity", () => {
         // 5. Escape closes it, and the focus is back on the entry it was opened from.
         await page.keyboard.press("Escape");
         await expect(surface).toBeHidden();
+        // One press closes one thing: the list stays.
+        await expect(action).toHaveAttribute("aria-pressed", "true");
         const back = region.locator(`[data-key="${key}"]`);
         await expect(back).toBeFocused();
         await expect(back).toHaveAccessibleName(label as string);
 
-        // 6. Escape in the list closes it, and the focus is back on the toolbar action.
+        // 6. Escape in the list closes it, and the focus is back on the function.
         await page.keyboard.press("Escape");
         await expect(region).toBeHidden();
         await expect(action).toBeFocused();
-        await expect(action).toHaveAttribute("aria-expanded", "false");
+        await expect(action).toHaveAttribute("aria-pressed", "false");
     });
 
     test("an interactive layer that declares nothing to read: its entities are read, not buttons", async ({
@@ -185,11 +211,10 @@ test.describe("[a11y][keyboard] consult an entity", () => {
         await boot(page);
         expect(witness.served, "the bundle was rewritten").toBeGreaterThan(0);
 
-        const action = page.getByRole("button", { name: LIST_NAME }).first();
-        await tabTo(page, action);
+        await reachFunction(page, listAction(page));
         await page.keyboard.press("Enter");
         const region = page.getByRole("region", { name: LIST_NAME });
-        await expect(region.getByRole("searchbox")).toBeFocused();
+        await expect(region).toBeVisible();
 
         const entries = region.locator(".gl-map-access__entry:not(.gl-map-access__entry--cluster)");
         await expect(entries.first(), "the entities are still listed").toBeVisible({
@@ -202,12 +227,10 @@ test.describe("[a11y][keyboard] consult an entity", () => {
     });
 });
 
-test.describe("[a11y][keyboard] proximity bar", () => {
+test.describe("[a11y][keyboard] proximity filter", () => {
     for (const [format, viewport] of [
         ["desktop", { width: 1440, height: 900 }],
         ["phone", { width: 412, height: 915 }],
-        // Between the phone layout and 1440 px the bar keeps one row at the top centre, where the
-        // theme bar sits too.
         ["tablet", { width: 1024, height: 768 }],
     ] as const) {
         test(`the keyboard designation leaves the radius slider usable (${format})`, async ({
@@ -216,13 +239,9 @@ test.describe("[a11y][keyboard] proximity bar", () => {
             test.setTimeout(60_000);
             await page.setViewportSize(viewport);
             await boot(page);
-            await page
-                .locator('[data-gl-sheet="proximity"]')
-                .filter({ visible: true })
-                .first()
-                .click();
-            const bar = page.getByRole("region", { name: /proximité|proximity/i });
-            await expect(bar.locator(".gl-proximity-bar__keyboard")).toBeVisible();
+            await openPane(page, "filter.panel", "filters");
+            const bar = page.locator(".gl-filter-panel__proximity-control");
+            await bar.getByRole("button").first().click();
             const slider = bar.getByRole("slider");
             // A slider squeezed to its thumb cannot be dragged nor read: 96 px at least.
             await expect
@@ -232,17 +251,16 @@ test.describe("[a11y][keyboard] proximity bar", () => {
             await expect(
                 bar.getByRole("button", { name: /Désigner au clavier|keyboard/i })
             ).toBeVisible();
-            // ...and the open bar hides none of the toolbar's buttons nor the theme bar's, even in
-            // part (WCAG 2.4.11): any overlap of a control's box with the bar's, the bar drawn on
-            // top. Polled: the theme bar slides down in a 0.2 s transition once the bar is open,
-            // and a single read taken during it named the theme buttons on a phone.
+            // ...and the panel hides none of the buttons of the header, of the tabs nor of the
+            // ribbon, even in part (WCAG 2.4.11): any overlap of a control's box with theirs, the
+            // panel drawn on top.
             const hidden = () =>
                 page.evaluate(() => {
-                    const bar = document.querySelector(".gl-proximity-bar") as HTMLElement;
+                    const bar = document.querySelector(".gl-shell__pane--left") as HTMLElement;
                     const b = bar.getBoundingClientRect();
                     return [
                         ...document.querySelectorAll(
-                            ".gl-map-toolbar__btn, .gl-theme-btn, .gl-theme-nav, .gl-theme-dropdown"
+                            ".gl-shell__header button, .gl-shell__nav button, .gl-shell__strip button"
                         ),
                     ]
                         .filter((el) => el.getClientRects().length > 0)
@@ -258,9 +276,7 @@ test.describe("[a11y][keyboard] proximity bar", () => {
                         })
                         .map((el) => el.getAttribute("aria-label") || el.textContent?.trim());
                 });
-            await expect
-                .poll(hidden, { message: "controls hidden by the proximity bar" })
-                .toEqual([]);
+            await expect.poll(hidden, { message: "controls hidden by the panel" }).toEqual([]);
         });
     }
 });
@@ -275,9 +291,9 @@ test.describe("[a11y][keyboard] designate a point", () => {
         test.setTimeout(90_000);
         await boot(page);
 
-        // The element the focus must come back to: the list action, reached with Tab.
-        const opener = page.getByRole("button", { name: LIST_NAME }).first();
-        await tabTo(page, opener);
+        // The element the focus must come back to: the list function, reached with the keyboard.
+        const opener = listAction(page);
+        await reachFunction(page, opener);
 
         await page.evaluate(() => {
             const w = window as PickWin;

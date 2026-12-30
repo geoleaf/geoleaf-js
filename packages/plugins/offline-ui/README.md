@@ -11,7 +11,8 @@ panel. The engine (IndexedDB, cache, download, sync) lives in `@geoleaf/core`, a
 
 ## Features
 
-- **Cache button** — a control in the core's toolbar that opens the offline window
+- **Offline panel** — opened by the menu function `offline-ui.cache`, which the profile shows with
+  `modules.offline-ui.showButton`
 - **Layer picker** — choose which layers of the profile to take offline, then start and follow
   the download (`GeoLeaf.Storage.CacheManager.cacheProfile`). A basemap whose origin is not
   declared for offline preparation is greyed and says why (core ≥ 3.15.0), and the closing notice
@@ -29,7 +30,7 @@ panel. The engine (IndexedDB, cache, download, sync) lives in `@geoleaf/core`, a
   preparation left out, the write session (core ≥ 3.11.0), and the core's verdict
 - **« Export the log »** — the application's recent journal (`GeoLeaf.Log.exportDiagnostic()`),
   downloaded as a JSON file
-- **« A new version is ready »** — a banner, outside the window, when an update of the
+- **« A new version is ready »** — a banner, outside the panel, when an update of the
   application waits (core ≥ 3.15.0): **Reload** applies it (`GeoLeaf.PWA.applyUpdate()`),
   **Later** leaves it waiting
 
@@ -45,7 +46,7 @@ capability; this plugin only draws them.
 npm install @geoleaf/core @geoleaf-plugins/offline-ui
 ```
 
-> **Important** — Requires `@geoleaf/core` v3.x, declared in **`peerDependencies`**: install the
+> **Important** — Requires `@geoleaf/core`, declared in **`peerDependencies`** with the range it accepts: install the
 > core yourself, the plugin never brings a second copy of it. Load the plugin **after** the core
 > and **before** `GeoLeaf.boot()`.
 
@@ -106,23 +107,23 @@ Load it **after** `@geoleaf/core`:
 
 ### `GeoLeaf.UI.CacheButton.openModal(options?)`
 
-Opens the offline preparation window — the same call as the toolbar action, for a host that
+Opens the offline preparation panel — the same call as the menu function, for a host that
 offers its own button. It is the plugin's only public member, added to the core's `UI` façade.
 
-`{ mode: "simple" }` (since 1.8.0) opens the field window instead: the choice of zone, the
+`{ mode: "simple" }` (since 1.8.0) opens the field panel instead: the choice of zone, the
 download with its progress and its stop, the state in one line (« Zone ready for offline use,
 updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data or refuses the
-storage, a warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
-full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
+storage, a warning. Quota, layer configuration, zoom ceiling, the two tabs (« Preparation » and « Entered data ») and purge stay in the
+full panel, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
 list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
-layer, and no basemap. In both windows, a download over an empty layer list asks first (« No
+layer, and no basemap. In both panels, a download over an empty layer list asks first (« No
 layer is selected… Download anyway? ») only when the profile offers a layer to prepare; a profile
-with none downloads without the question (1.8.4). Since 1.8.5, in both windows,
+with none downloads without the question (1.8.4). Since 1.8.5, in both panels,
 the button of the saved zone (current view or profile area) is marked as chosen
 (`aria-pressed="true"`) — never the route corridor, which estimates and does not choose —
 « Stop » leaves as soon as the gesture ends, and the zone line and its estimate are written in the
 active language (« Zone : … · z14 », « ~860 ko »). An unknown mode is warned about
-and opens the full window. Switching mode between two openings rebuilds the window's body.
+and opens the full panel. Switching mode between two openings rebuilds the panel's body.
 
 ```js
 GeoLeaf.UI.CacheButton.openModal();
@@ -218,16 +219,16 @@ facade of the **core**, not of this plugin.
 
 ```
 src/
-├── entry.ts       ← Entry point — registers the UI, the i18n and the toolbar
-├── cache/         ← The offline window: cache control area (DOM, events, state), download,
+├── entry.ts       ← Entry point — registers the UI, the i18n and the menu function
+├── cache/         ← The body of the panel: cache control area (DOM, events, state), download,
 │                    layer picker, and the blocks for captures set aside, sync status and log
 ├── sync/          ← Synchronisation manager, and the estimates of a zone or a corridor
-├── ui/            ← Cache button, mounted into a core toolbar slot
+├── ui/            ← The panel, its tabs, and the menu function that opens it
 ├── core/          ← Seams to the core offline engine (availability, sync), update banner
 ├── shared/        ← Plugin-side view of the `StorageContract`
 ├── utils/         ← DOM helpers
 ├── lang/          ← i18n dictionaries, 6 locales
-└── css/           ← Modal, control and sync panel stylesheets
+└── css/           ← Stylesheets of the panel and of each block
 ```
 
 ---

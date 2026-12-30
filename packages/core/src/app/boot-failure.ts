@@ -301,7 +301,16 @@ export function failBoot(input: {
 }
 
 /**
+ * The resources the application has its own answer for: without its menu file, a profile shows the
+ * default menu. Nothing is missing on the map, so nobody has to press « Continue ».
+ */
+const RESOURCES_WITH_DEFAULT: ReadonlySet<string> = new Set(["Files.menuFile"]);
+
+/**
  * Records the declared profile resources that failed while the boot goes on.
+ *
+ * The reveal is held for them, except for those the application replaces by a default: these are
+ * named in the console.
  *
  * @param failures - The failures of the profile load report.
  * @param options - `hold: false` when a host cancelled `geoleaf:profile:failed` — the failures
@@ -312,8 +321,14 @@ export function noteProfileFailures(
     options: { hold: boolean }
 ): void {
     _s.profileFailures = failures.map((failure) => ({ ...failure }));
-    if (!options.hold || failures.length === 0) return;
-    _s.heldResources = failures.map(_resourceLine);
+    const holding = failures.filter((failure) => !RESOURCES_WITH_DEFAULT.has(failure.resource));
+    for (const failure of failures) {
+        if (!holding.includes(failure)) {
+            Log.warn(`[GeoLeaf.boot] ${_resourceLine(failure)}. The default is used.`);
+        }
+    }
+    if (!options.hold || holding.length === 0) return;
+    _s.heldResources = holding.map(_resourceLine);
     _s.attentionPending = true;
 }
 

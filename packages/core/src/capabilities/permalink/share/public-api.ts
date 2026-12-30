@@ -9,16 +9,15 @@
  *
  * Builds the object mounted on `GeoLeaf.Share`.
  *
- * ⚠️ This header named the « Lite build » until 2026-08-19. **That build no longer exists** — its removal is motivated where it happened, in the bundle configuration, and the alternate mounting site these headers implied does not exist either. A build distinction that is gone does not read as stale: it reads as a live constraint, and a reader plans around it. Here it announced an EXCLUSION — a reader would look for the graph it names.
- *
  * Exposes
- * the modal controls (`openShareDialog` / `closeShareDialog` / `isOpen` / `getShareUrl`)
+ * the panel controls (`openShareDialog` / `closeShareDialog` / `isOpen` / `getShareUrl`)
  * plus capability read helpers (`isEnabled` / `getConfig`) for integrators / no-code
  * studio.
  */
 
 import { buildShareUrl } from "./share-link.js";
-import { openShareModal, closeShareModal, isShareModalOpen } from "./share-modal.js";
+import { closePane, openPane } from "../../../kernel/ui/index.js";
+import { isSharePanelOpen, SHARE_PANE } from "./share-panel.js";
 import { getShareConfig, type ShareCapabilityConfig } from "./config.js";
 import type { ShareApi } from "./types.js";
 
@@ -30,26 +29,26 @@ export interface ShareReadApi {
     getConfig(): ShareCapabilityConfig;
 }
 
-/** The object mounted on `GeoLeaf.Share` — modal controls + read helpers. */
+/** The object mounted on `GeoLeaf.Share` — panel controls + read helpers. */
 export type SharePublicApi = ShareApi & ShareReadApi;
 
 /**
  * Public Share facade — bound to `GeoLeaf.Share`.
  */
 export const Share: SharePublicApi = {
-    /** Open the share modal (URL + on-demand QR). */
+    /** Opens the share panel (link + on-demand QR code). */
     openShareDialog(): void {
-        openShareModal();
+        openPane(SHARE_PANE);
     },
 
-    /** Close the share modal if open. */
+    /** Closes the share panel if it is open. */
     closeShareDialog(): void {
-        closeShareModal();
+        if (isSharePanelOpen()) closePane();
     },
 
-    /** Returns whether the share modal is currently open. */
+    /** Returns whether the share panel is currently open. */
     isOpen(): boolean {
-        return isShareModalOpen();
+        return isSharePanelOpen();
     },
 
     /** Returns the current shareable URL (no DOM side-effect). */

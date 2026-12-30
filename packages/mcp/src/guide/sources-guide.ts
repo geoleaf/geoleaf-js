@@ -66,6 +66,25 @@ const SourceEntrySchema = z.object({
     keywords: z.array(z.string()).optional(),
     /** Whether its French data covers the overseas departments too, as measured. */
     overseas: z.boolean().optional(),
+    /** The years the data covers; no last one while the source is still fed. */
+    years: z.object({ from: z.number().int(), to: z.number().int().optional() }).optional(),
+    /** The way `set_timeline` dates it. */
+    timeline: z.string().optional(),
+    /** A WMS layer's name, for `add_layer`. */
+    layers: z.string().optional(),
+    /** The dates to give `set_timeline`, for a source still fed: counted from now, its delay included. */
+    dates: z.object({ from: z.string(), to: z.string(), step: z.string() }).optional(),
+    /** One address per period, when the source publishes one for each; `partial` when a period leaves regions blank. */
+    series: z
+        .array(
+            z.object({
+                from: z.number().int(),
+                to: z.number().int().optional(),
+                url: z.string(),
+                partial: z.boolean().optional(),
+            })
+        )
+        .optional(),
     /** Its level before its trial ages. */
     level: z.enum(LEVELS),
     /** `geoleaf` for the package's own entries, `list` for the external list's. */
@@ -186,6 +205,8 @@ interface SourceQuery {
     readonly theme?: string;
     readonly extent?: string;
     readonly kind?: SourceKind;
+    /** A period: only the sources that say they cover part of it. */
+    readonly years?: { readonly from: number; readonly to: number };
     readonly limit: number;
 }
 
@@ -206,11 +227,17 @@ function covers(entry: SourceEntry, extent: string | undefined, extents: readonl
     return extents.indexOf(entry.extent) >= extents.indexOf(extent);
 }
 
+/** Whether a source says it covers part of a period. */
+function spans({ years }: SourceEntry, asked: SourceQuery["years"]): boolean {
+    if (asked === undefined) return true;
+    return years !== undefined && years.from <= asked.to && (years.to ?? Infinity) >= asked.from;
+}
+
 /**
  * The sources that answer a query, best first.
  *
  * @param guide - The guide.
- * @param query - Words, theme, extent and kind, each optional, and the most to return.
+ * @param query - Words, theme, extent, kind and period, each optional, and the most to return.
  * @param today - The day of the call: it decides whether a trial still recommends its source.
  * @returns Sources ordered by the number of query words they answer (when words are given), then
  *   by current level, then by closeness of extent (the exact extent before a broader one, an
@@ -229,6 +256,7 @@ export function recommend(guide: SourcesGuide, query: SourceQuery, today: Date):
         .filter((e) => query.kind === undefined || e.kind === query.kind)
         .filter((e) => query.theme === undefined || e.themes.includes(query.theme))
         .filter((e) => covers(e, query.extent, extents))
+        .filter((e) => spans(e, query.years))
         .filter((e) => words.length === 0 || scoreOf(e) > 0)
         .map((entry) => ({ entry, current: levelOn(entry, today, guide.freshDays) }))
         .sort(

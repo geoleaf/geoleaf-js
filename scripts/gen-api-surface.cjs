@@ -244,6 +244,7 @@ async function build() {
             // per-plugin config. The core, for its part, has its config — TypeDoc
             // reads it and it WINS over these options.
             packageOptions: { ...shared, entryPoints: ["src"], entryPointStrategy: "expand" },
+            plugin: [path.join(__dirname, "lib", "typedoc-minimatch.mjs")],
             name: "GeoLeaf API surface",
             ...shared,
         },

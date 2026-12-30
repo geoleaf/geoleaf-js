@@ -23,7 +23,7 @@ vi.mock("@geoleaf/host-runtime", async (importActual) => ({
 }));
 vi.mock("../utils/events.js", () => ({
     // 🛑 DO NOT RE-NEUTRALISE THIS SEAM — measured on 17/08/2026.
-    // Neutralising the seam forces `panel-resize.ts`'s FALLBACK, while `events`
+    // Neutralising the seam forces the caller's FALLBACK, while `events`
     // is a constant module object: in production the condition is always true.
     // Seven suites in the package neutralised it, so that none exercised the
     // path production takes. This mock reproduces `utils/events.ts` exactly, `off` included.
@@ -49,6 +49,7 @@ vi.mock("../table-seam.js", () => ({
 }));
 
 import { TablePanel } from "../panel.js";
+import { TableContract } from "../table-seam.js";
 import * as viewModel from "../view-model.js";
 import { _g } from "../table-state.js";
 
@@ -84,32 +85,16 @@ describe("table/panel — branch coverage", () => {
     });
 
     // ── create ───────────────────────────────────────────────────────────
-    it("create builds panel with default height", () => {
-        const container = TablePanel.create({} as any, { defaultHeight: "50%" } as any);
+    it("create builds the panel", () => {
+        const container = TablePanel.create({} as any, {} as any);
         expect(container).not.toBeNull();
         expect(container.classList.contains("gl-table-panel")).toBe(true);
-        expect(container.style.height).toBe("50%");
     });
 
     it("create returns existing container if already present", () => {
         const first = TablePanel.create({} as any, {} as any);
         const second = TablePanel.create({} as any, {} as any);
         expect(first).toBe(second);
-    });
-
-    it("create uses 40% default height when none specified", () => {
-        const container = TablePanel.create({} as any, {} as any);
-        expect(container.style.height).toBe("40%");
-    });
-
-    it("create adds resize handle when resizable=true", () => {
-        const container = TablePanel.create({} as any, { resizable: true } as any);
-        expect(container.querySelector(".gl-table-panel__resize-handle")).not.toBeNull();
-    });
-
-    it("create does not add resize handle when resizable=false", () => {
-        const container = TablePanel.create({} as any, { resizable: false } as any);
-        expect(container.querySelector(".gl-table-panel__resize-handle")).toBeNull();
     });
 
     it("create adds export button when enableExportButton=true", () => {
@@ -128,11 +113,6 @@ describe("table/panel — branch coverage", () => {
         expect(container.querySelector(".gl-table-panel__toolbar")).not.toBeNull();
         expect(container.querySelector("[data-table-layer-select]")).not.toBeNull();
         expect(container.querySelector("[data-table-search]")).not.toBeNull();
-    });
-
-    it("create adds toggle button", () => {
-        const container = TablePanel.create({} as any, {} as any);
-        expect(container.querySelector(".gl-table-panel__toggle-btn")).not.toBeNull();
     });
 
     // ── updateToolbarButtons ─────────────────────────────────────────────
@@ -172,6 +152,22 @@ describe("table/panel — branch coverage", () => {
         const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
         // 1 default + 1 layer
         expect(select.options.length).toBe(2);
+    });
+
+    it.each([
+        [1, "lyr0"],
+        [2, ""],
+    ])("with %i layer(s) to list, shows %o without being asked", (count, shown) => {
+        TablePanel.create({} as never, {} as never);
+        vi.mocked(TableContract.setLayer).mockClear();
+        const entry = (i: number) =>
+            [`lyr${i}`, { label: `Layer ${i}`, config: { table: { enabled: true } } }] as const;
+        installGeoJSONSeam(new Map(Array.from({ length: count }, (_, i) => entry(i))));
+        installVisibilitySeam(() => true);
+        TablePanel.refreshLayerSelector();
+        const select = document.querySelector("[data-table-layer-select]") as HTMLSelectElement;
+        expect(select.value).toBe(shown);
+        expect(vi.mocked(TableContract.setLayer).mock.calls).toEqual(shown ? [[shown]] : []);
     });
 
     it("refreshLayerSelector skips non-table layers", () => {

@@ -16,7 +16,7 @@
  * https://geoleaf.dev
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import { Log, hidePane, registerPane, showPane } from "@geoleaf/host-runtime";
 import { tableState, fireEvent, layerTableConfig, resetTableState, _g } from "./table-state.js";
 import {
     getAllLayerFeatures,
@@ -45,37 +45,21 @@ import { TablePanel as _TablePanel } from "./panel.js";
 import { TableRenderer as _TableRenderer } from "./renderer.js";
 import { TableContract } from "./table-seam.js";
 import { getPluginConfig } from "./config.js";
-import { drawerOf, releaseDrawer } from "./bottom-drawer.js";
 import type { ExportFormat, ExportOptions } from "./export.js";
 import type { TableBounds, TableGeometry, TableInitOptions, TableLayerData } from "./types.js";
 
-/**
- * Reflects the table's open/closed state onto its two trigger buttons so they look
- * active like the native UI controls. Both buttons live in the DOM at every viewport
- * (the desktop tab strip is built unconditionally and hidden by CSS under 1440px),
- * so syncing both also covers the mobile→desktop resize case.
- *
- * - Desktop vertical tab "Tableau" (`[data-gl-desktop-tab="table"]`): a dedicated
- *   `gl-table-tab-active` class (styled in the plugin CSS) — NOT the core `gl-is-active`,
- *   which `_closeAllTabs` strips whenever a native tab is clicked.
- * - Mobile pill icon (`[data-gl-sheet="table"]`): the core `gl-map-toolbar__btn--active`
- *   class, which no core handler touches for this button.
- */
-function _syncTriggerButtons(active: boolean): void {
-    if (typeof document === "undefined") return;
-    const deskTab = document.querySelector<HTMLElement>('[data-gl-desktop-tab="table"]');
-    if (deskTab) {
-        deskTab.classList.toggle("gl-table-tab-active", active);
-        // `aria-pressed`, not `aria-selected`: this button sits OUTSIDE the strip's tablist and
-        // is no tab — `aria-selected` on it is an attribute its role does not allow (axe).
-        deskTab.setAttribute("aria-pressed", active ? "true" : "false");
-    }
-    const pill = document.querySelector<HTMLElement>('[data-gl-sheet="table"]');
-    if (pill) {
-        pill.classList.toggle("gl-map-toolbar__btn--active", active);
-        pill.setAttribute("aria-expanded", active ? "true" : "false");
-    }
-    document.body.classList.toggle("gl-table-open", active);
+/** The id of the table's panel, in the interface. */
+const TABLE_PANE = "table";
+
+/** Tells the interface about the panel. A core without an interface leaves it on its own. */
+function declarePane(): void {
+    registerPane({
+        id: TABLE_PANE,
+        labelKey: "table.toolbar.button",
+        selector: ".gl-table-panel",
+        onOpen: () => TableModule._opened(),
+        onClose: () => TableModule._closed(),
+    });
 }
 
 /** Gives back what `attachMapEvents` attached for the panel now built; `null` without one. */
@@ -102,9 +86,8 @@ const TableModule = {
             Log.error("[Table] Module table/panel.js not loaded");
             return;
         }
-        if (tableState._config.defaultVisible) {
-            this.show();
-        }
+        declarePane();
+        if (tableState._config.defaultVisible === true) this.show();
         _detachMapEvents?.();
         _detachMapEvents = attachMapEvents(
             () => this.refresh(),
@@ -117,26 +100,35 @@ const TableModule = {
         Log.info("[Table] Table module initialized successfully");
     },
 
+    /** Shows the panel. */
     show() {
         if (!tableState._container) {
             Log.warn("[Table] Container not initialized");
             return;
         }
-        // Asks the bottom panel of another plugin, if one is open, to close first.
-        drawerOf(tableState._container).open();
+        // The interface answers through `onOpen`, once it has taken the panel.
+        if (!showPane(TABLE_PANE)) Log.debug("[Table] The interface is not there yet");
+    },
+
+    /** Hides the panel. */
+    hide() {
+        if (tableState._container) hidePane(TABLE_PANE);
+    },
+
+    /** The interface shows the panel. */
+    _opened() {
+        if (!tableState._container || tableState._isVisible) return;
         tableState._isVisible = true;
-        _syncTriggerButtons(true);
         fireEvent("geoleaf:table:opened", {});
         Log.debug("[Table] Table shown");
     },
 
-    hide() {
-        if (!tableState._container) return;
+    /** The interface no longer shows the panel, whoever closed it. */
+    _closed() {
+        if (!tableState._isVisible) return;
         clearHighlightLayers();
         tableState._highlightActive = false;
-        drawerOf(tableState._container).close();
         tableState._isVisible = false;
-        _syncTriggerButtons(false);
         fireEvent("geoleaf:table:closed", {});
         Log.debug("[Table] Table hidden");
     },
@@ -171,7 +163,6 @@ const TableModule = {
             _detachMapEvents = null;
             _TablePanel.destroy();
             _TableRenderer.destroy();
-            releaseDrawer();
             tableState._container?.remove();
             resetTableState();
         }
@@ -189,7 +180,7 @@ const TableModule = {
      *
      * Reads the state, does not derive it from the DOM: `_isVisible` is the
      * source of truth and `show` / `hide` write it — the panel can exist
-     * without its class during a rebuild.
+     * without being shown.
      *
      * @returns `true` when the panel is visible.
      */

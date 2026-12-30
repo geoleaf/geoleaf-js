@@ -1,10 +1,10 @@
 // Witness — on a phone, the button that previews a layer shows the map.
 //
-//   ① the studio's window covered the whole screen, preview included: the drawing was there, and
-//      nobody could see it. While a preview is shown, a strip of the map stays in sight and the
-//      data is framed inside it.
-//   ② at 320 px the graduated assistant went past the right edge: nothing in the window is wider
-//      than the window.
+//   ① the studio's panel covered the whole screen, preview included: the drawing was there, and
+//      nobody could see it. While a preview is shown, the sheet gives half of the map back and
+//      the data is framed inside it.
+//   ② at 320 px the graduated assistant went past the right edge: nothing in the panel is wider
+//      than the panel.
 
 import type { Page } from "@playwright/test";
 
@@ -17,6 +17,7 @@ import {
     waitForMap,
 } from "./helpers/studio-workstation.js";
 import { expect, test } from "./helpers/test.js";
+import { toastsGone } from "./helpers/toasts.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 
 const ORIGIN = "https://studio-phone.geoleaf.test";
@@ -75,26 +76,25 @@ async function openLayerStyle(page: Page): Promise<void> {
 }
 
 for (const width of [320, 390]) {
-    test(`à ${width} px, l'aperçu se voit et l'assistant tient dans la fenêtre`, async ({
-        page,
-    }) => {
+    test(`à ${width} px, l'aperçu se voit et l'assistant tient dans le volet`, async ({ page }) => {
         await page.setViewportSize({ width, height: 760 });
         await openLayerStyle(page);
 
-        // ② Every control of the style's tab ends inside the window.
-        const window_ = page.locator(".gl-studio-dialog");
+        // ② Every control of the style's tab ends inside the pane that holds the studio.
+        const pane = page.locator(".gl-shell__pane", { has: page.locator(".gl-studio") });
         await expect(page.locator('select[id$="-grad-field"]')).toBeAttached();
-        const past = await window_.evaluate((dialog) => {
-            const edge = dialog.getBoundingClientRect().right + 1;
-            return [...dialog.querySelectorAll("fieldset, select, input, button")]
+        const past = await pane.evaluate((el) => {
+            const edge = el.getBoundingClientRect().right + 1;
+            return [...el.querySelectorAll("fieldset, select, input, button")]
                 .filter((e) => e.getBoundingClientRect().right > edge)
                 .map((e) => e.id || e.className);
         });
         expect(past, "contrôles qui dépassent à droite").toEqual([]);
 
-        // ① The data is drawn on a part of the map the window does not cover.
+        // ① The data is drawn on a part of the map the pane does not cover.
         await page.locator(".gl-studio-preview button", { hasText: "Voir sur la carte" }).click();
-        await expect(window_).toHaveAttribute("data-previewing", "");
+        // The messages of the startup lie on the map for a while.
+        await toastsGone(page);
         await expect
             .poll(() =>
                 page.evaluate(
@@ -104,7 +104,11 @@ for (const width of [320, 390]) {
                         return [first, last].every((at) => {
                             const p = map.getNativeMap().project(at as [number, number]);
                             const hit = document.elementFromPoint(box.left + p.x, box.top + p.y);
-                            return hit !== null && !hit.closest(".gl-studio-dialog");
+                            return (
+                                hit !== null &&
+                                hit.closest("#geoleaf-map") !== null &&
+                                !hit.closest(".gl-shell__pane")
+                            );
                         });
                     },
                     [COLLECTION.features[0], COLLECTION.features[19]].map(

@@ -11,12 +11,13 @@
  * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
  * to the same key set and the same placeholders.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
-// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// and never splits on ".". `LangDict` makes a missing, extra or nested key a
 // compile error rather than a silent fallback to French; keep it.
-const langTemplateEs = {
-    "position-share.toolbar.button": "Compartir",
+const langTemplateEs: LangDict = {
+    "position-share.menu.panel": "Compartir mi posición",
     "position-share.status.emitting": "Compartiendo mi posición",
     "position-share.status.stopped": "Se dejó de compartir mi posición",
     "position-share.error.noGeolocation":
@@ -27,6 +28,7 @@ const langTemplateEs = {
     "position-share.error.notConfigured":
         "La configuración del uso compartido de la posición está incompleta: no se puede compartir la posición.",
     "position-share.error.refused": "El servidor rechazó la posición: se ha dejado de compartir.",
-} satisfies Record<string, string>;
+    "position-share.panel.note": "Un aviso permanece visible mientras se comparte.",
+};
 
 export default langTemplateEs;

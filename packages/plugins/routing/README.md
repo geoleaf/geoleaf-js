@@ -4,8 +4,10 @@ Route computation plugin for [GeoLeaf JS](https://github.com/geoleaf/geoleaf-js)
 external routing provider for an itinerary between two or more points, and normalises the answer
 into a single model whatever the provider.
 
-Routes are computed by the plugin's **itinerary panel**, which the profile's "Route to here" action
-opens (see _Load it eagerly_ below). `GeoLeaf.Routing` exposes the rest: the providers
+Routes are computed by the plugin's **itinerary panel**. Two ways open it: the function
+`routing.panel` of the menu, in the tab “Explore”, once `modules.routing.showButton` is on, and the
+profile's "Route to here" action (see _Load it eagerly_ below). The interface shows the panel beside
+the map, or in the sheet of a phone. `GeoLeaf.Routing` exposes the rest: the providers
 (`registerProvider`, `getProvider`, `listProviders`), the composition of waypoints (`addWaypoint`,
 `removeWaypoint`, `moveWaypoint`, `clearWaypoints`, `isRoutable`, `maxWaypoints`), the reading of a
 computed route (`legSummaries`, `routeFeatures`) and its display (`publishRoute`, `clearRoute`).
@@ -87,7 +89,7 @@ have produced it — a false statement rather than a missing one.
 | Key                   | Type                 | Default           | Meaning                                                                                                                                                                  |
 | --------------------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `enabled`             | `boolean`            | `true`            | Turns the plugin on.                                                                                                                                                     |
-| `showButton`          | `boolean`            | `false`           | Shows the toolbar entry point.                                                                                                                                           |
+| `showButton`          | `boolean`            | `false`           | Offers the function `routing.panel` to the menu.                                                                                                                         |
 | `provider`            | `string`             | `"valhalla"`      | Which engine to query. An id with no registered adapter yields `null` — **never a silent substitution**.                                                                 |
 | `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty selects the provider's own default. A value that does not start with `https://` is **refused**, never downgraded.                          |
 | `timeoutMs`           | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                                               |
@@ -99,7 +101,7 @@ have produced it — a false statement rather than a missing one.
 | `labelField`          | `string \| string[]` | `"name"`          | The feature property (or ordered list of candidates) carrying a stop's display name.                                                                                     |
 
 `showButton` defaults to `false`: the panel already opens from a feature's "Route to here" action,
-and the toolbar entry point is yours to add.
+and the button in the menu is yours to add.
 
 🛑 **A LIST is accepted, and it is what a multi-layer profile needs.** The entry-point button is
 declared PER LAYER in the profile, while this setting is global to the plugin — and layers rarely

@@ -6,6 +6,7 @@
         "packages/plugins/editor/src/keyboard-tools.ts",
         "packages/plugins/editor/src/selection/keyboard-move.ts",
         "packages/plugins/editor/src/toolbar-slots.ts",
+        "packages/plugins/measure/src/tools/keyboard-kinds.ts",
         "packages/plugins/measure/src/tools/tool-keyboard.ts",
         "packages/plugins/realtime-layer/src/lang",
         "packages/plugins/realtime-layer/src/lang/lang-de.ts",
@@ -198,6 +199,20 @@
             "description": "La moitié parlée du suivi de fraîcheur : combien d'entités d'une couche ne sont plus mises à jour, dit au plus une fois par minute par couche",
             "confidence": "haute",
             "rationale": "Chunk paresseux avec ses dictionnaires : une page dont les flux restent vivants ne le charge jamais. Tenu par `src/__tests__/stale-tracking.test.ts`"
+        },
+        "packages/plugins/measure/src/tools/keyboard-kinds.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les genres de mesure qui se mènent au pointeur du clavier, et la question « celui-ci en est-il ? »",
+            "confidence": "haute",
+            "rationale": "2 importeurs (tool-keyboard.ts, tool-options.ts) ; sorti de tool-keyboard.ts, que les options ne pouvaient importer sans boucler sur le moteur de mesure"
         }
     }
 }

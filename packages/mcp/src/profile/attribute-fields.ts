@@ -182,8 +182,8 @@ export function embeddedSummary(
 
 /**
  * The properties of a layer's features, by name, with the type the data holds — those of its
- * embedded data, those a join adds at load time, and those the spatial-join plugin computes on it
- * (the same three the profile kit's style check reads). `null` when they cannot all be known: a
+ * embedded data, those a join adds at load time, the value of the date shown when it has a column per
+ * date, and those the spatial-join plugin computes on it (as the profile kit's style check reads). `null` when they cannot all be known: a
  * linked source, empty data, or more attributes than the summary keeps.
  *
  * @param draft - The draft.
@@ -197,6 +197,9 @@ export function knownFields(draft: ProfileDraft, layer: string): Map<string, str
     const join = layerConfig(draft, layer)["join"];
     const joined = isJsonObject(join) && isJsonObject(join["fields"]) ? join["fields"] : {};
     for (const name of Object.keys(joined)) known.set(name, "computed");
+    const time = layerConfig(draft, layer)["time"];
+    const dated = isJsonObject(time) ? time["as"] : undefined;
+    if (typeof dated === "string") known.set(dated, "computed");
     const spatial = moduleConfig(draft, "spatial-join");
     const joins = spatial !== null && spatial["enabled"] !== false ? spatial["joins"] : [];
     for (const entry of Array.isArray(joins) ? joins : []) {

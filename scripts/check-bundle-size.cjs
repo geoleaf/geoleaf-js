@@ -139,7 +139,8 @@ const SOURCEMAP_WARN_GZ_KB = 900; // SOFT — warning only, never fails
 //     Measured at 11.0 KB gz on 08/12/2026, of which papaparse 6.9; budget decided the same day.
 //     Measured at 12.8 on 23/12/2026 (the correspondence table had entered it), then 12.2 on
 //     24/12/2026 once that table's reader and the kept-table store left for chunks of their own.
-//     Still above the warning: what remains is the reader and the engine every join runs.
+//     Warning raised 12 → 13 on 26/12/2026, by decision, failure unchanged: what could leave has
+//     left, and what remains is papaparse (over half of it) and the engine every join runs.
 //   - `classes-entry` — class breaks for graduated styles (quantiles, natural breaks, equal
 //     intervals) and their rules; never loads the join engine. Measured at 2.6 KB gz on
 //     08/12/2026; budget decided the same day.
@@ -147,7 +148,7 @@ const SOURCEMAP_WARN_GZ_KB = 900; // SOFT — warning only, never fails
 //     loaded by a map that draws proportional symbols on polygons. Measured at 2.3 KB gz on
 //     11/12/2026; budget set the same day on the `classes-entry` pattern.
 const LAZY_CHUNK_BUDGETS_GZ_KB = {
-    "join-engine-entry": { warn: 12, fail: 14 },
+    "join-engine-entry": { warn: 13, fail: 14 },
     "classes-entry": { warn: 3, fail: 4 },
     "interior-point": { warn: 3, fail: 4 },
 };
@@ -174,8 +175,8 @@ const GRANULAR_ENTRY = path.join(DIST, "esm", "bundle-esm-entry.js"); // bundler
 //               hid a lazy chunk that was not lazy: the editor's `manualChunks` predicate also
 //               captured its own adapter module, so the entry imported the whole Terra Draw chunk
 //               statically, from its first lazy-load commit on. The gate kept reading the entry.
-//   - `total` — every `.js` emitted in the plugin's `dist/`: what npm ships, lazy
-//               chunks included.
+//   - `total` — every `.js` a page can end up downloading from the plugin's `dist/`: lazy
+//               chunks included, and one language file, the heaviest of the six.
 // They are equal for the ten single-file plugins; they diverge for the three that split.
 //
 // ⚠️ WHY BOTH, and not just the total first asked for. Budgeting only the total
@@ -279,13 +280,8 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // fires cannot flag the next real rise, which is the defect this table exists to prevent.
     // Before re-anchoring, the bundle was decomposed through its sourcemap (remove a module,
     // re-gzip, read the gap). The only dead weight was one dictionary key the core shadows.
-    // What is left is the six i18n dictionaries: 9.0 KB gz, over a quarter of the bundle,
-    // of which a page reads two (its language and the French fallback). They cannot be split
-    // out here: a dynamic-import chunk is not precached by the service worker (see
-    // `scripts/lib/boot-assets.cjs`), so an offline user in another language would get the
-    // French labels, and in the offline plugin of all places. Loading locales on demand is a
-    // platform mechanism — the core carries the same weight in its boot chunk — not a
-    // one-plugin trim.
+    // What was left is the six i18n dictionaries, 9.0 KB gz: since 2026-12-28 each language is a
+    // file of its own, of which a page downloads one (`GeoLeaf.I18n.registerLang`).
     // 🛑 RE-ANCHORED UPWARD on 2026-10-06, 34.1 → 40.2, by decision. The growth since the last
     // anchor is features again — the quarantine block, the log export, the update banner, the
     // write-session line — and it had brought the bundle to 39.8, 0.2 KB from the warn. What
@@ -315,7 +311,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // Total fail raised 20 → 21 on 19/12/2026, by decision: the panel moved to `host-runtime`
     // came back with the keyboard, the focus, one panel at a time and a measured height. Total
     // ~19.1 before, 20.23 after; trimming the code gave back a few bytes. The warn stays lit.
-    table: { boot: { warn: 18, fail: 20 }, total: { warn: 18, fail: 21 } }, // 20.23
+    // Boot fail raised 20 → 21 and total fail 21 → 23 on 27/12/2026, by decision: the pin that puts
+    // the panel under the map instead of over it, about 1 KB. Measured 20.3 and 22.1. Both warns
+    // stay where they were, lit.
+    table: { boot: { warn: 18, fail: 21 }, total: { warn: 18, fail: 23 } }, // 20.3 / 22.1
     // taxonomy + feature-info reclassified into @geoleaf/core (SR0) — no longer standalone
     // plugin bundles; their weight is counted in the core boot closure (`npm run size`).
     // connector — 🛑 RE-ANCHORED UPWARD on 2026-09-27, 8.56 → 11.06 (+29 %), and every byte of
@@ -380,8 +379,8 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // rounding rule collides, hence no manual raise.
     //
     // 🛑 **RE-ANCHORED 11.05 → 17.2 on 2026-12-02, decided by Mattieu** — the four dictionaries
-    // es, de, it, pt (the plugin spoke French under those languages). Loaded with the entry, as
-    // isochrone's are: a deferred dictionary leaves the labels built at boot in French. The
+    // es, de, it, pt (the plugin spoke French under those languages). Loaded with the entry until
+    // 2026-12-28: the boot now waits for the one language it displays. The
     // ratchet bit; `ceil(×1.15)` and `ceil(×1.30)` render 20 and 23.
     //
     // 🛑 **CEILING RAISED 23 → 24 on 2026-12-22, decided by Mattieu.** The plugin sat 43 bytes
@@ -518,7 +517,12 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // `ceil(×1.15)` and `ceil(×1.30)` of 1.8 both render 3, so the fail is one step above. The total
     // counts what is fetched on first use: the computation, the panel and its six dictionaries —
     // and, since it warns, the profiles an offline preparation keeps.
-    "elevation-profile": { boot: { warn: 3, fail: 4 }, total: { warn: 22, fail: 25 } }, // 1.9 / 23.0
+    // Total fail raised 25 → 27 on 27/12/2026, by decision: the same pin as the table's. The warn
+    // stays lit.
+    "elevation-profile": { boot: { warn: 3, fail: 4 }, total: { warn: 22, fail: 27 } }, // 2.8 / 25.7
+    // timeline: zero npm deps, one bundle, loaded only for a profile that dates a layer. Anchored the
+    // day it landed, at its measure: `ceil(×1.15)` and `ceil(×1.30)`.
+    timeline: { boot: { warn: 19, fail: 22 }, total: { warn: 19, fail: 22 } }, // 16.5
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured
@@ -911,6 +915,9 @@ function assertBudgetKeysAlive() {
     }
 }
 
+/** The chunk of one language, as `@geoleaf/build-config` names it. */
+const LANG_CHUNK = /\.lang-[a-z]{2}-[\w-]+\.js$/;
+
 /**
  * Every `.js` file a plugin ships, gzipped, in KB — entry included, lazy chunks included.
  *
@@ -918,6 +925,10 @@ function assertBudgetKeysAlive() {
  * so anything rollup moved into a `manualChunks` split left the budget WITHOUT A DECISION.
  * `.map` files are deliberately excluded — sourcemaps ship to npm but are never fetched by
  * a running page, and the core half of this script tracks them under their own soft budget.
+ *
+ * ⚠️ **One language counts, the heaviest.** A plugin ships one `lang-<code>` chunk per language and
+ * a page downloads one of them: adding the six up would weigh a page nobody loads. No language
+ * escapes the budget for it — each of them weighs at most what is counted.
  *
  * @param {string} distDir absolute path to the plugin's `dist/`
  * @returns {{ total: number, files: {name: string, gz: number}[] } | null} null if unbuilt
@@ -931,7 +942,10 @@ function pluginDistWeight(distDir) {
         .filter((f) => f.gz != null)
         .sort((a, b) => b.gz - a.gz);
     if (!files.length) return null;
-    return { total: files.reduce((s, f) => s + f.gz, 0), files };
+    // Sorted heaviest first: the first language met is the one that counts.
+    const heaviest = files.find((f) => LANG_CHUNK.test(f.name));
+    const counted = files.filter((f) => f === heaviest || !LANG_CHUNK.test(f.name));
+    return { total: counted.reduce((s, f) => s + f.gz, 0), files };
 }
 
 /**
@@ -964,8 +978,6 @@ function budgetVerdict(gz, budget) {
 const HOST_RUNTIME_SHEETS = [
     { cls: "gl-form-modal-panel", sheet: "modal-shell", seam: "createModalShell" },
     { cls: "gl-form-modal-confirm", sheet: "confirm-dialog", seam: "confirmDialog" },
-    { cls: "gl-tooltip", sheet: "tooltip", seam: "wireTooltips" },
-    { cls: "gl-bottom-panel__bar", sheet: "bottom-panel", seam: "createBottomPanel" },
 ];
 
 /**

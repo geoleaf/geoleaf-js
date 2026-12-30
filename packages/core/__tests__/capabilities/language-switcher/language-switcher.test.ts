@@ -18,12 +18,6 @@ const { getLanguageSwitcherConfig, getOfferedLanguages } =
     await import("../../../src/capabilities/language-switcher/config.ts");
 const { switchToLanguage } =
     await import("../../../src/capabilities/language-switcher/language-switch.ts");
-const { LanguageSwitcherLifecycle } =
-    await import("../../../src/capabilities/language-switcher/lifecycle.ts");
-const { LANG_BUTTON_CLASS, buildLanguageButton } =
-    await import("../../../src/capabilities/language-switcher/language-button.ts");
-const { emitDesktopTabsReady } =
-    await import("../../../src/kernel/ui/desktop/desktop-tabs-seam.ts");
 const { initI18n, getActiveLang, LANG_STORAGE_KEY } =
     await import("../../../src/utils/i18n/i18n.ts");
 
@@ -57,12 +51,10 @@ beforeEach(() => {
     localStorage.clear();
     setSearch("");
     CapabilityRegistry._reset();
-    LanguageSwitcherLifecycle._reset();
 });
 
 afterEach(() => {
     vi.restoreAllMocks();
-    LanguageSwitcherLifecycle._reset();
     if (_originalGet === undefined) delete (Config as { get?: unknown }).get;
     else Config.get = _originalGet;
 });
@@ -85,11 +77,10 @@ describe("LANGUAGE_SWITCHER_CAPABILITY declaration", () => {
 });
 
 describe("config", () => {
-    it("defaults to disabled, flag display, every compiled language", () => {
+    it("defaults to disabled, every compiled language", () => {
         stubConfig({});
         const cfg = getLanguageSwitcherConfig();
         expect(cfg.enabled).toBe(false);
-        expect(cfg.display).toBe("flag");
         // 6 = the dictionaries compiled into the kernel (`LANGS`, utils/i18n/i18n.ts).
         expect(getOfferedLanguages()).toHaveLength(6);
     });
@@ -108,11 +99,6 @@ describe("config", () => {
         stubConfig({ modules: { "language-switcher": { languages: ["klingon"] } } });
         // 6 = the dictionaries compiled into the kernel (`LANGS`, utils/i18n/i18n.ts).
         expect(getOfferedLanguages()).toHaveLength(6);
-    });
-
-    it("treats an invalid display value as 'flag'", () => {
-        stubConfig({ modules: { "language-switcher": { display: "banner" } } });
-        expect(getLanguageSwitcherConfig().display).toBe("flag");
     });
 });
 
@@ -174,142 +160,47 @@ describe("switchToLanguage()", () => {
         });
     });
 
-    it("persiste le choix et recharge avec ?lang=", () => {
-        switchToLanguage("en");
+    it("persiste le choix et recharge avec ?lang=", async () => {
+        await switchToLanguage("en");
         expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe("en");
         expect(assigned).toContain("lang=en");
     });
 
-    it("refuse un code forgé sans rien persister ni naviguer", () => {
-        switchToLanguage("../../etc");
+    it("refuse un code forgé sans rien persister ni naviguer", async () => {
+        await switchToLanguage("../../etc");
         expect(localStorage.getItem(LANG_STORAGE_KEY)).toBeNull();
         expect(assigned).toBeNull();
     });
 
-    it("bascule quand même si localStorage est indisponible", () => {
-        const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    it("bascule quand même si localStorage est indisponible", async () => {
+        const setItem = vi.fn(() => {
             throw new Error("QuotaExceededError");
         });
-        expect(() => switchToLanguage("de")).not.toThrow();
+        vi.stubGlobal("localStorage", { getItem: () => null, setItem });
+        await switchToLanguage("de");
+        vi.unstubAllGlobals();
+        expect(setItem).toHaveBeenCalled();
         expect(assigned).toContain("lang=de");
-        spy.mockRestore();
-    });
-});
-
-describe("LanguageSwitcherLifecycle", () => {
-    /** Builds the desktop tab strip as the kernel produces it. */
-    function buildTabs() {
-        const tabs = document.createElement("div");
-        tabs.className = "gl-rp-tabs";
-        const toggle = document.createElement("button");
-        toggle.className = "gl-rp-tab-btn gl-rp-theme-toggle";
-        tabs.appendChild(toggle);
-        document.body.appendChild(tabs);
-        return { tabs, toggle };
-    }
-
-    it("ne monte rien quand la capacité est désactivée (opt-in)", () => {
-        stubConfig({});
-        const { tabs } = buildTabs();
-        LanguageSwitcherLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).toBeNull();
     });
 
-    it("insère le bouton AVANT le toggle de thème", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const { tabs, toggle } = buildTabs();
-        LanguageSwitcherLifecycle.init();
-        emitDesktopTabsReady(tabs);
-
-        const btn = tabs.querySelector(`.${LANG_BUTTON_CLASS}`);
-        expect(btn).not.toBeNull();
-        expect(must(btn, "btn").nextElementSibling).toBe(toggle);
-    });
-
-    it("ne duplique pas le bouton sur une seconde émission du seam", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const { tabs } = buildTabs();
-        LanguageSwitcherLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelectorAll(`.${LANG_BUTTON_CLASS}`)).toHaveLength(1);
-    });
-
-    it("rattrape un bandeau déjà construit au moment de l'init", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        buildTabs(); // the seam was already emitted before init()
-        LanguageSwitcherLifecycle.init();
-        expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).not.toBeNull();
-    });
-
-    it("injecte aussi la variante mobile dans la barre d'outils", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const scroll = document.createElement("div");
-        scroll.className = "gl-map-toolbar__scroll";
-        document.body.appendChild(scroll);
-        LanguageSwitcherLifecycle.init();
-        expect(scroll.querySelector(`.${LANG_BUTTON_CLASS}`)).not.toBeNull();
-    });
-
-    it("ouvre un popover listant les langues, puis le referme sur Échap", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const { tabs } = buildTabs();
-        LanguageSwitcherLifecycle.init();
-        emitDesktopTabsReady(tabs);
-
-        must(tabs.querySelector<HTMLElement>(`.${LANG_BUTTON_CLASS}`), "button").click();
-        const popover = document.querySelector(".gl-lang-popover");
-        expect(popover).not.toBeNull();
-        expect(
-            must(popover, "popover").querySelectorAll(".gl-lang-popover__item").length
-        ).toBeGreaterThan(1);
-
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-        expect(document.querySelector(".gl-lang-popover")).toBeNull();
-    });
-
-    it("_reset() retire le bouton et cesse d'écouter", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const { tabs } = buildTabs();
-        LanguageSwitcherLifecycle.init();
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).not.toBeNull();
-
-        LanguageSwitcherLifecycle._reset();
-        expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).toBeNull();
-
-        emitDesktopTabsReady(tabs);
-        expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).toBeNull();
-    });
-});
-
-// The button showed « FR » (or a flag) while its name was « Langue »: the name did not
-// contain the visible text (WCAG 2.5.3), so « click FR » failed under voice control. Each
-// language name was read in the page's language, and the flag emoji was read before it.
-describe("bouton de langue — noms et langue des libellés", () => {
-    it("en affichage « code », le nom du bouton contient le code visible", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true, display: "code" } } });
-        const btn = buildLanguageButton("desktop");
-        const visible = btn.textContent.trim();
-        expect(visible).toMatch(/^[A-Z]{2}$/);
-        expect(btn.getAttribute("aria-label")).toContain(visible);
-    });
-
-    it("chaque langue est dite dans sa langue, sans son drapeau", () => {
-        stubConfig({ modules: { "language-switcher": { enabled: true } } });
-        const btn = buildLanguageButton("desktop");
-        document.body.appendChild(btn);
-        btn.click();
-        const items = [...document.querySelectorAll(".gl-lang-popover__item")];
-        expect(items.length).toBeGreaterThan(1);
-        for (const item of items) {
-            const code = item.getAttribute("data-gl-lang");
-            const name = item.querySelector(`[lang="${code}"]`);
-            expect(name?.textContent).toBeTruthy();
-            const glyph = item.querySelector("[aria-hidden='true']");
-            expect(glyph).not.toBeNull();
-            expect(name?.contains(glyph)).toBe(false);
+    it("🛑 une langue qui ne se télécharge pas : ni rechargement, ni choix retenu, un message", async () => {
+        const files = await import("../../../src/utils/i18n/lang-store.ts");
+        const { CORE_LANGS } = await import("../../../src/lang/index.ts");
+        const german = files.loadedLangs.get("core")!.get("de")!;
+        files.loadedLangs.get("core")!.delete("de");
+        const fetchFile = vi.spyOn(CORE_LANGS, "de").mockRejectedValue(new TypeError("offline"));
+        const error = vi.fn();
+        const { notifyPrimitive } = await import("../../../src/utils/notify/notify.primitive.ts");
+        notifyPrimitive.registerRenderer(error);
+        try {
+            await switchToLanguage("de");
+        } finally {
+            notifyPrimitive.unregisterRenderer(error);
+            files.loadedLangs.get("core")!.set("de", german);
         }
+        expect(fetchFile).toHaveBeenCalledOnce();
+        expect(assigned).toBeNull();
+        expect(localStorage.getItem(LANG_STORAGE_KEY)).toBeNull();
+        expect(error).toHaveBeenCalledWith(expect.stringContaining("needs a connection"), "error");
     });
 });

@@ -3,37 +3,20 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const lang_es: Record<string, string> = {
+const lang_es: LangDict = {
     // Toolbar
-    "editor.toolbar.button": "Edición",
-
-    // Sub-menu group labels
-    "editor.menu.tools": "Herramientas de dibujo",
-    "editor.menu.history": "Historial",
-    "editor.menu.actions": "Acciones",
+    "editor.menu.draw": "Dibujar",
 
     // Tool labels & hints
-    "editor.tool.point.label": "Punto",
-    "editor.tool.point.hint": "Haz clic en el mapa para colocar un punto.",
-    "editor.tool.line.label": "Línea",
-    "editor.tool.line.hint": "Haz clic para colocar 2 puntos. Intro o doble clic para terminar.",
+    "editor.tool.point.hint": "Haga clic para colocar el punto",
+    "editor.tool.line.hint": "Haga clic en los dos extremos",
     "editor.tool.polyline.label": "Polilínea",
-    "editor.tool.polyline.hint":
-        "Haz clic para colocar vértices. Doble clic o Intro para terminar.",
-    "editor.tool.polygon.label": "Polígono",
-    "editor.tool.noTarget": "Ninguna capa acepta esta geometría",
-    "editor.tool.polygon.hint":
-        "Haz clic para colocar vértices. Engancha al primer vértice, doble clic o Intro para cerrar.",
+    "editor.tool.noTarget": "{tool}: ninguna capa acepta esta geometría",
     "editor.tool.select.label": "Selección",
-    "editor.tool.select.hint":
-        "Haz clic en una entidad editable para seleccionarla y editar sus vértices.",
-    "editor.tool.undo.label": "Deshacer",
-    "editor.tool.undo.hint": "Deshacer la última acción (Ctrl+Z)",
+    "editor.tool.select.hint": "Haga clic en la entidad que desea modificar",
     "editor.tool.redo.label": "Rehacer",
-    "editor.tool.redo.hint": "Rehacer la última acción deshecha (Ctrl+Mayús+Z)",
-    "editor.tool.delete.label": "Eliminar",
-    "editor.tool.delete.hint": "Eliminar la entidad seleccionada (Supr)",
 
     // History — dynamic undo/redo tooltips ({op} = operation label below)
     "editor.history.undoOf": "Deshacer: {op}",
@@ -53,8 +36,6 @@ const lang_es: Record<string, string> = {
     "editor.modal.layer.writeRefused":
         "Esta capa no puede enviar sus capturas: su dirección de escritura es rechazada. La captura se guardará en el dispositivo.",
     "editor.modal.btn.save": "Guardar",
-    "editor.modal.btn.cancel": "Cancelar",
-    "editor.modal.btn.delete": "Eliminar",
     "editor.modal.btn.deleteConfirm": "Eliminar definitivamente",
     "editor.modal.delete.title": "Confirmación de eliminación",
     "editor.modal.delete.body": "Esta acción es irreversible. ¿Deseas eliminar esta entidad?",
@@ -62,9 +43,6 @@ const lang_es: Record<string, string> = {
     "editor.modal.cancel.discardBtn": "Descartar",
 
     // Form validation
-    "editor.form.required": "Este campo es obligatorio.",
-    "editor.form.invalidUrl": "URL no válida. Protocolos aceptados: http, https, mailto, tel.",
-    "editor.form.invalidPhone": "Número de teléfono no válido.",
     "editor.form.outOfRange": "El valor debe estar comprendido entre {min} y {max}.",
     "editor.form.maxLengthExceeded": "Máximo de {max} caracteres permitidos.",
 
@@ -94,18 +72,9 @@ const lang_es: Record<string, string> = {
     "editor.sync.detail.title": "Operaciones pendientes",
     "editor.sync.detail.empty": "Ninguna operación pendiente.",
     "editor.sync.detail.retry": "Reintentar ahora",
-    "editor.sync.detail.close": "Cerrar",
     "editor.sync.detail.state.inFlight": "Enviando",
     "editor.sync.detail.state.failed": "Fallo, se reintentará",
     "editor.sync.detail.state.quarantined": "Apartada",
-    "editor.sync.detail.reason.retryBudgetExhausted": "el servidor nunca respondió",
-    "editor.sync.detail.reason.notImplementedByServer": "el servidor no conoce esta operación",
-    "editor.sync.detail.reason.authRequired": "sesión caducada",
-    "editor.sync.detail.reason.layerNoLongerWritable":
-        "sin servidor al que enviarla: guardada en este dispositivo",
-    "editor.sync.detail.reason.dialectNotSupported": "modo de escritura no admitido",
-    "editor.sync.detail.reason.rejectedByServer": "rechazada por el servidor",
-    "editor.sync.detail.reason.deletedOnServer": "eliminada en el servidor",
     "editor.sync.detail.quarantined.title": "Capturas apartadas",
     "editor.sync.detail.requeueAll": "Reintentar todo",
     "editor.sync.detail.discard": "Descartar",
@@ -129,18 +98,10 @@ const lang_es: Record<string, string> = {
         "Esta entidad no tiene identificador: no se puede modificar ni eliminar.",
 
     // Aria / accessibility
-    "editor.aria.closeMenu": "Cerrar el menú de edición",
     "editor.aria.closeModal": "Cerrar el formulario",
-    "editor.aria.dragMenu": "Mover el menú de edición",
-
-    // Form validator errors (keys returned by field-renderer/validators.ts)
-    // Field-renderer runtime errors (image upload, hours, dropdown fetch)
-
-    // Field-renderer secondary labels
 
     // Accessibility
     "editor.placement.prompt": "Toque el mapa para colocar el punto",
-    "editor.placement.existingDetected": "Entidad existente detectada:",
     "editor.placement.markerNew": "Punto nuevo (arrastre para ajustar)",
     "editor.placement.markerExisting": "Punto existente (arrastre para ajustar)",
     "editor.placement.duplicateTitle": "Ya existe una entidad aquí",
@@ -149,7 +110,6 @@ const lang_es: Record<string, string> = {
     "editor.placement.duplicateCreate": "Crear de todos modos",
     "editor.placement.duplicateUnnamed": "Una entidad",
     "editor.placement.editUnavailable": "No se pudo abrir la entidad existente.",
-    "editor.toolbar.poi_add": "Añadir POI",
     "editor.addform.unavailable": "El editor no está listo: inténtelo de nuevo en un momento.",
     "editor.export.session": "Exportar esta sesión",
     "editor.export.empty": "Ninguna entidad creada en esta sesión.",
@@ -162,6 +122,21 @@ const lang_es: Record<string, string> = {
     "editor.keyboard.movePrompt": "Nueva posición del centro de la entidad",
     "editor.keyboard.done": "Terminar",
     "editor.keyboard.noOpenFeature": "Abra primero la ficha de la entidad que desea modificar.",
+
+    // The entry kept across a reload
+    "editor.draft.resume.confirm":
+        "Se ha encontrado una entrada interrumpida. ¿Reanudar la entrada?",
+    "editor.draft.resume.accept": "Reanudar",
+    "editor.draft.resume.decline": "Descartar la entrada",
+    "editor.draft.resumed": "Entrada reanudada.",
+    "editor.draft.resumedMissing": "Entrada reanudada. Para volver a rellenar: {fields}.",
+    "editor.draft.discarded.schema":
+        "La entrada interrumpida no se ha reanudado: el formulario de su capa ha cambiado.",
+    "editor.draft.discarded.layer":
+        "La entrada interrumpida no se ha reanudado: su capa ya no se puede editar.",
+    "editor.draft.discarded.unreadable":
+        "La entrada interrumpida no se ha reanudado: no se puede leer.",
+    "editor.tool.shape.hint": "Doble clic o Intro para terminar",
 };
 
 export default lang_es;

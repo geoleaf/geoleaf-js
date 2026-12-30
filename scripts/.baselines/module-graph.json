@@ -4,7 +4,6 @@
     "orphelins": [
         "packages/core/src/bundle-esm-entry.ts",
         "packages/libs/field-renderer/src/__tests__/canvas-setup.ts",
-        "packages/libs/field-renderer/src/index.ts",
         "packages/plugins/editor/src/__tests__/canvas-setup.ts",
         "packages/plugins/measure/src/__tests__/canvas-setup.ts",
         "packages/plugins/print/src/__tests__/canvas-setup.ts"
@@ -19,7 +18,6 @@
         "packages/core/src/globals/globals.storage.ts",
         "packages/core/src/globals/globals.ts",
         "packages/core/src/globals/globals.ui.ts",
-        "packages/core/src/utils/performance/runtime-metrics.ts",
         "packages/plugins/offline-ui/src/cache/layer-selector/data-fetching.ts",
         "packages/plugins/offline-ui/src/cache/layer-selector/row-rendering.ts",
         "packages/plugins/offline-ui/src/cache/layer-selector/selection-cache.ts",

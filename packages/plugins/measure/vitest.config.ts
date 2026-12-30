@@ -11,8 +11,6 @@ export default packageConfig({
         "src/lang/**",
         "src/public-api.ts",
         "src/internal.ts",
-        // PLUGINS S1 — `src/touch-drag.ts` moved to @geoleaf/host-runtime, which carries
-        // the exclusion and its motive now.
         "src/__tests__/**",
     ],
     setupFiles: ["./src/__tests__/canvas-setup.ts"],

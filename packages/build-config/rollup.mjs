@@ -142,6 +142,24 @@ export function withStableChunkHash(plugin) {
 }
 
 /**
+ * Names the chunk of a language file: `lang-fr` for every `src/lang/**\/lang-fr.ts` a package
+ * bundles — its own and those of a library built from its sources. One file per language and per
+ * package, whatever the number of dictionaries behind it.
+ *
+ * To be called first by the leaf's `manualChunks`, in the packages that bundle several
+ * dictionaries; one alone gets the same name from Rollup.
+ *
+ * @param {string} id The module id Rollup hands to `manualChunks`.
+ * @returns {string | undefined} The chunk's name, or `undefined` for any other module.
+ */
+export function langChunk(id) {
+    const file = id.replaceAll("\\", "/");
+    if (!file.includes("/src/lang/")) return undefined;
+    const code = /\/lang-([a-z]{2})\.ts$/.exec(file)?.[1];
+    return code && `lang-${code}`;
+}
+
+/**
  * Reads the `package.json` sitting beside the calling config file.
  *
  * Replaces the `__dirname` + `readFileSync` block copied into 16 configs. Takes
@@ -254,7 +272,7 @@ export function licenseBanner(pkg) {
  * one of its own and one inside the built `@geoleaf/field-renderer`. Taken from its sources,
  * the library's imports resolve to the very modules the bundling package resolves to.
  *
- * Two halves: the bare specifier is resolved to `src/index.ts` of the package node resolution
+ * Two halves: the bare specifier is resolved to `src/index.ts` (or `src/hosted.ts`) of the package node resolution
  * finds — never a path written here — and the library's TypeScript is transpiled by esbuild,
  * since the package's own `@rollup/plugin-typescript` only transforms what lives under its
  * root. ⚠️ Transpiled, NOT type-checked, and that is enough: the library is checked by its own
@@ -271,7 +289,10 @@ function fromSourcePlugins(names) {
             path.dirname(requireFromPackage.resolve(`${name}/package.json`)),
             "src"
         );
-        const entry = path.join(src, "index.ts");
+        // `hosted.ts` when the library has one: its API without what only a page with no GeoLeaf
+        // host needs — the form library's six embedded languages.
+        const hosted = path.join(src, "hosted.ts");
+        const entry = fs.existsSync(hosted) ? hosted : path.join(src, "index.ts");
         if (!fs.existsSync(entry)) {
             throw new Error(
                 `[build-config] ${name} ships no src/index.ts — cannot be built from source`

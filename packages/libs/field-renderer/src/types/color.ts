@@ -65,6 +65,7 @@ const formRender = _renderSimpleField<string>({
     applyAttrs: (input, fieldConfig) => {
         input.spellcheck = false;
         input.autocomplete = "off";
+        // i18n-neutral: a colour as it is typed
         input.placeholder = fieldConfig.placeholder ? String(fieldConfig.placeholder) : "#3366cc";
     },
     wrapInput: withPicker,

@@ -65,12 +65,12 @@ export const PERMALINK_CAPABILITY: ICapabilityDeclaration = {
         share: {
             type: "object",
             description:
-                "Share-view modal (copy the permalink URL + QR code) — a sub-feature of permalink (S13 F7).",
+                "Share panel (copy the permalink URL, QR code) — a sub-feature of permalink (S13 F7).",
             properties: {
                 enabled: {
                     type: "boolean",
                     default: true,
-                    description: "Enable the share button + modal (opt-out).",
+                    description: "Offer the share panel (opt-out).",
                 },
             },
         },

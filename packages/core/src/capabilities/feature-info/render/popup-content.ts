@@ -34,7 +34,7 @@ import { labelledHtml } from "./field-label.js";
 
 /**
  * Creates the popup body wrapper — the container every non-hero field and the
- * "see details" link live inside.
+ * "see details" button live inside.
  *
  * @returns The empty body element.
  */
@@ -43,12 +43,13 @@ function createBody(): HTMLElement {
 }
 
 /**
- * Builds the "see details" side-panel link, labelled in the interface language.
+ * Builds the "see details" button, labelled in the interface language. It opens the side panel and
+ * leads nowhere: a button, which a screen reader read « same page link » as an anchor.
  *
- * @returns The link element.
+ * @returns The button.
  */
 function buildVoirPlusLink(): HTMLElement {
-    const a = el("a", "gl-poi-popup__link", { href: "#" });
+    const a = el("button", "gl-poi-popup__link", { type: "button" });
     a.dataset["poiId"] = "";
     a.textContent = `${i18n("feature-info.popup.more", "Voir plus")} `;
     // The chevrons are drawn, not read: a screen reader spelled « greater than » three times

@@ -12,16 +12,19 @@ beforeAll(() => {
     Reflect.set(globalThis, "GeoLeaf", { I18n: { getLabel: (k: string) => dictionary[k] ?? k } });
 });
 
+/** One sentence for every way of having no server to calculate. */
+const NO_SERVER = "routing.error.noServer";
+
 describe("panelLabels — refusals", () => {
     // Complete by construction: a reason added to the type and not here does not compile.
     const failures: Record<RouteFailure, string> = {
-        timeout: langFr["routing.error.timeout"],
-        network: langFr["routing.error.network"],
-        http: langFr["routing.error.http"],
+        timeout: NO_SERVER,
+        network: NO_SERVER,
+        http: NO_SERVER,
         malformed: langFr["routing.error.malformed"],
         "no-route": langFr["routing.error.noRoute"],
         "out-of-reach": langFr["routing.error.outOfReach"],
-        refused: langFr["routing.error.refused"],
+        refused: NO_SERVER,
     };
     const inputs: Record<InputRefusal, string> = {
         "not-coordinates": langFr["routing.add.notCoordinates"],
@@ -51,6 +54,6 @@ describe("panelLabels — refusals", () => {
 
     it("gives the general sentence to a reason it does not know, never a key", () => {
         const say = panelLabels().failure as (reason: string) => string;
-        expect(say("engine-on-fire")).toBe(langFr["routing.error.http"]);
+        expect(say("engine-on-fire")).toBe(NO_SERVER);
     });
 });

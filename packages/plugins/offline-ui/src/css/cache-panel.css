@@ -1,0 +1,231 @@
+/**
+ * GeoLeaf offline panel — its two tabs, the export tab, the storage warning.
+ *
+ * The interface frames, names and closes the panel; it is 340 to 400 px wide on a computer and
+ * the width of the screen on a phone, so every block is laid out for a narrow column.
+ */
+
+.gl-cache-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    font-family: var(--gl-font-family, system-ui, sans-serif);
+    font-size: 14px;
+    color: var(--gl-color-text-main, #111827);
+}
+
+.gl-cache-panel__tabs {
+    display: flex;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--gl-color-border-soft, #e5e7eb);
+}
+
+.gl-cache-panel__tabs[hidden] {
+    display: none;
+}
+
+/* Under the tab list: the core's host guard writes a button's colours at (0,1,1). */
+.gl-cache-panel__tabs .gl-cache-panel__tab {
+    flex: 1;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--gl-color-text-muted, #6b7280);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.gl-cache-panel__tabs .gl-cache-panel__tab:hover {
+    background: var(--gl-color-bg-surface-muted, #f8f9fa);
+    color: var(--gl-color-text-main, #111827);
+}
+
+/* Told by its weight and its bar, not by an accent-coloured text: the light theme's accent is
+   pale, and as a TEXT colour on white it read 1.45:1. */
+.gl-cache-panel__tabs .gl-cache-panel__tab--active {
+    border-bottom-color: currentColor;
+    color: var(--gl-color-text-main, #111827);
+    font-weight: 600;
+}
+
+.gl-cache-panel__body {
+    padding: 12px;
+}
+
+/* Lines of the first tab that stand for its content: loading, unavailable, failure. */
+.gl-cache-panel__placeholder {
+    margin: 0;
+    padding: 20px;
+    text-align: center;
+    color: var(--gl-color-text-muted, #6b7280);
+}
+
+.gl-cache-panel__placeholder--error {
+    color: var(--gl-color-danger, #b91c1c);
+}
+
+/* The export tab. */
+.gl-cache-export__title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: var(--gl-color-text-main, #111827);
+}
+
+.gl-cache-export__subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--gl-color-text-muted, #6b7280);
+}
+
+.gl-cache-export__stats {
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface-muted, #f8f9fa);
+}
+
+.gl-cache-export__stats-count {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.gl-cache-export__stats-label {
+    font-size: 13px;
+    color: var(--gl-color-text-muted, #6b7280);
+}
+
+.gl-cache-export__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gl-cache-export__empty {
+    text-align: center;
+    color: var(--gl-color-text-muted, #6b7280);
+}
+
+.gl-cache-export__actions .gl-cache-export__btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid var(--gl-color-border-strong, #9ca3af);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface, #fff);
+    color: var(--gl-color-text-main, #111827);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.gl-cache-export__actions .gl-cache-export__btn--secondary:hover {
+    background: var(--gl-color-bg-surface-muted, #f8f9fa);
+}
+
+.gl-cache-export__actions .gl-cache-export__btn--primary {
+    border-color: var(--gl-color-accent, #c2410c);
+    background: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-contrast, #ffffff);
+}
+
+.gl-cache-export__actions .gl-cache-export__btn--danger {
+    border-color: var(--gl-color-danger, #b91c1c);
+    background: var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
+}
+
+.gl-cache-export__actions .gl-cache-export__btn--primary:hover,
+.gl-cache-export__actions .gl-cache-export__btn--danger:hover {
+    filter: brightness(0.9);
+}
+
+/* Storage warning */
+.gl-cache-warning {
+    margin: 15px 0;
+    padding: 0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.gl-cache-warning__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.gl-cache-warning__error {
+    background: var(--gl-color-danger-alpha, rgba(211, 47, 47, 0.1));
+    border-left: 4px solid var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger, #b91c1c);
+}
+
+.gl-cache-warning__critical,
+.gl-cache-warning__warning {
+    background: var(--gl-color-bg-surface-muted, #f9fafb);
+    border-left: 4px solid var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-text-main, #111827);
+}
+
+.gl-cache-warning__text {
+    flex: 1;
+}
+
+.gl-cache-warning__text small {
+    display: block;
+    margin-top: 4px;
+    opacity: 0.85;
+}
+
+/* State of the profile cache. A class, not an inline colour. Compounded with the value's own class (`cache-control.css`), or that class's text colour wins. */
+.gl-cache-status__value.gl-cache-state--ok {
+    color: var(--gl-color-success, #1b6b24);
+}
+
+.gl-cache-status__value.gl-cache-state--missing {
+    color: var(--gl-color-danger, #b91c1c);
+}
+
+/* ========================================================================
+   The two selects' colours, scoped under their section on purpose: (0,2,0)
+   ⚠️ Here and not in `cache-control.css`, which is at its size ceiling.
+   ======================================================================== */
+/* These sheets are adopted outside the cascade layers, and the core's host guard
+   (`geoleaf-host-guard.css`, unlayered too) writes `color` and `background: revert-layer` on
+   every `gl-*` select at (0,1,1). At the single class of their base rules the guard won and
+   dropped these declarations; no `gl.*` layer styles these selects, so the browser's white
+   field and black text came back — in the dark theme too. Only the look moves here.
+   🛑 No native look: under WebKit a native select ignored its ground in the dark theme and
+   stayed white, its text unreadable. The arrow is drawn, the open list follows the theme. */
+.gl-cache-layers .gl-cache-layers__style-select,
+.gl-cache-zone .gl-cache-zone__zoom-select {
+    padding-right: 1.4rem;
+    background: var(--gl-color-bg-surface, #fff)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E")
+        no-repeat right 0.5rem center;
+    color: var(--gl-color-text-main, #0f172a);
+    color-scheme: var(--gl-color-scheme, light);
+    appearance: none;
+}
+
+/* ========================================================================
+   Two rules of the narrow column.
+   🛑 Scoped under `.gl-cache-panel`: this sheet is imported BEFORE `cache-control.css`
+   (`entry.ts`), where a rule of a single class would win every tie. (0,2,0) wins.
+   ======================================================================== */
+/* Two short lines are read, a hidden half is not. */
+.gl-cache-panel .gl-cache-sync-status {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-x: visible;
+}
+
+/* The list keeps the room of its longest default word plus its arrow. */
+.gl-cache-panel .gl-cache-layers__style-select {
+    min-width: 5rem;
+}

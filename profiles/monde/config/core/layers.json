@@ -81,9 +81,34 @@
             "layerManagerId": "data-images"
         },
         {
+            "id": "crues_pluie",
+            "configFile": "layers/crues_pluie/crues_pluie_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
+            "id": "crues_eau",
+            "configFile": "layers/crues_eau/crues_eau_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
+            "id": "pluie_observee",
+            "configFile": "layers/pluie_observee/pluie_observee_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
+            "id": "pluie_prevue",
+            "configFile": "layers/pluie_prevue/pluie_prevue_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
             "id": "relief_annapurna",
             "configFile": "layers/relief_annapurna/relief_annapurna_config.json",
             "layerManagerId": "data-images"
+        },
+        {
+            "id": "pays_foret",
+            "configFile": "layers/pays_foret/pays_foret_config.json",
+            "layerManagerId": "data-climat"
         }
     ]
 }

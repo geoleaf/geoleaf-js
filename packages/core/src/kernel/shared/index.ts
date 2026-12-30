@@ -175,6 +175,10 @@ export { defaultClusterStyle, provideClusterStyle } from "./cluster-style-slot.j
 // got. `recordMissingValues` stays out: its only caller is the kernel's loader.
 export { isValueMissing, withMissingValuesRule } from "./missing-values.js";
 
+// The properties a scale is computed on when a layer's value changes with the date — re-exported
+// because the boundary requires it: the class bounds are computed in a capability.
+export { datedFields } from "./dated-fields.js";
+
 // What the legend reads of a layer beside its style (24/12/2026) —
 // re-exported because the boundary requires it: the legend asks whether a layer holds anything to
 // draw, and reads the symbols another capability draws over it; that capability — the route —

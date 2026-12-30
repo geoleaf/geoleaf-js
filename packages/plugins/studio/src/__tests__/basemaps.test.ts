@@ -212,13 +212,13 @@ describe("the basemap wizard", () => {
 
     function open(): void {
         saved = null;
-        parts = buildShell(document.body, {
+        parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         createController(parts, autosave, createMemoryAssetStore(), createEmptyDraft("demo"));
         for (const [depth, id] of ["core", "basemaps"].entries()) {
             const select = parts.tabs.querySelector<HTMLSelectElement>(

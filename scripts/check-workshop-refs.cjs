@@ -45,9 +45,11 @@
  * this repository's own file and must not match, which one careless `/i` would break —
  * measured before the pattern was written, on the whole tracked corpus.
  *
- *   WREF-01  a file with MORE tokens than its frozen count (or absent from the baseline
- *            with tokens) → ERROR. The deposit must never grow.
- *   WREF-02  a file now BELOW its frozen count → ERROR until tightened (shrink-only).
+ *   WREF-01  a file with MORE tokens of one family than its frozen count (or absent from the
+ *            baseline with tokens) → ERROR. The deposit must never grow, and one family
+ *            leaving does not make room for another.
+ *   WREF-02  a file now BELOW its frozen count in a family → ERROR until tightened
+ *            (shrink-only).
  *   WREF-03  corpus floor: fewer than 2000 public files → refuse to conclude.
  *   WREF-04  a business-DOMAIN framing term in a public file → ERROR. Zero tolerance.
  *   WREF-05  an exemption whose WITNESS no longer holds → ERROR.
@@ -65,13 +67,14 @@
  * "quietly turns one integrator's stack into part of the product's description". That is
  * exactly what happened, by the domain instead of the name.
  *
- * 🛑 **This class is NOT baselined, and must not join `TOKEN`.** The baseline freezes one
- * count PER FILE, all families merged, and `WREF-01` only tests `n > frozen`: a file frozen
- * at N can SWAP a `B-nnn` for another token and stay silent. Merging the two classes would
- * also make all 36 frozen counts jump at once. Zero tolerance sidesteps both, and it is
- * affordable because the corpus was purged to zero carriers the day the class was added.
+ * 🛑 **This class is NOT baselined, and must not join `FAMILIES`.** A frozen count accepts
+ * what is already there; zero tolerance is affordable here because the corpus was purged to
+ * zero carriers the day the class was added.
  *
- * The baseline maps file → count (no line numbers: lines drift without information). The
+ * The baseline maps file → family → count (no line numbers: lines drift without
+ * information). It froze one count per file until 29/12/2026, all families merged, and a file
+ * could SWAP one token for another without a word (`workshop-refs-by-family.guard.test.ts`).
+ * The
  * TRIAGE of frozen tokens follows — three buckets, three gestures, never
  * a sed: a token can be pure traceability (drop it), carry the motive (rewrite the
  * sentence), or be the sentence's only reason (drop or replace the sentence).
@@ -84,7 +87,9 @@ const { execFileSync } = require("node:child_process");
 const partition = require("./lib/public-partition.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
-const BASELINE_PATH = path.join(__dirname, ".baselines", "workshop-refs.json");
+// The override is for the guard that hands this gate a baseline to refuse.
+const BASELINE_PATH =
+    process.env.GEOLEAF_WREF_BASELINE ?? path.join(__dirname, ".baselines", "workshop-refs.json");
 const UPDATE = process.argv.includes("--update-baseline");
 
 // One pattern per token family. `S4.3`-style sprint-task markers require the dot so a
@@ -111,8 +116,23 @@ const UPDATE = process.argv.includes("--update-baseline");
 // deposit was cleaned: 116 lines in 43 files, every one read, every one a workshop reference
 // (test titles, headers, comments, verdict rationales). The capital and the dot are both
 // required: measured on the cleaned corpus, the pattern matches nothing else.
-const TOKEN =
-    /\bB-[0-9]{2,3}\b|\bD-[0-9]{2}\b|\b[Ss]prints? [0-9]+\b|\b[Pp]hase (?!1\.5\b|7\.5\b)[0-9]+\.[0-9]+|\b[Ll]ots? [0-9]+\b|\bR\.(?!8\b)[0-9]+[a-z]?\b|\bS[0-9]+\.[0-9]+\b|\b[Tt]asks? [0-9][0-9.]*|\bT[0-9]+\.[0-9]+\b|\b[Tt]âches? [0-9][0-9.]*|\broadmap_[a-z0-9-]+|_docs_projet\/|geoleaf-(?:maintenance|shared)|\bgeoleaf_(?:core|itinerary|realtime|contribution|review|website)\b|\b[Oo]doo\b|\bODOO\b/g;
+//
+// One entry per FAMILY, and the baseline freezes a count per file AND per family: with one
+// count per file, a file could trade a backlog id for the name of a backend and stay silent.
+/** @type {Record<string, RegExp>} */
+const FAMILIES = {
+    backlog: /\bB-[0-9]{2,3}\b/g,
+    debt: /\bD-[0-9]{2}\b/g,
+    sprint: /\b[Ss]prints? [0-9]+\b|\bS[0-9]+\.[0-9]+\b/g,
+    phase: /\b[Pp]hase (?!1\.5\b|7\.5\b)[0-9]+\.[0-9]+|\b[Ll]ots? [0-9]+\b/g,
+    row: /\bR\.(?!8\b)[0-9]+[a-z]?\b/g,
+    task: /\b[Tt]asks? [0-9][0-9.]*|\bT[0-9]+\.[0-9]+\b|\b[Tt]âches? [0-9][0-9.]*/g,
+    roadmap: /\broadmap_[a-z0-9-]+/g,
+    workshopPath: /_docs_projet\//g,
+    neighbour:
+        /geoleaf-(?:maintenance|shared)|\bgeoleaf_(?:core|itinerary|realtime|contribution|review|website)\b/g,
+    backend: /\b[Oo]doo\b|\bODOO\b/g,
+};
 
 /**
  * WREF-04 — the FRAMING, not the name.
@@ -122,7 +142,7 @@ const TOKEN =
  * corpus before the pattern was written. `GMAO` and `CMMS` bite nothing today and are
  * PREVENTIVE: a ratchet at zero debt is meant to stay silent.
  *
- * ⚠️ **Case-INSENSITIVE here**, unlike `TOKEN`. `TOKEN` must stay case-sensitive because
+ * ⚠️ **Case-INSENSITIVE here**, unlike `FAMILIES`. Those must stay case-sensitive because
  * `GeoLeaf_core_README.md` is this repository's own file; no repository file is named after
  * a business domain, so the trap does not apply and `Patrimoine` must match `patrimoine`.
  */
@@ -209,7 +229,8 @@ function readText(rel) {
     return buf.subarray(0, 8000).includes(0) ? null : buf.toString("utf8");
 }
 
-const observed = new Map(); // file -> count
+/** @type {Map<string, Record<string, number>>} file -> family -> count */
+const observed = new Map();
 /** @type {Map<string, string[]>} */
 const tokensOf = new Map();
 let total = 0;
@@ -232,12 +253,19 @@ for (const rel of publicFiles) {
     // block IS the boundary: it is removed before counting, by identity with what the
     // partition module emits, so any other token added to the file still reddens.
     const counted = rel === ".gitignore" ? src.replace(partition.gitignoreFragment(), "") : src;
-    const found = counted.match(TOKEN) ?? [];
-    if (found.length > 0) {
-        observed.set(rel, found.length);
-        tokensOf.set(rel, [...new Set(found.map((t) => t.replace(/\.$/, "")))].sort());
+    /** @type {Record<string, number>} */
+    const counts = {};
+    for (const [family, pattern] of Object.entries(FAMILIES)) {
+        const found = counted.match(pattern) ?? [];
+        if (found.length === 0) continue;
+        counts[family] = found.length;
+        tokensOf.set(
+            `${rel} ${family}`,
+            [...new Set(found.map((t) => t.replace(/\.$/, "")))].sort()
+        );
         total += found.length;
     }
+    if (Object.keys(counts).length > 0) observed.set(rel, counts);
     // WREF-04 keeps LINE NUMBERS where WREF-01/02 keep a count: with zero tolerance there
     // is no baseline to drift against, so the precise site is free and worth printing.
     if (rel === SELF || isDemoData(rel)) continue;
@@ -311,7 +339,7 @@ if (UPDATE) {
         JSON.stringify(
             {
                 _comment:
-                    "WREF-01/02 — jetons d'atelier (B-nnn, D-nn, Sprint N, sprint N, Sx.y, phase N.N, lot N, R.N, task N.N, tâche N.N, TN.N, roadmap_*, _docs_projet/) par fichier PUBLIC, gelés à la pose. DÉCROISSANT uniquement : trier un fichier (trois seaux — traçabilité pure : retirer le jeton ; le renvoi porte le motif : réécrire la phrase ; la phrase n'existe que pour le renvoi : la retirer), puis --update-baseline. Jamais de sed : la roadmap code-autonome porte l'avertissement mesuré.",
+                    "WREF-01/02 — jetons d'atelier par FAMILLE (B-nnn, D-nn, Sprint N, sprint N, Sx.y, phase N.N, lot N, R.N, task N.N, tâche N.N, TN.N, roadmap_*, _docs_projet/) par fichier PUBLIC, gelés à la pose. DÉCROISSANT uniquement : trier un fichier (trois seaux — traçabilité pure : retirer le jeton ; le renvoi porte le motif : réécrire la phrase ; la phrase n'existe que pour le renvoi : la retirer), puis --update-baseline. Jamais de sed : la roadmap code-autonome porte l'avertissement mesuré.",
                 _generated: "node scripts/check-workshop-refs.cjs --update-baseline",
                 files: observed.size,
                 tokens: total,
@@ -333,16 +361,26 @@ if (!fs.existsSync(BASELINE_PATH)) {
 }
 const baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")).entries;
 
+/** One count per file and per family, so that the two sides compare pair by pair. */
+const pairs = (/** @type {Iterable<[string, Record<string, number>]>} */ byFile) =>
+    new Map(
+        [...byFile].flatMap(([file, counts]) =>
+            Object.entries(counts).map(([family, n]) => [`${file} ${family}`, n])
+        )
+    );
+const seen = pairs(observed);
+const frozen = pairs(Object.entries(baseline));
+
 let failed = false;
-const grown = [];
-for (const [file, n] of observed) {
-    const frozen = baseline[file] ?? 0;
-    if (n > frozen)
-        grown.push(`${file} — ${frozen} → ${n} · ${(tokensOf.get(file) ?? []).join(", ")}`);
-}
+const grown = [...seen]
+    .filter(([pair, n]) => n > (frozen.get(pair) ?? 0))
+    .map(
+        ([pair, n]) =>
+            `${pair} — ${frozen.get(pair) ?? 0} → ${n} · ${(tokensOf.get(pair) ?? []).join(", ")}`
+    );
 if (grown.length) {
     failed = true;
-    console.error(`❌ [WREF-01] ${grown.length} fichier(s) dont le compte de jetons AUGMENTE :`);
+    console.error(`❌ [WREF-01] ${grown.length} compte(s) (fichier, famille) qui AUGMENTENT :`);
     for (const g of grown.slice(0, 15)) console.error(`   + ${g}`);
     console.error(
         `   Deux familles, deux gestes — les jetons du fichier sont imprimés ci-dessus.\n` +
@@ -354,12 +392,14 @@ if (grown.length) {
             `   ⚠️ Ce message ne cite AUCUN exemple nommé, à dessein : il se compterait lui-même.`
     );
 }
-const shrunk = Object.entries(baseline).filter(([f, n]) => (observed.get(f) ?? 0) < n);
+const shrunk = [...frozen].filter(([pair, n]) => (seen.get(pair) ?? 0) < n);
 if (shrunk.length) {
     failed = true;
-    console.error(`❌ [WREF-02] ${shrunk.length} fichier(s) sous leur gel — resserrer :`);
-    for (const [f, n] of shrunk.slice(0, 10))
-        console.error(`   − ${f} (${n} → ${observed.get(f) ?? 0})`);
+    console.error(
+        `❌ [WREF-02] ${shrunk.length} compte(s) (fichier, famille) sous leur gel — resserrer :`
+    );
+    for (const [pair, n] of shrunk.slice(0, 10))
+        console.error(`   − ${pair} (${n} → ${seen.get(pair) ?? 0})`);
     console.error(`   \x1b[2mnode scripts/check-workshop-refs.cjs --update-baseline\x1b[0m`);
 }
 if (failed) process.exit(1);

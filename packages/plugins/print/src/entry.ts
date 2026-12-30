@@ -6,28 +6,22 @@
 import "./css/geoleaf-print.css";
 import { buildPublicApi } from "./public-api.js";
 import { getPrintConfig } from "./config.js";
-import { closePrintFlows } from "./flow.js";
+import { closePrintFlows, registerPrint } from "./flow.js";
 import { preloadOverlays } from "./layout-composer.js";
-import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
+import {
+    getGeoLeaf,
+    onToolbarAction,
+    registerPluginModule,
+    registerLang,
+} from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
-// 1 — Register i18n dictionaries FIRST so labels resolve during boot (pill button).
-getGeoLeaf()?.I18n?.registerDict?.("print", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+// 1 — Register i18n dictionaries FIRST so labels resolve during boot (the button).
+void registerLang("print", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Print`. */
 export type PrintApi = ReturnType<typeof buildPublicApi>;
@@ -64,18 +58,9 @@ getGeoLeaf()?.plugins?.register?.("print", {
     healthCheck: () => typeof getGeoLeaf()?.Print === "object",
 });
 
-// Printer icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.setSafeHTML.
-const _PRINT_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<polyline points="6 9 6 2 18 2 18 9"/>' +
-    '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
-    '<rect x="6" y="14" width="12" height="8"/>' +
-    "</svg>";
-
 // 4 & 5 — Register the module + wire event listener (skipped if enabled === false).
 // The SLOT is declared only on the EAGER path — before `boot()`, where this call is the ONLY
-// declaration (no `init.js` at an integrator's). After `init()` the toolbar is already built:
+// declaration (no `init.js` at an integrator's). After `init()` the menu is already composed:
 // a slot registered then would be stored, not drawn before the next mount, and would log a
 // warning with no reachable audience.
 if (getPrintConfig().enabled !== false) {
@@ -92,24 +77,23 @@ if (getPrintConfig().enabled !== false) {
         id: "print",
         destroy: () => closePrintFlows(),
         ui: {
-            mobileIcon: {
-                icon: _PRINT_ICON,
-                labelKey: "print.toolbar.button",
-                profileKey: "modules.print.showButton",
-                legacyProfileKey: "ui.showPrint",
-                requiresPlugin: "print",
-                action: "print",
-            },
-            desktopTabButton: {
-                icon: _PRINT_ICON,
-                labelKey: "print.toolbar.button",
-                profileKey: "modules.print.showButton",
-                legacyProfileKey: "ui.showPrint",
-                requiresPlugin: "print",
-                action: "print",
-            },
+            functions: [
+                {
+                    id: "print.panel",
+                    labelKey: "print.toolbar.button",
+                    icon: "print",
+                    kind: "panel",
+                    zone: "share",
+                    order: 30,
+                    action: "print",
+                    profileKey: "modules.print.showButton",
+                    legacyProfileKey: "ui.showPrint",
+                },
+            ],
         },
     });
+
+    registerPrint();
 
     // While the network is there: the map may be printed away from it. A failure here is retried
     // when a flow opens.

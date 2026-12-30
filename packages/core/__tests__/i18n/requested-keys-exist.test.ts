@@ -21,6 +21,7 @@
 import { describe, it, test, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { langTable } from "../_helpers/lang-table.js";
 
 const SRC = resolve(__dirname, "../../src");
 const LANG_CODES = ["fr", "en", "es", "pt", "it", "de"];
@@ -78,7 +79,7 @@ describe("i18n — every key the code requests exists in all six dictionaries", 
     });
 
     test.each(LANG_CODES)("lang-%s resolves every requested key", async (code) => {
-        const dict = (await import(/* @vite-ignore */ `../../src/lang/lang-${code}.js`)).default;
+        const dict = await langTable(code);
 
         const missing = [];
         for (const [key, files] of requested) {

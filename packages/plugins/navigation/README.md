@@ -61,8 +61,8 @@ the heavier half of the two.
 | `followPitch`             | `number`  | `60`    | Tilt held while following, in degrees. Capped at 80 by the engine. |
 | `cameraMaxTransitionMs`   | `number`  | `1000`  | Ceiling on a camera transition, in milliseconds.                   |
 
-There is no toolbar entry point: guidance is entered from the **route**, in the panel of `@geoleaf-plugins/routing`, because there
-is nothing to guide along until a route exists.
+There is no function to place in the menu: guidance is entered from the **route**, in the panel of
+`@geoleaf-plugins/routing`, because there is nothing to guide along until a route exists.
 
 🛑 **These thresholds live here and nowhere else.** The engine modules take every one of them as a
 parameter and default none: a value written both in configuration and in the module that reads it
@@ -80,7 +80,8 @@ would make every arrival read as a departure.
 
 ## What the driver controls
 
-A session puts two controls on the map, with a status line above them:
+A session takes the screen: the interface steps aside until it ends. It puts two controls on the map,
+with a status line above them:
 
 - **Stop guidance** ends the session from any state. It reads **Finish** once the destination is
   reached: guidance says so and waits, it does not take the map away by itself.
@@ -98,7 +99,7 @@ camera tilts (`@geoleaf/core` ≥ 3.23.0; it faces the screen with an older core
 plugin's own, not the theme's accent: a host sets `--gl-nav-position-color` to change it.
 
 A host that draws its own interface reads the same states from `onProgress`, the position failures
-from `onPositionFailure` (`"unsupported"`, `"denied"`, `"unavailable"`, `"timeout"`, then `null`),
+from `onPositionFailure` (`"unsupported"`, `"denied"`, `"unavailable"`, `"timeout"`, `"far"`, then `null`),
 and calls `stop()`.
 
 ---

@@ -14,7 +14,7 @@ GeoJSON / WFS / REST fetch request.
 npm install @geoleaf-plugins/connector
 ```
 
-> **Important** — Requires `@geoleaf/core` v3.x, declared as a **peer dependency**: install it
+> **Important** — Requires `@geoleaf/core`, declared as a **peer dependency**: install it
 > yourself — the plugin uses your copy, and never bundles a second one.
 
 ---
@@ -232,8 +232,7 @@ await GeoLeaf.Connector.configure({
         signupUrl: "https://app.example.com/signup", // "Create an account" link (optional)
         forgotPasswordUrl: "https://app.example.com/forgot", // "Forgot password" link (optional)
         credentialButton: {
-            enabled: true, // Auto-inject credential button in UI
-            iconVariant: "lock", // "lock" (default) or "user"
+            enabled: true, // "Sign in" entry in the settings, and its panel
         },
     },
 });
@@ -253,7 +252,7 @@ and worker loads go without a token until it answers again.
 `configure()` needs a session by default: without one it opens the login window (`auth.ui`), or
 rejects with a `ConfigError`. An application whose public part works signed out sets
 `auth.requireSession: false`: `configure()` resolves, opens nothing and rejects nothing. Everything
-else is in place, the credential button included; `openLoginModal()` opens the form when the host
+else is in place, the account of the settings included; `openLoginModal()` opens the form when the host
 asks, with `mount`, `notice` and `reloadOnSuccess`. A session that ends **later** opens it as usual.
 
 A session found at startup and refused by the server is erased, and `auth-error` says it, in both
@@ -402,7 +401,7 @@ own route.
 | `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | A sign-in from the login window was refused, or could not conclude                         | No         |
 | `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session, in this tab or in another one                                | No         |
 | `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Another tab opened a session this one does not take (`sharedSession: "notify"`)            | No         |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Credential button clicked                                                                  | No         |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | The « Sign in » entry of the settings was pressed                                          | No         |
 | `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | "Create an account" clicked                                                                | **Yes**    |
 | `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | "Forgot password" clicked                                                                  | **Yes**    |
 
@@ -479,7 +478,7 @@ came before.
 
 ### What the pre-departure check learns of the session
 
-`GeoLeaf.Storage.preflight()` — the "can I leave?" check the offline window shows — carries the
+`GeoLeaf.Storage.preflight()` — the "can I leave?" check the offline panel shows — carries the
 write session (`@geoleaf/core` ≥ 3.11.0): `valid` with its expiry, `expired`, or `absent`. An
 expired or absent session makes its verdict `degraded`. In `auth` mode this plugin tells it,
 reading the stored token without renewing it. In `getToken` mode it knows nothing of the expiry

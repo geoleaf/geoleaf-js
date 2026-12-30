@@ -186,10 +186,48 @@ n'est pas cassé — le champ est simplement ignoré.
 
 `src/entry.ts` est **le** fichier à lire en premier pour comprendre un plugin : il porte
 6 étapes numérotées qui donnent d'un coup l'i18n, le namespace monté, le cycle de vie, le
-manifeste `plugins.register`, le slot toolbar et l'action.
+manifeste `plugins.register`, les fonctions du menu et l'action.
 
 Conformité vérifiée par `scripts/verify-plugin-contract.cjs` (PC-01…PC-13), en CI et en
 pre-commit. Le compte de plugins conformes est ce que le gate imprime — il n'est pas recopié ici.
+
+---
+
+## Offrir une fonction au menu
+
+Un module ne dessine pas de bouton : il déclare des **fonctions**, et l'interface les range et les dessine.
+`ui` porte la liste (`IModuleUISlot.functions`, `core-module.contract.ts`) :
+
+```javascript
+GeoLeaf.registry.register({
+    id: "mon-module",
+    ui: {
+        functions: [
+            {
+                id: "mon-module.panel", // <propriétaire>.<fonction>
+                labelKey: "mon-module.button",
+                icon: "table", // un nom de la liste fermée du menu
+                kind: "panel", // panel, tool, bottom, action, field
+                zone: "explore", // explore, analyze, edit, share, bottom, settings
+                opens: "mon-module", // le volet déclaré par GeoLeaf.UI.registerPanelPane
+                profileKey: "modules.mon-module.showButton",
+            },
+        ],
+    },
+});
+```
+
+- **Ce que la fonction fait** se dit de quatre façons : `opens` ouvre un volet, `action` émet
+  `geoleaf:toolbar:action`, `control` décrit un réglage ou un champ, et un outil de carte déclaré sous le même
+  identifiant (`GeoLeaf.UI.registerMapTool`) démarre. Sans rien de tout cela, la fonction n'est pas dessinée.
+- **Conditions** : `profileKey`, `legacyProfileKey`, `defaultVisible` et `requiresPlugin` sur la fonction ;
+  `requiresCapability` et `isAvailable()` sur le créneau. Elles sont lues au rendu.
+- **`mobileIcon` et `desktopTabButton`** restent acceptés : un module qui n'a qu'eux reçoit une fonction
+  `<id du module>.button`, rangée dans la zone `explore`.
+
+Un greffon passe par `@geoleaf/host-runtime` (`registerPane`, `registerTool`). Le contrat complet est dans
+[le guide du menu](../../../packages/core/docs/MENU_GUIDE.md), et la lecture du menu dans
+[`CDC_kernel.md`](../CDC_kernel.md), « Le menu de l'interface ».
 
 ---
 
@@ -233,7 +271,7 @@ Un greffon dont le bundle se charge à la demande s'inscrit quand l'application 
   avec les autres, le dernier entré le premier, et initialisé comme eux à partir du boot suivant.
   Avant 3.14.2 le registre ne démontait que les modules qu'il avait initialisés, et un greffon
   chargé tard survivait au démontage de l'application ;
-- **un créneau d'UI** n'est pas dessiné avant le montage suivant — la barre est bâtie une fois par
+- **un créneau d'UI** n'est pas dessiné avant le montage suivant — le menu est composé une fois par
   boot —, et un avertissement le dit. Un bouton qui doit exister avant que son bundle ne charge se
   déclare par `GeoLeaf.plugins.registerLazyForAction()`, avant le boot.
 

@@ -21,7 +21,7 @@ import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootMap, waitMapLoaded, captureConsole } from "./helpers/boot.js";
 import type { EngineMap, Win } from "./helpers/page-api.js";
-import { moduleConfig, positionInExtent } from "./helpers/reference-profile.js";
+import { moduleConfig, positionInExtent, themeShowing } from "./helpers/reference-profile.js";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
@@ -55,13 +55,20 @@ function wholeDegrees(fx: number, fy: number): { lat: number; lng: number } {
 const LINKED = wholeDegrees(0.3, 0.2);
 const MOVED = wholeDegrees(0.35, 0.25);
 
-/** The id of the profile's text filter field: restored links write the text under it. */
-const TEXT_FIELD = (() => {
-    const fields = moduleConfig("filter")["fields"] as { id: string; kind: string }[];
+/** The profile's text filter field: restored links write the text under its id. */
+const TEXT = (() => {
+    const fields = moduleConfig("filter")["fields"] as {
+        id: string;
+        kind: string;
+        layers?: string[];
+    }[];
     const found = fields.find((f) => f.kind === "text");
     if (!found) throw new Error("le profil de référence ne déclare aucun filtre de texte");
-    return found.id;
+    return found;
 })();
+const TEXT_FIELD = TEXT.id;
+/** A map that shows what this field filters: the panel only offers it there. */
+const TEXT_THEME = themeShowing(...(TEXT.layers ?? [])).id;
 
 // CJK filter long enough for the verbose serialisation to exceed the
 // auto-compaction threshold (200 characters,
@@ -96,7 +103,7 @@ test.describe("VN — permalink et données (E.1, E.2, E.4)", () => {
         page,
     }) => {
         await page.goto(
-            `/#gl_filter=${encodeURIComponent(CJK_FILTER)}&gl_lat=${LINKED.lat}&gl_lng=${LINKED.lng}&gl_zoom=8`
+            `/#gl_filter=${encodeURIComponent(CJK_FILTER)}&gl_lat=${LINKED.lat}&gl_lng=${LINKED.lng}&gl_zoom=8&gl_theme=${encodeURIComponent(TEXT_THEME)}`
         );
         await bootMap(page);
         await waitMapLoaded(page);

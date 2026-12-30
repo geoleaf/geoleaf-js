@@ -11,6 +11,7 @@
  */
 
 import { describe, it, test, expect, vi, beforeEach, beforeAll, afterAll } from "vitest";
+import { langTable } from "../_helpers/lang-table.js";
 
 const mockConfigGet = vi.hoisted(() => vi.fn((_key: string, def?: unknown): unknown => def));
 vi.mock("../../src/kernel/config/geoleaf-config/config-core.js", () => ({
@@ -28,19 +29,15 @@ const REQUIRED_KEYS = [
     "ui.proximity.point_placed",
     "ui.proximity.instruction_initial",
     // T5 new keys
-    "ui.filter.activate",
-    "ui.filter.disable",
     "ui.offline.badge",
-    "ui.theme.select_placeholder",
     // pre-existing
     "ui.layer_manager.empty",
-    "ui.filter_panel.apply",
-    "ui.filter_panel.reset",
+    "ui.filter_panel.clear_all",
+    "ui.filter_panel.empty",
     "format.proximity.radius",
     "format.zoom.level",
     // labels that used to be hard-coded (filter panel, layer style warning)
     "toast.layer.style_missing",
-    "ui.filter_panel.expand",
 ];
 
 const LANG_CODES = ["fr", "en", "de", "es", "it", "pt"];
@@ -67,12 +64,11 @@ describe("lang files — key completeness", () => {
     test.each(LANG_CODES)(
         "lang-%s exports all required keys as non-empty strings",
         async (code) => {
-            const dict = (await import(/* @vite-ignore */ `../../src/lang/lang-${code}.js`))
-                .default;
+            const dict = await langTable(code);
             expect(typeof dict).toBe("object");
             REQUIRED_KEYS.forEach((key) => {
                 expect(typeof dict[key]).toBe("string");
-                expect(dict[key].length).toBeGreaterThan(0);
+                expect(dict[key]!.length).toBeGreaterThan(0);
             });
         }
     );
@@ -83,44 +79,14 @@ describe("lang files — key completeness", () => {
         expect(fr["ui.layer_manager.empty"]).toBe("Aucune couche \u00e0 afficher.");
     });
 
-    it("lang-en: ui.filter.activate is 'Activate'", async () => {
-        const en = (await import("../../src/lang/lang-en.ts")).default;
-        expect(en["ui.filter.activate"]).toBe("Activate");
-    });
-
-    it("lang-en: ui.filter.disable is 'Disable'", async () => {
-        const en = (await import("../../src/lang/lang-en.ts")).default;
-        expect(en["ui.filter.disable"]).toBe("Disable");
-    });
-
     it("lang-en: ui.offline.badge contains 'Offline'", async () => {
         const en = (await import("../../src/lang/lang-en.ts")).default;
         expect(en["ui.offline.badge"]).toContain("Offline");
     });
 
-    it("lang-en: ui.theme.select_placeholder is 'Select a theme...'", async () => {
-        const en = (await import("../../src/lang/lang-en.ts")).default;
-        expect(en["ui.theme.select_placeholder"]).toBe("Select a theme...");
-    });
-
-    it("lang-de: ui.filter.activate is 'Aktivieren'", async () => {
-        const de = (await import("../../src/lang/lang-de.ts")).default;
-        expect(de["ui.filter.activate"]).toBe("Aktivieren");
-    });
-
     it("lang-fr: ui.offline.badge contains warning emoji", async () => {
         const fr = (await import("../../src/lang/lang-fr.ts")).default;
         expect(fr["ui.offline.badge"]).toContain("\u26a0");
-    });
-
-    it("lang-fr: ui.filter.activate is 'Activer'", async () => {
-        const fr = (await import("../../src/lang/lang-fr.ts")).default;
-        expect(fr["ui.filter.activate"]).toBe("Activer");
-    });
-
-    it("lang-fr: ui.filter.disable is 'D\u00e9sactiver'", async () => {
-        const fr = (await import("../../src/lang/lang-fr.ts")).default;
-        expect(fr["ui.filter.disable"]).toBe("D\u00e9sactiver");
     });
 
     // franglais guards: aria labels FR must not contain 'hide'/'layer'
@@ -163,22 +129,8 @@ describe("getLabel() — default French", () => {
         expect(getLabel("format.zoom.level")).toContain("{0}");
     });
 
-    it("ui.filter.activate returns French 'Activer'", () => {
-        expect(getLabel("ui.filter.activate")).toBe("Activer");
-    });
-
-    it("ui.filter.disable returns French 'D\u00e9sactiver'", () => {
-        expect(getLabel("ui.filter.disable")).toBe("D\u00e9sactiver");
-    });
-
     it("ui.offline.badge contains warning emoji", () => {
         expect(getLabel("ui.offline.badge")).toContain("\u26a0");
-    });
-
-    it("ui.theme.select_placeholder returns a non-empty string", () => {
-        const val = getLabel("ui.theme.select_placeholder");
-        expect(typeof val).toBe("string");
-        expect(val.length).toBeGreaterThan(0);
     });
 
     it("ui.layer_manager.empty contains French text (no 'display' anglicism)", () => {
@@ -200,22 +152,19 @@ describe("getLabel() — language switching via initI18n()", () => {
         mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "en" : def));
         initI18n();
         expect(getLabel("toast.geoloc.position_found")).toBe("Position found");
-        expect(getLabel("ui.filter.activate")).toBe("Activate");
-        expect(getLabel("ui.filter.disable")).toBe("Disable");
+        expect(getLabel("ui.layer_manager.empty")).toBe("No layers to display.");
     });
 
     it("switches to German when Config returns 'de'", () => {
         mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "de" : def));
         initI18n();
-        expect(getLabel("ui.filter.activate")).toBe("Aktivieren");
-        expect(getLabel("ui.filter.disable")).toBe("Deaktivieren");
+        expect(getLabel("ui.layer_manager.empty")).toBe("Keine Ebenen anzuzeigen.");
     });
 
     it("switches to Spanish when Config returns 'es'", () => {
         mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "es" : def));
         initI18n();
-        expect(getLabel("ui.filter.activate")).toBe("Activar");
-        expect(getLabel("ui.filter.disable")).toBe("Desactivar");
+        expect(getLabel("ui.layer_manager.empty")).toBe("No hay capas para mostrar.");
     });
 
     it("falls back to French for unknown language code 'zz'", () => {
@@ -304,11 +253,11 @@ describe("getLabel() — config label overrides", () => {
     it("config 'labels' override takes precedence over lang dict", () => {
         mockConfigGet.mockImplementation((key, def) => {
             if (key === "ui.language") return "fr";
-            if (key === "labels") return { "ui.filter.activate": "Custom Activate" };
+            if (key === "labels") return { "ui.layer_manager.empty": "Custom Activate" };
             return def;
         });
         initI18n();
-        expect(getLabel("ui.filter.activate")).toBe("Custom Activate");
+        expect(getLabel("ui.layer_manager.empty")).toBe("Custom Activate");
     });
 
     it("non-overridden key still returns lang dict value", () => {
@@ -345,11 +294,11 @@ describe("getLabel() — 'al' alias (French shorthand for German)", () => {
     it("'al' resolves to the same labels as 'de'", () => {
         mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "de" : def));
         initI18n();
-        const labelDe = getLabel("ui.filter.activate");
+        const labelDe = getLabel("ui.layer_manager.empty");
 
         mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "al" : def));
         initI18n();
-        const labelAl = getLabel("ui.filter.activate");
+        const labelAl = getLabel("ui.layer_manager.empty");
 
         expect(labelAl).toBe(labelDe);
     });
@@ -380,7 +329,7 @@ describe("getLabel() — initI18n() resilience", () => {
     it("getLabel() still returns correct value after multiple initI18n() calls", () => {
         initI18n();
         initI18n();
-        expect(getLabel("ui.filter.activate")).toBe("Activer");
+        expect(getLabel("ui.layer_manager.empty")).toBe("Aucune couche à afficher.");
     });
 });
 
@@ -631,23 +580,23 @@ describe("avant le boot — la langue se résout en direct, sans figer ni publie
 
     it("getLabel() n'écrit jamais <html lang> avant initI18n() — même sans opt-out", async () => {
         const i18n = await fresh();
-        i18n.getLabel("ui.layer_manager.title");
+        i18n.getLabel("ui.layer_manager.empty");
         expect(document.documentElement.lang).toBe("en-US");
     });
 
     it("la résolution suit ui.language d'un libellé au suivant", async () => {
         const i18n = await fresh();
         configure({ "ui.language": "en" });
-        expect(i18n.getLabel("ui.layer_manager.title")).toBe("Layer manager");
+        expect(i18n.getLabel("ui.layer_manager.empty")).toBe("No layers to display.");
         configure({ "ui.language": "es" });
-        expect(i18n.getLabel("ui.layer_manager.title")).toBe("Gestor de capas");
+        expect(i18n.getLabel("ui.layer_manager.empty")).toBe("No hay capas para mostrar.");
     });
 
     it("un override `labels` posé entre deux libellés est lu", async () => {
         const i18n = await fresh();
-        i18n.getLabel("ui.layer_manager.title");
-        configure({ labels: { "ui.layer_manager.title": "Réseau" } });
-        expect(i18n.getLabel("ui.layer_manager.title")).toBe("Réseau");
+        i18n.getLabel("ui.layer_manager.empty");
+        configure({ labels: { "ui.layer_manager.empty": "Réseau" } });
+        expect(i18n.getLabel("ui.layer_manager.empty")).toBe("Réseau");
     });
 
     it("getActiveLang() suit la configuration en direct", async () => {
@@ -671,7 +620,7 @@ describe("avant le boot — la langue se résout en direct, sans figer ni publie
         i18n.initI18n();
         expect(document.documentElement.lang).toBe("en"); // the boot is the one writer
         configure({ "ui.language": "es" });
-        expect(i18n.getLabel("ui.layer_manager.title")).toBe("Layer manager");
+        expect(i18n.getLabel("ui.layer_manager.empty")).toBe("No layers to display.");
         expect(i18n.getActiveLang()).toBe("en");
     });
 

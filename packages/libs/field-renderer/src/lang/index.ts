@@ -21,15 +21,37 @@
  * GeoLeaf. The order is: the host's dictionary, then this catalogue, then the
  * key. A host thus keeps the last word on its labels, and the lib works alone.
  */
-import fr from "./lang-fr.js";
-import en from "./lang-en.js";
-import es from "./lang-es.js";
-import de from "./lang-de.js";
-import it from "./lang-it.js";
-import pt from "./lang-pt.js";
+import type { LangDict } from "./lang-fr.js";
 
-/** The repo's six locales, indexed by code. */
-const _CATALOGUE: Record<string, Record<string, string>> = { fr, en, es, de, it, pt };
+/**
+ * The tables at hand, by language code. Filled by `embedded.ts` in the published library, which
+ * must speak without a host; EMPTY in a GeoLeaf plugin that bundles `hosted.ts`: there the host
+ * downloads the one language displayed, through {@link formLangs}.
+ */
+const _CATALOGUE = new Map<string, LangDict>();
+
+/**
+ * Puts one language in the catalogue.
+ *
+ * @param lang - Two-letter language code.
+ * @param dict - Its table.
+ */
+export function provideLang(lang: string, dict: LangDict): void {
+    _CATALOGUE.set(lang, dict);
+}
+
+/**
+ * The library's language files, for a host that downloads one language only:
+ * `GeoLeaf.I18n.registerLang("form", formLangs)`.
+ */
+export const formLangs = {
+    fr: () => import("./lang-fr.js"),
+    en: () => import("./lang-en.js"),
+    es: () => import("./lang-es.js"),
+    pt: () => import("./lang-pt.js"),
+    it: () => import("./lang-it.js"),
+    de: () => import("./lang-de.js"),
+};
 
 /** Locale served when the requested one is unknown. */
 export const FALLBACK_LANG = "fr";
@@ -51,10 +73,12 @@ export const FALLBACK_LANG = "fr";
  * ```
  */
 export function builtinLabel(key: string, lang: string): string | undefined {
-    return _CATALOGUE[lang]?.[key] ?? _CATALOGUE[FALLBACK_LANG]?.[key];
+    const inLang: Readonly<Record<string, string>> | undefined = _CATALOGUE.get(lang);
+    const inFrench: Readonly<Record<string, string>> | undefined = _CATALOGUE.get(FALLBACK_LANG);
+    return inLang?.[key] ?? inFrench?.[key];
 }
 
 /** @returns the locale codes the built-in catalogue carries. */
 export function builtinLangs(): string[] {
-    return Object.keys(_CATALOGUE);
+    return [..._CATALOGUE.keys()];
 }

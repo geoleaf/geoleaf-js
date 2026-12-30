@@ -1,108 +1,15 @@
-/* @geoleaf-plugins/routing — styles (loaded via rollup-plugin-postcss, injected at runtime) */
+/* @geoleaf-plugins/routing — styles (loaded via rollup-plugin-postcss, injected at runtime)
 
-/* The itinerary panel — a REGION the kernel adopts into whichever host is live: the desktop
-   side panel above 1440px, the mobile sheet below it. Same arrangement as the legend and the
-   layer manager, and the rules below are deliberately shaped after theirs.
+   The panel's content: the interface gives the place, the title and the way to close.
 
-   🛑 Every colour here comes from a core token with a fallback. A plugin that hard-codes one
-   renders correctly in the default theme and wrongly in every other — and the palettes are an
-   orthogonal axis on top of that, so "it looked right" proves nothing about the other seven.
-
-   🛑 …AND READING A TOKEN IS NOT ENOUGH — it has to be a token that MOVES. `--gl-color-text`
-   and `--gl-color-border` look like the right ones and are not: `geoleaf-theme.css` declares
-   them on `:root` as `var(--gl-color-text-main)` / `var(--gl-color-border-soft)`, and a custom
-   property that contains a `var()` is SUBSTITUTED where it is DECLARED. Each therefore computes
-   once, against the `:root` defaults, and the per-theme blocks that redefine `-main` and
-   `-soft` on `body` never reach it. Measured in a real Chromium under `.gl-theme-dark`:
-   `--gl-color-text-main` = `#e5e7eb` while `--gl-color-text` = `#0f172a` — near-black, on a
-   near-black panel. This file read the frozen pair at five sites and drew its field, its four
-   secondary buttons and its result rows unreadable in every dark theme; they now read the
-   per-theme tokens. ⚠️ The freeze itself is in the CORE theme sheet and 11 sites elsewhere in
-   the repository still read the two aliases — that is a wider repair than this panel.
-
-   ⚠️ Until 26/08/2026 this file styled the CONTENT ONLY, because the panel was built on
-   `createModalShell`, whose `.gl-form-modal-overlay` / `.gl-form-modal-panel` rules live in
-   field-renderer — a package this bundle does not embed. The panel therefore rendered
-   unstyled and off screen, and ten of the classes it emits had no rule at all: the buttons
-   were the browser's. */
-
-/* ==========================================================================
-   Hidden by default, revealed by whichever host adopts it
-   --------------------------------------------------------------------------
-   ⚠️ NO media query, and that is deliberate — it is the trap the legend's stylesheet
-   documents next door. A media query here would leave whichever width it excludes with a
-   panel floating loose over the map, because nothing else hides it.
-   ========================================================================== */
+   🛑 A colour is a token that MOVES with the theme. `--gl-color-text` and `--gl-color-border` do
+   not: declared on `:root` from a `var()`, they are computed once, there, and the dark theme never
+   reaches them. */
 .gl-routing-panel {
-    display: none;
-
-    /* 🛑 A SCALE OF ITS OWN, and its absence was the whole of "the text is too big". The panel
-       is adopted into a 320 px column and set no `font-size`, so every row inherited the
-       document's 16 px while the layer manager and the legend — its two neighbours in that
-       same column — run at 0.8rem. Nothing looked broken in isolation; it only read as
-       oversized beside them, which is exactly the defect a plugin stylesheet cannot see from
-       inside its own package. The token is the one the shared form controls already use; the
-       panel is not the place to invent a third figure. */
-    font-size: var(--gl-font-size-sm, 0.78rem);
-    line-height: 1.45;
-}
-
-.gl-routing-panel__wrapper {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-}
-
-.gl-routing-panel__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 0.75rem;
-    border-bottom: 1px solid var(--gl-color-border-soft, #e2e8f0);
-    background: var(--gl-color-bg-surface, #fff);
-}
-
-.gl-routing-panel__title {
-    margin: 0;
-    text-transform: uppercase;
-    font-weight: 600;
-    font-size: 0.85rem;
-    letter-spacing: 0.04em;
-    color: var(--gl-color-text-main, #0f172a);
-}
-
-.gl-routing-panel__close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: none;
-    border-radius: var(--gl-border-radius, 6px);
-    background: transparent;
-    color: var(--gl-color-text-muted, #64748b);
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-    transition:
-        background 0.15s ease,
-        color 0.15s ease;
-}
-
-.gl-routing-panel__close:hover {
-    background: color-mix(in srgb, var(--gl-color-accent, #f97316) 15%, transparent);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
-}
-
-.gl-routing-panel__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.75rem;
-    min-height: 0;
+    gap: 8px;
+    padding: 12px 16px 16px;
 }
 
 /* Travel mode selector — present only when the profile offers a choice. */
@@ -127,7 +34,7 @@
 }
 .gl-routing-modes__radio {
     margin: 0;
-    accent-color: var(--gl-color-accent, #f97316);
+    accent-color: var(--gl-color-accent, #c2410c);
 }
 @media (pointer: coarse) {
     .gl-routing-modes__option {
@@ -140,76 +47,72 @@
     min-height: 0;
 }
 
-/* ==========================================================================
-   Buttons — two shapes, and the split is the one the panel's module already makes:
-   one primary verb, and a row of secondary actions. Sharing a single class would
-   have them end up looking alike by accident.
-   ========================================================================== */
+/* ── Buttons: one main verb, and the others ── */
 
-/* ⚠️ `color` is the per-theme contrast token, never #fff: white on the default accent
-   (#f97316) measures ~2.6:1, under the 4.5:1 of WCAG AA. Every accent surface in this
-   repository reads this token, and each theme sets it to whatever is readable on ITS accent. */
-.gl-routing-panel__compute,
-.gl-routing-panel__guide {
-    padding: 0.45rem 0.75rem;
-    border: 1px solid var(--gl-color-accent, #f97316);
-    border-radius: var(--gl-border-radius, 6px);
-    background: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-contrast, #020617);
-    font-size: var(--gl-font-size-base, 0.875rem);
-    font-family: inherit;
+/* `color` is the contrast token of the theme, never white: on the default accent, white measures
+   2.6:1. */
+.gl-routing-panel :is(.gl-routing-panel__compute, .gl-routing-panel__guide),
+.gl-routing-panel
+    :is(
+        .gl-routing-panel__my-position,
+        .gl-routing-panel__clear,
+        .gl-routing-add__submit,
+        .gl-routing-add__pick
+    ) {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
+    border-radius: 8px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font: inherit;
     font-weight: 500;
     cursor: pointer;
-    transition: opacity 0.15s ease;
 }
 
-.gl-routing-panel__compute:hover:not(:disabled),
-.gl-routing-panel__guide:hover:not(:disabled) {
-    opacity: 0.88;
+.gl-routing-panel :is(.gl-routing-panel__compute, .gl-routing-panel__guide) {
+    border-color: var(--gl-color-accent);
+    background: var(--gl-color-accent);
+    color: var(--gl-color-accent-contrast);
 }
 
-.gl-routing-panel__compute:disabled,
-.gl-routing-panel__guide:disabled {
+.gl-routing-panel
+    :is(
+        .gl-routing-panel__my-position,
+        .gl-routing-panel__clear,
+        .gl-routing-add__submit,
+        .gl-routing-add__pick
+    ):hover:not(:disabled) {
+    background: var(--gl-color-bg-surface-muted);
+}
+
+.gl-routing-panel button[hidden] {
+    display: none;
+}
+
+.gl-routing-panel button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
 
-.gl-routing-panel__my-position,
-.gl-routing-panel__clear,
-.gl-routing-add__submit,
-.gl-routing-add__pick {
-    padding: 0.35rem 0.6rem;
-    border: 1px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.22));
-    border-radius: var(--gl-border-radius, 6px);
-    background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text-main, #0f172a);
-    font-size: inherit;
-    font-family: inherit;
-    cursor: pointer;
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.gl-routing-panel__my-position:hover:not(:disabled),
-.gl-routing-panel__clear:hover:not(:disabled),
-.gl-routing-add__submit:hover:not(:disabled),
-.gl-routing-add__pick:hover:not(:disabled) {
-    background: var(--gl-color-bg-surface-muted, #f3f4f6);
-    border-color: var(--gl-color-accent, #f97316);
-}
-
-.gl-routing-panel__my-position:disabled,
-.gl-routing-panel__clear:disabled,
-.gl-routing-add__submit:disabled,
-.gl-routing-add__pick:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+@media (pointer: coarse) {
+    .gl-routing-panel
+        :is(
+            .gl-routing-panel__compute,
+            .gl-routing-panel__guide,
+            .gl-routing-panel__my-position,
+            .gl-routing-panel__clear,
+            .gl-routing-add__submit,
+            .gl-routing-add__pick,
+            .gl-routing-add__field
+        ) {
+        min-height: 44px;
+    }
 }
 
 /* Every button of the panel, and the travel modes: one added tomorrow has its ring too. */
 .gl-routing-panel :is(button, [type="radio"]):focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     outline-offset: 2px;
 }
 
@@ -255,7 +158,7 @@
     grid-row: 1 / -1;
     align-self: center;
     color: var(--gl-color-text-muted, #64748b);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -264,7 +167,7 @@
     grid-column: 2;
     grid-row: 1;
     font-weight: 600;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     line-height: 1.3;
@@ -283,11 +186,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+.gl-routing-steps__item--missing .gl-routing-steps__name {
+    color: var(--gl-color-text-muted, #64748b);
+    font-style: italic;
+}
+
 .gl-routing-steps__leg {
     grid-column: 2;
     grid-row: 3;
     color: var(--gl-color-text-muted, #64748b);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -308,8 +216,7 @@
     font-size: var(--gl-font-size-sm, 0.78rem);
 }
 
-/* Square icon targets rather than text buttons — 24 px is the smallest a pointer target may be
-   and still be aimed at, and three of them side by side leave the stop's own name the width it
+/* Square icon targets rather than text buttons — three of them side by side leave the stop's own name the width it
    needs. Their names live in `aria-label`; see `step-list.ts`. */
 .gl-routing-steps__remove,
 .gl-routing-steps__move {
@@ -317,8 +224,8 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 32px;
     padding: 0;
     border: none;
     border-radius: var(--gl-border-radius, 6px);
@@ -332,8 +239,8 @@
 
 .gl-routing-steps__remove:hover:not(:disabled),
 .gl-routing-steps__move:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--gl-color-accent, #f97316) 15%, transparent);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    background: color-mix(in srgb, var(--gl-color-accent, #c2410c) 15%, transparent);
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
 }
 
 /* ⚠️ Kept in the flow rather than hidden when disabled: a control that disappears at the ends of
@@ -353,29 +260,6 @@
     font-size: inherit;
 }
 
-/* L'attribution des données de routage. 🛑 C'est une obligation de licence, pas un élément
-   d'interface : ODbL exige de citer partout où l'œuvre dérivée est montrée. Elle vit donc dans le
-   conteneur de la carte, aussi longtemps que le tracé, et non dans le panneau — qui se ferme.
-
-   Dans le coin bas-droit du moteur, sous le crédit du fond de carte : les deux mentions sont des
-   obligations, et c'est la mise en page du coin qui les empile, quelle que soit la hauteur de
-   l'une ou de l'autre. Une distance fixe au bord ne convenait qu'à un crédit d'une ligne. */
-.gl-routing-attribution {
-    /* Comme les contrôles du moteur, rangés par flottement dans ce coin. */
-    float: right;
-    clear: both;
-    margin: 0 0.25rem 0.25rem 0;
-    padding: 0.1rem 0.4rem;
-    background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text-muted, #555);
-    border-radius: var(--gl-border-radius, 6px);
-    font-size: 0.7rem;
-    line-height: 1.4;
-
-    /* Elle ne doit pas intercepter le glissé de la carte : c'est une mention, pas un contrôle. */
-    pointer-events: none;
-}
-
 /* Le champ d'ajout d'étape — la SOURCE qui manquait au modèle. */
 .gl-routing-add {
     display: flex;
@@ -388,10 +272,11 @@
 .gl-routing-add__field {
     flex: 1 1 12rem;
     min-width: 0;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid
-        var(--gl-color-border-field, var(--gl-color-border-strong, rgba(15, 23, 42, 0.22)));
-    border-radius: var(--gl-border-radius, 6px);
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
+    border-radius: 8px;
 
     /* `inherit`, not a figure: a form control does NOT inherit the page's font, so leaving this
        out gives the field the browser's 13.33px default — a third scale in a panel that already
@@ -418,15 +303,97 @@
 }
 
 .gl-routing-add__field:focus {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
 
-/* ⚠️ Le mode actif se signale sur le BOUTON, pas seulement par son libellé : un libellé change
-   sans que rien n'attire l'œil, et l'utilisateur cherche alors où cliquer. */
-.gl-routing-add--picking .gl-routing-add__pick {
-    outline: 2px solid var(--gl-color-focus-ring, #2a7);
-    outline-offset: 1px;
+/* While the clicks on the map give stops, the button that ends it is the main verb: a name that
+   changes draws no eye by itself. */
+.gl-routing-panel .gl-routing-add--picking .gl-routing-add__pick,
+.gl-routing-panel .gl-routing-add--picking .gl-routing-add__pick:hover {
+    border-color: var(--gl-color-accent);
+    background: var(--gl-color-accent);
+    color: var(--gl-color-accent-contrast);
+}
+
+/* In the sheet of a phone, what the picking needs: the stop just placed and the button that ends it.
+   The rest of the screen is the map. */
+[data-gl-layout="narrow"]
+    .gl-routing-panel--picking
+    > :not(.gl-routing-panel__list, .gl-routing-add),
+[data-gl-layout="narrow"] .gl-routing-panel--picking .gl-routing-add__field,
+[data-gl-layout="narrow"] .gl-routing-panel--picking .gl-routing-add__submit,
+[data-gl-layout="narrow"]
+    .gl-routing-panel--picking
+    .gl-routing-panel__list:has(.gl-routing-steps__item)
+    + .gl-routing-add
+    .gl-routing-add__hint {
+    display: none;
+}
+
+[data-gl-layout="narrow"] .gl-routing-panel--picking .gl-routing-steps {
+    max-height: 3.5rem;
+    overflow-y: auto;
+}
+
+.gl-routing-add__hint {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--gl-color-text-muted);
+    font-size: var(--gl-font-size-sm, 0.78rem);
+}
+
+.gl-routing-add__hint:empty {
+    display: none;
+}
+
+/* ==========================================================================
+   Pins of the stops, on the map
+   ========================================================================== */
+
+/* The rank is a counter, as in the list: the pins are in the page in travel order. The colours are
+   not those of the theme: they are read over the basemap, light or dark. */
+.gl-routing-pin {
+    counter-increment: gl-routing-pin;
+    color: #1558b0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    pointer-events: none;
+}
+
+/* The start is still to be given: the arrival keeps the rank it has in the list. */
+.gl-routing-pin--second {
+    counter-increment: gl-routing-pin 2;
+}
+
+.gl-routing-pin--origin {
+    color: #137333;
+}
+
+.gl-routing-pin--destination {
+    color: #c5221f;
+}
+
+.gl-routing-pin svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.gl-routing-pin::after {
+    content: counter(gl-routing-pin);
+    position: absolute;
+    top: 12%;
+    left: 0;
+    width: 100%;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.gl-routing-pin--via::after {
+    font-size: 11px;
 }
 
 .gl-routing-add__results {
@@ -452,7 +419,7 @@
     width: 100%;
     padding: 0.45rem 0.6rem;
     border: 0;
-    border-bottom: 1px solid var(--gl-color-border-subtle, #f1f5f9);
+    border-bottom: 1px solid var(--gl-color-border-soft, #f1f5f9);
     background: transparent;
     color: var(--gl-color-text-main, #0f172a);
     text-align: left;
@@ -476,71 +443,10 @@
     flex: 1 0 100%;
     margin: 0;
     color: var(--gl-color-text-muted, #555);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
 }
 
 /* Un message vide ne doit pas réserver une ligne : le panneau sauterait à chaque saisie. */
 .gl-routing-add__message:empty {
     display: none;
-}
-
-/* ==========================================================================
-   Hosted in the desktop side panel (>= 1440px)
-   --------------------------------------------------------------------------
-   The kernel defines the CONTAINER; this plugin says how it sits inside it. The kernel names
-   no plugin — that is what lets a bundle without `routing` ship none of this CSS.
-   ========================================================================== */
-
-#gl-right-panel .gl-routing-panel {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 100% !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    pointer-events: auto !important;
-}
-
-#gl-right-panel .gl-routing-panel__wrapper {
-    height: 100% !important;
-    min-height: 0 !important;
-}
-
-/* The pane scrolls, not the body — same division of labour as the legend. */
-#gl-right-panel .gl-routing-panel__body {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    min-height: 0 !important;
-}
-
-/* The host supplies dismissal: a second click on the tab closes it. A close button inside
-   would be a second, differently-shaped way of doing the one thing. */
-#gl-right-panel .gl-routing-panel__close {
-    display: none !important;
-}
-
-/* ==========================================================================
-   Hosted in the mobile sheet (< 1440px)
-   --------------------------------------------------------------------------
-   The sheet brings its own header and its own close control, so this panel's header is
-   redundant there — hidden whole, not merely its button.
-   ========================================================================== */
-
-.gl-sheet-panel__body .gl-routing-panel {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    pointer-events: auto !important;
-}
-
-.gl-sheet-panel__body .gl-routing-panel__header {
-    display: none !important;
-}
-
-.gl-sheet-panel__body .gl-routing-panel__body {
-    padding: 0 !important;
 }

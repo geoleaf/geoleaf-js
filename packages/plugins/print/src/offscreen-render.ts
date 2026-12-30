@@ -6,7 +6,7 @@
  * cleans up.
  *
  * One-shot instances for captureExtent() / captureViewport(), plus a session mode
- * (single instance reused during the modal lifecycle).
+ * (single instance reused while the panel is open).
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -150,7 +150,7 @@ function _waitForIdle(map: MaplibreGL.Map, timeoutMs = IDLE_TIMEOUT_MS): Promise
     });
 }
 
-/** Dispatches a CustomEvent on document (drives the modal spinner). */
+/** Dispatches a CustomEvent on document (drives the panel spinner). */
 function _emit(name: "geoleaf:print:render:start" | "geoleaf:print:render:end"): void {
     document.dispatchEvent(new CustomEvent(name));
 }
@@ -216,7 +216,7 @@ function _resolveRenderParams(
         lat: opts.center?.[1] ?? (bbox.minLat + bbox.maxLat) / 2,
     };
 
-    // Scale denominator: locked (from modal) or inferred from the provided bbox
+    // Scale denominator: locked (from the panel) or inferred from the provided bbox
     const scaleDenominator =
         opts.scaleDenominator ??
         _inferScaleDenominator(bbox, mapZone.width, mapZone.height, center.lat);
@@ -239,12 +239,12 @@ function _resolveRenderParams(
 }
 
 // ---------------------------------------------------------------------------
-// Session mode — reused during the preview modal lifecycle
+// Session mode — reused while the print panel is open
 // ---------------------------------------------------------------------------
 
 /**
- * Persistent off-screen MapLibre instance for the preview modal.
- * Created when the modal opens, destroyed on close.
+ * Persistent off-screen MapLibre instance for the print panel.
+ * Created when the panel opens, destroyed on close.
  * Avoids repeated map construction (expensive) on every format/DPI change.
  */
 export class OffscreenSession {
@@ -296,7 +296,7 @@ export class OffscreenSession {
         return copyPrintedMap(this._offscreen, this._view);
     }
 
-    /** Destroys the map instance and removes the container. Call on modal close. */
+    /** Destroys the map instance and removes the container. Call as the panel closes. */
     destroy(): void {
         this._isDestroyed = true;
         this._offscreen?.map.remove?.();

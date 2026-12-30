@@ -102,6 +102,8 @@ interface RouteLayerRegistry {
 export interface RouteMapAdapter {
     /** Adds a GeoJSON source + sub-layers (used for the endpoint points). */
     addGeoJSONLayer: (id: string, data: unknown, style?: Record<string, unknown>) => void;
+    /** Replaces what a layer draws, the layer staying in place. */
+    updateLayerData?: (id: string, data: unknown) => void;
     /** Removes a previously added layer (idempotent endpoint refresh). */
     removeLayer?: (id: string) => void;
     /** Shows / hides a layer — the endpoint sub-layer follows its decorated layer. */

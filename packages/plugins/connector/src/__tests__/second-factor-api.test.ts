@@ -23,7 +23,7 @@ vi.mock("../token-store.js", () => ({
     },
 }));
 vi.mock("../login-ui.js", () => ({
-    showLoginModal: vi.fn().mockResolvedValue(undefined),
+    openLogin: vi.fn().mockResolvedValue(undefined),
     closeLoginModal: vi.fn(),
 }));
 vi.mock("../fetch-interceptor.js", () => ({
@@ -32,9 +32,12 @@ vi.mock("../fetch-interceptor.js", () => ({
     getWorkerHeaders: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock("../maplibre-bridge.js", () => ({ installMapLibreBridge: vi.fn() }));
-vi.mock("../credential-button.js", () => ({
-    installCredentialButton: vi.fn(),
-    uninstallCredentialButton: vi.fn(),
+vi.mock("../account-pane.js", () => ({
+    ACCOUNT: "connector.account",
+    isAccountWanted: vi.fn(() => false),
+    openAccount: vi.fn(),
+    offerAccount: vi.fn(),
+    withdrawAccount: vi.fn(),
 }));
 vi.mock("../sign-in.js", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../sign-in.js")>()),

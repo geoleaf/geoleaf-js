@@ -54,6 +54,7 @@ const TARGETS = {
     "profile.json": "profile.schema.json",
     "config/core/features.json": "features.schema.json",
     "config/core/ui.json": "ui.schema.json",
+    "config/core/menu.json": "menu.schema.json",
     "config/core/basemaps.json": "basemaps.schema.json",
     "config/core/themes.json": "themes.schema.json",
     "config/core/layers.json": "layers.schema.json",
@@ -63,7 +64,7 @@ const TARGETS = {
 };
 
 /** Inventory file names of the core files, by family. */
-const CORE_FILES = /^(features|ui|basemaps|themes|layers|mapping)\.json$/;
+const CORE_FILES = /^(features|ui|menu|basemaps|themes|layers|mapping)\.json$/;
 
 /**
  * Where an inventory row lives in a profile, or that it lives outside one.

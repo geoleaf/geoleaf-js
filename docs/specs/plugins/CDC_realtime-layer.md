@@ -4,8 +4,8 @@ title: realtime-layer — les couches qui se mettent à jour toutes seules
 plugin_id: realtime-layer
 package: "@geoleaf-plugins/realtime-layer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: bb95dde2b
-date: 25 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # realtime-layer — les couches qui se mettent à jour toutes seules
@@ -13,45 +13,11 @@ date: 25 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/realtime-layer` ·
 **Code :** `packages/plugins/realtime-layer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : un fichier par langue, dont la page ne télécharge que celle qu'elle affiche, déclaré par le chunk de l'annonceur ; la première phrase attend cette langue (§Les étapes, RT-25). Aucune interface propre au greffon. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (bb95dde2b).** Une suite de tests ne sonde plus le réseau : aucun comportement ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (4a44f530f, 3d169ac78).** Une panne SSE ou WebSocket se dit (RT-29). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (96dab95d5, b1498f85c).** Le repli ne remplace plus une réponse (RT-07), une réponse vide en est une (RT-13), une panne de la scrutation se dit (RT-29), les comptes s'accordent. `b1498f85c` : la lecture d'une trame a sa fonction, sans effet. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (643fb5ed0).** Écriture d'un test seule. Aucune source ne change.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (252310de5).** Les sources SSE et WebSocket sont un chunk, demandé par la première couche qui s'y abonne (RT-08). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (b2c46b8ef).** `687472e08` : l'import raté de l'annonceur est redemandé à l'annonce suivante, où il restait muet jusqu'au rechargement. Relu : RT-25. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee, fd4791257).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Le chunk GTFS-RT embarque `protobufjs` 8.8.1. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (f8d520e55).** realtime-layer 1.1.0. `d974ec6c1` : clé `timeField`, le relevé le plus récent gagne (RT-28). `f8d520e55` : l'annonceur vocal a son chunk, hors du démarrage. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (JSON reçu lu membre par membre).** `bc40286eb` : le décodeur JSON saute un trou de la liste et garde les entités autour ; `properties` ou `geometry` d'un autre type sont laissés hors de la mise à jour. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** `169b4d0de` : une trame que le décodeur ne lit pas est journalisée comme telle et perdue seule, elle n'est plus rapportée comme une erreur réseau par la source. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : flux suspendu couche éteinte, reprise immédiate (RT-27) ; `syncLayer` remplace l'ancien nom (RT-26). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (découpage du bundle, realtime-layer 1.0.15).** `b243c5972` : le journal du greffon (`src/log.ts`) part dans le chunk partagé `runtime`. Laissé sans affectation, il suivait le décodeur GTFS-RT dans son chunk, et l'entrée — qui journalise aussi — importait alors tout le décodeur au démarrage. Le code du greffon ne change pas. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — realtime-layer 1.0.15. `724e3e9f8` : une couche `data.realtime.enabled` chargée après le démarrage lance son flux, à `geoleaf:layer:toggle` et à `geoleaf:theme:applied` ; le flux d'une couche sortie du magasin est arrêté (RT-26, §Événements). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — realtime-layer 1.0.14. `c1ce873cd` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime` 1.4.0, qui gagne le panneau bas, sans l'appeler. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — realtime-layer 1.0.12. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 09/12/2026 couvre** — realtime-layer 1.0.11. `6066248ed` ne touche qu'un test : `realtime-runtime.test.ts` attend l'import différé de l'annonce des entités périmées (`vi.dynamicImportSettled()`), qui survivait au fichier sous charge. Aucun source ni comportement changé ; relu et inchangé : tout le reste.
-
-> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — realtime-layer 1.0.10 au `package.json`, sans bump. `0a7677c50` : les entités devenues périmées sont dites par la région polie de la page (RT-25), premier dossier `lang/` du paquet ; `6e1d080e3` : la fenêtre d'une minute tenue par le module ; `d123ac0f1` : host-runtime dans un chunk haché ; `_stale` documenté comme une propriété lisible (RT-17). Relu et inchangé : le reste. `077155e76` : égalité des clés des six dictionnaires gardée par `lang-parity.test.ts` ; aucun source touché.
-
-> ⚠️ **Ce que l'estampille du 01/10/2026 couvre** — realtime-layer 1.0.7. `711ee88bd` ne touche
-> aucun source : `gtfs-realtime-bindings` passe en `devDependencies` (§Dépendances, ligne réécrite
-> avec son commit). Les fichiers publiés sont inchangés. Relu et inchangé : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -146,10 +112,10 @@ remplacé ; une erreur y devient « nom : message ».
 | Démontage (1.0.6)     | `registerPluginModule({ id, destroy })` sur les deux chemins de chargement (1.0.8) : `stopAll()`                                                                                |
 | Démarrage automatique | Écoute `geoleaf:app:ready` → balaye le profil et démarre les couches déclarées ; puis `geoleaf:layer:toggle` et `geoleaf:theme:applied`, pour une couche chargée après (1.0.15) |
 
-**Ni CSS, ni créneau de barre d'outils, ni action** : ce plugin n'a aucune interface visible. Ses
+**Ni CSS, ni fonction de menu, ni action** : ce plugin n'a aucune interface visible. Ses
 dictionnaires (`lang/`, six langues) ne sont **pas** une étape d'`entry.ts` : le chunk
-`stale-announce.ts` les enregistre (`I18n.registerDict("realtime-layer", …)`) à son chargement,
-c'est-à-dire à la première entité périmée (RT-25).
+`stale-announce.ts` les déclare (`I18n.registerLang("realtime-layer", …)`) à son chargement,
+c'est-à-dire à la première entité périmée (RT-25), et la première phrase attend la langue affichée.
 
 ⚠️ **Le démontage passe par le registre de modules du core** (1.0.6). `GeoLeaf.mount()` démonte
 l'application en détruisant ce registre : le module que le plugin y inscrit arrête alors toutes les

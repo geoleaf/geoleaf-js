@@ -56,13 +56,13 @@ describe("a hostile attribute in the imported data", () => {
         };
         const saved: ProfileDraft[] = [];
         const noop = (): void => undefined;
-        const parts = buildShell(document.body, {
+        const parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         createController(
             parts,
             {

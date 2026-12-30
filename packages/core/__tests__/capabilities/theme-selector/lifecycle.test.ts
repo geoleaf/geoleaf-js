@@ -66,12 +66,6 @@ describe("ThemeSelectorLifecycle (S8/F2)", () => {
         cleanup();
     });
 
-    it("does NOT mount when the theme containers are absent (acceptance guard)", () => {
-        ThemeSelectorLifecycle.init();
-        document.dispatchEvent(new Event("geoleaf:app:ready"));
-        expect(mockInit).not.toHaveBeenCalled();
-    });
-
     it("does NOT mount when there is no active profile (acceptance guard)", () => {
         mockProfileId = null;
         const cleanup = addContainers();

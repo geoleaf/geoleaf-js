@@ -23,6 +23,53 @@ function entry(overrides: Partial<SourceEntry> & { id: string }): SourceEntry {
     };
 }
 
+describe("a period asked for", () => {
+    it("keeps the sources that say they cover part of it", () => {
+        const guide: SourcesGuide = {
+            ...GUIDE_OF_TEST,
+            entries: [
+                entry({ id: "old", years: { from: 1950, to: 1965 } }),
+                entry({ id: "fed", years: { from: 2016 } }),
+                entry({ id: "silent" }),
+            ],
+        };
+        const ids = (from: number, to: number) =>
+            recommend(guide, { years: { from, to }, limit: 9 }, new Date("2026-12-27")).map(
+                (r) => r.entry.id
+            );
+        expect(ids(1960, 2020)).toEqual(["fed", "old"]);
+        expect(ids(1966, 2015)).toEqual([]);
+        expect(ids(1900, 1950)).toEqual(["old"]);
+    });
+
+    it("gives the layer and the dates of live weather, observed and forecast", async () => {
+        const out = await recommendSourcesTool.run(
+            recommendSourcesTool.input.parse({ query: "pluie prévision météo" }),
+            contextOn("/nowhere")
+        );
+        const text = JSON.stringify(out);
+        expect(text).toContain('"layers":"GDPS_15km_Precip-Accum6h"');
+        expect(text).toContain('"dates":{"from":"now+PT6H","to":"now+P5D","step":"PT6H"}');
+        expect(text).toContain('"layers":"IMERG_Precipitation_Rate"');
+    });
+
+    it("comes back with how set_timeline dates each source", async () => {
+        const args = { query: "forêt", years: { from: 1990, to: 2020 } };
+        const out = await recommendSourcesTool.run(
+            recommendSourcesTool.input.parse(args),
+            contextOn("/nowhere")
+        );
+        expect(JSON.stringify(out)).toContain("set_timeline, by: address");
+        for (const e of GUIDE.entries.filter((g) => g.timeline === "address")) {
+            if (e.format === "wms") expect(e.layers, e.id).toBeTruthy();
+            else expect(e.url, e.id).toContain("{time}");
+        }
+        for (const e of GUIDE.entries.filter((g) => g.series !== undefined)) {
+            expect(e.timeline, e.id).toBe("period");
+        }
+    });
+});
+
 const TRIED = entry({ id: "tried", level: "recommended", tried: "2026-12-15", official: true });
 
 const GUIDE_OF_TEST: SourcesGuide = {

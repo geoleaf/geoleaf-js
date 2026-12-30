@@ -47,6 +47,7 @@ import {
     type StyleAssistView,
 } from "./style-assist.js";
 import { type PreviewBarView, renderPreviewBar } from "./preview-bar.js";
+import { type MenuIntents, type MenuTabView, renderMenuTab } from "./menu-tab.js";
 import { renderStyleSet, type StyleSetIntents, type StyleSetView } from "./styles-tab.js";
 import { actionButton, textEl as text } from "./dom.js";
 import { type FilterState } from "./param-filters.js";
@@ -103,6 +104,8 @@ export interface PanelIntents extends AddIntents {
     readonly styleSet: (layerId: string) => StyleSetIntents;
     /** Shows a style on the host map, or takes its preview away. */
     readonly preview: (path: string) => void;
+    /** Composes the menu. */
+    readonly menu: MenuIntents;
     /** The validation and export tabs. */
     readonly output: OutputIntents;
 }
@@ -127,6 +130,8 @@ export interface PanelView {
     readonly icons?: IconsTabView;
     /** What the basemap wizard shows, on the `basemaps` tab. */
     readonly basemaps?: BasemapWizardView;
+    /** The menu and what it can hold, on the `menu` tab. */
+    readonly menu?: MenuTabView;
     /** The last validation, on the validation tab. */
     readonly validation?: ValidationView;
     /** What the export can do, on the export tab. */
@@ -184,7 +189,7 @@ function renderTab(panel: HTMLElement, view: PanelView, intents: PanelIntents): 
         return null;
     }
     if (view.tab.path) panel.append(pathLine(view.tab.path));
-    if (view.data || view.icons) return renderFileTab(panel, view, intents);
+    if (hasOwnScreen(view)) return renderFileTab(panel, view, intents);
     if (top === "plugins" && view.route.length === 2) {
         panel.append(
             removeButton("studio.action.removeModule", () => intents.removeModule(view.tab.id))
@@ -206,7 +211,12 @@ function renderTab(panel: HTMLElement, view: PanelView, intents: PanelIntents): 
     return null;
 }
 
-/** Fills a layer's Data tab or the icons tab — the tabs that import a file. */
+/** Whether the tab shows something else than the form of its file. */
+function hasOwnScreen({ data, icons, menu }: PanelView): boolean {
+    return Boolean(data ?? icons ?? menu);
+}
+
+/** Fills the tabs that have a screen of their own: a layer's data, the icons, the menu. */
 function renderFileTab(
     panel: HTMLElement,
     view: PanelView,
@@ -223,6 +233,7 @@ function renderFileTab(
             () => intents.removeLayerData(layerId)
         );
     }
+    if (view.menu) renderMenuTab(panel, view.menu, intents.menu);
     if (!view.icons) return null;
     const sprite = view.icons.sprite?.path;
     return renderIconsTab(panel, view.icons, intents.importSprite, () => {

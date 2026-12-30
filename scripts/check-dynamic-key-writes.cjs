@@ -111,10 +111,51 @@ const ALLOWLIST = new Map([
             "typed array has no settable prototype key",
     ],
     [
+        "packages/plugins/cog/src/cog-zstd-entropy.ts|spreadSymbols|high--",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-zstd-entropy.ts|tableOf|symbol",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-zstd-entropy.ts|spreadSymbols|at",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-zstd-entropy.ts|tableOf|state",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-zstd-entropy.ts|readFseTable|symbol++",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-zstd.ts|copyBack|filled + i",
+        "index into a typed array the decoder allocates itself (a table or its output): a number " +
+            "computed by the decoder, never a string, so never `__proto__` — and a typed array has " +
+            "no settable prototype key",
+    ],
+    [
         "packages/plugins/file-import/src/converters/kml-converter.ts|_normaliseProperties|key",
         "rewrites a value under a key that is ALREADY an own property of the object " +
             "(`Object.hasOwn` on the line above skips every other key): overwriting an own " +
             "property cannot reach a prototype, and the three prototype names are dropped first",
+    ],
+    [
+        "packages/plugins/timeline/src/column-track.ts|complete|this.declaration.as",
+        "the name comes from a declaration already read: `declaration.ts` refuses the three prototype " +
+            "names there, and the layer is then drawn without a date",
     ],
     [
         "packages/plugins/spatial-join/src/engine/assign-points.ts|buildGrid|k",
@@ -182,7 +223,7 @@ const ALLOWLIST = new Map([
     [
         "packages/libs/profile-bundle/src/index.ts|assembleBundle|key",
         "`key` is the first member of a pair of the hardcoded SECTIONS list, typed as the union " +
-            '"themes" | "basemaps" | "ui" | "features" | "mapping" — never a key read from a profile',
+            '"themes" | "basemaps" | "ui" | "menu" | "features" | "mapping" — never a key read from a profile',
     ],
 ]);
 

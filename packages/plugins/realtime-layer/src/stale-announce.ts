@@ -3,17 +3,18 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * What a feed has to say: how many features of a layer stopped being updated, how many were taken
- * off the map for it, and that a live source no longer answers. A chunk of its own, with its
- * dictionaries: a page whose feeds stay alive never loads it.
+ * off the map for it, and that a live source no longer answers. A chunk of its own, which declares
+ * its language files: a page whose feeds stay alive never loads it.
  * https://geoleaf.dev
  */
-import { announce, getGeoLeaf, getUINotifications, tLabel } from "@geoleaf/host-runtime";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
+import {
+    announce,
+    getGeoLeaf,
+    getUINotifications,
+    registerLang,
+    tLabel,
+} from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
 
 /** A layer's stale count is said at most once in this window: a feed that dies is not a drumbeat. */
 const SAY_EVERY_MS = 60_000;
@@ -21,15 +22,8 @@ const SAY_EVERY_MS = 60_000;
 /** An outage is said at most once in this window: a server that comes and goes is not a drumbeat. */
 const OUTAGE_EVERY_MS = 600_000;
 
-// Registered as the chunk loads, before its first sentence.
-getGeoLeaf()?.I18n?.registerDict?.("realtime-layer", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    de: langDe,
-    it: langIt,
-    pt: langPt,
-});
+/** Resolves once this chunk's words are there: await it before the first sentence. */
+export const wordsReady: Promise<void> = registerLang("realtime-layer", LANGS);
 
 /** The label the active profile gives a layer, else its id. */
 function layerLabel(layerId: string): string {

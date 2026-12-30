@@ -21,6 +21,7 @@ const formRender = _renderSimpleField<string>({
     },
     read: (input) => input.value,
     applyAttrs: (input, fieldConfig) => {
+        // i18n-neutral: a URL scheme
         input.placeholder = fieldConfig.placeholder ? String(fieldConfig.placeholder) : "https://";
     },
 });

@@ -4,9 +4,5 @@
     "defaultVisible": true,
     "pageSize": 25,
     "maxRowsPerLayer": 5000,
-    "enableExportButton": true,
-    "defaultHeight": "50%",
-    "minHeight": "25%",
-    "maxHeight": "75%",
-    "resizable": true
+    "enableExportButton": true
 }

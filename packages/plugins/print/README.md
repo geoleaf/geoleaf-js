@@ -5,7 +5,7 @@ GeoLeaf plugin for exporting an interactive map at a controlled scale to a paper
 - **MIT License** — public registry (npmjs.org)
 - Requires `@geoleaf/core` loaded before this plugin
 - ESM only — no CommonJS/UMD
-- jsPDF loaded lazily (~100 KB gzip) — when the print tool opens, never at boot, so that a PDF can be exported once the network is gone
+- jsPDF loaded lazily (~100 KB gzip) — when the print panel opens, never at boot, so that a PDF can be exported once the network is gone
 
 ---
 
@@ -28,13 +28,14 @@ Load in your HTML after `@geoleaf/core`:
 
 ## Quick start
 
-Once the plugin is loaded, a printer icon appears in the left toolbar. The interactive flow is:
+Once the plugin is loaded, it offers one function to the menu, `print.panel` (tab "Share" of the
+default menu). The interactive flow is:
 
-1. **Set the scale** — zoom the map to the desired scale (read in the scale module).
-2. **Click the printer icon** — activates the extent selection mode.
-3. **Draw the extent** — click-drag to draw the print rectangle; release to confirm; adjust corner handles; press **Enter** or click **OK**.
-   From the keyboard, when the core's `map-access` capability is in the bundle: the focus lands on **Choose the area with the keyboard** — Enter, then take the current view, or designate two corners with the arrows. **Escape** leaves the selection.
-4. **Configure in the modal** — the scale is locked (padlock indicator); choose the paper format (A4 / A3); tick Legend, Scale bar, North arrow; fill in title and description. The credit of the basemap on screen is printed in the footer, before the description. The legend takes the height it needs, every layer under its name; the map gives it up, the scale does not change.
+1. **Set the scale** — zoom the map to the desired scale.
+2. **Open Print** — the panel opens on the current view, with a preview of the page. A frame on the map shows what the page holds; it follows the map and takes no press.
+3. **Choose another area, if you wish** — **Choose the area on the map** starts a tool: click-drag to draw a rectangle, adjust its corners, move it by its inside. The preview follows each release. On a phone the panel leaves the map free meanwhile, then comes back.
+   Without a pointer, when the core's `map-access` capability is in the bundle: **Enter the area**, then take the current view, or designate two corners. **Finish** or **Escape** ends the choice.
+4. **Set the page** — the scale is locked (padlock indicator); choose the paper format (A4 / A3); tick Legend, Scale bar, North arrow; fill in title and description. The credit of the basemap on screen is printed in the footer, before the description. The legend takes the height it needs, every layer under its name; the map gives it up, the scale does not change.
 5. **Export** — click **PDF** or **JPG**; the file is downloaded, named after the title.
 
 ---
@@ -43,7 +44,7 @@ Once the plugin is loaded, a printer icon appears in the left toolbar. The inter
 
 ### `GeoLeaf.Print.openPrintFlow(opts?)`
 
-Opens the interactive flow (extent selection → modal → export).
+Opens the print panel on the current view. One flow at a time: another one opened ends the first.
 
 ```typescript
 function openPrintFlow(opts?: PrintFlowOptions): Promise<Blob | null>;
@@ -53,11 +54,13 @@ interface PrintFlowOptions {
     includeLegend?: boolean;
     includeScale?: boolean;
     includeNorthArrow?: boolean;
+    includeAnnotations?: boolean;
     title?: string; // Pre-filled title (default: the profile's label)
 }
 ```
 
-Resolves with the exported `Blob` when the user clicks PDF or JPG, or `null` if cancelled.
+Resolves with the exported `Blob` when the user clicks PDF or JPG, or `null` when the panel is
+closed first, or when the page has no map or no interface to show the panel in.
 
 ---
 
@@ -132,7 +135,7 @@ interface ExportOptions {
 
 ### `GeoLeaf.Print.exportPDF(opts)`
 
-Same as `exportImage` but produces a PDF. Loads jsPDF on first call, unless the print tool was opened before.
+Same as `exportImage` but produces a PDF. Loads jsPDF on first call, unless the print panel was opened before.
 
 ```typescript
 function exportPDF(opts: ExportOptions): Promise<Blob | null>;
@@ -142,7 +145,7 @@ function exportPDF(opts: ExportOptions): Promise<Blob | null>;
 
 ### `GeoLeaf.Print.registerExporter(format, fn, meta?)`
 
-Adds a custom export format (e.g. PNG). The format name appears as a button in the modal if listed in `modules.print.exportFormats`. Without `meta.extension`, the file is saved as `.jpg`.
+Adds a custom export format (e.g. PNG). The format name appears as a button in the panel if listed in `modules.print.exportFormats`. Without `meta.extension`, the file is saved as `.jpg`.
 
 ```typescript
 function registerExporter(
@@ -222,20 +225,20 @@ Add a `modules.print` block to your GeoLeaf profile JSON. All fields are optiona
 
 | Field                         | Type     | Default                                                | Description                                                                                                                                                                                                                        |
 | ----------------------------- | -------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                     | boolean  | `true`                                                 | Enables / disables the plugin entirely. When `false`, the toolbar button and event listener are not registered; the programmatic API (`GeoLeaf.Print.*`) remains available.                                                        |
-| `showButton` / `ui.showPrint` | boolean  | `true`                                                 | Shows / hides the printer button in the left toolbar. `ui.showPrint` is the legacy fallback and only speaks when `modules.print.showButton` is absent.                                                                             |
+| `enabled`                     | boolean  | `true`                                                 | Enables / disables the plugin entirely. When `false`, the menu function, the panel and the event listener are not registered; captures and exports by program remain available, `openPrintFlow()` resolves `null`.                 |
+| `showButton` / `ui.showPrint` | boolean  | `true`                                                 | Shows / hides the `print.panel` function. `ui.showPrint` is the legacy fallback and only speaks when `modules.print.showButton` is absent.                                                                                         |
 | `position`                    | string   | `"left"`                                               | Read by nothing: kept for compatibility, without effect.                                                                                                                                                                           |
-| `defaultFormat`               | string   | `"A4"`                                                 | Paper format pre-selected in the modal.                                                                                                                                                                                            |
-| `availableFormats`            | string[] | `["A4","A3"]`                                          | Formats shown in the modal drop-down. Add custom formats via `registerPageFormat`.                                                                                                                                                 |
+| `defaultFormat`               | string   | `"A4"`                                                 | Paper format pre-selected in the panel.                                                                                                                                                                                            |
+| `availableFormats`            | string[] | `["A4","A3"]`                                          | Formats shown in the panel's list. Add custom formats via `registerPageFormat`.                                                                                                                                                    |
 | `dpi`                         | number   | `300`                                                  | Print resolution in dots per inch.                                                                                                                                                                                                 |
-| `availableDpi`                | number[] | `[300]`                                                | Read by nothing: the window has no resolution selector. Set `dpi`, or pass `dpi` to an export.                                                                                                                                     |
+| `availableDpi`                | number[] | `[300]`                                                | Read by nothing: the panel has no resolution selector. Set `dpi`, or pass `dpi` to an export.                                                                                                                                      |
 | `margins`                     | object   | `{ "top": 10, "right": 10, "bottom": 10, "left": 10 }` | Page margins, in millimetres.                                                                                                                                                                                                      |
 | `includeLegend`               | boolean  | `false`                                                | Default state of the Legend checkbox.                                                                                                                                                                                              |
 | `includeScale`                | boolean  | `true`                                                 | Default state of the Scale bar checkbox.                                                                                                                                                                                           |
 | `includeNorthArrow`           | boolean  | `true`                                                 | Default state of the North arrow checkbox.                                                                                                                                                                                         |
 | `includeAnnotations`          | boolean  | `true`                                                 | Default state of the Annotations checkbox (only shown when `@geoleaf-plugins/measure` is loaded), and of `exportImage` and `exportPDF`.                                                                                            |
-| `title`                       | string   | `""`                                                   | Pre-filled title in the modal. Empty, the field opens on the active profile's `label`.                                                                                                                                             |
-| `exportFormats`               | string[] | `["pdf","jpg"]`                                        | Export buttons shown in the modal, in order. Add custom formats via `registerExporter`.                                                                                                                                            |
+| `title`                       | string   | `""`                                                   | Pre-filled title in the panel. Empty, the field opens on the active profile's `label`.                                                                                                                                             |
+| `exportFormats`               | string[] | `["pdf","jpg"]`                                        | Export buttons shown in the panel, in order. Add custom formats via `registerExporter`.                                                                                                                                            |
 | `jpgQuality`                  | number   | `0.92`                                                 | JPEG quality passed to `canvas.toBlob` (0–1).                                                                                                                                                                                      |
 | `serverEndpoint`              | string   | —                                                      | URL of the optional server-side render fallback. Disabled by default. It receives the whole map style, its source addresses included; outside the origins listed by `GeoLeaf.Sync.setWriteOrigins` (core 3.33.0) it is not called. |
 | `serverHeaders`               | object   | `{}`                                                   | Static HTTP headers added to server fallback requests (e.g. API keys).                                                                                                                                                             |
@@ -251,13 +254,13 @@ Add a `modules.print` block to your GeoLeaf profile JSON. All fields are optiona
 | A4     | 210 × 297 mm          |
 | A3     | 297 × 420 mm          |
 
-Add A2, A1, A0 or custom sizes via `GeoLeaf.Print.registerPageFormat(name, def)` — they appear in the modal drop-down when added to `availableFormats`.
+Add A2, A1, A0 or custom sizes via `GeoLeaf.Print.registerPageFormat(name, def)` — they appear in the panel's list when added to `availableFormats`.
 
 ---
 
 ## DPI
 
-The default is **300 DPI** (print-quality standard). Set another one (150 for a draft, 600 for a poster) with `modules.print.dpi`, or for one export with its `dpi` option; the window offers no choice of resolution. On mobile, the DPI is automatically capped to keep canvas area below `maxCanvasPxMobile`. A graphics card that does not hold a canvas this large lowers the resolution of the map too, never its proportions nor its scale.
+The default is **300 DPI** (print-quality standard). Set another one (150 for a draft, 600 for a poster) with `modules.print.dpi`, or for one export with its `dpi` option; the panel offers no choice of resolution. On mobile, the DPI is automatically capped to keep canvas area below `maxCanvasPxMobile`. A graphics card that does not hold a canvas this large lowers the resolution of the map too, never its proportions nor its scale.
 
 The DPI only sets how sharp the sheet is: circles, strokes, icons and labels keep the size they have on screen, one CSS pixel being 1/96 inch on paper. A raster basemap is asked for one zoom level finer than on screen: its imagery is sharper, and the names drawn in it come out half as large.
 
@@ -283,7 +286,7 @@ If your tile source does not support CORS, configure `serverEndpoint` or switch 
 
 ## Server-side render fallback (optional)
 
-An export started from the window falls back to the server when the client canvas is tainted (CORS issue). `exportImage()` and `exportPDF()` have no fallback: they resolve `null`.
+An export started from the panel falls back to the server when the client canvas is tainted (CORS issue). `exportImage()` and `exportPDF()` have no fallback: they resolve `null`.
 
 ### Client-side protocol
 
@@ -347,7 +350,7 @@ The plugin targets **desktop-first**. Mobile is best-effort:
 
 - **Canvas size cap** — iOS limits canvas area to ~16 Mpx. A3 @ 300 DPI = 17.4 Mpx exceeds this limit. The plugin automatically reduces DPI (to ~240 DPI for A3) to stay within `maxCanvasPxMobile`.
 - **File download** — uses `navigator.share({ files })` (Web Share API) on iOS/Android where `<a download>` is restricted. Requires a user gesture and HTTPS.
-- **UI** — the click-drag extent selector and modal are optimised for desktop; touch input is best-effort.
+- **UI** — the panel is a sheet; choosing the area on the map lowers it, and it comes back afterwards. The area is drawn and adjusted with one finger.
 
 ---
 
@@ -357,10 +360,10 @@ The plugin targets **desktop-first**. Mobile is best-effort:
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Plugin core                                                          | ~20 KB                                                                         |
 | Legend, scale bar, north arrow, annotations, title and footer (lazy) | ~7 KB — fetched ahead of any print, so that a sheet printed offline keeps them |
-| jsPDF (lazy)                                                         | ~100 KB — loaded in the background when the print tool opens                   |
+| jsPDF (lazy)                                                         | ~100 KB — loaded in the background when the print panel opens                  |
 
 jsPDF is never loaded at boot, nor by `exportImage()` or `captureExtent()`. When it could not be
-brought before the network was lost, the window says so and offers the JPG.
+brought before the network was lost, the panel says so and offers the JPG.
 
 ---
 

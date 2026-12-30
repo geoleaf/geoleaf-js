@@ -326,7 +326,7 @@ export function resolveField(
  * Comparator sorting objects by a numeric `order` field.
  *
  * Entries without an `order` fall back to `999`, so unordered items sink to the end while
- * keeping a stable relation among themselves. Used for layers, legend entries and toolbar items.
+ * keeping a stable relation among themselves. Used for layers, legend entries and menu items.
  *
  * @param a - First entry.
  * @param b - Second entry.

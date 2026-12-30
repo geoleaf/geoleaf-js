@@ -4,14 +4,16 @@ title: coordinates — le relevé en temps réel des coordonnées du curseur
 capability_id: coordinates
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 07172654e
-date: 23 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # coordinates — le relevé en temps réel des coordonnées du curseur
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/coordinates/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la barre d'état de l'interface adopte le relevé, amarré ou autonome ; le décalage du relevé quand le panneau de filtre s'ouvrait est retiré de la feuille. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
@@ -48,6 +50,7 @@ autonome posé sur la carte.
   épingler.
 - **Elle n'appartient pas à la barre d'échelle**, même quand elle s'y greffe. Voir §Dépendances —
   c'est la particularité de cette capacité, et elle a deux conséquences mesurées.
+- **Entre 768 et 1 199 px, la barre d'état ne la montre pas** : elle cède la place au crédit de la carte.
 - **Son étiquette vient du dictionnaire** (`coordinates.display`, six langues) : « Lat : …,
   Long : … » en français. Voir §Décisions.
 
@@ -60,7 +63,7 @@ autonome posé sur la carte.
 | CO-01 | Montage différé                                  | Événement `geoleaf:app:ready`                                                         | Le relevé apparaît une fois la carte **et** l'UI différée en place — abonnement par `whenAppReady()` : écouteur `{ once: true }` avant le dévoilement, montage immédiat après                                                                                                                                                                                            | `lifecycle.ts` → `init`, `_onAppReady`                          |
 | CO-02 | Amarrage à la barre d'échelle                    | `.gl-scale-main-wrapper` présent                                                      | Un séparateur puis `.gl-scale-coordinates` insérés **dans le conteneur de l'échelle**                                                                                                                                                                                                                                                                                    | `coordinates.ts` → `_attachToScaleWrapper`                      |
 | CO-03 | Attente de la barre d'échelle                    | Conteneur pas encore dans le DOM                                                      | Un `MutationObserver` sur `document.body` s'amarre dès qu'il apparaît, **puis se déconnecte**                                                                                                                                                                                                                                                                            | `coordinates.ts` → `_createControl`                             |
-| CO-04 | Repli autonome après délai                       | Conteneur jamais apparu ; **ou `scale` absente du bundle ou éteinte** (introspection) | Avertissement journalisé puis `.gl-coordinates-display` posé via `addControl` à `position` ; `scale` absente ou éteinte : repli **immédiat**, sans attente ni avertissement (3.20.6 ; jusqu'en 3.20.5, 5 s d'attente puis l'avertissement)                                                                                                                               | `coordinates.ts` → `_createControl`, `_createStandaloneControl` |
+| CO-04 | Repli autonome après délai                       | Conteneur jamais apparu ; **ou `scale` absente du bundle ou éteinte** (introspection) | Avertissement journalisé puis `.gl-coordinates-display` posé via `addControl` à `position`, puis pris par la barre d'état de l'interface ; `scale` absente ou éteinte : repli **immédiat**, sans attente ni avertissement (3.20.6 ; jusqu'en 3.20.5, 5 s d'attente puis l'avertissement)                                                                                 | `coordinates.ts` → `_createControl`, `_createStandaloneControl` |
 | CO-05 | Relevé initial neutre                            | Contrôle créé, curseur pas encore entré                                               | `coordinates.display` avec `--` — `Lat : --, Long : --` en français                                                                                                                                                                                                                                                                                                      | `coordinates.ts`                                                |
 | CO-06 | Mise à jour du relevé                            | Déplacement du curseur sur la carte                                                   | `coordinates.display` avec les deux valeurs, arrondies à `decimals`                                                                                                                                                                                                                                                                                                      | `coordinates.ts` → `_onMouseMove`                               |
 | CO-07 | **Coalescence sur une frame d'animation**        | Rafale de déplacements                                                                | **Une seule** écriture par frame peinte, sur la **dernière** position vue                                                                                                                                                                                                                                                                                                | `coordinates.ts` → `_onMouseMove`                               |
@@ -100,7 +103,8 @@ Bloc `modules.coordinates` d'un profil. Conformité de cette table au code gard�
 ### `position` ne s'applique qu'au repli
 
 C'est le piège de configuration de cette capacité : lorsqu'elle s'amarre à la barre d'échelle — le
-cas normal —, **`position` est ignorée**, puisque l'emplacement est celui du conteneur d'accueil.
+cas normal —, **`position` est ignorée**, puisque l'emplacement est celui du conteneur d'accueil. Elle
+l'est aussi dans l'interface, dont la barre d'état prend le relevé où qu'il soit posé.
 Elle ne gouverne que le contrôle autonome (CO-04). Le schéma le dit par « standalone fallback », et
 c'est à lire littéralement.
 
@@ -266,15 +270,10 @@ tree-shake avec le code. Elle ne style **que** le mode autonome (`.gl-coordinate
 ci-dessus. Les variables de thème viennent de `css/geoleaf-theme.css`, chargée plus tôt dans la
 cascade — la feuille ne les réimporte pas.
 
-⚠️ **Et il y a un SECOND couplage CSS, avec `branding`.** En mode autonome, le relevé est un enfant
-direct de `.maplibregl-ctrl-bottom-left`, un conteneur partagé dont
+⚠️ **Et il y a un SECOND couplage CSS, avec `branding`.** En mode autonome, sur une page sans
+l'interface, le relevé est un enfant direct de `.maplibregl-ctrl-bottom-left`, un conteneur partagé dont
 `packages/core/src/capabilities/branding/css/branding.css` **possède la mise en page** : son en-tête
 le dit sur place (« owns the LAYOUT of `.maplibregl-ctrl-bottom-left`, a container it SHARES with
-legend, scale and coordinates »). La feuille de `coordinates` y déclare en outre sa règle de
-décalage, conditionnée par `#gl-filter-panel` — un nœud de la capacité `filter`. Deux capacités de
-plus, dont aucune n'apparaît dans `dependencies`, et le sens est l'inverse du couplage avec `scale` :
-ici c'est `coordinates` qui déclare **dans** un conteneur qu'une autre gouverne.
-
-📌 Cette règle de décalage porte encore un `!important` dont le **motif est tombé** : il compensait
-un `margin: 0 !important` que `branding` n'applique plus. L'arbitrage se fait désormais par
-spécificité seule, et l'en-tête de `branding.css` a mesuré le cas nommément.
+legend, scale and coordinates »). Dans l'interface, la barre d'état adopte l'échelle et son relevé, ou
+le relevé autonome (`kernel/ui/shell/status-bar.ts`) ; sur téléphone, elle les montre dans les
+réglages.

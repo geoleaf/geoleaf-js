@@ -1,11 +1,11 @@
 /*!
- * @geoleaf-plugins/print — Print flow orchestrator
+ * @geoleaf-plugins/print — Print flow
  *
- * Chains: emprise selector → preview modal → export.
- * The loop allows the user to "Redéfinir l'emprise" without leaving the flow.
+ * Shows the print panel over the current view, lets the user choose another area on the map, and
+ * hands the exported page back. One flow at a time: another one opened ends the first.
  *
- * The extent is drawn with a pointer, or — when the core's map-access capability is there —
- * chosen from the keyboard: the current view first, or two designated corners.
+ * The area is a tool of the map: the panel stays beside it on a wide screen, and gives way to the
+ * map on a phone, then comes back.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -14,123 +14,184 @@
 import {
     getGeoLeaf,
     getMapAccess,
-    MAP_ACCESS_CAPABILITY,
-    warnCapabilityMissing,
+    hidePane,
+    isPaneShown,
+    isToolRunning,
+    parkElements,
+    registerPane,
+    registerTool,
+    showPane,
+    startTool,
+    stopTool,
+    type PluginToolOption,
+    type PluginToolZone,
 } from "@geoleaf/host-runtime";
-import { createEmpriseSelector, type EmpriseResult } from "./emprise-selector.js";
+import { createAreaSelector } from "./area-selector.js";
 import { empriseFromBounds } from "./emprise-result.js";
-import { closeOpenModal, openModal } from "./modal-open.js";
+import { createPageFrame } from "./page-frame.js";
+import { createPrintPanel, type PrintPanel } from "./print-panel.js";
 import { preloadOverlays } from "./layout-composer.js";
 import { preloadPdfWriter } from "./exporters/pdf-exporter.js";
 import { _getNativeMap } from "./internal.js";
 import type { PrintFlowOptions } from "./types.js";
 
-/** One cancel function per flow still open — what {@link closePrintFlows} runs. */
-const _openFlows = new Set<() => void>();
+/** The panel, by the id of the menu function that opens it. */
+const PANE = "print.panel";
+/** The tool that chooses the area. No menu function starts it: the panel does. */
+const AREA_TOOL = "print.area";
 
-/**
- * Opens the interactive print flow: emprise selection → preview modal → export.
- * Resolves with the exported Blob, or `null` if the user cancels at any step — or if the
- * application is unmounted while the flow is open.
- *
- * @param opts - Optional flow configuration (format, DPI, title…).
- */
-export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null> {
-    return new Promise<Blob | null>((resolve) => {
-        const nativeMap = _getNativeMap();
-        if (!nativeMap) {
-            console.warn("[GeoLeaf.Print] openPrintFlow: map not initialised");
-            return resolve(null);
+/** What one flow holds while its panel is there. */
+interface Flow {
+    readonly panel: PrintPanel;
+    readonly frame: ReturnType<typeof createPageFrame>;
+    readonly selector: ReturnType<typeof createAreaSelector>;
+    readonly resolve: (result: Blob | null) => void;
+}
+
+let flow: Flow | null = null;
+/** What `openPrintFlow` was asked, until the panel is built for it. */
+let asked: { opts: PrintFlowOptions; resolve: Flow["resolve"] } | null = null;
+
+const label = (key: string): string => getGeoLeaf()?.I18n?.getLabel?.(key) ?? key;
+
+/** Ends the flow: everything it put on the page goes, and its promise resolves. */
+function finish(result: Blob | null): void {
+    const ended = flow;
+    if (!ended) return;
+    flow = null;
+    stopTool(AREA_TOOL);
+    ended.selector.destroy();
+    ended.frame.destroy();
+    ended.panel.destroy();
+    hidePane(PANE);
+    ended.resolve(result);
+}
+
+/** Builds the panel over the current view, when no flow is under way. */
+function build(): void {
+    const map = _getNativeMap();
+    if (flow || !map) return;
+    // Ahead of the composition, which says a failure if it still lacks it.
+    preloadOverlays();
+    preloadPdfWriter();
+    const { opts, resolve } = asked ?? { opts: {}, resolve: () => undefined };
+    asked = null;
+    const view = map.getBounds();
+    const frame = createPageFrame(map);
+    const panel = createPrintPanel(
+        empriseFromBounds(map, {
+            north: view.getNorth(),
+            south: view.getSouth(),
+            east: view.getEast(),
+            west: view.getWest(),
+        }),
+        opts,
+        {
+            onEnd: finish,
+            onChooseArea: () => startTool(AREA_TOOL),
+            onPage: (bbox) => frame.show(isToolRunning(AREA_TOOL) ? null : bbox),
         }
-        const container: HTMLElement | undefined = nativeMap.getContainer?.();
-        if (!container) {
-            console.warn("[GeoLeaf.Print] openPrintFlow: map container not found");
-            return resolve(null);
-        }
+    );
+    const selector = createAreaSelector(map.getContainer(), (area) => panel.setArea(area));
+    parkElements(panel.element);
+    flow = { panel, frame, selector, resolve };
+}
 
-        // Ahead of the composition, which says a failure if it still lacks it.
-        preloadOverlays();
-        preloadPdfWriter();
+/** Asks the core for the area: the current view, or two corners given without a pointer. */
+function chooseWithoutPointer(): void {
+    const map = _getNativeMap();
+    const current = flow;
+    if (!map || !current) return;
+    current.selector.deactivate();
+    void getMapAccess()
+        ?.pickExtent({ prompt: label("print.emprise.prompt") })
+        .then((bounds: Parameters<typeof empriseFromBounds>[1] | null) => {
+            if (flow !== current) return;
+            if (bounds) current.panel.setArea(empriseFromBounds(map, bounds));
+            stopTool(AREA_TOOL);
+        })
+        .catch(() => stopTool(AREA_TOOL));
+}
 
-        // Where the focus goes back once the flow ends: the control that opened it.
-        const opener =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        let done = false;
-        /**
-         * Ends the flow, once: the selector's overlay leaves the map container — it was only
-         * hidden, so every flow left one behind — and the promise resolves.
-         */
-        const finish = (result: Blob | null): void => {
-            if (done) return;
-            done = true;
-            _openFlows.delete(cancel);
-            selector.destroy();
-            // The focus was on the selector, gone with it. One the user has moved stays.
-            if (document.activeElement === document.body) opener?.focus();
-            resolve(result);
-        };
-        /** Ends the flow from outside, whatever step it is at. */
-        const cancel = (): void => {
-            closeOpenModal();
-            finish(null);
-        };
+/** What the area tool offers beside the drawing itself. */
+function areaOptions(): PluginToolOption[] {
+    // On a touch screen « click and drag » is not the gesture: the finger has its own words.
+    const isTouch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    return [
+        { text: label(isTouch ? "print.emprise.hint.touch" : "print.emprise.hint") },
+        ...(getMapAccess()
+            ? [
+                  {
+                      label: label("print.emprise.keyboard"),
+                      icon: "keyboard",
+                      run: chooseWithoutPointer,
+                  },
+              ]
+            : []),
+        { label: label("print.emprise.done"), run: () => stopTool(AREA_TOOL) },
+    ];
+}
 
-        /** Opens the preview modal; loops back to the selector if the user asks to redefine. */
-        const preview = (result: EmpriseResult): void => {
-            openModal(result, opts, opener)
-                .then((modalResult) => {
-                    if (done) return;
-                    if (modalResult === "redefine") selector.activate();
-                    else finish(modalResult);
-                })
-                .catch(() => finish(null));
-        };
+function startArea(zone: PluginToolZone): void {
+    flow?.frame.show(null);
+    flow?.selector.activate();
+    zone.show(areaOptions());
+}
 
-        /**
-         * Hands the choice to the keyboard. A cancelled choice returns to the selector, from
-         * which Escape still leaves the flow.
-         */
-        const mapAccess = getMapAccess();
-        if (!mapAccess) warnCapabilityMissing("print", MAP_ACCESS_CAPABILITY);
-        const chooseFromKeyboard = mapAccess
-            ? (): void => {
-                  selector.deactivate();
-                  const prompt = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.prompt");
-                  void mapAccess
-                      .pickExtent(prompt ? { prompt } : {})
-                      .then((bounds) => {
-                          if (done) return;
-                          if (bounds) preview(empriseFromBounds(nativeMap, bounds));
-                          else selector.activate();
-                      })
-                      .catch(() => finish(null));
-              }
-            : undefined;
+/** The area is chosen, or kept: the panel comes back where the map had taken its place. */
+function stopArea(): void {
+    flow?.selector.deactivate();
+    if (!flow || isPaneShown(PANE) || !showPane(PANE)) return;
+    // The focus goes back to the button that asked for the area, not to the head of the panel.
+    flow.panel.element.querySelector<HTMLElement>(".gl-print-area")?.focus({ preventScroll: true });
+}
 
-        // Selector is created once and re-activated for "Redéfinir l'emprise" loops.
-        const selector = createEmpriseSelector(
-            container,
-            (result: EmpriseResult) => {
-                selector.deactivate();
-                preview(result);
-            },
-            () => finish(null),
-            chooseFromKeyboard
-        );
-        _openFlows.add(cancel);
-        selector.activate();
+/** Declares the panel and the area tool to the interface. */
+export function registerPrint(): void {
+    registerPane({
+        id: PANE,
+        labelKey: "print.toolbar.button",
+        selector: ".gl-print-panel",
+        isAvailable: () => _getNativeMap() !== null,
+        onOpen: build,
+        // Closed to leave the map to the area tool, the flow goes on.
+        onClose: () => {
+            if (!isToolRunning(AREA_TOOL)) finish(null);
+        },
+    });
+    registerTool({
+        id: AREA_TOOL,
+        labelKey: "print.emprise.prompt",
+        start: startArea,
+        stop: stopArea,
     });
 }
 
 /**
- * Closes every print flow still open — the area selector, or the preview modal — and resolves
- * each with `null`, as a cancel does.
+ * Opens the print panel on the current view: the user may choose another area, sets the page and
+ * exports it. Resolves with the exported Blob, or `null` if the panel is closed first — or if the
+ * application is unmounted, or has no interface to show the panel in.
+ *
+ * @param opts - Optional flow configuration (format, title, what the page carries).
+ */
+export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null> {
+    return new Promise<Blob | null>((resolve) => {
+        finish(null);
+        asked = { opts, resolve };
+        if (showPane(PANE)) return;
+        asked = null;
+        console.warn("[GeoLeaf.Print] openPrintFlow: no map, or no interface to print from");
+        resolve(null);
+    });
+}
+
+/**
+ * Ends the print flow if one is open — its promise resolves `null`, as when the panel is closed.
  *
  * Called when the application is torn down (`GeoLeaf.mount()`'s `unmount()`, through the module
- * the entry registers). The selector is an overlay in the map container with listeners on
- * `document`; the modal is a child of `<body>`: an application unmounted with a flow open left
- * both in the page, the selector still catching every click over the place the map had been.
+ * the entry registers): the selector and the frame stand in the map container, and an off-screen
+ * map is behind the panel.
  */
 export function closePrintFlows(): void {
-    for (const cancel of [..._openFlows]) cancel();
+    finish(null);
 }

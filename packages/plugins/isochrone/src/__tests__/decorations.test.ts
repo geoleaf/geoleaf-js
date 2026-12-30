@@ -87,6 +87,15 @@ describe("AttributionNote", () => {
         expect(map.container.children).toHaveLength(1);
     });
 
+    it("writes it in the engine's corner, where the canvas cannot cover it", () => {
+        const map = createFakeMap();
+        const corner = document.createElement("div");
+        corner.className = "maplibregl-ctrl-bottom-right";
+        map.container.append(corner);
+        new AttributionNote().sync(map, [zone("a")]);
+        expect(corner.textContent).toBe("© Test data");
+    });
+
     it("takes the credit away once no zone is left", () => {
         const map = createFakeMap();
         const note = new AttributionNote();

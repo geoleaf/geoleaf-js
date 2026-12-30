@@ -13,8 +13,7 @@ import type { Waypoint } from "./model.js";
  * ## 🛑 The property that matters here is the EXIT, not the entry
  *
  * Attaching a click handler is three lines. What makes this a mode rather than a leak is that
- * every way out removes it — the second click on the toggle, the Escape key, the panel closing,
- * and picking a point. A handler that survives its mode turns every later click on the map into a
+ * every way out removes it — « finish », the Escape key, the panel closing. A handler that survives its mode turns every later click on the map into a
  * stop nobody asked for, and the user has no idea what they did to deserve it.
  *
  * That is why `stop()` is idempotent and why the cursor is restored to whatever it was rather than
@@ -60,16 +59,19 @@ interface MapClick {
 }
 
 /**
- * Enters "pick a stop" mode.
+ * Enters "pick the stops" mode: every click on the map gives one, until the mode is left.
  *
- * @param onPick Called once, with the waypoint, when the user clicks the map. The mode ends
- *               itself before calling — one click, one stop, so a distracted second click does
- *               not add a point the user has stopped expecting. Feature sheets open again on
- *               click once that click has been fully handled.
+ * @param onPick Called with the waypoint at each click.
+ * @param onEnd Called once when the mode ends, whoever ended it — the Escape key included, which
+ *              the caller cannot see. Feature sheets open again on click once the click that ended
+ *              it, if any, has been fully handled.
  * @returns The live mode. When no map is available the returned mode is inert and `active` is
  *          `false`, so a caller can tell "not picking" from "picking" without a second question.
  */
-export function pickWaypointOnMap(onPick: (waypoint: Waypoint) => void): PickMode {
+export function pickWaypointsOnMap(
+    onPick: (waypoint: Waypoint) => void,
+    onEnd: () => void = () => {}
+): PickMode {
     const map = getNativeMap<ClickableMap>();
     if (typeof map?.on !== "function" || typeof map.off !== "function") {
         return { stop: () => {}, active: false };
@@ -93,7 +95,6 @@ export function pickWaypointOnMap(onPick: (waypoint: Waypoint) => void): PickMod
         // A click with no position is not a place. Adding `[0, 0]` would drop a stop off the
         // coast of Africa, which reads as a bug in the router rather than in this handler.
         if (!ll || typeof ll.lng !== "number" || typeof ll.lat !== "number") return;
-        stop();
         onPick({ coordinates: [ll.lng, ll.lat] });
     };
 
@@ -106,13 +107,15 @@ export function pickWaypointOnMap(onPick: (waypoint: Waypoint) => void): PickMod
         // it would undo that mode's signal without ending that mode.
         if (cursorTarget) cursorTarget.style.cursor = previousCursor;
         _live -= 1;
-        // 🛑 RELEASED ONCE THE CLICK IS OVER, not here: this runs INSIDE the picking click, and
+        // 🛑 RELEASED ONCE THE CLICK IS OVER, not here: this may run INSIDE a picking click — the
+        // one that reaches the cap —, and
         // the engine still has listeners to call for it — the layer's under the pointer.
         // Released at once, that listener opened the sheet. Not released at all when picking
         // was entered again in between.
         queueMicrotask(() => {
             if (_live === 0) exitExclusiveMode(map);
         });
+        onEnd();
     }
 
     map.on("click", onClick);

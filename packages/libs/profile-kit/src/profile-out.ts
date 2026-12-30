@@ -24,6 +24,7 @@ const CORE_FILE_KEYS: ReadonlyArray<readonly [name: string, key: string]> = [
     ["layers", "layersFile"],
     ["basemaps", "basemapsFile"],
     ["ui", "uiFile"],
+    ["menu", "menuFile"],
     ["features", "featuresFile"],
     ["mapping", "mappingFile"],
 ];

@@ -1,12 +1,12 @@
 /**
  * 61 — "CAN I LEAVE?" FLAGS A LAYER THAT IS NOT ON THE DEVICE, ON THE SHIPPED BUNDLE.
  *
- * The gesture this proves: the user opens the offline window before leaving. A layer that
+ * The gesture this proves: the user opens the offline panel before leaving. A layer that
  * declares a pull source and was never downloaded is flagged; once downloaded, it no longer is;
  * and the check answers with the network cut, with no request.
  *
  * What no unit suite can give: the core's check (`Storage.preflight`) reading the real stores
- * of the shipped bundle, the offline window showing it next to the download, and the browser's
+ * of the shipped bundle, the offline panel showing it next to the download, and the browser's
  * own persistence verdict — which the PWA requested at boot and only LOGGED.
  *
  * 🛑 WHAT MAKES IT FALSIFIABLE. On both shipped bundles, two layers were reported "declared,
@@ -25,6 +25,7 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { readRecord, GEOLEAF_DB } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { assertZeroNetwork, goOffline } from "./helpers/offline.js";
@@ -120,9 +121,9 @@ test("[offline] the check flags a layer never downloaded — and only it — the
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.Storage.whenReady());
 
-    // Open the offline window — where the device is prepared, and where the check lives.
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
-    await expect(page.locator("#gl-cache-modal")).toHaveCount(1, { timeout: 5_000 });
+    // Open the offline panel — where the device is prepared, and where the check lives.
+    await openPane(page, "offline-ui.cache");
+    await expect(page.locator("#gl-cache-panel")).toHaveCount(1, { timeout: 5_000 });
     const check = page.locator(".gl-cache-preflight");
     await expect(check).toBeVisible({ timeout: 10_000 });
 

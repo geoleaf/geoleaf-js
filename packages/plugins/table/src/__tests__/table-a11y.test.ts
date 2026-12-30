@@ -33,6 +33,9 @@ const LABELS: Record<string, string> = {
     "aria.table.selectRow": "Sélectionner la ligne {row}",
     "aria.table.selectAll": "Sélectionner toutes les lignes",
     "aria.table.search": "Rechercher dans le tableau",
+    "aria.table.openRow": "Ouvrir la fiche : {row}",
+    "ui.table.card": "Fiche",
+    "ui.shell.card": "Fiche",
 };
 
 let openFeature: ReturnType<typeof vi.fn>;
@@ -183,6 +186,62 @@ describe("table — activating a row opens its entity", () => {
         const row = container.querySelector<HTMLElement>('tr[data-feature-id="f0"]')!;
         expect(() => key(row, "Enter")).not.toThrow();
         expect(openFeature).not.toHaveBeenCalled();
+    });
+});
+
+describe("table — the button that opens a row", () => {
+    const openers = (root: Element) => [
+        ...root.querySelectorAll<HTMLButtonElement>(".gl-table-panel__open"),
+    ];
+
+    it("B1 — 🛑 one plain click opens the entity: all a screen reader sends from a cell", () => {
+        const container = mountLayer(3);
+        const button = openers(container)[1]!;
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        expect(openFeature).toHaveBeenCalledTimes(1);
+        expect(openFeature).toHaveBeenCalledWith(
+            "ly1",
+            "f1",
+            expect.objectContaining({ returnFocusTo: button })
+        );
+        expect(tableState._selectedIds.size).toBe(0);
+    });
+
+    it("B2 — a double-click on it opens once", () => {
+        const container = mountLayer(3);
+        const button = openers(container)[0]!;
+        for (const [type, detail] of [
+            ["click", 1],
+            ["click", 2],
+            ["dblclick", 2],
+        ] as const) {
+            button.dispatchEvent(new MouseEvent(type, { bubbles: true, detail }));
+        }
+        expect(openFeature).toHaveBeenCalledTimes(1);
+    });
+
+    it("B3 — it is named after its row, its column has a name, and Tab does not stop on it", () => {
+        const container = mountLayer(3);
+        const button = openers(container)[1]!;
+        expect(button.getAttribute("aria-label")).toBe("Ouvrir la fiche : PT-0001");
+        expect(button.tabIndex).toBe(-1);
+        expect(container.querySelector(".gl-table-panel__th--open")?.textContent).toBe("Fiche");
+    });
+
+    it("B4 — without the capability, there is no button and no empty column", () => {
+        const container = mountLayer(3, false);
+        expect(openers(container)).toHaveLength(0);
+        expect(container.querySelectorAll("thead th")).toHaveLength(COLUMNS.length + 1);
+    });
+
+    it("B5 — the rows and the spacers of a long table have the cells of its header", () => {
+        const container = mountLayer(VIRTUAL_THRESHOLD * 4);
+        const heads = container.querySelectorAll("thead th").length;
+        expect(heads).toBe(COLUMNS.length + 2);
+        const row = container.querySelector("tr[data-feature-id]")!;
+        expect(row.querySelectorAll("td")).toHaveLength(heads);
+        const spacer = container.querySelector<HTMLTableCellElement>(".gl-table-panel__spacer td");
+        expect(spacer?.colSpan).toBe(heads);
     });
 });
 

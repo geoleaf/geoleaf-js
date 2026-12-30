@@ -19,6 +19,7 @@ import {
     MAX_FILE_BYTES,
     modifiedPaths,
     pluginsRequiredBy,
+    pluginsRequiredByBasemaps,
     type ProfileDraft,
     putAsset,
     rasterDrops,
@@ -437,5 +438,27 @@ describe("snapshot — data files stored and read back", () => {
             ];
         }
         expect(fromSnapshot(stored)).toBeNull();
+    });
+});
+
+describe("the plugin of a dated map", () => {
+    const time = { from: "1950", to: "1965" };
+
+    it("is needed by a dated layer, beside the one that reads its format", () => {
+        expect(pluginsRequiredBy({ id: "a", time })).toEqual(["timeline"]);
+        expect(pluginsRequiredBy({ id: "a", time, plugin: "flatgeobuf" }).sort()).toEqual([
+            "flatgeobuf",
+            "timeline",
+        ]);
+        expect(pluginsRequiredBy({ id: "a" })).toEqual([]);
+        expect(pluginsRequiredBy({ id: "a", time: "1950" })).toEqual([]);
+    });
+
+    it("is needed by a dated basemap alone", () => {
+        expect(pluginsRequiredByBasemaps({ basemaps: { a: {}, b: { time } } })).toEqual([
+            "timeline",
+        ]);
+        expect(pluginsRequiredByBasemaps({ basemaps: { a: {} } })).toEqual([]);
+        expect(pluginsRequiredByBasemaps(undefined)).toEqual([]);
     });
 });

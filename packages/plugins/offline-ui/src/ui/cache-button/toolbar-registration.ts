@@ -7,9 +7,7 @@
 
 /**
  * @fileoverview Cache toolbar registration
- * @description Registers the offline-cache button as a core toolbar slot
- * (desktop band + mobile pill) via `GeoLeaf.registry.register`, replacing the
- * former top-left MapLibre IControl, and opens the modal on toolbar action.
+ * @description Declares the offline panel as a function of the menu, and opens it on its action.
  *
  * Extracted from entry.ts so the registration + event wiring can be unit-tested
  * in isolation (no heavy module graph).
@@ -18,39 +16,16 @@
 
 import { onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 import { removeSwUpdateBanner } from "../../core/sw-update-banner.js";
-import { ModalManager } from "./modal-manager.js";
+import { CachePane } from "./cache-pane.js";
 
-/** Minimal shape of the global GeoLeaf surface used here. */
-interface GeoLeafToolbarHost {
-    GeoLeaf?: {
-        UI?: { CacheButton?: { openModal?: () => void } };
-    };
-}
-
-/**
- * Takes the offline window down with the application it belonged to.
- *
- * 🛑 THE WINDOW OUTLIVED AN UNMOUNT. Measured in a browser: opened, then `unmount()` — it
- * stayed open over the page, with the thirty-odd listeners its blocks had put on `document`,
- * and covered the next application. Closing first releases the focus trap; destroying
- * releases the control in its body, then removes the node. The next opening builds it again.
- */
-function destroyCacheWindow(): void {
-    ModalManager.closeModal();
-    ModalManager.destroy();
+/** Takes the offline panel down with the application it belonged to. The next opening builds it. */
+function destroyCachePanel(): void {
+    CachePane.destroy();
     // The « new version » banner is on `document.body`, outside everything the core removes:
     // it would stay over the page of a host that unmounted the application. The next boot
     // shows it again if the update still waits.
     removeSwUpdateBanner();
 }
-
-// Offline-cache icon (refresh, 22px, stroke currentColor) — sanitised by core
-// DOMSecurity.setSafeHTML when the slot is rendered.
-const CACHE_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>' +
-    "</svg>";
 
 /**
  * Toolbar action id shared between the slot definition and the listener.
@@ -66,50 +41,37 @@ const CACHE_ICON =
 const CACHE_TOOLBAR_ACTION = "offline-ui";
 
 /**
- * Registers the plugin's lifecycle module — its teardown, and its toolbar slot when it loads
- * before the boot — and wires the open-modal listener.
- * Visibility is gated by the `ui.showCacheButton` profile key (handled by the
- * core) and `requiresPlugin: "offline-ui"`.
- *
- * ⚠️ The module goes to the registry of the PAGE's `GeoLeaf` (`registerPluginModule`), not to
- * `host`: the registry that unmounts an application is the one the core mounted.
- *
- * @param host - the global object exposing `GeoLeaf` (defaults to globalThis); read for the
- *   modal's opening.
+ * Registers the plugin's lifecycle module — its teardown, and its menu entry when it loads
+ * before the boot — and opens the panel on its action.
+ * Offered only when the profile sets `modules.offline-ui.showButton`.
  */
-export function registerCacheToolbar(
-    host: GeoLeafToolbarHost = globalThis as unknown as GeoLeafToolbarHost
-): void {
-    const slot = {
-        icon: CACHE_ICON,
-        labelKey: "storage.toolbar.button",
-        profileKey: "modules.offline-ui.showButton",
-        legacyProfileKey: "ui.showCacheButton",
-        // Opt-in: hidden unless the profile turns it on — canonical
-        // `modules.offline-ui.showButton`, or the legacy `ui.showCacheButton` when the
-        // canonical key is absent. Documented default false in the config guide.
-        //
-        // ⚠️ This comment used to justify the convention with "matches ui.showAddPoi".
-        // The `addpoi` capability was removed in S5, so it aligned on an example that no
-        // longer exists — the convention now stands on INV-CONFIG and its gate `PC-14`,
-        // which is a rule rather than a precedent.
-        defaultVisible: false,
-        requiresPlugin: "offline-ui",
-        action: CACHE_TOOLBAR_ACTION,
-    };
-
+export function registerCacheToolbar(): void {
+    CachePane.register();
     registerPluginModule({
         id: "offline-ui",
-        destroy: destroyCacheWindow,
+        destroy: destroyCachePanel,
         // Not offered when the bundle does not embark the offline engine, or the profile
-        // switches it (or `pwa`, its dependency) off: every gesture of the window drives it,
+        // switches it (or `pwa`, its dependency) off: every gesture of the panel drives it,
         // and the download button could only wait forever.
         ui: {
             requiresCapability: "offline",
-            mobileIcon: { ...slot },
-            desktopTabButton: { ...slot },
+            functions: [
+                {
+                    id: "offline-ui.cache",
+                    labelKey: "storage.toolbar.button",
+                    icon: "offline",
+                    kind: "panel",
+                    zone: "share",
+                    order: 60,
+                    action: CACHE_TOOLBAR_ACTION,
+                    profileKey: "modules.offline-ui.showButton",
+                    legacyProfileKey: "ui.showCacheButton",
+                    // Opt-in: absent unless the profile turns it on.
+                    defaultVisible: false,
+                },
+            ],
         },
     });
 
-    onToolbarAction(CACHE_TOOLBAR_ACTION, () => host.GeoLeaf?.UI?.CacheButton?.openModal?.());
+    onToolbarAction(CACHE_TOOLBAR_ACTION, () => CachePane.openModal());
 }

@@ -31,7 +31,7 @@ function _cancelDeferredUIPanels(): void {
 }
 
 /**
- * Defers LayerManager, desktop panel activation, Scale and CoordinatesDisplay to
+ * Defers LayerManager, Scale and CoordinatesDisplay to
  * the `geoleaf:app:ready` event. (Legend now mounts via `LegendLifecycle`; the
  * label system via `LabelsLifecycle` during `registry.init()`.)
  * @param deps Shared boot dependencies passed by `initApp`.
@@ -48,7 +48,7 @@ export function setupDeferredUIPanels({
 }: DeferredUIDeps): () => void {
     // ========================================================
     // R4.2.1 — Defer non-critical UI panels to post-reveal (geoleaf:app:ready)
-    // LayerManager, activateDesktopPanel, Scale, CoordinatesDisplay do not affect
+    // LayerManager, Scale, CoordinatesDisplay do not affect
     // the map first render or revealApp timing.
     // They are initialized after the app reveals to free the main thread during
     // the async theme-loading phase (which gates the startup measurement).
@@ -57,8 +57,8 @@ export function setupDeferredUIPanels({
         _pm("geoleaf:init:deferredUI:start");
         // Layer manager (legend now mounts on app:ready via LegendLifecycle)
         const layerManagerInit = asFn(member(GeoLeaf.LayerManager, "init"));
-        // Default true, as the boot features read it: a profile without a `ui` block still has
-        // the toolbar's layers button, which must not open an empty panel.
+        // Default true: a profile without a `ui` block still has the layers button of the menu,
+        // which must not open an empty panel.
         if (cfg.ui?.showLayerManager !== false && layerManagerInit) {
             try {
                 layerManagerInit.call(GeoLeaf.LayerManager, {
@@ -67,16 +67,6 @@ export function setupDeferredUIPanels({
                 });
             } catch (e) {
                 AppLog.warn("GeoLeaf.LayerManager.init() threw an error:", e);
-            }
-        }
-        // Activate the right desktop panel (after LayerManager)
-        const activateDesktopPanel = asFn(member(GeoLeaf.UI, "activateDesktopPanel"));
-        if (activateDesktopPanel) {
-            try {
-                activateDesktopPanel.call(GeoLeaf.UI);
-                AppLog.log("Right desktop panel activated.");
-            } catch (e) {
-                AppLog.warn("Error activating right desktop panel:", e);
             }
         }
         // Scale control: relocated to the in-core `scale` capability (ScaleModule →

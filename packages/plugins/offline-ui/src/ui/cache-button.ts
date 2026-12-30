@@ -14,17 +14,17 @@
  * ARCHITECTURE:
  * This orchestrator imports sub-modules directly (Pattern A — real ESM).
  * - ButtonControl: MapLibre IControl button creation
- * - ModalManager: Modal structure and navigation
+ * - CachePane: Modal structure and navigation
  * - ExportLogic: POI export, sync, and cache management
  */
 import { Log, getGeoLeaf } from "@geoleaf/host-runtime";
 import { ButtonControl } from "./cache-button/button-control.js";
-import { ModalManager } from "./cache-button/modal-manager.js";
+import { CachePane } from "./cache-button/cache-pane.js";
 import { ExportLogic } from "./cache-button/export-logic.js";
 import { buildPublicApi } from "../public-api.js";
 
 // Wire cross-references via injection (avoids circular imports)
-ModalManager._setExportLogic(ExportLogic);
+CachePane._setExportLogic(ExportLogic);
 
 /**
  * CacheButton (Orchestrator)
@@ -40,10 +40,10 @@ const CacheButton = {
         return ButtonControl.init(map, cfg);
     },
     closeModal() {
-        return ModalManager.closeModal();
+        return CachePane.closeModal();
     },
     // Expose sub-modules for globals.js UMD compat assignment
-    Modules: { ButtonControl, ModalManager, ExportLogic },
+    Modules: { ButtonControl, CachePane, ExportLogic },
 };
 
 Log.info("[UI.CacheButton] Orchestrator initialized");

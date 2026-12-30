@@ -8,10 +8,11 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly and
-// never splits on ".". `satisfies Record<string, string>` makes a nested key a compile error.
-const langTemplateDe = {
+// never splits on ".". `LangDict` makes a nested key a compile error.
+const langTemplateDe: LangDict = {
     "realtime-layer.stale.announce": "{layer}: {count} Objekte ohne aktuelle Aktualisierung",
     "realtime-layer.stale.announce_one": "{layer}: {count} Objekt ohne aktuelle Aktualisierung",
     "realtime-layer.stale.removed":
@@ -20,6 +21,6 @@ const langTemplateDe = {
         "{layer}: {count} Objekt entfernt, ohne aktuelle Aktualisierung",
     "realtime-layer.outage":
         "{layer}: Der Live-Datenstrom antwortet nicht. Die angezeigten Daten können veraltet sein.",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateDe;

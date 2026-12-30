@@ -67,15 +67,12 @@ export interface GeoLeafPoiPanelCloseDetail {
 /**
  * Detail payload for `geoleaf:panel:opened` and `geoleaf:panel:closed`.
  *
- * 🛑 **This is NOT the same panel as `geoleaf:poi:panel:*` above, and the two pairs
- * look alike enough to be confused.** This one describes the desktop **tabbed side
- * panel** (`kernel/ui/desktop/desktop-panel.ts` — layers, filters, themes); that one
- * describes the **feature-information** panel, opened by clicking a POI. One is
- * identified by a tab, the other by a POI — hence two distinct payloads rather than a
- * shared payload that would have made the confusion painless.
+ * 🛑 **Not the panel of `geoleaf:poi:panel:*` above.** This pair speaks of the panels of the
+ * interface — layers, filters, legend, a plugin's own —, that one of the card opened by clicking
+ * a feature. One is identified by a panel, the other by a feature: two distinct payloads.
  */
 export interface GeoLeafPanelToggleDetail {
-    /** Tab identifier — `"layers"`, `"filter"`, `"themes"`… depending on the profile. */
+    /** Panel identifier — `"layers"`, `"filters"`, `"legend"`, or the one a module registered. */
     tabId: string;
 }
 
@@ -977,6 +974,22 @@ interface GeoLeafPositionShareStatusDetail {
 }
 
 /**
+ * Detail payload for `geoleaf:timeline:change` (timeline 1.0.0) — the date the map shows. Dispatched
+ * when the date changes, and when playback starts or stops. Also readable at any time:
+ * `GeoLeaf.Timeline.getState()`.
+ */
+interface GeoLeafTimelineChangeDetail {
+    /** The date shown, in ISO 8601 at the precision it was declared with; `null` without one. */
+    date: string | null;
+    /** Its place among the dates, from 0; `-1` without one. */
+    index: number;
+    /** How many dates the timeline holds. */
+    count: number;
+    /** Whether the timeline is playing. */
+    isPlaying: boolean;
+}
+
+/**
  * Detail payload for `geoleaf:spatial-join:report` (spatial-join 1.0.0) — what the last run of a
  * join did. Dispatched after each run, and for each join the plugin refuses when it starts. Also
  * readable at any time: `GeoLeaf.SpatialJoin.getReport(id)`.
@@ -1115,7 +1128,7 @@ export interface GeoLeafEventMap {
         timestamp: number;
     };
     /** Emitted once when the legend control is first mounted on the map (S10 F2). */
-    "geoleaf:legend:ready": { position?: string; layerCount?: number };
+    "geoleaf:legend:ready": { layerCount?: number };
     /**
      * Emitted after each attribute join of a layer — at its load, at a re-read from the
      * offline store, at an OGC refresh. Always emitted, whatever the outcome: a join that
@@ -1175,19 +1188,14 @@ export interface GeoLeafEventMap {
      */
     "geoleaf:geojson:visibility-changed": GeoLeafLayerToggleDetail;
     /**
-     * The tabbed side panel just opened a tab.
-     *
-     * Emitted on BOTH paths — the tab click and the programmatic call
-     * `GeoLeaf.UI.openPanel(tabId)` — because an event describing only the programmatic
-     * path would be half a contract: users open with the mouse.
+     * A panel of the interface has just opened, by a click or by `GeoLeaf.UI.openPanel(tabId)`.
      */
     "geoleaf:panel:opened": GeoLeafPanelToggleDetail;
     /**
-     * The tabbed side panel just closed a tab.
+     * A panel of the interface has just closed.
      *
-     * ⚠️ **A tab switch yields `closed` THEN `opened`**, in that order: the old tab is
-     * really closed. Opening while nothing was open yields only `opened` — there is no
-     * empty `closed`.
+     * ⚠️ **Replacing a panel yields `closed` THEN `opened`**, in that order. Opening while nothing
+     * was open yields only `opened`: there is no empty `closed`.
      */
     "geoleaf:panel:closed": GeoLeafPanelToggleDetail;
     /**
@@ -1248,9 +1256,8 @@ export interface GeoLeafEventMap {
     // not this table.
     //
     // ⚠️ `geoleaf:geolocation:statechange` is emitted on the **map container** with
-    // `bubbles: true`, not through the bus — so it bubbles up to `document`. Its consumers
-    // are `kernel/ui/mobile/mobile-toolbar.ts` (pill tint) and
-    // `plugins/measure/src/tools/tool-gps.ts`: **it crosses the core → plugin boundary**,
+    // `bubbles: true`, not through the bus — so it bubbles up to `document`. A plugin reads it
+    // (`plugins/measure/src/tools/tool-gps.ts`): **it crosses the core → plugin boundary**,
     // so it is a public contract, whatever name it used to carry.
     "geoleaf:geolocation:statechange": GeoLeafGeolocationStateChangeDetail;
     // Print — bracket an off-screen render, and drive the modal's spinner.
@@ -1338,6 +1345,11 @@ export interface GeoLeafEventMap {
      * Also readable at any time: `GeoLeaf.SpatialJoin.getReport(id)`.
      */
     "geoleaf:spatial-join:report": GeoLeafSpatialJoinReportDetail;
+    /**
+     * The timeline shows another date, or started or stopped playing. Also readable at any time:
+     * `GeoLeaf.Timeline.getState()`.
+     */
+    "geoleaf:timeline:change": GeoLeafTimelineChangeDetail;
 }
 
 // ── Raw event map (DOM-carrying seams) ───────────────────────────────────────
@@ -1351,10 +1363,9 @@ export interface GeoLeafEventMap {
  * `dispatchGeoLeafEvent` sanitises through `JSON.parse(JSON.stringify(detail))`. Put
  * `geoleaf:toolbar:action` in the sanitised map and `dispatchGeoLeafEvent("geoleaf:toolbar:action",
  * { action, element })` becomes **type-legal and runtime-wrong**: `element` arrives at every
- * listener as `{}`. The type system would be actively inviting the bug that two files in this
- * repo already go out of their way to warn about — `kernel/ui/desktop/desktop-tabs-seam.ts`
- * and `kernel/layer-manager/item-controls-seam.ts` both describe themselves as *mirroring the
- * existing `geoleaf:toolbar:action` seam* for precisely this reason.
+ * listener as `{}`. The type system would be actively inviting the bug that
+ * `kernel/layer-manager/item-controls-seam.ts` already goes out of its way to warn about: it
+ * describes itself as *mirroring the existing `geoleaf:toolbar:action` seam* for that reason.
  *
  * Splitting the map keeps both halves honest: listening is typed for everyone (the `Events`
  * facade accepts keys of both maps), and emission stays impossible to get wrong.
@@ -1373,24 +1384,8 @@ export interface GeoLeafEventMap {
  */
 export interface GeoLeafRawEventMap {
     /**
-     * The layer-manager panel seam. Emitted by `kernel/layer-manager/control.ts`
-     * once the panel structure is built, so capabilities (e.g. `profile-switcher`)
-     * can insert their own controls without the kernel importing them.
-     *
-     * Lives HERE, not in {@link GeoLeafEventMap}: the detail carries live DOM nodes,
-     * which the sanitising bus (JSON-only) would destroy.
-     *
-     * ⚠️ Fires again on every panel rebuild (destroy → recreate): subscribers must be
-     * idempotent.
-     */
-    "geoleaf:layer-manager:panel": {
-        container: HTMLElement;
-        mainWrapper: HTMLElement;
-        headerWrapper: HTMLElement;
-    };
-    /**
-     * The plugin ↔ toolbar seam. Emitted by `kernel/ui/toolbar-dispatch.ts` (mobile pill,
-     * desktop tab strip).
+     * The plugin ↔ toolbar seam. Emitted by `kernel/ui/toolbar-dispatch-seam.ts`, when
+     * the user runs a function of kind `"action"` from the menu.
      *
      * ⚠️ **This seam is one-way, and the direction matters.** Plugins and capabilities LISTEN;
      * they do not dispatch. The kernel-side helper `dispatchToolbarAction(action, element)` is
@@ -1449,25 +1444,12 @@ export interface GeoLeafRawEventMap {
 }
 
 /*
- * ⚠️ Two other raw seams exist and are **deliberately not** listed above —
- * `geoleaf:desktop-panel:tabs-ready` (`kernel/ui/desktop/desktop-tabs-seam.ts`) and
- * `geoleaf:layer-item:controls` (`kernel/layer-manager/item-controls-seam.ts`). They do
- * carry a live `HTMLElement` and describe themselves as modelled on `toolbar:action`,
- * but two measurements set them apart:
- *
- *   1. They are **core-internal** — their only production subscribers are the `share`
- *      and `labels` capabilities. No plugin listens to them, whereas `toolbar:action` is
- *      the seam `_plugin-template` imposes on EVERY new plugin.
- *   2. They are **already typed at the emitter**: `DesktopTabsReadyDetail` and
- *      `LayerItemControlsDetail` are exported next to their `dispatchEvent`, and their
- *      real shapes (`{ tabs }` · `{ layerId, controlsContainer, toggleable }`) are not
- *      the ones you would guess.
- *
- * Copying them here would create a second hand-maintained description — precisely the
- * defect class the public-API work fixes. Pointing at the origin modules would invert
- * the layering (`contracts/` is a leaf: it imports only `contracts/`). The correct move
- * is to relocate both interfaces INTO the contract and re-export them from the seams — a
- * layering decision in its own right, recorded separately.
+ * ⚠️ One other raw seam is **deliberately not** listed above: `geoleaf:layer-item:controls`
+ * (`kernel/layer-manager/item-controls-seam.ts`). It is **core-internal** — its only subscriber is
+ * the `labels` capability, where `toolbar:action` is a seam plugins read — and it is **already
+ * typed at the emitter**, by the exported `LayerItemControlsDetail`. Copying it here would create
+ * a second description to keep up by hand; pointing at the origin module would invert the layering
+ * (`contracts/` imports only `contracts/`).
  */
 
 // ── IEventBus interface ──────────────────────────────────────────────────────

@@ -23,8 +23,22 @@
  * `import { tLabel as t } from "@geoleaf/host-runtime"`.
  */
 
+/**
+ * A plugin's language files: language code → the `import()` of its file. The build writes one file
+ * per language, and the page downloads the one it displays.
+ */
+export type LangLoaders = Readonly<
+    Record<string, () => Promise<{ readonly default: Readonly<Record<string, string>> }>>
+>;
+
 /** The i18n façade the core mounts on `GeoLeaf.I18n`. */
 type I18nFacade = {
+    registerLang?: (
+        name: string,
+        langs: LangLoaders,
+        sharedWords?: Readonly<Record<string, string>>
+    ) => Promise<void>;
+    loadLang?: () => Promise<boolean>;
     getLabel?: (key: string, ...args: string[]) => string;
     getActiveLang?: () => string;
 };
@@ -33,6 +47,30 @@ type I18nFacade = {
 function facade(): I18nFacade | undefined {
     const carrier = globalThis as { GeoLeaf?: { I18n?: I18nFacade } };
     return carrier.GeoLeaf?.I18n;
+}
+
+/**
+ * Declares a plugin's language files to the core. Called once, as the plugin's entry is evaluated.
+ *
+ * @param name - The plugin's name, e.g. `"print"`.
+ * @param langs - Its language files; `fr` is the one a missing language falls back to.
+ * @param sharedWords - Label key → the key that carries its text, often a `common.*` of the core.
+ * @returns Resolves once the labels can be read; at once before the boot, which waits for them.
+ */
+export async function registerLang(
+    name: string,
+    langs: LangLoaders,
+    sharedWords?: Readonly<Record<string, string>>
+): Promise<void> {
+    await facade()?.registerLang?.(name, langs, sharedWords);
+}
+
+/**
+ * Resolves once the labels of the language displayed can be read. For what a plugin may show
+ * BEFORE the boot has them: anything drawn after `geoleaf:map:ready` need not wait.
+ */
+export async function langReady(): Promise<void> {
+    await facade()?.loadLang?.();
 }
 
 /**

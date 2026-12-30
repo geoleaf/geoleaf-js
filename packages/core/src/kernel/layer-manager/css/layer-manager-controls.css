@@ -49,24 +49,19 @@
 
 /* Toggle minimaliste type "switch" pour activer/désactiver une couche */
 .gl-layer-manager__item-toggle {
+    position: relative;
+    flex: none;
     width: 36px;
     height: 20px;
-    border-radius: 9999px;
-    border: 2px solid var(--gl-color-border-strong);
-    background: var(--gl-color-overlay-soft);
-    position: relative;
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--gl-color-border-field);
+    border-radius: 10px;
+    background: var(--gl-color-border-field);
     cursor: pointer;
-    flex-shrink: 0;
-    transition:
-        background 120ms ease,
-        box-shadow 120ms ease,
-        transform 120ms ease,
-        border-color 120ms ease;
-    box-shadow: inset 0 1px 3px var(--gl-color-overlay-strong);
 }
 
-/* 24 px to be hit, above and under the 20 px that are drawn: on the sides, the 4 px gap is the
-   label button's. */
+/* The target is 28 px high; the drawing keeps its size. */
 .gl-layer-manager__item-toggle::before {
     content: "";
     position: absolute;
@@ -76,45 +71,23 @@
 .gl-layer-manager__item-toggle::after {
     content: "";
     position: absolute;
-    left: 2px;
     top: 2px;
-    width: 12px;
-    height: 12px;
-    border-radius: 9999px;
-    background: var(--gl-color-bg-surface);
-    box-shadow: var(--gl-shadow-medium);
-    transition:
-        left 140ms ease,
-        background 140ms ease,
-        transform 140ms ease;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate 0.15s;
 }
 
-/* Hover pour l'état OFF */
-.gl-layer-manager__item-toggle:hover {
-    border-color: var(--gl-color-border-strong);
-    background: var(--gl-color-overlay-strong);
-}
-
-/* État ON : utilise la couleur d'accent du thème, de manière discrète */
 .gl-layer-manager__item-toggle--on {
-    background: var(--gl-color-accent-soft);
-    border-color: var(--gl-color-state-indicator);
-    box-shadow:
-        inset 0 0 0 1px var(--gl-color-state-indicator),
-        var(--gl-shadow-soft);
+    border-color: var(--gl-color-accent-text);
+    background: var(--gl-color-accent-text);
 }
 
 .gl-layer-manager__item-toggle--on::after {
-    left: 18px;
-    background: var(--gl-color-bg-surface);
-    transform: translateX(0) scale(1.03);
-    box-shadow: var(--gl-shadow-medium);
-}
-
-/* Hover pour l'état ON */
-.gl-layer-manager__item-toggle--on:hover {
-    background: var(--gl-color-accent);
-    border-color: var(--gl-color-state-indicator);
+    background: var(--gl-color-accent-contrast);
+    translate: 16px;
 }
 
 /* Forced colours repaint the knob as the canvas, like the track: it vanishes, and the state is
@@ -139,10 +112,6 @@
     animation: gl-toggle-pulse 1s ease-in-out infinite;
 }
 
-.gl-layer-manager__item-toggle--loading::after {
-    background: var(--gl-color-accent-soft);
-}
-
 @keyframes gl-toggle-pulse {
     0%,
     100% {
@@ -154,35 +123,7 @@
 }
 
 /* =======================================================================
-   9. Responsive
-   ======================================================================= */
-
-@media (max-width: 768px) {
-    .gl-layer-manager__wrapper {
-        max-width: 260px;
-        padding: 8px 10px;
-    }
-
-    .gl-layer-manager__title {
-        font-size: 0.78rem;
-    }
-
-    .gl-layer-manager__label {
-        max-width: 140px;
-    }
-}
-
-/* =======================================================================
    10. Sélecteur de styles
-
-   L'ancienne section 10 « Sélecteur de thèmes » a été retirée (S12) : ses 11
-   classes .gl-layer-manager__theme-* n'avaient aucun émetteur dans le repo.
-   Les sélecteurs de thème vivants portent d'autres noms — .gl-rp-theme-toggle
-   (ui/desktop/desktop-panel-theme.ts), .gl-theme-selector-primary/-secondary
-   (capabilities/theme-selector/), [data-gl-role="theme-toggle"] (ui/theme.ts).
-   Retirés avec elle : __style-wrapper et __control-label, que style-selector.ts
-   ne rend pas (le DOM produit est div.__style-selector > select.__style-select,
-   l'accessibilité passant par un aria-label sur le <select>).
    ======================================================================= */
 
 /* Conteneur du sélecteur de styles */
@@ -233,7 +174,7 @@
 }
 
 .gl-layer-manager__style-select:focus-visible {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #4a90d9));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #475569));
     box-shadow: 0 0 0 2px var(--gl-color-accent-soft, rgba(74, 144, 217, 0.25));
 }
 

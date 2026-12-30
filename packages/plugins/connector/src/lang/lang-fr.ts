@@ -6,7 +6,6 @@
 
 const langConnectorFr = {
     "connector.modal.title": "Connexion",
-    "connector.modal.close": "Fermer",
     "connector.modal.loginLabel": "Identifiant",
     "connector.modal.passwordLabel": "Mot de passe",
     "connector.modal.submit": "Se connecter",
@@ -24,8 +23,6 @@ const langConnectorFr = {
     "connector.session.expiringText":
         "Elle se termine à {time}. Reconnectez-vous pour la prolonger.",
     "connector.session.extend": "Prolonger la session",
-    "connector.session.later": "Plus tard",
-    "connector.button.signIn": "Connexion",
     "connector.button.signedIn": "Session ouverte",
     "connector.error.generic": "Erreur : ",
     "connector.error.unexpected": "Une erreur inattendue est survenue.",
@@ -40,6 +37,10 @@ const langConnectorFr = {
     "connector.secondFactor.emptyCode": "Saisissez le code.",
     "connector.secondFactor.wrongCode": "Code incorrect. Réessayez.",
     "connector.secondFactor.expired": "Le code a expiré. Reconnectez-vous.",
-} satisfies Record<string, string>;
+    "connector.account.signOut": "Se déconnecter",
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langConnectorFr, string>;
 
 export default langConnectorFr;

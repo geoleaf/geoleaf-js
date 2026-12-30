@@ -17,9 +17,9 @@ node scripts/create-plugin.cjs <name> [--ui] [--i18n] [--map]
   `create-plugin.cjs` has emitted under `packages/plugins/<name>/` for a long time, and says so in
   a comment right above the code that does it. A scaffold README is the one document where a
   stale path is re-seeded into every package created after it.
-- `--ui` — keep the toolbar slot, event listener, CSS and the root element built by
+- `--ui` — keep the menu function, the panel, its CSS and the root element built by
   `<name>-api.ts`. The `config.ts` reader is emitted with or without it.
-- `--i18n` — keep the i18n dictionaries and `registerDict()` call.
+- `--i18n` — keep the language files and the `registerLang()` call.
 - `--map` — keep `maplibre-gl` as an externalised peer dependency.
 
 The generator substitutes placeholders, strips the flag-gated blocks whose flag

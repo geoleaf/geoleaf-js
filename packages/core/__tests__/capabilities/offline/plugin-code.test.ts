@@ -31,7 +31,7 @@ describe("keepPluginCode", () => {
     it("sends PRECACHE_LAZY_PLUGINS and returns the worker's report", async () => {
         const post = stubController({ cached: 4, failed: [] });
         await expect(keepPluginCode()).resolves.toEqual({ cached: 4, failed: [] });
-        expect(post.mock.calls[0]![0]).toEqual({ type: "PRECACHE_LAZY_PLUGINS" });
+        expect(post.mock.calls[0]![0]).toEqual({ type: "PRECACHE_LAZY_PLUGINS", lang: "fr" });
     });
 
     it("answers null when the worker never replies, past its bound", async () => {

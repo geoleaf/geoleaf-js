@@ -11,7 +11,6 @@
         "packages/plugins/editor/src/local-draft.ts",
         "packages/plugins/editor/src/local-draft-engine.ts",
         "packages/plugins/editor/src/local-draft-restore.ts",
-        "packages/plugins/editor/src/lang/draft-labels.ts",
         "packages/plugins/editor/src/persistence/session-export-file.ts",
         "packages/plugins/editor/src/local-draft-store.ts",
         "packages/plugins/spatial-join/src/declared-points.ts"
@@ -142,20 +141,6 @@
             "description": "Repose la géométrie d'une saisie retrouvée : forme redonnée au moteur de dessin ou repère de capture, puis formulaire rouvert",
             "confidence": "haute",
             "rationale": "Séparé du moteur pour que la proposition de reprise se teste sans le moteur de dessin ni le formulaire de capture"
-        },
-        "packages/plugins/editor/src/lang/draft-labels.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Libellés de la reprise d'une saisie dans les six langues, inscrits par le morceau chargé à la demande",
-            "confidence": "haute",
-            "rationale": "Hors des dictionnaires `lang-<code>.ts`, qui démarrent avec le greffon ; la garde du catalogue les lit quand même"
         },
         "packages/plugins/editor/src/persistence/session-export-file.ts": {
             "kind": "file",

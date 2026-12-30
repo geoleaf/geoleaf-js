@@ -304,7 +304,11 @@ async function bootJoined(
     await armAppReadyWitness(page);
     await page.goto("/");
     await waitAppReadyWitness(page, WAIT_MS);
-    if (theme) await page.locator(".gl-theme-btn", { hasText: theme }).first().click();
+    if (theme) {
+        // The maps of the profile are listed under its title.
+        await page.locator('[data-gl-function="shell.title"]').click();
+        await page.locator("[data-gl-theme]", { hasText: theme }).first().click();
+    }
     await page.waitForFunction(
         (id) => (window as ReportWin).__joinReports.some((r) => r.layerId === id),
         layerId,

@@ -100,16 +100,6 @@
         pointer-events: none;
     }
 
-    /* Shift right while the filter panel is open.
-   This used to need `!important` because `margin: 0 !important` above targeted the same
-   element and important beats normal whatever the specificity — which is how the rule
-   silently did nothing until S9. Both are normal now, and this selector (1,2,1) simply
-   outranks `.maplibregl-ctrl-bottom-left` (0,1,0). The mobile cancel below wins on source
-   order at equal specificity. Do not re-add `!important` to one without the others. */
-    body:has(#gl-filter-panel.gl-is-open) .maplibregl-ctrl-bottom-left {
-        margin-left: 320px;
-    }
-
     /* =======================================================================
    2. Branding content
    ======================================================================= */
@@ -163,11 +153,6 @@
             gap: 2px;
             margin-left: 0;
             padding: 0 0 4px 0;
-        }
-
-        /* Cancel the filter-panel shift on mobile. */
-        body:has(#gl-filter-panel.gl-is-open) .maplibregl-ctrl-bottom-left {
-            margin-left: 0;
         }
 
         .maplibregl-ctrl-bottom-left > .gl-branding {

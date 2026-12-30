@@ -22,6 +22,40 @@
         }
     },
     "definitions": {
+        "timeDate": {
+            "description": "A date, in ISO 8601: a year, a month, a day or an instant. It stands for the whole of what it names. Or a date from now, read when the map opens: `now`, `now-P7D`, `now+PT6H`; with a `step`, it falls on the start of the step, in UTC.",
+            "type": ["string", "integer"],
+            "pattern": "^(\\d{4}(-\\d{2}(-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})?)?)?)?|now([+-]P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM]))?)$"
+        },
+        "timeDates": {
+            "description": "Dates: a list, or a regular step from a first to a last one, included.",
+            "type": ["array", "object"],
+            "minItems": 1,
+            "maxItems": 5000,
+            "items": {
+                "$ref": "#/definitions/timeDate"
+            },
+            "required": ["from", "to", "step"],
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "from": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "First date."
+                },
+                "to": {
+                    "$ref": "#/definitions/timeDate",
+                    "description": "Last date, included."
+                },
+                "step": {
+                    "type": "string",
+                    "pattern": "^P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM])$",
+                    "description": "Regular step, as an ISO 8601 duration of one unit: `P1Y`, `P1M`, `P1D`, `PT6H`."
+                }
+            }
+        },
         "basemapEntry": {
             "type": "object",
             "description": "A single basemap source definition.",
@@ -154,6 +188,61 @@
                             "type": "string"
                         }
                     }
+                },
+                "time": {
+                    "type": "object",
+                    "description": "The dates of this basemap, read by @geoleaf-plugins/timeline: while the timeline is shown, the basemap is drawn as an image under the layers at the shown date. Either one period (`from`, `to`), or dates in the tile address (`dates`, with `{time}` or `param`).",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "properties": {
+                        "from": {
+                            "$ref": "#/definitions/timeDate",
+                            "description": "Period of the whole basemap: its first date. A date stands for the whole of what it names: `2010` is the year, `2010-03` the month."
+                        },
+                        "to": {
+                            "$ref": "#/definitions/timeDate",
+                            "description": "Last date of the period, included. Omitted, the period is the one `from` names."
+                        },
+                        "dates": {
+                            "$ref": "#/definitions/timeDates",
+                            "description": "The dates its address accepts: a list, or a regular step."
+                        },
+                        "param": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][\\w.-]{0,63}$",
+                            "description": "Query parameter that carries the date (`TIME` on a WMS). Omitted, the address holds `{time}`."
+                        },
+                        "hold": {
+                            "type": "boolean",
+                            "default": true,
+                            "description": "Whether a date's state lasts until the next one (`columns` and address forms). `false`: nothing is shown outside the declared dates."
+                        }
+                    },
+                    "dependencies": {
+                        "to": ["from"]
+                    },
+                    "oneOf": [
+                        {
+                            "required": ["from"],
+                            "properties": {
+                                "from": true
+                            },
+                            "propertyNames": {
+                                "pattern": "^(from|to|_comment.*)$"
+                            }
+                        },
+                        {
+                            "required": ["dates"],
+                            "properties": {
+                                "dates": true
+                            },
+                            "propertyNames": {
+                                "pattern": "^(dates|param|hold|_comment.*)$"
+                            }
+                        }
+                    ]
                 },
                 "wms": {
                     "type": "object",

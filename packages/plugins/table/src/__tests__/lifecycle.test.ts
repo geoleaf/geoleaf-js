@@ -11,7 +11,7 @@
  * `Table.init` is mocked (allowed per the task brief) to isolate the lifecycle
  * wiring: we assert init() is idempotent, that the `geoleaf:map:ready` handler
  * is registered once, and that the lazy build behaves correctly:
- *   - `_onMapReady` builds eagerly ONLY when enabled AND defaultVisible.
+ *   - `_openAtBoot` builds eagerly ONLY when enabled AND defaultVisible, or left open and pinned.
  *   - `ensureInitialized()` is the lazy build path (first toolbar click): builds
  *     when enabled AND a map is available, regardless of defaultVisible, and
  *     short-circuits once the panel container exists.
@@ -20,7 +20,7 @@
  * `modules.table`); the map seam through `globalThis.GeoLeaf.Core.getMap`.
  *
  * The lifecycle module holds a private `_initialized` flag and binds a single
- * `_onMapReady` listener on `document`. Tests dispatch a real DOM event so the
+ * `_openAtBoot` listener on `document`. Tests dispatch a real DOM event so the
  * already-registered handler runs against the freshly-wired globals. `Table.init`
  * is a bare mock (never sets `tableState._container`), so `ensureInitialized()`
  * returns false even after building — we assert the `Table.init` call, not the
@@ -69,7 +69,7 @@ describe("lifecycle.ts — TableLifecycle", () => {
         addSpy.mockRestore();
     });
 
-    // ── _onMapReady — eager build only when defaultVisible ────────────────────
+    // ── _openAtBoot — eager build only when it starts open ────────────────────
 
     it("map-ready with enabled:false does not build", () => {
         TableLifecycle.init(); // idempotent — listener already wired

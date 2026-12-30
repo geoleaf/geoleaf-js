@@ -9,7 +9,7 @@
  *  - Building the POST payload (map style + bbox + page/compose options)
  *  - Sending the request to printConfig.serverEndpoint
  *  - Handling the binary or { url } response
- *  - Triggering the download, through `downloadExport` of `modal-export.ts`
+ *  - Triggering the download, through `downloadExport` of `panel-export.ts`
  *
  * The actual server-side render (headless MapLibre, etc.) is the INTEGRATOR's
  * responsibility. See the README for a stub endpoint example.

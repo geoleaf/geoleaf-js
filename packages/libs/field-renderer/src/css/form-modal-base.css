@@ -139,8 +139,8 @@
     width: 14px;
     height: 14px;
     margin: -7px 0 0 -7px;
-    border: 2px solid rgba(255, 255, 255, 0.55);
-    border-top-color: #ffffff;
+    border: 2px solid color-mix(in srgb, var(--gl-color-accent-contrast, #ffffff) 55%, transparent);
+    border-top-color: var(--gl-color-accent-contrast, #ffffff);
     border-radius: 50%;
     animation: gl-form-modal-spin 0.6s linear infinite;
 }
@@ -174,7 +174,7 @@
     content: " *";
     /* The asterisk is for the eye: the word « required » is in the label for the ear. */
     content: " *" / "";
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
 }
 
 .gl-form-input {
@@ -205,7 +205,7 @@
 }
 
 .gl-form-input:focus {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
 
@@ -217,7 +217,7 @@
 
 .gl-form-error {
     font-size: var(--gl-font-size-sm, 0.78rem);
-    color: #dc2626;
+    color: var(--gl-color-danger, #b91c1c);
     font-family: inherit;
 }
 
@@ -280,7 +280,7 @@
     width: 14px;
     height: 14px;
     border: 2px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.18));
-    border-top-color: var(--gl-color-accent, #f97316);
+    border-top-color: var(--gl-color-accent, #c2410c);
     border-radius: 50%;
     animation: gl-spin 0.6s linear infinite;
     margin-left: 6px;
@@ -395,7 +395,8 @@
 }
 
 .gl-form-image__remove:hover {
-    background: rgba(220, 38, 38, 0.85);
+    background: var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
 }
 
 .gl-form-image__drop-zone {
@@ -417,7 +418,7 @@
 
 .gl-form-image__drop-zone:hover,
 .gl-form-image__drop-zone:focus-visible {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     background: var(--gl-color-bg-surface-muted, #f9fafb);
 }
 

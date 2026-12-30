@@ -22,7 +22,7 @@ This guide covers every GeoLeaf JS feature, from basic use to advanced configura
 6. [Working with Maps](#6-working-with-maps)
 7. [UI Components](#7-ui-components)
     - [7.6 Address Search (Geocoding)](#76-address-search-geocoding)
-    - [7.7 Responsive & Mobile Interface](#77-responsive--mobile-interface)
+    - [7.7 The interface, from a phone to a large screen](#77-the-interface-from-a-phone-to-a-large-screen)
 8. [Advanced Topics](#8-advanced-topics)
 9. [Troubleshooting](#9-troubleshooting)
 10. [Next Steps](#10-next-steps)
@@ -962,52 +962,27 @@ plugin README (`packages/plugins/geocoding/README.md`).
 
 ---
 
-### 7.7 Responsive & Mobile Interface
+### 7.7 The interface, from a phone to a large screen
 
-GeoLeaf ships a fully responsive interface that adapts to every screen size — from smartphone to large desktop — with no extra configuration.
+The same functions are offered at every width; only their place changes.
 
-#### Breakpoints
+| Width of the map's frame | What you see                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| 1 200 px and more        | Header with the tabs, ribbon with the functions, panes on the left, the right and the bottom |
+| 768 to 1 199 px          | The same, side panes lying over the map, one at a time                                       |
+| Less than 768 px         | Tabs at the bottom of the screen, contents in a sheet you lower or raise                     |
+| A phone held sideways    | Tabs on the left, contents beside them                                                       |
 
-| Range          | Devices               | Behaviour                                                  |
-| -------------- | --------------------- | ---------------------------------------------------------- |
-| ≤ 768 px       | Smartphone, 6" tablet | **Mobile mode** — pill toolbar (left side), sheet overlays |
-| 769 – 1 024 px | 10" PC / small laptop | Desktop layout, **360 px** side panel                      |
-| ≥ 1 025 px     | 13"+ PC               | Desktop layout, **420 px** side panel                      |
+- **The tabs and what they hold** come from the profile's menu file: see
+  [Compose the menu](MENU_GUIDE.md).
+- **What does not fit** goes under “More”.
+- **The title** opens the list of the maps, when the profile has several themes.
+- **The settings button** holds the profile, the language, the colour, light or dark, the account.
+- **“Map only”** hides everything; a button brings it back.
+- **Escape** closes the last thing opened, and the focus goes back to the button that opened it.
 
-The threshold values are exposed as CSS variables in `geoleaf-theme.css` (`:root`):
-
-```css
---gl-bp-sm: 480px; /* smartphone    */
---gl-bp-md: 640px; /* phablet       */
---gl-bp-lg: 768px; /* tablet 6" / mobile threshold */
---gl-bp-xl: 1024px; /* PC 10"        */
-```
-
-#### Mobile pill toolbar (≤ 768 px)
-
-On narrow viewports, the standard desktop controls are replaced by a **pill-shaped icon bar** anchored to the left side of the map.
-
-| Icon        | Action                                                             |
-| ----------- | ------------------------------------------------------------------ |
-| Fullscreen  | Toggle fullscreen mode                                             |
-| Legend      | Show or hide the legend                                            |
-| Zoom + / −  | Map zoom                                                           |
-| My location | Toggle geolocation                                                 |
-| Search      | Open the search sheet                                              |
-| Proximity   | Enable proximity search mode                                       |
-| Filters     | Open the filter sheet. **Reset** indicator when filters are active |
-| Themes      | Open the theme selection sheet                                     |
-| Layers      | Open the layer manager sheet                                       |
-| Table       | Open the data table sheet                                          |
-
-#### Sheet overlay
-
-Every panel uses a **bottom sheet** overlay (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`). Supported:
-
-- Tap on the dark backdrop to close
-- **Escape** key to close
-- Full focus trap: Tab/Shift-Tab stay inside the sheet
-- Focus returned to the triggering button on close
+In a page that has its own header, the map can be shown without bars: see
+[A map set in a page](COOKBOOK.md#recipe-12--a-map-set-in-a-page).
 
 #### Viewport meta tag
 

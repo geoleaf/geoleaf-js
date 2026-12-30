@@ -7,8 +7,8 @@
  */
 
 /*
- * 🛑 A LIGHT ENTRY, BY CONTRACT. This file holds the toolbar button, the namespace and the
- * label of the button — nothing else. The studio itself (window, domain, storage, stylesheet,
+ * 🛑 A LIGHT ENTRY, BY CONTRACT. This file holds the button, the namespace and the
+ * label of the button — nothing else. The studio itself (panel, domain, storage, stylesheet,
  * full dictionaries) is a separate chunk that `studio-api.ts` fetches by `import()` on the
  * first opening. Importing anything of `./app/` here, even for a type with a value side, would
  * pull the whole studio into every page that shows the button.
@@ -16,15 +16,14 @@
 
 import { getPluginConfig } from "./config.js";
 import { buildPublicApi } from "./public-api.js";
-import { closeStudio, openStudio } from "./studio-api.js";
+import { endStudio, openStudio } from "./studio-api.js";
 import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
-// 1 — The button's label only. The application registers the full dictionaries of the same
-// namespace when it loads; `registerDict` REPLACES a namespace, so that later call carries
-// this key too.
+// 1 — The button's label only: a name, the same in every language. The application declares its
+// language files when it opens.
 getGeoLeaf()?.I18n?.registerDict?.("studio", {
     fr: { "studio.toolbar.button": "Studio" },
     en: { "studio.toolbar.button": "Studio" },
@@ -63,40 +62,38 @@ getGeoLeaf()?.plugins?.register?.("studio", {
     healthCheck: () => typeof getGeoLeaf()?.Studio === "object",
 });
 
-// Toolbar icon (22 px, stroke currentColor): a page with a pencil — making a profile.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2' +
-    ' 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L13 13.6l-3.6.8.8-3.6z"/></svg>';
-
-// 4 — Register the module: the teardown, and the toolbar slot.
+// 4 — Register the module: the teardown, and the menu entry.
 //
 // The TEARDOWN is registered on both loading paths: `GeoLeaf.mount()` unmounts the application by
-// destroying the core's module registry, and the studio's window goes with it — the draft is
+// destroying the core's module registry, and the studio goes with it — the draft is
 // saved on the way out and offered back at the next opening.
 //
-// The SLOT only counts on the EAGER path (this bundle loaded before `GeoLeaf.boot()`), and
+// The FUNCTION only counts on the EAGER path (this bundle loaded before `GeoLeaf.boot()`), and
 // `registerPluginModule` tells the two apart; on the LAZY path the host declares the button with
 // `registerLazyForAction()`. `profileKey` sits under `modules.studio.*`, the branch `config.ts`
-// reads. ⚠️ ONE slot, the left-hand pill's: a `desktopTabButton` would send the button to the
-// right-hand band above 1440 px, away from the map's own tools.
+// reads.
 registerPluginModule({
     id: "studio",
-    destroy: () => void closeStudio(),
+    destroy: () => void endStudio(),
     ui: {
-        // `modules.studio.enabled: false` withholds the slot — read at render, the profile being
+        // `modules.studio.enabled: false` withholds the function — read at render, the profile being
         // merged after this bundle loads.
         isAvailable: () => getPluginConfig().enabled,
-        mobileIcon: {
-            icon: _ICON,
-            labelKey: "studio.toolbar.button",
-            profileKey: "modules.studio.showButton",
-            requiresPlugin: "studio",
-            action: "studio",
-        },
+        functions: [
+            {
+                id: "studio.panel",
+                labelKey: "studio.toolbar.button",
+                icon: "studio",
+                kind: "panel",
+                zone: "share",
+                order: 70,
+                action: "studio",
+                profileKey: "modules.studio.showButton",
+            },
+        ],
     },
 });
 
-// 5 — Toolbar action: the button opens the studio. Wired at load, not on a boot signal: a plugin
+// 5 — The action: its button opens the studio. Wired at load, not on a boot signal: a plugin
 // loaded on demand would subscribe after the signal had fired.
 onToolbarAction("studio", () => void openStudio());

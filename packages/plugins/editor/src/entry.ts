@@ -4,21 +4,30 @@
  * https://geoleaf.dev
  */
 import "./css/geoleaf-editor.css";
-import { buildPublicApi, toggleEditorMenu, setDestroyHook } from "./public-api.js";
+import { buildPublicApi, setDestroyHook } from "./public-api.js";
 import { destroyEditor } from "./editor-api.js";
 import { wireOncePerMap } from "./map-wiring.js";
 import { registerEditorSlots } from "./toolbar-slots.js";
 import { getEditorConfig } from "./config.js";
 // UI plumbing belongs to `host-runtime`, capture to `field-renderer`.
-import { getGeoLeaf, Log, onToolbarAction, confirmDialog } from "@geoleaf/host-runtime";
+import {
+    getGeoLeaf,
+    Log,
+    onToolbarAction,
+    confirmDialog,
+    registerLang,
+} from "@geoleaf/host-runtime";
 import type { EditorConfig, EditorMap } from "./types.js";
 import {
-    initEditorMenu,
+    bindDrawTool,
+    registerDrawTool,
+    startDrawTool,
+    toggleDrawTool,
     updateUndoRedoState,
     getEditorActiveTool,
     setEditorActiveTool,
     deactivateActiveTool,
-} from "./sub-menu/floating-menu.js";
+} from "./sub-menu/draw-tool.js";
 import { openQueueDetail, prepareQueueDetail } from "./sub-menu/queue-window.js";
 import { startQueueBadge, stopQueueBadge } from "./sub-menu/queue-badge.js";
 import { createEditorFormModal } from "./modal/editor-form-modal.js";
@@ -58,7 +67,7 @@ import {
 } from "./persistence/image-store.js";
 import { destroyOptionLists, initOptionLists } from "./persistence/option-lists.js";
 import { sessionFeatureCount, resetSessionTracking } from "./persistence/session-export.js";
-import { initAddForm, destroyAddForm, startPoiCapture } from "./add-form/placement-form.js";
+import { destroyAddForm, initAddForm, openFormAtUserPosition } from "./add-form/placement-form.js";
 import type { EditorPersistenceAdapter } from "./persistence/adapter-interface.js";
 import { DEFAULT_CONFLICT_STRATEGY } from "./persistence/conflict-strategies.js";
 import {
@@ -83,6 +92,7 @@ import {
     topUndoType,
     topRedoType,
 } from "./history/undo-stack.js";
+import { isKeyboardSketching } from "./drawing/sketch-state.js";
 import { attachShortcuts, detachShortcuts } from "./history/shortcuts.js";
 import { attachSelectionKeys, detachSelectionKeys } from "./selection/selection-keys.js";
 import {
@@ -92,15 +102,10 @@ import {
     _getMapFacade,
     _notify,
     _getLabel,
-    activatedByKey,
 } from "./internal.js";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
-import { registerBuiltinComponents, type FieldConfig } from "@geoleaf/field-renderer";
+import { formLangs, registerBuiltinComponents, type FieldConfig } from "@geoleaf/field-renderer";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 export type { EditorApi } from "./public-api.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
@@ -178,6 +183,7 @@ function _buildWiring(
         removeHost: (layerId, featureId) => {
             if (deps) removeHostFeature(deps, layerId, featureId);
         },
+        editExisting: _editExistingFeature,
         reloadFeature: (serverData, layerId) => {
             if (deps) reloadHostFeature(deps, layerId, serverData);
         },
@@ -218,7 +224,7 @@ export function _openEditorForm(options: ModalOpenOptions): () => void {
 // They read module-level state (_adapter/_persistence/_cfg/_reconcileDeps/…) at
 // call time rather than capturing a snapshot.
 
-// Pushes button-state + dynamic tooltips to the floating menu.
+// Says what can be undone and redone to the options of the drawing tool.
 function _refreshHistoryUI(): void {
     updateUndoRedoState(canUndo(), canRedo(), topUndoType(), topRedoType());
 }
@@ -314,12 +320,19 @@ function _registerKeyHandlers(): void {
 }
 
 function _initMenu(): void {
-    initEditorMenu(_cfg!, {
+    bindDrawTool({
+        // Entering the editor: an entry a reload interrupted is offered back.
+        onStart: () => {
+            if (hasLocalDraft()) void _offerKeptEntry();
+        },
+        isSketching: _isSketching,
+        dropSketch: _dropSketch,
         onToolSelect: (tool, keyboardOpener) => {
             void _keyboardTools?.then((k) => k.stopKeyboardTools());
             // Suppress core layer popups/tooltips while any editor tool is armed;
             // restore them when no tool is active (tool === null on toggle-off/close).
             _setExclusiveMode(tool != null);
+            if (tool === "point" && _openAtUserPosition()) return;
             // First activation lazy-loads Terra Draw (separate chunk); subsequent
             // calls resolve instantly. Arm the mode once the adapter is ready — or, from the
             // keyboard, run the tool through the core's pointer (`keyboard-tools.ts`).
@@ -338,6 +351,27 @@ function _initMenu(): void {
         onDelete: _onDelete,
         onPendingBadgeClick: openQueueDetail,
     });
+}
+
+/** The point asked for is where the user stands: its form opens, and no tool is left armed. */
+function _openAtUserPosition(): boolean {
+    if (!openFormAtUserPosition()) return false;
+    prepareQueueDetail();
+    _adapter?.setMode(null);
+    _keyboardDeps.giveBack();
+    return true;
+}
+
+/** Whether a shape is being traced, with the pointer or from the keyboard. */
+function _isSketching(): boolean {
+    return _adapter?.isSketching() === true || isKeyboardSketching();
+}
+
+/** Armed again, the engine's mode starts afresh: the shape being traced goes. */
+function _dropSketch(): boolean {
+    if (!_adapter?.isSketching()) return false;
+    _adapter.setMode(getEditorActiveTool());
+    return true;
 }
 
 /** The keyboard runs: a chunk of their own, loaded on the first tool a key activates. */
@@ -395,6 +429,8 @@ async function _editExistingFeature(layerId: string, featureId: string): Promise
         return null;
     });
     if (!adapter) return false;
+    // Its options come with it: undo, delete, and the way out.
+    startDrawTool();
     setEditorActiveTool("select");
     _setExclusiveMode(true);
     adapter.setMode("select");
@@ -463,7 +499,7 @@ function _initTerraDraw(): void {
     // `addpoi`, and the takeover lived in the bridge, which left with it. Full
     // motive on `registerSyncHandler`.
     registerSyncHandler();
-    // The "add a POI" flow. ⚠️ Wiring goes through a PROVIDER, never a value: it
+    // The form a position opens. ⚠️ Wiring goes through a PROVIDER, never a value: it
     // rebuilds at call time from `_cfg` / `_persistence` / `_reconcileDeps`, the
     // last two just set above. A snapshot taken here would freeze the state of a
     // boot where the map is not there yet.
@@ -471,7 +507,6 @@ function _initTerraDraw(): void {
         openForm: _openEditorForm,
         getWiring: () =>
             _cfg && _persistence ? _buildWiring(_cfg, _persistence, _reconcileDeps) : null,
-        editExisting: _editExistingFeature,
     });
 }
 
@@ -521,15 +556,10 @@ registerBuiltinComponents();
 // This plugin's part of "forget this device": the entries kept across a reload.
 registerLocalDraftForget();
 
-// 1 — Register i18n dictionaries FIRST so labels resolve during boot (pill button).
-getGeoLeaf()?.I18n?.registerDict?.("editor", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+// 1 — Register i18n dictionaries FIRST so labels resolve during boot (the button).
+void registerLang("editor", LANGS, SHARED_WORDS);
+// The words of the form library, bundled here without its built-in catalogue (rollup.config.mjs).
+void registerLang("form", formLangs);
 
 // 2 — Mount GeoLeaf.Editor namespace (only when the core is present).
 const _gl = getGeoLeaf();
@@ -547,14 +577,14 @@ getGeoLeaf()?.plugins?.register?.("editor", {
 });
 
 // 4 & 5 — Register the module, the slots + wire event listeners (skipped if enabled === false).
-// The three SLOTS below are declared only on the EAGER path — before `boot()`, where these calls
-// are the ONLY declaration (an integrator has no `init.js`). After `init()` the toolbar is already
+// The two SLOTS below are declared only on the EAGER path — before `boot()`, where these calls
+// are the ONLY declaration (an integrator has no `init.js`). After `init()` the menu is already
 // built: they would be stored, not drawn before the next mount, and each would log a warning whose
 // intended reader has already done what it recommends elsewhere. `!== true` so a host without
 // `isInitialized` still gets its slots.
 if (getEditorConfig().enabled !== false) {
     // ── The SLOT DECLARATIONS only — guarded since 21/08/2026 (eager path is their only
-    // reader: after init() the toolbar is built and a stored slot is never drawn). `!== true`
+    // reader: after init() the menu is composed and a stored slot is never drawn). `!== true`
     // so a host without `isInitialized` still gets its slots.
     // ⚠️ Scope fixed on 25/08/2026: this guard once wrapped the WHOLE block below — listeners
     // and map-ready wiring included — so on the LAZY path (isInitialized === true) the plugin
@@ -567,38 +597,11 @@ if (getEditorConfig().enabled !== false) {
     // was a no-op, and the lazy path registered nothing. The slot is joined on the eager path
     // only (`registerPluginModule`, `@geoleaf/host-runtime`).
     registerEditorSlots();
+    registerDrawTool();
 
     if (typeof document !== "undefined") {
-        onToolbarAction(["editor", "poi-add", "editor-export-session"], (detail) => {
-            if (detail.action === "editor") {
-                toggleEditorMenu(detail.element);
-                // Entering the editor: an entry a reload interrupted is offered back.
-                if (hasLocalDraft()) void _offerKeptEntry();
-            }
-            if (detail.action === "poi-add") {
-                // ⚠️ The button's visual state is handed to the flow:
-                // `startPoiCapture` only releases it when capture ends WITHOUT
-                // opening the form. The core did the same with `aria-disabled`,
-                // but from the kernel.
-                const el = detail.element;
-                // From the keyboard, the position is asked of the core's pointer: the toolbar
-                // says nothing of the gesture, but a button activated by a key shows its focus.
-                const capture = (): void => {
-                    el?.classList.add("gl-map-toolbar__btn--active");
-                    startPoiCapture(
-                        null,
-                        () => el?.classList.remove("gl-map-toolbar__btn--active"),
-                        el && activatedByKey(el) ? el : undefined
-                    );
-                };
-                // An entry a reload interrupted is offered first; declined or discarded, the
-                // capture asked for starts. Left unanswered, or the offer still up, nothing does.
-                if (hasLocalDraft()) {
-                    void _offerKeptEntry().then((free) => {
-                        if (free) capture();
-                    });
-                } else capture();
-            }
+        onToolbarAction(["editor", "editor-export-session"], (detail) => {
+            if (detail.action === "editor") toggleDrawTool();
             if (detail.action === "editor-export-session") {
                 // ⚠️ The "no entity" message goes through i18n. The source
                 // hard-coded it, in French, in a plugin published in six

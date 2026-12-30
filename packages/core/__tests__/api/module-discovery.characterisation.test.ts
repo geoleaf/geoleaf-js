@@ -115,7 +115,7 @@ const CACHED_PUBLIC = [
     "Validators",
 ];
 
-/** The 20 internal modules ENUMERATED by the catalogue (37 swept before the review). */
+/** The 19 internal modules ENUMERATED by the catalogue (37 swept before the review). */
 const CACHED_PRIVATE = [
     "_Cluster",
     "_ConfigLoader",
@@ -132,7 +132,6 @@ const CACHED_PRIVATE = [
     "_LegendGenerator",
     "_OfflineDetector",
     "_UIComponents",
-    "_UIEventDelegation",
     "_UINotifications",
     "_UITheme",
     "_Validators",
@@ -173,10 +172,10 @@ describe("découverte de modules — caractérisation", () => {
         expect(captured.stats.errors).toBe(0);
     });
 
-    test("met en cache exactement 14 modules publics + 20 modules internes = 34", () => {
+    test("met en cache exactement 14 modules publics + 19 modules internes = 33", () => {
         expect(captured.cached).toEqual([...CACHED_PUBLIC, ...CACHED_PRIVATE].sort());
-        expect(captured.stats.totalModules).toBe(34);
-        expect(captured.stats.cachedModules).toBe(34);
+        expect(captured.stats.totalModules).toBe(33);
+        expect(captured.stats.cachedModules).toBe(33);
     });
 
     test("trois entrées de `moduleList` ne sont montées par personne", () => {

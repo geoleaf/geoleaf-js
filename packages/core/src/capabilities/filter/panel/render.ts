@@ -8,20 +8,20 @@
 /**
  * Filter panel — mapping-driven renderer (S5, F2).
  *
- * Builds the side-panel DOM from the `modules.filter.fields[]` descriptors, one
+ * Builds the panel's DOM from the `modules.filter.fields[]` descriptors, one
  * control per kind, geometry-agnostic. Pure DOM construction, no `innerHTML`, through
  * the two `dom-helpers` factories: `domCreate` — canonical, ADR-10 — wherever a class
  * name is all the element needs, and `createElement` wherever its declarative props
  * bag (`id`, `type`, `attributes`, `dataset`, `textContent`) is. Reuses the existing
  * panel DOM hooks (`data-gl-filter-id`, `gl-filter-tree__checkbox--category/subcategory`,
- * `gl-filter-panel__tag-badge`) so permalink / mobile-toolbar keep working. The
- * interactive proximity binding (map click / GPS) and the live mount are wired in F3.
+ * `gl-filter-panel__tag-badge`) so permalink keeps working. The proximity group is rendered
+ * empty: its control needs the map, and is put in by the lifecycle.
  */
 
 import { createElement, domCreate } from "../../../utils/general/dom-helpers.js";
 import { createPillSearchInput } from "../../../kernel/ui/index.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
-import type { FilterConfig, FilterFieldDescriptor } from "../types.js";
+import type { FilterFieldDescriptor } from "../types.js";
 
 /** A category node for taxonomy option rendering (from `getCategories`). */
 interface RenderCategoryNode {
@@ -37,94 +37,100 @@ export interface FieldOptions {
     values?: { value: string; label?: string }[];
 }
 
+/** A field to show, with its choices. */
+export interface FieldView {
+    readonly field: FilterFieldDescriptor;
+    readonly options: FieldOptions;
+}
+
 /** Resolved options keyed by field id. */
 export type OptionsByField = Record<string, FieldOptions>;
 
-/**
- * Resolves the panel title ONCE.
- *
- * ⚠️ Both the region's `aria-label` and the visible `<h2>` must come from here. They used
- * to fall back separately — `"Filter"` for the accessible name, `"Filtrer"` for the
- * heading — so a profile without `title` announced one label and displayed another
- * (WCAG 2.5.3, Label in Name). One expression makes that drift impossible.
- */
-function _title(config: FilterConfig): string {
-    return config.title ?? getLabel("ui.filter_panel.title");
-}
+/** What each group was drawn from: a group drawn from the same thing is kept as it stands. */
+const _drawnFrom = new WeakMap<Element, string>();
 
-/** Builds the whole filter panel from the resolved config + options. */
-export function renderFilterPanel(config: FilterConfig, options: OptionsByField = {}): HTMLElement {
+/** Builds the whole filter panel from the fields to show. */
+export function renderFilterPanel(views: readonly FieldView[]): HTMLElement {
     const panel = createElement("aside", {
         id: "gl-filter-panel",
         className: "gl-filter-panel",
-        attributes: { role: "region", "aria-label": _title(config) },
+        attributes: { role: "region", "aria-label": getLabel("ui.filter_panel.title") },
     });
-    panel.appendChild(_header(config));
-
-    const body = domCreate("div", "gl-filter-panel__body");
-    for (const field of config.fields ?? []) {
-        const group = _renderField(field, options[field.id] ?? {});
-        if (group) body.appendChild(group);
-    }
-    panel.appendChild(body);
     panel.appendChild(_status());
-    panel.appendChild(_footer(config));
+    panel.appendChild(domCreate("div", "gl-filter-panel__body"));
+    updateFilterPanel(panel, views);
     return panel;
 }
 
 /**
- * The status line, between the body and the footer: visible without scrolling, in the desktop
- * tab as in the mobile sheet. Rendered EMPTY and always present — `writePanelMatchStatus` only
- * changes its text, because a live region inserted or unhidden at the moment its text arrives
- * is not reliably announced.
+ * Brings the panel to these fields: draws the ones that appear or whose choices changed, removes
+ * the others, and leaves the rest untouched — the text being typed, the focus, the open branches.
+ *
+ * @param panel - The panel, as {@link renderFilterPanel} built it.
+ * @param views - The fields to show, in order.
+ * @returns The ids of the fields just drawn: their controls hold no value yet.
  */
-function _status(): HTMLElement {
+export function updateFilterPanel(
+    panel: HTMLElement,
+    views: readonly FieldView[]
+): ReadonlySet<string> {
+    const body = panel.querySelector<HTMLElement>(".gl-filter-panel__body");
+    const drawn = new Set<string>();
+    if (!body) return drawn;
+    const old = new Map(
+        Array.from(body.querySelectorAll<HTMLElement>(":scope > [data-gl-filter-id]"), (group) => [
+            group.dataset["glFilterId"],
+            group,
+        ])
+    );
+    const groups = views.flatMap(({ field, options }): HTMLElement[] => {
+        const source = JSON.stringify([field, options]);
+        const known = old.get(field.id);
+        if (known && _drawnFrom.get(known) === source) return [known];
+        const group = _renderField(field, options);
+        if (!group) return [];
+        _drawnFrom.set(group, source);
+        drawn.add(field.id);
+        return [group];
+    });
+    const isSame =
+        groups.length === body.children.length && groups.every((g, i) => g === body.children[i]);
+    if (!isSame || groups.length === 0) {
+        body.replaceChildren(...(groups.length > 0 ? groups : [_emptyMessage()]));
+    }
+    return drawn;
+}
+
+/** Said when nothing of what is shown can be filtered. */
+function _emptyMessage(): HTMLElement {
     return createElement("p", {
-        className: "gl-filter-panel__status",
-        attributes: { role: "status", "aria-live": "polite" },
+        className: "gl-filter-panel__empty",
+        textContent: getLabel("ui.filter_panel.empty"),
     });
 }
 
-function _header(config: FilterConfig): HTMLElement {
-    const header = domCreate("div", "gl-filter-panel__header");
-    header.appendChild(
-        createElement("h2", {
-            className: "gl-filter-panel__title",
-            textContent: _title(config),
+/**
+ * The head of the panel: how many entities the filter keeps, and the way to clear it. The line is
+ * rendered EMPTY and always present — `writePanelMatchStatus` only changes its text, because a
+ * live region inserted or unhidden at the moment its text arrives is not reliably announced.
+ */
+function _status(): HTMLElement {
+    const bar = domCreate("div", "gl-filter-panel__bar");
+    bar.appendChild(
+        createElement("p", {
+            className: "gl-filter-panel__status",
+            attributes: { role: "status", "aria-live": "polite" },
         })
     );
-    header.appendChild(
-        createElement("button", {
-            type: "button",
-            className: "gl-filter-panel__toggle-btn",
-            attributes: {
-                "data-gl-action": "filter-close",
-                "aria-label": getLabel("ui.filter_panel.close"),
-            },
-        })
-    );
-    return header;
-}
-
-function _footer(config: FilterConfig): HTMLElement {
-    const footer = domCreate("div", "gl-filter-panel__footer");
-    footer.appendChild(
-        createElement("button", {
-            type: "button",
-            className: "gl-filter-panel__action gl-filter-panel__action--apply",
-            attributes: { "data-gl-action": "filter-apply" },
-            textContent: config.actions?.applyLabel ?? getLabel("ui.filter_panel.apply"),
-        })
-    );
-    footer.appendChild(
-        createElement("button", {
-            type: "button",
-            className: "gl-filter-panel__action gl-filter-panel__action--reset",
-            attributes: { "data-gl-action": "filter-reset" },
-            textContent: config.actions?.resetLabel ?? getLabel("ui.filter_panel.reset"),
-        })
-    );
-    return footer;
+    const clear = createElement("button", {
+        type: "button",
+        className: "gl-filter-panel__clear",
+        attributes: { "data-gl-action": "filter-clear" },
+        textContent: getLabel("ui.filter_panel.clear_all"),
+    });
+    clear.hidden = true;
+    bar.appendChild(clear);
+    return bar;
 }
 
 /**
@@ -153,20 +159,26 @@ function _renderField(field: FilterFieldDescriptor, opts: FieldOptions): HTMLEle
         className: "gl-filter-panel__group",
         dataset: { glFilterId: field.id, glFilterKind: field.kind },
     });
-    if (field.label) {
+    const title = _title(field);
+    if (title) {
         const titleId = _titleId(field);
         group.setAttribute("role", "group");
         group.setAttribute("aria-labelledby", titleId);
         group.appendChild(
             createElement("h3", {
                 className: "gl-filter-panel__group-title",
-                textContent: field.label,
+                textContent: title,
                 attributes: { id: titleId },
             })
         );
     }
     group.appendChild(control);
     return group;
+}
+
+/** The title of a group: the profile's, or the one the interface has for an area. */
+function _title(field: FilterFieldDescriptor): string | undefined {
+    return field.label ?? (field.kind === "proximity" ? getLabel("common.proximity") : undefined);
 }
 
 function _control(field: FilterFieldDescriptor, opts: FieldOptions): HTMLElement | null {
@@ -181,14 +193,16 @@ function _control(field: FilterFieldDescriptor, opts: FieldOptions): HTMLElement
             return _controlRange(field);
         case "boolean":
             return _controlBoolean(field);
-        // `proximity` is driven by the toolbar button (S5), not rendered in the panel.
+        // Empty: its control is put in with the map (`proximity-control.ts`).
+        case "proximity":
+            return domCreate("div", "gl-filter-panel__proximity");
         default:
             return null;
     }
 }
 
 function _controlText(field: FilterFieldDescriptor): HTMLElement {
-    // Rich pill widget (magnifier / clear / Enter-Escape) — reuses the shared helper.
+    // The search field (magnifier / clear / Enter-Escape) — reuses the shared helper.
     // The root keeps `gl-filter-panel__search`; the input keeps `gl-pill-search__input`
     // (desktop active-tab indicator hook) and defaults to `type="text"` (state reader).
     // Typing bubbles a native `input` event to the panel (debounced auto-apply); clear /
@@ -214,23 +228,16 @@ function _controlText(field: FilterFieldDescriptor): HTMLElement {
 }
 
 function _controlTaxonomy(opts: FieldOptions): HTMLElement | null {
-    // No `categories` at all: the taxonomy capability is not there to read them. The field
-    // keeps silent rather than tell the user the layers carry none — the wrong cause.
-    if (opts.categories === undefined) return null;
-    const wrap = domCreate("div", "gl-filter-panel__tree");
+    // No category: nothing to choose, or no taxonomy capability to read them.
     const entries = Object.entries(opts.categories ?? {});
-    if (entries.length === 0) {
-        wrap.appendChild(
-            createElement("p", {
-                className: "gl-filter-panel__tree-empty",
-                textContent: getLabel("ui.filter_panel.no_categories"),
-            })
-        );
-        return wrap;
-    }
+    if (entries.length === 0) return null;
+    const wrap = domCreate("div", "gl-filter-panel__tree");
     const root = domCreate("ul", "gl-filter-tree gl-filter-tree--root");
     for (const [catId, cat] of entries) root.appendChild(_categoryItem(catId, cat));
     _wireTaxonomyTree(root);
+    // Ticking the only category keeps everything: the choice is in its sub-categories, shown at once.
+    const only = entries.length === 1 && root.querySelector(".gl-filter-tree__arrow");
+    if (only) _toggleCategory(only);
     wrap.appendChild(root);
     return wrap;
 }
@@ -322,6 +329,18 @@ function _subCategoryItem(catId: string, subId: string, sub: RenderCategoryNode)
     return item;
 }
 
+/** Opens or folds the sub-list of a category, its state said on the arrow. */
+function _toggleCategory(arrow: Element): void {
+    const item = arrow.closest(".gl-filter-tree__item--category");
+    if (!item) return;
+    const expanded = item.classList.toggle("is-expanded");
+    arrow.setAttribute("aria-expanded", String(expanded));
+    const glyph = arrow.querySelector("span");
+    if (glyph) glyph.textContent = expanded ? "▼" : "▶";
+    const subList = item.querySelector<HTMLElement>(".gl-filter-tree--subcategories");
+    if (subList) subList.inert = !expanded;
+}
+
 /**
  * Wires the tree interactivity (delegated on the root `<ul>`): the expand/collapse
  * arrow, the parent→children checkbox cascade and the child→parent tri-state
@@ -331,19 +350,9 @@ function _subCategoryItem(catId: string, subId: string, sub: RenderCategoryNode)
  * handler beside it would toggle twice.
  */
 function _wireTaxonomyTree(root: HTMLElement): void {
-    const toggleArrow = (arrow: Element): void => {
-        const item = arrow.closest(".gl-filter-tree__item--category");
-        if (!item) return;
-        const expanded = item.classList.toggle("is-expanded");
-        arrow.setAttribute("aria-expanded", String(expanded));
-        const glyph = arrow.querySelector("span");
-        if (glyph) glyph.textContent = expanded ? "▼" : "▶";
-        const subList = item.querySelector<HTMLElement>(".gl-filter-tree--subcategories");
-        if (subList) subList.inert = !expanded;
-    };
     root.addEventListener("click", (e) => {
         const arrow = (e.target as HTMLElement | null)?.closest?.(".gl-filter-tree__arrow");
-        if (arrow) toggleArrow(arrow);
+        if (arrow) _toggleCategory(arrow);
     });
     root.addEventListener("change", (e) => {
         const target = e.target as HTMLInputElement | null;

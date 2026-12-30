@@ -116,7 +116,9 @@ const TOLERANCES = {
     //   (−0.12 measured) —, so it bears on the PEAK: if the held layer weighs
     //   nothing, the null retention that follows proves nothing. 0.2 MB is the
     //   geometric centre between the no-churn control (0.03) and the weakest
-    //   healthy peak (1.03): ×6.7 above, ×5.2 below.
+    //   healthy peak (1.03): ×6.7 above, ×5.2 below. It is applied to the peak
+    //   LESS the reading after removal, which does not depend on the start: 0.96
+    //   to 2.05 MB over 20 healthy churns.
     // - `retentionCeilMb` = 4 MB, geometric centre between the worst healthy
     //   reading (1.22) and the smallest measured leak (13.78): ×3.3 above one,
     //   ×3.4 below the other. It catches a leak of about 4 collections out of

@@ -170,7 +170,10 @@ describe("the sentence said to screen readers", () => {
             await check();
             expect(refused).toBe(1);
             expect(said).not.toHaveBeenCalled();
-            vi.doMock("../stale-announce.js", () => ({ sayStale: said }));
+            vi.doMock("../stale-announce.js", () => ({
+                sayStale: said,
+                wordsReady: Promise.resolve(),
+            }));
             await check();
             expect(said).toHaveBeenCalledWith("test", 1, true);
             expect(unhandled).not.toHaveBeenCalled();

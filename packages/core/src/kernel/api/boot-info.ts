@@ -69,6 +69,7 @@ function _buildBootMessage(GeoLeaf: BootInfoNamespace): BootMessage {
     const message = plugins.length > 0 ? plugins.join(" • ") : "open source";
 
     return {
+        // i18n-neutral: the product's name and its version
         title: `GeoLeaf JS ${version}`,
         message,
     };

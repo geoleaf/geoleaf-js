@@ -292,7 +292,9 @@ function _renderSymbolToImageData(
     root: Element | null = null
 ): ImageData | null {
     const canvas = _createCanvas(canvasSize, canvasSize);
-    const ctx = canvas.getContext("2d");
+    // The canvas exists only to be read back, below: a CPU-backed one spares a GPU round trip
+    // per icon, which was more than half of the cost of registering a sprite.
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
 
     const vb = (symbolEl.getAttribute("viewBox") ?? "0 0 24 24").split(" ").map(Number);

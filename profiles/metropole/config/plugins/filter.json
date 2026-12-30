@@ -18,9 +18,7 @@
             "id": "categories",
             "kind": "taxonomy",
             "taxonomyRef": "hebergement",
-            "label": "Type d'hébergement",
-            "field": "properties.type",
-            "layers": ["hotels", "campings", "hebergements_collectifs"]
+            "label": "Type d'hébergement"
         },
         {
             "id": "classement",
@@ -39,6 +37,14 @@
             "max": 10000000,
             "step": 100000,
             "layers": ["gares"]
+        },
+        {
+            "id": "proximity",
+            "kind": "proximity",
+            "radiusMin": 1,
+            "radiusMax": 200,
+            "radiusStep": 1,
+            "radiusDefault": 20
         }
     ]
 }

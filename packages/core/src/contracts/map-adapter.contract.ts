@@ -734,6 +734,20 @@ export interface IMapAdapter {
     addRasterLayer?(layerId: string, spec: RasterLayerSpec): string[];
 
     /**
+     * Keeps a layer off the map whatever else switches it on — the user, a theme, a zoom range —
+     * until its owner lets it go: a layer that stands for one date, out of that date. Its switch
+     * and its state do not move, and the tiles of a muted layer do not load.
+     *
+     * A layer may be muted before it is loaded: it is then added without being drawn. Since
+     * 4.0.0.
+     *
+     * @param layerId - GeoLeaf layer id.
+     * @param isMuted - `true` to mute, `false` to let go.
+     * @param owner - Who mutes; a layer is drawn once no owner mutes it.
+     */
+    setLayerMuted?(layerId: string, isMuted: boolean, owner: string): void;
+
+    /**
      * Sets the opacity of a raster layer added by {@link IMapAdapter.addRasterLayer}.
      *
      * @param layerId - GeoLeaf layer id.

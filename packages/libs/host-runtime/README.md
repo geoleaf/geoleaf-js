@@ -12,7 +12,7 @@ reintroducing `any` and drifting. This package provides **one** typed accessor a
 **one** shared shape.
 
 PLUGINS S1 widened the charter: the same plugins had also forked a handful of small UI
-utilities (stylesheet adoption, menu drag, tooltips) into 2 packages each. Those live
+utilities (stylesheet adoption, dialogs) into 2 packages each. Those live
 here now, under `src/ui/`.
 
 ## API
@@ -38,15 +38,6 @@ reference for what the package exports.
 
 - `adoptStylesheet(css, key)` — CSP-safe stylesheet injection via constructable
   stylesheets, idempotent per key.
-- `wireDrag(handle, container, getRoot, varPrefix)` /
-  `wireTouchDrag(handle, container, getRoot, varPrefix)` — floating-menu repositioning,
-  RAF-throttled and clamped to the container. `varPrefix` selects the CSS custom-property
-  family (`"editor"` → `--gl-editor-left` / `--gl-editor-top`).
-- `wireTooltips(getRoot, getTooltipEl)`, `showTooltip`, `hideTooltip` — JS-positioned
-  tooltips, needed because the floating menus clip their overflow.
-
-Element parameters are passed as **getters**, not values: the menus rebuild their DOM on
-`destroy()` + `init()`, and capturing by value would leave handlers on a detached node.
 
 ## Bundle contract
 

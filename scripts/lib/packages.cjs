@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * The derived truth about which packages this monorepo contains.
  *

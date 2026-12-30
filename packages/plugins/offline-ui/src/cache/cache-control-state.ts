@@ -18,7 +18,6 @@ import { formatSize } from "../utils/size-format.js";
 import { StorageContract } from "../shared/storage-contract.js";
 import { LayerSelectorCore } from "./layer-selector/core.js";
 
-import { setGlyphText } from "../ui/glyph-text.js";
 import { hideProgressBarLater } from "./progress-bar.js";
 import type {
     CacheControlState,
@@ -56,8 +55,7 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
 
         if (status && status.resourcesCount > 0) {
             if (stateEl) {
-                setGlyphText(stateEl, "\u2705", t("storage.layers.cached"));
-                stateEl.prepend(" ");
+                stateEl.textContent = t("storage.layers.cached");
                 stateEl.classList.add("gl-cache-state--ok");
                 stateEl.classList.remove("gl-cache-state--missing");
             }
@@ -67,8 +65,7 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
             if (self._clearBtn) self._clearBtn.disabled = false;
         } else {
             if (stateEl) {
-                setGlyphText(stateEl, "\u274C", t("storage.layers.notCached"));
-                stateEl.prepend(" ");
+                stateEl.textContent = t("storage.layers.notCached");
                 stateEl.classList.add("gl-cache-state--missing");
                 stateEl.classList.remove("gl-cache-state--ok");
             }
@@ -195,7 +192,7 @@ export function updateClearProgress(self: CacheControlState, progress: CacheProg
     if (percentage < 100) {
         text += ` (${percentage.toFixed(0)}%)`;
     } else {
-        text = `\u2705 ${t("storage.notif.clear.success")}`;
+        text = t("storage.notif.clear.success");
     }
 
     self._progressText.textContent = text;

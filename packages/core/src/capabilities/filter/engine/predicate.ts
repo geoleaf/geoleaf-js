@@ -36,14 +36,13 @@ function _isTruthy(v: unknown): boolean {
 function _matchesValueSet(active: ActiveField, feature: FeatureLike): boolean {
     const values = active.values ?? [];
     if (values.length === 0) return true;
-    const v = String(getFieldValue(feature, active.descriptor.field ?? "") ?? "");
-    if (values.includes(v)) return true;
-    const subField = active.descriptor.subField;
-    if (subField) {
-        const sub = String(getFieldValue(feature, subField) ?? "");
-        if (values.includes(sub)) return true;
-    }
-    return false;
+    // Whatever the case: the taxonomy that gives a point its symbol reads its values so.
+    const isChosen = (field: string): boolean => {
+        const value = String(getFieldValue(feature, field) ?? "").toLowerCase();
+        return values.some((v) => v.toLowerCase() === value);
+    };
+    const { field, subField } = active.descriptor;
+    return isChosen(field ?? "") || (subField !== undefined && isChosen(subField));
 }
 
 /** `tag` — feature's field tags ∩ selected values ≠ ∅. */

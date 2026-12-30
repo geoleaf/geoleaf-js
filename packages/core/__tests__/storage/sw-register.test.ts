@@ -132,6 +132,46 @@ describe("sw-register (R4)", () => {
     // that leaves. Its tests live in
     // `__tests__/capabilities/pwa-offline-installers.test.ts`.
 
+    describe("keepLanguage", () => {
+        const worker = (state: string) => {
+            const listeners: (() => void)[] = [];
+            const self = {
+                state,
+                postMessage: vi.fn(),
+                addEventListener: (_type: string, cb: () => void) => listeners.push(cb),
+                become(next: string) {
+                    self.state = next;
+                    for (const cb of listeners) cb();
+                },
+            };
+            return self;
+        };
+        const said = { type: "KEEP_LANGUAGE", lang: "de" };
+
+        it("dit la langue au worker actif", async () => {
+            const active = worker("activated");
+            Object.assign(registration, { active, installing: null });
+            await SWRegister.register();
+            SWRegister.keepLanguage("de");
+            expect(active.postMessage).toHaveBeenCalledWith(said);
+        });
+
+        it("🛑 attend un premier worker encore en installation", async () => {
+            const installing = worker("installing");
+            Object.assign(registration, { active: null, installing });
+            await SWRegister.register();
+            SWRegister.keepLanguage("de");
+            installing.become("installed");
+            expect(installing.postMessage).not.toHaveBeenCalled();
+            installing.become("activated");
+            expect(installing.postMessage).toHaveBeenCalledExactlyOnceWith(said);
+        });
+
+        it("ne fait rien sans enregistrement", () => {
+            expect(() => SWRegister.keepLanguage("de")).not.toThrow();
+        });
+    });
+
     describe("updatefound listener", () => {
         it("ne plante pas quand installing est null", async () => {
             registration.installing = null;

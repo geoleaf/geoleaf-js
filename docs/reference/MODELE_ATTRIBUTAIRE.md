@@ -25,10 +25,10 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 75 |
-| Champs déclarés | 332 |
+| Couches portant un bloc `attributes` | 77 |
+| Champs déclarés | 340 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
-| Couches sans aucune déclaration de lecture | 12 |
+| Couches sans aucune déclaration de lecture | 24 |
 
 ✅ **Aucune couche ne reste sur le bloc legacy.** Le compteur de migration est à zéro.
 
@@ -62,6 +62,10 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | europe | feux | `properties.pays` | Pays (code) | `string` | `text` | `· P S` | rendered | — | — |
 | europe | feux | `properties.surface_ha` | Surface brûlée (ha) | `number` | `number` | `· P S` | rendered | — | — |
 | europe | feux | `properties.part_natura2000` | Part en site Natura 2000 (%) | `number` | `number` | `· P S` | rendered | — | — |
+| europe | feux_historique | `properties.pays ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| europe | feux_historique | `properties.province` | Province ou région | `string` | `text` | `· P S` | rendered | — | — |
+| europe | feux_historique | `properties.date` | Début du feu | `string` | `date` | `T P S` | rendered | — | — |
+| europe | feux_historique | `properties.surface_ha` | Surface brûlée (ha) | `number` | `number` | `T P S` | rendered | — | — |
 | europe | fleuves | `properties.nom ★` | Fleuve | `string` | `text` | `T P S` | rendered | title | — |
 | europe | fleuves | `properties.rang` | Rang Natural Earth (0 : les plus grands) | `number` | `number` | `· · S` | rendered | — | — |
 | europe | fleuves | `properties.nom ★` | Profil altimétrique | `string` | `action` | `· P S` | rendered | — | — |
@@ -255,6 +259,10 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | pays | `properties.puissance_centrales_mw` | Puissance de ces centrales | `number` | `metric` | `· · S` | rendered | — | — |
 | monde | pays_esperance_vie | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
 | monde | pays_esperance_vie | `properties.esperance_vie` | Espérance de vie (ans) | `number` | `number` | `T P S` | rendered | — | — |
+| monde | pays_foret | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
+| monde | pays_foret | `properties.evolution` | Évolution depuis 1990, à la date montrée (points) | `number` | `number` | `T P S` | rendered | — | — |
+| monde | pays_foret | `properties.foret_1990` | Part de forêt en 1990 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
+| monde | pays_foret | `properties.foret_2025` | Part de forêt en 2025 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
 | monde | plaques | `properties.nom ★` | Limite | `string` | `text` | `T P S` | rendered | title | — |
 | monde | plaques | `properties.plaque_a` | Plaque A | `string` | `text` | `· P S` | rendered | — | — |
 | monde | plaques | `properties.plaque_b` | Plaque B | `string` | `text` | `· P S` | rendered | — | — |

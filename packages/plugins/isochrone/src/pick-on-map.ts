@@ -2,7 +2,7 @@
  * @geoleaf-plugins/isochrone — Picking a point on the map
  *
  * One click on the map gives the origin of the zones. While the mode is armed the cursor is a
- * crosshair and a click opens no feature's sheet; leaving it — by the click, by the window, or
+ * crosshair and a click opens no feature's sheet; leaving it — by the click, by the tool, or
  * by its teardown — releases both.
  *
  * © 2026 Mattieu Pottier — MIT License
@@ -24,8 +24,7 @@ import { getGeoLeaf } from "@geoleaf/host-runtime";
  * On an adapter without the two members (a core older than 3.17.0) the picking still works,
  * without crosshair and without the guard: a click may then also open a feature's sheet.
  *
- * ⚠️ Escape is not listened to here. The window owns the one Escape handler, so that a single
- * press does a single thing — leave the picking, else cancel the computation, else close.
+ * ⚠️ Escape is not listened to here: it leaves the tool, and the tool leaves the picking.
  */
 
 /** A live picking mode. */

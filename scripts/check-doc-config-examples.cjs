@@ -192,6 +192,12 @@ function closedContainers() {
         // against the LAYER-LEVEL `offline` (`layer-config.schema.json`, closed at
         // `enabled|maxFeatures|maxAgeMs|source`): red gate, right docs.
         if (name && obj["additionalProperties"] === true) openSomewhere.add(name);
+        // A dictionary — free keys, a schema for their values: a layer's `time.columns` (date →
+        // property) was judged against `table.columns`, a closed object of the same name.
+        const entries = obj["additionalProperties"];
+        if (name && entries && typeof entries === "object" && !obj["properties"]) {
+            openSomewhere.add(name);
+        }
 
         const props = obj["properties"];
         if (name && props && typeof props === "object" && !Array.isArray(props)) {
@@ -283,7 +289,7 @@ function jsonBlocks(src) {
  * 🛑 **Why this function exists: without it the gate is blind to half its own
  * target.** `scan()` only judged the keys of a NAMED CONTAINER (`ui.x`,
  * `edition.y`). The TOP-LEVEL keys of a `profile.json` example were never confronted,
- * while the 10 root schemas are `additionalProperties: false` — so the most direct
+ * while the 11 root schemas are `additionalProperties: false` — so the most direct
  * class passed. Measured at landing: **`poiAddConfig` is taught as a root block in
  * three product documents** (including an entire §17 of `PROFILE_JSON_REFERENCE.md`)
  * and is declared in NO schema. The gate went green on it.

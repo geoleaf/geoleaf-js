@@ -1,8 +1,8 @@
 # LICENSE-DATA — profil de démonstration « Monde »
 
 > Licences et attributions des jeux de données du profil `profiles/monde/`. Chaque fichier sous
-> `layers/*/data/` est un **instantané** daté du 22/12/2026, préparé par le serveur MCP de GeoLeaf
-> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte et les séismes.
+> `layers/*/data/` est un **instantané** daté du 22/12/2026 (section 21 : 27/12/2026), préparé par le serveur MCP de GeoLeaf
+> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie et les crues.
 >
 > Emprise : le monde sans l'Antarctique. Les codes de pays sont ceux de l'ISO 3166 à trois lettres ;
 > le Kosovo porte `XKX`, le code de la Banque mondiale.
@@ -255,6 +255,46 @@ graphies que Natural Earth n'a pas (« Bolivia (Plurinational State of) », « V
 équivalent dans Natural Earth sont traduites **à la main** : « Holy See » et « Jerusalem (Site proposed
 by Jordan) ».
 
+## 21. FAO et Our World in Data — part de forêt, 1990 à 2025
+
+| Champ           | Valeur                                                                                                                           |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | `https://ourworldindata.org/grapher/forest-area-as-share-of-land-area.csv`, extraction du 27/12/2026 ; contours de la section 12 |
+| **Licence**     | CC BY 4.0 ; contours : domaine public                                                                                            |
+| **Fichier**     | `layers/pays_foret/data/pays_foret.geojson`                                                                                      |
+| **Attribution** | FAO, Global Forest Resources Assessment, traitement Our World in Data (obligatoire) ; Natural Earth                              |
+
+Préparé **hors du MCP** : la part de forêt en 1990 et en 2025, et une colonne par année (`e1990` à
+`e2025`), l'écart avec 1990 en points, arrondis au dixième. À partir de 1990, une seule définition vaut pour tous
+les pays : un terrain de plus d'un demi-hectare, couvert à plus de 10 % par des arbres de cinq mètres ;
+les plantations y sont comptées. Les années antérieures, de sources diverses, sont écartées. Neuf
+territoires n'ont aucune valeur et le Soudan du Sud n'en a pas en 1990 : la carte les laisse sans couleur.
+
+## 22. NASA GIBS — pluie observée et eau inhabituelle
+
+| Champ           | Valeur                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | `https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi` (`IMERG_Precipitation_Rate`), `…/wmts/epsg3857/best/VIIRS_Combined_Flood_3-Day/…` |
+| **Licence**     | Domaine public                                                                                                                                |
+| **Couches**     | `crues_pluie`, `crues_eau`, `pluie_observee`                                                                                                  |
+| **Attribution** | NASA EOSDIS GIBS — GPM IMERG ; NASA LANCE, EOSDIS GIBS — VIIRS                                                                                |
+
+Lues en direct, une image par jour. La pluie est un débit moyen du jour, en millimètres par heure ; elle paraît le
+lendemain. L'eau inhabituelle se déduit de trois jours d'images : le rouge est de l'eau hors de son lit habituel, le gris
+une zone sans donnée, souvent des nuages.
+
+## 23. Environnement et Changement climatique Canada — pluie prévue
+
+| Champ           | Valeur                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| **Source**      | `https://geo.weather.gc.ca/geomet` (`GDPS_15km_Precip-Accum6h`)                                  |
+| **Licence**     | [ECCC Data Servers End-use Licence 2.1](https://eccc-msc.github.io/open-data/licence/readme_en/) |
+| **Couche**      | `pluie_prevue`                                                                                   |
+| **Attribution** | Environnement et Changement climatique Canada — SMDP, GeoMet                                     |
+
+Lue en direct : le modèle mondial, cumul des six heures précédentes. La politique d'usage du service interdit la copie en
+masse des tuiles : cette couche ne se prépare pas pour le hors ligne.
+
 ## Fond de carte
 
 Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.
@@ -274,4 +314,5 @@ Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attri
 | OpenStreetMap          | ODbL 1.0       |        ✅        | Obligatoire, partage à l'identique |
 | Bird, Ahlenius         | ODC-By 1.0     |        ✅        |            Obligatoire             |
 | NASA GIBS              | Domaine public |        ✅        |            Recommandée             |
+| ECCC GeoMet            | ECCC 2.1       |        ✅        |            Obligatoire             |
 | Terrain Tiles          | Ouverte        |        ✅        |            Obligatoire             |

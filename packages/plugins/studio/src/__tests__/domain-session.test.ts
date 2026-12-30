@@ -104,6 +104,7 @@ describe("tree — the tabs mirror the files", () => {
             "layers",
             "themes",
             "ui",
+            "menu",
         ]);
         expect(childrenOf(draft, ["plugins"]).map((t) => t.id)).toEqual(["table", ADD_TAB]);
         expect(childrenOf(draft, ["layers"]).map((t) => t.id)).toEqual([

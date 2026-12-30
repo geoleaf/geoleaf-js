@@ -1,15 +1,15 @@
 // E2E table (@geoleaf-plugins/table) on deploy-coverage (port 8769).
 //
 // End-to-end guard for the core → plugin table extraction: proves that, once
-// the plugin is loaded, the GeoLeaf.Table facade mounts, the bottom-sheet
-// panel attaches to the DOM through the plugin lifecycle (geoleaf:map:ready),
-// and that open/close + the toolbar-action wiring
-// (`geoleaf:toolbar:action` → Table.open) hold in a browser.
+// the plugin is loaded, the GeoLeaf.Table facade mounts, the table is built
+// through the plugin lifecycle and shown in the bottom pane of the interface,
+// and that open/close + the wiring of its menu function
+// (`geoleaf:toolbar:action` → Table.show) hold in a browser.
 //
 // 2026-07-02 — table converted to a LAZY plugin (registerLazy +
 // registerLazyForAction in init.js, like print/measure/editor — cf.
 // 14-print.spec.ts). The `dist/geoleaf-table.plugin.js` bundle is no longer
-// loaded at boot: the tab button appears immediately (registerLazyForAction),
+// loaded at boot: the function is in the menu at once (registerLazyForAction),
 // but GeoLeaf.Table only exists after a load (real click or
 // GeoLeaf.plugins.load('table')).
 //
@@ -18,9 +18,8 @@
 //   2. the DOM PANEL is lazy (TB-01, d2e3187a)       → lifted by the `table` action
 // `defaultVisible: false` ⇒ `geoleaf:map:ready` builds nothing;
 // `TableLifecycle.ensureInitialized()` builds the DOM on the action's 1st
-// trigger, then `entry.ts` calls `GeoLeaf.Table.open()`. Loading the bundle
-// alone thus does NOT make `.gl-table-panel` appear — see the
-// `fireTableAction` helper.
+// trigger, then `entry.ts` shows it. Loading the bundle alone thus does NOT
+// make `.gl-table-panel` appear — the menu does (`openTable`).
 //
 // Target: deploy-coverage — a copy of deploy-core (the reference profile,
 // `modules.table.showButton` not disabled). Port 8769 is started by
@@ -46,6 +45,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { registerCoverageCollection } from "./helpers/coverage.js";
 import { bootMapUntilIdle } from "./helpers/boot.js";
 import type { EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import { openPane, pressFunction } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("coverage"), serviceWorkers: "block" });
 
@@ -72,13 +72,9 @@ interface TableFacade {
 /** What this spec calls on the page. */
 type Api = PluginsApi & { Table: TableFacade };
 
-/** The counter the spec lays on `window` to witness a close request. */
-type AskedWin = Window & typeof globalThis & { __asked: number };
-
-/** The slot the bottom panels of the page share. */
-interface BottomPanelSlot {
-    current: { requestClose(): void };
-}
+const PANEL = ".gl-table-panel";
+/** The bottom pane of the interface, which holds the table. */
+const PANE = ".gl-shell__pane--bottom";
 
 const TABLE_CHUNK = /geoleaf-table\.plugin\.js/;
 
@@ -101,22 +97,13 @@ async function armTable(page: Page): Promise<void> {
 }
 
 /**
- * Triggers the `table` toolbar action — the ONLY path that builds the panel.
- *
- * TB-01 in docs/specs/plugins/CDC_table.md (commit `d2e3187a`, 2026-06-28):
- * with `modules.table.defaultVisible: false`, `geoleaf:map:ready` no longer
- * builds the panel; `TableLifecycle.ensureInitialized()` builds it on the
- * FIRST trigger of the `"table"` action, and `entry.ts` follows with
- * `GeoLeaf.Table.open()`. Loading the bundle thus does not suffice to make
- * `.gl-table-panel` exist.
+ * Opens the table from the menu, as a user does — the ONLY path that builds the panel (TB-01 in
+ * docs/specs/plugins/CDC_table.md): with `modules.table.defaultVisible: false`, loading the
+ * bundle does not make `.gl-table-panel` exist.
  */
-async function fireTableAction(page: Page): Promise<void> {
-    await expect(page.locator('[data-gl-toolbar-action="table"]').first()).toBeAttached({
-        timeout: 10000,
-    });
-    await page.evaluate(() => {
-        document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]')?.click();
-    });
+async function openTable(page: Page): Promise<void> {
+    await openPane(page, "table.panel", "table");
+    await expect(page.locator(PANEL)).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe("21-table — lazy boundary (registerLazy + registerLazyForAction)", () => {
@@ -129,12 +116,15 @@ test.describe("21-table — lazy boundary (registerLazy + registerLazyForAction)
         expect(await resourceLoaded(page, TABLE_CHUNK)).toBe(false);
     });
 
-    test("the table toolbar button is rendered at boot (lazy action)", async ({ page }) => {
+    test("the table is offered at boot, before its bundle (lazy action)", async ({ page }) => {
         await bootMapUntilIdle(page);
-        // registerLazyForAction shows the tab immediately via getLazyUISlots().
-        await expect(page.locator('[data-gl-toolbar-action="table"]').first()).toBeVisible({
+        // The menu draws the declared function at once. The bottom pane that holds it is folded:
+        // its button is what the user sees.
+        await expect(page.locator(`${PANE} [data-gl-function="table.panel"]`)).toBeAttached({
             timeout: 10000,
         });
+        await expect(page.locator('[data-gl-function="shell.bottom"]')).toBeVisible();
+        expect(await resourceLoaded(page, TABLE_CHUNK)).toBe(false);
     });
 });
 
@@ -174,29 +164,27 @@ test.describe("21-table — façade + panneau + ouverture (deploy-coverage, prof
         // bundle builds NO DOM. (Before d2e3187a, panel.ts attached the hidden
         // panel at plugin boot; no longer the contract — cf. lifecycle.ts
         // `_onMapReady`.)
-        await expect(page.locator(".gl-table-panel")).toHaveCount(0);
+        await expect(page.locator(PANEL)).toHaveCount(0);
 
-        // The action's first trigger builds the panel (ensureInitialized).
-        await fireTableAction(page);
-        await expect(page.locator(".gl-table-panel")).toBeAttached({ timeout: 10000 });
+        // The function's first press builds the panel (ensureInitialized).
+        await openTable(page);
     });
 
     test("open() révèle un panneau fonctionnel, toggle() le referme", async ({ page }) => {
         await bootMapUntilIdle(page);
         await armTable(page);
-        // TB-01: the panel only exists after the action's 1st trigger, which
+        // TB-01: the panel only exists after the function's 1st press, which
         // builds AND opens it. It is closed back through the facade to recover
-        // EXACTLY the precondition tested below (panel mounted, closed) before
+        // EXACTLY the precondition tested below (panel built, closed) before
         // exercising open().
-        await fireTableAction(page);
-        const panel = page.locator(".gl-table-panel");
-        await expect(panel).toBeAttached({ timeout: 10000 });
+        await openTable(page);
+        const panel = page.locator(PANEL);
         await page.evaluate(() => (window as Win<Api>).GeoLeaf.Table.hide());
-        await expect(panel).not.toHaveClass(/gl-is-visible/);
+        await expect(panel).toBeHidden();
 
-        // Open via the public facade (equivalent to the `action:table` toolbar button click).
+        // Open via the public facade.
         await page.evaluate(() => (window as Win<Api>).GeoLeaf.Table.open());
-        await expect(panel).toHaveClass(/gl-is-visible/, { timeout: 10000 });
+        await expect(panel).toBeVisible({ timeout: 10000 });
 
         // The toolbar and its controls are rendered.
         await expect(page.locator(".gl-table-panel__toolbar")).toBeVisible();
@@ -209,145 +197,121 @@ test.describe("21-table — façade + panneau + ouverture (deploy-coverage, prof
 
         // Close via the facade.
         await page.evaluate(() => (window as Win<Api>).GeoLeaf.Table.toggle());
-        await expect(panel).not.toHaveClass(/gl-is-visible/);
+        await expect(panel).toBeHidden();
     });
 
-    test("l'action toolbar `table` déclenche le chargement lazy PUIS l'ouverture", async ({
+    test("la fonction `table.panel` du menu déclenche le chargement lazy PUIS l'ouverture", async ({
         page,
     }) => {
         await bootMapUntilIdle(page);
         expect(await resourceLoaded(page, TABLE_CHUNK)).toBe(false);
 
-        // Simulates the real click: dispatches the toolbar action without
-        // pre-loading the plugin. desktop-panel-slots.ts intercepts via
-        // plugins.isLazyAction()/ensureLoadedForAction() before re-dispatching
-        // the event once the bundle is loaded.
-        await page.evaluate(() => {
-            const btn = document.querySelector<HTMLElement>('[data-gl-toolbar-action="table"]');
-            btn?.click();
-        });
-
-        const panel = page.locator(".gl-table-panel");
-        await expect(panel).toBeAttached({ timeout: 10000 });
-        await expect(panel).toHaveClass(/gl-is-visible/, { timeout: 10000 });
+        // No pre-load: the interface loads the bundle of a lazy action before it answers it.
+        await openTable(page);
         expect(await resourceLoaded(page, TABLE_CHUNK)).toBe(true);
     });
 });
 
-// The table is the shared bottom panel of @geoleaf/host-runtime. happy-dom lays nothing out: what
-// depends on the drawn height — the sheet bounds it, the map's controls stand on it — is held here.
-test.describe("21-table — the shared bottom panel", () => {
-    /** Opens the table as a user does — a click, which gives the focus to the button. */
-    async function openTable(page: Page): Promise<void> {
-        await bootMapUntilIdle(page);
-        await page.locator('[data-gl-toolbar-action="table"]:visible').first().click();
-        await expect(page.locator(".gl-table-panel.gl-is-visible")).toBeVisible({
-            timeout: 15000,
-        });
-        await settled(page);
-    }
+// The table stands in the bottom pane of the interface. happy-dom lays nothing out: what depends
+// on the drawn height — the pane bounds it, the map ends on it — is held here.
+test.describe("21-table — the bottom pane", () => {
+    test.use({
+        viewport: { width: 1440, height: 900 },
+        contextOptions: { reducedMotion: "reduce" },
+    });
 
-    /** Waits for the panel and the corners it lifts to stop moving. */
-    async function settled(page: Page): Promise<void> {
-        await page.waitForFunction(() => document.getAnimations().length === 0, null, {
-            timeout: 10000,
-        });
-    }
-
-    /** The published height, the drawn one, and the gap left between the credits and the panel. */
-    function measure(
-        page: Page
-    ): Promise<{ drawn: number; shared: number; own: number; gap: number }> {
-        return page.evaluate(() => {
-            const panel = document.querySelector<HTMLElement>(".gl-table-panel");
-            const corner = document.querySelector<HTMLElement>(".maplibregl-ctrl-bottom-right");
-            if (!panel || !corner) throw new Error("the panel or the corner is not in the page");
-            const read = (v: string): number => parseFloat(document.body.style.getPropertyValue(v));
+    /** The room the interface reserves, the height drawn, and what the pane covers of the map. */
+    function measure(page: Page): Promise<{ drawn: number; reserved: number; over: number }> {
+        return page.evaluate((sel) => {
+            const pane = document.querySelector<HTMLElement>(sel);
+            const map = document.querySelector<HTMLElement>("#geoleaf-map");
+            const frame = document.querySelector<HTMLElement>(".gl-shell");
+            if (!pane || !map || !frame) throw new Error("the pane or the map is not in the page");
             return {
-                drawn: panel.offsetHeight,
-                shared: read("--gl-bottom-panel-height"),
-                own: read("--gl-table-panel-height"),
-                gap: panel.getBoundingClientRect().top - corner.getBoundingClientRect().bottom,
+                drawn: pane.offsetHeight,
+                reserved: parseFloat(frame.style.getPropertyValue("--gl-shell-bottom")),
+                over: map.getBoundingClientRect().bottom - pane.getBoundingClientRect().top,
             };
-        });
+        }, PANE);
     }
 
-    // Measured before the fix, at 1440 × 900: dragged to its lowest, the table published 180 px
-    // for 270 drawn; at 900 then 500 px of window, 360 for 200. The credits went under it.
-    test("it publishes the height drawn: dragged under its floor, and in a window made shorter", async ({
+    // A height that is only computed is wrong as soon as something else bounds the pane: dragged
+    // under its floor, or in a window made shorter, the map then went on under the table.
+    test("the map ends where it starts: dragged under its floor, and in a window made shorter", async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 1440, height: 900 });
+        await bootMapUntilIdle(page);
         await openTable(page);
-        const grip = await page.locator(".gl-table-panel__resize-handle").boundingBox();
+        const handle = page.getByRole("separator");
+        const grip = await handle.boundingBox();
         if (!grip) throw new Error("the handle has no box");
-        await page.mouse.move(700, grip.y + 6);
+        const before = await measure(page);
+        await page.mouse.move(700, grip.y + grip.height / 2);
         await page.mouse.down();
         await page.mouse.move(700, 890, { steps: 5 });
         await page.mouse.up();
+        await expect.poll(async () => (await measure(page)).drawn).toBeLessThan(before.drawn);
 
         for (const height of [900, 500]) {
             await page.setViewportSize({ width: 1440, height });
-            // Retried: the height is published by an observer, a moment after the window changes,
-            // and the corners then slide to it. A height that is only computed never gets there.
+            // Retried: the room is reserved by an observer, a moment after the window changes.
             await expect(async () => {
                 const m = await measure(page);
-                expect(m.shared, `published at ${height} px`).toBe(m.drawn);
-                expect(m.own).toBe(m.drawn);
-                expect(m.gap, `credits above the panel at ${height} px`).toBeGreaterThanOrEqual(0);
+                expect(m.reserved, `reserved at ${height} px`).toBe(m.drawn);
+                expect(m.over, `map under the pane at ${height} px`).toBeLessThanOrEqual(0);
             }).toPass({ timeout: 5000 });
+            await expect(page.locator(PANEL)).toBeVisible();
         }
     });
 
     test("keyboard: the focus enters it, the handle moves it, Escape gives the focus back", async ({
         page,
     }) => {
-        await openTable(page);
-        const panel = page.getByRole("region", { name: "Tableau de données" });
-        await expect(panel).toBeFocused();
+        await bootMapUntilIdle(page);
+        // The button that shows the pane opens the first function of the profile's bottom menu.
+        const button = page.locator('[data-gl-function="shell.bottom"]');
+        await button.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator(PANEL)).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole("group", { name: "Tableau" })).toBeFocused();
 
-        await page.keyboard.press("Tab");
-        const handle = page.getByRole("separator", { name: "Hauteur du tableau" });
-        await expect(handle).toBeFocused();
+        // The handle is the top edge of the pane, before the tabs and the button that closes it.
+        const handle = page.getByRole("separator", { name: "Changer la hauteur du volet" });
+        await expect(async () => {
+            await page.keyboard.press("Shift+Tab");
+            await expect(handle).toBeFocused({ timeout: 250 });
+        }).toPass({ timeout: 5000 });
         const before = await measure(page);
         await page.keyboard.press("ArrowUp");
-        await expect.poll(async () => (await measure(page)).shared).toBeGreaterThan(before.drawn);
+        await expect.poll(async () => (await measure(page)).drawn).toBeGreaterThan(before.drawn);
 
         await page.keyboard.press("Escape");
-        await expect(page.locator(".gl-table-panel")).not.toHaveClass(/gl-is-visible/);
-        await expect(page.locator('[data-gl-toolbar-action="table"]:focus')).toHaveCount(1);
-        // Slid away, it is not in the Tab order either.
-        await expect(page.locator(".gl-table-panel")).toBeHidden();
+        // Gone, it is not in the Tab order either.
+        await expect(page.locator(PANEL)).toBeHidden();
+        await expect(button).toBeFocused();
     });
 
-    test("one bottom panel at a time: each closes the other", async ({ page }) => {
+    test("one content at a time: the table and the elevation profile replace each other", async ({
+        page,
+    }) => {
         await bootMapUntilIdle(page);
-        // Another plugin's panel, reduced to what its copy of the library shares through the page.
-        await page.evaluate(() => {
-            const w = window as AskedWin;
-            w.__asked = 0;
-            const slot: BottomPanelSlot = {
-                current: {
-                    requestClose: () => {
-                        w.__asked++;
-                    },
-                },
-            };
-            Reflect.set(document, Symbol.for("geoleaf.host-runtime.bottom-panel"), slot);
-        });
-        await page.locator('[data-gl-toolbar-action="table"]:visible').first().click();
-        const panel = page.locator(".gl-table-panel");
-        await expect(panel).toHaveClass(/gl-is-visible/, { timeout: 15000 });
-        expect(await page.evaluate(() => (window as AskedWin).__asked)).toBe(1);
+        await openTable(page);
+        const isOpen = (): Promise<boolean> =>
+            page.evaluate(() => (window as Win<Api>).GeoLeaf.Table.isOpen());
+        expect(await isOpen()).toBe(true);
 
-        await page.evaluate(() => {
-            const slot: BottomPanelSlot = Reflect.get(
-                document,
-                Symbol.for("geoleaf.host-runtime.bottom-panel")
-            );
-            slot.current.requestClose();
-        });
-        await expect(panel).not.toHaveClass(/gl-is-visible/);
-        expect(await page.evaluate(() => (window as Win<Api>).GeoLeaf.Table.isOpen())).toBe(false);
+        await openPane(page, "elevation-profile.panel", "elevation-profile");
+        const profile = page.locator(".gl-elevation-profile");
+        await expect(profile).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator(PANEL)).toBeHidden();
+        expect(await isOpen(), "the table knows it is no longer shown").toBe(false);
+
+        await openTable(page);
+        await expect(profile).toBeHidden();
+        expect(await isOpen()).toBe(true);
+        // Its own button, pressed again, closes it.
+        await pressFunction(page, "table.panel");
+        await expect(page.locator(PANEL)).toBeHidden();
+        expect(await isOpen()).toBe(false);
     });
 });

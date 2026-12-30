@@ -3,38 +3,20 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const lang_de: Record<string, string> = {
+const lang_de: LangDict = {
     // Toolbar
-    "editor.toolbar.button": "Bearbeiten",
-
-    // Sub-menu group labels
-    "editor.menu.tools": "Zeichenwerkzeuge",
-    "editor.menu.history": "Verlauf",
-    "editor.menu.actions": "Aktionen",
+    "editor.menu.draw": "Zeichnen",
 
     // Tool labels & hints
-    "editor.tool.point.label": "Punkt",
-    "editor.tool.point.hint": "Klicken Sie auf die Karte, um einen Punkt zu setzen.",
-    "editor.tool.line.label": "Linie",
-    "editor.tool.line.hint":
-        "Klicken Sie, um 2 Punkte zu setzen. Enter oder Doppelklick zum Beenden.",
+    "editor.tool.point.hint": "Klicken, um den Punkt zu setzen",
+    "editor.tool.line.hint": "Beide Enden anklicken",
     "editor.tool.polyline.label": "Linienzug",
-    "editor.tool.polyline.hint":
-        "Klicken Sie, um Stützpunkte zu setzen. Doppelklick oder Enter zum Beenden.",
-    "editor.tool.polygon.label": "Polygon",
-    "editor.tool.noTarget": "Keine Ebene akzeptiert diese Geometrie",
-    "editor.tool.polygon.hint":
-        "Klicken Sie, um Stützpunkte zu setzen. Am ersten Stützpunkt einrasten, Doppelklick oder Enter zum Schließen.",
+    "editor.tool.noTarget": "{tool}: keine Ebene akzeptiert diese Geometrie",
     "editor.tool.select.label": "Auswahl",
-    "editor.tool.select.hint":
-        "Klicken Sie auf ein bearbeitbares Objekt, um es auszuwählen und seine Stützpunkte zu bearbeiten.",
-    "editor.tool.undo.label": "Rückgängig",
-    "editor.tool.undo.hint": "Letzte Aktion rückgängig machen (Strg+Z)",
+    "editor.tool.select.hint": "Zu bearbeitendes Objekt anklicken",
     "editor.tool.redo.label": "Wiederherstellen",
-    "editor.tool.redo.hint": "Letzte rückgängig gemachte Aktion wiederherstellen (Strg+Umschalt+Z)",
-    "editor.tool.delete.label": "Löschen",
-    "editor.tool.delete.hint": "Ausgewähltes Objekt löschen (Entf)",
 
     // History — dynamic undo/redo tooltips ({op} = operation label below)
     "editor.history.undoOf": "Rückgängig: {op}",
@@ -54,8 +36,6 @@ const lang_de: Record<string, string> = {
     "editor.modal.layer.writeRefused":
         "Diese Ebene kann ihre Erfassungen nicht senden: Ihre Schreibadresse wird abgelehnt. Die Erfassung bleibt auf dem Gerät.",
     "editor.modal.btn.save": "Speichern",
-    "editor.modal.btn.cancel": "Abbrechen",
-    "editor.modal.btn.delete": "Löschen",
     "editor.modal.btn.deleteConfirm": "Endgültig löschen",
     "editor.modal.delete.title": "Löschbestätigung",
     "editor.modal.delete.body":
@@ -64,9 +44,6 @@ const lang_de: Record<string, string> = {
     "editor.modal.cancel.discardBtn": "Eingabe verwerfen",
 
     // Form validation
-    "editor.form.required": "Dieses Feld ist erforderlich.",
-    "editor.form.invalidUrl": "Ungültige URL. Zulässige Protokolle: http, https, mailto, tel.",
-    "editor.form.invalidPhone": "Ungültige Telefonnummer.",
     "editor.form.outOfRange": "Der Wert muss zwischen {min} und {max} liegen.",
     "editor.form.maxLengthExceeded": "Maximal {max} Zeichen erlaubt.",
 
@@ -96,18 +73,9 @@ const lang_de: Record<string, string> = {
     "editor.sync.detail.title": "Ausstehende Vorgänge",
     "editor.sync.detail.empty": "Keine ausstehenden Vorgänge.",
     "editor.sync.detail.retry": "Jetzt erneut versuchen",
-    "editor.sync.detail.close": "Schließen",
     "editor.sync.detail.state.inFlight": "Wird gesendet",
     "editor.sync.detail.state.failed": "Fehlgeschlagen, Wiederholung folgt",
     "editor.sync.detail.state.quarantined": "Zurückgestellt",
-    "editor.sync.detail.reason.retryBudgetExhausted": "der Server hat nie geantwortet",
-    "editor.sync.detail.reason.notImplementedByServer": "der Server kennt diesen Vorgang nicht",
-    "editor.sync.detail.reason.authRequired": "Sitzung abgelaufen",
-    "editor.sync.detail.reason.layerNoLongerWritable":
-        "kein Server zum Senden: auf diesem Gerät behalten",
-    "editor.sync.detail.reason.dialectNotSupported": "Schreibmodus nicht unterstützt",
-    "editor.sync.detail.reason.rejectedByServer": "vom Server abgelehnt",
-    "editor.sync.detail.reason.deletedOnServer": "auf dem Server gelöscht",
     "editor.sync.detail.quarantined.title": "Zurückgestellte Erfassungen",
     "editor.sync.detail.requeueAll": "Alle wiederholen",
     "editor.sync.detail.discard": "Verwerfen",
@@ -131,18 +99,10 @@ const lang_de: Record<string, string> = {
         "Dieses Objekt hat keine Kennung: Es kann weder bearbeitet noch gelöscht werden.",
 
     // Aria / accessibility
-    "editor.aria.closeMenu": "Bearbeitungsmenü schließen",
     "editor.aria.closeModal": "Formular schließen",
-    "editor.aria.dragMenu": "Bearbeitungsmenü verschieben",
-
-    // Form validator errors (keys returned by field-renderer/validators.ts)
-    // Field-renderer runtime errors (image upload, hours, dropdown fetch)
-
-    // Field-renderer secondary labels
 
     // Accessibility
     "editor.placement.prompt": "Tippen Sie auf die Karte, um den Punkt zu setzen",
-    "editor.placement.existingDetected": "Vorhandenes Objekt erkannt:",
     "editor.placement.markerNew": "Neuer Punkt (zum Anpassen ziehen)",
     "editor.placement.markerExisting": "Vorhandener Punkt (zum Anpassen ziehen)",
     "editor.placement.duplicateTitle": "Hier existiert bereits ein Objekt",
@@ -152,7 +112,6 @@ const lang_de: Record<string, string> = {
     "editor.placement.duplicateCreate": "Trotzdem erstellen",
     "editor.placement.duplicateUnnamed": "Ein Objekt",
     "editor.placement.editUnavailable": "Das vorhandene Objekt konnte nicht geöffnet werden.",
-    "editor.toolbar.poi_add": "POI hinzufügen",
     "editor.addform.unavailable": "Der Editor ist nicht bereit — bitte gleich erneut versuchen.",
     "editor.export.session": "Diese Sitzung exportieren",
     "editor.export.empty": "In dieser Sitzung wurde kein Objekt erstellt.",
@@ -166,6 +125,20 @@ const lang_de: Record<string, string> = {
     "editor.keyboard.done": "Fertig",
     "editor.keyboard.noOpenFeature":
         "Öffnen Sie zuerst die Informationen des zu bearbeitenden Objekts.",
+
+    // The entry kept across a reload
+    "editor.draft.resume.confirm": "Eine unterbrochene Eingabe wurde gefunden. Eingabe fortsetzen?",
+    "editor.draft.resume.accept": "Fortsetzen",
+    "editor.draft.resume.decline": "Eingabe verwerfen",
+    "editor.draft.resumed": "Eingabe fortgesetzt.",
+    "editor.draft.resumedMissing": "Eingabe fortgesetzt. Erneut auszufüllen: {fields}.",
+    "editor.draft.discarded.schema":
+        "Die unterbrochene Eingabe wurde nicht fortgesetzt: Das Formular ihrer Ebene hat sich geändert.",
+    "editor.draft.discarded.layer":
+        "Die unterbrochene Eingabe wurde nicht fortgesetzt: Ihre Ebene kann nicht mehr bearbeitet werden.",
+    "editor.draft.discarded.unreadable":
+        "Die unterbrochene Eingabe wurde nicht fortgesetzt: Sie ist nicht lesbar.",
+    "editor.tool.shape.hint": "Doppelklick oder Eingabe zum Beenden",
 };
 
 export default lang_de;

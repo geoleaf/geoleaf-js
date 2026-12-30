@@ -18,7 +18,7 @@
         width: 20px;
         height: 20px;
         padding: 0;
-        border: 1px solid var(--gl-color-border, rgba(255, 255, 255, 0.2));
+        border: 1px solid var(--gl-color-border-soft, rgba(255, 255, 255, 0.2));
         border-radius: 4px;
         background: var(--gl-color-bg-surface-muted, rgba(255, 255, 255, 0.1));
         color: var(--gl-color-text-muted, #888);
@@ -38,8 +38,8 @@
     }
 
     .gl-layer-manager__label-toggle:hover {
-        background: var(--gl-color-overlay-soft);
-        color: var(--gl-color-text);
+        background: color-mix(in srgb, var(--gl-color-bg-overlay) 50%, transparent);
+        color: var(--gl-color-text-main);
         transform: scale(1.05);
     }
 

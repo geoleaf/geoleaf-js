@@ -8,12 +8,9 @@
  * capability impossible to detach from the bundle. The kernel now owns the `.geoleaf-ctrl` role
  * (reset + button chrome + hover + icon); this file owns only what is geolocation's.
  *
- * The control itself is hidden: every interaction goes through the mobile toolbar pill, which
- * clicks `.geoleaf-ctrl-geolocation a` programmatically (see ui/mobile/mobile-toolbar.ts). The
- * state classes below therefore drive the toolbar's proxy, not a visible button.
+ * The control itself is hidden: the interface has its own button, which clicks this one's link.
  */
 
-    /* Standalone control hidden — all interactions go through the toolbar pill. */
     .geoleaf-ctrl-geolocation {
         display: none !important;
     }
@@ -78,10 +75,10 @@
     }
 
     /* Back to the normal colours once the transient states are over. */
-    body.gl-theme-light .geoleaf-ctrl-geolocation a:not(.gl-is-located):not(.gl-is-locating),
-    .gl-theme-light .geoleaf-ctrl-geolocation a:not(.gl-is-located):not(.gl-is-locating),
-    body.gl-theme-dark .geoleaf-ctrl-geolocation a:not(.gl-is-located):not(.gl-is-locating),
-    .gl-theme-dark .geoleaf-ctrl-geolocation a:not(.gl-is-located):not(.gl-is-locating) {
+    body.gl-theme-light .geoleaf-ctrl-geolocation a:not(.gl-is-locating),
+    .gl-theme-light .geoleaf-ctrl-geolocation a:not(.gl-is-locating),
+    body.gl-theme-dark .geoleaf-ctrl-geolocation a:not(.gl-is-locating),
+    .gl-theme-dark .geoleaf-ctrl-geolocation a:not(.gl-is-locating) {
         background-color: var(--gl-color-bg-surface);
         color: var(--gl-color-text-main);
     }
@@ -126,12 +123,7 @@
         pointer-events: none;
     }
 
-    /* ==========================================================================
-   GPS recentre button (#gl-recenter-btn)
-   Created by capabilities/geolocation/geolocation.ts; shows up once the user
-   drifts away from their position. Moved out of mobile-toolbar-responsive.css
-   at S6 — it never belonged to the toolbar.
-   ========================================================================== */
+    /* ── Recentre button: shown once the user has drifted away from their position ── */
     #gl-recenter-btn {
         position: absolute;
         bottom: 72px;
@@ -141,8 +133,8 @@
         height: 44px;
         border-radius: 50%;
         border: none;
-        background: #ffffff;
-        color: var(--gl-color-accent-text, #2563eb);
+        background: var(--gl-color-bg-surface);
+        color: var(--gl-color-accent-text);
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -168,7 +160,7 @@
     }
 
     #gl-recenter-btn:hover {
-        background: #f0f4ff;
+        background: var(--gl-color-bg-surface-muted);
         box-shadow:
             0 3px 12px rgba(0, 0, 0, 0.28),
             0 0 0 1px rgba(0, 0, 0, 0.08);

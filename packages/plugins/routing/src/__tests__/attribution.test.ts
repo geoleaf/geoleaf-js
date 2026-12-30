@@ -181,7 +181,7 @@ describe("L'attribution vit et meurt avec le TRACÉ", () => {
         corner.append(mapCredit);
         container.append(corner);
         showRouteAttribution(OSM_ATTRIBUTION);
-        expect(mapCredit.nextElementSibling?.className).toBe("gl-routing-attribution");
+        expect(mapCredit.nextElementSibling?.classList).toContain("gl-routing-attribution");
         removeRouteAttribution();
         expect([...corner.children]).toEqual([mapCredit]);
     });

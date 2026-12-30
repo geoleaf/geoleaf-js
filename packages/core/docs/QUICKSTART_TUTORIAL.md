@@ -4,7 +4,7 @@ title: "GeoLeaf — Tutorial: build a project from start to finish"
 
 # GeoLeaf — Tutorial: build a project from start to finish
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **Estimated time:** 30–45 minutes
 **Outcome:** A local business locator with search, filters and clustering
 
@@ -107,18 +107,14 @@ from another origin — so parsing runs on the main thread and a console warning
             rel="stylesheet"
             href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf-main.min.css"
         />
-        <style>
-            body {
-                margin: 0;
-            }
-            #geoleaf-map {
-                height: 100vh;
-                width: 100%;
-            }
-        </style>
     </head>
     <body>
-        <div id="geoleaf-map"></div>
+        <!-- The interface is laid around `.gl-main`; `.gl-page` fills the window -->
+        <div class="gl-page">
+            <main class="gl-main">
+                <div id="geoleaf-map" class="gl-map"></div>
+            </main>
+        </div>
 
         <script type="module">
             import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22/dist/maplibre-gl.mjs";
@@ -138,7 +134,7 @@ from another origin — so parsing runs on the main thread and a console warning
 
 > **Note:** `GeoLeaf.boot()` is the high-level API for a full start with a profile. It creates the
 > map in the element the configuration names (`map.target`, then `map.id`), `geoleaf-map` when it
-> names none. For a simple map without a profile, use
+> names none. Without the `.gl-main` element around it, the map shows with no interface. For a simple map without a profile, use
 > `Core.init({ mapId: "map", center: [48.8566, 2.3522], zoom: 12 })`.
 
 ---
@@ -472,7 +468,6 @@ Theme, language, and the layer manager with the section the layer of step 8 is l
         "showLayerManager": true
     },
     "layerManagerConfig": {
-        "title": "Layers",
         "sections": [{ "id": "commerces-locaux", "label": "Local businesses", "order": 1 }]
     }
 }
@@ -554,9 +549,12 @@ npx serve . -p 3000
 
 The map opens on the two businesses merged into one cluster. Zoom in and each takes the colour
 of its category. Hovering a business shows its name; a click opens the popup, and the link at
-the bottom of the popup opens the side panel, with the opening hours and the website. The
-filter panel offers the text search and the category tree, the layer manager lists the layer
-under its section, and the URL follows the map position.
+the bottom of the popup opens the card, with the opening hours and the website.
+
+Around the map, the tab “Explore” holds **Layers**, which lists the layer under its section,
+**Legend** and **Filters**, with the text search and the category tree. The tab “Share” copies a
+link to the view, and the URL follows the map position. These tabs are the default menu: to change
+them, write a [menu file](MENU_GUIDE.md).
 
 ---
 
@@ -569,6 +567,7 @@ under its section, and the URL follows the map position.
 | Reading guide of the profile keys            | [PROFILE_JSON_REFERENCE.md](PROFILE_JSON_REFERENCE.md)                 |
 | Vector tiles (MVT)                           | [MVT_GUIDE.md](geojson/MVT_GUIDE.md)                                   |
 | Add a sortable data table                    | `@geoleaf-plugins/table` — its README covers `modules.table`           |
-| Enable the offline cache (Storage plugin)    | [PLUGIN_CONFIGURATION_GUIDE.md](PLUGIN_CONFIGURATION_GUIDE.md)         |
+| Choose the tabs and the buttons              | [MENU_GUIDE.md](MENU_GUIDE.md)                                         |
+| Enable the offline cache                     | [PLUGIN_CONFIGURATION_GUIDE.md](PLUGIN_CONFIGURATION_GUIDE.md)         |
 | Backend API authentication                   | `docs/CONNECTOR_GUIDE.md` in `@geoleaf-plugins/connector`              |
 | Contribute a plugin to the repository        | [PLUGIN_DEVELOPMENT_GUIDE.md](PLUGIN_DEVELOPMENT_GUIDE.md)             |

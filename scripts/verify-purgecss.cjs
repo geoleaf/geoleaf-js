@@ -37,7 +37,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { purge, ROOT, ENUMERATED_CONTENT } = require("./lib/purgecss-config.cjs");
+const { purge, ROOT, CONTENT_GLOBS, ENUMERATED_CONTENT } = require("./lib/purgecss-config.cjs");
 
 /**
  * Fail if one of the app's enumerated content files stopped resolving (T2).
@@ -89,6 +89,31 @@ function selectorKey(file, selector) {
     return `${file}::${selector.replace(/\s+/g, " ").trim()}`;
 }
 
+/** Every class-like word of the content PurgeCSS reads. */
+async function contentWords() {
+    const { glob } = require("glob");
+    const words = new Set();
+    for (const g of CONTENT_GLOBS) {
+        for (const file of await glob(g, { nodir: true })) {
+            for (const w of fs.readFileSync(file, "utf8").match(/[\w-]+/g) ?? []) words.add(w);
+        }
+    }
+    return words;
+}
+
+/**
+ * Whether a rejection is a fragment of an `:is(…)` list whose classes are all written somewhere.
+ *
+ * PurgeCSS does not read inside `:is()`: it rejects the list, or a bare pseudo-class of it,
+ * although every class it names is in use. A list naming ONE unknown class stays dead.
+ */
+function isLivingList(selector, words) {
+    const classes = selector.match(/\.gl-[\w-]+/g) ?? [];
+    if (classes.length === 0)
+        return /^\s*:(hover|focus|focus-visible|focus-within)$/.test(selector);
+    return selector.includes(":is(") && classes.every((c) => words.has(c.slice(1)));
+}
+
 function loadBaseline() {
     if (!fs.existsSync(BASELINE_PATH)) return null;
     try {
@@ -123,10 +148,12 @@ function writeBaseline(keys) {
         process.exit(1);
     }
 
+    const words = await contentWords();
     const dead = [];
     for (const r of results) {
         const file = r._file ? path.relative(ROOT, r._file).split(path.sep).join("/") : "unknown";
         for (const sel of r.rejected || []) {
+            if (isLivingList(sel, words)) continue;
             dead.push({ file, selector: sel, key: selectorKey(file, sel) });
         }
     }

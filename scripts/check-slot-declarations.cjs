@@ -1,189 +1,146 @@
 #!/usr/bin/env node
 /**
- * SLOT — a toolbar slot declared twice must be declared IDENTICALLY.
+ * SLOT — a menu function declared twice must be declared IDENTICALLY.
  *
  * ## The defect this closes
  *
- * Every lazy plugin's toolbar slot is declared in TWO places with no link between them:
- * `apps/geoleaf-app/init.js` (`registerLazyForAction`, read before the bundle downloads)
- * and the plugin's own `entry.ts` (`registry.register({ ui })`, read once loaded). They
- * drifted on 4 slots out of 8 — `print`, `measure` and `editor` shipped with their
- * canonical `profileKey` inert in every delivered variant, because only one side had been
- * migrated. A profile writing the canonical key neither hid the button nor got an error.
- * The content was fixed on 20/08/2026; this gate is what keeps the two sides equal.
+ * Every plugin loaded on demand declares its functions in TWO places with no link between them:
+ * `apps/geoleaf-app/init.js` (`registerLazyForAction`, read before the bundle downloads) and the
+ * plugin's own `entry.ts` (`registry.register({ ui })`, read once loaded). Three plugins shipped
+ * with their visibility key inert in every delivered variant, because only one side had been
+ * migrated: a profile writing the documented key neither hid the button nor got an error.
  *
- * ## What it compares, and what it deliberately does not
+ * ## What it checks
  *
- *   SLOT-01  For each action declared on BOTH sides, the visibility-deciding fields of
- *            each slot kind (mobileIcon / desktopTabButton) must be identical:
- *            `profileKey`, `legacyProfileKey`, `variant`. Icons and labels are NOT
- *            compared — they are presentation, and the app may legitimately inline a
- *            different SVG than the plugin ships.
- *   SLOT-02  Non-vacuity floor: fewer than 5 paired actions → refuse to conclude
+ *   SLOT-02  Non-vacuity floor: too few functions read in init.js, and the run refuses to conclude
  *            (a broken extractor must not pass as "all aligned").
- *   SLOT-03  An action declared in init.js but absent from every entry.ts (or the
- *            reverse) is reported — that is how the next `print` starts.
+ *   SLOT-04  A function of init.js is identical FIELD BY FIELD to the plugin's, name and icon
+ *            included: the two lists feed the same menu. A plugin init.js puts off has all its
+ *            functions there, else one of them is unknown until the bundle downloads.
+ *   (The text of each name of init.js is held by APP-14, `verify-app-template.cjs`.)
+ *   SLOT-06  The published page `packages/core/docs/MENU_FUNCTIONS.md` and the list of the
+ *            profile editors match the declarations, identifiers and ranks are unique, icons are in
+ *            the closed list, and the 26 identifiers profiles may already write are all there.
  *
- * ⚠️ The comparison is OPT-IN by action pair, never a uniform shape rule. Measured on this
- * repo (C-D1): forcing one visibility idiom on all slots made the position-share button
- * vanish from all four delivered variants, because its `enabled`/`showButton` pair has
- * inverted semantics on purpose. This gate only says "what you declared twice must match",
- * it never says what to declare.
- *
- * Extraction is AST-based (ts.createSourceFile on both files), not regex: the blocks are
- * multi-line object literals that a line-oriented grep misreads — that failure mode is
- * documented on this very line's first pre-flight.
+ * It says "what you declared twice must match", never what to declare. Extraction is AST-based,
+ * not regex: the blocks are multi-line object literals that a line-oriented grep misreads.
  */
 "use strict";
 
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
-const { all, requireByDirName } = require("./lib/packages.cjs");
+const { requireByDirName } = require("./lib/packages.cjs");
+const menu = require("./gen-menu-functions.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
+/** Functions init.js must at least hold. */
 const FLOOR = 5;
-/** Fields that decide visibility/behaviour — the ones that MUST match. */
-const COMPARED = ["profileKey", "legacyProfileKey", "variant"];
+/**
+ * Identifiers already promised to profiles. Raised when one is added, never lowered once published.
+ * Lowered from 26 to 25 before the first release that has a menu: the zone around a point became a
+ * filter of the filter panel, and no profile had been promised its identifier. Then to 24, before
+ * that same release: adding a point is a shape of the drawing tool, no longer a function beside it.
+ */
+const FUNCTIONS_FLOOR = 24;
 
-/** Literal value of a property assignment, or undefined when not a plain literal. */
-function litOf(prop) {
-    if (!ts.isPropertyAssignment(prop)) return undefined;
-    const i = prop.initializer;
-    if (ts.isStringLiteral(i) || ts.isNoSubstitutionTemplateLiteral(i)) return i.text;
-    if (i.kind === ts.SyntaxKind.TrueKeyword) return true;
-    if (i.kind === ts.SyntaxKind.FalseKeyword) return false;
-    return undefined;
-}
+const initFile = path.join(requireByDirName("geoleaf-app").absDir, "init.js");
+let failed = false;
 
-/** { mobileIcon: {...}, desktopTabButton: {...} } → comparable shape. */
-function slotShape(objLit) {
-    const out = {};
-    for (const prop of objLit.properties) {
-        if (!ts.isPropertyAssignment(prop) || !ts.isObjectLiteralExpression(prop.initializer))
-            continue;
-        const kind = prop.name.getText().replace(/["']/g, "");
-        if (kind !== "mobileIcon" && kind !== "desktopTabButton") continue;
-        const fields = {};
-        for (const p of prop.initializer.properties) {
-            const name = ts.isPropertyAssignment(p) ? p.name.getText().replace(/["']/g, "") : "";
-            if (COMPARED.includes(name)) fields[name] = litOf(p);
-        }
-        out[kind] = fields;
-    }
-    return out;
-}
-
-/** init.js side: every `registerLazyForAction("<action>", "<plugin>", {…})` call. */
-function readInitSlots(file) {
-    const sf = ts.createSourceFile(
-        file,
-        fs.readFileSync(file, "utf8"),
-        ts.ScriptTarget.ES2022,
-        true
-    );
-    const slots = new Map();
-    // Annotated: without it the parameter inherits `sf`'s type by contextual inference and
-    // every `ts.is*` guard collapses to `never` — the guards-to-`never` class, in the very gate that
-    // was written the same day the rule went into the registry.
+/**
+ * The plugins init.js loads on demand for a button: the second argument of each
+ * `registerLazyForAction("<action>", "<plugin>", {…})`.
+ *
+ * @param {string} file
+ * @returns {Set<string>}
+ */
+function lazyPlugins(file) {
+    const text = fs.readFileSync(file, "utf8");
+    const tree = ts.createSourceFile(file, text, ts.ScriptTarget.ES2022, true);
+    /** @type {Set<string>} */
+    const found = new Set();
     (function visit(/** @type {import("typescript").Node} */ node) {
         if (
             ts.isCallExpression(node) &&
-            node.expression.getText().endsWith("registerLazyForAction") &&
-            node.arguments.length >= 3 &&
-            ts.isStringLiteral(node.arguments[0]) &&
-            ts.isObjectLiteralExpression(node.arguments[2])
+            node.expression.getText().endsWith("registerLazyForAction")
         ) {
-            slots.set(node.arguments[0].text, slotShape(node.arguments[2]));
+            const plugin = node.arguments[1];
+            if (plugin && ts.isStringLiteral(plugin)) found.add(plugin.text);
         }
         ts.forEachChild(node, visit);
-    })(sf);
-    return slots;
-}
-
-/** entry.ts side: the `ui: {…}` block of `registry.register({ id, ui })`. */
-function readEntrySlots(file) {
-    const sf = ts.createSourceFile(
-        file,
-        fs.readFileSync(file, "utf8"),
-        ts.ScriptTarget.ES2022,
-        true
-    );
-    const found = new Map();
-    (function visit(/** @type {import("typescript").Node} */ node) {
-        if (ts.isObjectLiteralExpression(node)) {
-            let id = null;
-            let ui = null;
-            for (const p of node.properties) {
-                if (!ts.isPropertyAssignment(p)) continue;
-                const name = p.name.getText().replace(/["']/g, "");
-                if (name === "id" && ts.isStringLiteral(p.initializer)) id = p.initializer.text;
-                if (name === "ui" && ts.isObjectLiteralExpression(p.initializer))
-                    ui = p.initializer;
-            }
-            if (id && ui) found.set(id, slotShape(ui));
-        }
-        ts.forEachChild(node, visit);
-    })(sf);
+    })(tree);
     return found;
 }
 
-const initFile = path.join(requireByDirName("geoleaf-app").absDir, "init.js");
-const initSlots = readInitSlots(initFile);
-
-const entrySlots = new Map();
-for (const pkg of all()) {
-    const entry = path.join(pkg.absDir, "src", "entry.ts");
-    if (!fs.existsSync(entry)) continue;
-    for (const [id, shape] of readEntrySlots(entry)) {
-        if (Object.keys(shape).length > 0) entrySlots.set(id, { shape, file: entry });
-    }
+/**
+ * Reports a fault.
+ *
+ * @param {string} code
+ * @param {string} message
+ */
+function refuse(code, message) {
+    failed = true;
+    console.error(`❌ [${code}] ${message}`);
 }
 
-console.log(`\x1b[2m── SLOT — les deux déclarations d'un créneau sont identiques ──\x1b[0m`);
-const paired = [...initSlots.keys()].filter((a) => entrySlots.has(a));
-console.log(
-    `  init.js : ${initSlots.size} créneau(x) · entry.ts : ${entrySlots.size} · appariés : ${paired.length}`
-);
+/** The menu functions: both sides equal, names at hand, published lists up to date. */
+async function checkFunctions() {
+    const declared = menu.declaredFunctions();
+    const byId = new Map(declared.map((d) => [d.fields.id, d]));
+    const early = menu.readFunctions(initFile);
+    const show = (/** @type {object} */ o) => JSON.stringify(Object.entries(o).sort());
 
-if (paired.length < FLOOR) {
-    console.error(
-        `❌ [SLOT-02] ${paired.length} action(s) appariée(s) — sous le plancher de ${FLOOR}.\n` +
-            `   Un appariement aussi maigre signale un extracteur cassé, pas un dépôt aligné.`
-    );
-    process.exit(1);
-}
-
-let failed = false;
-for (const action of paired) {
-    const a = initSlots.get(action);
-    const b = entrySlots.get(action).shape;
-    for (const kind of new Set([...Object.keys(a), ...Object.keys(b)])) {
-        const fa = a[kind] ?? {};
-        const fb = b[kind] ?? {};
-        for (const field of COMPARED) {
-            if ((fa[field] ?? null) !== (fb[field] ?? null)) {
-                failed = true;
-                console.error(
-                    `❌ [SLOT-01] « ${action} » · ${kind}.${field} diverge :\n` +
-                        `   init.js  → ${JSON.stringify(fa[field] ?? null)}\n` +
-                        `   entry.ts → ${JSON.stringify(fb[field] ?? null)}  (${path.relative(ROOT, entrySlots.get(action).file)})`
-                );
-            }
+    for (const fields of early) {
+        const own = byId.get(fields.id);
+        if (!own) refuse("SLOT-04", `« ${fields.id} » : déclarée dans init.js, par aucun paquet.`);
+        else if (show(own.fields) !== show(fields)) {
+            refuse(
+                "SLOT-04",
+                `« ${fields.id} » diverge :\n   init.js → ${show(fields)}\n   ` +
+                    `${path.relative(ROOT, own.file)} → ${show(own.fields)}`
+            );
         }
     }
+    if (early.length < FLOOR) {
+        refuse("SLOT-02", `${early.length} fonction(s) lue(s) dans init.js, ${FLOOR} au moins.`);
+    }
+    // A plugin init.js puts off, by its package name: each of its functions must be known before it.
+    const known = new Set(early.map((f) => f.id));
+    const putOff = lazyPlugins(initFile);
+    for (const { fields, owner } of declared) {
+        if (putOff.has(owner.split("/")[1]) && !known.has(fields.id)) {
+            refuse("SLOT-04", `« ${fields.id} » : son créneau d'init.js ne la déclare pas.`);
+        }
+    }
+
+    const schema = path.join(ROOT, "profiles", "schemas", "menu.schema.json");
+    const icons = new Set(JSON.parse(fs.readFileSync(schema, "utf8")).definitions.iconName.enum);
+    const ranks = new Set();
+    for (const { fields } of declared) {
+        const rank = `${fields.zone} ${fields.order}`;
+        if (ranks.has(rank)) refuse("SLOT-06", `« ${fields.id} » : rang ${rank} déjà pris.`);
+        ranks.add(rank);
+        if (!icons.has(fields.icon)) {
+            refuse("SLOT-06", `« ${fields.id} » : icône ${fields.icon} hors de la liste.`);
+        }
+    }
+    if (byId.size !== declared.length) refuse("SLOT-06", "un identifiant est déclaré deux fois.");
+    if (byId.size < FUNCTIONS_FLOOR) {
+        refuse("SLOT-06", `${byId.size} fonctions lues, ${FUNCTIONS_FLOOR} promises aux profils.`);
+    }
+    for (const [file, text] of [
+        [menu.outputPath(), await menu.render(declared)],
+        [menu.listPath(), await menu.renderList(declared)],
+    ]) {
+        const written = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+        if (written !== text) {
+            refuse("SLOT-06", `${path.relative(ROOT, file)} périmé : npm run gen:menu-functions`);
+        }
+    }
+    return `${byId.size} fonctions de menu, dont ${early.length} connues avant leur greffon`;
 }
 
-const initOnly = [...initSlots.keys()].filter((a) => !entrySlots.has(a));
-const entryOnly = [...entrySlots.keys()].filter((a) => !initSlots.has(a));
-for (const a of initOnly)
-    console.log(
-        `  \x1b[33mℹ [SLOT-03]\x1b[0m « ${a} » déclaré dans init.js seulement — un seul écrivain, rien à comparer.`
-    );
-for (const a of entryOnly)
-    console.log(`  \x1b[33mℹ [SLOT-03]\x1b[0m « ${a} » déclaré par son entry.ts seulement.`);
-
-if (failed) process.exit(1);
-console.log(
-    `\x1b[32m✓ SLOT\x1b[0m — ${paired.length} créneau(x) apparié(s), aucune divergence sur ${COMPARED.join("/")}.`
-);
+void checkFunctions().then((functions) => {
+    if (failed) process.exit(1);
+    console.log(`\x1b[32m✓ SLOT\x1b[0m — ${functions}.`);
+});

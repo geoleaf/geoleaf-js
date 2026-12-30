@@ -37,7 +37,7 @@
  * modal never calls `onRemove`, and every round trip through the Export tab rebuilds this body.
  */
 
-import { Log, getActiveLang } from "@geoleaf/host-runtime";
+import { Log, announce, getActiveLang } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
 import { counted } from "../utils/count-label.js";
@@ -125,6 +125,9 @@ function _paintSession(el: HTMLElement, session: PreflightReport["session"] | un
               : t("storage.preflight.session.valid", _clock(session.expiresAt));
 }
 
+/** The verdict each block showed when it was last painted. */
+const _verdicts = new WeakMap<HTMLElement, string>();
+
 /** Writes the check into an already-built block. */
 function _paint(root: HTMLElement, check: PreflightReport, isRefused: boolean): void {
     root.hidden = false;
@@ -134,6 +137,14 @@ function _paint(root: HTMLElement, check: PreflightReport, isRefused: boolean): 
 
     const verdict = find("verdict");
     if (verdict) verdict.textContent = t(`storage.preflight.verdict.${check.verdict}`);
+    // The verdict alone, once it changes: as a live region, the whole block was read again at each
+    // refresh, layer after layer, its parts end to end.
+    const before = _verdicts.get(root);
+    _verdicts.set(root, check.verdict);
+    if (before !== undefined && before !== check.verdict) {
+        const text = `${t("storage.preflight.title")} ${verdict?.textContent ?? ""}`;
+        announce(text, { key: "offline:preflight" });
+    }
 
     const persistence = find("persistence");
     if (persistence) {
@@ -199,12 +210,13 @@ async function _refresh(root: HTMLElement): Promise<void> {
  */
 export function buildPreflightBlock(self: CacheControlState, bodyEl: HTMLElement): void {
     const root = createElement("div", "gl-cache-preflight", bodyEl);
-    root.setAttribute("role", "status");
-    root.setAttribute("aria-live", "polite");
     root.hidden = true;
 
     const head = createElement("div", "gl-cache-preflight__head", root);
     const title = createElement("span", "gl-cache-preflight__title", head);
+    // A heading of the panel: read apart from its verdict, and reached with the headings.
+    title.setAttribute("role", "heading");
+    title.setAttribute("aria-level", "3");
     title.textContent = t("storage.preflight.title");
     createElement("span", "gl-cache-preflight__verdict", head);
     createElement("div", "gl-cache-preflight__persistence", root);

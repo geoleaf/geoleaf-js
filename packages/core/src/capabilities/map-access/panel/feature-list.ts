@@ -8,7 +8,7 @@
 /**
  * Map-access capability — the list of the entities drawn in the view.
  *
- * A named region over the map: a search field, a status line, then one group per layer of the
+ * The contents of a pane of the interface: a search field, a status line, then one group per layer of the
  * map whose entries are buttons — a drawing aid of another layer (the markers at the ends of a
  * route) has no group. Activating an entity opens its info surface the way a click
  * would, the focus coming back to the entry when the surface closes; activating a cluster
@@ -24,7 +24,7 @@
  * The number of entities is announced once per move, through the shared polite region,
  * never on each rebuild.
  *
- * Loaded on first use (`import()` from the lifecycle and the public API).
+ * Loaded on first use (`import()` from the lifecycle).
  */
 
 import type { IMapAdapter } from "../../../contracts/map-adapter.contract.js";
@@ -39,7 +39,6 @@ import { renderGroups, renderStatus } from "./feature-list-dom.js";
 import { wireEntryHover } from "./entry-hover.js";
 
 const ROOT_ID = "gl-map-access";
-const TITLE_ID = "gl-map-access-title";
 const SEARCH_ID = "gl-map-access-search";
 /** Delay after `moveend` before the view is read: the new zoom's clusters are being drawn. */
 const SETTLE_MS = 400;
@@ -50,7 +49,6 @@ interface ListState {
     search: HTMLInputElement;
     status: HTMLElement;
     groups: HTMLElement;
-    trigger: HTMLElement | null;
     entries: Map<string, EntityEntry>;
     /** A move began since the last announcement. */
     moved: boolean;
@@ -89,21 +87,7 @@ function _buildShell(): Pick<ListState, "root" | "search" | "status" | "groups">
     const root = document.createElement("section");
     root.id = ROOT_ID;
     root.className = "gl-map-access";
-    root.setAttribute("aria-labelledby", TITLE_ID);
-
-    const head = document.createElement("div");
-    head.className = "gl-map-access__head";
-    const title = document.createElement("h2");
-    title.id = TITLE_ID;
-    title.className = "gl-map-access__title";
-    title.textContent = getLabel("map_access.panel.title");
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "gl-map-access__close";
-    close.setAttribute("aria-label", getLabel("map_access.panel.close"));
-    close.textContent = "×";
-    close.addEventListener("click", () => closeFeatureList());
-    head.append(title, close);
+    root.setAttribute("aria-label", getLabel("map_access.panel.title"));
 
     const label = document.createElement("label");
     label.className = "gl-map-access__search-label";
@@ -121,7 +105,7 @@ function _buildShell(): Pick<ListState, "root" | "search" | "status" | "groups">
     const groups = document.createElement("div");
     groups.className = "gl-map-access__groups";
 
-    root.append(head, label, search, status, groups);
+    root.append(label, search, status, groups);
     return { root, search, status, groups };
 }
 
@@ -244,38 +228,14 @@ function _clearSettle(state: ListState): void {
     state.settleTimer = null;
 }
 
-/** Escape anywhere in the list closes it. */
-function _onKeydown(e: KeyboardEvent): void {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    closeFeatureList();
-}
-
-/** Marks the trigger as controlling the list, open or not. */
-function _markTrigger(trigger: HTMLElement | null, open: boolean): void {
-    if (!trigger) return;
-    trigger.setAttribute("aria-expanded", String(open));
-    if (open) trigger.setAttribute("aria-controls", ROOT_ID);
-}
-
-/**
- * Opens the list over the map and puts the focus in its search field.
- *
- * @param trigger - The element the focus returns to on close (the toolbar button).
- */
-export function openFeatureList(trigger: HTMLElement | null): void {
-    if (_state) {
-        _state.search.focus();
-        return;
-    }
+/** Builds the list and follows the map. Built already, it does nothing. */
+export function openFeatureList(): void {
     const adapter = getMapAdapter();
-    if (!adapter || typeof document === "undefined") return;
+    if (_state || !adapter || typeof document === "undefined") return;
     const shell = _buildShell();
     const state: ListState = {
         ...shell,
         adapter,
-        trigger,
         entries: new Map(),
         moved: false,
         focusLayerAfterRebuild: null,
@@ -297,25 +257,22 @@ export function openFeatureList(trigger: HTMLElement | null): void {
         },
     };
     _state = state;
-    shell.root.addEventListener("keydown", _onKeydown);
     shell.search.addEventListener("input", () => _rebuild(state, false));
     wireEntryHover(shell.groups, adapter, () => state.entries);
-    adapter.getContainer().appendChild(shell.root);
+    // The interface takes it from here into its pane.
+    document.body.append(shell.root);
     adapter.on("idle", state.onIdle);
     adapter.on("movestart", state.onMoveStart);
     adapter.on("moveend", state.onMoveEnd);
-    _markTrigger(trigger, true);
     _rebuild(state, true);
-    shell.search.focus();
 }
 
-/** Closes the list and gives the focus back to its trigger when the list held it. */
+/** Takes the list away and stops following the map. */
 export function closeFeatureList(): void {
     const state = _state;
     if (!state) return;
     _state = null;
     _clearSettle(state);
-    const hadFocus = state.root.contains(document.activeElement);
     try {
         state.adapter.off("idle", state.onIdle);
         state.adapter.off("movestart", state.onMoveStart);
@@ -324,12 +281,4 @@ export function closeFeatureList(): void {
         // A destroyed map refuses the unsubscription; its listeners died with it.
     }
     state.root.remove();
-    _markTrigger(state.trigger, false);
-    if (hadFocus && state.trigger?.isConnected) state.trigger.focus();
-}
-
-/** Opens the list, or closes it when it is already open. */
-export function toggleFeatureList(trigger: HTMLElement | null): void {
-    if (_state) closeFeatureList();
-    else openFeatureList(trigger);
 }

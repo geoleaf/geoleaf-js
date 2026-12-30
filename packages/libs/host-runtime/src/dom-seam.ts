@@ -3,7 +3,7 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * Consolidated at STRUCT S2 (F4) from the four `_el` copies of `plugin-measure`,
- * `plugin-print` (×2 — `internal.ts` and `modal-dom.ts`) and `@geoleaf/field-renderer`,
+ * `plugin-print` (×2 — `internal.ts` and `panel-dom.ts`) and `@geoleaf/field-renderer`,
  * and the two byte-identical `applyCssText` of measure and field-renderer (X2e).
  * https://geoleaf.dev
  */

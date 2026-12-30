@@ -102,25 +102,25 @@ describe("utils/dom-helpers.ts — createElement / $create", () => {
 // they do not test the key itself. The witness was `pageSize` until
 // 29/07/2026; the worst possible choice, since that key has **no read site**:
 // the suite thus proved the merge correctly materialises a value nothing
-// consumes. Witness replaced by `defaultHeight`, which the panel reads — a
+// consumes. Witness replaced by `csvSeparator`, which the export reads — a
 // merge test must lean on a key whose disappearance would show elsewhere.
 describe("config.ts — getPluginConfig", () => {
     it("returns the defaults when no override is configured (Config.get → {})", () => {
         // No Config wired → coreConfigGet returns its default {} → ?? {} branch.
         const cfg = getPluginConfig();
         expect(cfg.enabled).toBe(true);
-        expect(cfg.defaultHeight).toBe("40%");
+        expect(cfg.csvSeparator).toBe(",");
         expect(cfg.maxRowsPerLayer).toBe(30000);
     });
 
     it("merges modules.table overrides over the defaults", () => {
-        setTableConfig({ enabled: false, defaultHeight: "25%" });
+        setTableConfig({ enabled: false, csvSeparator: ";" });
         const cfg = getPluginConfig();
         expect(cfg.enabled).toBe(false);
-        expect(cfg.defaultHeight).toBe("25%");
+        expect(cfg.csvSeparator).toBe(";");
         // Untouched defaults survive the merge.
         expect(cfg.maxRowsPerLayer).toBe(30000);
-        expect(cfg.resizable).toBe(true);
+        expect(cfg.enableExportButton).toBe(true);
     });
 
     it("handles Config.get returning a non-object falsy override via ?? {}", () => {
@@ -128,6 +128,6 @@ describe("config.ts — getPluginConfig", () => {
         setTableConfig(null);
         const cfg = getPluginConfig();
         expect(cfg.enabled).toBe(true);
-        expect(cfg.defaultHeight).toBe("40%");
+        expect(cfg.csvSeparator).toBe(",");
     });
 });

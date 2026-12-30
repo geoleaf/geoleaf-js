@@ -19,7 +19,7 @@
 // spacing is the DIFFERENCE with the same page unspaced: a label truncated by design before the
 // stress is not this criterion's defect.
 //
-// EXEMPT. A box scrolling sideways around a `<table>` (the offline window's layer list), and the
+// EXEMPT. A box scrolling sideways around a `<table>` (the offline panel's layer list), and the
 // table panel, toolbar included — a data table, and the toolbar kept in view while it is read,
 // are the two-dimensional content 1.4.10 sets aside. The map canvas is never a scanned root.
 
@@ -47,8 +47,8 @@ const TWO_DIMENSIONAL = new Set(["table"]);
 const TARGET_SURFACES = new Set([
     "layer-manager",
     "legend",
-    "measure-menu",
-    "map-toolbar",
+    "measure-options",
+    "shell",
     "theme-selector",
 ]);
 

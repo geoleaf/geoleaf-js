@@ -1,6 +1,6 @@
 # @geoleaf/core
 
-**Applies to:** `@geoleaf/core` v3.x · **License:** MIT
+**Applies to:** `@geoleaf/core` v4.x · **License:** MIT
 
 A field mapping client built on **MapLibre GL JS**, agnostic of any backend and of any business
 domain. A JSON profile defines the whole application — GeoJSON layers, styles, themes, taxonomy —
@@ -168,6 +168,8 @@ not shipped inside the npm tarball, which carries only `dist/`, this README, the
 | follow a step-by-step tutorial             | [Quickstart Tutorial](https://www.geoleaf.dev/docs/QUICKSTART_TUTORIAL.html)                          |
 | learn the full usage                       | [User Guide](https://www.geoleaf.dev/docs/USER_GUIDE.html)                                            |
 | configure a profile                        | [Profile JSON Reference](https://www.geoleaf.dev/docs/PROFILE_JSON_REFERENCE.html)                    |
+| choose the tabs and the buttons            | [Compose the menu](https://www.geoleaf.dev/docs/MENU_GUIDE.html)                                      |
+| move from version 3                        | [Moving to version 4](https://www.geoleaf.dev/docs/MIGRATION_V4.html)                                 |
 | configure a plugin                         | [Plugin Configuration](https://www.geoleaf.dev/docs/PLUGIN_CONFIGURATION_GUIDE.html)                  |
 | look up the API                            | [API Reference](https://www.geoleaf.dev/docs/API_REFERENCE.html)                                      |
 | look up the events                         | [Events API](https://www.geoleaf.dev/docs/EVENTS_API.html)                                            |

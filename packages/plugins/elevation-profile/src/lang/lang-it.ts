@@ -6,20 +6,24 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys are flat and dotted: `getLabel` never splits on ".".
-const panelIt = {
-    "elevation-profile.panel.title": "Profilo",
-    "elevation-profile.panel.titled": "Profilo — {0}",
-    "elevation-profile.panel.close": "Chiudi il profilo",
-    "elevation-profile.panel.resize": "Altezza del profilo",
+const panelIt: LangDict = {
+    // The menu, the button, and what is said when the panel cannot be fetched
+    "elevation-profile.menu.panel": "Profilo altimetrico",
+    "elevation-profile.action.unavailable":
+        "Impossibile caricare il profilo. Controlli la connessione e riprovi.",
+
+    // The panel
+    "elevation-profile.panel.hint":
+        "Apri la scheda di un percorso, poi chiedi il suo profilo altimetrico.",
     "elevation-profile.figure.distance": "Distanza",
     "elevation-profile.figure.ascent": "Salita",
     "elevation-profile.figure.descent": "Discesa",
     "elevation-profile.figure.lowest": "Punto più basso",
     "elevation-profile.figure.highest": "Punto più alto",
     "elevation-profile.figure.walking": "Tempo a piedi",
-    "elevation-profile.chart.start": "Partenza",
     "elevation-profile.chart.end": "Arrivo",
     "elevation-profile.cursor.label": "Posizione sul tracciato",
     "elevation-profile.cursor.value": "{0} dalla partenza, altitudine {1}, pendenza {2}",
@@ -46,6 +50,6 @@ const panelIt = {
     "elevation-profile.refusal.disabled": "Il profilo altimetrico è disattivato su questa mappa.",
     "elevation-profile.kept.all": "Profili altimetrici salvati: {0}.",
     "elevation-profile.kept.some": "Profili altimetrici salvati: {0} di {1}.",
-} satisfies Record<string, string>;
+};
 
 export default panelIt;

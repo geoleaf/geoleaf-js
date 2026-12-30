@@ -111,6 +111,8 @@ export interface PlacementOptions {
     disableDrag?: boolean;
     /** Snap radius in metres. `<= 0` disables the duplicate guard. Default `50`. */
     snapMeters?: number;
+    /** `false` when the caller says what to do itself. Default `true`: a message says it. */
+    isPrompted?: boolean;
 }
 
 /** Default snap radius in metres, applied when the caller passes none. */
@@ -283,7 +285,9 @@ function _createTemporaryMarker(
  * @param snapped - The neighbour found within the snap radius.
  * @returns the intent the user settled on.
  */
-async function _askAboutNeighbour(snapped: SnappedFeature): Promise<PlacementResult["intent"]> {
+export async function askAboutNeighbour(
+    snapped: SnappedFeature
+): Promise<PlacementResult["intent"]> {
     const title = snapped.title ?? _getLabel("editor.placement.duplicateUnnamed");
     const message = _getLabel("editor.placement.duplicateBody")
         .replace("{title}", title)
@@ -376,7 +380,7 @@ async function _place(
     // before the user has answered would designate a position they may well refuse.
     PlacementMode.deactivate({ keepMarker: false });
 
-    const intent = await _askAboutNeighbour(snapped);
+    const intent = await askAboutNeighbour(snapped);
     if (intent === "abandon") {
         _report(callback, { latlng: tap, snapped, intent });
         return;
@@ -465,7 +469,10 @@ export const PlacementMode = {
         };
         resolved.on("click", _state.clickHandler);
 
-        _state.prompt = getUINotifications()?.info?.(_getLabel("editor.placement.prompt")) ?? null;
+        if (options.isPrompted !== false) {
+            _state.prompt =
+                getUINotifications()?.info?.(_getLabel("editor.placement.prompt")) ?? null;
+        }
         Log.debug("[editor/placement] Activated");
     },
 

@@ -102,13 +102,15 @@ export type GuidanceViewListener = (view: GuidanceView) => void;
  * - `denied` — the user or a policy refused it: an answer, not an error;
  * - `unavailable` — permission is there, no fix can be acquired (indoors, no signal);
  * - `timeout` — no fix arrived in time: the sensor is silent, retrying later may work.
+ * - `far` — a position comes, too far from the line to belong to it, and the line was never
+ *   reached: nothing is drawn, a place on the line would be a false one (2.0.0).
  *
  * @since 1.1.0
  */
-export type PositionFailure = "unsupported" | "denied" | "unavailable" | "timeout";
+export type PositionFailure = "unsupported" | "denied" | "unavailable" | "timeout" | "far";
 
 /**
- * Hears why no position comes: the reason, then `null` at the first fix that comes back.
+ * Hears why no position can be followed: the reason, then `null` at the first fix that can.
  *
  * A failure is not a view sample: it carries no position, and a sample with an invented one would
  * move the camera and the arrow to it.

@@ -246,6 +246,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     "gen-attributes-report.cjs",
     "gen-profile-schema-reference.cjs",
     "gen-api-surface.cjs",
+    // Writes `packages/core/docs/MENU_FUNCTIONS.md`, the functions a profile's menu may place,
+    // from the declarations of the core and of every plugin, and gates it (`--check`).
+    "gen-menu-functions.cjs",
     // Writes each published package's `THIRD_PARTY_LICENSES.txt` from what its built bundle
     // carries (source maps), and gates it (`--check`): stale, unshipped (`files[]`) or
     // unattributable. Minification had stripped every third-party license comment and the
@@ -804,6 +807,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // check said it itself: it stayed GREEN while the file was untracked,
     // which `verify-ci-scripts-tracked.cjs` exists to catch from the other side.
     "namespace-surface.mjs",
+    // TypeDoc plugin, loaded by path from `packages/core/typedoc.json` and `gen-api-surface.cjs`:
+    // it gives minimatch 11 back the method TypeDoc still calls.
+    "typedoc-minimatch.mjs",
     // HOST-SYNC's inverse invariant: every namespace key is declared in
     // `GeoLeafGlobal` (HOST-04), the untyped list can only shrink
     // (HOST-05), and an EMPTY declaration does not count as typing (HOST-06).
@@ -905,6 +911,11 @@ const SCRIPTS_ALLOWLIST = new Set([
     // ALREADY drifted: it only knew one producer out of two, and the second
     // went through on 22/08 returning six reds none of which named it.
     "workspace-debris.cjs",
+
+    // The language files of a package read from their syntax tree, and the application's own
+    // language files built from them: the build writes them, APP-14 refuses a copied name.
+    "app-langs.cjs",
+    "lang-files.cjs",
 ]);
 
 // ─── Allowlist — the .cjs/.mjs files that legitimately live OUTSIDE scripts/ ──
@@ -954,6 +965,10 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "packages/build-config/public-types.mjs",
     "packages/build-config/vitest/base.mjs",
     "packages/build-config/vitest/ensure-tsx-node-options.mjs",
+    // The label table of a plugin's test: its language file and the core's common words, together.
+    "packages/build-config/vitest/lang-table.mjs",
+    // The interface a plugin's test runs against: panes, tools and options, without the core.
+    "packages/build-config/vitest/fake-interface.mjs",
     "packages/build-config/vitest/resolve-js-to-ts.mjs",
     "packages/build-config/vitest/test-report.mjs",
     "packages/build-config/vitest/worker-budget.mjs",
@@ -1122,6 +1137,17 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/finale-livraison/scripts/L6-lib.mjs",
     "docs/recette/finale-livraison/scripts/L6-surfaces.mjs",
     "docs/recette/finale-livraison/scripts/assemble.mjs",
+    "docs/recette/interface-4.0.0/scripts/_commun.mjs",
+    "docs/recette/interface-4.0.0/scripts/formats.mjs",
+    "docs/recette/interface-4.0.0/scripts/greffons.mjs",
+    "docs/recette/interface-4.0.0/scripts/hors-ligne.mjs",
+    "docs/recette/interface-4.0.0/scripts/integree.mjs",
+    "docs/recette/interface-4.0.0/scripts/langues.mjs",
+    "docs/recette/interface-4.0.0/scripts/mcp.mjs",
+    "docs/recette/interface-4.0.0/scripts/menus.mjs",
+    "docs/recette/interface-4.0.0/scripts/site-mcp.mjs",
+    "docs/recette/interface-4.0.0/scripts/tour.mjs",
+    "docs/recette/interface-4.0.0/scripts/usages.mjs",
     "docs/recette/jointure-sprint-05/scripts/_commun.mjs",
     "docs/recette/jointure-sprint-05/scripts/g1-nominal.mjs",
     "docs/recette/jointure-sprint-05/scripts/g2-pieges.mjs",
@@ -1316,6 +1342,11 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/studio-finale/scripts/14-integrateur.mjs",
     "docs/recette/studio-finale/scripts/15-attributs-table-recherche.mjs",
     "docs/recette/studio-finale/scripts/_studio.mjs",
+    // The screen-reader run of the workshop: drives NVDA and Chrome on Windows, reads its log back.
+    "docs/recette/outils/lecteur-ecran/common.mjs",
+    "docs/recette/outils/lecteur-ecran/journal.mjs",
+    "docs/recette/outils/lecteur-ecran/run.mjs",
+    "docs/recette/outils/lecteur-ecran/states.mjs",
 ]);
 
 // Per-package Rollup configs, recognised STRUCTURALLY by exact basename rather than

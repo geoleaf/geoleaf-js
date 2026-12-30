@@ -559,6 +559,14 @@ test.describe("30 — Cycle de synchronisation (backend réel, connector actif)"
         );
         expect(before, "sur un `fetch` NON patché, l'écriture doit être REFUSÉE").toBe(401);
 
+        // The plugin is lazy: a map on screen says nothing of its presence.
+        await page.waitForFunction(
+            () =>
+                typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Connector?.configure === "function",
+            null,
+            { timeout: 20000 }
+        );
+
         // AFTER `configure()` — the SAME request, on the same page, with no
         // header set by the caller. The connector is what adds it, by patching
         // `fetch`.

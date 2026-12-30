@@ -19,7 +19,6 @@
         "packages/core/src/kernel/geojson/layers-public-api.ts|upsert|pos",
         "packages/core/src/kernel/layer-manager/layer-manager-api.ts|_mergeOptions|key",
         "packages/core/src/kernel/storage/facade.ts|getStats|profileId",
-        "packages/core/src/kernel/ui/mobile/mobile-toolbar-proximity.ts|_applyRadiusConfig|k",
         "packages/core/src/utils/general/dom-helpers.ts|_applyDataset|key",
         "packages/core/src/utils/general/dom-helpers.ts|_applyOtherProp|key",
         "packages/core/src/utils/general/helpers-namespace.ts|deepClone|key",

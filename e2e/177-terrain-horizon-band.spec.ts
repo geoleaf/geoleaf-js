@@ -71,7 +71,7 @@ const GROUND = { tile: flatDemTile(0), rgb: [128, 0, 0] as const };
 const SUMMIT_TILE = flatDemTile(3000);
 const PLAIN_TILE = flatDemTile(-4000);
 
-/** Rows read at the top of the screen, inside the band as it was. */
+/** Rows read at the top of the map, inside the band as it was. */
 const TOP_ROWS = 12;
 
 /** Answers the elevation and the image of the ground. Returns the witness that both were asked. */
@@ -141,9 +141,9 @@ async function showSummit(page: Page): Promise<void> {
     }
 }
 
-/** What the screen shows: pixels of horizon color, anywhere, and the share of ground at the top. */
+/** What the map shows, the bars of the interface left out: pixels of horizon color, anywhere, and the share of ground at the top. */
 async function readScreen(page: Page): Promise<{ horizon: number; groundAtTop: number }> {
-    const png = (await page.screenshot()).toString("base64");
+    const png = (await page.locator("#geoleaf-map").screenshot()).toString("base64");
     return page.evaluate(
         async ({ png, horizon, ground, rows }) => {
             const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));

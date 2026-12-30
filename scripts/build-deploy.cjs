@@ -132,6 +132,7 @@ const {
     deriveBootCriticalAssets,
 } = require("./lib/boot-assets.cjs");
 const { deriveLazyPluginAssets } = require("./lib/lazy-plugin-assets.cjs");
+const { buildAppLangs, stampAppLangs } = require("./lib/app-langs.cjs");
 
 // Profile-data slimming at deployment time. The module lives apart because
 // it is measurable alone: its two settings are FIGURES one wants to
@@ -2199,7 +2200,15 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
                 initContent = stripGatedInitBlock(initContent, "studio", variantLabel);
                 log.ok("init.js — gated block `studio` stripped (workstation variant only)");
             }
-            const stamped = stampInitScript(initContent, outDir, variantLabel);
+            const langs = stampAppLangs(
+                initContent,
+                buildAppLangs(fs.readFileSync(initSrc, "utf-8"))
+            );
+            for (const { rel, code } of langs.files) {
+                fs.writeFileSync(path.join(outDir, rel), code, "utf-8");
+            }
+            log.ok(`init.js — ${langs.files.length} fichiers de langue de l'application écrits`);
+            const stamped = stampInitScript(langs.js, outDir, variantLabel);
             fs.writeFileSync(path.join(outDir, "init.js"), stamped.js, "utf-8");
             log.ok(
                 `init.js — ${stamped.plugins} import(s) de greffon demandé(s) par contenu, worker ` +

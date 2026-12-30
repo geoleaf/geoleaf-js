@@ -6,6 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { announce } from "@geoleaf/host-runtime";
 import type { Waypoint } from "../model.js";
 import { parseTypedPoint, type ParseRefusal } from "../parse-point.js";
 import { searchAddress, geocodingAvailable, type AddressHit } from "../geocode-seam.js";
@@ -41,7 +42,7 @@ import { makeButton } from "./make-button.js";
 export interface WaypointInputHandlers {
     /** A stop was resolved and should be appended. */
     onAdd(waypoint: Waypoint): void;
-    /** The user asked to pick on the map instead. */
+    /** The user asked to pick on the map instead, or to stop picking. */
     onPickOnMap(): void;
 }
 
@@ -53,8 +54,12 @@ export interface WaypointInputLabels {
     readonly add: string;
     /** The "pick on the map" button. */
     readonly pickOnMap: string;
-    /** Shown while the map is waiting for a click. */
+    /** The same button while every click on the map gives a stop: it ends that. */
     readonly picking: string;
+    /** What a click on the map does meanwhile. */
+    readonly hint: string;
+    /** How many addresses answer. */
+    found(count: number): string;
     /** A refusal, worded by the caller. */
     refusal(reason: InputRefusal): string;
 }
@@ -74,7 +79,7 @@ let _seq = 0;
 export interface WaypointInput {
     /** The element, for the caller to place. */
     readonly element: HTMLElement;
-    /** Reflects whether the map is currently waiting for a click. */
+    /** Reflects whether the clicks on the map give stops. */
     setPicking(picking: boolean): void;
     /** Empties the field and any results. */
     reset(): void;
@@ -108,6 +113,10 @@ export function createWaypointInput(
     const addBtn = makeButton("gl-routing-add__submit", labels.add);
     const pickBtn = makeButton("gl-routing-add__pick", labels.pickOnMap);
 
+    const hint = document.createElement("p");
+    hint.className = "gl-routing-add__hint";
+    hint.setAttribute("role", "status");
+
     const results = document.createElement("ul");
     results.className = "gl-routing-add__results";
     results.hidden = true;
@@ -117,7 +126,7 @@ export function createWaypointInput(
     message.setAttribute("aria-live", "polite");
     message.id = `gl-routing-add-message-${++_seq}`;
 
-    element.append(field, addBtn, pickBtn, results, message);
+    element.append(field, addBtn, pickBtn, hint, results, message);
 
     /** Guards against a stale search overwriting a newer one. */
     let generation = 0;
@@ -202,6 +211,8 @@ export function createWaypointInput(
         results.replaceChildren(...hits.map((hit) => hitRow(hit, accept)));
         results.hidden = false;
         say(null);
+        // The list appears under the field, where the focus stays: nothing else says it is there.
+        announce(labels.found(hits.length), { key: "routing:found" });
     }
 
     addBtn.addEventListener("click", () => void submit());
@@ -219,7 +230,7 @@ export function createWaypointInput(
         element,
         setPicking(picking: boolean): void {
             pickBtn.textContent = picking ? labels.picking : labels.pickOnMap;
-            pickBtn.setAttribute("aria-pressed", picking ? "true" : "false");
+            hint.textContent = picking ? labels.hint : "";
             element.classList.toggle("gl-routing-add--picking", picking);
         },
         reset(): void {

@@ -6,7 +6,7 @@ title: "Scale control configuration (modules.scale)"
 
 ## Description
 
-The `ScaleControl` module displays the map scale in several forms: the graphic scale bar of MapLibre GL JS ScaleControl, a numeric scale (for example 1:250 000), and the zoom level. It can be placed in any corner of the map and offers an interactive scale editing option.
+The `ScaleControl` module displays the map scale in several forms: the graphic scale bar of MapLibre GL JS ScaleControl, a numeric scale (for example 1:250 000), and the zoom level. The interface shows it in its status bar, and in the settings on a phone; it offers an interactive scale editing option.
 
 ## Code location
 
@@ -162,7 +162,8 @@ Enables or disables the display of the MapLibre GL JS zoom level (for example "Z
 
 ### position (string)
 
-Sets the position of the scale control on the map.
+The corner of the map that holds the control when the page has no interface (no element of class
+`gl-main`). With the interface, the status bar holds it, and this key has no effect.
 
 **Default value:** `"bottomleft"`
 
@@ -382,4 +383,3 @@ The module is optimised:
     - computed numeric scale
     - editable scale with an input field
     - zoom level display
-    - configurable positioning

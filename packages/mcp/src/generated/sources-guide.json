@@ -147,6 +147,99 @@
       "listedBy": "geoleaf"
     },
     {
+      "id": "effis-burnt-areas-history",
+      "name": "Copernicus EMS — EFFIS, surfaces brûlées depuis 2016 (WFS, par année)",
+      "url": "https://maps.effis.emergency.copernicus.eu/effis",
+      "example": "https://maps.effis.emergency.copernicus.eu/effis?service=WFS&version=2.0.0&request=GetFeature&typeName=ms:modis.ba.poly.2022&outputFormat=geojson&srsName=EPSG:4326&bbox=34.7,19.3,41.8,29.7,urn:ogc:def:crs:EPSG::4326&count=200",
+      "format": "wfs",
+      "licence": "CC BY 4.0",
+      "attribution": "Copernicus EMS — EFFIS",
+      "themes": [
+        "risks",
+        "environment"
+      ],
+      "extent": "europe",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "feux",
+        "incendies",
+        "feux de forêt",
+        "wildfires",
+        "fires",
+        "surfaces brûlées",
+        "burnt areas",
+        "historique",
+        "par année"
+      ],
+      "years": {
+        "from": 2016
+      },
+      "timeline": "field",
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ign-corine-land-cover",
+      "name": "CORINE Land Cover — occupation du sol en France, 1990 à 2018 (tuiles IGN)",
+      "url": "https://data.geopf.fr/wmts",
+      "example": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC18&STYLE=CORINE%20Land%20Cover&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}",
+      "format": "xyz",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "© Copernicus — IGN, CORINE Land Cover",
+      "themes": [
+        "environment",
+        "imagery"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "occupation du sol",
+        "corine",
+        "land cover",
+        "forêt",
+        "forest",
+        "agriculture",
+        "urbanisation",
+        "artificialisation",
+        "évolution",
+        "historique"
+      ],
+      "overseas": true,
+      "years": {
+        "from": 1990,
+        "to": 2018
+      },
+      "timeline": "period",
+      "series": [
+        {
+          "from": 1990,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC90&STYLE=CORINE%20Land%20Cover%20-%20France%20m%C3%A9tropolitaine&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2000,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC00&STYLE=CORINE%20Land%20Cover%20-%20DOM&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2006,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC06&STYLE=CORINE%20Land%20Cover%20-%20DOM&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2012,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC12&STYLE=CORINE%20Land%20Cover%20-%20DOM&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2018,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=LANDCOVER.CLC18&STYLE=CORINE%20Land%20Cover&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        }
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
       "id": "datatourisme-regions",
       "name": "DATAtourisme, lieux et hébergements touristiques (CSV par région)",
       "url": "https://www.data.gouv.fr/api/1/datasets/r/2b52bb1f-8676-43f2-b883-f673e7015ed9",
@@ -171,6 +264,89 @@
         "points d'intérêt"
       ],
       "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "eccc-geomet-forecast-rain",
+      "name": "ECCC GeoMet — pluie prévue, cumul de 6 h, modèle mondial (WMS)",
+      "url": "https://geo.weather.gc.ca/geomet",
+      "format": "wms",
+      "layers": "GDPS_15km_Precip-Accum6h",
+      "licence": "ECCC Data Servers End-use Licence 2.1 (pas de copie en masse des tuiles)",
+      "attribution": "Environnement et Changement climatique Canada — GeoMet",
+      "themes": [
+        "weather",
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "prévision",
+        "prévisions",
+        "prévision météo",
+        "forecast",
+        "weather forecast",
+        "météo",
+        "weather",
+        "pluie",
+        "rain",
+        "précipitations",
+        "precipitation",
+        "prochains jours"
+      ],
+      "years": {
+        "from": 2026
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now+PT6H",
+        "to": "now+P5D",
+        "step": "PT6H"
+      },
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "eccc-geomet-forecast-temperature",
+      "name": "ECCC GeoMet — température prévue à 2 m, modèle mondial (WMS)",
+      "url": "https://geo.weather.gc.ca/geomet",
+      "format": "wms",
+      "layers": "GDPS_15km_AirTemp_2m",
+      "licence": "ECCC Data Servers End-use Licence 2.1 (pas de copie en masse des tuiles)",
+      "attribution": "Environnement et Changement climatique Canada — GeoMet",
+      "themes": [
+        "weather"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "prévision",
+        "prévisions",
+        "prévision météo",
+        "forecast",
+        "weather forecast",
+        "météo",
+        "weather",
+        "température",
+        "temperature",
+        "chaleur",
+        "froid",
+        "prochains jours"
+      ],
+      "years": {
+        "from": 2026
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now+PT6H",
+        "to": "now+P5D",
+        "step": "PT6H"
+      },
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -226,6 +402,40 @@
         "solaire",
         "éolien"
       ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "eox-sentinel2-cloudless",
+      "name": "EOX — images Sentinel-2 sans nuage, une par année (tuiles)",
+      "url": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-{time}_3857/default/g/{z}/{y}/{x}.jpg",
+      "format": "xyz",
+      "licence": "CC BY-NC-SA 4.0 (usage commercial : écrire à EOX)",
+      "attribution": "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data)",
+      "themes": [
+        "imagery",
+        "basemap"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-27",
+      "keywords": [
+        "satellite",
+        "sentinel",
+        "images satellites",
+        "satellite imagery",
+        "par année",
+        "évolution",
+        "déforestation",
+        "urbanisation",
+        "glaciers"
+      ],
+      "years": {
+        "from": 2017,
+        "to": 2025
+      },
+      "timeline": "address",
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -379,12 +589,109 @@
       "listedBy": "geoleaf"
     },
     {
+      "id": "historical-basemaps",
+      "name": "Historical Basemaps — frontières du monde par date (GeoJSON)",
+      "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/",
+      "example": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1914.geojson",
+      "format": "geojson",
+      "licence": "GPL-3.0",
+      "attribution": "A. Ourednik — historical-basemaps",
+      "themes": [
+        "boundaries"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-27",
+      "keywords": [
+        "frontières",
+        "borders",
+        "empires",
+        "histoire",
+        "history",
+        "pays",
+        "countries",
+        "historique",
+        "guerre",
+        "colonies"
+      ],
+      "years": {
+        "from": 100,
+        "to": 2010
+      },
+      "timeline": "period",
+      "series": [
+        {
+          "from": 1492,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1492.geojson"
+        },
+        {
+          "from": 1600,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1600.geojson"
+        },
+        {
+          "from": 1700,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1700.geojson"
+        },
+        {
+          "from": 1783,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1783.geojson"
+        },
+        {
+          "from": 1815,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1815.geojson"
+        },
+        {
+          "from": 1880,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1880.geojson"
+        },
+        {
+          "from": 1900,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1900.geojson"
+        },
+        {
+          "from": 1914,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1914.geojson"
+        },
+        {
+          "from": 1920,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1920.geojson"
+        },
+        {
+          "from": 1938,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1938.geojson"
+        },
+        {
+          "from": 1945,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1945.geojson"
+        },
+        {
+          "from": 1960,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1960.geojson"
+        },
+        {
+          "from": 1994,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1994.geojson"
+        },
+        {
+          "from": 2000,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_2000.geojson"
+        },
+        {
+          "from": 2010,
+          "url": "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_2010.geojson"
+        }
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
       "id": "ibtracs",
       "name": "IBTrACS, trajectoires des cyclones (NOAA)",
       "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/",
       "example": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv",
       "format": "csv",
-      "licence": "Domaine public (NOAA)",
+      "licence": "Domaine public",
       "attribution": "NOAA NCEI — IBTrACS v04r01",
       "themes": [
         "risks",
@@ -402,6 +709,87 @@
         "tracks"
       ],
       "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ign-photos-historiques",
+      "name": "IGN — photographies aériennes historiques, par période (tuiles)",
+      "url": "https://data.geopf.fr/wmts",
+      "example": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1950-1965&STYLE=BDORTHOHISTORIQUE&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}",
+      "format": "xyz",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "© IGN — Remonter le temps",
+      "themes": [
+        "imagery",
+        "basemap"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "photo aérienne",
+        "photographie aérienne",
+        "orthophoto",
+        "ortho historique",
+        "historique",
+        "remonter le temps",
+        "aerial photographs",
+        "historical imagery",
+        "évolution",
+        "avant après",
+        "1950"
+      ],
+      "overseas": true,
+      "years": {
+        "from": 1950,
+        "to": 2023
+      },
+      "timeline": "period",
+      "series": [
+        {
+          "from": 1950,
+          "to": 1965,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1950-1965&STYLE=BDORTHOHISTORIQUE&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 1965,
+          "to": 1980,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1965-1980&STYLE=BDORTHOHISTORIQUE&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 1980,
+          "to": 1995,
+          "partial": true,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1980-1995&STYLE=BDORTHOHISTORIQUE&FORMAT=image/png&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2000,
+          "to": 2005,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2000-2005&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2006,
+          "to": 2010,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2006-2010&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2011,
+          "to": 2015,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2011-2015&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2016,
+          "to": 2020,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2016-2020&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        },
+        {
+          "from": 2021,
+          "to": 2023,
+          "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS2021-2023&STYLE=normal&FORMAT=image/jpeg&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}"
+        }
+      ],
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -513,6 +901,242 @@
         "wildfires",
         "viirs"
       ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-gibs-flood",
+      "name": "NASA GIBS — inondations observées sur trois jours, VIIRS (WMS)",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+      "format": "wms",
+      "layers": "VIIRS_Combined_Flood_3-Day",
+      "licence": "Domaine public",
+      "attribution": "NASA LANCE, EOSDIS GIBS — VIIRS",
+      "themes": [
+        "risks",
+        "environment"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "inondation",
+        "inondations",
+        "flood",
+        "floods",
+        "crue",
+        "crues",
+        "eau",
+        "water",
+        "catastrophe",
+        "disaster"
+      ],
+      "years": {
+        "from": 2025
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now-P14D",
+        "to": "now-P1D",
+        "step": "P1D"
+      },
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-gibs-land-cover",
+      "name": "NASA GIBS — occupation du sol par année, MODIS (tuiles)",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual/default/{time}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
+      "format": "xyz",
+      "licence": "Domaine public",
+      "attribution": "NASA EOSDIS GIBS — MODIS MCD12Q1",
+      "themes": [
+        "environment",
+        "imagery"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "occupation du sol",
+        "land cover",
+        "forêt",
+        "forest",
+        "déforestation",
+        "deforestation",
+        "végétation",
+        "vegetation",
+        "amazonie",
+        "évolution",
+        "satellite",
+        "historique"
+      ],
+      "years": {
+        "from": 2001,
+        "to": 2024
+      },
+      "timeline": "address",
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-gibs-rain-30min",
+      "name": "NASA GIBS — pluie observée par demi-heure, IMERG (WMS)",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+      "format": "wms",
+      "layers": "IMERG_Precipitation_Rate_30min",
+      "licence": "Domaine public",
+      "attribution": "NASA EOSDIS GIBS — GPM IMERG",
+      "themes": [
+        "weather",
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "pluie",
+        "rain",
+        "précipitations",
+        "precipitation",
+        "intempéries",
+        "météo",
+        "weather",
+        "dernières heures",
+        "last hours",
+        "orage",
+        "storm"
+      ],
+      "years": {
+        "from": 2026
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now-P1D",
+        "to": "now-PT6H",
+        "step": "PT30M"
+      },
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-gibs-rain-day",
+      "name": "NASA GIBS — pluie observée par jour, IMERG (WMS)",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+      "format": "wms",
+      "layers": "IMERG_Precipitation_Rate",
+      "licence": "Domaine public",
+      "attribution": "NASA EOSDIS GIBS — GPM IMERG",
+      "themes": [
+        "weather",
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "pluie",
+        "rain",
+        "précipitations",
+        "precipitation",
+        "intempéries",
+        "météo",
+        "weather",
+        "derniers jours",
+        "last days",
+        "orage",
+        "cyclone"
+      ],
+      "years": {
+        "from": 2000
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now-P7D",
+        "to": "now-P1D",
+        "step": "P1D"
+      },
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-gibs-heat",
+      "name": "NASA GIBS — température du sol le jour, VIIRS (WMS)",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+      "format": "wms",
+      "layers": "VIIRS_NOAA20_L3_Land_Surface_Temp_Daily_Day",
+      "licence": "Domaine public",
+      "attribution": "NASA EOSDIS GIBS — VIIRS NOAA-20",
+      "themes": [
+        "weather",
+        "environment",
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "chaleur",
+        "canicule",
+        "vague de chaleur",
+        "heat wave",
+        "heatwave",
+        "température",
+        "temperature",
+        "température du sol",
+        "sécheresse",
+        "drought"
+      ],
+      "years": {
+        "from": 2018
+      },
+      "timeline": "address",
+      "dates": {
+        "from": "now-P14D",
+        "to": "now-P1D",
+        "step": "P1D"
+      },
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "owid-forest-share",
+      "name": "Our World in Data — part de forêt par pays et par année (CSV)",
+      "url": "https://ourworldindata.org/grapher/forest-area-as-share-of-land-area.csv?csvType=full&useColumnShortNames=true",
+      "format": "csv",
+      "licence": "CC BY 4.0",
+      "attribution": "FAO et sources historiques — traitement Our World in Data",
+      "themes": [
+        "environment",
+        "statistics"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-27",
+      "keywords": [
+        "forêt",
+        "forêts",
+        "forest",
+        "surface forestière",
+        "forest area",
+        "déforestation",
+        "deforestation",
+        "pays",
+        "countries",
+        "par année",
+        "historique"
+      ],
+      "timeline": "columns",
+      "years": {
+        "from": 1990,
+        "to": 2025
+      },
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -709,6 +1333,37 @@
         "biens inscrits",
         "monuments"
       ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "usgs-earthquake-catalogue",
+      "name": "USGS — catalogue des séismes, par période et magnitude (GeoJSON)",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+      "example": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=1900-01-01&endtime=2026-01-01&minmagnitude=8",
+      "format": "geojson",
+      "licence": "Domaine public",
+      "attribution": "USGS Earthquake Hazards Program",
+      "themes": [
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-27",
+      "keywords": [
+        "séismes",
+        "tremblements de terre",
+        "earthquakes",
+        "magnitude",
+        "catalogue",
+        "historique",
+        "history"
+      ],
+      "years": {
+        "from": 1900
+      },
+      "timeline": "field",
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"

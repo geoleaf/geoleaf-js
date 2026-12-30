@@ -32,11 +32,7 @@ for (const accuracy of [25, 5000]) {
         await bootPage(page);
         await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
 
-        // The map control on wide screens, the toolbar button (which relays to it) below.
-        const button = page
-            .locator('.geoleaf-ctrl-geolocation a, [data-gl-sheet="geoloc"]')
-            .locator("visible=true")
-            .first();
+        const button = page.locator('[data-gl-function="shell.position"]');
         await expect(button).toBeVisible({ timeout: 15_000 });
         await button.click();
 

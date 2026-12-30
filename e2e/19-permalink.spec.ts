@@ -19,10 +19,12 @@ import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import type { EarlyCoreMapApi, EarlyWin, EngineMap, Win } from "./helpers/page-api.js";
 import {
+    filterField,
     moduleConfig,
     positionInExtent,
     profilePath,
     rewriteBundle,
+    themeShowing,
     type ProfileBundle,
 } from "./helpers/reference-profile.js";
 
@@ -94,6 +96,10 @@ const TEXT_FIELD = ((): string => {
 })();
 /** The text input of that field, in the panel. */
 const TEXT_INPUT = `[data-gl-filter-id="${TEXT_FIELD}"] input[type="text"]`;
+/** A map that shows a layer this field reads: the panel offers a field nowhere else. */
+const FILTERED_THEME = themeShowing(...(filterField("text").layers ?? [])).id;
+/** A number the layers of that map carry, for the ranges a test adds to the profile. */
+const NUMBER = filterField("range").field;
 
 /** Boot the map and wait until GeoLeaf has resolved a native maplibregl.Map. */
 // Contract: style live, NO goto — these tests navigate with their own params first.
@@ -170,7 +176,9 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
 
     // ── _applyLayersAndFilter → _applyPermalinkTextFilter: text filter restored ──
     test("restore: gl_filter réinjecte la valeur dans le champ de recherche", async ({ page }) => {
-        await page.goto("/#gl_lat=12.34&gl_lng=56.78&gl_zoom=7&gl_filter=montagne");
+        await page.goto(
+            `/#gl_lat=12.34&gl_lng=56.78&gl_zoom=7&gl_theme=${FILTERED_THEME}&gl_filter=montagne`
+        );
         await waitMapStyleReady(page);
 
         // _applyLayersAndFilter is deferred to the boot's
@@ -243,8 +251,9 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
         // on both bounds.
         //
         // Whatever the profile declares itself, two `range` fields are injected in the served
-        // bundle, one of them with `bounds: "both"`. They filter on a property no layer carries — the
-        // subject is what the URL and the panel hold, not what is drawn.
+        // bundle, one of them with `bounds: "both"`. They read a number the layers of the
+        // map carry, or the panel would not offer them — the subject is what the URL and the panel
+        // hold, not what is drawn.
         const witness = await rewriteBundle(context, (bundle) => {
             const fields = bundle.modules?.["filter"]?.["fields"];
             if (!Array.isArray(fields)) throw new Error("le bundle ne porte plus `modules.filter`");
@@ -253,7 +262,7 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
                     id: "altitude",
                     kind: "range",
                     label: "Altitude",
-                    field: "properties.e2e_altitude",
+                    field: NUMBER,
                     min: 0,
                     max: 3000,
                     step: 50,
@@ -263,7 +272,7 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
                     id: "surface",
                     kind: "range",
                     label: "Surface",
-                    field: "properties.e2e_surface",
+                    field: NUMBER,
                     min: 0,
                     max: 100,
                 }
@@ -293,7 +302,9 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
             surface: { min: 20 },
         };
 
-        await page.goto(`/#gl_lat=${OPENED.lat}&gl_lng=${OPENED.lng}&gl_zoom=8`);
+        await page.goto(
+            `/#gl_lat=${OPENED.lat}&gl_lng=${OPENED.lng}&gl_zoom=8&gl_theme=${FILTERED_THEME}`
+        );
         await waitMapStyleReady(page);
         await panelReady();
         expect(witness.served, "le bundle injecté n'a pas été servi").toBeGreaterThan(0);
@@ -384,7 +395,9 @@ test.describe("19 — permalink restore/sync (état map/DOM réel)", () => {
     test("filtre : un lien d'avant, rangé par genre, se restaure toujours", async ({ page }) => {
         // The second reader. Green before the per-field format as after: it is what guards
         // every link already shared.
-        await page.goto("/#gl_lat=12.34&gl_lng=56.78&gl_zoom=7&gl_filter=montagne&gl_tags=e2e-tag");
+        await page.goto(
+            `/#gl_lat=12.34&gl_lng=56.78&gl_zoom=7&gl_theme=${FILTERED_THEME}&gl_filter=montagne&gl_tags=e2e-tag`
+        );
         await waitMapStyleReady(page);
         await expect
             .poll(

@@ -30,6 +30,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import type { EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 import {
     editedFields,
@@ -407,6 +408,8 @@ test("[touch][form] T3b — sans visualViewport, le tiroir reste ancré par sa p
     ).toBeLessThanOrEqual(1);
 });
 
+// The panes of the interface take their height from `.gl-page`, which holds them: what is sized
+// to the screen by itself is that page, the sheet of an entity and the lists under a button.
 test("[touch][layout] T4 — les panneaux pleine hauteur se mesurent en dvh", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
@@ -416,8 +419,7 @@ test("[touch][layout] T4 — les panneaux pleine hauteur se mesurent en dvh", as
         const wanted = {
             ".gl-page": "height",
             ".gl-poi-sidepanel": "height",
-            "#gl-filter-panel.gl-filter-panel": "height",
-            ".gl-share-modal__panel": "max-height",
+            ".gl-shell__list": "max-height",
         };
         const seen: Record<string, string[]> = {};
         const walk = (rules: CSSRuleList): void => {
@@ -476,8 +478,8 @@ test("[touch][dialog] T5 — hors formulaire, les boutons d'un dialogue font 44 
         "l'éditeur est chargé : le formulaire apporterait ses propres règles tactiles"
     ).toBe("undefined");
 
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().tap();
-    await expect(page.locator("#gl-cache-modal")).toBeVisible({ timeout: 8000 });
+    await openPane(page, "offline-ui.cache");
+    await expect(page.locator("#gl-cache-panel")).toBeVisible({ timeout: 8000 });
     // ⚠️ INSTRUMENT. « Delete the cache » is disabled while nothing is cached — the window
     // re-disables it at every refresh of its status — and filling a cache is not this test's
     // subject. The button is enabled and pressed in ONE step, so no refresh falls in between.
@@ -519,8 +521,8 @@ test("[touch][form] T6 — le dialogue d'un autre greffon, ouvert après le form
     await page.goto("/");
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 20000 });
-    // The offline window first, left open behind: the drawer will cover the toolbar.
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().tap();
+    // The offline panel first, left open behind: the drawer will cover the menu.
+    await openPane(page, "offline-ui.cache");
     const clear = page.locator("#gl-cache-clear");
     await expect(clear).toBeVisible({ timeout: 8000 });
 

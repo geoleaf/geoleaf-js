@@ -10,7 +10,7 @@
  */
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly and
-// never splits on ".". `satisfies Record<string, string>` makes a nested key a compile error.
+// never splits on ".". `LangDict` makes a nested key a compile error.
 const langTemplateFr = {
     "realtime-layer.stale.announce": "{layer} : {count} entités sans mise à jour récente",
     "realtime-layer.stale.announce_one": "{layer} : {count} entité sans mise à jour récente",
@@ -19,6 +19,9 @@ const langTemplateFr = {
         "{layer} : {count} entité retirée, sans mise à jour récente",
     "realtime-layer.outage":
         "{layer} : le flux en direct ne répond pas. Les données affichées peuvent dater.",
-} satisfies Record<string, string>;
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langTemplateFr, string>;
 
 export default langTemplateFr;

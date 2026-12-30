@@ -4,8 +4,8 @@ title: "GeoLeaf Versioning Policy"
 
 # GeoLeaf Versioning Policy
 
-**Product version:** Platform V3
-**Technical SemVer line:** `@geoleaf/core` `3.x` — the only line; no new major is planned
+**Product version:** Platform V4
+**Technical SemVer line:** `@geoleaf/core` `4.x` — the only line
 
 ---
 
@@ -13,8 +13,8 @@ title: "GeoLeaf Versioning Policy"
 
 This policy separates:
 
-- **Product/marketing version** (what users see): `GeoLeaf Platform V3`
-- **Technical package versions** (SemVer, tooling, CI/CD): `3.0.x`, `3.0.0`, etc.
+- **Product/marketing version** (what users see): `GeoLeaf Platform V4`
+- **Technical package versions** (SemVer, tooling, CI/CD): `4.0.x`, `4.0.0`, etc.
 
 This avoids breaking package history, release pipelines, dependency updates, and compatibility tracking.
 
@@ -24,9 +24,13 @@ This avoids breaking package history, release pipelines, dependency updates, and
 
 | Product label         | Technical SemVer      | Status     |
 | --------------------- | --------------------- | ---------- |
-| `GeoLeaf Platform V3` | `@geoleaf/core@3.x.x` | Current    |
+| `GeoLeaf Platform V4` | `@geoleaf/core@4.x.x` | Current    |
+| `GeoLeaf Platform V3` | `@geoleaf/core@3.x.x` | Superseded |
 | `GeoLeaf Platform V2` | `@geoleaf/core@2.x.x` | Superseded |
 
+> V4.0.0 replaces the interface; the map, the layers, the styles, the data and the offline
+> storage are unchanged. [Moving to version 4](./MIGRATION_V4.md) lists what leaves with the former one.
+>
 > V3.0.0 keeps MapLibre GL JS v6 as its rendering engine (WebGL, ESM-only) — the peer
 > dependency range is unchanged from V2. What V3 changes is the library's own surface:
 > the POI subsystem is dissolved into generic point layers, optional modules moved to
@@ -36,7 +40,7 @@ This avoids breaking package history, release pipelines, dependency updates, and
 
 ## Documentation Rules
 
-Use **Platform V3** in:
+Use **Platform V4** in:
 
 - Landing pages and project overviews
 - Product positioning sections
@@ -52,15 +56,15 @@ Keep **technical SemVer** in:
 
 ---
 
-## SemVer Rules for v3.x
+## SemVer Rules for v4.x
 
 | Change type                                              | Version bump                  |
 | -------------------------------------------------------- | ----------------------------- |
-| New feature, new module, new named export (non-breaking) | MINOR (3.X.0)                 |
-| Bug fix, performance patch, security fix                 | PATCH (3.X.Y)                 |
+| New feature, new module, new named export (non-breaking) | MINOR (4.X.0)                 |
+| Bug fix, performance patch, security fix                 | PATCH (4.X.Y)                 |
 | Removal, or any other breaking change                    | see below — never a new MAJOR |
 
-**No new major line is planned: 3.x is the only one.** A new public member, however small, is
+**No further major line is planned: 4.x is the only one.** A new public member, however small, is
 a minor: a consumer who needs it can then require the version that introduced it. A change
 that adds nothing and fixes something is a patch, and such fixes are published as patches
 between two minors when they are ready.
@@ -70,7 +74,7 @@ between two minors when they are ready.
 A consumer who follows a semver range receives every minor automatically, so a breaking change
 shipped in a minor breaks it without its consent. While the packages have **no such consumer**
 — no integrator installs from the registry with a semver range, so nobody upgrades
-automatically — a breaking change justified as better long-term MAY land in a later 3.x minor,
+automatically — a breaking change justified as better long-term MAY land in a later 4.x minor,
 on two conditions:
 
 - it was **announced** in an earlier published version (§Deprecation below);
@@ -83,9 +87,12 @@ stays, and is declared unsupported instead.
 
 ::: warning
 
-**Four removals skipped the announcement**, and each is recorded with its justification in the
+**Five removals skipped the announcement**, and each is recorded with its justification in the
 notes of its version. None is a precedent.
 
+- The former interface, in 4.0.0: its profile keys, its members of `GeoLeaf.UI`, its CSS classes and
+  variables. The two interfaces could not live side by side without shipping both to every page.
+  It is why this version is a major one, and [the migration guide](./MIGRATION_V4.md) names each item.
 - `GeoLeaf.Security.CSRFToken` and the `csrf` write authentication, in 3.4.0. The module minted
   its token in the browser and checked it there, so no server could verify it — nothing it did
   could be relied on.
@@ -143,8 +150,8 @@ Each entry carries four fields, and each one closes a different door:
 
 | Field         | Meaning                                        | Constraint                                                                    |
 | ------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `since`       | the version that first shipped the tag         | within the 3.x line                                                           |
-| `removeIn`    | the version that removes the symbol            | a later 3.x **minor** (`3.y.0`), strictly after the version under preparation |
+| `since`       | the version that first shipped the tag         | within the 4.x line                                                           |
+| `removeIn`    | the version that removes the symbol            | a later 4.x **minor** (`4.y.0`), strictly after the version under preparation |
 | `replacement` | what to use instead                            | must resolve on the current published surface                                 |
 | `symbol`      | where the tag lives, as `path.ts#Owner.member` | must designate a real `@deprecated` declaration                               |
 
@@ -155,7 +162,7 @@ unsupported, which is a different statement, made elsewhere.
 ### How long the announcement must stand
 
 **The announcement must survive at least one published version, and `removeIn` is a later
-minor.** These are one rule, not two: the announcement enters on a published 3.x version, and
+minor.** These are one rule, not two: the announcement enters on a published 4.x version, and
 the removal lands on a minor published after it — never on a patch, which promises a fix.
 
 ::: danger
@@ -240,8 +247,8 @@ not listed here.
 
 ## Important
 
-As of **Platform V3** (July 2026), the technical line is **3.x**, and no new major line is
+As of **Platform V4**, the technical line is **4.x**, and no further major line is
 planned. Bumps follow the table above; `package.json` and the relevant documentation are
 updated together.
 
-No further releases are planned on the `1.x` or `2.x` branches.
+No further releases are planned on the `1.x`, `2.x` or `3.x` branches.

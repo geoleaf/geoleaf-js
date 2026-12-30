@@ -1,10 +1,6 @@
 /**
  * @tests built-in/ui/roving-tabindex — index arithmetic for roving-tabindex widgets
  *
- * Extracted in KERNEL S8 from two identical inline blocks (mobile-toolbar-pill +
- * desktop-panel). Neither was covered: the logic lived inside untested `keydown`
- * handlers, so the gap was invisible until extraction surfaced it as a 0 % file.
- *
  * Pure function — no DOM, no globals.
  */
 import { describe, it, expect } from "vitest";

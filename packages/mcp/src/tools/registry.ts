@@ -22,8 +22,10 @@ import { setCircuitsTool } from "./set-circuits.js";
 import { setFieldsTool } from "./set-fields.js";
 import { setBasemapTool } from "./set-basemap.js";
 import { setMapTool } from "./set-map.js";
+import { setMenuTool } from "./set-menu.js";
 import { setItineraryTool } from "./set-itinerary.js";
 import { setStyleTool } from "./set-style.js";
+import { setTimelineTool } from "./set-timeline.js";
 import { setViewTool } from "./set-view.js";
 import { showProfileTool } from "./show-profile.js";
 import { validateProfileTool } from "./validate-profile.js";
@@ -41,9 +43,11 @@ export const ALL_TOOLS: readonly ToolDef[] = [
     setFieldsTool,
     setViewTool,
     setMapTool,
+    setMenuTool,
     setBasemapTool,
     setItineraryTool,
     setCircuitsTool,
+    setTimelineTool,
     validateProfileTool,
     exportProfileTool,
     showProfileTool,

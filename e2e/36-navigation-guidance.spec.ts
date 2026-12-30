@@ -631,20 +631,19 @@ test.describe("③ l'interface — la moitié qu'aucun oracle de ce fichier ne r
         await bootMapUntilLoaded(page);
         await driveWithSteps(page, 1);
         await expect(page.locator("body.gl-immersive")).toHaveCount(1);
-        // ⚠️ The assertion is on the COMPUTED `display`, not on `toBeVisible()`. The theme bar is
-        // an opt-in capability: on a profile that leaves it off, its container exists but is
-        // empty, so it has no box and Playwright already calls it hidden. `toBeVisible()` would
-        // then pass during the session and fail after it — reporting a defect that is really a
-        // profile setting. `display` distinguishes "the mode hid it" from "there was nothing".
-        const themeDisplay = () =>
-            page.evaluate(() => {
-                const el = document.getElementById("gl-theme-primary-container");
-                return el ? getComputedStyle(el).display : "absent";
-            });
-        expect(await themeDisplay()).toBe("none");
+        // ⚠️ The assertion is on the COMPUTED `display`, not on `toBeVisible()`: it tells "the mode
+        // hid it" from "there was nothing", which a hidden box does not.
+        const barsDisplay = () =>
+            page.evaluate(() =>
+                [".gl-shell__header", ".gl-shell__ribbon"].map((selector) => {
+                    const el = document.querySelector(selector);
+                    return el ? getComputedStyle(el).display : "absent";
+                })
+            );
+        expect(await barsDisplay()).toEqual(["none", "none"]);
         await page.evaluate(() => (window as Win<NavApi>).GeoLeaf.Navigation.stop());
         await expect(page.locator("body.gl-immersive")).toHaveCount(0);
-        expect(await themeDisplay()).not.toBe("none");
+        for (const display of await barsDisplay()) expect(display).not.toMatch(/^(none|absent)$/);
     });
 
     test("🛑 la caméra CADRE — zoom et inclinaison, pas seulement le centre et le cap", async ({

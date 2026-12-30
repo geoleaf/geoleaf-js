@@ -64,17 +64,16 @@ export interface IsochronePublicApi {
      */
     getProvider(): ProviderIdentity | null;
     /**
-     * Opens the plugin's window, over the map, and closes the other floating tools'. Opening it
-     * again keeps the one already open.
+     * Starts the tool: its options show in the interface, and the map waits for the point. The
+     * tool that was running is stopped. Does nothing more when it already runs.
      *
-     * @param anchor An element to place the window beside — the toolbar button, typically.
-     *   Without one, the window keeps the place it had, or its default one.
-     * @returns `false` when the profile switched the plugin off, `true` once it is open.
+     * @returns `false` when the profile switched the plugin off, or when the page has no
+     *   interface; `compute()` works without one.
      */
-    open(anchor?: Element): boolean;
+    open(): boolean;
     /**
-     * Closes the window, and leaves the picking of a point if it was armed. The zones stay on
-     * the map. Calling it when the window is not open does nothing.
+     * Leaves the tool, and the picking of a point if it was armed. The zones stay on the map.
+     * Calling it when the tool does not run does nothing.
      */
     close(): void;
     /**
@@ -154,7 +153,7 @@ export function buildPublicApi(): IsochronePublicApi {
         registerProvider: (id: string, factory: IsochroneProviderFactory): void =>
             registerProvider(id, factory),
         getProvider: (): ProviderIdentity | null => getProvider(),
-        open: (anchor?: Element): boolean => openIsochrone(anchor),
+        open: (): boolean => openIsochrone(),
         close: (): void => closeIsochrone(),
         compute: (options: ComputeOptions): Promise<ComputeResult> => computeIsochrone(options),
         getLayers: (): IsochroneLayer[] => listLayers(),

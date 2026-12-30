@@ -11,18 +11,17 @@
  * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
  * to the same key set and the same placeholders.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
-// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// and never splits on ".". `LangDict` makes a missing, extra or nested key a
 // compile error rather than a silent fallback to French; keep it.
-const langTemplateDe = {
+const langTemplateDe: LangDict = {
     "routing.toolbar.button": "Route",
-    "routing.panel.title": "Route",
-    "routing.panel.close": "Schließen",
     "routing.add.field": "Adresse oder Koordinaten (Breite, Länge)",
-    "routing.add.submit": "Hinzufügen",
-    "routing.add.pick": "Auf der Karte wählen",
-    "routing.add.picking": "Auf die Karte klicken…",
+    "routing.add.picking": "Eingabe beenden",
+    "routing.add.hint":
+        "Auf die Karte klicken, um Stopps hinzuzufügen. Der erste ist der Start, der letzte das Ziel.",
     "routing.add.notCoordinates":
         "Geben Sie eine Adresse ein oder Koordinaten in der Form „Breite, Länge“.",
     "routing.add.outOfRange":
@@ -35,33 +34,25 @@ const langTemplateDe = {
     "routing.panel.startGuidance": "Navigation starten",
     "routing.panel.empty": "Noch keine Wegpunkte. Fügen Sie einen Start und ein Ziel hinzu.",
     "routing.step.origin": "Start",
-    "routing.step.via": "Zwischenstopp",
     "routing.step.destination": "Ziel",
     "routing.step.moveUp": "„{name}“ nach oben",
     "routing.step.moveDown": "„{name}“ nach unten",
     "routing.step.remove": "„{name}“ entfernen",
     "routing.steps.label": "Stationen der Route",
     "routing.step.moved": "„{name}“, Position {rank} von {count}",
-    "routing.mode.label": "Fortbewegungsart",
-    "routing.mode.car": "Auto",
-    "routing.mode.foot": "Zu Fuß",
-    "routing.mode.bike": "Fahrrad",
     "routing.mode.hike": "Wandern",
     "routing.leg.straight": "Luftlinie",
     "routing.straight.leg": "Kein Weg gefunden: Die beiden Punkte wurden direkt verbunden.",
     "routing.straight.gap":
         "Das Wegenetz endet vor einem Wegpunkt: Die Lücke ist als gerade Linie gezeichnet.",
+    "routing.origin.off":
+        "GPS ist nicht aktiv: Tippen Sie auf „Ihr Standort“ oder wählen Sie einen Startpunkt.",
+    "routing.step.missing": "Noch festzulegen",
     "routing.origin.you": "Ihr Standort",
-    "routing.error.timeout":
-        "Der Routing-Dienst hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut.",
-    "routing.error.network":
-        "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung.",
-    "routing.error.http": "Der Routing-Dienst hat die Anfrage abgelehnt.",
     "routing.error.malformed": "Der Dienst hat eine unlesbare Antwort geliefert.",
     "routing.error.noRoute": "Keine Route zwischen diesen Punkten.",
     "routing.error.outOfReach":
         "Strecke zu lang oder außerhalb des vom Dienst abgedeckten Gebiets.",
-    "routing.error.refused": "Die Konfiguration des Routing-Dienstes wurde abgelehnt.",
     "routing.error.capReached": "Höchstzahl an Wegpunkten erreicht.",
     "routing.error.noLayer":
         "Das Profil deklariert keine Ebene, auf der die Route gezeichnet werden kann.",
@@ -77,6 +68,6 @@ const langTemplateDe = {
     "routing.circuit.inPieces":
         "Diese Strecke besteht aus mehreren getrennten Teilen: Sie kann nicht durchgehend verfolgt werden.",
     "routing.circuit.noGuidance": "Die Navigation ist hier nicht verfügbar.",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateDe;

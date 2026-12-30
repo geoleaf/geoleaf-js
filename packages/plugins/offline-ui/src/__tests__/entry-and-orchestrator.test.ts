@@ -9,7 +9,7 @@
  */
 import { vi, describe, test, expect, beforeEach } from "vitest";
 import type { ButtonControl } from "../ui/cache-button/button-control.js";
-import type { ModalManager } from "../ui/cache-button/modal-manager.js";
+import type { CachePane } from "../ui/cache-button/cache-pane.js";
 
 // The plugin's global, viewed loosely: the tests plant doubles, not the core's facades.
 const G = globalThis as { GeoLeaf?: { [K in keyof GeoLeafGlobal]?: unknown } };
@@ -21,7 +21,7 @@ interface CacheButtonView {
     closeModal(): unknown;
     Modules: {
         ButtonControl: typeof ButtonControl;
-        ModalManager: typeof ModalManager;
+        CachePane: typeof CachePane;
         ExportLogic: unknown;
     };
 }
@@ -33,11 +33,11 @@ beforeEach(() => {
 describe("entry.ts", () => {
     test("enregistre les dictionnaires i18n, le plugin et la toolbar", async () => {
         vi.resetModules();
-        const registerDict = vi.fn();
+        const registerLang = vi.fn();
         const register = vi.fn<(id: string, opts: { healthCheck: () => boolean }) => void>();
         const registryRegister = vi.fn();
         G.GeoLeaf = {
-            I18n: { registerDict, getLabel: (k: string) => k },
+            I18n: { registerLang, getLabel: (k: string) => k },
             plugins: { register },
             registry: { register: registryRegister },
             UI: {},
@@ -45,7 +45,11 @@ describe("entry.ts", () => {
 
         await import("../entry.js");
 
-        expect(registerDict).toHaveBeenCalledWith("offline-ui", expect.any(Object));
+        expect(registerLang).toHaveBeenCalledWith(
+            "offline-ui",
+            expect.any(Object),
+            expect.any(Object)
+        );
         expect(register).toHaveBeenCalledWith(
             "offline-ui",
             // `optional` cites `editor`, not `addpoi`: the `Sync` seam's `"poi"`
@@ -69,7 +73,7 @@ describe("entry.ts", () => {
     test("sans plugins.register → charge sans enregistrer de plugin", async () => {
         vi.resetModules();
         G.GeoLeaf = {
-            I18n: { registerDict: vi.fn(), getLabel: (k: string) => k },
+            I18n: { registerLang: vi.fn(), getLabel: (k: string) => k },
             registry: { register: vi.fn() },
         };
         await expect(import("../entry.js")).resolves.toBeDefined();
@@ -86,13 +90,13 @@ describe("cache-button.ts (orchestrateur)", () => {
         expect(CB).toBeTruthy();
         if (!CB) throw new Error("GeoLeaf.UI.CacheButton was not mounted");
         expect(CB.Modules.ButtonControl).toBeTruthy();
-        expect(CB.Modules.ModalManager).toBeTruthy();
+        expect(CB.Modules.CachePane).toBeTruthy();
         expect(CB.Modules.ExportLogic).toBeTruthy();
 
         // Isolate the delegation from the sub-modules' internals.
         const initSpy = vi.spyOn(CB.Modules.ButtonControl, "init").mockReturnValue("ctrl" as never);
-        const openSpy = vi.spyOn(CB.Modules.ModalManager, "openModal").mockReturnValue(undefined);
-        const closeSpy = vi.spyOn(CB.Modules.ModalManager, "closeModal").mockReturnValue(undefined);
+        const openSpy = vi.spyOn(CB.Modules.CachePane, "openModal").mockReturnValue(undefined);
+        const closeSpy = vi.spyOn(CB.Modules.CachePane, "closeModal").mockReturnValue(undefined);
 
         expect(CB.init({ id: "map" }, { ui: { showCacheButton: true } })).toBe("ctrl");
         expect(initSpy).toHaveBeenCalled();

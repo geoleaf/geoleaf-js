@@ -39,11 +39,8 @@ export const CACHE_EVENTS = {
  * How the offline cache control renders and what it caches.
  */
 export interface CacheControlOptions {
-    position?: string;
-    collapsed?: boolean;
-    collapsible?: boolean;
     /**
-     * `"simple"`: the field window — zone, download, progress and stop, the state in one line,
+     * `"simple"`: the field panel — zone, download, progress and stop, the state in one line,
      * the storage warning. `"full"` (default): everything, quota, layers, import and purge.
      */
     mode?: "simple" | "full";
@@ -83,18 +80,13 @@ export interface PullProgressDetail {
 
 /** Shared state object passed to every sub-module function. */
 export interface CacheControlState {
-    options: CacheControlOptions & {
-        position?: string;
-        collapsed?: boolean;
-        collapsible?: boolean;
-    };
+    options: CacheControlOptions;
     _eventCleanups: (number | (() => void))[];
     /** Re-reads the pre-departure check — set by `preflight-block.ts`, called by `updateStatus`. */
     _refreshPreflight?: () => Promise<void>;
     _map?: unknown;
     _container?: HTMLElement | null;
     _bodyEl?: HTMLElement | null;
-    _toggleBtn?: HTMLButtonElement | null;
     _layersContent?: HTMLElement | null;
     _layersToggleBtn?: HTMLButtonElement | null;
     _statusToggleBtn?: HTMLButtonElement | null;
@@ -127,5 +119,4 @@ export interface CacheControlState {
     _handleLayersToggle(): void;
     _handleStatusToggle(): void;
     _handleCancelled(): void;
-    _toggleCollapsed(): void;
 }

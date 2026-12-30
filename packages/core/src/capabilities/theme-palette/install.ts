@@ -10,9 +10,9 @@
  */
 
 // ── Stylesheets ─────────────────────────────────────────────────────────────
-// The button/popover CSS *and* the palette blocks enter the module graph from HERE.
+// The palette blocks enter the module graph from HERE.
 // That is what makes them tree-shakeable: an entry that omits this installer ships
-// neither the code nor the two palettes. It also replaces the demo layer's injected
+// neither the code nor the palettes. It also replaces the demo layer's injected
 // <link>, which sat outside the graph and outside the @layer cascade.
 import "./css/theme-palette.css";
 

@@ -1,12 +1,12 @@
 {
     "name": "@geoleaf-plugins/offline-ui",
-    "version": "1.8.10",
+    "version": "2.0.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf offline UI plugin — cache button, layer selector, sync panel (the offline engine is in-core)",
     "geoleaf": {
         "bundle": "geoleaf-offline-ui.plugin.js",
-        "lazyChunks": false,
+        "lazyChunks": true,
         "includeFlag": "includeStorage"
     },
     "homepage": "https://geoleaf.dev",
@@ -49,10 +49,10 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0"
+        "@geoleaf/core": "^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@types/geojson": "^7946.0.14",

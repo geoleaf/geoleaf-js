@@ -7,6 +7,7 @@
  * module are mocked (unit isolation from GeoJSONCore / the map).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { viewsOf } from "./views.js";
 import type { FilterConfig } from "../../../src/capabilities/filter/types.js";
 import type { OptionsByField } from "../../../src/capabilities/filter/panel/render.js";
 
@@ -33,10 +34,12 @@ vi.mock("../../../src/capabilities/filter/panel/proximity/proximity.js", () => (
         setProximityRadius: (...a: unknown[]) => setRadius(...a),
         toggleProximityToolbar: (...a: unknown[]) => toggleToolbar(...a),
         resetProximity: (...a: unknown[]) => resetProximity(...a),
+        placeProximity: vi.fn(),
     },
 }));
 
 const { renderFilterPanel } = await import("../../../src/capabilities/filter/panel/render.ts");
+const { forgetPending } = await import("../../../src/capabilities/filter/pending-state.ts");
 const { buildPublicApi } = await import("../../../src/capabilities/filter/public-api.ts");
 
 const CONFIG: FilterConfig = {
@@ -50,12 +53,13 @@ const CONFIG: FilterConfig = {
 const OPTIONS: OptionsByField = { tags: { values: [{ value: "free" }] } };
 
 function mountPanel() {
-    const p = renderFilterPanel(CONFIG, OPTIONS);
+    const p = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
     document.body.appendChild(p);
     return p;
 }
 
 afterEach(() => {
+    forgetPending();
     document.body.innerHTML = "";
     vi.clearAllMocks();
 });
@@ -157,7 +161,7 @@ describe("GeoLeaf.Filter — taxonomy sub-categories (subValues)", () => {
         },
     };
     function mountSubPanel() {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         document.body.appendChild(p);
         return p;
     }

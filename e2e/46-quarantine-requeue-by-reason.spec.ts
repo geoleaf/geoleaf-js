@@ -28,6 +28,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane, toolOptions } from "./helpers/shell.js";
 import { readStore, seedStore, GEOLEAF_DB } from "./helpers/idb.js";
 import { armEditor } from "./helpers/editor.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
@@ -196,8 +197,8 @@ test("[editor] « réessayer tout (motif X) » ne rejoue que ce motif, et l'envo
     expect(requeueable, "la règle du rejeu n'atteint pas le plugin").toContain("authRequired");
     expect(requeueable).not.toContain("rejectedByServer");
 
-    // The badge is the only way in, and it is what the operator actually presses.
-    const badge = page.locator(".gl-editor-queue-badge");
+    // The count among the options of the tool is what the operator actually presses.
+    const badge = toolOptions(page).getByRole("button", { name: /en attente de synchronisation$/ });
     await expect(badge).toBeVisible({ timeout: 15000 });
     await badge.click();
     await expect(page.locator(".gl-editor-queue-detail")).toBeVisible({ timeout: 10000 });
@@ -238,11 +239,11 @@ test("[editor] « réessayer tout (motif X) » ne rejoue que ce motif, et l'envo
     await expect(page.locator(".gl-editor-queue-detail__requeue")).toHaveCount(0);
 });
 
-test("[offline] sans l'éditeur, la fenêtre hors-ligne relance un motif et abandonne une saisie", async ({
+test("[offline] sans l'éditeur, le panneau hors-ligne relance un motif et abandonne une saisie", async ({
     page,
     context,
 }) => {
-    // 🛑 THE SAME TWO EXITS, WITHOUT THE EDITOR. The offline window counted the set-aside
+    // 🛑 THE SAME TWO EXITS, WITHOUT THE EDITOR. The offline panel counted the set-aside
     // captures and offered nothing: an application that does not ship the editor showed a red
     // number with no gesture. Read red on the bundle built before the block existed.
     const sent = await serveWrites(context);
@@ -267,12 +268,12 @@ test("[offline] sans l'éditeur, la fenêtre hors-ligne relance un motif et aban
     await seedQuarantinedTour(page);
     expect(
         await page.evaluate(() => typeof (window as EarlyWin<Api>).GeoLeaf?.Editor),
-        "l'éditeur est chargé : ce test n'éprouverait plus la fenêtre hors-ligne seule"
+        "l'éditeur est chargé : ce test n'éprouverait plus le panneau hors-ligne seul"
     ).toBe("undefined");
 
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
+    await openPane(page, "offline-ui.cache");
     const block = page.locator(".gl-cache-quarantine");
-    await expect(block, "la fenêtre ne montre pas les saisies mises de côté").toBeVisible({
+    await expect(block, "le panneau ne montre pas les saisies mises de côté").toBeVisible({
         timeout: 15000,
     });
 

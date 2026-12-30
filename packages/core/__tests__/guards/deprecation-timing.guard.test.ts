@@ -1,13 +1,13 @@
 /**
  * @file deprecation-timing.guard.test.ts
  * @description Guard test — CC-10 judges WHEN an announced removal may land the way the
- * versioning policy says: inside the 3.x line, on a later minor, never in the version that
+ * versioning policy says: inside the current major line, on a later minor, never in the version that
  * announces it.
  *
  * Why this guard exists
  * ------------------------------------------------------------------------------------
- * The policy states that no new MAJOR line is planned: 3.x is the only one, and a removal —
- * while the pre-adoption window is open — lands on a later 3.x minor, announced in an earlier
+ * The policy states that no further MAJOR line is planned: the current one is the only one, and a removal —
+ * while the pre-adoption window is open — lands on a later minor of it, announced in an earlier
  * published one. The gate used to demand a `removeIn` of the form `x.0.0` above the current
  * major, i.e. a version that will never exist: any announcement written under the policy
  * would have been refused, and an announcement pointing at a phantom major accepted. These
@@ -29,7 +29,7 @@ const { judgeTiming }: DeprecationTiming = requireCjs(
 const CURRENT = "3.4.0";
 
 describe("CC-10 — calendrier d'une annonce de retrait", () => {
-    it("accepte un retrait sur une mineure ultérieure de la ligne 3.x", () => {
+    it("accepte un retrait sur une mineure ultérieure de la ligne courante", () => {
         expect(judgeTiming({ since: "3.4.0", removeIn: "3.5.0" }, CURRENT)).toEqual([]);
     });
 
@@ -37,7 +37,7 @@ describe("CC-10 — calendrier d'une annonce de retrait", () => {
         expect(judgeTiming({ since: "3.4.2", removeIn: "3.5.0" }, "3.4.2")).toEqual([]);
     });
 
-    it("refuse un retrait dans une majeure : la ligne 3.x est la seule", () => {
+    it("refuse un retrait dans une majeure : la ligne courante est la seule", () => {
         const out = judgeTiming({ since: "3.4.0", removeIn: "4.0.0" }, CURRENT);
         expect(out).toHaveLength(1);
         expect(out[0]).toContain("removeIn");

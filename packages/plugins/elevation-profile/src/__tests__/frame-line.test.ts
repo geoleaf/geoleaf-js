@@ -22,11 +22,15 @@ let container: HTMLElement;
 let terrain: { exaggeration: number } | null;
 let ground: number | null;
 
-/** A panel of the given height, at the bottom of an 800 px window. */
-function panel(height: number): HTMLElement {
+/** A panel of the given height, at the bottom of an 800 px window, in the place of the last one. */
+function covered(height: number): void {
+    document.querySelector(".gl-shell__pane")?.remove();
     const el = document.createElement("div");
-    Object.defineProperty(el, "offsetHeight", { value: height });
-    return el;
+    el.className = "gl-shell__pane";
+    const box = new DOMRect(0, 800 - height, 1000, height);
+    el.getBoundingClientRect = () => box;
+    el.getClientRects = () => [box] as unknown as DOMRectList;
+    document.body.append(el);
 }
 const camera = (call = 0): { center: [number, number]; zoom: number } =>
     easeTo.mock.calls[call]![0];
@@ -60,49 +64,46 @@ afterEach(() => {
 });
 
 describe("frameLine", () => {
-    it("makes room for the panel, and for the credits it pushes up", () => {
-        frameLine(LINE, panel(0));
-        frameLine(LINE, panel(320));
-        const credits = document.createElement("div");
-        credits.className = "maplibregl-ctrl-attrib";
-        Object.defineProperty(credits, "offsetHeight", { value: 100 });
-        container.append(credits);
-        frameLine(LINE, panel(320));
-        // Higher on the screen each time, hence a centre further south; and smaller.
+    it("makes room for the panel", () => {
+        covered(0);
+        frameLine(LINE);
+        covered(320);
+        frameLine(LINE);
+        // Higher on the screen, hence a centre further south; and smaller.
         expect(camera(1).center[1]).toBeLessThan(camera(0).center[1]);
-        expect(camera(2).zoom).toBeLessThan(camera(1).zoom);
         expect(camera(1).zoom).toBeLessThan(camera(0).zoom);
     });
 
     it("leaves the map alone when nothing is left of it", () => {
-        frameLine(LINE, panel(800));
+        covered(800);
+        frameLine(LINE);
         expect(easeTo).not.toHaveBeenCalled();
         expect(listeners.size).toBe(0);
     });
 
     it("goes on across the antimeridian", () => {
-        frameLine(
-            {
-                positions: [
-                    [179.9, 0],
-                    [-179.9, 0.1],
-                ],
-                elevations: [0, 0],
-            },
-            panel(320)
-        );
+        frameLine({
+            positions: [
+                [179.9, 0],
+                [-179.9, 0.1],
+            ],
+            elevations: [0, 0],
+        });
         expect(camera().center[0]).toBeCloseTo(180, 1);
         expect(camera().zoom).toBeGreaterThan(8);
     });
 
     it("reads the altitudes only where the map draws the relief, stretched as it stretches them", () => {
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         terrain = { exaggeration: 1 };
         ground = 1250;
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         terrain = { exaggeration: 3 };
         ground = 3750;
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         // What stands above the ground is nearer to the eye: the map has to step back.
         expect(camera(1).zoom).toBeLessThan(camera(0).zoom);
         expect(camera(2).zoom).toBeLessThan(camera(1).zoom);
@@ -111,7 +112,8 @@ describe("frameLine", () => {
     it("moves once when the relief is where the line said", () => {
         terrain = { exaggeration: 1 };
         ground = 0;
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         fire("idle");
         expect(easeTo).toHaveBeenCalledOnce();
         expect(listeners.size).toBe(0);
@@ -120,7 +122,8 @@ describe("frameLine", () => {
     it("corrects once the relief is drawn elsewhere, twice at most", () => {
         terrain = { exaggeration: 1 };
         ground = 0;
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         for (const height of [400, 2000, 600, 1800]) {
             ground = height;
             fire("idle");
@@ -132,7 +135,8 @@ describe("frameLine", () => {
     it("leaves the map to whoever moves it, and goes on through its own moves", () => {
         terrain = { exaggeration: 1 };
         ground = 0;
-        frameLine(LINE, panel(320));
+        covered(320);
+        frameLine(LINE);
         fire("movestart", easeTo.mock.calls[0]![1]);
         ground = 400;
         fire("idle");
@@ -144,12 +148,13 @@ describe("frameLine", () => {
     });
 
     it("gives the corrections up when the panel closes", () => {
-        frameLine(LINE, panel(320))();
+        covered(320);
+        frameLine(LINE)();
         expect(listeners.size).toBe(0);
     });
 
     it("does nothing without a map", () => {
         vi.unstubAllGlobals();
-        expect(() => frameLine(LINE, panel(320))()).not.toThrow();
+        expect(() => frameLine(LINE)()).not.toThrow();
     });
 });

@@ -16,7 +16,13 @@
  * The host map's view is also where a new profile starts: what the author was looking at.
  */
 
-import { getGeoLeaf, type GeoLeafHost } from "@geoleaf/host-runtime";
+import {
+    coveredInsets,
+    enlargeSheet,
+    getGeoLeaf,
+    raiseSheet,
+    type GeoLeafHost,
+} from "@geoleaf/host-runtime";
 
 /** The prefix of every layer the studio adds to the host map. */
 export const PREVIEW_PREFIX = "studio-preview-";
@@ -78,16 +84,20 @@ let removals = 0;
  */
 let lifted: Corners | undefined;
 
-/**
- * Tells the studio window whether a preview is on the map: it then leaves the map in sight —
- * no veil, and on a phone a sheet at the bottom instead of the whole screen.
- */
-function markWindow(): void {
-    studioWindow()?.toggleAttribute("data-previewing", ours.size > 0);
+/** Whether the sheet of a phone stands at half height for a preview. */
+let isMapInSight = false;
+
+/** On a phone, leaves the map in sight while a preview is on it, and no longer. */
+function keepMapInSight(): void {
+    if (isMapInSight === ours.size > 0) return;
+    isMapInSight = ours.size > 0;
+    void (isMapInSight ? raiseSheet() : enlargeSheet());
 }
 
-function studioWindow(): HTMLElement | null {
-    return document.querySelector<HTMLElement>(".gl-studio-dialog");
+/** What covers the map while the studio is shown: the pane that holds it. */
+function studioPane(): HTMLElement | null {
+    const studio = document.querySelector<HTMLElement>(".gl-studio");
+    return studio?.closest<HTMLElement>(".gl-shell__pane") ?? studio;
 }
 
 function host(): PreviewHost | undefined {
@@ -145,7 +155,7 @@ export async function showPreview(
             return "failed";
         }
         ours.set(id, clusters);
-        markWindow();
+        keepMapInSight();
     }
     return setStyle(id, style) ? "shown" : "failed";
 }
@@ -170,7 +180,7 @@ export function hidePreview(layerId: string): void {
     removals++;
     if (!ours.delete(id)) return;
     host()?.GeoJSON?.removeLayer?.(id);
-    markWindow();
+    keepMapInSight();
     if (ours.size === 0) restoreBounds();
 }
 
@@ -178,13 +188,14 @@ export function hidePreview(layerId: string): void {
 const MARGIN = 40;
 
 /**
- * The padding that keeps an extent out from under the studio window. The window covers a side of
- * the map, or, on a phone, its bottom: the larger strip it leaves free is where the data goes.
+ * The padding that keeps an extent out from under the studio. Its pane covers a side of the map, or, on
+ * a phone, its bottom: the larger strip it leaves free is where the data goes. Above the pane, the
+ * address field takes its share of that strip.
  */
-function clearOfWindow(map: HTMLElement | undefined): Padding {
+function clearOfPane(map: HTMLElement | undefined): Padding {
     const even = { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN };
     const area = map?.getBoundingClientRect();
-    const cover = studioWindow()?.getBoundingClientRect();
+    const cover = studioPane()?.getBoundingClientRect();
     if (!area || !cover || cover.width === 0) return even;
     const beside = area.right - Math.max(cover.right, area.left);
     const above = Math.min(cover.top, area.bottom) - area.top;
@@ -194,13 +205,14 @@ function clearOfWindow(map: HTMLElement | undefined): Padding {
         const margin = Math.min(MARGIN, Math.max(beside, 0) / 4);
         return { ...even, right: margin, left: area.width - beside + margin };
     }
-    const margin = Math.min(MARGIN, Math.max(above, 0) / 4);
-    return { ...even, top: margin, bottom: area.height - above + margin };
+    const top = map ? coveredInsets(map).top : 0;
+    const margin = Math.min(MARGIN, Math.max(above - top, 0) / 4);
+    return { ...even, top: top + margin, bottom: area.height - above + margin };
 }
 
 /**
- * Frames an extent on the part of the host map the studio window leaves in sight — the previewed data may lie outside the current view, and
- * outside the extent the host lets the map move in. That bound is then lifted while a preview is
+ * Frames an extent on the part of the host map the studio leaves in sight — the previewed data may
+ * lie outside the current view, and outside the extent the host lets the map move in. That bound is then lifted while a preview is
  * shown, and given back when none is.
  *
  * @param bbox - `[west, south, east, north]`, as the inspector measured it.
@@ -211,7 +223,7 @@ export function framePreview(bbox: readonly [number, number, number, number]): b
     const map = host()?.Core?.getMap?.();
     const native = map?.getNativeMap?.();
     const raised = liftBounds(native, bbox);
-    const padding = clearOfWindow(native?.getContainer?.());
+    const padding = clearOfPane(native?.getContainer?.());
     map?.fitBounds?.({ north, south, east, west }, { padding, maxZoom: 16 });
     return raised;
 }
@@ -283,6 +295,6 @@ export function clearPreviews(): void {
     removals++;
     for (const id of ours.keys()) remove?.(id);
     ours.clear();
-    markWindow();
+    keepMapInSight();
     restoreBounds();
 }

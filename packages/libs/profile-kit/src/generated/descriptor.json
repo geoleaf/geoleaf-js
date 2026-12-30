@@ -35,6 +35,7 @@
       {"key":"Files.layersFile","type":"string","widget":"text","help":"Pointe le fichier layers","status":"used"},
       {"key":"Files.basemapsFile","type":"string","widget":"text","help":"Pointe le fichier basemaps","status":"used"},
       {"key":"Files.uiFile","type":"string","widget":"text","help":"Pointe le fichier ui","status":"used"},
+      {"key":"Files.menuFile","type":"string","widget":"text","help":"Pointe le fichier du menu de l’interface","status":"used"},
       {"key":"Files.featuresFile","type":"string","widget":"text","help":"Pointe le fichier features (spread au root mergé)","status":"used"},
       {"key":"Files.mappingFile","type":"string","widget":"text","help":"Câblé : pointe `mapping.json` (per-source)","status":"used"},
       {"key":"Files.modules","type":"object","widget":"json","help":"Manifeste des fichiers config plugin","status":"used"},
@@ -55,9 +56,8 @@
       {"key":"ui.showPrint","type":"boolean","widget":"checkbox","help":"Bouton d'impression.","status":"used"},
       {"key":"ui.showMeasure","type":"boolean","widget":"checkbox","help":"Bouton de mesure.","status":"used"},
       {"key":"ui.showGeocoding","type":"boolean","widget":"checkbox","help":"Bouton de recherche d'adresses.","status":"used"},
-      {"key":"ui.showPanelThemeToggle","type":"boolean","widget":"checkbox","help":"Affiche la bascule clair/sombre possédée par le panneau desktop","status":"used","default":true},
-      {"key":"layerManagerConfig.title","type":"string","widget":"text","help":"Titre du gestionnaire de couches.","status":"used"},
-      {"key":"layerManagerConfig.collapsedByDefault","type":"boolean","widget":"checkbox","help":"Panneau replié au chargement.","status":"used","default":false},
+      {"key":"ui.openPanel","type":"string","widget":"text","help":"Volet ouvert au démarrage, à partir de 1200 px.","status":"used"},
+      {"key":"ui.showBars","type":"boolean","widget":"checkbox","help":"`false` : la carte sans bandeau, ruban ni barre d'état, pour une page hôte qui ouvre les volets elle-même.","status":"used","default":true},
       {"key":"layerManagerConfig.sections","type":"array","widget":"collection","help":"Sections/ordre des couches","status":"used","collection":"list"},
       {"key":"layerManagerConfig.sections[].id","type":"string","widget":"text","help":"","status":"used"},
       {"key":"layerManagerConfig.sections[].label","type":"string","widget":"text","help":"","status":"used"},
@@ -65,6 +65,24 @@
       {"key":"layerManagerConfig.sections[].collapsedByDefault","type":"boolean","widget":"checkbox","help":"","status":"used"},
       {"key":"ui.interactiveShapes","type":"boolean","widget":"checkbox","help":"","status":"used","default":false},
       {"key":"ui.lineHitTolerance","type":"polymorphic","widget":"json","help":"Défaut, pour toutes les couches, de `interaction.lineHitTolerance` : bande transparente sous chaque ligne, large de 2 × la valeur","status":"used","default":6}
+    ],
+    "config/core/menu.json": [
+      {"key":"defaultTab","type":"string","widget":"text","help":"Onglet ouvert au démarrage","status":"used"},
+      {"key":"tabs","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"tabs[].id","type":"string","widget":"text","help":"Identifiant stable de l’onglet","status":"used"},
+      {"key":"tabs[].label","type":"string","widget":"text","help":"Nom de l’onglet, dans la langue du profil","status":"used"},
+      {"key":"tabs[].icon","type":"string","widget":"dropdown","help":"Icône de l’onglet","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
+      {"key":"tabs[].items","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"tabs[].items[].function","type":"string","widget":"text","help":"Fonction rangée à cette place","status":"used"},
+      {"key":"tabs[].items[].label","type":"string","widget":"text","help":"Nom de remplacement de la fonction, dans la langue du profil","status":"used"},
+      {"key":"tabs[].items[].icon","type":"string","widget":"text","help":"Icône de remplacement de la fonction","status":"used"},
+      {"key":"tabs[].items[].separator","type":"boolean","widget":"checkbox","help":"Trait entre deux groupes de fonctions","status":"used"},
+      {"key":"main","type":"array","widget":"collection","help":"Fonctions à côté des onglets","status":"used","collection":"list"},
+      {"key":"main[].function","type":"string","widget":"text","help":"La fonction placée à côté des onglets, de la forme `module.fonction`.","status":"used"},
+      {"key":"main[].label","type":"string","widget":"text","help":"","status":"used"},
+      {"key":"main[].icon","type":"string","widget":"dropdown","help":"","status":"used","enum":["broadcast","clock","draw","elevation","export","filter","install","keyboard","language","layers","legend","link","list","map","measure","moon","note","offline","palette","pin","print","radius","route","search","settings","share","studio","table","timeline","tools","trash","user"]},
+      {"key":"bottom","type":"array","widget":"collection","help":"Fonctions du volet du bas","status":"used","collection":"list"},
+      {"key":"settings","type":"array","widget":"collection","help":"Fonctions du menu des réglages","status":"used","collection":"list"}
     ],
     "config/core/basemaps.json": [
       {"key":"basemaps","type":"object","widget":"collection","collection":"map","help":"","status":"used"},
@@ -126,7 +144,12 @@
       {"key":"basemaps[].terrain.demAttribution","type":"string","widget":"text","help":"Crédit des tuiles d'altitude, posé sur leur source et montré par le contrôle de crédit","status":"used"},
       {"key":"basemaps[].wms.crs","type":"string","widget":"text","help":"Système de coordonnées demandé au serveur WMS","status":"used","default":"EPSG:3857"},
       {"key":"basemaps[].wms.styles","type":"string","widget":"text","help":"Paramètre `STYLES` de la requête WMS","status":"used","default":""},
-      {"key":"basemaps[].wms.tileSize","type":"number","widget":"number","help":"Taille de tuile demandée au serveur WMS, en pixels","status":"used","default":256}
+      {"key":"basemaps[].wms.tileSize","type":"number","widget":"number","help":"Taille de tuile demandée au serveur WMS, en pixels","status":"used","default":256},
+      {"key":"basemaps[].time.from","type":"polymorphic","widget":"json","help":"Première date du fond","status":"used"},
+      {"key":"basemaps[].time.to","type":"polymorphic","widget":"json","help":"Dernière date, comprise","status":"used"},
+      {"key":"basemaps[].time.dates","type":"polymorphic","widget":"json","help":"Dates de l'adresse","status":"used"},
+      {"key":"basemaps[].time.param","type":"string","widget":"text","help":"Paramètre d'adresse qui reçoit la date","status":"used"},
+      {"key":"basemaps[].time.hold","type":"boolean","widget":"checkbox","help":"Entre deux dates, garde la dernière","status":"used","default":true}
     ],
     "config/core/themes.json": [
       {"key":"defaultTheme","type":"string","widget":"text","help":"Canonique : thème actif au démarrage","status":"used"},
@@ -134,7 +157,7 @@
       {"key":"config.primaryThemes.enabled","type":"boolean","widget":"checkbox","help":"Affiche le contrôle des thèmes primaires","status":"used"},
       {"key":"config.primaryThemes.position","type":"string","widget":"dropdown","help":"Orphelin : présent en données, jamais lu (position câblée ailleurs).","status":"orphan","enum":["top-map","top-layermanager"]},
       {"key":"config.secondaryThemes.enabled","type":"boolean","widget":"checkbox","help":"Affiche le contrôle des thèmes secondaires","status":"used"},
-      {"key":"config.secondaryThemes.placeholder","type":"string","widget":"text","help":"Texte de l'option vide du sélecteur secondaire","status":"used"},
+      {"key":"config.secondaryThemes.placeholder","type":"string","widget":"text","help":"Orphelin : la carte se choisit dans une liste, qui n'a pas de texte d'attente","status":"orphan"},
       {"key":"config.secondaryThemes.showNavigationButtons","type":"boolean","widget":"checkbox","help":"Orphelin : boutons préc./suiv.","status":"orphan"},
       {"key":"config.secondaryThemes.position","type":"string","widget":"dropdown","help":"Orphelin : jamais lu.","status":"orphan","enum":["top-map","top-layermanager"]},
       {"key":"themes","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
@@ -243,6 +266,17 @@
       {"key":"join.recode.from","type":"string","widget":"text","help":"Colonne des codes à réécrire, normalisés par la règle `keys` du côté réécrit.","status":"used"},
       {"key":"join.recode.to","type":"string","widget":"text","help":"Colonne des codes qu'ils deviennent, normalisés par la règle `keys` de l'autre côté.","status":"used"},
       {"key":"join.recode.apply","type":"string","widget":"dropdown","help":"Côté dont les clés sont réécrites, un seul.","status":"used","default":"feature","enum":["feature","table"]},
+      {"key":"time.field","type":"string","widget":"text","help":"Propriété qui porte la date de chaque entité","status":"used"},
+      {"key":"time.start","type":"string","widget":"text","help":"Date d'apparition d'une entité","status":"used"},
+      {"key":"time.end","type":"string","widget":"text","help":"Date de disparition","status":"used"},
+      {"key":"time.from","type":"polymorphic","widget":"json","help":"Première date de la couche entière","status":"used"},
+      {"key":"time.to","type":"polymorphic","widget":"json","help":"Dernière date, comprise.","status":"used"},
+      {"key":"time.columns","type":"object","widget":"json","help":"Une propriété par date.","status":"used"},
+      {"key":"time.as","type":"string","widget":"text","help":"Nom sous lequel le style, la légende et la fiche lisent la valeur de la date","status":"used"},
+      {"key":"time.dates","type":"polymorphic","widget":"json","help":"Dates d'un service d'images","status":"used"},
+      {"key":"time.param","type":"string","widget":"text","help":"Paramètre d'adresse qui reçoit la date","status":"used"},
+      {"key":"time.cumulative","type":"boolean","widget":"checkbox","help":"Garde à l'écran ce qui est déjà paru","status":"used","default":false},
+      {"key":"time.hold","type":"boolean","widget":"checkbox","help":"Entre deux dates, garde la dernière","status":"used","default":true},
       {"key":"data.directory","type":"string","widget":"text","help":"Dossier des données locales (combiné à `file`)","status":"used","default":"data"},
       {"key":"data.file","type":"string","widget":"text","help":"Fichier GeoJSON local","status":"used"},
       {"key":"data.dataUrl","type":"string","widget":"url","help":"URL GeoJSON distante (WFS, opendata)","status":"used"},
@@ -586,9 +620,7 @@
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin éditeur","status":"used","default":true},
       {"key":"showButton","type":"boolean","widget":"checkbox","help":"Bouton « Éditer »","status":"alias","default":true},
       {"key":"showExport","type":"boolean","widget":"checkbox","help":"Affiche le bouton « exporter cette session »","status":"used","default":true},
-      {"key":"showAddPoi","type":"boolean","widget":"checkbox","help":"Affiche le bouton de capture de POI dans la barre pill mobile","status":"used","default":true},
-      {"key":"poiAddDefaultPosition","type":"string","widget":"text","help":"Position initiale du POI à l'ouverture du formulaire d'ajout : mode placement, ou position de l'utilisateur si elle est connue","status":"used","default":"placement-mode"},
-      {"key":"menuPosition","type":"polymorphic","widget":"json","help":"Ancre initiale du sous-menu flottant","status":"used","default":"top-right"},
+      {"key":"poiAddDefaultPosition","type":"string","widget":"text","help":"Place d'un point neuf : l'endroit touché sur la carte, ou la position de l'utilisateur dès le choix de l'outil Point, si elle est connue","status":"used","default":"placement-mode"},
       {"key":"enabledTools","type":"array","widget":"json","help":"Sous-ensemble d'outils affichés","status":"used","default":["point","line","polyline","polygon","select","undo","redo","delete"]},
       {"key":"snapPx","type":"number","widget":"number","help":"Tolérance d'accroche (fermeture polygone)","status":"used","default":12},
       {"key":"poiSnapMeters","type":"number","widget":"number","help":"Garde-fou de doublon à la saisie d'un point","status":"used","default":50},
@@ -641,7 +673,6 @@
       "origin": "capability",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le panneau de filtre (opt-out ; ex-`ui.showFilterPanel`).","status":"used","default":true},
-      {"key":"title","type":"string","widget":"text","help":"Titre du panneau (ex-`searchConfig.title`).","status":"used"},
       {"key":"fields","type":"array","widget":"collection","help":"Champs filtrables (ex-`searchConfig.filters[]`, généralisés 6 kinds).","status":"used","collection":"list"},
       {"key":"fields[].id","type":"string","widget":"text","help":"Identifiant stable du champ de filtre.","status":"used"},
       {"key":"fields[].kind","type":"string","widget":"dropdown","help":"Façon de filtrer sur ce champ.","status":"used","enum":["taxonomy","tag","range","text","boolean","proximity"]},
@@ -649,8 +680,7 @@
       {"key":"fields[].layers","type":"array","widget":"tags","help":"Couches que ce champ filtre ; toutes quand la clé est absente.","status":"used"},
       {"key":"fields[].field","type":"string","widget":"text","help":"Attribut testé.","status":"used"},
       {"key":"fields[].taxonomyRef","type":"string","widget":"text","help":"Taxonomie nommée qui donne les valeurs proposées (`kind` : `taxonomy`).","status":"used"},
-      {"key":"actions.applyLabel","type":"string","widget":"text","help":"Libellé bouton Appliquer (ex-`searchConfig.actions.applyLabel`).","status":"used"},
-      {"key":"actions.resetLabel","type":"string","widget":"text","help":"Libellé bouton Réinitialiser (ex-`searchConfig.actions.resetLabel`).","status":"used"}
+      {"key":"autoTaxonomies","type":"boolean","widget":"checkbox","help":"Un filtre par taxonomie reliée à une couche","status":"used","default":true}
     ]
     },
     "geocoding": {
@@ -663,7 +693,6 @@
       {"key":"debounceMs","type":"number","widget":"number","help":"Délai anti-rebond avant requête.","status":"partial","default":300,"advanced":true},
       {"key":"minChars","type":"number","widget":"number","help":"Longueur min.","status":"partial","default":3},
       {"key":"resultLimit","type":"number","widget":"number","help":"Nombre de suggestions demandées au fournisseur et affichées","status":"used","default":5},
-      {"key":"position","type":"string","widget":"text","help":"Coin de la carte où se pose le contrôle","status":"used","default":"top-left"},
       {"key":"placeholder","type":"string","widget":"text","help":"Texte du champ de recherche vide","status":"used"},
       {"key":"flyToZoom","type":"number","widget":"number","help":"Zoom appliqué en centrant la carte sur le résultat choisi","status":"used","default":15}
     ]
@@ -679,7 +708,7 @@
       "origin": "plugin",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin.","status":"used","default":true},
-      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton de barre d'outils","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton","status":"used","default":true},
       {"key":"provider","type":"string","widget":"text","help":"Moteur interrogé.","status":"used","default":"valhalla"},
       {"key":"endpoint","type":"string","widget":"url","help":"Adresse du moteur.","status":"used","default":""},
       {"key":"timeoutMs","type":"number","widget":"number","help":"Délai accordé au moteur, par requête, remis au fournisseur.","status":"used","default":10000,"advanced":true},
@@ -702,17 +731,13 @@
       "origin": "capability",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton de langue","status":"used","default":false},
-      {"key":"display","type":"string","widget":"text","help":"Emoji régional, ou code de langue","status":"used","default":"flag"},
       {"key":"languages","type":"array","widget":"json","help":"Restreint la liste offerte","status":"used","default":[]}
     ]
     },
     "legend": {
       "origin": "capability",
       "params": [
-      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active la légende (opt-out ; ex-`ui.showLegend`).","status":"used","default":true},
-      {"key":"title","type":"string","widget":"text","help":"Titre du contrôle + panneaux (réveillé ; ex-`legendConfig.title`).","status":"used","default":"Légende"},
-      {"key":"position","type":"string","widget":"dropdown","help":"Placement du contrôle (réveillé ; ex-`legendConfig.position`).","status":"used","default":"bottomleft","enum":["bottomleft","bottomright","topleft","topright"]},
-      {"key":"collapsedByDefault","type":"boolean","widget":"checkbox","help":"Légende repliée au chargement (réveillé ; ex-`legendConfig.collapsedByDefault`).","status":"used","default":false}
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active la légende (opt-out ; ex-`ui.showLegend`).","status":"used","default":true}
     ]
     },
     "map-access": {
@@ -729,7 +754,6 @@
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin mesure","status":"used","default":true},
       {"key":"showButton","type":"boolean","widget":"checkbox","help":"Bouton mesure","status":"used","default":true},
       {"key":"position","type":"string","widget":"text","help":"Sans effet : aucun lecteur","status":"orphan","default":"left"},
-      {"key":"menuPosition","type":"polymorphic","widget":"json","help":"Ancre du sous-menu","status":"used","default":"top-left"},
       {"key":"defaultDistanceUnit","type":"string","widget":"text","help":"Unité de distance par défaut","status":"used","default":"auto"},
       {"key":"defaultAreaUnit","type":"string","widget":"text","help":"Unité de surface par défaut","status":"used","default":"auto"},
       {"key":"snapPx","type":"number","widget":"number","help":"Tolérance d'accroche","status":"used","default":12},
@@ -798,7 +822,7 @@
       {"key":"channel","type":"string","widget":"text","help":"Canal WebSocket.","status":"used"},
       {"key":"intervalMs","type":"number","widget":"number","help":"Cadence d'émission","status":"used","default":30000,"advanced":true},
       {"key":"minDistanceM","type":"number","widget":"number","help":"Sous ce déplacement, le point n'est pas émis.","status":"used","default":10},
-      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche la pastille de barre d'outils","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton","status":"used","default":true},
       {"key":"receive.enabled","type":"boolean","widget":"checkbox","help":"Affiche les autres utilisateurs au boot (délégué à `realtime-layer`)","status":"used","default":false},
       {"key":"receive.layerId","type":"string","widget":"text","help":"Couche cible de la réception.","status":"used"},
       {"key":"longitudeField","type":"string","widget":"text","help":"Nom de la longitude dans ce que les transports intégrés envoient, jamais les deux","status":"used","default":"lng"},
@@ -860,7 +884,7 @@
       "origin": "plugin",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin","status":"used","default":true},
-      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le point d'entrée dans la barre d'outils.","status":"used","default":false},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le point d'entrée dans l'interface.","status":"used","default":false},
       {"key":"provider","type":"string","widget":"text","help":"Moteur interrogé.","status":"used","default":"valhalla"},
       {"key":"endpoint","type":"string","widget":"url","help":"Base URL du moteur.","status":"used","default":""},
       {"key":"timeoutMs","type":"number","widget":"number","help":"Délai avant abandon de la requête (`AbortController`).","status":"used","default":10000,"advanced":true},
@@ -896,14 +920,14 @@
       "origin": "plugin",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin.","status":"used","default":true},
-      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton de barre d'outils","status":"used","default":true}
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton","status":"used","default":true}
     ]
     },
     "table": {
       "origin": "plugin",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active/monte le module Tableau.","status":"used","default":true},
-      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton/onglet tableau (ex-`ui.showTable`).","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton tableau (ex-`ui.showTable`).","status":"used","default":true},
       {"key":"defaultVisible","type":"boolean","widget":"checkbox","help":"Tableau ouvert au démarrage.","status":"used","default":false},
       {"key":"pageSize","type":"number","widget":"number","help":"Orphelin : pagination non câblée, champ `@deprecated`.","status":"orphan"},
       {"key":"maxRowsPerLayer","type":"number","widget":"number","help":"Plafond de lignes par couche, et la coupe le DIT (une fois par couche et par session)","status":"used","default":30000},
@@ -911,11 +935,7 @@
       {"key":"exportFormats","type":"array","widget":"json","help":"Formats offerts par le menu d'export, dans cet ordre.","status":"used","default":["geojson","csv","kml","gpx","excel"]},
       {"key":"csvSeparator","type":"string","widget":"text","help":"Séparateur de colonnes de l'export CSV.","status":"used","default":","},
       {"key":"csvIncludeGeometry","type":"boolean","widget":"checkbox","help":"Ajoute une colonne `__geometry` à l'export CSV.","status":"used","default":false},
-      {"key":"virtualScrolling","type":"boolean","widget":"checkbox","help":"la virtualisation se décide sur un SEUIL de lignes, jamais sur cette clé.","status":"unknown"},
-      {"key":"defaultHeight","type":"string","widget":"text","help":"Hauteur initiale du panneau.","status":"used","default":"40%"},
-      {"key":"minHeight","type":"string","widget":"text","help":"Hauteur min.","status":"used","default":"20%"},
-      {"key":"maxHeight","type":"string","widget":"text","help":"Hauteur max.","status":"used","default":"60%"},
-      {"key":"resizable","type":"boolean","widget":"checkbox","help":"Active la barre de redimensionnement.","status":"used","default":true}
+      {"key":"virtualScrolling","type":"boolean","widget":"checkbox","help":"la virtualisation se décide sur un SEUIL de lignes, jamais sur cette clé.","status":"unknown"}
     ]
     },
     "taxonomy": {
@@ -957,8 +977,23 @@
     "theme-toggle": {
       "origin": "capability",
       "params": [
-      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton bascule clair/sombre (opt-in ; ex-`ui.showThemeToggle`).","status":"used","default":false},
-      {"key":"position","type":"string","widget":"text","help":"Position du bouton.","status":"used","default":"topleft"}
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton bascule clair/sombre (opt-in ; ex-`ui.showThemeToggle`).","status":"used","default":false}
+    ]
+    },
+    "timeline": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active la frise.","status":"used","default":true},
+      {"key":"initialDate","type":"string","widget":"text","help":"Date montrée à l'ouverture.","status":"used","default":"first"},
+      {"key":"step","type":"string","widget":"text","help":"Pas régulier de la frise","status":"used","default":null},
+      {"key":"start","type":"string","widget":"text","help":"Première date de la frise, comprise","status":"used","default":null},
+      {"key":"end","type":"string","widget":"text","help":"Dernière date de la frise, comprise","status":"used","default":null},
+      {"key":"showSettings","type":"boolean","widget":"checkbox","help":"Affiche le bouton qui laisse le visiteur changer l'échelle, le début et la fin","status":"used","default":false},
+      {"key":"showNow","type":"boolean","widget":"checkbox","help":"Marque le présent sur la frise et dit « Prévision » sur une date à venir, quand l'axe en a une","status":"used","default":true},
+      {"key":"stepSeconds","type":"number","widget":"number","help":"Secondes passées sur une date à ×1, fondu non compris","status":"used","default":2},
+      {"key":"fadeSeconds","type":"number","widget":"number","help":"Durée du fondu, au plus la moitié du temps passé sur une date.","status":"used","default":0.5},
+      {"key":"maxWaitSeconds","type":"number","widget":"number","help":"Attente la plus longue d'une source.","status":"used","default":10},
+      {"key":"loop","type":"boolean","widget":"checkbox","help":"Reprend à la première date après la dernière","status":"used","default":false}
     ]
     },
     "toast-renderer": {

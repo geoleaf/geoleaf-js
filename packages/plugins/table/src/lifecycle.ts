@@ -55,13 +55,13 @@ function ensureInitialized(): boolean {
 }
 
 /**
- * On map ready, build eagerly ONLY when `defaultVisible` requests an open-at-boot
- * table (init() then calls show()). Otherwise stay lazy — the panel is built on the
- * first toolbar activation via {@link ensureInitialized}.
+ * On map ready, build eagerly ONLY for a table open at boot — `defaultVisible` (init() then
+ * calls show()). Otherwise stay lazy — the panel is built on the
+ * first press of its function via {@link ensureInitialized}.
  */
-function _onMapReady(): void {
+function _openAtBoot(): void {
     if (!getPluginConfig().enabled) return;
-    if (!getPluginConfig().defaultVisible) return;
+    if (getPluginConfig().defaultVisible !== true) return;
     ensureInitialized();
 }
 
@@ -73,14 +73,19 @@ function _onMapReady(): void {
  */
 export const TableLifecycle = {
     /**
-     * Subscribes to `geoleaf:map:ready` so the table mounts when the map exists.
+     * Subscribes to the boot, so that a table that starts open mounts when the map exists.
      * Idempotent — safe to call multiple times.
      */
     init(): void {
         if (_initialized) return;
         _initialized = true;
         if (typeof document !== "undefined") {
-            document.addEventListener("geoleaf:map:ready", _onMapReady);
+            // The first of the two: the theme applied is what reveals the application, which
+            // frames its start view then. Opened before, the table has taken its room and
+            // the view is framed in the map that is left. A profile without a theme has only
+            // the second. Built once, the panel is not built again by a later theme.
+            document.addEventListener("geoleaf:theme:applied", _openAtBoot);
+            document.addEventListener("geoleaf:map:ready", _openAtBoot);
         }
     },
 
@@ -90,6 +95,9 @@ export const TableLifecycle = {
      * panel is created on the first click rather than at boot.
      */
     ensureInitialized,
+
+    /** Whether the panel exists already — before {@link ensureInitialized} builds it. */
+    isBuilt: (): boolean => !!tableState._container,
 
     /**
      * Takes the table down with the application — see `Table.destroy()`. The next activation,

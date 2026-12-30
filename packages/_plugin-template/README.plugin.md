@@ -25,11 +25,11 @@ on import, and the core reads that registry once, at boot.
 Every key below is read through `src/config.ts`, the plugin's single door onto the profile.
 A key absent from the profile takes the default shown here.
 
-| Key          | Type      | Default | Description                                                                          |
-| ------------ | --------- | ------- | ------------------------------------------------------------------------------------ |
-| `enabled`    | `boolean` | `true`  | Mounts the plugin. Switching it off leaves the bundle loaded but inert.              |
+| Key          | Type      | Default | Description                                                             |
+| ------------ | --------- | ------- | ----------------------------------------------------------------------- |
+| `enabled`    | `boolean` | `true`  | Mounts the plugin. Switching it off leaves the bundle loaded but inert. |
 | /* <ui> */   |
-| `showButton` | `boolean` | `true`  | Shows the toolbar button. Read by the core registry through the slot's `profileKey`. |
+| `showButton` | `boolean` | `true`  | Offers the function `__PLUGIN_NAME__.panel` to the menu.                |
 | /* </ui> */  |
 
 This table is **gated**: `check-plugin-readme-config.cjs` requires every member of
@@ -37,11 +37,22 @@ This table is **gated**: `check-plugin-readme-config.cjs` requires every member 
 it and the gate reddens — a setting read at runtime and written down nowhere is one an
 integrator cannot find.
 
+/* <ui> */
+
+## In the menu
+
+| Function                | Kind  | Tab without a menu file | Opens              |
+| ----------------------- | ----- | ----------------------- | ------------------ |
+| `__PLUGIN_NAME__.panel` | Panel | Explore                 | The plugin's panel |
+
+A profile's menu file places it, renames it or leaves it out.
+/* </ui> */
+
 ## Public API (`GeoLeaf.__PLUGIN_NAMESPACE__`)
 
-| Member   | Description                                                                    |
-| -------- | ------------------------------------------------------------------------------ |
-| `open()` | Opens the plugin. Returns `false` when `enabled` is `false`, `true` otherwise. |
+| Member   | Description                                                                             |
+| -------- | --------------------------------------------------------------------------------------- |
+| `open()` | Opens the plugin. Returns `false` when `enabled` is `false`, or when no panel can show. |
 
 TODO: document what `src/public-api.ts` exposes, one row per member.
 

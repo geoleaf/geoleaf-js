@@ -35,12 +35,15 @@ describe("onToolbarAction", () => {
 
     it("answers every action of a list, and says which one fired", () => {
         const handler = vi.fn();
-        stops.push(onToolbarAction(["editor", "poi-add"], handler));
+        stops.push(onToolbarAction(["editor", "editor-export-session"], handler));
 
         fire({ action: "editor" });
-        fire({ action: "poi-add" });
+        fire({ action: "editor-export-session" });
 
-        expect(handler.mock.calls.map(([d]) => d.action)).toEqual(["editor", "poi-add"]);
+        expect(handler.mock.calls.map(([d]) => d.action)).toEqual([
+            "editor",
+            "editor-export-session",
+        ]);
     });
 
     it("ignores an action addressed to another plugin", () => {

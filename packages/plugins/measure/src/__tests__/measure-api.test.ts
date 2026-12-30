@@ -1,15 +1,11 @@
 /**
  * Tests for measure-api.ts — the plugin lifecycle behind `GeoLeaf.Measure.*`.
  *
- * This module carried NO tests before PLUGINS B.12. It is not new code: it lived in
- * `public-api.ts`, which the package excludes from coverage, so its 0 % never showed —
- * the same blind spot that let the S6 scale bug live in `print`'s facade. Splitting the
- * facade made it measurable; these tests close the gap.
- *
  * Collaborators are mocked so the subject is measure-api's OWN logic: the lazy bootstrap
- * (`_ensureMenu`), the no-core guards, the tool dispatch, and the boot restoration.
+ * (`_ensureReady`), the no-core guards, the tool dispatch, and the boot restoration.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     // internal
@@ -17,17 +13,18 @@ const mocks = vi.hoisted(() => ({
     _getNativeMap: vi.fn<() => unknown>(() => null),
     // config
     getMeasureConfig: vi.fn(() => ({ maxFeatures: 10 })),
-    // floating-menu
-    initMenu: vi.fn(),
-    destroyMenu: vi.fn(),
-    toggleMeasureMenu: vi.fn(),
+    // options
+    bindOptions: vi.fn(),
+    resetOptions: vi.fn(),
+    openOptions: vi.fn(),
+    closeOptions: vi.fn(),
+    firstTool: vi.fn(() => "distance"),
     setActiveTool: vi.fn(),
     // Mimics the REAL selectTool: it notifies onToolSelect (that is the whole point of
     // the distinction). Without this the mock would hide the defect being tested.
     selectTool: vi.fn(),
     setCurrentUnits: vi.fn(),
     getCurrentUnits: vi.fn(() => ({ distance: "m", area: "m2" })),
-    positionMeasureMenuNear: vi.fn(),
     // engine
     initEngine: vi.fn(),
     setOnFeatureAdded: vi.fn(),
@@ -73,28 +70,36 @@ const mocks = vi.hoisted(() => ({
     exportGeoJSON: vi.fn(async () => new Blob()),
     // host-runtime
     confirmDialog: vi.fn(async () => true),
+    warning: vi.fn(),
 }));
 
 vi.mock("@geoleaf/host-runtime", async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     confirmDialog: mocks.confirmDialog,
+    getUINotifications: () => ({ warning: mocks.warning }),
 }));
 
-vi.mock("../internal.js", () => ({
+vi.mock("../internal.js", async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
     _warnNoCore: mocks._warnNoCore,
     _getNativeMap: mocks._getNativeMap,
     _getLabel: (key: string) => key,
 }));
-vi.mock("../config.js", () => ({ getMeasureConfig: mocks.getMeasureConfig }));
-vi.mock("../floating-menu.js", () => ({
-    initMenu: mocks.initMenu,
-    destroyMenu: mocks.destroyMenu,
-    toggleMeasureMenu: mocks.toggleMeasureMenu,
+vi.mock("../config.js", async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    getMeasureConfig: mocks.getMeasureConfig,
+}));
+vi.mock("../tool-options.js", () => ({
+    bindOptions: mocks.bindOptions,
+    resetOptions: mocks.resetOptions,
+    openOptions: mocks.openOptions,
+    closeOptions: mocks.closeOptions,
+    firstTool: mocks.firstTool,
+    getCurrentTool: () => null,
     setActiveTool: mocks.setActiveTool,
     selectTool: mocks.selectTool,
     setCurrentUnits: mocks.setCurrentUnits,
     getCurrentUnits: mocks.getCurrentUnits,
-    positionMeasureMenuNear: mocks.positionMeasureMenuNear,
 }));
 vi.mock("../measure-engine.js", () => ({
     initEngine: mocks.initEngine,
@@ -160,7 +165,7 @@ function makeMap(): { getContainer: () => HTMLElement } {
     return { getContainer: () => el };
 }
 
-/** Fresh module per test — `_menuInitialized` and the pill latch are module state. */
+/** Fresh module per test — `_isReady` is module state. */
 async function load(): Promise<Api> {
     vi.resetModules();
     return import("../measure-api.js");
@@ -174,12 +179,12 @@ describe("measure-api", () => {
         mocks.getMeasureConfig.mockReturnValue({ maxFeatures: 10 });
         mocks.initPersistence.mockReturnValue(null);
         mocks.getEngineCollection.mockReturnValue({ type: "FeatureCollection", features: [] });
-        // Replay the real floating-menu contract: selectTool() notifies onToolSelect,
+        // Replay the real contract of the options: selectTool() notifies onToolSelect,
         // setActiveTool() does not. This is exactly the distinction finding #1 turned on.
-        // The callbacks are those of the LATEST initMenu(), as in the real menu: a menu
-        // destroyed and built again answers with the closures of its last build.
+        // The callbacks are those of the LATEST bindOptions(), as in the real module: one
+        // reset and bound again answers with the closures of its last build.
         mocks.selectTool.mockImplementation((type: unknown) => {
-            const cbs = mocks.initMenu.mock.calls.at(-1)?.[1] as
+            const cbs = mocks.bindOptions.mock.calls.at(-1)?.[1] as
                 { onToolSelect?: (t: unknown) => void } | undefined;
             cbs?.onToolSelect?.(type);
         });
@@ -188,7 +193,7 @@ describe("measure-api", () => {
     // ── guards ───────────────────────────────────────────────────────────────
     describe("no-core guards", () => {
         it.each([
-            ["openMeasureMenu", (a: Api) => a.openMeasureMenu()],
+            ["toggleMeasure", (a: Api) => a.toggleMeasure()],
             ["startMeasure", (a: Api) => a.startMeasure("distance")],
             ["stopMeasure", (a: Api) => a.stopMeasure()],
             ["clearAll", (a: Api) => a.clearAll()],
@@ -204,21 +209,21 @@ describe("measure-api", () => {
     });
 
     // ── lazy bootstrap ───────────────────────────────────────────────────────
-    describe("_ensureMenu (lazy bootstrap)", () => {
-        it("wires engine, layers, overlays and menu on first use", async () => {
+    describe("_ensureReady (lazy bootstrap)", () => {
+        it("wires engine, layers, overlays and options on first use", async () => {
             const api = await load();
             api.startMeasure("distance");
             expect(mocks.initEngine).toHaveBeenCalledTimes(1);
             expect(mocks.initLayers).toHaveBeenCalledTimes(1);
             expect(mocks.initAnnotationOverlays).toHaveBeenCalledTimes(1);
-            expect(mocks.initMenu).toHaveBeenCalledTimes(1);
+            expect(mocks.bindOptions).toHaveBeenCalledTimes(1);
         });
 
         it("bootstraps ONCE across repeated calls", async () => {
             const api = await load();
             api.startMeasure("distance");
             api.startMeasure("rect");
-            api.openMeasureMenu();
+            api.startMeasure("circle");
             expect(mocks.initEngine).toHaveBeenCalledTimes(1);
         });
 
@@ -239,7 +244,7 @@ describe("measure-api", () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             mocks._getNativeMap.mockReturnValue(null);
             const api = await load();
-            api.openMeasureMenu();
+            api.startMeasure("distance");
             expect(warn).toHaveBeenCalledWith(expect.stringContaining("[GeoLeaf.Measure]"));
             warn.mockRestore();
         });
@@ -253,15 +258,15 @@ describe("measure-api", () => {
             mocks.initLayers.mockImplementationOnce(() => {
                 throw new Error("Style is not done loading");
             });
-            expect(() => api.openMeasureMenu()).not.toThrow();
-            expect(mocks.initMenu).not.toHaveBeenCalled();
+            expect(() => api.startMeasure("distance")).not.toThrow();
+            expect(mocks.bindOptions).not.toHaveBeenCalled();
             expect(warn).toHaveBeenCalledWith(
                 expect.stringContaining("[GeoLeaf.Measure]"),
                 expect.any(Error)
             );
 
-            api.openMeasureMenu();
-            expect(mocks.initMenu).toHaveBeenCalledTimes(1);
+            api.startMeasure("distance");
+            expect(mocks.bindOptions).toHaveBeenCalledTimes(1);
             warn.mockRestore();
         });
 
@@ -312,12 +317,11 @@ describe("measure-api", () => {
                 type: "FeatureCollection",
                 features: [{}, {}],
             });
-            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const cbs = await bootAndGetCallbacks();
             cbs.onCreated({ type: "Feature" });
             expect(mocks.addSurfaceFeature).not.toHaveBeenCalled();
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("maxFeatures"));
-            warn.mockRestore();
+            // The user is told: nothing appears where they have just clicked.
+            expect(mocks.warning).toHaveBeenCalledWith("measure.error.maxFeatures");
         });
 
         it("schedules a save on mutation and removes by id on removal", async () => {
@@ -329,12 +333,12 @@ describe("measure-api", () => {
         });
     });
 
-    // ── menu callbacks ───────────────────────────────────────────────────────
-    describe("menu callbacks", () => {
-        async function bootAndGetMenuCallbacks(): Promise<Record<string, (a?: unknown) => void>> {
+    // ── callbacks of the options ───────────────────────────────────────────────────────
+    describe("callbacks of the options", () => {
+        async function bootAndGetCallbacks(): Promise<Record<string, (a?: unknown) => void>> {
             const api = await load();
             api.startMeasure("distance");
-            return mocks.initMenu.mock.calls[0][1];
+            return mocks.bindOptions.mock.calls[0][1];
         }
 
         it.each([
@@ -345,7 +349,7 @@ describe("measure-api", () => {
             ["gps", "activateGps"],
             ["annotation-tooltip", "activateAnnotationTooltip"],
         ])("onToolSelect(%s) deactivates all then arms %s", async (tool, activator) => {
-            const cbs = await bootAndGetMenuCallbacks();
+            const cbs = await bootAndGetCallbacks();
             vi.clearAllMocks();
             cbs.onToolSelect(tool);
             expect(mocks.deactivateDistance).toHaveBeenCalled();
@@ -354,33 +358,21 @@ describe("measure-api", () => {
         });
 
         it("onToolSelect with an unknown tool only deactivates", async () => {
-            const cbs = await bootAndGetMenuCallbacks();
+            const cbs = await bootAndGetCallbacks();
             vi.clearAllMocks();
             cbs.onToolSelect("nope");
             expect(mocks.deactivateDistance).toHaveBeenCalled();
             expect(mocks.activateDistance).not.toHaveBeenCalled();
         });
 
-        it("onUnitsChange sets the units then re-renders labels", async () => {
-            const cbs = await bootAndGetMenuCallbacks();
+        it("onUnitsChange re-renders the labels in the units the options have just set", async () => {
+            const cbs = await bootAndGetCallbacks();
             cbs.onUnitsChange({ distance: "km" });
-            expect(mocks.setCurrentUnits).toHaveBeenCalledWith({ distance: "km" });
-            expect(mocks.rerenderLabels).toHaveBeenCalled();
-        });
-
-        it("onToggle reflects the open state on the pill button", async () => {
-            const api = await load();
-            const pill = document.createElement("button");
-            api.openMeasureMenu(pill);
-            const cbs = mocks.initMenu.mock.calls[0][1];
-            cbs.onToggle(true);
-            expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(true);
-            cbs.onToggle(false);
-            expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(false);
+            expect(mocks.rerenderLabels).toHaveBeenCalledWith({ distance: "m", area: "m2" });
         });
 
         it("onClearAll clears overlays, collection and storage", async () => {
-            const cbs = await bootAndGetMenuCallbacks();
+            const cbs = await bootAndGetCallbacks();
             vi.clearAllMocks();
             cbs.onClearAll();
             expect(mocks.clearAllOverlays).toHaveBeenCalled();
@@ -391,7 +383,7 @@ describe("measure-api", () => {
         // 🛑 One press erased every measure, without a word. With something to erase, the menu
         // button asks first; the public `clearAll()` stays immediate (a program's call).
         it("onClearAll asks before erasing measures, and erases nothing when declined", async () => {
-            const cbs = await bootAndGetMenuCallbacks();
+            const cbs = await bootAndGetCallbacks();
             vi.clearAllMocks();
             mocks.getEngineCollection.mockReturnValue({
                 type: "FeatureCollection",
@@ -413,7 +405,7 @@ describe("measure-api", () => {
         it("onExport swallows an export rejection instead of leaving it unhandled", async () => {
             mocks.exportGeoJSON.mockRejectedValueOnce(new Error("boom"));
             const err = vi.spyOn(console, "error").mockImplementation(() => {});
-            const cbs = await bootAndGetMenuCallbacks();
+            const cbs = await bootAndGetCallbacks();
             cbs.onExport();
             await new Promise((r) => setTimeout(r, 0));
             expect(err).toHaveBeenCalledWith(
@@ -424,21 +416,70 @@ describe("measure-api", () => {
         });
     });
 
-    // ── menu placement ───────────────────────────────────────────────────────
-    describe("openMeasureMenu", () => {
-        it("toggles the menu and positions it on first open only", async () => {
+    // ── the interface ────────────────────────────────────────────────────────
+    describe("as a tool of the interface", () => {
+        let page: ReturnType<typeof createFakeInterface>;
+
+        async function loadWithInterface(): Promise<Api> {
+            page = createFakeInterface();
+            vi.stubGlobal("GeoLeaf", { UI: page.UI });
             const api = await load();
-            const pill = document.createElement("button");
-            api.openMeasureMenu(pill);
-            api.openMeasureMenu(pill);
-            expect(mocks.toggleMeasureMenu).toHaveBeenCalledTimes(2);
-            expect(mocks.positionMeasureMenuNear).toHaveBeenCalledTimes(1);
+            api.registerMeasureTool();
+            return api;
+        }
+        afterEach(() => {
+            page.holder.remove();
+            vi.unstubAllGlobals();
         });
 
-        it("does not position when no pill button was ever supplied", async () => {
-            const api = await load();
-            api.openMeasureMenu();
-            expect(mocks.positionMeasureMenuNear).not.toHaveBeenCalled();
+        it("the button starts it on the first kind offered, and stops it", async () => {
+            const api = await loadWithInterface();
+            api.toggleMeasure();
+            expect(page.UI.getOpenMapTool()).toBe("measure.tool");
+            expect(mocks.openOptions).toHaveBeenCalledTimes(1);
+            expect(mocks.activateDistance).toHaveBeenCalledTimes(1);
+
+            vi.clearAllMocks();
+            api.toggleMeasure();
+            expect(page.UI.getOpenMapTool()).toBeNull();
+            expect(mocks.closeOptions).toHaveBeenCalledTimes(1);
+            expect(mocks.deactivateDistance).toHaveBeenCalledTimes(1);
+            expect(mocks.setActiveTool).toHaveBeenCalledWith(null);
+        });
+
+        it("🛑 startMeasure shows the options and arms the kind asked for, once", async () => {
+            const api = await loadWithInterface();
+            api.startMeasure("circle");
+            expect(page.UI.getOpenMapTool()).toBe("measure.tool");
+            expect(mocks.activateCircle).toHaveBeenCalledTimes(1);
+            expect(mocks.activateDistance).not.toHaveBeenCalled();
+
+            // The kind asked for does not stick to the next start.
+            api.toggleMeasure();
+            api.toggleMeasure();
+            expect(mocks.activateDistance).toHaveBeenCalledTimes(1);
+        });
+
+        it("an unknown kind opens nothing", async () => {
+            const api = await loadWithInterface();
+            api.startMeasure("nope" as never);
+            expect(page.UI.getOpenMapTool()).toBeNull();
+        });
+
+        it("stopMeasure closes the options too", async () => {
+            const api = await loadWithInterface();
+            api.startMeasure("rect");
+            api.stopMeasure();
+            expect(page.UI.getOpenMapTool()).toBeNull();
+        });
+
+        it("says that the map is not ready, among the options", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            mocks._getNativeMap.mockReturnValue(null);
+            const api = await loadWithInterface();
+            api.toggleMeasure();
+            expect(page.options()).toEqual([{ text: "measure.error.notReady" }]);
+            warn.mockRestore();
         });
     });
 
@@ -456,7 +497,7 @@ describe("measure-api", () => {
         });
 
         // One fresh module per tool rather than clearAllMocks() in a loop: clearing wipes
-        // `initMenu.mock.calls`, which the selectTool replay reads to find onToolSelect —
+        // `bindOptions.mock.calls`, which the selectTool replay reads to find onToolSelect —
         // the test would then pass for the wrong reason on every iteration but the first.
         it.each([
             ["distance", "activateDistance"],
@@ -542,8 +583,8 @@ describe("measure-api", () => {
         ): Promise<{ api: Api; cbs: Record<string, (a?: unknown) => void> }> {
             const api = await load();
             register?.(api);
-            api.startMeasure("distance"); // drives _ensureMenu(), which hands initMenu its callbacks
-            return { api, cbs: mocks.initMenu.mock.calls[0][1] };
+            api.startMeasure("distance"); // drives _ensureReady(), which hands bindOptions its callbacks
+            return { api, cbs: mocks.bindOptions.mock.calls[0][1] };
         }
 
         it("arms a registered tool through the dispatch, definition included", async () => {
@@ -576,7 +617,7 @@ describe("measure-api", () => {
             cbs.onToolSelect("distance");
             expect(mocks.deactivateCustom).toHaveBeenCalled();
 
-            // 2. closing the menu — floating-menu notifies with null
+            // 2. disarmed among the options — the options notify with null
             vi.clearAllMocks();
             cbs.onToolSelect(null);
             expect(mocks.deactivateCustom).toHaveBeenCalled();
@@ -610,7 +651,7 @@ describe("measure-api", () => {
     // ── teardown ─────────────────────────────────────────────────────────────
     //
     // `GeoLeaf.mount()` unmounts the application and boots it again on a NEW map. Everything
-    // `_ensureMenu()` builds closes over one map, behind a latch that was never released:
+    // `_ensureReady()` builds closes over one map, behind a latch that was never released:
     // measured in a real browser, a measure started after a remount created no layer on the new
     // map, and the menu of the previous application was still in the page.
     describe("destroyMeasure — the application is unmounted", () => {
@@ -622,12 +663,12 @@ describe("measure-api", () => {
         it("does nothing when the tools were never built", async () => {
             const api = await load();
             api.destroyMeasure();
-            expect(mocks.destroyMenu).not.toHaveBeenCalled();
+            expect(mocks.resetOptions).not.toHaveBeenCalled();
             expect(mocks.clearEngineCollection).not.toHaveBeenCalled();
             expect(mocks.flushPendingSave).not.toHaveBeenCalled();
         });
 
-        it("🛑 disarms the tools, removes the overlays and the menu, forgets the map", async () => {
+        it("🛑 disarms the tools, removes the overlays and the options, forgets the map", async () => {
             const api = await load();
             api.startMeasure("distance");
             vi.clearAllMocks();
@@ -637,7 +678,7 @@ describe("measure-api", () => {
             expect(mocks.deactivateDistance).toHaveBeenCalledTimes(1);
             expect(mocks.deactivateCustom).toHaveBeenCalledTimes(1);
             expect(mocks.destroyAnnotationOverlays).toHaveBeenCalledTimes(1);
-            expect(mocks.destroyMenu).toHaveBeenCalledTimes(1);
+            expect(mocks.resetOptions).toHaveBeenCalledTimes(1);
             expect(mocks.releaseLayers).toHaveBeenCalledTimes(1);
         });
 
@@ -669,22 +710,9 @@ describe("measure-api", () => {
 
             expect(mocks.initLayers).toHaveBeenCalledTimes(2);
             expect(mocks.initLayers).toHaveBeenLastCalledWith(second);
-            expect(mocks.initMenu).toHaveBeenCalledTimes(2);
-            // The tool is armed on the NEW map, not on the one the first menu closed over.
+            expect(mocks.bindOptions).toHaveBeenCalledTimes(2);
+            // The tool is armed on the NEW map, not on the one the first build closed over.
             expect(mocks.activateDistance).toHaveBeenLastCalledWith(second);
-        });
-
-        it("🛑 positions the next menu again — the anchor belonged to the previous toolbar", async () => {
-            const api = await load();
-            api.openMeasureMenu(document.createElement("button"));
-            expect(mocks.positionMeasureMenuNear).toHaveBeenCalledTimes(1);
-
-            api.destroyMeasure();
-            const next = document.createElement("button");
-            api.openMeasureMenu(next);
-
-            expect(mocks.positionMeasureMenuNear).toHaveBeenCalledTimes(2);
-            expect(mocks.positionMeasureMenuNear.mock.calls[1]?.[0]).toBe(next);
         });
 
         it("🛑 releases the latch even when a step throws — the map already destroyed", async () => {
@@ -695,11 +723,11 @@ describe("measure-api", () => {
             });
 
             expect(() => api.destroyMeasure()).toThrow("the map is gone");
-            expect(mocks.destroyMenu).toHaveBeenCalledTimes(1);
+            expect(mocks.resetOptions).toHaveBeenCalledTimes(1);
 
             // A latch left set is what makes the next application's button arm nothing.
             api.startMeasure("distance");
-            expect(mocks.initMenu).toHaveBeenCalledTimes(2);
+            expect(mocks.bindOptions).toHaveBeenCalledTimes(2);
         });
 
         it("is idempotent", async () => {
@@ -707,7 +735,7 @@ describe("measure-api", () => {
             api.startMeasure("distance");
             api.destroyMeasure();
             api.destroyMeasure();
-            expect(mocks.destroyMenu).toHaveBeenCalledTimes(1);
+            expect(mocks.resetOptions).toHaveBeenCalledTimes(1);
         });
     });
 });

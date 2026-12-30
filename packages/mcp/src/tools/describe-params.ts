@@ -16,7 +16,7 @@
 
 import { z } from "zod";
 
-import { type Param, loadDescriptor } from "@geoleaf/profile-kit";
+import { type Param, loadDescriptor, loadMenuFunctions } from "@geoleaf/profile-kit";
 
 import { defineTool, ok, refuse, type Outcome, type ToolJson } from "../tool.js";
 
@@ -29,6 +29,7 @@ const FILE_KEYS = [
     "themes",
     "layers",
     "mapping",
+    "menu",
     "layer",
     "style",
 ] as const;
@@ -45,6 +46,7 @@ const FILE_NAMES: Readonly<Record<FileKey, string>> = {
     themes: "config/core/themes.json",
     layers: "config/core/layers.json",
     mapping: "config/core/mapping.json",
+    menu: "config/core/menu.json",
     layer: "layers/<id>/<id>_config.json",
     style: "layers/<id>/styles/<style>.json",
 };
@@ -150,7 +152,16 @@ async function run(args: z.infer<typeof inputSchema>): Promise<Outcome> {
     }
     if (args.file !== undefined) {
         const path = FILE_NAMES[args.file];
-        return ok({ file: path, ...describe(descriptor.files[path] ?? [], prefix) });
+        const described = describe(descriptor.files[path] ?? [], prefix);
+        if (args.file !== "menu") return ok({ file: path, ...described });
+        const functions = (await loadMenuFunctions()).map(({ id, name, kind, zone, shown }) => ({
+            id,
+            name,
+            kind,
+            place: zone,
+            shown,
+        }));
+        return ok({ file: path, ...described, functions });
     }
     return ok({ files: { ...FILE_NAMES }, modules: Object.keys(descriptor.modules) });
 }
@@ -160,7 +171,7 @@ export const describeParamsTool = defineTool({
     name: "describe_params",
     title: "Describe a profile file",
     description:
-        "The keys a GeoLeaf profile file accepts: type, default, allowed values, help. Without arguments: the list of files and modules. With `file` (profile, ui, basemaps, themes, layers, layer, style…) or `module` (a module id): its keys — or, for a long file, its groups; then call again with `prefix` set to one group.",
+        "The keys a GeoLeaf profile file accepts: type, default, allowed values, help. Without arguments: the list of files and modules. With `file` (profile, ui, basemaps, themes, layers, menu, layer, style…) or `module` (a module id): its keys — for menu, also the functions a menu can place — or, for a long file, its groups; then call again with `prefix` set to one group.",
     input: inputSchema,
     readOnly: true,
     openWorld: false,

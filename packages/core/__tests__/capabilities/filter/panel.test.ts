@@ -5,6 +5,7 @@
  * config, drive the controls, read back the engine's ActiveField[].
  */
 import { describe, expect, it } from "vitest";
+import { viewsOf } from "./views.js";
 import type { FilterConfig, TaxonomySubValue } from "../../../src/capabilities/filter/types.js";
 import type { ActiveField } from "../../../src/capabilities/filter/engine/types.js";
 import type { OptionsByField } from "../../../src/capabilities/filter/panel/render.js";
@@ -14,7 +15,6 @@ const { readActiveFilter } = await import("../../../src/capabilities/filter/pane
 
 const CONFIG: FilterConfig = {
     enabled: true,
-    title: "Filtrer",
     fields: [
         { id: "searchText", kind: "text", label: "Recherche", placeholder: "Rechercher…" },
         {
@@ -28,7 +28,6 @@ const CONFIG: FilterConfig = {
         { id: "surface", kind: "range", label: "Surface", field: "surface", min: 0, max: 100 },
         { id: "pmr", kind: "boolean", label: "PMR", field: "accessible" },
     ],
-    actions: { applyLabel: "Appliquer", resetLabel: "Réinitialiser" },
 };
 
 const OPTIONS: OptionsByField = {
@@ -42,10 +41,9 @@ const OPTIONS: OptionsByField = {
 
 describe("renderFilterPanel", () => {
     it("builds the panel shell with a group per field", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         expect(panel.id).toBe("gl-filter-panel");
-        expect(panel.querySelector(".gl-filter-panel__header")).toBeTruthy();
-        expect(panel.querySelector(".gl-filter-panel__footer")).toBeTruthy();
+        expect(panel.querySelector(".gl-filter-panel__bar")).toBeTruthy();
         expect(panel.querySelectorAll(".gl-filter-panel__group")).toHaveLength(5);
         expect(
             panel
@@ -54,29 +52,26 @@ describe("renderFilterPanel", () => {
         ).toBe("taxonomy");
     });
     it("renders the taxonomy tree + tag badges from options", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         expect(panel.querySelectorAll(".gl-filter-tree__checkbox--category")).toHaveLength(1);
         expect(panel.querySelectorAll(".gl-filter-tree__checkbox--subcategory")).toHaveLength(1);
         expect(panel.querySelectorAll(".gl-filter-panel__tag-badge")).toHaveLength(2);
     });
-    it("emits apply/reset actions with the configured labels", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
-        expect(panel.querySelector('[data-gl-action="filter-apply"]')?.textContent).toBe(
-            "Appliquer"
-        );
-        expect(panel.querySelector('[data-gl-action="filter-reset"]')?.textContent).toBe(
-            "Réinitialiser"
-        );
+    it("has nothing to press to apply: only a way to clear, out of sight at first", () => {
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
+        const actions = [...panel.querySelectorAll<HTMLElement>("[data-gl-action]")];
+        expect(actions.map((a) => a.dataset["glAction"])).toEqual(["filter-clear"]);
+        expect(actions[0]!.hidden).toBe(true);
     });
 });
 
 describe("readActiveFilter — round-trip", () => {
     it("returns [] for an untouched panel", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         expect(readActiveFilter(panel, CONFIG)).toEqual([]);
     });
     it("reads each kind back into ActiveField[]", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
 
         (
             panel.querySelector(
@@ -111,7 +106,7 @@ describe("readActiveFilter — round-trip", () => {
         expect(byId.pmr?.bool).toBe(true);
     });
     it("omits a range left at its minimum", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         // range value stays at min (0) → not active
         const active = readActiveFilter(panel, CONFIG);
         expect(active.find((a) => a.descriptor.id === "surface")).toBeUndefined();
@@ -155,19 +150,20 @@ describe("taxonomy tree — cascade, tri-state & expand", () => {
                     label: "Nature",
                     subcategories: { PARC: { label: "Parc" }, LAC: { label: "Lac" } },
                 },
+                EAU: { label: "Eau" },
             },
         },
     };
 
     it("nests sub-categories under their category (real tree, not a flat list)", () => {
-        const panel = renderFilterPanel(TREE_CONFIG, TREE_OPTIONS);
+        const panel = renderFilterPanel(viewsOf(TREE_CONFIG, TREE_OPTIONS));
         const item = panel.querySelector(".gl-filter-tree__item--category") as Element;
         expect(item.querySelector(".gl-filter-tree--subcategories")).toBeTruthy();
         expect(item.querySelectorAll(".gl-filter-tree__checkbox--subcategory")).toHaveLength(2);
         expect(item.querySelector(".gl-filter-tree__arrow")).toBeTruthy();
     });
     it("checking a category checks all its sub-categories", () => {
-        const panel = renderFilterPanel(TREE_CONFIG, TREE_OPTIONS);
+        const panel = renderFilterPanel(viewsOf(TREE_CONFIG, TREE_OPTIONS));
         const cat = panel.querySelector(".gl-filter-tree__checkbox--category") as HTMLInputElement;
         cat.checked = true;
         cat.dispatchEvent(new Event("change", { bubbles: true }));
@@ -178,7 +174,7 @@ describe("taxonomy tree — cascade, tri-state & expand", () => {
         expect(cat.indeterminate).toBe(false);
     });
     it("a partial sub-category selection makes the parent indeterminate", () => {
-        const panel = renderFilterPanel(TREE_CONFIG, TREE_OPTIONS);
+        const panel = renderFilterPanel(viewsOf(TREE_CONFIG, TREE_OPTIONS));
         const [sub1] = panel.querySelectorAll<HTMLInputElement>(
             ".gl-filter-tree__checkbox--subcategory"
         );
@@ -189,7 +185,7 @@ describe("taxonomy tree — cascade, tri-state & expand", () => {
         expect(cat.checked).toBe(false);
     });
     it("expands the category via the arrow", () => {
-        const panel = renderFilterPanel(TREE_CONFIG, TREE_OPTIONS);
+        const panel = renderFilterPanel(viewsOf(TREE_CONFIG, TREE_OPTIONS));
         const item = panel.querySelector(".gl-filter-tree__item--category") as Element;
         expect(item.classList.contains("is-expanded")).toBe(false);
         (panel.querySelector(".gl-filter-tree__arrow") as Element).dispatchEvent(
@@ -198,7 +194,7 @@ describe("taxonomy tree — cascade, tri-state & expand", () => {
         expect(item.classList.contains("is-expanded")).toBe(true);
     });
     it("keeps the parent-category link on sub-category checkboxes (permalink)", () => {
-        const panel = renderFilterPanel(TREE_CONFIG, TREE_OPTIONS);
+        const panel = renderFilterPanel(viewsOf(TREE_CONFIG, TREE_OPTIONS));
         const sub = panel.querySelector(".gl-filter-tree__checkbox--subcategory") as Element;
         expect(sub.getAttribute("data-gl-filter-category-id")).toBe("NATURE");
         expect(sub.getAttribute("data-gl-filter-subcategory-id")).toBe("PARC");
@@ -245,7 +241,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     const read = (p: HTMLElement) => readActiveFilter(p, SUB_CONFIG)[0] as ActiveField;
 
     it("a sub-category checked alone names its category", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(p, "NATURE", "PARC"));
         const af = read(p);
         expect(af.values).toEqual(["PARC"]);
@@ -254,7 +250,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("a checked category cascades: one entry per sub-category, the category first in values", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(cat(p, "NATURE"));
         const af = read(p);
         expect(af.values).toEqual(["NATURE", "PARC", "LAC"]);
@@ -271,7 +267,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("categories without sub-categories leave no subValues key", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(cat(p, "MUSEE"));
         tick(cat(p, "PLAGE"));
         const af = read(p);
@@ -280,7 +276,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("a sub-category id shared by two categories yields one entry, under the one checked", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(p, "SPORT", "LAC"));
         const af = read(p);
         expect(af.values).toEqual(["LAC"]);
@@ -289,7 +285,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("entries follow the panel order, not the click order", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(p, "SPORT", "STADE"));
         tick(sub(p, "NATURE", "PARC"));
         const af = read(p);
@@ -301,7 +297,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("never deduplicates: one entry per checked sub-category box", () => {
-        const p = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const p = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(p, "NATURE", "LAC"));
         tick(sub(p, "SPORT", "LAC"));
         const af = read(p);
@@ -316,15 +312,15 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
     });
 
     it("leaves values flat and unchanged: checked categories, then checked sub-categories", () => {
-        const single = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const single = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(single, "NATURE", "PARC"));
         expect(read(single).values).toEqual(["PARC"]);
 
-        const cascade = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const cascade = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(cat(cascade, "NATURE"));
         expect(read(cascade).values).toEqual(["NATURE", "PARC", "LAC"]);
 
-        const mixed = renderFilterPanel(SUB_CONFIG, SUB_OPTIONS);
+        const mixed = renderFilterPanel(viewsOf(SUB_CONFIG, SUB_OPTIONS));
         tick(sub(mixed, "SPORT", "STADE"));
         tick(cat(mixed, "MUSEE"));
         expect(read(mixed).values).toEqual(["MUSEE", "STADE"]);
@@ -333,7 +329,7 @@ describe("readActiveFilter — taxonomy sub-categories keep their category (subV
 
 describe("tag badges — auto-apply", () => {
     it("toggles the badge and bubbles a change (auto-apply parity)", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         const badge = panel.querySelector(
             '.gl-filter-panel__tag-badge[data-tag-value="free"]'
         ) as Element;
@@ -349,7 +345,7 @@ describe("tag badges — auto-apply", () => {
 
 describe("text search — pill widget", () => {
     it("renders the shared pill (magnifier + clear) with the state/indicator hooks", () => {
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
         const group = panel.querySelector('[data-gl-filter-id="searchText"]') as Element;
         expect(group.querySelector(".gl-pill-search")).toBeTruthy();
         const input = group.querySelector<HTMLInputElement>("input.gl-pill-search__input");

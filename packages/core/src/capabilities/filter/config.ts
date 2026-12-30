@@ -16,6 +16,7 @@
 
 import type { FilterConfig } from "./types.js";
 import { Config } from "../../kernel/config/config-primitives.js";
+import { resolveFilterFields } from "./taxonomy-fields.js";
 
 /** Subset of `Config` consumed here (`get` is augmented onto Config at runtime). */
 interface ConfigLike {
@@ -24,17 +25,27 @@ interface ConfigLike {
 const _Config = Config as ConfigLike;
 
 /**
- * Built-in defaults. `enabled` is `true` — the filter is opt-out (active unless a
+ * Built-in defaults. `autoTaxonomies` gives each taxonomy its filter. `enabled` is `true` — the filter is opt-out (active unless a
  * profile sets `modules.filter.enabled: false`), preserving the pre-migration
  * default-on behaviour of `ui.showFilterPanel`.
  */
-const DEFAULTS: FilterConfig = { enabled: true };
+const DEFAULTS: FilterConfig = { enabled: true, autoTaxonomies: true };
 
 /**
- * Reads `modules.filter.*` from the running core config and merges it over the
- * built-in defaults.
+ * Reads `modules.filter.*` as the profile wrote it, merged over the built-in defaults: what a
+ * diagnostic of the profile judges.
  */
-export function getFilterConfig(): FilterConfig {
+export function readDeclaredFilterConfig(): FilterConfig {
     const raw = _Config.get?.<Partial<FilterConfig>>("modules.filter", {}) ?? {};
     return { ...DEFAULTS, ...raw };
+}
+
+/**
+ * The filter configuration in use: the declared one, its fields completed by the taxonomies of
+ * the profile.
+ */
+export function getFilterConfig(): FilterConfig {
+    const declared = readDeclaredFilterConfig();
+    const fields = resolveFilterFields(declared);
+    return fields.length > 0 ? { ...declared, fields } : declared;
 }

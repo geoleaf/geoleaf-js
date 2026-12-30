@@ -25,14 +25,12 @@ import { DOMSecurity } from "../../utils/core-utils.js";
 import { CacheControl } from "../../cache/cache-control.js";
 import { SyncManager } from "../../sync/sync-manager.js";
 import { ButtonControl } from "./button-control.js";
-import { setGlyphText } from "../glyph-text.js";
 
 /**
- * Releases the CacheControl currently mounted in the modal body, if any.
+ * Releases the CacheControl currently mounted in the panel, if any.
  *
- * 🛑 **THE MODAL NEVER CALLS `onRemove` ON ITS OWN, AND THAT WAS HARMLESS ONLY WHILE NOTHING
- * IN THIS PANEL SUBSCRIBED TO ANYTHING.** `ModalManager.destroy()` has no caller; closing is
- * `display: none`. Meanwhile a round trip Import → Export → Import drops `data-initialized`,
+ * 🛑 **CLOSING THE PANEL NEVER CALLS `onRemove`: IT ONLY HIDES IT.** `CachePane.destroy()` is
+ * called when the application is unmounted, not before. Meanwhile a round trip Import → Export → Import drops `data-initialized`,
  * clears the body and builds a SECOND control — the first one being simply forgotten, along
  * with whatever it had registered. The sync-status block listens to the two outbox events and
  * to the native network pair, so without this release each round trip would add a listener
@@ -41,7 +39,7 @@ import { setGlyphText } from "../glyph-text.js";
  * ⚠️ Called for its side effect on the OLD control, before the body is cleared — after the
  * clear, the node is gone and the reference with it.
  *
- * @param body - `#gl-cache-modal-body`.
+ * @param body - `#gl-cache-panel-body`.
  */
 function _releaseCacheControl(body: HTMLElement): void {
     const holder = body as HTMLElement & { _cacheControl?: { onRemove?(map: unknown): void } };
@@ -58,7 +56,7 @@ function _releaseCacheControl(body: HTMLElement): void {
 /** Says that this application holds nothing offline, where the count would be. */
 function _sayNoEngine(slot: HTMLElement): void {
     const said = document.createElement("p");
-    said.className = "gl-cache-modal__placeholder";
+    said.className = "gl-cache-panel__placeholder";
     said.setAttribute("role", "status");
     said.textContent = t("storage.notif.offline.unavailable");
     slot.appendChild(said);
@@ -77,7 +75,7 @@ const ExportLogic = {
      * on `document` after the modal had left the page.
      */
     releaseCacheContent() {
-        const body = document.getElementById("gl-cache-modal-body");
+        const body = document.getElementById("gl-cache-panel-body");
         if (body) _releaseCacheControl(body);
     },
 
@@ -89,7 +87,7 @@ const ExportLogic = {
      *   between openings, and an opening in another mode must not show the previous one.
      */
     initializeCacheContent(mode: "simple" | "full" = "full") {
-        const body = document.getElementById("gl-cache-modal-body");
+        const body = document.getElementById("gl-cache-panel-body");
         if (!body) return;
 
         if (body.hasAttribute("data-initialized") && body.getAttribute("data-mode") !== mode) {
@@ -126,7 +124,7 @@ const ExportLogic = {
         // Check if module is available
         if (!CacheControl) {
             const p = document.createElement("p");
-            p.className = "gl-cache-modal__placeholder";
+            p.className = "gl-cache-panel__placeholder";
             p.textContent = t("storage.notif.offline.unavailable");
             body.appendChild(p);
             Log.warn("[CacheButton.ExportLogic] CacheControl unavailable");
@@ -141,15 +139,12 @@ const ExportLogic = {
 
             // Create cache control
             const cacheControl = CacheControl.create({
-                position: "topright",
-                collapsed: false,
-                collapsible: false,
                 mode,
             });
 
             if (!cacheControl) {
                 const p = document.createElement("p");
-                p.className = "gl-cache-modal__placeholder";
+                p.className = "gl-cache-panel__placeholder";
                 p.textContent = t("storage.notif.offline.unavailable");
                 body.appendChild(p);
                 return;
@@ -162,18 +157,6 @@ const ExportLogic = {
             if (!onAdd) return;
             const realMap = ButtonControl.getMap();
             const cacheElement = onAdd.call(cacheControl, realMap);
-
-            cacheElement.className = "gl-cache-control gl-cache-control--modal";
-
-            const header = cacheElement.querySelector(".gl-cache-control__header");
-            if (header && header instanceof HTMLElement) {
-                header.style.display = "none";
-            }
-
-            const bodyContent = cacheElement.querySelector(".gl-cache-control__body");
-            if (bodyContent && bodyContent instanceof HTMLElement) {
-                bodyContent.style.display = "block";
-            }
 
             // Inject into modal: clear any previous content (e.g. Export tab),
             // then attach the freshly built cache control. Without this append the
@@ -194,7 +177,7 @@ const ExportLogic = {
             DOMSecurity.clearElementFast(body);
 
             const errorP = document.createElement("p");
-            errorP.className = "gl-cache-modal__placeholder gl-cache-modal__placeholder--error";
+            errorP.className = "gl-cache-panel__placeholder gl-cache-panel__placeholder--error";
             errorP.textContent = `${t("storage.download.error")} : ${errorMessage(err)}`;
             body.appendChild(errorP);
         }
@@ -204,7 +187,7 @@ const ExportLogic = {
      * Initialize export content (Export tab)
      */
     initializeExportContent() {
-        const body = document.getElementById("gl-cache-modal-body");
+        const body = document.getElementById("gl-cache-panel-body");
         if (!body) return;
 
         // Reset content — the OLD control first, or its listeners outlive its DOM.
@@ -223,7 +206,7 @@ const ExportLogic = {
         const h3 = document.createElement("h3");
         h3.className = "gl-cache-export__title";
 
-        setGlyphText(h3, "📤", t("storage.export.title"));
+        h3.textContent = t("storage.export.title");
         header.appendChild(h3);
 
         const p = document.createElement("p");
@@ -282,13 +265,6 @@ const ExportLogic = {
                 const statsContainer = document.createElement("div");
                 statsContainer.className = "gl-cache-export__stats-row";
 
-                const emoji = document.createElement("span");
-                emoji.className = "gl-cache-export__stats-icon";
-
-                emoji.textContent = "📊";
-                emoji.setAttribute("aria-hidden", "true");
-                statsContainer.appendChild(emoji);
-
                 const statsText = document.createElement("div");
                 const countDiv = document.createElement("div");
                 countDiv.className = "gl-cache-export__stats-count";
@@ -314,7 +290,7 @@ const ExportLogic = {
                     const exportJsonBtn = document.createElement("button");
                     exportJsonBtn.className = "gl-cache-export__btn gl-cache-export__btn--primary";
                     exportJsonBtn.type = "button";
-                    setGlyphText(exportJsonBtn, "📥", t("storage.export.json"));
+                    exportJsonBtn.textContent = t("storage.export.json");
                     exportJsonBtn.onclick = () => this.exportPOIsAsJSON(pois as unknown[]);
                     actions.appendChild(exportJsonBtn);
 
@@ -322,7 +298,7 @@ const ExportLogic = {
                     const copyBtn = document.createElement("button");
                     copyBtn.className = "gl-cache-export__btn gl-cache-export__btn--secondary";
                     copyBtn.type = "button";
-                    setGlyphText(copyBtn, "📋", t("storage.export.copy"));
+                    copyBtn.textContent = t("storage.export.copy");
                     copyBtn.onclick = () => this.copyPOIsToClipboard(pois as unknown[]);
                     actions.appendChild(copyBtn);
 
@@ -330,7 +306,7 @@ const ExportLogic = {
                     const clearBtn = document.createElement("button");
                     clearBtn.className = "gl-cache-export__btn gl-cache-export__btn--danger";
                     clearBtn.type = "button";
-                    setGlyphText(clearBtn, "🗑️", t("storage.download.clearBtn"));
+                    clearBtn.textContent = t("storage.download.clearBtn");
                     clearBtn.onclick = () => this.clearLocalPOIs();
                     actions.appendChild(clearBtn);
 
@@ -339,15 +315,8 @@ const ExportLogic = {
                     const emptyState = document.createElement("div");
                     emptyState.className = "gl-cache-export__empty";
 
-                    const emptyIcon = document.createElement("div");
-                    emptyIcon.className = "gl-cache-export__empty-icon";
-
-                    emptyIcon.textContent = "📭";
-                    emptyIcon.setAttribute("aria-hidden", "true");
-                    emptyState.appendChild(emptyIcon);
-
                     const emptyText = document.createElement("p");
-                    emptyText.textContent = t("storage.sync.upToDate");
+                    emptyText.textContent = t("storage.export.empty");
                     emptyState.appendChild(emptyText);
 
                     exportContainer.appendChild(emptyState);
@@ -359,9 +328,9 @@ const ExportLogic = {
                 Log.error("[CacheButton.ExportLogic] Failed to read pending POIs:", e);
                 const failure = document.createElement("p");
                 failure.className =
-                    "gl-cache-modal__placeholder gl-cache-modal__placeholder--error";
+                    "gl-cache-panel__placeholder gl-cache-panel__placeholder--error";
                 failure.setAttribute("role", "status");
-                setGlyphText(failure, "❌", t("storage.export.unread"));
+                failure.textContent = t("storage.export.unread");
                 stats.appendChild(failure);
             });
     },

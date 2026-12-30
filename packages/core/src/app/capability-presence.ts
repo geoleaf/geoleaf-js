@@ -8,11 +8,11 @@
 /**
  * GeoLeaf App – Capability presence, as the shell reads it.
  *
- * The shell (mobile pill, desktop panel, the host page's filter toggle) draws a control only
+ * The interface draws a control only
  * when the capability that serves it can answer. Reading the configuration alone is not
  * enough: a bundle that does not embark a capability has no `modules.<id>` reader at all, and
- * a configuration that says nothing switches every opt-out capability on — so the shell used
- * to show tabs nobody fills and buttons that do nothing when pressed.
+ * a configuration that says nothing switches every opt-out capability on — so the interface used
+ * to show panels nobody fills and buttons that do nothing when pressed.
  *
  * The capability registry already holds the two facts the shell needs: a capability is
  * **declared** only when its installer is in the bundle, and its gate says whether the merged

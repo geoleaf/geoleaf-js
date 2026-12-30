@@ -121,13 +121,13 @@ async function draftWithQml(store: AssetStore, text = QML): Promise<ProfileDraft
 
 async function stylesTab(draft: ProfileDraft, store: AssetStore) {
     const noop = (): void => undefined;
-    const parts = buildShell(document.body, {
+    const parts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: noop,
         redo: noop,
-        close: noop,
     });
+    document.body.append(parts.root);
     const autosave = {
         schedule: noop,
         flush: () => Promise.resolve(),

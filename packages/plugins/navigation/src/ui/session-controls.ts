@@ -73,6 +73,8 @@ export interface SessionControls {
      * a failure lasts only until one arrives.
      */
     showPositionFailure(reason: PositionFailure | null): void;
+    /** Takes the focus: its « stop » button, always there. */
+    focus(): void;
     /** Shows the voice as on or off — when it was switched from elsewhere, the public API. */
     showVoice(on: boolean): void;
     /** Removes the element. Idempotent. */
@@ -159,6 +161,10 @@ export function createSessionControls(
         showPositionFailure(reason) {
             const text = reason ? labels.position(reason) : "";
             if (status.textContent !== text) status.textContent = text;
+        },
+
+        focus() {
+            stop.focus({ preventScroll: true });
         },
 
         showVoice(on) {

@@ -8,15 +8,9 @@
 
 import "./css/geoleaf-geocoding.css";
 
+import { FIELD_SELECTOR, PANE_ID } from "./control.js";
 import { buildPublicApi } from "./public-api.js";
 import { GeocodingRegistry } from "./registry.js";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
 
 // Same for namespace access: `getGeoLeaf()` replaces the
 // `interface GeoLeafHost` + `globalThis as unknown as …` pair the 13 plugins
@@ -24,9 +18,11 @@ import langDe from "./lang/lang-de.js";
 import {
     coreConfigGet,
     getGeoLeaf,
-    onToolbarAction,
     registerPluginModule,
+    registerLang,
 } from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
@@ -36,14 +32,7 @@ const _VERSION = "__GEOLEAF_VERSION__";
 // resolves to nothing (see i18n.ts `_rebuildPluginFlat`).
 // No "al" entry is needed: the core aliases al → de, and `_rebuildPluginFlat`
 // resolves the active code to "de" for both.
-getGeoLeaf()?.I18n?.registerDict?.("geocoding", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+void registerLang("geocoding", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Geocoding`. */
 export type GeocodingApi = ReturnType<typeof buildPublicApi>;
@@ -74,18 +63,7 @@ getGeoLeaf()?.plugins?.register?.("geocoding", {
     healthCheck: () => typeof getGeoLeaf()?.Geocoding === "object",
 });
 
-// Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity. A magnifier: it was a
-// bare circle, the same SVG as routing's, and the two buttons could not be told apart.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>';
-
-// 5 — Register the module: the teardown, and the mobile toolbar slot. Only a mobileIcon is
-// declared: on desktop (≥ 769px) the search bar is always visible, so the pill toolbar button is
-// hidden via CSS (geoleaf-geocoding.css @media min-width:769px) rather than registered as
-// a desktopTabButton. The button thus appears only on tablet/mobile (≤ 768px),
-// where it toggles the search bar — mirroring the historical core "search" button.
+// 5 — Register the module: the teardown, and the search as a field of the menu.
 //
 // The TEARDOWN: `GeoLeaf.mount()`'s unmount tears the core's module registry down, and this
 // module's `destroy()` is what takes the search bar off the page — it stayed there after an
@@ -96,7 +74,7 @@ const _ICON =
 // plugin loaded once the application ran registered nothing, and its control stayed in the page
 // of an unmounted application (measured in a real browser). The SLOT alone is path-dependent:
 // it is declared on the EAGER path — before `boot()`, where this call is the ONLY declaration
-// (an integrator has no `init.js`) — and left to the lazy declaration after it, the toolbar being
+// (an integrator has no `init.js`) — and left to the lazy declaration after it, the menu being
 // built by then. `registerPluginModule` tells the two apart (`@geoleaf/host-runtime`).
 registerPluginModule({
     id: "geocoding",
@@ -105,18 +83,19 @@ registerPluginModule({
         // OPT-IN, unlike table or isochrone: geocoding defaults to `enabled: false`, and a
         // plugin that is not switched on mounts no search bar — its button would open nothing.
         isAvailable: () => coreConfigGet<boolean>("modules.geocoding.enabled", false) === true,
-        mobileIcon: {
-            icon: _ICON,
-            labelKey: "geocoding.toolbar.button",
-            profileKey: "modules.geocoding.showButton",
-            legacyProfileKey: "ui.showGeocoding",
-            requiresPlugin: "geocoding",
-            action: "geocoding",
-        },
+        functions: [
+            {
+                id: "geocoding.search",
+                labelKey: "geocoding.toolbar.button",
+                icon: "search",
+                kind: "field",
+                zone: "explore",
+                order: 10,
+                opens: PANE_ID,
+                control: { type: "element", selector: FIELD_SELECTOR },
+                profileKey: "modules.geocoding.showButton",
+                legacyProfileKey: "ui.showGeocoding",
+            },
+        ],
     },
-});
-
-// 6 — Wire the action event listener: reveal the pill on the "geocoding" action.
-onToolbarAction("geocoding", (detail) => {
-    GeocodingRegistry.open(detail.element ?? null);
 });

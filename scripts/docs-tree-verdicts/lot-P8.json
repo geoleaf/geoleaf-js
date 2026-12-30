@@ -59,20 +59,6 @@
             "confidence": "haute",
             "rationale": "Renommé depuis config-schema.ts au STRUCT S4 : le paquet porte la forme majoritaire arbitrée en T5 §2 — config.ts (5 plugins + 14/18 capacités) contre config-schema.ts, dont il ne reste AUCUN dans le dépôt. 168 LOC, 5 importeurs, tous internes au paquet. Nuance assumée et conservée : ce fichier porte schéma + validation alors que geocoding/src/config.ts est un lecteur de profil — deux rôles sous un même nom canonique"
         },
-        "packages/plugins/connector/src/credential-button.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Injection idempotente du bouton de connexion dans les onglets du panneau desktop et la barre mobile, via MutationObserver, avec ses icônes SVG et sa feuille adoptée",
-            "confidence": "haute",
-            "rationale": "269 LOC, 1 importeur (entry.ts) ; exporte installCredentialButton/uninstallCredentialButton. Suffixe -button hors des familles de rôle creuses recensées (T5 §3 : -manager, -handler, -renderer, -registry, -factory). CSS adopté par adoptStylesheet de host-runtime, pas de <style> injecté"
-        },
         "packages/plugins/connector/src/entry.ts": {
             "kind": "file",
             "name": "ok",
@@ -283,20 +269,6 @@
             "confidence": "haute",
             "rationale": "Gabarit i18n de 9 dossiers lang/ × 6 langues ; 6 fichiers, 90 L, un seul importeur (entry.ts) ; aucun clone jscpd entre les 6 langues ni avec un autre plugin (T1 §2.6). Seul le basename dévie (N1)"
         },
-        "packages/plugins/geocoding/src/ui": {
-            "kind": "dir",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Dossier de la copie SEAM du composant de pilule de recherche, seul élément d'interface partagé avec le core",
-            "confidence": "haute",
-            "rationale": "1 seul fichier, mais 209 LOC — au-dessus du seuil X2c (< 150 L). E7 (dossier à un fichier) est surclassé par un invariant : verify-seam-drift.cjs épingle le chemin littéral rel: \"src/ui/pill-search.ts\" (l.72) — aplatir le dossier exige de modifier la gate dans le même commit (RUBRIC §1 règle 7)"
-        },
         "packages/plugins/geocoding/src/config.ts": {
             "kind": "file",
             "name": "ok",
@@ -492,20 +464,6 @@
             "description": "Types locaux du plugin : GeocodingConfig lu sous modules.geocoding.* et le résultat normalisé GeocodingResult rendu par tous les fournisseurs",
             "confidence": "haute",
             "rationale": "88 LOC, 5 importeurs — le fichier le plus consommé du paquet. Forme conforme à l'arbitrage T5 §5 : en dossier déjà nommé, types.ts (12) l'emporte sur <x>-types.ts (8) ; geocoding n'a donc rien à renommer, contrairement aux 8 fichiers listés là-bas"
-        },
-        "packages/plugins/geocoding/src/ui/pill-search.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Copie délibérée du composant de pilule de recherche du core : DOM, boutons effacer et valider, icônes SVG construites localement par createElementNS",
-            "confidence": "haute",
-            "rationale": "208 LOC, 1 importeur (control.ts). Copie enregistrée dans la table SEAMS de verify-seam-drift.cjs avec hash épinglé des deux côtés — RUBRIC §4 : justifié, jamais fusionner ; proposer la fusion reviendrait à casser INV-NS. ⚠️ défaut de documentation mesuré : l'en-tête l.15-16 désigne le core comme packages/core/src/modules/built-in/ui/pill-search.ts, chemin disparu — la gate elle-même épingle src/kernel/ui/pill-search.ts"
         },
         "packages/plugins/connector/src/public-api.ts": {
             "kind": "file",

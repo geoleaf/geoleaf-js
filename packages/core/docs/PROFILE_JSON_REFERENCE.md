@@ -826,7 +826,7 @@ const showCacheButton = cfg?.ui?.showCacheButton !== false;
 #### `ui.showAddPoi` — **REMOVED** (dead key)
 
 ::: warning
-Replaced by **`modules.editor.enabled`**. `ui.schema.json` is
+A point is captured with the drawing tool of `@geoleaf-plugins/editor`. `ui.schema.json` is
 `additionalProperties: false` and does not declare `ui.showAddPoi`: copying the key back
 makes `npm run validate:profiles` fail.
 :::

@@ -53,13 +53,13 @@ function clickTab(depth: number, text: string): void {
 
 beforeEach(() => {
     saved.length = 0;
-    parts = buildShell(document.body, {
+    parts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: () => controller.undo(),
         redo: () => controller.redo(),
-        close: noop,
     });
+    document.body.append(parts.root);
     controller = createController(
         parts,
         autosave,

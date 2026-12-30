@@ -107,8 +107,7 @@
     box-shadow: 0 0 0 5px var(--gl-color-bg-surface, #ffffff);
     flex: 0 0 auto;
     /* 28 px of target next to the 32 px action, and no `margin-inline-start: auto` — the
-       action already carries it, so this one sits tight against it rather than at the far
-       edge, where the tab strip overlaps at ≥ 1440 px. */
+       action already carries it, so this one sits tight against it. */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -144,11 +143,11 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--gl-color-success, #16a34a);
+    background: var(--gl-color-success, #1b6b24);
 }
 
 .gl-sync-banner[data-network="offline"] .gl-sync-banner__dot {
-    background: var(--gl-color-danger, #dc2626);
+    background: var(--gl-color-danger, #b91c1c);
 }
 
 .gl-sync-banner__net {
@@ -164,7 +163,7 @@
 }
 
 .gl-sync-banner__quarantine {
-    color: var(--gl-color-danger, #dc2626);
+    color: var(--gl-color-danger, #b91c1c);
     font-weight: 600;
 }
 
@@ -188,8 +187,8 @@
     padding: 6px 14px;
     font: inherit;
     font-weight: 600;
-    color: var(--gl-color-accent-contrast, #020617);
-    background: var(--gl-color-accent, #f97316);
+    color: var(--gl-color-accent-contrast, #ffffff);
+    background: var(--gl-color-accent, #475569);
     border: 0;
     border-radius: 6px;
     cursor: pointer;
@@ -200,12 +199,12 @@
 .gl-sync-banner__action:disabled {
     color: color-mix(
         in srgb,
-        var(--gl-color-accent-contrast, #020617) 45%,
+        var(--gl-color-accent-contrast, #ffffff) 45%,
         var(--gl-color-bg-surface, #ffffff)
     );
     background: color-mix(
         in srgb,
-        var(--gl-color-accent, #f97316) 45%,
+        var(--gl-color-accent, #475569) 45%,
         var(--gl-color-bg-surface, #ffffff)
     );
     cursor: default;
@@ -224,15 +223,5 @@
     .gl-sync-banner__close {
         width: 44px;
         height: 44px;
-    }
-}
-
-/* 🛑 THE RIGHT EDGE RUNS UNDER THE TAB STRIP, which is `position: fixed; right: 0` at 34 px
-   wide with `z-index: 950` against this strip's 2. Nothing about the strip can win that
-   stacking contest — and it should not try, the strip being the newcomer — so it stops
-   short instead. Below the breakpoint the strip has no such neighbour. */
-@media (min-width: 1440px) {
-    .gl-sync-banner {
-        padding-right: 46px;
     }
 }

@@ -25,9 +25,12 @@ export interface LanguageSwitcherPublicApi {
     list(): LanguageEntry[];
     /** Active language code — delegates to i18n, so the two cannot drift. */
     current(): string;
-    /** Persists the choice and reloads with `?lang=`. */
+    /**
+     * Downloads the language, persists the choice and reloads with `?lang=`. A language that cannot
+     * be downloaded — no network — leaves the page as it is, and a message says so.
+     */
     switchTo(code: string): void;
-    /** `true` when the button is enabled (`modules.language-switcher.enabled === true`). */
+    /** `true` when the choice is offered (`modules.language-switcher.enabled === true`). */
     isEnabled(): boolean;
     /** The resolved `modules.language-switcher` config. */
     getConfig(): LanguageSwitcherCapabilityConfig;
@@ -38,7 +41,7 @@ export function buildPublicApi(): LanguageSwitcherPublicApi {
     return {
         list: (): LanguageEntry[] => getOfferedLanguages(),
         current: (): string => getActiveLang(),
-        switchTo: (code: string): void => switchToLanguage(code),
+        switchTo: (code: string): void => void switchToLanguage(code),
         isEnabled: (): boolean => getLanguageSwitcherConfig().enabled === true,
         getConfig: (): LanguageSwitcherCapabilityConfig => getLanguageSwitcherConfig(),
     };

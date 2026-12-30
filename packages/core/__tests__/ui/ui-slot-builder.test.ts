@@ -186,9 +186,9 @@ describe("resolveUISlotVisibility", () => {
         });
 
         it("interroge la clé du plugin PORTEUR, pas celle de l'action", () => {
-            // `poi-add` and `editor-export-session` belong to the `editor`
-            // plugin: its flag governs them, exactly as in its `entry.ts`,
-            // where the three registrations nest in the same `if`.
+            // `editor-export-session` belongs to the `editor`
+            // plugin: its flag governs it, exactly as in its `entry.ts`,
+            // where the registrations nest in the same `if`.
             const get = configDe({ "modules.editor.enabled": false });
             stubGeoLeaf({ configGet: get });
             expect(resolveUISlotVisibility({}, { ...LAZY, moduleGateId: "editor" })).toBe(false);

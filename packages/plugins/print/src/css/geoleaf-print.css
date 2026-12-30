@@ -1,6 +1,6 @@
 /* plugin-print styles */
 
-/* ===== Emprise Selector Overlay ===================================================
+/* ===== The area, chosen on the map ================================================
    Sits above the map (z-index 500), captures all pointer events while active.
    Deactivated (.style.display="none") when the selector is idle.
    ================================================================================ */
@@ -12,46 +12,9 @@
     pointer-events: auto;
     -webkit-user-select: none;
     user-select: none;
-    /* Le `preventDefault()` du `touchmove` suffit à bloquer le défilement, mais il n'agit
-       qu'au PREMIER mouvement : sans cette règle le navigateur spécule un défilement dès la
-       pression, ce qui se voit comme une latence à la première frame sur Android. */
+    /* `preventDefault()` on the move stops the scroll at the FIRST move only: without this rule the
+       browser bets on a scroll at the press, seen as a lag on Android. */
     touch-action: none;
-}
-
-/* What the overlay says, at the top of the part of the map that can be seen: the script measures
-   where that is. The hint and, under it, the keyboard's way in; beside them, the way out. */
-.gl-emprise-top {
-    position: absolute;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 8px;
-    pointer-events: none;
-    z-index: 10;
-}
-
-.gl-emprise-ways {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-
-/* Floating hint bar */
-.gl-emprise-hint {
-    /* Inside the map container, whose engine sets a font of its own ("Helvetica Neue"):
-       measured, the hint took it instead of the application's. */
-    font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
-    white-space: normal;
-    text-align: center;
-    background: rgba(0, 0, 0, 0.65);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 500;
-    padding: 5px 14px;
-    border-radius: 4px;
-    pointer-events: none;
 }
 
 /* Dashed selection rectangle with darkened-outside vignette */
@@ -80,11 +43,8 @@
     box-sizing: border-box;
 }
 
-/* 🛑 14×14 px sous un doigt (~9 mm), c'est manquer la poignée et toucher l'INTÉRIEUR du
-   rectangle : le geste déplace au lieu de redimensionner, et se perçoit comme cassé plutôt
-   que comme absent. Les poignées sont centrées par `translate(-50%, -50%)`, donc les
-   agrandir est symétrique — l'ancre ne bouge pas et `_applyRect` n'a rien à changer. */
-/* The target is 24 px under a fine pointer too; the square drawn stays 14 px. */
+/* The handle is seen at 14 px, and taken over 28: missed, the press moves the rectangle. Centred by
+   its `translate`, it grows evenly on a touch screen. */
 .gl-emprise-handle::before {
     content: "";
     position: absolute;
@@ -103,193 +63,42 @@
     cursor: nesw-resize;
 }
 
-/* OK confirm button — anchored outside the bottom-right corner */
-.gl-emprise-ok {
+/* The extent the page holds, on the map: it takes no press. */
+.gl-print-frame {
     position: absolute;
-    background: var(--gl-color-accent);
-    color: var(--gl-color-accent-contrast);
-    border: none;
-    border-radius: 6px;
-    padding: 7px 18px;
-    font-size: 13px;
-    font-weight: 600;
-    font-family: var(
-        --gl-font-family,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif
-    );
-    cursor: pointer;
-    z-index: 30;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    white-space: nowrap;
-    line-height: 1.2;
+    z-index: 1;
+    box-sizing: border-box;
+    border: 2px solid var(--gl-color-accent);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
 }
 
-/* The way in for the keyboard: under the hint, focused when the selector opens. */
-.gl-emprise-keyboard {
+.gl-print-frame[hidden] {
+    display: none;
+}
+
+/* ===== The panel ================================================================= */
+
+.gl-print-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px 14px;
+    color: var(--gl-color-text-main);
     font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
-    min-height: 32px;
-    padding: 5px 14px;
-    border: 1px solid #fff;
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.65);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    pointer-events: auto;
 }
 
-.gl-emprise-keyboard:focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
-    outline-offset: 2px;
-}
-
-/* The way out for a finger (no Escape on a phone), 44 px. */
-.gl-emprise-cancel {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.65);
-    color: #fff;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
-.gl-emprise-cancel:focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
-    outline-offset: 2px;
-}
-
-.gl-emprise-ok:hover {
-    filter: brightness(0.88);
-}
-
-.gl-emprise-ok:focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
-    outline-offset: 2px;
-}
-
-/* ===== Print Preview Modal ======================================
-   Fixed full-screen overlay, z-index 9000 (above the map toolbar z-500).
-   Sizing : 80 vw × 80 vh. Colors follow the active GeoLeaf theme via
-   the --gl-color-* CSS custom properties defined in geoleaf-theme.css.
-   ========================================================================== */
-
-body.gl-print-modal-open {
-    overflow: hidden;
-}
-
-.gl-print-modal {
-    position: fixed;
-    inset: 0;
-    z-index: var(--gl-z-window, 1049);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* The overlay is the shared modal shell's (`.gl-form-modal-overlay`), its tint is ours:
-   two classes, so it wins whichever sheet is adopted last. */
-.gl-print-modal.gl-form-modal-overlay {
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(2px);
-}
-
-/* The panel is the shell's too (`.gl-form-modal-panel`, one class): scoped under the overlay
-   so the size of the preview wins over the shell's `width: 100%`. */
-.gl-print-modal .gl-print-modal__content {
-    max-width: none;
-    max-height: none;
-    position: relative;
+.gl-print-panel__body {
     display: flex;
     flex-direction: column;
-    background: var(--gl-color-bg-surface);
-    color: var(--gl-color-text-main);
-    font-family: var(
-        --gl-font-family,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif
-    );
-    border-radius: 10px;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
-    width: 80vw;
-    height: 80vh;
-    overflow: hidden;
+    gap: 14px;
 }
 
-.gl-print-modal__header {
+.gl-print-panel__footer {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--gl-color-border-soft);
-    flex-shrink: 0;
-}
-
-.gl-print-modal__title {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--gl-color-text-main);
-}
-
-.gl-print-modal__close {
-    font-family: inherit;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: none;
-    cursor: pointer;
-    font-size: 22px;
-    color: var(--gl-color-text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    padding: 0;
-    line-height: 1;
-}
-
-.gl-print-modal__close:hover {
-    background: var(--gl-color-bg-surface-muted);
-    color: var(--gl-color-text-main);
-}
-
-.gl-print-modal__body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.gl-print-modal__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    /* On a narrow window (a phone, a screen zoomed to 400 %) the export buttons go to a second
-       line: kept on one, the last of them was cut by the panel's edge. */
     flex-wrap: wrap;
-    padding: 12px 20px;
-    border-top: 1px solid var(--gl-color-border-soft);
-    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
 }
 
@@ -320,13 +129,13 @@ body.gl-print-modal-open {
     resize: vertical;
 }
 
-/* The title and description fields' colours, scoped under the modal on purpose: (0,2,0). This sheet is adopted outside
+/* The title and description fields' colours, scoped under the panel on purpose: (0,2,0). This sheet is adopted outside
    the cascade layers, and the core's host guard (`geoleaf-host-guard.css`, unlayered too)
    writes `color` and `background: revert-layer` on every `gl-*` input and textarea at (0,1,1). At a
    single class the guard won and dropped these declarations; no `gl.*` layer styles these fields, so the
    browser's own white field and dark text came back — in the dark theme too. Only the reverted declarations move here, so
    the cascade of the other properties does not. */
-.gl-print-modal .gl-print-form-input {
+.gl-print-panel .gl-print-form-input {
     color: var(--gl-color-text-main);
     background: var(--gl-color-bg-surface-muted);
 }
@@ -337,7 +146,7 @@ body.gl-print-modal-open {
     border-color: var(--gl-color-accent);
 }
 
-/* Preview area — flex: 1 so it fills the available body height */
+/* The preview: the page at the width of the panel. */
 
 .gl-print-preview-wrap {
     position: relative;
@@ -345,8 +154,7 @@ body.gl-print-modal-open {
     border: 1px solid var(--gl-color-border-soft);
     border-radius: 6px;
     overflow: hidden;
-    flex: 1;
-    min-height: 120px;
+    min-height: 160px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -354,7 +162,7 @@ body.gl-print-modal-open {
 
 .gl-print-preview-img {
     max-width: 100%;
-    max-height: 100%;
+    max-height: 46vh;
     display: block;
     object-fit: contain;
     border-radius: 4px;
@@ -423,37 +231,34 @@ body.gl-print-modal-open {
     cursor: pointer;
 }
 
-/* Separator & redefine link */
-
-.gl-print-separator {
-    border: none;
-    border-top: 1px solid var(--gl-color-border-soft);
-    margin: 4px 0 0;
-    flex-shrink: 0;
-}
-
-.gl-print-redefine {
-    background: none;
-    border: none;
-    padding: 0;
-    min-height: 24px;
-    font-family: inherit;
-    font-size: 12px;
-    color: var(--gl-color-text-muted);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+/* Chooses the area on the map. */
+.gl-print-area {
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--gl-color-border-strong);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    align-self: flex-start;
-    flex-shrink: 0;
 }
 
-.gl-print-redefine:hover {
-    color: var(--gl-color-accent-text, var(--gl-color-accent));
+.gl-print-area:hover {
+    background: var(--gl-color-bg-surface-muted);
 }
 
-.gl-print-redefine:focus-visible {
+.gl-print-area:focus-visible {
     outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
     outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    .gl-print-area,
+    .gl-print-check-label {
+        min-height: 44px;
+    }
 }
 
 /* Footer */
@@ -481,11 +286,11 @@ body.gl-print-modal-open {
     font-family: inherit;
 }
 
-/* The format selector's colours, under the modal for the reason given at the form fields.
+/* The format selector's colours, under the panel for the reason given at the form fields.
    No native appearance: WebKit keeps the system's white ground under it, whatever the theme,
    and the dark theme's pale text could not be read. The arrow is drawn, the options follow the
    theme's colour scheme. */
-.gl-print-modal .gl-print-format-select {
+.gl-print-panel .gl-print-format-select {
     padding-right: 24px;
     color: var(--gl-color-text-main);
     color-scheme: var(--gl-color-scheme, light);
@@ -553,9 +358,8 @@ body.gl-print-modal-open {
     flex-shrink: 0;
 }
 
-/* The line where an export that produced nothing says why. The modal stays open under it. */
+/* The line where an export that produced nothing says why. The panel stays open under it. */
 .gl-print-status {
-    margin: 0 16px;
     padding: 8px 12px;
     border-radius: 6px;
     font-size: 13px;

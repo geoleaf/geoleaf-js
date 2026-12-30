@@ -12,11 +12,11 @@ It mounts `GeoLeaf.Isochrone` and registers itself with the core at load time.
 npm install @geoleaf-plugins/isochrone
 ```
 
-Its peers are `@geoleaf/core` 3.17.0 or later and `maplibre-gl` 6. It has no runtime dependency.
+Its peers are `@geoleaf/core` and `maplibre-gl` 6; the accepted ranges are in `package.json`. It has no runtime dependency.
 
 Load it **after** `@geoleaf/core`. Loaded **before** `GeoLeaf.boot()`, the plugin declares its
-own toolbar button; a host may instead register it for loading on demand, and declare the button
-itself.
+own menu function, `isochrone.tool`; a host may instead register it for loading on demand, and
+declare the function itself.
 
 ```html
 <script type="module" src="./geoleaf.esm.js"></script>
@@ -30,8 +30,8 @@ A key absent from the profile takes the default shown here.
 
 | Key           | Type       | Default                                                                                    | Description                                                                                                                                            |
 | ------------- | ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`     | `boolean`  | `true`                                                                                     | `false`: `open()` answers `false` and builds nothing. The button follows `showButton` alone.                                                           |
-| `showButton`  | `boolean`  | `true`                                                                                     | Shows the toolbar button. Read by the core registry through the slot's `profileKey`.                                                                   |
+| `enabled`     | `boolean`  | `true`                                                                                     | `false`: `open()` answers `false` and builds nothing, and no button is shown.                                                                          |
+| `showButton`  | `boolean`  | `true`                                                                                     | Shows the button of the menu function `isochrone.tool`. A profile that has its own menu places it there.                                               |
 | `provider`    | `string`   | `"valhalla"`                                                                               | Routing engine to ask. An unknown name is refused, never replaced by another engine. Empty or not a string falls back on the default.                  |
 | `endpoint`    | `string`   | `""`                                                                                       | Base URL of the engine. Empty selects the provider's default address. Anything that is not `https://` is refused, and never replaced by the default.   |
 | `timeoutMs`   | `number`   | `10000`                                                                                    | Time the engine is given per request, in milliseconds. Zero or negative falls back on the default.                                                     |
@@ -46,7 +46,7 @@ A key absent from the profile takes the default shown here.
 Every key falls back on its own: a value the plugin cannot use costs the profile that key, and no
 other.
 
-`mode`, `modes` and `durations` set what the window offers; the other keys govern the zones
+`mode`, `modes` and `durations` set what the tool offers; the other keys govern the zones
 `compute()` draws.
 
 A profile declares the block in its own file, named under `Files.modules.isochrone` in
@@ -76,8 +76,8 @@ the profile ranked `zIndex` or lower, and below every layer ranked higher.
 | `configure(overrides)`                    | Gives the engine's address and the query parameters every request must carry: `{ endpoint?, query? }` — a `query` requires `endpoint`. Replaces the previous settings whole; `null` clears them. Returns `false`, and applies nothing, when a value is refused. |
 | `registerProvider(id, factory)`           | Registers a routing engine. The same id registered twice replaces the first.                                                                                                                                                                                    |
 | `getProvider()`                           | The id of the engine the next computation would use and the credit its data owes, or `null` when none resolves.                                                                                                                                                 |
-| `open(anchor?)`                           | Opens the window, beside `anchor` when one is given, and closes the other floating tools'. Returns `false` when `enabled` is `false`, `true` otherwise.                                                                                                         |
-| `close()`                                 | Closes the window and leaves the picking of a point. The zones stay on the map. Does nothing when it is not open.                                                                                                                                               |
+| `open()`                                  | Starts the tool: its options appear and the map waits for the point; the map tool that was running stops. Returns `false` when `enabled` is `false` or the page has no interface.                                                                               |
+| `close()`                                 | Leaves the tool and the picking of a point. The zones stay on the map. Does nothing when the tool is not running.                                                                                                                                               |
 | `compute({ origin, mode?, minutes? })`    | Computes the zones reachable from `origin` (`[lon, lat]`) and draws them on top of the stack; mode and durations default to the profile's. Resolves to `{ ok: true, ids }` — top first — or `{ ok: false, reason }`.                                            |
 | `getLayers()`                             | A snapshot of the stack, top first: id, origin, mode, minutes, colour, opacity, visibility, credit.                                                                                                                                                             |
 | `setLayerStyle(id, { color?, opacity? })` | Changes a zone's colour (`#rrggbb`) or the opacity of its fill (0 to 1). Returns `false` for an unknown id or a refused value.                                                                                                                                  |
@@ -103,25 +103,32 @@ the profile ranked `zIndex` or lower, and below every layer ranked higher.
   `http` with its `status` and `code`, `timeout`, `network`, `malformed`.
 - **Unmounting the application removes the zones**; the settings given to `configure()` stay.
 
-### The window
+### The tool and its options
 
-`open()` — or the toolbar button — shows a floating window over the map, which stays usable:
-the modes and durations of the profile, « Place the point » on the map, « My position »,
-and one row per zone — colour, opacity, visibility, ▲ ▼, remove.
+`open()` — or the button of `isochrone.tool` — starts a map tool. The interface draws its options
+in the panel beside the map, or in the sheet of a phone:
 
-- **Every action has a named button.** ▲ ▼ are the way to reorder, disabled at the ends; the focus
-  follows the moved row and its new place is announced. Dragging a row by its handle is a comfort
-  for the mouse.
-- **« My position »** reads the core's GPS — `modules.geolocation` —, switching it on when it is
-  off, and computes from the first fix; it is hidden when the profile turns the GPS off. A refusal,
-  a device without GPS and a fix slower than 20 s all read « position unavailable ». The plugin
-  never calls `navigator.geolocation` itself.
-- **Escape** leaves the picking of a point, else abandons the position being sought, else cancels
-  the computation, else closes the window when the focus is in it.
-- **One floating tool at a time**: the window closes when another tool opens, and the other way
-  round. Closing it keeps the zones.
-- **While a point is being placed**, a click on the map opens no feature's sheet, and the window
-  folds to give the map back.
+- **the travel modes and the durations** of the profile;
+- **Place the point**: a click on the map gives the origin. It is waited for as soon as the tool
+  starts, and asked for again after each computation;
+- **Enter a point**, when the core's `map-access` capability is in the bundle: the point is designated
+  with the arrow keys, typed coordinates or a click, without a pointer;
+- **My position**, which reads the core's GPS — `modules.geolocation` —, switching it on when it is
+  off, and computes from the first fix. It is hidden when the profile turns the GPS off. A refusal, a
+  device without GPS and a fix slower than 20 s all read "position unavailable". The plugin never
+  calls `navigator.geolocation` itself;
+- **Cancel**, in place of the three above, while a computation or a position is awaited;
+- **the zones on the map**, listed under the options.
+
+**The list has one row per zone** — colour, opacity, visibility, ▲ ▼, remove. Every action has a named
+button: ▲ ▼ are the way to reorder, disabled at the ends; the focus follows the moved row and its new
+place is announced. Dragging a row by its handle is a comfort for the mouse.
+
+- **Escape** leaves the tool, as pressing its button again or starting another tool does. The zones
+  stay, and a computation under way still draws its own.
+- **While a point is being placed**, a click on the map opens no feature's sheet.
+- **A failure is shown as a message of the application**, one per reason: among them, the server cannot be
+  reached, and the server does not cover the place.
 
 ## The engine: its address, and its key
 

@@ -1,0 +1,25 @@
+{
+    "id": "crues_eau",
+    "label": "Eau inhabituelle en rouge (gris : pas de donnée, souvent des nuages)",
+    "zIndex": 21,
+    "time": {
+        "dates": {
+            "from": "2026-12-01",
+            "to": "2026-12-26",
+            "step": "P1D"
+        },
+        "hold": false
+    },
+    "data": {
+        "raster": {
+            "kind": "xyz",
+            "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Combined_Flood_3-Day/default/{time}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
+            "tileSize": 256,
+            "maxZoom": 9,
+            "opacity": 0.9,
+            "legendUrl": "https://gibs.earthdata.nasa.gov/legends/MODIS_Flood_H.png"
+        },
+        "licence": "Domaine public",
+        "attribution": "NASA LANCE, EOSDIS GIBS — VIIRS, trois jours"
+    }
+}

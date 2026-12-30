@@ -73,7 +73,7 @@ describe("Legend API (modules/legend/legend-api)", () => {
 
         it("returns true when map provided and Config available", () => {
             const map = {};
-            const result = LegendAPI.init(map, { title: "Custom" });
+            const result = LegendAPI.init(map);
             expect(result).toBe(true);
         });
 

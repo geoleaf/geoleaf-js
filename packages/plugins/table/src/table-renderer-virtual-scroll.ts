@@ -16,6 +16,7 @@ import { events as _events } from "./utils/events.js";
 import { _eventCleanups } from "./event-cleanups.js";
 import type { TableColumnDef, TableLayerTableConfig } from "./types.js";
 import type { TableRow } from "./view-model.js";
+import { leadingColumns } from "./row-opener.js";
 
 // The 3 virtual-scroll constants lived in `table-renderer-utils.ts`, whose
 // catch-all name covered four subjects. They are here, at their only real
@@ -162,7 +163,7 @@ export function updateVirtualRows(
         Math.ceil((scrollTop + clientHeight) / VIRTUAL_ROW_HEIGHT) + VIRTUAL_BUFFER
     );
     const windowRows = rows.slice(startIndex, endIndex);
-    const colCount = columns && columns.length ? columns.length + 1 : 2;
+    const colCount = (columns?.length || 1) + leadingColumns();
 
     const focused = rowFocusIn(tbody);
     clearElementFast(tbody);

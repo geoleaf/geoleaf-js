@@ -217,6 +217,19 @@ const STATIC_ASSETS = [/* __GEOLEAF_STATIC_ASSETS__ */];
  */
 const LAZY_PLUGIN_ASSETS = [/* __GEOLEAF_LAZY_PLUGIN_ASSETS__ */];
 
+/**
+ * A language file, as the builds name them: `dist/chunks/geoleaf-lang-de-<hash>.js` for the core,
+ * `dist/geoleaf-print.lang-de-<hash>.js` for a plugin. Captures what stands before `lang-`, and
+ * the code.
+ *
+ * They sit in {@link LAZY_PLUGIN_ASSETS}, all six per package, since each is an `import()`. A
+ * device keeps the ones of the language it displays: see {@link languageFiles}.
+ */
+const LANG_FILE = /^(.*[/.-])lang-([a-z]{2})-[^/]+\.js$/;
+
+/** The language whose file stands in for one a package does not have. */
+const FALLBACK_LANG = "fr";
+
 // URLs to never cache
 const CACHE_BLACKLIST = [/chrome-extension/, /\/__/];
 
@@ -273,6 +286,7 @@ self.addEventListener("install", (event) => {
                     // behind it, and the derivation throws otherwise.
                     await cache.addAll(STATIC_ASSETS);
                 }
+                await _carryLanguagesOver(cache);
                 await _takePageIfFirstInstall();
                 if (_SW_DEBUG) console.log("[SW] Installation complete");
             } catch (error) {
@@ -304,23 +318,16 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         caches
             .keys()
-            .then((cacheNames) => {
-                return Promise.all(
-                    cacheNames.map((cacheName) => {
-                        // Only VERSIONED caches are purgeable, and only those of ANOTHER
-                        // version than ours. `geoleaf-data-*` is not versioned, so it
-                        // cannot enter here — a naming fact, not a listed exception. The
-                        // tested prefix is `geoleaf-v` and not `geoleaf-`, and that is
-                        // the whole difference.
-                        if (
-                            cacheName.startsWith("geoleaf-v") &&
-                            !cacheName.startsWith(CACHE_VERSION)
-                        ) {
-                            if (_SW_DEBUG) console.log("[SW] Deleting old cache:", cacheName);
-                            return caches.delete(cacheName);
-                        }
-                    })
-                );
+            // Only VERSIONED caches are purgeable, and only those of ANOTHER version than ours.
+            // `geoleaf-data-*` is not versioned, so it cannot enter here — a naming fact, not a
+            // listed exception. The tested prefix is `geoleaf-v` and not `geoleaf-`, and that is
+            // the whole difference.
+            .then((names) =>
+                names.filter((n) => n.startsWith("geoleaf-v") && !n.startsWith(CACHE_VERSION))
+            )
+            .then((old) => {
+                if (_SW_DEBUG) console.log("[SW] Deleting old caches:", old);
+                return Promise.all(old.map((name) => caches.delete(name)));
             })
             .then(() => {
                 if (_SW_DEBUG) console.log("[SW] Old caches cleared");
@@ -528,45 +535,41 @@ self.addEventListener("message", (event) => {
 
     if (event.data && event.data.type === "PRECACHE_LAZY_PLUGINS") {
         event.waitUntil(
-            precacheLazyPlugins().then((report) => {
-                if (event.ports && event.ports[0]) event.ports[0].postMessage(report);
-            })
+            precacheLazyPlugins(event.data.lang).then((report) =>
+                event.ports?.[0]?.postMessage(report)
+            )
         );
+    }
+
+    // The language the page displays, said at each boot: the worker cannot read it by itself —
+    // it lives in the address, `localStorage` or the profile. Without its files, the
+    // application would not open offline.
+    if (event.data && event.data.type === "KEEP_LANGUAGE") {
+        event.waitUntil(keepLanguage(event.data.lang));
     }
 
     if (event.data && event.data.type === "CLEAR_CACHE") {
         event.waitUntil(
             caches
                 .keys()
-                .then((cacheNames) => {
-                    return Promise.all(
-                        cacheNames.map((cacheName) => {
-                            // ⚠️ DELIBERATE ASYMMETRY WITH `activate`, and it is the
-                            // subject.
-                            //
-                            // `activate` purges only VERSIONED caches of another
-                            // version: it cleans up after the BUILD, and has no
-                            // mandate over what the user downloaded.
-                            //
-                            // `CLEAR_CACHE` is that same user ASKING to clear. The
-                            // prefix is therefore `geoleaf-` and not `geoleaf-v`: the
-                            // durable cache is included, otherwise the button would
-                            // lie about what it does.
-                            //
-                            // 🛑 Without this change, de-versioning `CACHE_TILES`
-                            // would have made the basemap UNERASABLE — a cache
-                            // nothing purges any more, neither deployment nor user.
-                            if (cacheName.startsWith("geoleaf-")) {
-                                return caches.delete(cacheName);
-                            }
-                        })
-                    );
-                })
-                .then(() => {
-                    if (event.ports && event.ports[0]) {
-                        event.ports[0].postMessage({ success: true });
-                    }
-                })
+                // ⚠️ DELIBERATE ASYMMETRY WITH `activate`, and it is the
+                // subject.
+                //
+                // `activate` purges only VERSIONED caches of another
+                // version: it cleans up after the BUILD, and has no
+                // mandate over what the user downloaded.
+                //
+                // `CLEAR_CACHE` is that same user ASKING to clear. The
+                // prefix is therefore `geoleaf-` and not `geoleaf-v`: the
+                // durable cache is included, otherwise the button would
+                // lie about what it does.
+                //
+                // 🛑 Without this change, de-versioning `CACHE_TILES`
+                // would have made the basemap UNERASABLE — a cache
+                // nothing purges any more, neither deployment nor user.
+                .then((names) => names.filter((name) => name.startsWith("geoleaf-")))
+                .then((names) => Promise.all(names.map((name) => caches.delete(name))))
+                .then(() => event.ports?.[0]?.postMessage({ success: true }))
         );
     }
 });
@@ -1557,7 +1560,7 @@ function isTileRequest(url) {
 }
 
 /**
- * Keeps every file of {@link LAZY_PLUGIN_ASSETS} in `CACHE_STATIC`, one by one.
+ * Keeps the plugins loaded on demand in `CACHE_STATIC`, in the language displayed, one by one.
  *
  * ⚠️ ONE BY ONE, NOT `cache.addAll()`: a single 404 rejects an `addAll` batch whole, and the
  * preparation would then keep no plugin because one file was missing. Each file stands alone,
@@ -1567,13 +1570,111 @@ function isTileRequest(url) {
  * are the application's own versioned files, and the user asked for them to be kept. A server
  * sending `no-store` on its static files would otherwise keep the editor unreachable offline.
  *
+ * The code first, then the language files: a language is kept for the plugins whose code is.
+ *
+ * @param {unknown} lang The language the page displays. A page of an earlier version says none:
+ *   every language is kept, as it was.
  * @returns {Promise<{ cached: number, failed: string[] }>}
  */
-async function precacheLazyPlugins() {
+async function precacheLazyPlugins(lang) {
     const cache = await caches.open(CACHE_STATIC);
+    if (typeof lang !== "string") return _keepFiles(cache, LAZY_PLUGIN_ASSETS);
+    const code = await _keepFiles(
+        cache,
+        LAZY_PLUGIN_ASSETS.filter((url) => !LANG_FILE.test(url))
+    );
+    const words = await _keepFiles(cache, await languageFiles(cache, lang));
+    return { cached: code.cached + words.cached, failed: [...code.failed, ...words.failed] };
+}
+
+/**
+ * The language files this device needs to display `lang`: the core's, and those of each plugin
+ * whose code it keeps — loaded at boot, opened once, or prepared for offline use. A package
+ * without that language gives its French file, the one the page falls back to.
+ *
+ * @param {Cache} cache
+ * @param {string} lang
+ * @returns {Promise<string[]>}
+ */
+async function languageFiles(cache, lang) {
+    /** @type {Map<string, Map<string, string>>} */
+    const byPackage = new Map();
+    for (const url of LAZY_PLUGIN_ASSETS) {
+        const [, prefix, code] = LANG_FILE.exec(url) ?? [];
+        if (prefix === undefined || code === undefined) continue;
+        const files = byPackage.get(prefix) ?? new Map();
+        byPackage.set(prefix, files.set(code, url));
+    }
+    const wanted = [];
+    for (const [prefix, files] of byPackage) {
+        const url = files.get(lang) ?? files.get(FALLBACK_LANG);
+        if (url === undefined) continue;
+        // `geoleaf-print.` → `geoleaf-print.plugin.js`; the core's chunk has no such entry. The
+        // page asks for the entry under a `?v=` this list may not carry.
+        const isPlugin = prefix.endsWith(".");
+        if (isPlugin && !(await cache.match(`${prefix}plugin.js`, { ignoreSearch: true }))) {
+            continue;
+        }
+        wanted.push(url);
+    }
+    return wanted;
+}
+
+/**
+ * Keeps the language the page displays. A file that does not arrive is said, and asked for again
+ * at the next boot.
+ *
+ * @param {unknown} lang
+ */
+async function keepLanguage(lang) {
+    if (typeof lang !== "string") return;
+    const cache = await caches.open(CACHE_STATIC);
+    await _keepFiles(cache, await languageFiles(cache, lang));
+}
+
+/**
+ * At the install of an UPDATE, keeps the languages the previous version kept on this device.
+ *
+ * 🛑 An update may take over on its own, once every tab is closed, and the next start may have no
+ * network: no page has said its language to this worker yet. `activate` then deletes the caches
+ * of the previous version, its languages included, and the application would not open.
+ *
+ * A previous version that kept no language file had them all inside its bundle: which one this
+ * device reads is unknown, so all are kept, once. A first install has nothing to carry over, and
+ * the page says its language as soon as this worker is active.
+ *
+ * @param {Cache} cache
+ * @throws {Error} When a file does not arrive: the update does not install, and is tried again.
+ */
+async function _carryLanguagesOver(cache) {
+    if (!self.registration.active) return;
+    /** @type {Set<string>} */
+    const kept = new Set();
+    for (const name of await caches.keys()) {
+        if (!name.startsWith("geoleaf-v")) continue;
+        for (const request of await (await caches.open(name)).keys()) {
+            const code = LANG_FILE.exec(new URL(request.url).pathname)?.[2];
+            if (code) kept.add(code);
+        }
+    }
+    const every = LAZY_PLUGIN_ASSETS.map((url) => LANG_FILE.exec(url)?.[2] ?? FALLBACK_LANG);
+    for (const lang of kept.size > 0 ? kept : new Set(every)) {
+        const { failed } = await _keepFiles(cache, await languageFiles(cache, lang));
+        if (failed.length > 0) throw new Error(`Language files not kept: ${failed.join(", ")}`);
+    }
+}
+
+/**
+ * Keeps files in `cache`, one by one, skipping those already there.
+ *
+ * @param {Cache} cache
+ * @param {readonly string[]} urls
+ * @returns {Promise<{ cached: number, failed: string[] }>}
+ */
+async function _keepFiles(cache, urls) {
     const failed = [];
     let cached = 0;
-    for (const url of LAZY_PLUGIN_ASSETS) {
+    for (const url of urls) {
         try {
             if (await cache.match(url)) {
                 cached++;
@@ -1585,7 +1686,7 @@ async function precacheLazyPlugins() {
             cached++;
         } catch (err) {
             failed.push(url);
-            console.warn("[SW] Plugin not kept for offline use:", url, err);
+            console.warn("[SW] File not kept for offline use:", url, err);
         }
     }
     return { cached, failed };
@@ -1618,10 +1719,7 @@ function isStaticAsset(url) {
 /** @param {URL} url */
 function getCacheNameForProfile(url) {
     const match = url.pathname.match(/\/profiles\/([^/]+)/);
-    if (match && match[1]) {
-        return `${CACHE_PROFILE_PREFIX}${match[1]}`;
-    }
-    return CACHE_RUNTIME;
+    return match?.[1] ? `${CACHE_PROFILE_PREFIX}${match[1]}` : CACHE_RUNTIME;
 }
 
 // ═══════════════════════════════════════════════
@@ -1694,23 +1792,13 @@ async function openIndexedDB() {
                 // Capability detection replaces the version check: what the worker actually
                 // needs is the store, not a number.
                 if (!db || !db.objectStoreNames.contains("layers")) {
-                    try {
-                        if (db) db.close();
-                    } catch (_e) {
-                        /* ignore */
-                    }
+                    db?.close();
                     resolve(null);
                     return;
                 }
                 // Yield if the engine asks to upgrade while we hold this handle. Combined
                 // with withIndexedDB's close(), the worker can never be the blocker.
-                db.onversionchange = () => {
-                    try {
-                        db.close();
-                    } catch (_e) {
-                        /* ignore */
-                    }
-                };
+                db.onversionchange = () => db.close();
                 resolve(db);
             };
             request.onerror = () => resolve(null);
@@ -1741,11 +1829,7 @@ async function withIndexedDB(fn, fallback = null) {
     try {
         return await fn(db);
     } finally {
-        try {
-            db.close();
-        } catch (_e) {
-            /* ignore */
-        }
+        db.close();
     }
 }
 
@@ -1762,14 +1846,7 @@ async function getTileFromIndexedDB(db, tileUrl) {
             const store = transaction.objectStore("layers");
             const request = store.get(tileUrl);
 
-            request.onsuccess = () => {
-                const result = request.result;
-                if (result && result.data) {
-                    resolve(result);
-                } else {
-                    resolve(null);
-                }
-            };
+            request.onsuccess = () => resolve(request.result?.data ? request.result : null);
             request.onerror = () => {
                 console.error("[SW] IndexedDB get error:", request.error);
                 resolve(null);
@@ -1801,14 +1878,8 @@ function extractBinary(cachedData, record) {
             return null;
         }
 
-        const byteCharacters = atob(base64Data);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-
         return {
-            buffer: new Uint8Array(byteNumbers),
+            buffer: Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0)),
             mimeType: contentType,
         };
     }
@@ -1919,11 +1990,7 @@ async function decodeCachedRecordData(record) {
         }
 
         const text = new TextDecoder().decode(decompressedBuffer);
-        if (record.dataType === "json") {
-            return JSON.parse(text);
-        }
-
-        return text;
+        return record.dataType === "json" ? JSON.parse(text) : text;
     } catch (_error) {
         return record.data;
     }

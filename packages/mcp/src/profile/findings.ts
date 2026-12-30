@@ -32,6 +32,9 @@ const NOTES: Readonly<Record<string, string>> = {
 /** The prefix of the studio's translation keys, dropped from the codes. */
 const EDITOR_PREFIX = "studio.";
 
+/** The finding of a layer that a plugin reads. */
+const PLUGIN_NEEDED = "studio.check.plugin";
+
 /**
  * One finding, for a client.
  *
@@ -55,6 +58,17 @@ export function findingJson(finding: Finding): { readonly [key: string]: ToolJso
     };
 }
 
+/** A plugin ten layers need is one thing to know, not ten: the first layer that needs it says so. */
+function oncePerPlugin(warnings: readonly Finding[]): readonly Finding[] {
+    const said = new Set<string | undefined>();
+    return warnings.filter(({ key, detail }) => {
+        if (key !== PLUGIN_NEEDED) return true;
+        if (said.has(detail)) return false;
+        said.add(detail);
+        return true;
+    });
+}
+
 /**
  * A validation, for a client: errors block, warnings inform.
  *
@@ -68,10 +82,11 @@ export function validationJson(validation: Validation): {
     readonly omitted?: { readonly errors: number; readonly warnings: number };
 } {
     const errors = validation.errors.slice(0, MAX_FINDINGS).map(findingJson);
-    const warnings = validation.warnings.slice(0, MAX_FINDINGS).map(findingJson);
+    const said = oncePerPlugin(validation.warnings);
+    const warnings = said.slice(0, MAX_FINDINGS).map(findingJson);
     const omitted = {
         errors: validation.errors.length - errors.length,
-        warnings: validation.warnings.length - warnings.length,
+        warnings: said.length - warnings.length,
     };
     return omitted.errors + omitted.warnings > 0
         ? { errors, warnings, omitted }

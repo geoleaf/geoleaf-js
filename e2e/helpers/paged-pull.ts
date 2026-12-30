@@ -9,6 +9,7 @@
 
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect } from "./test.js";
+import { openPane } from "./shell.js";
 import { readRecord, GEOLEAF_DB } from "./idb.js";
 import type { LayerConfig } from "./reference-profile.js";
 
@@ -172,9 +173,9 @@ export async function servePagedCollection(
  * @param profileId - The profile the page runs: its download selection is stored under its name.
  */
 export async function downloadWithProfileZone(page: Page, profileId: string): Promise<void> {
-    const modal = page.locator("#gl-cache-modal");
+    const modal = page.locator("#gl-cache-panel");
     if ((await modal.count()) === 0 || !(await modal.isVisible())) {
-        await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
+        await openPane(page, "offline-ui.cache");
         await expect(modal).toHaveCount(1, { timeout: 5000 });
     }
     await page.locator(".gl-cache-zone__buttons .gl-btn").nth(1).click();

@@ -110,21 +110,15 @@ Object.assign(LS, {
 
         const th3 = createElement("th", "gl-cache-layers__th-geometry", headerRow);
         th3.textContent = t("storage.layers.col.geometry");
-        th3.style.textAlign = "center";
-        th3.style.width = "90px";
 
         const th4 = createElement("th", "gl-cache-layers__th-style", headerRow);
         th4.textContent = t("storage.layers.col.style");
 
         const th5 = createElement("th", "gl-cache-layers__th-size", headerRow);
         th5.textContent = t("storage.layers.col.size");
-        th5.style.textAlign = "right";
-        th5.style.width = "80px";
 
         const th6 = createElement("th", "gl-cache-layers__th-cache", headerRow);
         th6.textContent = t("storage.layers.col.cache");
-        th6.style.textAlign = "center";
-        th6.style.width = "60px";
     },
 
     async createLayerRow(

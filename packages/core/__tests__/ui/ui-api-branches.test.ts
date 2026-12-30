@@ -19,7 +19,6 @@ type GeoLeafView = {
     Config?: MockBag | undefined;
     _UITheme?: MockBag | undefined;
     _UINotifications?: MockBag | undefined;
-    _UIEventDelegation?: MockBag | undefined;
 };
 
 const _g = (typeof globalThis !== "undefined" ? globalThis : window) as typeof globalThis & {
@@ -40,7 +39,6 @@ describe("ui-api — branch coverage", () => {
     it("getModuleStatus returns all missing when no sub-modules set", () => {
         _g.GeoLeaf._UITheme = undefined;
         _g.GeoLeaf._UINotifications = undefined;
-        _g.GeoLeaf._UIEventDelegation = undefined;
         const status = UI.getModuleStatus();
         expect(status.allAvailable).toBe(false);
         expect(status.missing.length).toBeGreaterThan(0);
@@ -65,26 +63,12 @@ describe("ui-api — branch coverage", () => {
             disable: vi.fn(),
             getStatus: vi.fn(),
         };
-        _g.GeoLeaf._UIEventDelegation = {
-            attachFilterInputEvents: vi.fn(),
-            attachAccordionEvents: vi.fn(),
-            cleanupAllListeners: vi.fn(),
-        };
         const status = UI.getModuleStatus();
         expect(status.allAvailable).toBe(true);
         expect(status.missing).toEqual([]);
     });
 
     // ── init ─────────────────────────────────────────────────────────────
-    it("init with default options sets enableEventDelegation true", () => {
-        UI.init();
-        // Should not throw
-    });
-
-    it("init with enableEventDelegation=false skips event delegation", () => {
-        UI.init({ enableEventDelegation: false });
-    });
-
     it("init applies the declared `ui.theme`", () => {
         _g.GeoLeaf.Config = { get: vi.fn(() => ({ theme: "dark" })) };
         _g.GeoLeaf._UITheme = { initAutoTheme: vi.fn(), initThemeToggle: vi.fn() };
@@ -103,23 +87,6 @@ describe("ui-api — branch coverage", () => {
         _g.GeoLeaf.UI.initThemeToggle = _g.GeoLeaf._UITheme.initThemeToggle;
         UI.init({});
         expect(_g.GeoLeaf._UITheme.initAutoTheme).toHaveBeenCalledWith("auto");
-    });
-
-    // ── cleanup ──────────────────────────────────────────────────────────
-    it("cleanup calls cleanupAllListeners when EventDelegation available", () => {
-        const cleanupFn = vi.fn(() => 5);
-        _g.GeoLeaf._UIEventDelegation = {
-            attachFilterInputEvents: vi.fn(),
-            attachAccordionEvents: vi.fn(),
-            cleanupAllListeners: cleanupFn,
-        };
-        UI.cleanup();
-        expect(cleanupFn).toHaveBeenCalled();
-    });
-
-    it("cleanup works when no EventDelegation", () => {
-        _g.GeoLeaf._UIEventDelegation = undefined;
-        UI.cleanup();
     });
 
     // ── VERSION / BUILD ──────────────────────────────────────────────────

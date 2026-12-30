@@ -56,8 +56,10 @@ describe("le bandeau de mise à jour", () => {
         emit("geoleaf:sw:update-waiting");
 
         expect(document.querySelectorAll("#gl-sw-update-banner")).toHaveLength(1);
-        // Announced to assistive technology without taking the focus from a form being filled.
-        expect(banner()?.getAttribute("role")).toBe("status");
+        // Announced to assistive technology without taking the focus from a form being filled —
+        // and without its two buttons, which a live region would read with the message.
+        expect(banner()?.getAttribute("role")).toBe("group");
+        expect(document.querySelectorAll("#gl-live-polite > *")).toHaveLength(1);
         expect(banner()?.textContent).toBeTruthy();
         expect(button("sw-update-apply")?.textContent).toBeTruthy();
         expect(button("sw-update-later")?.textContent).toBeTruthy();
@@ -191,16 +193,14 @@ describe("le bandeau de mise à jour", () => {
 
 const css = readFileSync(resolve(import.meta.dirname, "../css/sw-update-banner.css"), "utf8");
 
-// 🛑 At the desktop, the banner sat at the top centre — exactly where the theme bar is, which it
-// covered. Above the phone breakpoint it goes under the top row of controls, the theme bar
-// included when the sync strip pushes it down (53 to 91 px measured).
-describe("au bureau, sous la rangée des contrôles du haut", () => {
-    test("la feuille le descend sous 100 px au-delà de 768 px", () => {
-        const at = css.indexOf("@media (min-width: 769px)");
-        expect(at, "aucune règle de bureau").toBeGreaterThan(-1);
-        const top = /top:\s*calc\((\d+)px/.exec(css.slice(at))?.[1];
-        expect(Number(top)).toBeGreaterThanOrEqual(100);
-    });
+// The search field holds the top of the map on a tablet and a phone: the banner goes under it.
+test("sur tablette et téléphone, il passe sous le champ de recherche", () => {
+    const at = css.indexOf(
+        ':is([data-gl-layout="medium"], [data-gl-layout="narrow"]) .gl-sw-update'
+    );
+    expect(at, "aucune règle de tablette ni de téléphone").toBeGreaterThan(-1);
+    const top = /top:\s*calc\((\d+)px/.exec(css.slice(at))?.[1];
+    expect(Number(top)).toBeGreaterThanOrEqual(100);
 });
 
 // 🛑 It asks a question, it does not block: above every panel, it covered their first controls

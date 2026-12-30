@@ -79,6 +79,69 @@ export function sanitizeJson(value: unknown): JsonValue | undefined {
     return out;
 }
 
+/** Whether a parsed value cannot be kept: a number past the largest finite one. */
+function isUnrepresentable(value: unknown): boolean {
+    return typeof value === "number" && !Number.isFinite(value);
+}
+
+/** Whether a parsed value is a list; its items are read through {@link sanitizeParsed}. */
+function isJsonArray(value: unknown): value is JsonValue[] {
+    return Array.isArray(value);
+}
+
+/** Whether a parsed value is an object; its members are read through {@link sanitizeParsed}. */
+function isParsedObject(value: unknown): value is JsonObject {
+    return isPlainObject(value);
+}
+
+/** Whether a parsed value is a text, a number, a boolean or `null`. */
+function isJsonScalar(value: unknown): value is string | number | boolean | null {
+    return value === null || ["string", "number", "boolean"].includes(typeof value);
+}
+
+/**
+ * Cleans what `JSON.parse` has just returned: the same rules as {@link sanitizeJson}, in place,
+ * without a second copy of a document of tens of megabytes. Never for a value someone else holds.
+ *
+ * An object with a key to drop is replaced by a shallow copy without it: deleting the key would
+ * leave an object several times larger, and a hostile file holds millions of them.
+ *
+ * @param value - The output of `JSON.parse`, held by the caller alone.
+ * @returns The value, cleaned, or `undefined` when it is itself not representable.
+ */
+export function sanitizeParsed(value: unknown): JsonValue | undefined {
+    if (isUnrepresentable(value)) return undefined;
+    if (isJsonArray(value)) {
+        for (const [i, item] of value.entries()) {
+            const clean = sanitizeParsed(item) ?? null;
+            if (clean !== item) value[i] = clean;
+        }
+        return value;
+    }
+    if (isParsedObject(value)) return sanitizeParsedObject(value);
+    return isJsonScalar(value) ? value : undefined;
+}
+
+/** {@link sanitizeParsed} for an object: itself, or a shallow copy when a key has to go. */
+function sanitizeParsedObject(value: JsonObject): JsonObject {
+    const mustDrop = Object.keys(value).some(
+        (key) => isUnsafeKey(key) || isUnrepresentable(value[key])
+    );
+    const out: JsonObject = mustDrop ? {} : value;
+    for (const [key, item] of Object.entries(value)) {
+        if (isUnsafeKey(key)) continue;
+        const clean = sanitizeParsed(item);
+        if (clean === undefined || (!mustDrop && clean === item)) continue;
+        Object.defineProperty(out, key, {
+            value: clean,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+        });
+    }
+    return out;
+}
+
 /**
  * Tells whether two JSON values are equal — by content, keys in any order.
  *

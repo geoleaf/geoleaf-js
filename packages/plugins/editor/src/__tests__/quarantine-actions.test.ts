@@ -22,7 +22,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { openPendingQueueModal } from "../sub-menu/pending-queue-modal.js";
 import { installMockGeoLeaf, uninstallMockGeoLeaf, makeMockMaplibreMap } from "./setup.js";
 import type { EditorQueueEntry } from "../persistence/editor-sync-replay.js";
-import L_fr from "../lang/lang-fr.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
 /** The motives the core's rule lets come back — read from the facade by `entry.ts`. */
 const REQUEUEABLE = [
@@ -82,6 +82,8 @@ function only<T>(list: T[], what: string): T {
     return first;
 }
 
+const FRENCH = langTable(import.meta.url, "fr");
+
 beforeEach(() => {
     installMockGeoLeaf({ nativeMap: makeMockMaplibreMap() });
     // 🛑 THE REAL DICTIONARY, and the assertions below are why. The harness's `getLabel`
@@ -90,7 +92,7 @@ beforeEach(() => {
     // cannot tell a resolved label from an unresolved key guards nothing here.
     const g = globalThis as { GeoLeaf?: { I18n?: { getLabel?: (k: string) => string } } };
     if (g.GeoLeaf?.I18n) {
-        g.GeoLeaf.I18n.getLabel = (key: string) => (L_fr as Record<string, string>)[key] ?? key;
+        g.GeoLeaf.I18n.getLabel = (key: string) => FRENCH[key] ?? key;
     }
 });
 
@@ -195,9 +197,9 @@ describe("la fenêtre des saisies en attente — au clavier et au lecteur d'écr
         const titleId = dialog?.getAttribute("aria-labelledby");
         expect(titleId).toBeTruthy();
         expect(document.getElementById(titleId!)?.textContent).toBe(
-            L_fr["editor.sync.detail.title"]
+            FRENCH["editor.sync.detail.title"]
         );
-        expect(document.activeElement?.textContent).toBe(L_fr["editor.sync.detail.close"]);
+        expect(document.activeElement?.textContent).toBe(FRENCH["editor.sync.detail.close"]);
     });
 
     it("garde le focus dans la fenêtre quand « Abandonner » s'efface, sur l'avertissement", () => {

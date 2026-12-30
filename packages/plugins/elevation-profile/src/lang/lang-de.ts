@@ -6,20 +6,24 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys are flat and dotted: `getLabel` never splits on ".".
-const panelDe = {
-    "elevation-profile.panel.title": "Profil",
-    "elevation-profile.panel.titled": "Profil — {0}",
-    "elevation-profile.panel.close": "Profil schließen",
-    "elevation-profile.panel.resize": "Höhe des Profils",
+const panelDe: LangDict = {
+    // The menu, the button, and what is said when the panel cannot be fetched
+    "elevation-profile.menu.panel": "Höhenprofil",
+    "elevation-profile.action.unavailable":
+        "Das Profil konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+
+    // The panel
+    "elevation-profile.panel.hint":
+        "Öffnen Sie die Karte einer Strecke und rufen Sie dort das Höhenprofil auf.",
     "elevation-profile.figure.distance": "Länge",
     "elevation-profile.figure.ascent": "Aufstieg",
     "elevation-profile.figure.descent": "Abstieg",
     "elevation-profile.figure.lowest": "Tiefster Punkt",
     "elevation-profile.figure.highest": "Höchster Punkt",
     "elevation-profile.figure.walking": "Gehzeit",
-    "elevation-profile.chart.start": "Start",
     "elevation-profile.chart.end": "Ziel",
     "elevation-profile.cursor.label": "Position auf der Strecke",
     "elevation-profile.cursor.value": "{0} ab Start, Höhe {1}, Steigung {2}",
@@ -45,6 +49,6 @@ const panelDe = {
     "elevation-profile.refusal.disabled": "Das Höhenprofil ist auf dieser Karte deaktiviert.",
     "elevation-profile.kept.all": "Gespeicherte Höhenprofile: {0}.",
     "elevation-profile.kept.some": "Gespeicherte Höhenprofile: {0} von {1}.",
-} satisfies Record<string, string>;
+};
 
 export default panelDe;

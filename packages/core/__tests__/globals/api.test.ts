@@ -15,7 +15,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/utils/log/index.js", () => ({
-    Log: { error: vi.fn(), warn: vi.fn() },
+    Log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 vi.mock("../../src/kernel/api/controller.js", () => ({ APIController: {} }));
 vi.mock("../../src/kernel/api/factory-manager.js", () => ({ APIFactoryManager: {} }));

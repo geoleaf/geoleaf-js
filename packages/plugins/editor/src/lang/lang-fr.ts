@@ -4,36 +4,18 @@
  * https://geoleaf.dev
  */
 
-const lang_fr: Record<string, string> = {
+const lang_fr = {
     // Toolbar
-    "editor.toolbar.button": "Édition",
-
-    // Sub-menu group labels
-    "editor.menu.tools": "Outils de dessin",
-    "editor.menu.history": "Historique",
-    "editor.menu.actions": "Actions",
+    "editor.menu.draw": "Dessiner",
 
     // Tool labels & hints
-    "editor.tool.point.label": "Point",
-    "editor.tool.point.hint": "Cliquez sur la carte pour placer un point.",
-    "editor.tool.line.label": "Ligne",
-    "editor.tool.line.hint": "Cliquez pour poser 2 points. Entrée ou double-clic pour terminer.",
+    "editor.tool.point.hint": "Cliquez pour placer le point",
+    "editor.tool.line.hint": "Cliquez les deux extrémités",
     "editor.tool.polyline.label": "Polyligne",
-    "editor.tool.polyline.hint":
-        "Cliquez pour poser des sommets. Double-clic ou Entrée pour terminer.",
-    "editor.tool.polygon.label": "Polygone",
-    "editor.tool.noTarget": "Aucune couche n'accepte cette géométrie",
-    "editor.tool.polygon.hint":
-        "Cliquez pour poser des sommets. Raccrochez au 1er sommet, double-clic ou Entrée pour clore.",
+    "editor.tool.noTarget": "{tool} : aucune couche n'accepte cette géométrie",
     "editor.tool.select.label": "Sélection",
-    "editor.tool.select.hint":
-        "Cliquez sur une entité éditable pour la sélectionner et éditer ses sommets.",
-    "editor.tool.undo.label": "Annuler",
-    "editor.tool.undo.hint": "Annuler la dernière action (Ctrl+Z)",
+    "editor.tool.select.hint": "Cliquez l'entité à modifier",
     "editor.tool.redo.label": "Rétablir",
-    "editor.tool.redo.hint": "Rétablir la dernière action annulée (Ctrl+Maj+Z)",
-    "editor.tool.delete.label": "Supprimer",
-    "editor.tool.delete.hint": "Supprimer l'entité sélectionnée (Suppr)",
 
     // History — dynamic undo/redo tooltips ({op} = operation label below)
     "editor.history.undoOf": "Annuler : {op}",
@@ -53,13 +35,11 @@ const lang_fr: Record<string, string> = {
     "editor.modal.layer.writeRefused":
         "Cette couche ne peut pas envoyer ses saisies : son adresse d'écriture est refusée. La saisie sera gardée sur l'appareil.",
     "editor.modal.btn.save": "Enregistrer",
-    "editor.modal.btn.cancel": "Annuler",
     // READ BY THE SHARED LIB, and it was missing here: `responsive-modal.ts`
     // sets it on the delete button `editor` arms itself, and only `addpoi`
     // declared it. In `deploy-full` (editor without addpoi) the button thus
     // displayed the RAW KEY. The defect was live before the merge; removing
     // `addpoi` would have made it universal.
-    "editor.modal.btn.delete": "Supprimer",
     "editor.modal.btn.deleteConfirm": "Supprimer définitivement",
     "editor.modal.delete.title": "Confirmation de suppression",
     "editor.modal.delete.body":
@@ -68,9 +48,6 @@ const lang_fr: Record<string, string> = {
     "editor.modal.cancel.discardBtn": "Supprimer la saisie",
 
     // Form validation
-    "editor.form.required": "Ce champ est obligatoire.",
-    "editor.form.invalidUrl": "URL invalide. Protocoles acceptés : http, https, mailto, tel.",
-    "editor.form.invalidPhone": "Numéro de téléphone invalide.",
     "editor.form.outOfRange": "La valeur doit être comprise entre {min} et {max}.",
     "editor.form.maxLengthExceeded": "Maximum {max} caractères autorisés.",
 
@@ -100,18 +77,9 @@ const lang_fr: Record<string, string> = {
     "editor.sync.detail.title": "Opérations en attente",
     "editor.sync.detail.empty": "Aucune opération en attente.",
     "editor.sync.detail.retry": "Réessayer maintenant",
-    "editor.sync.detail.close": "Fermer",
     "editor.sync.detail.state.inFlight": "En cours d'envoi",
     "editor.sync.detail.state.failed": "Échec, à retenter",
     "editor.sync.detail.state.quarantined": "Mise à l'écart",
-    "editor.sync.detail.reason.retryBudgetExhausted": "le serveur n'a jamais répondu",
-    "editor.sync.detail.reason.notImplementedByServer": "le serveur ne connaît pas cette opération",
-    "editor.sync.detail.reason.authRequired": "session expirée",
-    "editor.sync.detail.reason.layerNoLongerWritable":
-        "pas de serveur où l'envoyer : gardée sur cet appareil",
-    "editor.sync.detail.reason.dialectNotSupported": "mode d'écriture non pris en charge",
-    "editor.sync.detail.reason.rejectedByServer": "refusée par le serveur",
-    "editor.sync.detail.reason.deletedOnServer": "supprimée côté serveur",
     "editor.sync.detail.quarantined.title": "Saisies mises à l'écart",
     "editor.sync.detail.requeueAll": "Tout réessayer",
     "editor.sync.detail.discard": "Abandonner",
@@ -135,18 +103,10 @@ const lang_fr: Record<string, string> = {
         "Cette entité n'a pas d'identifiant : elle ne peut être ni modifiée ni supprimée.",
 
     // Aria / accessibility
-    "editor.aria.closeMenu": "Fermer le menu d'édition",
     "editor.aria.closeModal": "Fermer le formulaire",
-    "editor.aria.dragMenu": "Déplacer le menu d'édition",
-
-    // Form validator errors (keys returned by field-renderer/validators.ts)
-    // Field-renderer runtime errors (image upload, hours, dropdown fetch)
-
-    // Field-renderer secondary labels
 
     // Accessibility
     "editor.placement.prompt": "Touchez la carte pour placer le point",
-    "editor.placement.existingDetected": "Entité existante détectée :",
     "editor.placement.markerNew": "Nouveau point (glissez pour ajuster)",
     "editor.placement.markerExisting": "Point existant (glissez pour ajuster)",
     "editor.placement.duplicateTitle": "Une entité existe déjà ici",
@@ -157,7 +117,6 @@ const lang_fr: Record<string, string> = {
     "editor.placement.duplicateUnnamed": "Une entité",
     "editor.placement.editUnavailable": "Impossible d'ouvrir l'entité existante.",
     // The "add a POI" flow, moved down from the core with the button it serves.
-    "editor.toolbar.poi_add": "Ajouter un POI",
     "editor.addform.unavailable": "L'éditeur n'est pas prêt — réessayez dans un instant.",
     "editor.export.session": "Exporter cette session",
     "editor.export.empty": "Aucune entité créée dans cette session.",
@@ -170,6 +129,23 @@ const lang_fr: Record<string, string> = {
     "editor.keyboard.movePrompt": "Nouvelle place du centre de l'entité",
     "editor.keyboard.done": "Terminer",
     "editor.keyboard.noOpenFeature": "Ouvrez d'abord la fiche de l'entité à modifier.",
+
+    // The entry kept across a reload
+    "editor.draft.resume.confirm": "Une saisie interrompue a été retrouvée. Reprendre la saisie ?",
+    "editor.draft.resume.accept": "Reprendre",
+    "editor.draft.resume.decline": "Abandonner la saisie",
+    "editor.draft.resumed": "Saisie reprise.",
+    "editor.draft.resumedMissing": "Saisie reprise. À remettre : {fields}.",
+    "editor.draft.discarded.schema":
+        "La saisie interrompue n'a pas été reprise : le formulaire de sa couche a changé.",
+    "editor.draft.discarded.layer":
+        "La saisie interrompue n'a pas été reprise : sa couche n'est plus modifiable.",
+    "editor.draft.discarded.unreadable":
+        "La saisie interrompue n'a pas été reprise : elle est illisible.",
+    "editor.tool.shape.hint": "Double-clic ou Entrée pour finir",
 };
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof lang_fr, string>;
 
 export default lang_fr;

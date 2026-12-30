@@ -1,0 +1,5 @@
+{
+    "//": "The page's own words, in `src/lang/`: a language that forgets a key does not compile. `init.js` and `boot-guard.js` are checked by the root's `tsconfig.app-*.json`.",
+    "extends": "@geoleaf/build-config/tsconfig.package.json",
+    "include": ["src/**/*.ts"]
+}

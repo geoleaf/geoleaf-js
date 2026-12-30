@@ -24,6 +24,21 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 /** Largest total of the data files of one profile, in bytes. */
 export const MAX_PROFILE_BYTES = 200 * 1024 * 1024;
 
+/**
+ * Largest total of what opening a profile parses whole, in bytes: its JSON documents and its SVG
+ * icons. Parsed, a document made for it takes twenty times its size in memory; the documents of a
+ * large profile weigh well under one megabyte.
+ */
+export const MAX_DOCUMENTS_BYTES = 4 * 1024 * 1024;
+
+/**
+ * What one data file may weigh once parsed, counted on its brackets before it is: an object counts
+ * for two, an array for one. Points without a property, or lines of positions, at four decimals
+ * fill a file at {@link MAX_FILE_BYTES} without reaching it; a file of empty objects, which takes
+ * gigabytes once parsed, does.
+ */
+export const MAX_DATA_WEIGHT = 4_000_000;
+
 /** The folder of the icon sprite. */
 export const ICONS_DIR = "icons";
 

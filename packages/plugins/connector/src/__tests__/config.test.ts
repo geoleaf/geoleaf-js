@@ -351,56 +351,6 @@ describe("validateConfig", () => {
             ).toThrow(ConfigError);
         });
     });
-
-    describe("credentialButton.iconVariant fallback", () => {
-        it("silently falls back to 'lock' for invalid iconVariant", () => {
-            const config: ConnectorConfig = {
-                baseUrl: VALID_HTTPS,
-                auth: {
-                    endpoint: "https://api.example.com/auth",
-                    credentialButton: { enabled: true, iconVariant: "invalid" as "lock" },
-                },
-            };
-            validateConfig(config);
-            expect(config.auth!.credentialButton!.iconVariant).toBe("lock");
-        });
-
-        it("preserves 'user' iconVariant", () => {
-            const config: ConnectorConfig = {
-                baseUrl: VALID_HTTPS,
-                auth: {
-                    endpoint: "https://api.example.com/auth",
-                    credentialButton: { enabled: true, iconVariant: "user" },
-                },
-            };
-            validateConfig(config);
-            expect(config.auth!.credentialButton!.iconVariant).toBe("user");
-        });
-
-        it("preserves 'lock' iconVariant", () => {
-            const config: ConnectorConfig = {
-                baseUrl: VALID_HTTPS,
-                auth: {
-                    endpoint: "https://api.example.com/auth",
-                    credentialButton: { enabled: true, iconVariant: "lock" },
-                },
-            };
-            validateConfig(config);
-            expect(config.auth!.credentialButton!.iconVariant).toBe("lock");
-        });
-
-        it("accepts credentialButton without iconVariant", () => {
-            expect(() =>
-                validateConfig({
-                    baseUrl: VALID_HTTPS,
-                    auth: {
-                        endpoint: "https://api.example.com/auth",
-                        credentialButton: { enabled: true },
-                    },
-                })
-            ).not.toThrow();
-        });
-    });
 });
 
 describe("ConfigError", () => {

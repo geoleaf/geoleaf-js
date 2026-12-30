@@ -175,13 +175,13 @@ test("« Y aller » vise le PREMIER SOMMET du circuit, pas le point cliqué", as
 
     const panel = page.locator(".gl-routing-panel");
     await expect(panel).toBeVisible({ timeout: 10_000 });
-    await expect(panel.locator(".gl-routing-steps__name")).toContainText([TITLE]);
+    await expect(panel.locator(".gl-routing-steps__name").last()).toContainText(TITLE);
 
     // What the engine is asked is the only place the destination's coordinates can be read.
     await panel.locator(".gl-routing-panel__my-position").click();
     await walkNearStart(page, line);
-    await expect(panel.locator(".gl-routing-steps__name")).toHaveCount(2);
-    await panel.getByRole("button", { name: "Calculer" }).click();
+    // The start is given: the route is computed by itself.
+    await expect(panel.locator(".gl-routing-steps__name").first()).toHaveText("Votre position");
     await expect.poll(() => asked.length).toBeGreaterThan(0);
     const destination = asked[0]?.locations.at(-1);
     const [startLng, startLat] = vertex(line, 0);
@@ -201,8 +201,8 @@ test("sans chemin jusqu'au départ, l'itinéraire est tracé droit et le dit", a
     await expect(panel).toBeVisible({ timeout: 10_000 });
     await panel.locator(".gl-routing-panel__my-position").click();
     await walkNearStart(page, line);
-    await expect(panel.locator(".gl-routing-steps__name")).toHaveCount(2);
-    await panel.getByRole("button", { name: "Calculer" }).click();
+    // The start is given: the route is computed by itself.
+    await expect(panel.locator(".gl-routing-steps__name").first()).toHaveText("Votre position");
     await expect(panel).toContainText("les deux points ont été reliés directement", {
         timeout: 10_000,
     });

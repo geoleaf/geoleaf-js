@@ -96,7 +96,7 @@ export interface MockGeoLeaf {
     Core: { getMap: ReturnType<typeof vi.fn> };
     plugins: { isLoaded: ReturnType<typeof vi.fn>; register: ReturnType<typeof vi.fn> };
     registry: { register: ReturnType<typeof vi.fn> };
-    I18n: { registerDict: ReturnType<typeof vi.fn>; getLabel: ReturnType<typeof vi.fn> };
+    I18n: { registerLang: ReturnType<typeof vi.fn>; getLabel: ReturnType<typeof vi.fn> };
     /** The core's geolocation capability, as the core exposes it: `getState()` is live. */
     Geolocation: {
         isEnabled: () => boolean;
@@ -155,7 +155,7 @@ export function installMockGeoLeaf(overrides?: {
             register: vi.fn(),
         },
         I18n: {
-            registerDict: vi.fn(),
+            registerLang: vi.fn(),
             getLabel: vi.fn((key: string) => key),
         },
         // 🛑 The CORE's shape — `active`, `userPosition` — and no other. This mock used to fake

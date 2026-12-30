@@ -66,6 +66,8 @@ export interface TerraDrawAdapterInstance {
     setMode(tool: EditorTool | null): void;
     /** Returns the currently armed tool, or null if in static mode. */
     getActiveTool(): EditorTool | null;
+    /** Whether a shape is being traced: its first vertex laid, its last one not. */
+    isSketching(): boolean;
     /** Returns a snapshot copy of the feature with the given ID, or undefined. */
     getFeature(id: string): GeoJSONStoreFeatures<GeoJSONStoreGeometries> | undefined;
     /** Removes features by ID from the Terra Draw store and map layers. */
@@ -189,7 +191,10 @@ function _buildLifecycleApi(
     map: EditorMap,
     cfg: EditorConfig,
     draw: TerraDraw
-): Pick<TerraDrawAdapterInstance, "start" | "stop" | "setMode" | "getActiveTool" | "destroy"> {
+): Pick<
+    TerraDrawAdapterInstance,
+    "start" | "stop" | "setMode" | "getActiveTool" | "isSketching" | "destroy"
+> {
     let _activeTool: EditorTool | null = null;
     let _stopThemeWatch: (() => void) | null = null;
     const applyTheme = _buildThemeApplier(draw, cfg);
@@ -223,6 +228,8 @@ function _buildLifecycleApi(
         getActiveTool(): EditorTool | null {
             return _activeTool;
         },
+
+        isSketching: () => draw.getModeState() === "drawing",
 
         destroy(): void {
             _stopThemeWatch?.();

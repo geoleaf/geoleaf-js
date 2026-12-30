@@ -224,6 +224,13 @@ describe("theme-applier/deferred", () => {
             expect(path).toBe("profiles/profile1/my-layer/data.json");
         });
 
+        it("gives the address of an OGC API layer, which the loader reads itself", () => {
+            const data: NonNullable<ProfileLayerConfig["data"]> & { ogcApi: object } = {
+                ogcApi: { url: "https://ogc.test", collectionId: "c" },
+            };
+            expect(TA._resolveDataFilePath({ data })).toBe("https://ogc.test");
+        });
+
         // 🛑 A layer shown by a theme after the boot must resolve to the SAME address as at the
         // boot. These cases used to diverge: this path joined `dataFile` after the layer
         // directory whatever it said, and preferred the vector-tile template to the data file.

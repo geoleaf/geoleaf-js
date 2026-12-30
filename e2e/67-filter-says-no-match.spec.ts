@@ -15,6 +15,7 @@
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
+import { openPane } from "./helpers/shell.js";
 import type { LayersApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
@@ -89,8 +90,8 @@ test("[filter] le panneau dit qu'aucune entité ne correspond, et se tait sinon"
     );
 
     // The panel is `visibility: hidden` at boot; opening it brings its controls into reach.
-    await page.getByRole("button", { name: "Filtres" }).first().click();
-    const panel = page.locator(".gl-filter-panel.gl-is-open");
+    await openPane(page, "filter.panel", "filters");
+    const panel = page.locator(".gl-filter-panel");
     await expect(panel).toBeVisible({ timeout: WAIT_MS });
 
     const status = panel.locator(".gl-filter-panel__status");

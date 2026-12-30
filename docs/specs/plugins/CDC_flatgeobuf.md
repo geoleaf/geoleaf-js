@@ -4,7 +4,7 @@ title: flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 plugin_id: flatgeobuf
 package: "@geoleaf-plugins/flatgeobuf"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 449506409
+verifie_contre: 294409235
 date: 25 décembre 2026
 ---
 

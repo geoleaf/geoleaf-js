@@ -111,23 +111,11 @@ describe("GeoLeaf.LayerManager Extended", () => {
     // ========================================
 
     describe("Default Options", () => {
-        it("should have default position as bottomright", () => {
-            expect(LegendModule._options.position).toBe("bottomright");
-        });
-
         // Titre passé par i18n (`ui.layer_manager.title`), franglais corrigé.
         // Resolved at `init()`, never at import: `legend.test.ts` checks it when
         // the control is built.
         it("should not resolve its default title at import", () => {
             expect(LegendModule._options.title).toBeUndefined();
-        });
-
-        it("should have collapsible enabled by default", () => {
-            expect(LegendModule._options.collapsible).toBe(true);
-        });
-
-        it("should not be collapsed by default", () => {
-            expect(LegendModule._options.collapsed).toBe(false);
         });
 
         it("should have empty sections array by default", () => {
@@ -241,20 +229,6 @@ describe("GeoLeaf.LayerManager Extended", () => {
     // ========================================
 
     describe("legendConfig Integration", () => {
-        it("should load title from legendConfig", async () => {
-            G.GeoLeaf.Config.get.mockReturnValue({
-                title: "Custom Legend Title",
-                sections: [],
-            });
-
-            vi.resetModules();
-            const freshLM = (await import("../../../src/api/geoleaf.layer-manager.js"))
-                .LayerManager;
-            freshLM.init();
-
-            expect(freshLM._options.title).toBe("Custom Legend Title");
-        });
-
         it("should load sections from legendConfig", async () => {
             G.GeoLeaf.Config.get.mockReturnValue({
                 sections: [{ id: "config-section", label: "From Config", order: 1 }],

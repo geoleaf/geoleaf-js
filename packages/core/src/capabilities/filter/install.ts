@@ -36,7 +36,7 @@ import { FILTER_CAPABILITY } from "./filter-capability.js";
 import { FilterModule } from "./module.js";
 import { Filter } from "../../api/geoleaf.filter.js";
 import { provideDeclaredFields } from "../../kernel/shared/index.js";
-import { getFilterConfig } from "./config.js";
+import { readDeclaredFilterConfig } from "./config.js";
 import { filterDeclaredFields } from "./declared-fields.js";
 
 /** Self-sufficient installer for the Filter capability (generic filter panel + engine). */
@@ -50,7 +50,7 @@ export const FILTER_INSTALLER: CapabilityInstaller = {
         // config is read at EACH call, not captured here: this pass runs before the profile is
         // merged, and a captured config would be the pre-merge one.
         provideDeclaredFields(FILTER_CAPABILITY.id, ({ layerId }) =>
-            filterDeclaredFields(getFilterConfig(), layerId)
+            filterDeclaredFields(readDeclaredFilterConfig(), layerId)
         );
     },
 

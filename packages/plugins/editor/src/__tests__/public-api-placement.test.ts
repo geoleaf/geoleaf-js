@@ -31,21 +31,21 @@ vi.mock("../drawing/placement-mode.js", () => ({
 }));
 
 vi.mock("../config.js", () => ({ getEditorConfig: () => _config }));
-vi.mock("../sub-menu/floating-menu.js", () => ({
+vi.mock("../sub-menu/draw-tool.js", () => ({
+    toggleDrawTool: vi.fn(),
     setEditorActiveTool: vi.fn(),
     getEditorActiveTool: vi.fn(),
     deactivateActiveTool: vi.fn(),
     updateUndoRedoState: vi.fn(),
 }));
 vi.mock("../editor-api.js", () => ({
-    toggleEditorMenu: vi.fn(),
     destroyEditor: vi.fn(),
     setDestroyHook: vi.fn(),
 }));
 
 const { buildPublicApi } = await import("../public-api.js");
 const { discardDraft } = await import("../draft-state.js");
-const { deactivateActiveTool } = await import("../sub-menu/floating-menu.js");
+const { deactivateActiveTool } = await import("../sub-menu/draw-tool.js");
 
 /** The facade slice under test, narrowed from the untyped façade bag. */
 function placement() {

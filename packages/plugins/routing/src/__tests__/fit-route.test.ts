@@ -313,7 +313,7 @@ describe("the visible area — what the application lays over the map", () => {
         container.getBoundingClientRect = () => rect(0, 0, 1440, 900);
         if (panel) {
             const p = document.createElement("div");
-            p.id = "gl-right-panel";
+            p.className = "gl-shell__pane";
             p.getBoundingClientRect = () => rect(1084, 0, 356, 900);
             p.getClientRects = () => [rect(1084, 0, 356, 900)] as unknown as DOMRectList;
             document.body.append(p);
@@ -488,7 +488,7 @@ describe("the visible area on a phone — the bottom sheet", () => {
         const container = document.createElement("div");
         container.getBoundingClientRect = () => rect(0, 0, 412, 915);
         const sheet = document.createElement("div");
-        sheet.className = "gl-sheet-panel";
+        sheet.className = "gl-shell__pane";
         sheet.getBoundingClientRect = () => rect(0, 412, 412, 503);
         sheet.getClientRects = () => [rect(0, 412, 412, 503)] as unknown as DOMRectList;
         document.body.append(container, sheet);
@@ -544,7 +544,7 @@ describe("a pitched camera — the engine fits the box flat", () => {
         const container = document.createElement("div");
         container.getBoundingClientRect = () => rect(0, 0, 1440, 900);
         const panel = document.createElement("div");
-        panel.id = "gl-right-panel";
+        panel.className = "gl-shell__pane";
         panel.getBoundingClientRect = () => rect(1084, 0, 356, 900);
         panel.getClientRects = () => [rect(1084, 0, 356, 900)] as unknown as DOMRectList;
         document.body.append(container, panel);
@@ -665,7 +665,7 @@ describe("a camera the profile's bounds hold back, under the open mobile sheet",
         const container = document.createElement("div");
         container.getBoundingClientRect = () => rect(0, 0, 412, 839);
         const sheet = document.createElement("div");
-        sheet.className = "gl-sheet-panel";
+        sheet.className = "gl-shell__pane";
         let sheetRect = rect(0, 336, 412, 503);
         sheet.getBoundingClientRect = () => sheetRect;
         sheet.getClientRects = () => [sheetRect] as unknown as DOMRectList;

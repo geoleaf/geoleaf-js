@@ -18,10 +18,16 @@ import type { Locator, Page } from "@playwright/test";
 import { baseURL } from "./helpers/base-url.js";
 import { installSignals, bootPage } from "./helpers/mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
-import { tabTo, tabToTab } from "./helpers/keyboard.js";
+import { tabTo } from "./helpers/keyboard.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { Win } from "./helpers/page-api.js";
-import { REFERENCE_PROFILE, positionInExtent } from "./helpers/reference-profile.js";
+import {
+    REFERENCE_PROFILE,
+    boundTaxonomy,
+    positionInExtent,
+    themeShowing,
+} from "./helpers/reference-profile.js";
+import { pickTheme } from "./helpers/shell.js";
 
 /** The members of `GeoLeaf` the journeys call. */
 interface JourneysApi {
@@ -44,6 +50,26 @@ async function boot(page: Page): Promise<void> {
     await bootPage(page);
     await waitAppReadyWitness(page);
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
+}
+
+/**
+ * Reaches a function of the ribbon with the keyboard alone: Tab to the row's one stop, then the
+ * arrow until its button holds the focus.
+ */
+async function reachFunction(page: Page, target: Locator): Promise<void> {
+    await expect(target).toBeVisible({ timeout: 10_000 });
+    const isOnRow = (): Promise<boolean> =>
+        page.evaluate(
+            () =>
+                document.activeElement?.matches('.gl-shell__ribbon [role="toolbar"] > button') ===
+                true
+        );
+    for (let i = 0; i < 80 && !(await isOnRow()); i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 12; i++) {
+        if (await target.evaluate((el) => el === document.activeElement)) return;
+        await page.keyboard.press("ArrowRight");
+    }
+    await expect(target, "not reached with the arrows").toBeFocused();
 }
 
 /** Whether the focus is inside `locator`. */
@@ -82,6 +108,9 @@ test.describe("[a11y][keyboard] core journeys", () => {
         );
         const panel = page.locator(".gl-poi-sidepanel.open");
         await expect(panel).toBeVisible({ timeout: 10_000 });
+        // The focus is on the close button of the pane that holds the card.
+        const pane = page.locator(".gl-shell__pane", { has: panel });
+        await expect(pane.locator(".gl-shell__pane-head button")).toBeFocused();
 
         // 1. The gallery's main image is a button Tab reaches, named by its position — and by
         // nothing else: the magnifier drawn over it is decoration, not part of its name.
@@ -107,13 +136,16 @@ test.describe("[a11y][keyboard] core journeys", () => {
         await expect(second).toHaveClass(/(^|\s)active(\s|$)/);
     });
 
-    test("filter: tab → unfold a category → tick it → press a tag", async ({ page }) => {
+    test("filter: its function → unfold a category → tick it → press a tag", async ({ page }) => {
         test.setTimeout(90_000);
         await boot(page);
+        // A map whose points the taxonomy classifies, with sub-categories to unfold: the panel
+        // offers the filters of the layers shown.
+        const { layer } = boundTaxonomy({ geometry: "point" }, "une couche de points");
+        await pickTheme(page, themeShowing(layer.id).id);
 
-        // 1. The filter tab is reached with Tab and opens its panel.
-        const tab = page.getByRole("tab", { name: /Filtres|Filter/ });
-        await tabToTab(page, tab);
+        // 1. The filter function is reached in the ribbon and opens its pane.
+        await reachFunction(page, page.getByRole("button", { name: /^(Filtres|Filters)$/ }));
         await page.keyboard.press("Enter");
         const panel = page.locator("#gl-filter-panel");
         await expect(panel).toBeVisible({ timeout: 10_000 });
@@ -147,14 +179,13 @@ test.describe("[a11y][keyboard] core journeys", () => {
         }
     });
 
-    test("layer: tab → section → the layer's own toggle → its state, focus kept", async ({
+    test("layer: its function → section → the layer's own toggle → its state, focus kept", async ({
         page,
     }) => {
         test.setTimeout(90_000);
         await boot(page);
 
-        const tab = page.getByRole("tab", { name: /Couches|Layers/ });
-        await tabToTab(page, tab);
+        await reachFunction(page, page.getByRole("button", { name: /^(Couches|Layers)$/ }));
         await page.keyboard.press("Enter");
         const manager = page.locator(".gl-layer-manager:visible").first();
         await expect(manager).toBeVisible({ timeout: 10_000 });
@@ -187,8 +218,7 @@ test.describe("[a11y][keyboard] core journeys", () => {
         const activeKey = () =>
             page.evaluate(() => (window as Win<JourneysApi>).GeoLeaf.Baselayers.getActiveKey());
 
-        const tab = page.getByRole("tab", { name: /Couches|Layers/ });
-        await tabToTab(page, tab);
+        await reachFunction(page, page.getByRole("button", { name: /^(Couches|Layers)$/ }));
         await page.keyboard.press("Enter");
         const manager = page.locator(".gl-layer-manager:visible").first();
         await expect(manager).toBeVisible({ timeout: 10_000 });

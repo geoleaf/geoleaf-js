@@ -1,28 +1,23 @@
 /**
- * `MapAccessLifecycle` — the toolbar action opens the list (loaded on demand), a second one
- * closes it, a foreign action does nothing, and a destroyed capability no longer listens.
+ * `MapAccessLifecycle` — its pane opens the list, loaded on demand, and closes it; a destroyed
+ * capability no longer reads the map.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const toggleFeatureList = vi.fn();
+const openFeatureList = vi.fn();
 const closeFeatureList = vi.fn();
 vi.mock("../../../src/capabilities/map-access/panel/feature-list.js", () => ({
-    toggleFeatureList,
+    openFeatureList,
     closeFeatureList,
 }));
 
-const { MapAccessLifecycle, MAP_ACCESS_ACTION } =
+const { MapAccessLifecycle, MAP_ACCESS_PANE } =
     await import("../../../src/capabilities/map-access/lifecycle.js");
+const { preparePane, settlePane } = await import("../../../src/kernel/ui/panel-panes.js");
 const { runLifecycleTeardowns } = await import("../../../src/kernel/shared/lifecycle.js");
 const { getMapAccessConfig } = await import("../../../src/capabilities/map-access/config.js");
 
 const ADAPTER = { id: "map" } as never;
-
-function act(action: string, element: HTMLElement | null = null): void {
-    document.dispatchEvent(
-        new CustomEvent("geoleaf:toolbar:action", { detail: { action, element } })
-    );
-}
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -31,28 +26,23 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-describe("MapAccessLifecycle", () => {
-    it("the toolbar action toggles the list, with its button as trigger", async () => {
+describe("MapAccessLifecycle — its pane in the interface", () => {
+    it("builds the list when the pane opens, and closes it with the pane", async () => {
         MapAccessLifecycle.init(ADAPTER);
-        const btn = document.createElement("button");
-        act(MAP_ACCESS_ACTION, btn);
-        await flush();
-        expect(toggleFeatureList).toHaveBeenCalledWith(btn);
+        preparePane(MAP_ACCESS_PANE);
+        await vi.waitFor(() => expect(openFeatureList).toHaveBeenCalledOnce());
+        expect(closeFeatureList).not.toHaveBeenCalled();
+        settlePane(MAP_ACCESS_PANE);
+        await vi.waitFor(() => expect(closeFeatureList).toHaveBeenCalledOnce());
     });
 
-    it("ignores the other toolbar actions", async () => {
+    it("does not build a list whose pane closed while its module was loading", async () => {
         MapAccessLifecycle.init(ADAPTER);
-        act("share");
+        preparePane(MAP_ACCESS_PANE);
+        settlePane(MAP_ACCESS_PANE);
+        await import("../../../src/capabilities/map-access/panel/feature-list.js");
         await flush();
-        expect(toggleFeatureList).not.toHaveBeenCalled();
-    });
-
-    it("stops listening once the core is destroyed", async () => {
-        MapAccessLifecycle.init(ADAPTER);
-        runLifecycleTeardowns();
-        act(MAP_ACCESS_ACTION);
-        await flush();
-        expect(toggleFeatureList).not.toHaveBeenCalled();
+        expect(openFeatureList).not.toHaveBeenCalled();
     });
 });
 

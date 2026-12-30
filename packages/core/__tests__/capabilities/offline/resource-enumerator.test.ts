@@ -69,6 +69,7 @@ const V2_PROFILE = Object.freeze({
     Files: {
         layersFile: "config/core/layers.json",
         uiFile: "config/core/ui.json",
+        menuFile: "config/core/menu.json",
         modules: {
             taxonomy: "config/plugins/taxonomy.json",
             cluster: "config/plugins/cluster.json",
@@ -114,6 +115,7 @@ describe("_addConfigResources — reads the Files manifest (the v2 layout)", () 
 
         expect(urls).toContain("../profiles/tourism/config/core/layers.json");
         expect(urls).toContain("../profiles/tourism/config/core/ui.json");
+        expect(urls).toContain("../profiles/tourism/config/core/menu.json");
         expect(urls).toContain("../profiles/tourism/config/plugins/taxonomy.json");
         expect(urls).toContain("../profiles/tourism/config/plugins/cluster.json");
     });

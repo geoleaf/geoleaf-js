@@ -45,8 +45,6 @@ export interface GeocodingConfig {
     minChars?: number;
     /** Maximum results to display. Default 5. */
     resultLimit?: number;
-    /** Control position on the map. Default "top-left". */
-    position?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
     /** Input placeholder text. Left unset, the translated label `geocoding.control.placeholder`. */
     placeholder?: string;
     /** Zoom level when flying to a point result. Default 15. */
@@ -71,14 +69,14 @@ export interface GeocodingConfig {
  * A normalized address search result returned by any provider.
  */
 export interface GeocodingResult {
-    /** Display label shown in the dropdown and set as input value on selection. */
+    /** Display label shown in the results and set as input value on selection. */
     label: string;
 
     /**
      * What tells this result apart from another with the same label — postcode, kind, county —
      * when the provider gives it. The kind is translated in the active language, and left out when
      * no dictionary translates it; two results that still read the same get their administrative
-     * level when the provider gives one. Shown under the label in the dropdown, never set as input
+     * level when the provider gives one. Shown under the label in the results, never set as input
      * value. Absent when the provider says nothing beyond the label.
      *
      * @example `"97400 · commune · La Réunion"`

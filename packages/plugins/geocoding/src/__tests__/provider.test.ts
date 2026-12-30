@@ -10,7 +10,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { AddokProvider, NominatimProvider, PhotonProvider, CustomProvider } from "../provider.js";
 import { createProvider } from "../provider-registry.js";
-import langFr from "../lang/lang-fr.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -351,12 +351,14 @@ describe("_parseGeoJSON edge cases", () => {
     });
 });
 
+const FRENCH = langTable(import.meta.url, "fr");
+
 describe("the detail that tells two same-named results apart", () => {
     // The kind is looked up through the core i18n facade, as the control does; this table stands in
     // for the merged French dictionary.
     beforeEach(() => {
         vi.stubGlobal("GeoLeaf", {
-            I18n: { getLabel: (key: string) => (langFr as Record<string, string>)[key] ?? key },
+            I18n: { getLabel: (key: string) => FRENCH[key] ?? key },
         });
     });
     afterEach(() => vi.unstubAllGlobals());

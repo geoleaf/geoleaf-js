@@ -49,7 +49,7 @@
     }
 
     .gl-accordion__header:hover {
-        background: var(--gl-color-surface-elevated);
+        background: var(--gl-color-bg-surface-muted);
     }
 
     /* Custom arrow, provided in the HTML. */
@@ -179,7 +179,7 @@
         position: absolute;
         top: 12px;
         right: 12px;
-        background: var(--gl-color-overlay-strong);
+        background: color-mix(in srgb, var(--gl-color-bg-overlay) 85%, transparent);
         color: var(--gl-color-text-inverse);
         width: 32px;
         height: 32px;
@@ -275,7 +275,7 @@
         display: none;
         align-items: center;
         justify-content: center;
-        background: var(--gl-color-overlay-stronger);
+        background: color-mix(in srgb, var(--gl-color-bg-overlay) 95%, transparent);
     }
 
     .gl-poi-lightbox-global .gl-poi-lightbox__overlay {
@@ -384,9 +384,6 @@
 
     /* ── Mobile: sidepanel must appear above theme bar (1490) + search bar (1500) ── */
     @media (max-width: 768px) {
-        .gl-poi-sidepanel-overlay {
-            z-index: var(--gl-z-sheet) !important;
-        }
         .gl-poi-sidepanel {
             z-index: calc(var(--gl-z-sheet) + 1) !important;
         }

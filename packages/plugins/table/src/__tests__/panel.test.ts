@@ -109,7 +109,6 @@ describe("GeoLeaf._TablePanel", () => {
 
         // Mock config
         mockConfig = {
-            defaultHeight: "40%",
             enableExportButton: true,
         };
 
@@ -153,11 +152,6 @@ describe("GeoLeaf._TablePanel", () => {
             expect(container.className).toBe("gl-table-panel");
         });
 
-        test("should set default height from config", () => {
-            const container = TablePanel.create(mockMap, mockConfig);
-            expect(container.style.height).toBe("40%");
-        });
-
         test("should append container to body", () => {
             TablePanel.create(mockMap, mockConfig);
             const panel = document.querySelector(".gl-table-panel");
@@ -180,12 +174,6 @@ describe("GeoLeaf._TablePanel", () => {
             TablePanel.create(mockMap, mockConfig);
             const table = document.querySelector(".gl-table-panel__table");
             expect(table).not.toBeNull();
-        });
-
-        test("should create toggle button", () => {
-            TablePanel.create(mockMap, mockConfig);
-            const toggleBtn = document.querySelector(".gl-table-panel__toggle-btn");
-            expect(toggleBtn).not.toBeNull();
         });
 
         test("should reuse existing container", () => {
@@ -375,30 +363,6 @@ describe("GeoLeaf._TablePanel", () => {
             ) as HTMLButtonElement;
             firstItem.click();
             expect(mockTableFns.exportSelection).toHaveBeenCalledWith("geojson");
-        });
-    });
-
-    describe("Toggle Button", () => {
-        beforeEach(() => {
-            TablePanel.create(mockMap, mockConfig);
-        });
-
-        test("should have toggle button", () => {
-            const toggleBtn = document.querySelector(".gl-table-panel__toggle-btn");
-            expect(toggleBtn).not.toBeNull();
-        });
-
-        test("should have aria-label", () => {
-            const toggleBtn = document.querySelector(".gl-table-panel__toggle-btn");
-            expect(toggleBtn?.getAttribute("aria-label")).toBe("Hide table");
-        });
-
-        test("should call Table.toggle on click", () => {
-            const toggleBtn = document.querySelector(
-                ".gl-table-panel__toggle-btn"
-            ) as HTMLButtonElement;
-            toggleBtn.click();
-            expect(mockTableFns.toggle).toHaveBeenCalled();
         });
     });
 
@@ -629,14 +593,6 @@ describe("GeoLeaf._TablePanel", () => {
 
             // Should not throw when clicking
             expect(() => zoomBtn.click()).not.toThrow();
-        });
-
-        test("should use default height if not configured", () => {
-            document.body.innerHTML = "";
-            const container = TablePanel.create(mockMap, {});
-            // When defaultHeight is undefined, style.height might be empty or 'undefined'
-            // The actual behavior depends on whether undefined || '' is set
-            expect(container).toBeDefined();
         });
     });
 });

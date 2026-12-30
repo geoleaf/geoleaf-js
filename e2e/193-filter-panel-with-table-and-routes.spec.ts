@@ -17,7 +17,7 @@ import {
     rewriteBundle,
     themeShowing,
 } from "./helpers/reference-profile.js";
-import { clickToolbar, openPanel } from "./helpers/surfaces.js";
+import { openPane, pressFunction } from "./helpers/shell.js";
 
 test.use({
     baseURL: baseURL("full"),
@@ -25,25 +25,24 @@ test.use({
     viewport: { width: 1440, height: 700 },
 });
 
-const APPLY = '[data-gl-action="filter-apply"]';
 const FIELD = filterField("text");
 
 test.beforeEach(async ({ context }) => {
     await serveBasemapTilesLocally(context, REFERENCE_PROFILE);
 });
 
-test("tableau ouvert, « Appliquer » reçoit le clic", async ({ page }) => {
+test("tableau ouvert, le dernier filtre du panneau reçoit le clic", async ({ page }) => {
     await armAppReadyWitness(page);
     await page.goto("/");
     await waitAppReadyWitness(page);
-    await openPanel(page, "filters");
-    await expect(page.locator(APPLY)).toBeVisible();
-    await clickToolbar(page, "table");
-    await expect(page.locator(".gl-table-panel")).toHaveClass(/gl-is-visible/, {
+    await openPane(page, "filter.panel", "filters");
+    await pressFunction(page, "table.panel");
+    await expect(page.locator(".gl-table-panel")).toBeVisible({
         timeout: 20_000,
     });
     // `click` refuses a target another element covers: the reach is what it asserts.
-    await page.locator(APPLY).click({ timeout: 5_000 });
+    const last = page.locator("#gl-filter-panel :is(button, summary, input):visible").last();
+    await last.click({ timeout: 5_000 });
 });
 
 test("un filtre qui masque les tracés masque aussi leurs départs et arrivées", async ({
@@ -84,7 +83,7 @@ test("un filtre qui masque les tracés masque aussi leurs départs et arrivées"
     await expect.poll(markers, { timeout: 15_000 }).toBeGreaterThan(0);
     const all = await markers();
 
-    await openPanel(page, "filters");
+    await openPane(page, "filter.panel", "filters");
     const input = page.locator(`[data-gl-filter-id="${FIELD.id}"] input.gl-pill-search__input`);
     await input.fill("zqxw-aucune-entite-zqxw");
     await expect.poll(markers).toBe(0);

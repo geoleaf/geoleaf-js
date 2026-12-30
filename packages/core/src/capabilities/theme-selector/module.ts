@@ -7,8 +7,8 @@
 
 /**
  * ThemeSelectorModule — `ICoreModule` wrapper for the in-core `theme-selector`
- * capability (S8/F2). Thin: delegates to `ThemeSelectorLifecycle`, which mounts the
- * theme switch bar on `geoleaf:app:ready`.
+ * capability (S8/F2). Thin: delegates to `ThemeSelectorLifecycle`, which reads
+ * the themes on `geoleaf:app:ready`.
  *
  * Depends on `geojson` only (NOT `ui`/`theme-engine`): it is dequeued BEFORE
  * ThemeEngineModule (deps `["geojson","ui"]`), so its `app:ready` listener is
@@ -24,7 +24,7 @@ import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
 import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
 import { ThemeSelectorLifecycle } from "./lifecycle.js";
 
-/** Represents the theme-selector UI capability (switch bar). */
+/** Represents the theme-selector UI capability. */
 export class ThemeSelectorModule implements ILifecycleModule {
     readonly id = "theme-selector" as const;
     readonly dependencies = ["geojson"] as const;

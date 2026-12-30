@@ -8,8 +8,8 @@
 /**
  * GeoLeaf UI – Whether a slot or a pane may be offered at all.
  *
- * Two questions the profile-key guards cannot answer, shared by the toolbar slots
- * (`ui-slot-builder.ts`) and the hostable panes (`panel-panes.ts`):
+ * Two questions the profile-key guards cannot answer, shared by the menu entries
+ * (`ui-slot-builder.ts`) and the panes (`panel-panes.ts`):
  *
  * - **`requiresCapability`** — is the in-core capability the control drives embarked AND
  *   switched on? A plugin whose button can only fail without it (the offline download without

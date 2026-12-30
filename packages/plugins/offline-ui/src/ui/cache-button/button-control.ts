@@ -10,9 +10,9 @@
  * @description Captures the real MapLibre map for the cache modal.
  *
  * S2 (storage modernisation): the button is no longer injected as a MapLibre
- * IControl in the top-left corner. It is now registered as a toolbar slot via
+ * IControl in the top-left corner. It is now registered as a menu entry via
  * `GeoLeaf.registry.register` (see entry.ts) and rendered by the core in the
- * desktop band / mobile pill. This module's sole remaining job is to capture
+ * menu. This module's sole remaining job is to capture
  * the real map at `geoleaf:map:ready` (core calls `CacheButton.init(map, cfg)`)
  * so the modal sub-modules (CacheControl) run against the actual map instead of
  * the former `tempMap` hack.
@@ -50,7 +50,7 @@ const ButtonControl = {
         // The visibility guard that used to sit here was removed on 24/08/2026, as a
         // DECIDED behaviour change on a published package (3.1.0 wave). Since S2 this
         // module renders no button — it only CAPTURES the map for the cache modal — yet
-        // it still read `ui.showCacheButton` and returned null on false. The toolbar slot
+        // it still read `ui.showCacheButton` and returned null on false. The menu entry
         // reads `modules.offline-ui.showButton` first with that same legacy key as
         // fallback, so the perverse profile `showButton: true` + `showCacheButton: false`
         // rendered a VISIBLE button over a modal whose sub-modules got `null` from

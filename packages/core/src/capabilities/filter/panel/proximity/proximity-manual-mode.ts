@@ -8,8 +8,7 @@
 /**
  * GeoLeaf UI Filter Panel - Proximity Manual Mode
  * Proximity mode activation from a manual click on the map — works for both the panel
- * and the toolbar. Eliminates duplication between activateManualMode() (panel) and the
- * manual branch of toggleProximityToolbar() (toolbar).
+ * and the tool.
  *
  * Note: the radius is read through a callback at click time (not at activation time) so
  * it captures the current slider value, including one changed after activation.
@@ -31,7 +30,7 @@ interface ManualModeOptions {
 
 /**
  * Activates manual mode on a given DOM wrapper.
- * Usable from the panel as well as from the toolbar.
+ * Usable from the panel as well as from the tool.
  *
  * @param map          - MapLibre map instance
  * @param wrapper      - The [data-gl-filter-id="proximity"] element carrying the data-proximity-* attributes

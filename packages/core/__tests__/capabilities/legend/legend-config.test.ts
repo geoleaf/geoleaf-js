@@ -2,8 +2,7 @@
  * Unit tests — capabilities/legend/config.ts (S10 F2 — in-core capability).
  *
  * The config reader merges `modules.legend.*` over the built-in defaults
- * (`enabled: true`, opt-out ; `position`/`collapsedByDefault`/`title` reproduce the
- * former hardcoded control options). The opt-out gate is read off the same accessor
+ * (`enabled: true`, opt-out). The opt-out gate is read off the same accessor
  * (the `isLegendEnabled()` alias is resorbed).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,32 +19,9 @@ const { getLegendConfig } = legendConfig;
 afterEach(() => configGet.mockReset());
 
 describe("getLegendConfig", () => {
-    it("defaults when modules.legend is absent (opt-out, hardcoded-parity)", () => {
+    it("defaults when modules.legend is absent (opt-out)", () => {
         configGet.mockReturnValue({});
-        // `title` used to be pinned to the ENGLISH literal "Legend", which is
-        // what this assertion froze. It now comes from `ui.legend.title`; with i18n not
-        // initialised the dictionary falls back to fr, hence "Légende". Same force
-        // (exact toEqual on the whole object), new contract — see legend-title-i18n.test.ts
-        // for the localisation itself and for the profile-override precedence.
-        expect(getLegendConfig()).toEqual({
-            enabled: true,
-            position: "bottomleft",
-            collapsedByDefault: false,
-            title: "Légende",
-        });
-    });
-
-    it("merges the profile block over the defaults (config réveillée — option B)", () => {
-        configGet.mockReturnValue({
-            title: "Légende",
-            collapsedByDefault: true,
-            position: "topright",
-        });
-        const cfg = getLegendConfig();
-        expect(cfg.enabled).toBe(true);
-        expect(cfg.title).toBe("Légende");
-        expect(cfg.collapsedByDefault).toBe(true);
-        expect(cfg.position).toBe("topright");
+        expect(getLegendConfig()).toEqual({ enabled: true });
     });
 
     it("respects an explicit enabled:false", () => {

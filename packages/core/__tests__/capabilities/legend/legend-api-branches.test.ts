@@ -58,7 +58,7 @@ describe("legend-api — branch coverage", () => {
             getAll: vi.fn(() => ({ id: "prof" })),
             getActiveProfile: vi.fn(() => ({ id: "prof", layers: [] })),
         };
-        expect(Legend.init({}, { title: "Custom" })).toBe(true);
+        expect(Legend.init({})).toBe(true);
     });
 
     it("init falls back to defaults when Config.get returns undefined", () => {

@@ -16,6 +16,7 @@ import {
     type ByteEntry,
     type DataAsset,
     draftFromFiles,
+    isTooCostlyToRead,
     type JsonValue,
     MAX_FILE_BYTES,
     MAX_PROFILE_BYTES,
@@ -122,6 +123,7 @@ export async function openProfile(
     fallbackId: string,
     deps: OpenDeps
 ): Promise<OpenResult> {
+    if (isTooCostlyToRead(entries)) return { kind: "refused", reason: "too-large" };
     const sorted = sortEntries(entries);
     const profile = sorted.json.get(PROFILE_FILE);
     if (!profile) return { kind: "refused", reason: "no-profile" };

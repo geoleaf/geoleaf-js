@@ -25,7 +25,6 @@ import { LayerSelectorCore } from "./layer-selector/core.js";
 import "./layer-selector/selection-cache.js";
 import { ensureEngineReady } from "../core/engine-ready.js";
 import { toMB, toGB } from "../utils/core-utils.js";
-import { setGlyphText } from "../ui/glyph-text.js";
 import { counted } from "../utils/count-label.js";
 
 /**
@@ -247,7 +246,7 @@ const DownloadHandler = {
         Log.error(`[DownloadHandler] Download failed: ${errorMsg}`);
 
         if (this._progressText)
-            setGlyphText(this._progressText, "❌", `${t("storage.download.error")} : ${errorMsg}`);
+            this._progressText.textContent = `${t("storage.download.error")} : ${errorMsg}`;
 
         getUINotifications()?.error(`${t("storage.notif.download.error")} : ${errorMsg}`, 5000);
 
@@ -282,13 +281,9 @@ const DownloadHandler = {
         // téléchargées » over a run that fetched nothing said the opposite of what happened.
         const upToDate = (result as { upToDate?: boolean }).upToDate === true;
         if (this._progressText)
-            setGlyphText(
-                this._progressText,
-                "✅",
-                upToDate
-                    ? t("storage.notif.download.upToDate")
-                    : `${t("storage.download.done")} : ${resourceCount}`
-            );
+            this._progressText.textContent = upToDate
+                ? t("storage.notif.download.upToDate")
+                : `${t("storage.download.done")} : ${resourceCount}`;
 
         const sizeStr = formatSize((result as { totalSize?: number }).totalSize ?? 0);
         // 🛑 WHAT THE ORIGIN RULE LEFT OUT IS SAID, AND IT IS NOT A SUCCESS. The core keeps it
@@ -447,11 +442,11 @@ const DownloadHandler = {
 
         const totalSizeGB = _gb(totalSize);
         const availableGB = _gb(availableSpace);
-        const shortageGB = _gb(totalSize - availableSpace);
 
         getUINotifications()?.error(
             `${t("storage.notif.disk.insufficient")} — ` +
-                `${availableGB} GB / ${totalSizeGB} GB (−${shortageGB} GB)`,
+                `${formatSize(availableSpace)} / ${formatSize(totalSize)} ` +
+                `(−${formatSize(totalSize - availableSpace)})`,
             6000
         );
         Log.error(

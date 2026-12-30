@@ -222,21 +222,6 @@ export interface GeoJSONInitContext {
     _app: AppNamespace;
 }
 
-/** Option-builder context for the mobile toolbar (`_buildMobileToolbarOptions`). */
-export interface MobileToolbarBuilderContext {
-    GeoLeaf: GeoLeafGlobal;
-    cfg: GeoLeafConfig;
-    map: IMapAdapter | null;
-    glMain: HTMLElement;
-}
-
-/** Option-builder context for the desktop panel (`_buildDesktopPanelOptions`). */
-export interface DesktopPanelBuilderContext {
-    GeoLeaf: GeoLeafGlobal;
-    cfg: GeoLeafConfig;
-    glMain: HTMLElement;
-}
-
 /** Dependency context for `setupDeferredUIPanels` (`init-deferred-ui.ts`). */
 export interface DeferredUIDeps {
     GeoLeaf: GeoLeafGlobal;

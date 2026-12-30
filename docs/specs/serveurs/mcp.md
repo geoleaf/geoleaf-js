@@ -4,8 +4,8 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cff12675d
-date: 25 décembre 2026
+verifie_contre: 4728efeea
+date: 29 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
@@ -13,85 +13,13 @@ date: 25 décembre 2026
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `set_menu` accepte les fonctions à côté des onglets et des onglets sans nom. Relu : le menu.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : `set_menu` compose le menu d'un profil, et `describe_params` rend les fonctions qu'il peut placer (§Outils et ressources). Le reste de la fiche n’a pas été relu à cette occasion : le code du serveur, hors ces deux outils, n’a pas changé.
+
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (mcp 0.6.0, ce304a78e).** `set_timeline`, étape `dates`, série de jeux (`more`), dates d'une source, source `wms` d'`add_layer`, recherche par période, un seul avertissement par greffon requis. `cbc81cc4f` : `set_timeline` règle aussi `start`, `end` et `showSettings`, et dit qu'une date montre tout ce que sa période contient ; USGS, NOAA et NASA portent la licence « Domaine public », que l'export reconnaît. Dates à partir de maintenant (`now-P7D`), `showNow`, sources WMS au guide avec leur couche (`layers`) et leurs dates (`dates`). Relu : §Outils, §Préparer une donnée et §Guide des sources, sur ces points. Non relu : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (fb464b840).** `prepare_data` contrôle les coordonnées géométrie par géométrie, assainies avant la mesure ; le refus est le même. Relu : « Coordonnées projetées ». Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (3cc1b1258).** Depuis `734a4cd10`, une garde de test range ses dossiers par compteur. Aucun outil ne change.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (734a4cd10).** Refus `projected`, rang de dessin et argument `zIndex` d'`add_layer`, valeurs permises dans `describe_params`, limite `cog` de l'aperçu. Relu : §Préparer une donnée, sur ces points, et le premier point de §Aperçu. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (a8df73120).** `withPreviewAddresses` passe le bundle par `sanitizeJson` au lieu de l'affirmer, et la préparation de l'export prend trois paramètres. La réponse servie est la même.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (97de900f1).** Fusion de deux branches : elle réunit, sans rien y ajouter, les changements décrits aux deux notes suivantes.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (e6c767098, 3386681d8).** Le diagnostic juge une adresse `profiles/<ce profil>/…` comme le cœur la lit. `3386681d8` : réécriture de typage, sans effet sur le comportement. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (1d0d6793c).** L'aperçu nomme le sprite et les légendes à image du profil depuis sa page, et un site exporté fait de même pour ses légendes. Relu : §Aperçu (premiers points) et §Site exporté. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (db33625d7).** Un site exporté nomme son sprite d'icônes depuis sa page, et dit qu'il ne se rouvre pas sans réseau. Relu : §Site exporté. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (`b616a895a`).** Un dossier qu'une écriture arrêtée avait mis de côté est remis en place avant toute lecture, et la réponse le dit ; un `.old` qui peut être la seule copie n'est jamais supprimé. Relu : §Modèle de menace. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (de `c3da15a91` à `7f49067e5`).** Dossiers de travail au nom tiré au sort, seuls dossiers que le serveur retire ; export interrompu repris par l'empreinte de ce qu'il écrivait ; verrou retiré quand il ne peut pas s'écrire ; point d'une surface toujours dedans ; clés et noms d'hôte refusés élargis ; moyenne et rapport à l'unité au-delà du million ; `diagnose_boot` ne nomme que les tables lues depuis la page. Relu : §Modèle de menace et §Limites. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (dc1f67c0a).** Le verrou de dossier reçoit sa cible en un objet ; aucun comportement ne change. Relu : §Limites, sur le verrou.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (10b696608, 59640768e, b9eba1f14).** `b9eba1f14` : deux serveurs sur une même racine s'attendent (`profile/folder-lock.ts`, refus `busy`), et une clé se reconnaît aussi dans le chemin et à sa forme ; §Modèle de menace et §Limites le disent. `10b696608` : une session hostile entière en garde (`hostile-session.guard.test.ts`). `59640768e` : le paquet passe sous la gate typée d'ESLint, sans changement de comportement. Relu : ces deux sections, §Modules et §Tests. Non relu : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (recettes, versions exactes).** `233c7b07a` : les faits du contrat serveur d'un site exporté portent la politique de la page en en-tête et une seule règle de cadre (`SAMEORIGIN` avec `frame-ancestors 'self'`), §Site exporté le dit. `aa948bc6a` : quatre dépendances en version exacte et leur garde, TSDoc de `servedListing` réécrit, lanceur du plugin pour Claude (dossier en `0700`, refus d'un lien), sans changement d'outil. Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (mcp 0.5.0).** `09831ab0c` : version 0.5.0, sonde du site étendue (clic, PDF, téléphone émulé, hôte réel), recette du dossier sous nginx, `.txt` laissé au serveur.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : sécurité).** `f23bcf78e` : gardes de ce qui ne part pas avec un site, politique de la page envoyée en en-tête par les recettes, types des fichiers du profil, refus d'écraser un fichier de l'utilisateur, greffon d'édition laissé hors du site, contrôle des SVG resserré.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : contrat, licences, poids).** `3b4468f11` : contrat serveur écrit dans le site depuis un fichier de faits partagé avec `scripts/lib/server-contract.cjs`, licences du code copié jointes, poids dans la réponse et le README, refus de l'export rejoués avec `site`.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (site exporté : assemblage).** `9759a9898` : option `site` de `export_profile`, liste fermée des fichiers copiés partagée avec l'aperçu, clôture des modules qui refuse l'export, page d'entrée écrite à chaque export (§Site exporté).
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (frictions de la préparation).** `1a7bc4f51` : `aggregate` étendu, étapes `recode` et `centroid`, nombres typés à l'écriture d'un fichier d'entités, filtres de tête appliqués à la lecture d'un CSV, délai quadruplé pour un jeu lu en entier, CSV écrit sans formule exécutable, crédit d'une jointure remplacée retiré, note d'un export Opendatasoft (§Préparer une donnée, §Ce qui ne se devine pas). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (texte tiers, clés, licences).** `02c2b27c6` : nettoyeur commun qui désarme balises et cibles Markdown, garde générée sur chaque argument texte de chaque outil, schéma unique de texte affiché, noms de la page validés contre le profil, liste unique de noms de clés, identifiants d'une adresse refusés pour un profil sur disque, licences tenues par leur nom entier et confirmation explicite, SVG actif refusé (§Modèle de menace, §Ce qui ne se devine pas). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (racine et fichiers).** `73a9feb24` : profil reconnu avant toute lecture, création dans un dossier absent ou vide, restauration d'une écriture qui échoue, `removed` rendu, racines refusées au lancement, manifeste de l'export, archive zip ouverte en flux (§Outils et ressources, §Modèle de menace, §Ce qui ne se devine pas). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (réseau et aperçu).** `861d2628f` : politique de contenu sur toute réponse de l'aperçu et bornée aux hôtes du profil, constat `host-not-declared`, `http:` en erreur, un seul contrôle d'adresse pour les cinq outils qui en écrivent une, `localhost` retiré du transport HTTP, annotations des outils (§Protocole et transports, §Aperçu, §Modèle de menace). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (FlatGeobuf 4.8.0, mcp 0.4.0).** `b243c5972` : le paquet demande `flatgeobuf` ^4.8.0, dont la lecture prend ses options dans un objet ; `flatGeobufColumns` suit. Aucun outil ne change de contrat. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (mcp 0.4.0, sources européennes).** `ce427c76b` : quatre entrées au guide des sources (API Eurostat en JSON-stat, surfaces brûlées d'EFFIS, OurAirports, centrales du WRI) ; aucun outil ne change. Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (mcp 0.4.0, quatre sources de plus).** `c33e434be` : quatre entrées au guide des sources (éCO2mix régional, open data SNCF, indice ATMO, DATAtourisme par région) ; aucun outil ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (mcp 0.4.0, guide des sources).** `acec0d831` : une entrée GBIF au guide des sources, des mots-clés pour le WFS de la Géoplateforme et Melodi ; aucun outil ne change. Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.4.0, descripteur).** `96b18f4c9` collatérale : le descripteur embarqué décrit `listed` et `listOrder` de `profile.json`, et la plage du core passe à `^3.32.0` ; aucun outil ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.4.0, PapaParse).** `79c9d0384` : PapaParse relevé à `^5.7.1`, sans changement d'outil. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.3.1, couche raster).** `aa37bbf80` : `diagnose_boot` rend une couche raster `image: true`, sans compte ni constat `empty` (§Aperçu). Relu et inchangé : le reste.
->
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.3.0, encodage).** `6f85e002b` : lecture d'une source en Windows-1252 quand ses octets ne sont pas de l'UTF-8, copie embarquée et fichier préparé réencodés en UTF-8 (§Outils et ressources, « Encodage des sources » ; §Ce qui ne se devine pas). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, sobriété).** `077cff017` : instructions du serveur et réponses de rechargement qui réduisent le nombre de tours (§Outils et ressources, « Sobriété en tours »). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, cartes).** De `f964dfd73` à `8be4cfc81`, `1985920e3` (README du paquet), `e5300eb49` (TSDoc) `906f28db9` (types des tests, surface d'API) et `92a0de1e8` (commentaire) : `set_fields`, rappel `no-fields` et `no-title`, module `print` des profils neufs et `set_map`, étiquettes de `set_style`, `set_basemap`, accessibilité du contenu, corrections de la relecture adverse (§Outils et ressources, §Modèle de menace). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, diagnostic).** `a192c544e` : la page relaie les erreurs que le core journalise sans lever, dit si son onglet est masqué et quel fond elle tient ; constats `tab-hidden` et `no-basemap` (§Aperçu). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, mcp 0.2.0).** `f7cc3010f` : le README d'un export sans couche de données. `89103ff66` : faits nommés, quatre dans la popup, nom du circuit envoyé. `750284e57` : `uncoloured` et le texte des boutons dans les réponses. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.2.0).** `c59ceddb2` : `set_itinerary`, `set_circuits`, les tuiles d'altitude du guide des sources. `bee811ca0` : changer de moteur retire l'adresse de l'ancien, `label` renomme la couche, un circuit n'a qu'un titre, une propriété inconnue de `details` est refusée.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.1.3).** `177488500` : l'aperçu sert aussi `elevation-profile`, dépendance neuve du paquet — elle doit être sur npm avant lui. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, mcp 0.1.3).** `ef5f95d5a` collatérale : le descripteur embarqué porte les clés de la randonnée, absentes de la 0.1.2 publiée. Le code du serveur est inchangé.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (fusion de `main`, core 3.30.0).** `8b496b559` réunit mcp 0.1.2 sur les deux lignes ; le descripteur embarqué porte les clés des clusters et celles de `routing`. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (mcp 0.1.2).** Collatérale : `3aec7bc37` ne pose que le numéro de version et les plages des paquets embarqués. Les clés du style des clusters arrivent à `describe_params` par le descripteur, et les deux avertissements neufs à `validate_profile` par `profile-kit` ; aucun outil ne change.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -159,8 +87,23 @@ d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un iden
 c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la
 popup n'en montre que quatre : au-delà, les boutons passaient sous le pli, sans rien pour le signaler.
 
+`set_timeline` (`packages/mcp/src/tools/set-timeline.ts`) met la carte sur une frise : il écrit le
+bloc `time` des couches et des fonds, plusieurs en un appel, et les réglages de `modules.timeline`.
+Sa forme (`by`) suit les quatre façons de dater de la [fiche du greffon](../plugins/CDC_timeline.md).
+Il refuse à l'écriture ce que la carte tairait ensuite : une colonne dont aucune valeur ne se lit, des
+tuiles sans liste de dates, une adresse sans place pour la date, plus de 5 000 dates, un fond de style
+vectoriel. Trois outils l'aident : `inspect_source` rend `timeline` (colonnes de dates, colonnes
+nommées d'après une date) et les couches datées d'un GetCapabilities WMS ou WMTS
+(`packages/mcp/src/net/capabilities.ts`, lu balise par balise, sans analyseur XML ni entité résolue) ;
+`prepare_data` réécrit les dates (étape `dates`, `packages/mcp/src/data/steps-dates.ts`) ;
+`recommend_sources` cherche par période (`years`). L'ordre du jour et du mois ne se devine jamais : la
+colonne le dit dès qu'un jour dépasse douze, sinon l'étape refuse et demande `order`. Le nom donné par
+`as` compte parmi les propriétés connues de la couche : `set_style` et `set_fields` l'acceptent.
+Dater une couche la rend visible dans tous les thèmes : la frise ne suit que les couches allumées, et
+un modèle ajoute volontiers éteintes celles qu'elle doit montrer tour à tour.
+
 Quatre outils écrivent ce qu'un lecteur de la carte voit d'elle sans rien cliquer de plus :
-`set_fields` (la fiche d'une entité), l'option `label` de `set_style` (les étiquettes), `set_map` (le
+`set_fields` (la fiche d'une entité, et avec `columns` les colonnes de la couche dans le tableau), l'option `label` de `set_style` (les étiquettes), `set_map` (le
 titre et le bouton d'export), `set_basemap` (le fond). La fiche de `set_fields` et celle de
 `set_circuits` s'écrivent par un socle commun (`packages/mcp/src/profile/attribute-fields.ts`) :
 chacun garde ce que l'autre a posé, et un champ éditable n'est jamais retiré en silence. Un nom de
@@ -175,6 +118,14 @@ Un profil **neuf** reçoit le module `print` (`EXPORT_MODULE` de
 Un profil existant n'est pas touché ; `set_map` l'ôte ou l'ajoute. Le PDF est une image : la fiche
 d'accessibilité du core le déclare (RGAA 13.3), et le README d'un export le répète.
 
+`set_menu` (`packages/mcp/src/tools/set-menu.ts`) compose le menu : les onglets et leurs fonctions, celles
+qui se tiennent à côté des onglets (`main`), le volet du bas, les réglages. Le core écarte sans un mot une fonction inconnue ou placée deux fois : l'outil
+la refuse avant d'écrire. Le menu place des fonctions, il n'en active aucune : celles dont le greffon
+manque au profil, ou dont l'option est éteinte (langue, thème sombre…), sont nommées dans la réponse, et
+`addPlugins` ajoute ces greffons et allume ces options. Sans onglets, la
+carte reprend son menu par défaut et le fichier part. La liste des fonctions vient du même catalogue
+généré que le studio (`packages/libs/profile-kit/src/menu.ts`), rendue par `describe_params`.
+
 Le core n'affiche ses fonds intégrés que **tant qu'un profil n'en déclare aucun** : le premier fond
 que `set_basemap` déclare les remplace, et la réponse le dit.
 
@@ -188,7 +139,9 @@ carte entière ne démarrait pas. Le README d'un export donne le même ordre.
 somme, maximum, minimum, moyenne, première, dernière, compte) dans `steps-groups.ts`, celles sur la
 géométrie (`simplify`, `clip`, `track`, `centroid`) dans `steps-geometry.ts`. Pour un CSV, les
 filtres qui ouvrent la liste s'appliquent à la lecture : le plafond de lignes compte ce qu'ils
-gardent. Un fichier d'entités a ses colonnes de nombres typées à l'écriture
+gardent. Une série de jeux de même forme, un par année, se lit en une seule table (`more`) : les
+filtres d'ouverture s'appliquent à chacun, et `rowsByDataset` dit ce que chacun apporte. Un seul jeu
+refusé arrête l'appel : rien n'est écrit. Un fichier d'entités a ses colonnes de nombres typées à l'écriture
 (`packages/mcp/src/data/typed-columns.ts`), un CSV écrit n'a aucune cellule qu'un tableur
 exécuterait. Elle lit un CSV, un GeoJSON, le JSON d'une API
 (`packages/mcp/src/data/api-json.ts` : une liste d'enregistrements à la racine, en `[page, lignes]`
@@ -459,6 +412,10 @@ pendant un nombre de jours après l'essai, décidé au moment de l'appel ; « of
 publie le producteur sans essai de notre part ; le reste est « listé ». Le client cherche dans cet
 ordre, puis sur le web s'il en a l'outil ; le serveur ne cherche jamais sur le web, et une source
 trouvée ailleurs passe par `inspect_source` et est marquée au README de l'export.
+
+Une source d'intérêt historique porte `years` (première et dernière année, mesurées), `timeline` (la
+forme de `set_timeline` qui la date) et, quand le producteur publie une adresse par période, `series`.
+Avec `years`, `recommend_sources` ne rend que les sources qui **disent** couvrir la période.
 
 ## Modèle de menace
 

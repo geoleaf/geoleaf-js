@@ -30,5 +30,8 @@ describe("bannière d'installation Android", () => {
         expect(banner).not.toBeNull();
         expect(banner?.getAttribute("role")).toBe("complementary");
         expect(banner?.getAttribute("aria-label")).toMatch(/GeoLeaf/);
+        // Said once by the shared region: as a live region, its two buttons were read with it.
+        expect(banner?.hasAttribute("aria-live")).toBe(false);
+        expect(document.querySelectorAll("#gl-live-polite > *")).toHaveLength(1);
     });
 });

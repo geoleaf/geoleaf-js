@@ -12,10 +12,6 @@ export default packageConfig({
         "src/public-api.ts",
         "src/internal.ts",
         "src/__tests__/**",
-        // PLUGINS S1 — the two S3 entries that stood here are gone. `touch-drag.ts` moved
-        // to @geoleaf/host-runtime, which carries the exclusion (and its motive) now.
-        // `tooltips.ts` never existed: it matched no file in any commit, so it excluded
-        // nothing — the tooltip code lived inside floating-menu.ts and was always measured.
     ],
     setupFiles: ["./src/__tests__/canvas-setup.ts", "./src/__tests__/setup.ts"],
     // branches ratcheted 70 → 77: `layer-picker-branches.test.ts` takes `layer-picker.ts` 59 → 94% (package 79.2%).

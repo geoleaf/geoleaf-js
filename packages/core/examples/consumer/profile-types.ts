@@ -16,7 +16,7 @@
  * `typecheck:consumer` is a RELEASE gate: this is the witness `release:check` replays. The full
  * proof lives in `__tests__/bundle-profile-contract.test.ts` — every profile file of the repo
  * validated against the schemas the tarball carries and typed against its declarations, a typo
- * refused on each of the ten root types, under two compiler settings. Repeating it here would
+ * refused on each of the eleven root types, under two compiler settings. Repeating it here would
  * be a second copy to keep in step; this file keeps what only a release-time compile can say.
  *
  * Type-only at runtime: nothing imports it, so `rollup.consumer.mjs` (input = `entry.ts` alone)
@@ -30,6 +30,7 @@ import type {
     GeoLeafLayerConfig,
     GeoLeafLayerStyle,
     GeoLeafLayersIndex,
+    GeoLeafMenu,
     GeoLeafProfile,
     GeoLeafRootConfig,
     GeoLeafThemes,
@@ -66,6 +67,7 @@ export type ProfileFileTypes = [
     GeoLeafLayerConfig,
     GeoLeafLayerStyle,
     GeoLeafLayersIndex,
+    GeoLeafMenu,
     GeoLeafProfile,
     GeoLeafRootConfig,
     GeoLeafThemes,

@@ -1,11 +1,11 @@
 # @geoleaf-plugins/geocoding
 
-GeoLeaf plugin that adds **address search (geocoding)** to an interactive map. The user types an address or place name in a floating pill; the plugin queries a geocoding provider, shows the matches in a dropdown, and recenters the map on the chosen result. All in the browser — no server, no API key for the built-in providers.
+GeoLeaf plugin that adds **address search (geocoding)** to an interactive map. The user types an address or place name in the search field of the interface; the plugin queries a geocoding provider, shows the matches in a panel, and recenters the map on the chosen result. All in the browser — no server, no API key for the built-in providers.
 
 - **MIT License** — public registry (npmjs.org)
 - Requires `@geoleaf/core` loaded before this plugin
 - ESM only — no CommonJS/UMD
-- **Zero runtime npm dependencies** (native `fetch` + a small inlined search-pill helper)
+- **Zero runtime npm dependencies** (native `fetch`)
 - Providers: **Addok / BAN** (France, default), **Nominatim** (worldwide), **Photon** (worldwide), a **custom HTTPS endpoint**, **`layers` — the map's own features, found by reference with no network** (1.1.0), or one you register
 - An ordered **list** of providers (1.1.0): `["layers", "nominatim"]` shows the map's features before any address, and asks no address service while the browser is offline
 
@@ -28,7 +28,7 @@ Load in your HTML **after** `@geoleaf/core` and **before** `GeoLeaf.boot()`:
 ></script>
 ```
 
-The plugin mounts the `GeoLeaf.Geocoding` namespace at load and, when enabled, renders its own search pill on the map. On desktop the pill is always visible; on mobile (≤ 768 px) it is revealed by the geocoding toolbar button.
+The plugin mounts the `GeoLeaf.Geocoding` namespace at load and, when enabled, gives the interface a search field. The profile's menu places it (`geocoding.search`): by default in the ribbon, and over the map on a phone.
 
 ---
 
@@ -44,7 +44,7 @@ Enable geocoding in the active profile under `modules.geocoding` (file `config/p
 }
 ```
 
-That is all the UI needs — the pill appears and works on its own. You can also drive geocoding programmatically, without the UI:
+That is all the UI needs — the field appears and works on its own. You can also drive geocoding programmatically, without the UI:
 
 ```html
 <script type="module">
@@ -54,7 +54,7 @@ That is all the UI needs — the pill appears and works on its own. You can also
         GeoLeaf.Geocoding.selectResult(results[0]); // recenters the map + emits the event
     }
 
-    // React to any selection (pill or programmatic)
+    // React to any selection (field or programmatic)
     document.addEventListener("geoleaf:geocoding:result", (e) => {
         const { label, lat, lng, bounds } = e.detail;
         console.log("Selected:", label, lat, lng, bounds);
@@ -87,18 +87,17 @@ That is all the UI needs — the pill appears and works on its own. You can also
 
 ## Configuration (`modules.geocoding.*`)
 
-| Key            | Type                                                                                                                  | Default      | Description                                                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`      | `boolean`                                                                                                             | `false`      | Enables the search pill (the control mounts only when `true`).                                                               |
-| `provider`     | `"addok" \| "nominatim" \| "photon" \| "layers" \| string` (https URL or registered name), or an ordered list of them | `"addok"`    | Provider(s) asked (see above).                                                                                               |
-| `debounceMs`   | `number`                                                                                                              | `300`        | Debounce delay before firing a search (ms).                                                                                  |
-| `minChars`     | `number`                                                                                                              | `3`          | Minimum characters before a search is triggered.                                                                             |
-| `resultLimit`  | `number`                                                                                                              | `5`          | Maximum number of results.                                                                                                   |
-| `position`     | `"top-left" \| "top-right" \| "bottom-left" \| "bottom-right"`                                                        | `"top-left"` | Pill position on the map.                                                                                                    |
-| `placeholder`  | `string`                                                                                                              | —            | Input placeholder text. Left unset, the label `geocoding.control.placeholder` is used, translated in the interface language. |
-| `flyToZoom`    | `number`                                                                                                              | `15`         | Zoom level when flying to a point result.                                                                                    |
-| `bbox`         | `[west, south, east, north]` (WGS-84)                                                                                 | —            | Restrict results to an area. Nominatim/Photon: strict filter; Addok: proximity bias.                                         |
-| `countrycodes` | `string` (ISO 3166-1 alpha-2, comma-separated)                                                                        | —            | Restrict results to countries — **Nominatim only**.                                                                          |
+| Key            | Type                                                                                                                  | Default   | Description                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean`                                                                                                             | `false`   | Enables the search field (it is built only when `true`).                                                                     |
+| `provider`     | `"addok" \| "nominatim" \| "photon" \| "layers" \| string` (https URL or registered name), or an ordered list of them | `"addok"` | Provider(s) asked (see above).                                                                                               |
+| `debounceMs`   | `number`                                                                                                              | `300`     | Debounce delay before firing a search (ms).                                                                                  |
+| `minChars`     | `number`                                                                                                              | `3`       | Minimum characters before a search is triggered.                                                                             |
+| `resultLimit`  | `number`                                                                                                              | `5`       | Maximum number of results.                                                                                                   |
+| `placeholder`  | `string`                                                                                                              | —         | Input placeholder text. Left unset, the label `geocoding.control.placeholder` is used, translated in the interface language. |
+| `flyToZoom`    | `number`                                                                                                              | `15`      | Zoom level when flying to a point result.                                                                                    |
+| `bbox`         | `[west, south, east, north]` (WGS-84)                                                                                 | —         | Restrict results to an area. Nominatim/Photon: strict filter; Addok: proximity bias.                                         |
+| `countrycodes` | `string` (ISO 3166-1 alpha-2, comma-separated)                                                                        | —         | Restrict results to countries — **Nominatim only**.                                                                          |
 
 ```json
 {
@@ -161,12 +160,12 @@ interface GeocodingProvider {
 function registerProvider(name: string, factory: (config: object) => GeocodingProvider): void;
 ```
 
-### `open(button?)`
+### `open()`
 
-Toggles the floating pill on mobile and focuses the input. Invoked by the geocoding toolbar button (action `"geocoding"`). No-op until the control is mounted.
+Puts the cursor in the search field. No-op until the field is built.
 
 ```typescript
-function open(button?: HTMLElement | null): void;
+function open(): void;
 ```
 
 ### `destroy()`
@@ -181,7 +180,7 @@ function destroy(): void;
 
 ## Event
 
-`geoleaf:geocoding:result` is dispatched on `document` (bubbling) whenever a result is selected — from the pill or via `selectResult()`.
+`geoleaf:geocoding:result` is dispatched on `document` (bubbling) whenever a result is selected — from the field or via `selectResult()`.
 
 ```typescript
 document.addEventListener("geoleaf:geocoding:result", (e) => {
@@ -216,7 +215,7 @@ Before the extraction (`@geoleaf/core` ≤ v3), geocoding was part of the core: 
 - **Nominatim** is the only provider honouring `countrycodes`; **Addok** maps `bbox` to a proximity bias, not a strict filter.
 - A **custom endpoint must be HTTPS** (anything else is refused with a warning, and nothing is asked) and must return a GeoJSON `FeatureCollection` answering `?q=` and `&limit=`.
 - **`"layers"` finds only what the map holds**: a layer never loaded (`active: false`) and a vector-tile layer are not searched. A search that finds nothing says so ("No results").
-- The pill mounts on the map returned by `GeoLeaf.Core.getMap()` — one map at a time (no per-`mapId` scoping yet).
+- The field drives the map returned by `GeoLeaf.Core.getMap()` — one map at a time (no per-`mapId` scoping yet).
 
 ---
 
@@ -226,7 +225,7 @@ Before the extraction (`@geoleaf/core` ≤ v3), geocoding was part of the core: 
 | ------------- | ------------------------- |
 | Plugin bundle | budget 25 KB (warn 18 KB) |
 
-No third-party runtime dependency is bundled (native `fetch` + an inlined copy of the search-pill helper). `@geoleaf/core` is accessed via `globalThis.GeoLeaf`; `maplibre-gl` is a peer dependency provided by the host page.
+No third-party runtime dependency is bundled (native `fetch`). `@geoleaf/core` is accessed via `globalThis.GeoLeaf`; `maplibre-gl` is a peer dependency provided by the host page.
 
 ---
 

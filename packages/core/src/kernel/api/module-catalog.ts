@@ -105,7 +105,6 @@ const INTERNAL_MODULES: readonly string[] = [
     "_LegendGenerator",
     "_OfflineDetector",
     "_UIComponents",
-    "_UIEventDelegation",
     "_UINotifications",
     "_UITheme",
     "_Validators",

@@ -83,7 +83,7 @@ export class ModuleRegistry implements IModuleRegistry {
         // Validate the module shape before storing. Two shapes are accepted:
         //   1. Lifecycle module — provides init AND destroy (both must be functions).
         //   2. UI-only slot — `{ id, ui }` with neither init nor destroy (e.g. a lazy
-        //      plugin registering a toolbar slot; lifecycle hooks are never called on it).
+        //      plugin registering a menu entry; lifecycle hooks are never called on it).
         // Fail-fast guard for the lazy-plugin boundary, where registered objects are
         // plain JS — inspect via a loosely-typed view rather than the compile-time type.
         const m = module as { id: string; init?: unknown; destroy?: unknown; ui?: unknown };
@@ -122,21 +122,19 @@ export class ModuleRegistry implements IModuleRegistry {
             //      unmount — its panels stayed in the page, its timers kept running. From the next
             //      `init()` on it is a module like any other: it is in `_modules`, which
             //      `destroy()` does not clear.
-            //   2. **A UI slot is not drawn before the next mount.** `_appendRegistryIcons()`
-            //      walks `registry.getAll()` once per boot, from `createToolbarDom()`, and nothing
-            //      replays it. This is what used to happen in silence (socle-init 7.2), and what
-            //      made it look like an ordering problem: the module IS registered, introspection
-            //      confirms it, and nothing appears on screen.
+            //   2. **A UI slot is not drawn before the next mount.** The menu is composed once per
+            //      boot, from `registry.getAll()`: the module IS registered, introspection confirms
+            //      it, and nothing appears on screen — hence the warning.
             //
             // The supported path for a plugin that wants a button before its bundle loads is
             // `GeoLeaf.plugins.registerLazyForAction()` — it declares the slot BEFORE boot, so
-            // the toolbar draws it at every boot, and the bundle loads on first use.
+            // the menu draws it at every boot, and the bundle loads on first use.
             this._modules.set(module.id, module);
             if (hasDestroy) this._started.push(module.id);
             if (m.ui !== undefined) {
                 Log.warn(
                     `[ModuleRegistry] module '${module.id}' registered AFTER init() — its UI ` +
-                        `slot is not drawn before the next mount: the toolbar is built once per ` +
+                        `slot is not drawn before the next mount: the menu is composed once per ` +
                         `boot` +
                         (hasInit ? `, and its init() runs from the next boot on` : ``) +
                         `. Use GeoLeaf.plugins.registerLazyForAction() to declare a slot before ` +
@@ -261,7 +259,7 @@ export class ModuleRegistry implements IModuleRegistry {
     // same coalescing in `_topoSort()`). Both readers reported `dependencies: undefined` for
     // such a slot until API publique S3 widened `ICoreModule` to the union the runtime has
     // always accepted; `IModuleInfo.dependencies` is non-optional, so the introspection
-    // surface was quietly off-contract for every lazily registered toolbar slot.
+    // surface was quietly off-contract for every menu entry registered lazily.
     getModuleSchema(id: string): IModuleSchema | null {
         const mod = this._modules.get(id);
         if (!mod) return null;

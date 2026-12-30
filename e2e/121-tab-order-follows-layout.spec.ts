@@ -1,9 +1,10 @@
-// RGAA 12.8, WCAG 2.4.3: the Tab order follows the visual order. The address search, drawn top
-// left over the map, is reached before the theme bars beside it and before the map's controls.
+// RGAA 12.8, WCAG 2.4.3: the Tab order follows the visual order. The header comes first — the
+// title, where the map is chosen —, then the address search, in the ribbon or at the top of the map,
+// then the map and its controls.
 //
 // WHY. The search was mounted LAST in the map's container, after the engine's canvas and its
-// control corners: measured before this spec, the keyboard reached it after the themes, the map,
-// the scale and the credits at the bottom — then went back up to the toolbar on the left.
+// control corners: measured before this spec, the keyboard reached it after the map, the scale
+// and the credits at the bottom — then went back up to the controls at the top.
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -23,43 +24,47 @@ test.use({
 /** Upper bound of the walk: the search, when it is in place, comes within a few stops. */
 const MAX_STOPS = 120;
 
-for (const width of [1440, 1024]) {
-    test(`[a11y][tab-order] at ${width} px: the address search comes before the themes and the map`, async ({
+for (const width of [1440, 1024, 390]) {
+    test(`[a11y][tab-order] at ${width} px: the header, then the address search, then the map`, async ({
         page,
     }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width, height: 900 });
         await boot(page, BENCH);
-        await expect(page.locator('.gl-geocoding-ctrl input[role="combobox"]')).toBeVisible({
+        await expect(page.locator('.gl-geocoding-field input[role="combobox"]')).toBeVisible({
             timeout: 15_000,
         });
         await page.evaluate(() => {
             (document.activeElement as HTMLElement | null)?.blur();
         });
 
-        // Where each stop stands: the search, a theme bar, the map, or elsewhere.
+        // Where each stop stands: the header, the search, the map, or elsewhere.
         const order: string[] = [];
         for (let i = 0; i < MAX_STOPS; i++) {
             await page.keyboard.press("Tab");
             const where = await page.evaluate(() => {
                 const a = document.activeElement;
                 if (!a || a === document.body) return null;
-                if (a.closest(".gl-geocoding-ctrl")) return "search";
-                if (a.closest("#gl-theme-primary-container, #gl-theme-secondary-container")) {
-                    return "themes";
-                }
+                if (a.closest(".gl-geocoding-field")) return "search";
+                if (a.closest(".gl-shell__header")) return "header";
                 if (a.closest("#geoleaf-map")) return "map";
                 return "other";
             });
             if (where && order.at(-1) !== where) order.push(where);
-            if (where === "search") break;
+            if (where === "map") break;
         }
-        const search = order.indexOf("search");
-        expect(search, `search never reached at ${width} px: ${order.join(" → ")}`).toBeGreaterThan(
-            -1
+        const said = `at ${width} px: ${order.join(" → ")}`;
+        expect(order, `the search is never reached ${said}`).toContain("search");
+        expect(order, `the map is never reached ${said}`).toContain("map");
+        expect(order.indexOf("header"), `the header comes first ${said}`).toBeLessThan(
+            order.indexOf("search")
         );
-        const before = order.slice(0, search);
-        expect(before, `reached before the search at ${width} px`).not.toContain("themes");
-        expect(before, `reached before the search at ${width} px`).not.toContain("map");
+        expect(order.indexOf("search"), `the search before the map ${said}`).toBeLessThan(
+            order.indexOf("map")
+        );
+        expect(
+            order.filter((where) => where === "header"),
+            `the focus goes back up ${said}`
+        ).toHaveLength(1);
     });
 }

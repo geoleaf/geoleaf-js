@@ -1,6 +1,6 @@
 # GeoLeaf JS
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **License:** MIT
 **Description:** A field mapping client built on MapLibre GL JS — one JSON profile defines the whole application, edits are recorded offline and replayed to any server that honours its contracts, and what a page loads at boot is measured and capped. Agnostic of any backend and of any business domain. What it is, and what it is not: [Direction](packages/core/docs/DIRECTION.md).
 
@@ -230,19 +230,26 @@ develop: [Direction](packages/core/docs/DIRECTION.md).
 
 ### Multi-Profile System
 
-Switch between business contexts, each defined by its own profile — configuration, taxonomy and UI presets.
+Switch between business contexts, each defined by its own profile — configuration, taxonomy and menu.
+
+### An Interface That Follows the Screen
+
+- Tabs, ribbon, panels beside the map and status bar; on a phone, tabs at the foot and one sheet
+- A menu file in the profile chooses the tabs, their order and their names
+- One map tool at a time, with its options in the ribbon
+- [Compose the menu](packages/core/docs/MENU_GUIDE.md)
 
 ### Advanced POI Management
 
 - Category-based organization with icons
-- Custom sidepanel layouts (JSON-driven)
+- Feature card laid out in JSON
 - Search, filters, and clustering
 - Add/Edit/Delete with validation
 
 ### Dynamic Theming
 
-- Light/Dark mode with system detection
-- Primary & secondary theme switchers
+- Light/Dark mode with system detection, and a choice of palettes
+- The map themes of the profile, chosen from one strip
 - Layer visibility presets per theme
 - CSS custom properties integration
 
@@ -267,7 +274,7 @@ _(through the [`@geoleaf-plugins/offline-ui`](packages/plugins/offline-ui/README
 - Style-based label configuration
 - Scale-dependent visibility
 - Dynamic field rendering
-- Toggle controls in layer manager
+- A switch per layer in the layer panel
 
 ### Smart Filters
 
@@ -317,6 +324,8 @@ Usage documentation lives in `packages/core/docs/`; the technical contracts live
 ### Guides & References
 
 - **[JSON Schemas](packages/core/docs/schema/)** - Validation schemas for profiles
+- **[Compose the menu](packages/core/docs/MENU_GUIDE.md)** - Tabs, functions and settings of the interface
+- **[Moving to version 4](packages/core/docs/MIGRATION_V4.md)** - What changes from version 3
 - **[Cookbook](packages/core/docs/COOKBOOK.md)** - Practical recipes and solutions
 - **[FAQ](packages/core/docs/FAQ.md)** - Frequently asked questions
 
@@ -328,7 +337,7 @@ Usage documentation lives in `packages/core/docs/`; the technical contracts live
 - [Labels System](packages/core/docs/labels/GeoLeaf_Labels_README.md) - Map labels
 - [Themes](packages/core/docs/PROFILE_JSON_REFERENCE.md) - Theme system (`config/core/themes.json` + `modules.theme-selector`)
 - [Storage plugin docs](packages/plugins/offline-ui/docs/OVERVIEW.md) - Offline storage
-- [UI Components](packages/core/docs/ui/GeoLeaf_UI_README.md) - User interface
+- [Interface](packages/core/docs/ui/GeoLeaf_UI_README.md) - Panels, tools, menu, light and dark
 - [View all modules](packages/core/docs/)
 
 ---
@@ -380,9 +389,10 @@ GeoLeaf-Js/
 │   └── geoleaf-app/          # The deployable app — single source of the deploy variants
 ├── packages/
 │   ├── core/                 # @geoleaf/core (MIT) — the library
-│   │   └── src/              # kernel/, capabilities/, api/, app/, presets/, security/, …
+│   │   └── src/              # kernel/, capabilities/, api/, app/, presets/, …
 │   ├── plugins/              # The published plugins (@geoleaf-plugins/*)
-│   ├── libs/                 # field-renderer, host-runtime
+│   ├── libs/                 # field-renderer, host-runtime, profile-kit, profile-bundle
+│   ├── mcp/                  # @geoleaf/mcp — profiles written with an AI
 │   └── build-config/         # Shared build configuration (private)
 ├── profiles/                 # Business profiles (JSON)
 ├── deploy/                   # Generated deploy variants — npm run build:deploy
@@ -409,7 +419,7 @@ working without network: edits wait in a local queue and reach the server when i
 
 The repository ships five demonstration profiles — `reunion` (the default), `guyane`, `metropole`,
 `europe` and `monde` — to show the profile model at work on open public data: joined tables, time
-series, live layers, relief, clusters, circuits, offline preparation. They are showcases, not the
+series, maps played date by date, live layers, relief, clusters, circuits, offline preparation. They are showcases, not the
 product's target; what each one shows is listed in [`profiles/README.md`](profiles/README.md).
 
 ---
@@ -460,6 +470,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
         "basemapsFile": "config/core/basemaps.json",
         "uiFile": "config/core/ui.json",
         "featuresFile": "config/core/features.json",
+        "menuFile": "config/core/menu.json",
         "modules": {
             "legend": "config/plugins/legend.json",
             "filter": "config/plugins/filter.json",

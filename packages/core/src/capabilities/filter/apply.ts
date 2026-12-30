@@ -22,14 +22,14 @@
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
 import { GeoJSONCore } from "../../kernel/geojson/index.js";
-import { readActiveFilter } from "./panel/state.js";
-import { expandActiveFilter, resolveFieldOptions } from "./taxonomy-options.js";
-import { featurePasses, fieldAppliesToLayer, distinctFieldValues } from "./engine/index.js";
-import { writePanelMatchStatus } from "./panel/write.js";
+import { readWholeFilter } from "./pending-state.js";
+import { isLayerShown } from "./shown-fields.js";
+import { expandActiveFilter } from "./taxonomy-options.js";
+import { featurePasses, fieldAppliesToLayer } from "./engine/index.js";
+import { writePanelClear, writePanelMatchStatus } from "./panel/write.js";
 import type { ActiveField, FeatureLike } from "./engine/types.js";
-import type { OptionsByField } from "./panel/render.js";
 import type { FilterMatchStats } from "./panel/write.js";
-import type { FilterConfig, FilterFieldDescriptor } from "./types.js";
+import type { FilterConfig } from "./types.js";
 import type { GeoLeafFiltersAppliedDetail } from "../../contracts/event-bus.contract.js";
 
 /** GeoJSON kernel seam — id-based GPU `setLayerFilter` + `setData` fallback (RM-P1(b)). */
@@ -39,63 +39,6 @@ interface GeoJSONFilterLike {
         predicate: (feature: FeatureLike, layerId: string) => boolean,
         options?: { geometryType?: string }
     ): (FilterMatchStats & { shownTotal?: number; shownVisible?: number }) | undefined;
-    /** Live features of the loaded GeoJSON layers (optionally scoped) — for `"auto"` options. */
-    getFeatures?(options?: { layerIds?: string[] }): FeatureLike[];
-    /** A loaded layer's entry — read for whether the layer is shown. */
-    getLayerById?(layerId: string): ShownLayerLike | null | undefined;
-}
-
-/** The part of a layer entry that says whether the layer is shown. */
-interface ShownLayerLike {
-    visible?: boolean;
-    _visibility?: { logicalState?: boolean };
-}
-
-/**
- * Whether a layer is shown — its logical state (user or theme), not the zoom window: the rule
- * the kernel's shown counts follow. An unknown layer counts as shown.
- */
-function _isLayerShown(gj: GeoJSONFilterLike, layerId: string): boolean {
-    const entry = gj.getLayerById?.(layerId);
-    const logical = entry?._visibility?.logicalState;
-    return typeof logical === "boolean" ? logical : entry?.visible !== false;
-}
-
-/**
- * Gathers the features a `"auto"` tag field derives its options from: the GeoJSON
- * layers it targets (or all layers) — the same sources the filter applies to. Every
- * point layer (POI included) is a GeoJSON layer, so `GeoJSONCore.getFeatures`
- * yields the full set.
- */
-function _autoOptionFeatures(field: FilterFieldDescriptor): FeatureLike[] {
-    const gj = GeoJSONCore as unknown as GeoJSONFilterLike;
-    return gj.getFeatures?.(field.layers ? { layerIds: field.layers } : {}) ?? [];
-}
-
-/**
- * Resolves every filter field's selectable options, deriving the `"auto"` tag fields from the
- * data actually loaded.
- *
- * Two-pass on purpose. `resolveFieldOptions` answers for the fields whose options are declared
- * in the profile — a static list needs no data. Only a `tag` field with `options: "auto"`
- * requires reading the features, and it is resolved here so that its option list reflects what
- * is currently on the map instead of what the profile guessed. A layer loaded later therefore
- * widens the list at the next call, not at boot.
- *
- * @param config - The filter configuration whose `fields` are being resolved.
- * @returns The options for every field, keyed by field id.
- */
-export function resolveOptionsWithData(config: FilterConfig): OptionsByField {
-    const options = resolveFieldOptions(config);
-    for (const field of config.fields ?? []) {
-        if (field.kind === "tag" && field.options === "auto" && field.field) {
-            const values = distinctFieldValues(field.field, _autoOptionFeatures(field), true).map(
-                (v) => ({ value: v })
-            );
-            options[field.id] = { values };
-        }
-    }
-    return options;
 }
 
 /**
@@ -103,8 +46,8 @@ export function resolveOptionsWithData(config: FilterConfig): OptionsByField {
  * source, says in the panel how many features the active filter kept — nothing when no filter
  * is active (`writePanelMatchStatus`) — and
  * notifies listeners (`geoleaf:filters:applied`, with the reason of the pass). Single entry
- * point for Apply / control changes / reset, and for the pass an active filter replays when a
- * layer is written; the permalink restore goes through `GeoLeaf.Filter.applyFilter`, which
+ * point for control changes and reset, and for the pass an active filter replays when a layer is
+ * written or the map changes; the permalink restore goes through `GeoLeaf.Filter.applyFilter`, which
  * does the same from a serialised state.
  *
  * @param panelEl - The mounted filter panel, or `null` when none is.
@@ -117,10 +60,11 @@ export function applyFilterFromPanel(
     config: FilterConfig,
     reason: GeoLeafFiltersAppliedDetail["reason"] = "filter"
 ): void {
-    const active = expandActiveFilter(readActiveFilter(panelEl, config));
+    const active = expandActiveFilter(readWholeFilter(panelEl, config));
     const stats = applyActiveFilterToSources(active);
     // No active filter (a reset, an empty panel): nothing to report, as on opening.
     writePanelMatchStatus(panelEl, active.length > 0 ? stats : null);
+    writePanelClear(panelEl, active.length > 0);
     dispatchGeoLeafEvent("geoleaf:filters:applied", { reason });
 }
 
@@ -164,7 +108,7 @@ export function applyActiveFilterToSources(active: ActiveField[]): FilterMatchSt
     const shownOnly = stats.shownTotal !== undefined;
     let left = 0;
     for (const [layerId, count] of unjudged) {
-        if (!shownOnly || _isLayerShown(gj, layerId)) left += count;
+        if (!shownOnly || isLayerShown(layerId)) left += count;
     }
     return {
         total: Math.max((stats.shownTotal ?? stats.total) - left, 0),

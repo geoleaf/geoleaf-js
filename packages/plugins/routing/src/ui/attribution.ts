@@ -84,7 +84,7 @@ export function showRouteAttribution(text: string): RouteAttribution {
     if (!container) return { remove: removeRouteAttribution };
 
     const element = document.createElement("div");
-    element.className = "gl-routing-attribution";
+    element.className = "gl-map-credit gl-routing-attribution";
     // A credit is not an interactive control and must not be announced as one, but it must be
     // readable by a screen reader in document order like any other text — so no `aria-hidden`.
     // `textContent`, never `innerHTML`: a custom provider supplies this string, and it is not this

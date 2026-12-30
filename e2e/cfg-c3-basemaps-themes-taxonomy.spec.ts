@@ -7,7 +7,7 @@
 // + TaxonomyManager. Here we only confirm, in a real browser (SwiftShader
 // software WebGL rendering), that the config → effect chain holds end to end for
 // the deployed profile, through STABLE anchors (source/layer ids = code
-// constants, theme selectors = code classes) — no pixel assertion.
+// constants, themes = `data-gl-theme` in the list under the title) — no pixel assertion.
 //
 // Scope decision: assertions on map/DOM state, no screenshot/pixel comparison
 // (fragile under headless SwiftShader).
@@ -33,6 +33,7 @@ import {
     themes,
     visibleLayerIds,
 } from "./helpers/reference-profile.js";
+import { pickTheme } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("core") }); // deploy-core (the reference profile)
 
@@ -42,6 +43,7 @@ type Api = CoreMapApi & {
     Legend?: { getAllLayers?: () => { size: number } | null };
     Config: { getActiveProfile(): { themes: { themes: ProfileTheme[] } } };
     GeoJSON: { getAllLayers(): { id: string }[] };
+    Layers: { isVisible(id: string): boolean };
 };
 
 /** `window` with the witnesses the suite and this spec lay on it. */
@@ -53,10 +55,10 @@ type SpecWin = Win<Api> & {
 
 /** The theme the profile starts on. */
 const START = defaultTheme();
-/** Another theme of the bar. */
+/** Another main theme. */
 const OTHER = otherTheme("primary");
 /**
- * A theme of the bar, other than the one the profile starts on, that shows a layer drawing its
+ * A main theme, other than the one the profile starts on, that shows a layer drawing its
  * taxonomy icons on the map (`showIconsOnMap`).
  */
 const ICON_THEME = (() => {
@@ -314,7 +316,7 @@ test.describe("cfg-c3 — basemaps/themes/taxonomy (état map/DOM réel)", () =>
 
         await bootMapStyleReady(page);
 
-        // 🛑 THE PROXY MAPLIBRE 6 TIPPED OVER — "the theme button exists" descends
+        // 🛑 THE PROXY MAPLIBRE 6 TIPPED OVER — "the themes are offered" descends
         // from `revealApp()` (app/init-reveal.ts), and `revealApp()` is armed by
         // an OR one branch of which is a
         //
@@ -331,10 +333,10 @@ test.describe("cfg-c3 — basemaps/themes/taxonomy (état map/DOM réel)", () =>
         // TIMER: it listens to `geoleaf:theme:applied` (line 161) *and* arms
         // `setTimeout(revealApp, 5000)` as a safety net (line 177). The same
         // `revealApp()` dispatches `geoleaf:app:ready`, and it is that event —
-        // and it alone, `{ once: true }` — that MOUNTS the theme bar
-        // (capabilities/theme-selector/lifecycle.ts).
+        // and it alone, `{ once: true }` — that hands the
+        // themes to the title (capabilities/theme-selector/lifecycle.ts).
         //
-        // Consequence: as soon as boot exceeds 5 s, the buttons become clickable
+        // Consequence: as soon as boot exceeds 5 s, the themes can be picked
         // WHILE `ThemeEngineModule` is still applying the default theme. The
         // layers of that theme (config/core/themes.json) are then in flight,
         // and a click opens a SECOND `applyTheme` on the same `_ThemeApplier`
@@ -389,9 +391,7 @@ test.describe("cfg-c3 — basemaps/themes/taxonomy (état map/DOM réel)", () =>
         // `ensureLayerSpriteIcons` documents ("a POI layer loaded without a
         // basemap change (e.g. a data-theme switch) would render no icons").
         // The assertion itself is unchanged.
-        const iconTheme = page.locator(`.gl-theme-btn[data-theme-id="${ICON_THEME.id}"]`);
-        await expect(iconTheme).toBeVisible({ timeout: 10000 });
-        await iconTheme.click();
+        await pickTheme(page, ICON_THEME.id);
 
         // Did the click REACH `ThemeSelector.setTheme`? `geoleaf:theme:applying`
         // is dispatched in the same turn as the handler (core.ts, before any
@@ -506,25 +506,48 @@ test.describe("cfg-c3 — basemaps/themes/taxonomy (état map/DOM réel)", () =>
         // The instrument: the page did boot on the profile without themes.
         expect(witness.served).toBeGreaterThan(0);
         expect(asked).toEqual([]);
+
+        // 🛑 Every layer is drawn, in the background, and its switch says so. The panel used to keep
+        // what it had read before the load: the layer on the map, its switch off, and a legend and
+        // a table that found no layer to show.
+        const drawn = () =>
+            page.evaluate(() => {
+                const { Layers } = (window as Win<Api>).GeoLeaf;
+                const switches = [...document.querySelectorAll("[data-layer-id]")]
+                    .map((row) => ({
+                        id: (row as HTMLElement).dataset["layerId"] ?? "",
+                        toggle: row.querySelector(".gl-layer-manager__item-toggle"),
+                    }))
+                    .filter(({ id, toggle }) => toggle && Layers.isVisible(id));
+                return {
+                    some: switches.length > 0,
+                    off: switches
+                        .filter(({ toggle }) => toggle?.getAttribute("aria-pressed") !== "true")
+                        .map(({ id }) => id),
+                };
+            });
+        await expect.poll(drawn, { timeout: 30_000 }).toEqual({ some: true, off: [] });
     });
 
     // ── themes: default theme applied + primary switch (DOM state) ──────────────
     test("themes: thème par défaut actif puis bascule primary (sélecteur)", async ({ page }) => {
         await bootMapStyleReady(page);
-        const primary = page.locator(".gl-theme-selector-primary");
-        await expect(primary).toBeAttached({ timeout: 15000 });
+        const title = page.locator('button[data-gl-function="shell.title"]');
+        await expect(title).toBeVisible({ timeout: 15000 });
+        const active = page.locator('[data-gl-theme][aria-current="true"]');
 
-        // The theme the profile starts on → button active at boot.
-        const active = page.locator(".gl-theme-btn--active");
-        await expect(active).toHaveAttribute("data-theme-id", START.id, { timeout: 10000 });
+        // The theme the profile starts on → named by the title, marked in its list.
+        await expect(title).toContainText(START.label, { timeout: 10000 });
+        await title.click();
+        await expect(active).toHaveCount(1);
+        await expect(active).toHaveAttribute("data-gl-theme", START.id);
+        await title.click();
 
         // Switch to another primary theme → the active one follows the click.
-        const target = page.locator(`.gl-theme-btn[data-theme-id="${OTHER.id}"]`);
-        await expect(target).toBeVisible({ timeout: 10000 });
-        await target.click();
-        await expect(target).toHaveClass(/gl-theme-btn--active/, { timeout: 10000 });
-        await expect(page.locator(`.gl-theme-btn[data-theme-id="${START.id}"]`)).not.toHaveClass(
-            /gl-theme-btn--active/
-        );
+        await pickTheme(page, OTHER.id);
+        await expect(title).toContainText(OTHER.label, { timeout: 10000 });
+        await title.click();
+        await expect(active).toHaveCount(1);
+        await expect(active).toHaveAttribute("data-gl-theme", OTHER.id);
     });
 });

@@ -26,7 +26,7 @@ export interface ThemePalettePublicApi {
     get(): string;
     /** Applies a palette immediately (no reload) and persists it. */
     set(id: string): void;
-    /** `true` when the selector button is enabled. */
+    /** `true` when the choice of palette is offered. */
     isEnabled(): boolean;
     /** The resolved `modules.theme-palette` config. */
     getConfig(): ThemePaletteCapabilityConfig;

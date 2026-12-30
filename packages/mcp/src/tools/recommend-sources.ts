@@ -25,7 +25,7 @@ import {
     type Recommendation,
     type SourcesGuide,
 } from "../guide/sources-guide.js";
-import { defineTool, ok, type Outcome, type ToolJson } from "../tool.js";
+import { defineTool, jsonObjectOf, ok, type Outcome, type ToolJson } from "../tool.js";
 
 /** The search order, stated in every answer. */
 const SEARCH_ORDER =
@@ -46,8 +46,7 @@ const MAX_LIMIT = 30;
  */
 function sourceJson(rec: Recommendation): ToolJson {
     const e = rec.entry;
-    const pick = <K extends keyof typeof e>(key: K) =>
-        e[key] === undefined ? {} : { [key]: e[key] as ToolJson };
+    const pick = (key: keyof typeof e) => jsonObjectOf({ [key]: e[key] });
     return {
         level: rec.current.level,
         ...(e.tried !== undefined && rec.current.staleTrial === undefined
@@ -61,6 +60,7 @@ function sourceJson(rec: Recommendation): ToolJson {
         url: e.url,
         ...pick("example"),
         ...pick("format"),
+        ...pick("layers"),
         ...pick("encoding"),
         ...pick("maxZoom"),
         // No layer is made of them: the only tool that takes them is the one that draws a profile.
@@ -74,6 +74,10 @@ function sourceJson(rec: Recommendation): ToolJson {
         themes: [...e.themes],
         extent: e.extent,
         ...pick("overseas"),
+        ...pick("years"),
+        ...(e.timeline === undefined ? {} : { timeline: `set_timeline, by: ${e.timeline}` }),
+        ...pick("dates"),
+        ...pick("series"),
     };
 }
 
@@ -92,6 +96,7 @@ function recommendSources(guide: SourcesGuide, args: RecommendArgs, today: Date)
         ...(args.theme !== undefined ? { theme: args.theme } : {}),
         ...(args.extent !== undefined ? { extent: args.extent } : {}),
         ...(kind !== undefined ? { kind } : {}),
+        ...(args.years !== undefined ? { years: args.years } : {}),
         limit: args.limit ?? 10,
     };
     const found = recommend(guide, query, today);
@@ -131,6 +136,16 @@ const inputSchema = z.object({
         .describe(
             "endpoint: an address a profile reads as is; mcp_server: a server the user may choose to connect to their client to search. Default: any."
         ),
+    years: z
+        .object({
+            from: z.number().int().min(-3000).max(2100),
+            to: z.number().int().min(-3000).max(2100),
+        })
+        .refine(({ from, to }) => from <= to, "from comes after to")
+        .optional()
+        .describe(
+            "The period a map on a timeline is about: only sources known to cover part of it come back, with the way set_timeline dates each, and one address per period when there are several."
+        ),
     limit: z
         .number()
         .int()
@@ -147,7 +162,7 @@ export const recommendSourcesTool = defineTool({
     name: "recommend_sources",
     title: "Recommend data sources",
     description:
-        "Where to find data, before searching: sources by words, theme and extent, recommended (tried by us, dated) first, then official, then listed. A direct endpoint comes with the licence and attribution add_layer needs; an MCP server with its address — third-party software that only the user decides to connect; one not tried by GeoLeaf is marked verified: false. The full guide is the resource geoleaf://sources.",
+        "Where to find data, before searching: sources by words, theme, extent and period (years, for a map on a timeline), recommended (tried by us, dated) first, then official, then listed. A direct endpoint comes with the licence and attribution add_layer needs; an MCP server with its address — third-party software that only the user decides to connect; one not tried by GeoLeaf is marked verified: false. A period marked partial leaves regions blank: check a tile there before adding it. The full guide is the resource geoleaf://sources.",
     input: inputSchema,
     readOnly: true,
     openWorld: false,

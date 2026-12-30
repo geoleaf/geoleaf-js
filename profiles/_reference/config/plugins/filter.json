@@ -1,7 +1,6 @@
 {
-    "_comment": "B7 modules.filter — fixture EXHAUSTIVE (capacité in-core filter, S5). Un champ par kind (text/proximity/taxonomy/tag/range/boolean) exerçant tous les attributs de descripteur + toutes les feuilles modules.filter.* (enabled/title/fields/actions.*). TEST-ONLY (jamais déployé). B.22 : `searchPlaceholder` retiré — la clé était déclarée et écrite par 8 profils livrés, sans aucun site de lecture ; le panneau S5 n'a pas de champ de recherche global, seul le descripteur `kind:\"text\"` porte un placeholder (`fields[].placeholder`, panel/render.ts:147).",
+    "_comment": "B7 modules.filter — fixture EXHAUSTIVE (capacité in-core filter, S5). Un champ par kind (text/proximity/taxonomy/tag/range/boolean) exerçant tous les attributs de descripteur + toutes les feuilles modules.filter.* (enabled/fields/autoTaxonomies). TEST-ONLY (jamais déployé). B.22 : `searchPlaceholder` retiré — la clé était déclarée et écrite par 8 profils livrés, sans aucun site de lecture ; le panneau S5 n'a pas de champ de recherche global, seul le descripteur `kind:\"text\"` porte un placeholder (`fields[].placeholder`, panel/render.ts:147).",
     "enabled": true,
-    "title": "Filtrer",
     "fields": [
         {
             "id": "searchText",
@@ -17,9 +16,7 @@
             "radiusMin": 1,
             "radiusMax": 200,
             "radiusStep": 5,
-            "radiusDefault": 20,
-            "buttonLabel": "Activer",
-            "instructionText": "Cliquez sur la carte pour définir le point central"
+            "radiusDefault": 20
         },
         {
             "id": "categories",
@@ -53,8 +50,5 @@
             "field": "properties.accessible"
         }
     ],
-    "actions": {
-        "applyLabel": "Appliquer",
-        "resetLabel": "Réinitialiser"
-    }
+    "autoTaxonomies": true
 }

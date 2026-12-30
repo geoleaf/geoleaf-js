@@ -30,21 +30,11 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import { acceptEveryGeometry } from "./helpers/editor.js";
-import type { CoreMapApi, EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import { acceptEveryGeometry, armShape, loadEditor } from "./helpers/editor.js";
+import type { CoreMapApi, EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
 
 test.use({ baseURL: baseURL("full") });
-
-/** What this spec calls on the page once the editor is loaded. */
-interface Api extends CoreMapApi, PluginsApi {
-    Editor: { toggleMenu(): void };
-}
-
-/** The namespace before the editor is there: every member may be missing. */
-interface EarlyApi extends EarlyCoreMapApi {
-    Editor?: unknown;
-}
 
 /** The drawing engine's point source, read through its public face. */
 interface DrawnSource {
@@ -72,7 +62,9 @@ test.beforeEach(async ({ context }) => {
 /** Number of Point features Terra Draw currently renders. -1 = not measurable. */
 function tdPointCount(page: Page): Promise<number> {
     return page.evaluate(async () => {
-        const native = (window as EarlyWin<EarlyApi>).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
+        const native = (
+            window as EarlyWin<EarlyCoreMapApi>
+        ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
         let src: DrawnSource | undefined;
         try {
             src = native?.getSource?.("td-point") as DrawnSource | undefined;
@@ -85,47 +77,6 @@ function tdPointCount(page: Page): Promise<number> {
         const fc = await src.getData();
         return (fc?.features ?? []).length;
     });
-}
-
-/** Loads the lazy editor plugin (what the toolbar action does) and waits for its API. */
-async function armEditor(page: Page): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-        null,
-        { timeout: 10000 }
-    );
-}
-
-/**
- * Opens the menu and arms one drawing tool, returning once Terra Draw is really listening.
- *
- * The `td-point` layer is the deterministic gate: it is added by the adapter's
- * `register()`, reached from `adapter.start()`, so its presence proves the pending
- * `setMode()` is one microtask away. A fixed sleep here is a race — a tap that lands
- * before `setMode()` is swallowed and no feature is ever created.
- */
-async function activateTool(page: Page, tool: string): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-    const btn = page.locator(`button.gl-editor-tool-btn[data-tool="${tool}"]`);
-    await expect(btn).toBeVisible({ timeout: 5000 });
-    await btn.tap();
-    await expect(btn).toHaveClass(/gl-editor-tool-btn--active/, { timeout: 8000 });
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer?.("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 15000 }
-    );
-    await page.waitForTimeout(300);
 }
 
 /** Returns the bounding box of the map canvas. */
@@ -147,7 +98,9 @@ test.beforeEach(async ({ page }) => {
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
     await page.waitForFunction(
         () => {
-            const m = (window as EarlyWin<EarlyApi>).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
+            const m = (
+                window as EarlyWin<EarlyCoreMapApi>
+            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
             return !!m && typeof m.loaded === "function" && m.loaded();
         },
         null,
@@ -157,15 +110,15 @@ test.beforeEach(async ({ page }) => {
         .locator("#gl-loader")
         .waitFor({ state: "hidden", timeout: 10000 })
         .catch(() => {});
-    await armEditor(page);
+    await loadEditor(page);
 });
 
 // The three modes that accumulate vertices. `point` is excluded on purpose: a point is
 // already a painted circle from the first tap, it never had this defect. All three are
 // covered because `modes.ts` has THREE call sites to fix — a partial fix must stay red.
-for (const tool of ["line", "polyline", "polygon"]) {
+for (const tool of ["line", "polyline", "polygon"] as const) {
     test(`[touch][editor] ${tool} — the first tapped vertex is rendered`, async ({ page }) => {
-        await activateTool(page, tool);
+        await armShape(page, tool);
         const box = await canvasBox(page);
 
         // WITNESS. Without it a "> 0" would also pass on a map that already carried points,
@@ -184,7 +137,7 @@ for (const tool of ["line", "polyline", "polygon"]) {
 test("[touch][editor] the rendered vertex is a coordinate point of the armed mode", async ({
     page,
 }) => {
-    await activateTool(page, "line");
+    await armShape(page, "line");
     const box = await canvasBox(page);
     expect(await tdPointCount(page)).toBe(0);
 
@@ -195,7 +148,7 @@ test("[touch][editor] the rendered vertex is a coordinate point of the armed mod
     // `coordinatePoint: true` and the owning mode. Asserting the tag is what distinguishes
     // "a vertex is drawn" from "some unrelated Point happens to be in the source".
     const kinds = await page.evaluate(async () => {
-        const src = (window as Win<Api>).GeoLeaf.Core.getMap()
+        const src = (window as Win<CoreMapApi>).GeoLeaf.Core.getMap()
             .getNativeMap()
             .getSource("td-point") as DrawnSource | undefined;
         const fc = await src?.getData?.();

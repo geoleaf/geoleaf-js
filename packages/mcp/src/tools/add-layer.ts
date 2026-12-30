@@ -78,7 +78,19 @@ const sourceSchema = z.discriminatedUnion("kind", [
     }),
     z.object({
         kind: z.literal("rasterTiles"),
-        url: urlField.describe("An image tile template with {z}/{x}/{y}."),
+        url: urlField.describe(
+            "An image tile template with {z}/{x}/{y}; {time} where the date goes, when set_timeline gives it dates."
+        ),
+    }),
+    z.object({
+        kind: z.literal("wms"),
+        url: urlField.describe("A WMS service, https, without its query."),
+        layers: z
+            .string()
+            .min(1)
+            .max(256)
+            .describe("The service's layer names, comma-separated, as inspect_source lists them."),
+        format: z.enum(["image/png", "image/jpeg"]).default("image/png"),
     }),
     z.object({
         kind: z.literal("prepared"),
@@ -87,6 +99,15 @@ const sourceSchema = z.discriminatedUnion("kind", [
 ]);
 
 type SourceArg = z.infer<typeof sourceSchema>;
+
+/** Said of an address that waits for its dates. */
+const UNDATED =
+    "the address holds {time}: no image comes until set_timeline gives this layer its dates (by: address)";
+
+/** The reminder that an image address with a place for a date shows nothing without one. */
+function datesReminder(address: string | null): { readonly [key: string]: ToolJson } {
+    return address !== null && /\{time\}/i.test(address) ? { timeline: UNDATED } : {};
+}
 
 /** The kit's source for a linked source; `null` for a prepared one. */
 function linkedDecl(source: SourceArg, attribution: string): SourceDecl | null {
@@ -101,6 +122,16 @@ function linkedDecl(source: SourceArg, attribution: string): SourceDecl | null {
             return { kind: "vectorTiles", tilesUrl: source.tilesUrl, layerName: source.layerName };
         case "rasterTiles":
             return { kind: "raster", raster: { kind: "xyz", url: source.url, attribution } };
+        case "wms": {
+            const { kind, url, layers, format } = source;
+            const raster = { kind, url, layers, format, attribution };
+            // A JPEG has no transparency to ask for.
+            const isOpaque = format === "image/jpeg";
+            return {
+                kind: "raster",
+                raster: isOpaque ? { ...raster, transparent: false } : raster,
+            };
+        }
         case "prepared":
             return null;
     }
@@ -277,7 +308,9 @@ export async function addLayerTo(
             ...removedNote(saved),
             warnings: saved.warnings,
             ...(heavy !== null ? { source: heavy } : {}),
-            ...(decl.kind === "raster" ? {} : cardReminder(draft, args.layer, fgbFields)),
+            ...(decl.kind === "raster"
+                ? datesReminder(address)
+                : cardReminder(draft, args.layer, fgbFields)),
         });
     } catch (err) {
         if (err instanceof FetchRefused) return refuse(err.code, err.message, refusedAddress(err));
@@ -319,7 +352,7 @@ export const addLayerTool = defineTool({
     name: "add_layer",
     title: "Add a layer",
     description:
-        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles) or a .geojson or .fgb file prepare_data wrote. Licence and attribution are required. The answer lists the properties of embedded data (dataFields), for set_fields: without it a click on the layer shows nothing. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. Points are drawn over lines, lines over surfaces, surfaces over images, whatever the order of the calls; zIndex sets another rank. The profile is validated before anything is written: a refusal lists the errors.",
+        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles, a WMS) or a .geojson or .fgb file prepare_data wrote. Licence and attribution are required. The answer lists the properties of embedded data (dataFields), for set_fields: without it a click on the layer shows nothing. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. Points are drawn over lines, lines over surfaces, surfaces over images, whatever the order of the calls; zIndex sets another rank. The profile is validated before anything is written: a refusal lists the errors.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,

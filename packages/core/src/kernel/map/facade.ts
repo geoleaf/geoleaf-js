@@ -261,7 +261,7 @@ function getMap(mapId?: string): IMapAdapter | null {
  * map.
  *
  * When the **last** map is destroyed, the shared state — GeoJSON, layer manager, profile, the
- * desktop panel and the mobile toolbar — is torn down via the lifecycle seam so a subsequent
+ * interface — is torn down via the lifecycle seam so a subsequent
  * `Core.init()` starts clean — this is what supports the create → destroy →
  * recreate cycle without leaked markers/layers/profile or a dead adapter
  * reference. Destroying one of several coexisting maps frees only that slot.
@@ -359,21 +359,13 @@ function isAttached(mapId: string): boolean {
  * the old node and every subsequent measurement wrong. Integrators who lacked a handle
  * on the map did move the children, and inherited exactly that bug.
  *
- * ⚠️ **The shell does not follow.** `#gl-right-panel` and the mobile pill live in
- * `glMain`, not inside the map container, so they stay where they are. Making them follow
- * would tie this API to the shell's DOM — the very coupling it exists to remove. Rebuilding
- * them around the new location is the host's call, and it is TWO recipes, one per surface:
+ * ⚠️ **The interface does not follow.** Its bars and its panes stand around the element of the
+ * map, not inside it, so they stay where they are. Laying them around the new place is the host's
+ * call: `GeoLeaf.UI.destroyShell()`, then `GeoLeaf.UI.initShell()`.
  *
- * - side panel — `GeoLeaf.UI.destroyDesktopPanel()` → `initDesktopPanel()` →
- *   `activateDesktopPanel()`;
- * - mobile pill and its sheet — `GeoLeaf.UI.destroyMobileToolbar()` →
- *   `initMobileToolbar()`. Re-initialising alone is enough when the shell survives: the
- *   init is idempotent per shell and tears a stale toolbar down on its own.
- *
- * 🛑 **Both destroys must run BEFORE the old shell is dropped, not after.** Each gives back
- * DOM nodes it had moved elsewhere — the sheet holds the filter panel, the legend and the
- * layer manager while open — and it can only give them back to a parent that still exists.
- * A host that destroys `glMain` first has already lost them.
+ * 🛑 **Destroy BEFORE the old parent is dropped, not after.** The interface holds nodes it took
+ * from the page — the filter panel, the legend, the layers —, and it can only give them back to a
+ * parent that still exists.
  *
  * @param mapId - The id of the map to move.
  * @param parent - The element that should receive the map container.

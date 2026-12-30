@@ -46,13 +46,13 @@ describe("a hostile name in the draft", () => {
         };
 
         const noop = (): void => undefined;
-        const parts = buildShell(document.body, {
+        const parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         createController(
             parts,
             {
@@ -130,7 +130,7 @@ describe("a hostile text from the profile or its data", () => {
         document.body.append(panel);
         const finding: Finding = {
             severity: "error",
-            key: "studio.check.type",
+            key: "studio.schema.type",
             path: `layers/${HOSTILE}.json`,
             detail: HOSTILE,
         };

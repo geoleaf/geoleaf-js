@@ -24,13 +24,5 @@ export default packageConfig({
     configUrl: import.meta.url,
     name: "@geoleaf/host-runtime",
     environment: "node",
-    coverageExclude: [
-        "src/**/*.d.ts",
-        // Carried over verbatim from plugin-editor and plugin-measure at PLUGINS S1,
-        // which both excluded their own copy with this motive:
-        // "S3 touch/tooltip UI: DOM event-driven, requires real browser interaction".
-        // Only the touch half is excluded — the geometry it uses lives in ui/drag.ts
-        // and IS covered there, as is the mouse path and the tooltips.
-        "src/ui/touch-drag.ts",
-    ],
+    coverageExclude: ["src/**/*.d.ts"],
 });

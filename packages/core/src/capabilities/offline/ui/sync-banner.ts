@@ -61,6 +61,7 @@
 
 import { Log } from "../../../utils/log/index.js";
 import { getCountLabel, getLabel } from "../../../utils/i18n/i18n.js";
+import { announce } from "../../../kernel/shared/index.js";
 import { readSyncStatus, readSyncStatusForStrip } from "../write/sync-status.js";
 import { openQueueChannel } from "../write/queue-channel.js";
 import type { SyncStatus } from "../../../contracts/sync.contract.js";
@@ -304,8 +305,28 @@ function _paint(status: SyncStatus): void {
     // this hidden because it had nothing to say, or because someone closed it?" deserves an
     // answer. Both spelled out literally — same purgecss rule as `data-network` above.
     _root.setAttribute("data-idle", idle ? "true" : "false");
-    _root.setAttribute("data-dismissed", !idle && !_worseThanDismissed(status) ? "true" : "false");
+    const isDismissed = !idle && !_worseThanDismissed(status);
+    _root.setAttribute("data-dismissed", isDismissed ? "true" : "false");
+    _say(_els, !idle && !isDismissed);
     _publishInset();
+}
+
+/** What the strip last said, and whether it was on screen then. */
+let _said = { text: "", wasShown: false };
+
+/**
+ * Says the facts when they change, while the strip shows and once more as it goes: that is how
+ * « everything sent » is heard. Without the time of the last pass, which alone is no news. The
+ * key is the one of the offline panel, which says the same: they are heard once.
+ */
+function _say(els: NonNullable<typeof _els>, isShown: boolean): void {
+    const { net, pending, quarantine, kept, session } = els;
+    const text = [net, pending, quarantine, kept, session]
+        .map((part) => part.textContent)
+        .filter(Boolean)
+        .join(", ");
+    if (text !== _said.text && (isShown || _said.wasShown)) announce(text, { key: "offline:sync" });
+    _said = { text, wasShown: isShown };
 }
 
 /**
@@ -340,8 +361,9 @@ function _publishInset(): void {
 function _build(): HTMLElement {
     const root = document.createElement("div");
     root.className = "gl-sync-banner";
-    root.setAttribute("role", "status");
-    root.setAttribute("aria-live", "polite");
+    // 🛑 Not a live region: it holds two buttons, and a screen reader reads the parts of a live
+    // region end to end — « En ligneRien en attente ». `_say` announces what changes.
+    root.setAttribute("role", "group");
     root.setAttribute("aria-label", getLabel("aria.sync.banner"));
     // 🛑 FOCUSABLE BECAUSE IT SCROLLS, and axe said so before a person did
     // (`scrollable-region-focusable`, serious, at a 375 px viewport). The strip never wraps
@@ -513,4 +535,5 @@ export function unmountSyncBanner(): void {
     _sessionRequired = false;
     _heldForOwner = 0;
     _retryScheduled = false;
+    _said = { text: "", wasShown: false };
 }

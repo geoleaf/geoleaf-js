@@ -5,21 +5,13 @@
  * i18n, even though a complete `ui.filter_panel.*` namespace exists and is TRANSLATED IN ALL
  * SIX dictionaries. The translations were written and left unused.
  *
- *  1. **Accessible name ≠ visible label.** `config.title` falls back to `"Filter"` for the
- *     region's `aria-label` and to `"Filtrer"` for the heading it labels. A profile that does
- *     not set `title` therefore announces one thing to a screen reader and shows another —
- *     WCAG 2.5.3 (Label in Name). Two fallbacks for one config key is how they drifted; the
- *     fix is one expression, so they cannot drift again.
+ *  1. **The name of the region**, for a screen reader. The visible title is the pane's: the
+ *     label of the function in the menu.
  *
- *  2. **French served to every locale.** The heading, the apply/reset buttons and the empty
- *     -category notice are French string literals. Nothing fails: the panel simply speaks
- *     French to a German user while `lang-de.ts` already carries "Filter"/"Anwenden"/
- *     "Zurücksetzen". Same silent shape as the missing `feature-info.sidepanel.*` keys.
+ *  2. **French served to every locale.** The heading and the buttons of the panel were French string literals. Nothing fails: the panel simply speaks
+ *     French to a German user while `lang-de.ts` already carries the words. Same silent shape as the missing `feature-info.sidepanel.*` keys.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-
-// The configs below omit `enabled` (the renderer never reads it), so they are passed as
-// opaque inputs (`as never`) rather than completed — the inputs stay those of the original.
 
 const getLabel = vi.fn<(key: string, ...args: string[]) => string>();
 
@@ -44,73 +36,14 @@ beforeEach(() => {
     getLabel.mockImplementation(dictionary());
 });
 
-describe("filter panel — accessible name matches the visible label", () => {
-    it("uses ONE source for the region's accessible name and its heading", () => {
-        const panel = renderFilterPanel({ fields: [] } as never);
-
-        const region = panel.matches('[role="region"]')
-            ? panel
-            : panel.querySelector('[role="region"]');
-        const heading = panel.querySelector(".gl-filter-panel__title");
-
-        expect(region).not.toBeNull();
-        expect(heading).not.toBeNull();
-        // WCAG 2.5.3: the accessible name must contain the visible label.
-        expect((region as Element).getAttribute("aria-label")).toBe(
-            (heading as Element).textContent
-        );
-    });
-
-    it("keeps them equal when the profile DOES set a title", () => {
-        const panel = renderFilterPanel({ title: "Mes filtres", fields: [] } as never);
-        const region = panel.matches('[role="region"]')
-            ? panel
-            : panel.querySelector('[role="region"]');
-        const heading = panel.querySelector(".gl-filter-panel__title");
-
-        expect((region as Element).getAttribute("aria-label")).toBe("Mes filtres");
-        expect((heading as Element).textContent).toBe("Mes filtres");
-    });
-});
-
 describe("filter panel — chrome comes from the dictionary, not from literals", () => {
-    it("asks i18n for the panel title when the profile does not set one", () => {
-        renderFilterPanel({ fields: [] } as never);
+    it("asks i18n for the name of the region", () => {
+        renderFilterPanel([]);
         expect(getLabel).toHaveBeenCalledWith("ui.filter_panel.title");
     });
 
-    it("asks i18n for the apply and reset labels when the profile does not set them", () => {
-        renderFilterPanel({ fields: [] } as never);
-        const asked = getLabel.mock.calls.map(([k]) => k);
-        expect(asked).toContain("ui.filter_panel.apply");
-        expect(asked).toContain("ui.filter_panel.reset");
-    });
-
-    it("still lets the profile override apply/reset — config wins over the dictionary", () => {
-        const panel = renderFilterPanel({
-            fields: [],
-            actions: { applyLabel: "Go", resetLabel: "Clear" },
-        } as never);
-        expect(panel.textContent).toContain("Go");
-        expect(panel.textContent).toContain("Clear");
-    });
-
-    it("renders the localised strings, not French literals", () => {
-        getLabel.mockImplementation(
-            dictionary({
-                "ui.filter_panel.title": "Filter",
-                "ui.filter_panel.apply": "Anwenden",
-                "ui.filter_panel.reset": "Zurücksetzen",
-            })
-        );
-
-        const panel = renderFilterPanel({ fields: [] } as never);
-
-        expect(panel.textContent).toContain("Filter");
-        expect(panel.textContent).toContain("Anwenden");
-        expect(panel.textContent).toContain("Zurücksetzen");
-        expect(panel.textContent).not.toContain("Filtrer");
-        expect(panel.textContent).not.toContain("Appliquer");
-        expect(panel.textContent).not.toContain("Réinitialiser");
+    it("asks i18n for the way to clear", () => {
+        renderFilterPanel([]);
+        expect(getLabel.mock.calls.map(([k]) => k)).toContain("ui.filter_panel.clear_all");
     });
 });

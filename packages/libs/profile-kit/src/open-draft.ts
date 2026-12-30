@@ -14,9 +14,9 @@
  * derived from them again when the profile is written out.
  */
 
-import type { DataAsset } from "./assets.js";
+import { type DataAsset, MAX_DATA_WEIGHT, MAX_DOCUMENTS_BYTES } from "./assets.js";
 import { type DraftFile, type ProfileDraft, createFile } from "./draft.js";
-import { type JsonObject, type JsonValue, isJsonObject, sanitizeJson } from "./json.js";
+import { type JsonObject, type JsonValue, isJsonObject, sanitizeParsed } from "./json.js";
 import { PROFILE_FILE, isIdentifier, isSafeProfilePath } from "./paths.js";
 import { type ProfileFileKind, profileFileKind } from "./profile-tree.js";
 
@@ -77,7 +77,7 @@ function parseJson(bytes: Uint8Array): JsonValue | undefined {
     try {
         // A byte-order mark is not JSON; some editors still write one.
         const text = decoder.decode(bytes).replace(/^\uFEFF/, "");
-        return sanitizeJson(JSON.parse(text));
+        return sanitizeParsed(JSON.parse(text));
     } catch {
         return undefined;
     }
@@ -96,6 +96,38 @@ export function readCollection(bytes: Uint8Array): JsonObject | null {
         Array.isArray(value["features"])
         ? value
         : null;
+}
+
+/** Whether a data file would weigh too much once parsed ({@link MAX_DATA_WEIGHT}). */
+function isTooDense(bytes: Uint8Array): boolean {
+    let weight = 0;
+    for (const byte of bytes) {
+        if (byte === 0x7b) weight += 2;
+        else if (byte === 0x5b) weight += 1;
+    }
+    return weight > MAX_DATA_WEIGHT;
+}
+
+/**
+ * Tells whether reading the files of a profile would take far more memory than they weigh. To be
+ * asked before {@link sortEntries}, which parses them, when the files come from someone else.
+ *
+ * @param entries - The files read, paths relative to the profile folder.
+ * @returns `true` when the documents and icons together pass {@link MAX_DOCUMENTS_BYTES}, the
+ *   compiled bundle passes it alone, or a data file passes
+ *   {@link MAX_DATA_WEIGHT}.
+ */
+export function isTooCostlyToRead(entries: readonly ReadEntry[]): boolean {
+    let documents = 0;
+    for (const { path, bytes } of entries) {
+        const kind = profileFileKind(path);
+        const size = bytes.byteLength;
+        if (kind === "json" || (kind !== null && path.endsWith(".svg"))) documents += size;
+        if (kind === "bundle" && size > MAX_DOCUMENTS_BYTES) return true;
+        if (documents > MAX_DOCUMENTS_BYTES) return true;
+        if (kind === "data" && isTooDense(bytes)) return true;
+    }
+    return false;
 }
 
 /**

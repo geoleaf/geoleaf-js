@@ -221,7 +221,7 @@ function _onKeyDown(e: KeyboardEvent): void {
 
 /**
  * Fired when the GeoLeaf geolocation control state changes externally.
- * If geoloc is stopped from outside (user clicked the pill button), also stop GPS measure.
+ * If geoloc is stopped from outside (user clicked the button), also stop GPS measure.
  */
 function _onGeolocStateChange(e: Event): void {
     if (!_active) return;
@@ -254,7 +254,7 @@ function _triggerStop(): void {
  *
  * @param map - MapLibre map instance.
  * @param onStop - Optional callback invoked when the tool stops itself. Used by
- *   public-api.ts to deselect the GPS button in the floating measure menu.
+ *   `measure-api.ts` to release the GPS button.
  */
 export function activateGps(map: MeasureMap, onStop?: () => void): void {
     if (_active) return;
@@ -295,7 +295,7 @@ export function activateGps(map: MeasureMap, onStop?: () => void): void {
         });
     }
 
-    // React if the user stops geolocation from outside (e.g., pill button click)
+    // React if the user stops geolocation from outside (e.g., button's click)
     map.getContainer().addEventListener("geoleaf:geolocation:statechange", _onGeolocStateChange);
 
     // Map tap = manual waypoint

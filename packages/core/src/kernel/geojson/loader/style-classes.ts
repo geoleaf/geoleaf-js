@@ -137,7 +137,7 @@ export async function applyLoadedStyleClasses(
     if (classed !== styleDoc && Array.isArray(classed?.styleRules)) {
         def.styleRules = classed.styleRules;
     }
-    const drawn = withStyleProportional(layerId, classed, features);
+    const drawn = withStyleProportional(layerId, classed, { features, def });
     _writeProportional(def, drawn !== classed ? drawn : null);
     return drawn;
 }
@@ -164,7 +164,7 @@ export async function withLoadedResultClasses(layerId: string, result: unknown):
     const styleData =
         doc.proportional === undefined
             ? classed
-            : withStyleProportional(layerId, classed, features);
+            : withStyleProportional(layerId, classed, { features, def: entry?.config });
     if (styleData === doc) return result;
     return { ...(result as Record<string, unknown>), styleData };
 }

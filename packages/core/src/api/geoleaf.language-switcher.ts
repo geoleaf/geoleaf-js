@@ -6,9 +6,8 @@
  */
 
 /**
- *
- * Public `GeoLeaf.LanguageSwitcher` facade — UI language selector rendered in the
- * desktop tab strip and the mobile toolbar. In-core capability.
+ * Public `GeoLeaf.LanguageSwitcher` facade — the language of the interface, chosen in
+ * its settings. In-core capability.
  *
  * Opt-in: inert unless `modules.language-switcher.enabled` is `true`. The language
  * itself resolves as `?lang=` → `localStorage['gl-lang']` → `ui.language` → `fr`.

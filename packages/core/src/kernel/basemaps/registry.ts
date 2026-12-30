@@ -40,6 +40,8 @@ import {
 } from "./basemaps-strategies.js";
 import { resetTerrain, syncTerrainToBasemap, validateTerrainConfig } from "./terrain.js";
 import { resetSky, syncSkyToBasemap } from "./sky.js";
+import { basemapSource } from "./basemap-source.js";
+import { definitionAtFirstDate } from "./dated-address.js";
 import {
     removeHillshadeOverlay,
     resolveHillshadeOverlay,
@@ -223,8 +225,11 @@ export function registerBaseLayer(key: string, definition: BasemapDefinition) {
     const actualKey = definition.id || key;
 
     // Merge with existing entry when re-registering a known key (e.g. profile override)
-    const existing = _baseLayers[actualKey]?.definition;
-    const merged: BasemapDefinition = existing ? { ...existing, ...definition } : definition;
+    const known = _baseLayers[actualKey];
+    const existing = known?.template ?? known?.definition;
+    const declared: BasemapDefinition = existing ? { ...existing, ...definition } : definition;
+    // Drawn at its first date until the timeline plugin, if any, moves it.
+    const merged = definitionAtFirstDate(declared);
 
     const label = merged.label || actualKey;
 
@@ -243,6 +248,7 @@ export function registerBaseLayer(key: string, definition: BasemapDefinition) {
         key: actualKey,
         label,
         definition: merged,
+        ...(merged !== declared && { template: declared }),
         layer: null, // tombstone — no layer instance
     };
 
@@ -288,6 +294,24 @@ export function registerBaseLayers(definitions: Record<string, BasemapDefinition
     }
 
     Object.entries(definitions).forEach(([key, def]) => registerBaseLayer(key, def));
+}
+
+/**
+ * The engine source a registered basemap is drawn from, as declared — `{time}` still in the address
+ * of a dated one —, without drawing it.
+ *
+ * @param key - Key of a registered basemap.
+ * @returns A `raster` or `image` source; `null` for an unknown key, a vector style, a hillshade, or
+ *   an address that does not resolve. A WMTS basemap reads its capabilities document first.
+ * @example
+ * ```js
+ * const source = await GeoLeaf.Baselayers.resolveSource("photo-1950");
+ * // → { type: "raster", tiles: ["https://…/{z}/{x}/{y}.png"], tileSize: 256 }
+ * ```
+ */
+export async function resolveSource(key: string): Promise<Record<string, unknown> | null> {
+    const entry = _baseLayers[key];
+    return entry ? basemapSource(entry.template ?? entry.definition) : null;
 }
 
 // ─── Activation ──────────────────────────────────────────────────────────────

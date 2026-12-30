@@ -62,6 +62,7 @@ describe("assembleBundle — sections", () => {
         const profile = {
             Files: {
                 uiFile: "config/core/ui.json",
+                menuFile: "config/core/menu.json",
                 themesFile: "config/core/themes.json",
                 basemapsFile: "config/core/basemaps.json",
                 mappingFile: "config/core/missing.json",
@@ -72,6 +73,7 @@ describe("assembleBundle — sections", () => {
             "demo",
             readerOf({
                 "config/core/ui.json": { ui: {} },
+                "config/core/menu.json": { tabs: [] },
                 "config/core/themes.json": { themes: [] },
                 "config/core/basemaps.json": { basemaps: {} },
             })
@@ -82,6 +84,7 @@ describe("assembleBundle — sections", () => {
             "themes",
             "basemaps",
             "ui",
+            "menu",
         ]);
         expect(bundle?._bundleVersion).toBe(BUNDLE_VERSION);
         expect(bundle?._profileId).toBe("demo");

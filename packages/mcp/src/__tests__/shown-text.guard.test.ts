@@ -21,6 +21,8 @@ const SHOWN: ReadonlyArray<[string, number, string[]]> = [
     ["set_fields", 0, ["fields", "0", "unit"]],
     ["set_fields", 0, ["fields", "0", "emptyText"]],
     ["set_map", 0, ["title"]],
+    ["set_menu", 0, ["tabs", "0", "name"]],
+    ["set_menu", 0, ["tabs", "0", "items", "0", "name"]],
     ["set_basemap", 0, ["label"]],
     ["set_basemap", 0, ["attribution"]],
     ["set_itinerary", 0, ["label"]],

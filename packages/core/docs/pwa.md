@@ -68,6 +68,10 @@ Without `assets`, the list is every file under `dir`, minus the worker, `lazyAss
 hidden files, `.map`, `.gz` and `.br`. The cache version is suffixed with a fingerprint of that list
 and of its content: a deployment that changes nothing purges nothing.
 
+Language files (`…lang-<code>-<hash>.js`) may go in either list. In the derived list, the six are
+kept at install. In `lazyAssets`, the worker keeps the language the page displays, from the first
+visit, and no other.
+
 ::: warning
 
 Everything listed is downloaded at the **first visit**. Exclude what a user does not need to open the
@@ -176,6 +180,10 @@ registration's `scriptURL`, so a worker of yours named `vendor-sw-core.js` is no
 | **Android / Chrome / Edge** | Captures `beforeinstallprompt` → shows a custom banner with an install button                                                        |
 | **iOS Safari**              | `beforeinstallprompt` does not exist → shows a manual banner explaining how to add the app to the home screen through the Share menu |
 | **Other browsers**          | No `beforeinstallprompt` → no banner                                                                                                 |
+
+Both banners take the colours of the theme and stand at the foot of the map, above the credits and
+beside the zoom buttons, at every width. On a page without the interface, they stand at the foot of
+the window.
 
 #### Android banner
 
@@ -338,6 +346,7 @@ packages/core/src/
 └── capabilities/pwa/
     ├── pwa-capability.ts       ← Capability declaration (gate, configSchema)
     ├── pwa-manager.ts          ← Orchestrator + PWAConfig interface
+    ├── banner-frame.ts         ← Look and place shared by both banners
     ├── install-prompt.ts       ← Android banner
     ├── ios-banner.ts           ← iOS instructions banner
     ├── platform.ts             ← Platform detection

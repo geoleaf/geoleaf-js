@@ -10,15 +10,16 @@
 import type { IsochroneMap } from "./map-binding.js";
 import type { IsochroneLayer } from "./model.js";
 
-/** Class of the credit element — styled by the plugin's stylesheet. */
-const CREDIT_CLASS = "gl-isochrone-attribution";
+/** Classes of the credit element: the look the core gives a credit, and its own name. */
+const CREDIT_CLASS = "gl-map-credit gl-isochrone-attribution";
 
 /**
- * The credit element, written in the map's container.
+ * The credit element, written in the engine's bottom-right corner.
  *
  * ⚠️ The adapter's own `attribution` option of a layer is not used: no adapter reads it for a
- * GeoJSON layer, so the credit would never show. The element goes in the container the adapter
- * hands out — no access to the engine's native map is needed.
+ * GeoJSON layer, so the credit would never show. The corner is found in the container the adapter
+ * hands out — no access to the engine's native map is needed. In the container itself the element
+ * would lie under the canvas, written and never seen.
  */
 export class AttributionNote {
     private element: HTMLElement | null = null;
@@ -38,11 +39,13 @@ export class AttributionNote {
             return;
         }
         const container = map.getContainer();
-        if (!this.element || this.element.parentElement !== container) {
+        // The engine always builds its corners; the container is for a host that draws its own.
+        const corner = container.querySelector(".maplibregl-ctrl-bottom-right") ?? container;
+        if (!this.element || this.element.parentElement !== corner) {
             this.element?.remove();
             this.element = document.createElement("div");
             this.element.className = CREDIT_CLASS;
-            container.append(this.element);
+            corner.append(this.element);
         }
         // `textContent`, never markup: a credit comes from a provider an integrator registered.
         this.element.textContent = credits.join(" · ");

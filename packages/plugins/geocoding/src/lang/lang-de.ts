@@ -3,16 +3,14 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const langGeocodingDe = {
+const langGeocodingDe: LangDict = {
     "geocoding.toolbar.button": "Adresssuche",
     "geocoding.control.placeholder": "Adresse suchen…",
-    "geocoding.control.searchAriaLabel": "Adresssuche",
-    "geocoding.control.submitAriaLabel": "Suche starten",
+    "geocoding.control.hint": "Geben Sie mindestens {0} Zeichen ein.",
     "geocoding.control.clearAriaLabel": "Suche löschen",
     "geocoding.control.noResults": "Keine Ergebnisse",
-    "geocoding.control.resultOne": "1 Ergebnis",
-    "geocoding.control.resultMany": "{0} Ergebnisse",
     "geocoding.kind.housenumber": "Hausnummer",
     "geocoding.kind.street": "Straße",
     "geocoding.kind.locality": "Ort",
@@ -22,9 +20,8 @@ const langGeocodingDe = {
     "geocoding.kind.village": "Dorf",
     "geocoding.kind.suburb": "Stadtteil",
     "geocoding.detail.adminLevel": "Verwaltungsebene {level}",
-    "geocoding.detail.adminLevel8": "Gemeinde",
     "geocoding.detail.adminLevel7": "Bezirk",
     "geocoding.detail.adminLevel6": "Kreis",
-} satisfies Record<string, string>;
+};
 
 export default langGeocodingDe;

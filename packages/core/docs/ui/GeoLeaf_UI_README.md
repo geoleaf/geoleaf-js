@@ -4,343 +4,157 @@ title: "GeoLeaf.UI — UI module documentation"
 
 # GeoLeaf.UI — UI module documentation
 
-**Version:** 3.0.0
+`GeoLeaf.UI` carries the interface around the map: its panels, its tools, its menu, the light or dark
+theme and the notifications. The facade is `packages/core/src/api/geoleaf.ui.ts`, the code is under
+`packages/core/src/kernel/ui/`.
 
-**Module:** `packages/core/src/modules/built-in/ui/` (facade: `geoleaf.ui.ts`)
-
-The **GeoLeaf.UI** module handles every user-interface aspect of GeoLeaf. It follows a **modular architecture**, with dedicated sub-modules for specific responsibilities.
-
----
-
-## UI module architecture
-
-The UI module is split into TypeScript sub-modules:
-
-| Source file                    | Responsibilities                                                       |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| **`geoleaf.ui.ts`** (facade)   | Exports `UI` from `built-in/ui/ui-api.ts`                              |
-| **`ui-api.ts`** (orchestrator) | Delegates to the sub-modules and adapts `notify()`                     |
-| **`ui/theme.ts`**              | Light/dark theme: system detection, persistence, CSS class application |
-| **`ui/components.ts`**         | `_UIComponents` aggregate — recomposes `legend-symbols` + `widgets`    |
-| **`ui/legend-symbols.ts`**     | Legend symbol rendering (circle, line, polygon, star, icon)            |
-| **`ui/widgets.ts`**            | Reusable DOM components (accordion, toggles…)                          |
-| **`ui/event-delegation.ts`**   | DOM event delegation                                                   |
-| **`ui/pill-search.ts`**        | "Pill" search field                                                    |
-| **`ui/ui-slot-builder.ts`**    | Visibility guard + SVG allowlist for slot buttons (desktop and mobile) |
-| **`ui/toolbar-dispatch.ts`**   | Emission of `geoleaf:toolbar:action` (including lazy resolution)       |
-| **`ui/roving-tabindex.ts`**    | Keyboard arithmetic for roving-tabindex widgets (WCAG 1.5.5)           |
-| **`ui/desktop/`**              | Desktop panel and registry                                             |
-| **`ui/mobile/`**               | Mobile toolbar                                                         |
-
-> **Detailed documentation per component:**
->
-> - [GeoLeaf_UI_Components_README.md](./GeoLeaf_UI_Components_README.md) - Internal UI components
+| Part                                             | What it holds                                                                           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `packages/core/src/kernel/ui/shell/`             | The interface: header, ribbon, panels, status bar, sheet of a phone                     |
+| `packages/core/src/kernel/ui/menu/`              | Reads the menu file and the functions the modules declare                               |
+| `packages/core/src/kernel/ui/panel-panes.ts`     | The panels a capability or a plugin declares, opened by their id                        |
+| `packages/core/src/kernel/ui/map-tools.ts`       | The tools of the map, one running at a time                                             |
+| `packages/core/src/kernel/ui/theme.ts`           | Light or dark                                                                           |
+| `packages/core/src/kernel/ui/immersive.ts`       | The map alone, for a task that needs the whole screen                                   |
+| `packages/core/src/kernel/ui/ui-slot-builder.ts` | Whether a function may be shown: plugin present, key of the profile, delivery           |
+| `packages/core/src/kernel/ui/components.ts`      | Accordions and legend symbols: [internal components](./GeoLeaf_UI_Components_README.md) |
 
 ---
 
-## Responsibilities of the UI module
+## The interface
 
-GeoLeaf.UI covers **5 functional domains**:
+- **Header** — the title, the tabs of the menu, and the buttons of the interface: left, bottom and
+  right panel, settings, full screen, hide.
+- **Ribbon** — the functions of the open tab. While a tool runs, its options show there.
+- **Panels** — left for layers, legend, filters and the panels of the plugins; right for the feature
+  card; bottom for the table, the elevation profile and the timeline.
+- **Status bar** — scale, coordinates, data credits.
+- **On the map** — the user's position and the zoom.
 
-### 1. Visual theme management
+On a phone, the tabs stand at the foot of the screen and one panel shows at a time, in a sheet. The
+four layouts are described in [Layouts of the interface](./BREAKPOINTS.md).
 
-- Applies the light/dark theme to `<body>` and `#geoleaf-map`
-- Detects the system preference (`prefers-color-scheme`) through `initAutoTheme()`
-- Persists the choice in `localStorage` (key `geoleaf_theme`)
-- Interactive toggle through `data-gl-role="theme-toggle"`
-- Keeps listening to `matchMedia` so OS changes are followed in auto mode
+The interface is laid around the element of class `gl-main`, inside its parent. A page without that
+element shows the map alone.
 
-### 2. ~~POI panel construction~~ — moved
+What the tabs hold is decided by the menu of the profile: [Compose the menu](../MENU_GUIDE.md).
 
-Feature-card rendering (side panel, popup, tooltip) with JSON layouts, dot-notation field
-resolution and accordion sections **no longer belongs to `GeoLeaf.UI`**: it is handled by the
-**`feature-info`** capability, built into the core and configured per layer
-(`layers.<id>.capabilities.feature-info`). The `ui/content-builder/` module that carried this
-domain has been removed, along with `GeoLeaf.POI` (the POI sub-system was dissolved in v3.0.0).
-See [API_REFERENCE.md](../API_REFERENCE.md).
+### Two keys of the profile
 
-### 3. ~~Filter panels~~ — moved
+In `config/core/ui.json`:
 
-The filter panel (construction from the profile, category/tag/search/proximity states, counters,
-active tags) belongs to the **`filter`** capability and is driven through **`GeoLeaf.Filter`**
-(singular). `GeoLeaf.UI` no longer builds any of it.
-
-### 4. MapLibre controls
-
-- Geolocation control — `geolocation` capability, configured by `modules.geolocation`
-- Theme-toggle control embedded in the map — `theme-toggle` capability, configured by
-  `modules.theme-toggle`
-
-> Neither control is created through `GeoLeaf.UI`: each capability installs its own from its
-> configuration. Fullscreen and POI creation are no longer
-> `GeoLeaf.UI` controls: the former belongs to the `fullscreen` capability, the latter to the
-> `@geoleaf-plugins/editor` plugin (`GeoLeaf.Editor`).
-
-### 5. DOM utilities
-
-- Toast notifications (`success`, `error`, `warning`, `info`) — rendered by the
-  `toast-renderer` capability; `GeoLeaf.UI.notify()` remains the call surface
-- Event delegation
-- DOM helpers (`resolveField`, `getActiveProfileConfig`)
-
-> **What GeoLeaf.UI does NOT handle**:
->
-> - Basemaps (see `GeoLeaf.Baselayers`)
-> - Layer data, points included (see `GeoLeaf.Layers`)
-> - Filtering logic (see `GeoLeaf.Filter`)
-> - Feature-card rendering on click (`feature-info` capability, configured per layer)
-> - GeoJSON (internal module, configured through `geojsonLayers` in `profile.json`)
-> - Legend (see `GeoLeaf.Legend`)
+| Key            | Default | Effect                                                                                         |
+| -------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `ui.showBars`  | `true`  | `false`: no header, ribbon nor status bar. The page opens the panels through `GeoLeaf.UI`      |
+| `ui.openPanel` | —       | The panel open at start-up on a wide frame: `"layers"`, `"legend"`, `"filters"`, or a plugin's |
 
 ---
 
 ## Public API
 
-### Theme API
+### Panels
 
-| Function                      | Description                                            | Returns  |
-| ----------------------------- | ------------------------------------------------------ | -------- |
-| `getCurrentTheme()`           | Returns the active theme (`"light"` or `"dark"`)       | `string` |
-| `applyTheme(theme, persist?)` | Applies a theme (`"light"`, `"dark"`)                  | `void`   |
-| `toggleTheme()`               | Switches between light and dark                        | `void`   |
-| `initThemeToggle(options)`    | Initialises the theme toggle button                    | `void`   |
-| `initAutoTheme(themeConfig)`  | Initialises the auto theme from the profile `ui.theme` | `void`   |
-
-**Example:**
+| Function                  | Description                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `openPanel(id)`           | Opens a panel, never toggles. `false` when nobody declared it                                  |
+| `closePanel(id?)`         | Closes one panel, or all                                                                       |
+| `getOpenPanel()`          | The open panel, or `null`                                                                      |
+| `registerPanelPane(pane)` | Declares a panel of your own                                                                   |
+| `openPane(id)`            | Opens a declared panel; asked during the boot, it opens as soon as the interface is there      |
+| `closePane(id?)`          | Closes it                                                                                      |
+| `setPaneSize(size)`       | Height of a phone's sheet: `"peek"`, `"half"` or `"full"`. Gives `false` when no sheet is open |
 
 ```js
-// Apply the dark theme
+// Open the legend from a button of the page.
+if (!GeoLeaf.UI.openPanel("legend")) console.info("No legend in this profile");
+```
+
+`geoleaf:panel:opened` and `geoleaf:panel:closed` tell when a panel opens and closes; `detail.tabId`
+is its id.
+
+### Tools of the map
+
+| Function                | Description                                           |
+| ----------------------- | ----------------------------------------------------- |
+| `registerMapTool(tool)` | Declares a tool, under the identifier of its function |
+| `openMapTool(id)`       | Starts it, after stopping the one that runs           |
+| `closeMapTool(id?)`     | Stops it                                              |
+| `getOpenMapTool()`      | The tool that runs, or `null`                         |
+
+An unsaved input is never dropped without asking. How to write a tool and a panel:
+[Plugin development guide](../PLUGIN_DEVELOPMENT_GUIDE.md).
+
+### Menu
+
+`setMenu(menu)` draws another menu than the profile's, without saving it; `setMenu()` gives the
+profile's own back.
+
+### Theme
+
+| Function                      | Description                                                  |
+| ----------------------------- | ------------------------------------------------------------ |
+| `getCurrentTheme()`           | `"light"` or `"dark"`                                        |
+| `applyTheme(theme, persist?)` | Applies a theme; kept on the device unless `persist: false`  |
+| `setTheme(theme, persist?)`   | The same function                                            |
+| `toggleTheme()`               | Goes from one to the other                                   |
+| `initAutoTheme(theme)`        | Applies `ui.theme` at boot: `"light"`, `"dark"` or `"auto"`  |
+| `initThemeToggle(options)`    | Wires a button of your page, `[data-gl-role="theme-toggle"]` |
+
+```js
 GeoLeaf.UI.applyTheme("dark");
-
-// Read the current theme
-const theme = GeoLeaf.UI.getCurrentTheme(); // "dark"
-
-// Toggle
-GeoLeaf.UI.toggleTheme(); // switches to "light"
-
-// Initialise from the profile configuration (called automatically at boot)
-GeoLeaf.UI.initAutoTheme("auto"); // detects prefers-color-scheme
+console.info(GeoLeaf.UI.getCurrentTheme()); // "dark"
 ```
 
-### Controls API
+The theme is written as a class, `gl-theme-light` or `gl-theme-dark`, on `<body>` and on the map's
+container. The choice of the user is kept in `localStorage` (`geoleaf_theme`); without one, `"auto"`
+follows the system, and goes on following it. `geoleaf:ui-theme-changed` is sent on each change.
 
-`GeoLeaf.UI` creates no map control. The two controls below are installed by their capability
-and read through their own namespace:
+### Notifications
 
-| Namespace             | Configuration block    | Read members                               |
-| --------------------- | ---------------------- | ------------------------------------------ |
-| `GeoLeaf.Geolocation` | `modules.geolocation`  | `isEnabled()`, `getConfig()`, `getState()` |
-| `GeoLeaf.ThemeToggle` | `modules.theme-toggle` | `isEnabled()`, `getConfig()`               |
+The toasts are drawn by the `toast-renderer` capability.
 
-**Example:**
+| Function                                   | Description                                              |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `Notifications.success(message, options?)` | Success. Same for `info` and `warning`                   |
+| `Notifications.error(message, options?)`   | Error: it stays until closed, unless a duration is given |
+| `Notifications.show(message, options?)`    | The type is in the options                               |
+| `Notifications.clearAll()`                 | Removes every toast                                      |
+| `Notifications.enable()`, `.disable()`     | Turns the toasts on or off                               |
+| `Notifications.getStatus()`                | What is shown and waiting                                |
 
-```js
-// Is the user currently located?
-const { active, userPosition } = GeoLeaf.Geolocation.getState();
-```
-
-> **Removed in v3.0.0** _(breaking)_: `initFullscreenControl()` and `initPoiAddControl()` no
-> longer exist on `GeoLeaf.UI`. Fullscreen is an in-core capability enabled by configuration
-> (`modules.fullscreen`); POI creation belongs to the `@geoleaf-plugins/editor` plugin and is
-> driven through `GeoLeaf.Editor`.
-
-### Notifications API
-
-| Function                           | Description                         |
-| ---------------------------------- | ----------------------------------- |
-| `Notifications.init(config)`       | Initialises the notification system |
-| `Notifications.success(msg, dur?)` | Success toast (green)               |
-| `Notifications.error(msg, dur?)`   | Error toast (red)                   |
-| `Notifications.warning(msg, dur?)` | Warning toast (orange)              |
-| `Notifications.info(msg, dur?)`    | Information toast (blue)            |
-| `Notifications.clearAll()`         | Removes every active toast          |
-
-**Example:**
+`options` is a duration in milliseconds, or an object: `type`, `duration`, `persistent`,
+`dismissible`.
 
 ```js
 GeoLeaf.UI.Notifications.success("Data loaded");
-GeoLeaf.UI.Notifications.error("Network error", 8000);
+GeoLeaf.UI.Notifications.warning("Unstable connection", 8000);
 ```
 
-### Filter panel API — removed from `GeoLeaf.UI` in v3.0.0
+### The map alone
 
-> **`GeoLeaf.UI.buildFilterPanelFromActiveProfile()` no longer exists** _(breaking)_. Its builder
-> (`ui/filter-panel/**`) was removed when the `filter` capability was extracted: the panel now
-> builds itself from the active profile, and is driven through **`GeoLeaf.Filter`**.
+`setImmersive(true)` takes the interface off the screen for one task, `setImmersive(false)` gives it
+back; `{ fullscreen: true }` also asks the browser for the full screen. `isImmersive()` says which.
 
-**Example:**
+### Starting it yourself
 
-```js
-// The panel is mounted by the `filter` capability (enabled by configuration).
-// React to a filter change. The pass is also replayed, with `reason: "data"`, each time a
-// layer is written while a filter is active: reload on "filter" only — a listener that
-// rewrites a layer on every pass triggers the next one, and loops.
-GeoLeaf.Events.on("geoleaf:filters:applied", (event) => {
-    if (event.detail.reason !== "filter") return;
-    console.log(GeoLeaf.Filter.getActiveFilter());
-});
-
-// Apply / reset programmatically:
-GeoLeaf.Filter.applyFilter(filterState);
-GeoLeaf.Filter.reset();
-```
+`GeoLeaf.boot()` starts the interface. `initShell(options)` and `destroyShell()` rebuild it on a page
+that replaces the map: see [API Reference](../API_REFERENCE.md).
 
 ---
 
-## Initialisation
+## What is elsewhere
 
-### Through `GeoLeaf.UI.init()`
-
-Wrapper function that initialises the main UI components:
-
-```js
-GeoLeaf.UI.init({
-    buttonSelector: '[data-gl-role="theme-toggle"]', // Theme button selector
-    autoInitOnDomReady: true, // Auto init on DOMContentLoaded
-    map: mapInstance, // MapLibre instance
-    mapContainer: document.getElementById("map"), // Container used for fullscreen
-});
-```
-
-In practice, `init()` is called automatically at boot. Calling it manually is not required.
-
----
-
-## JSON configuration integration
-
-The UI module reads its configuration from `GeoLeaf.Config` (active profile):
-
-```json
-{
-    "ui": {
-        "theme": "auto",
-        "showCoordinates": true,
-        "showScale": true,
-        "scaleType": "numeric",
-        "permalink": {
-            "enabled": true,
-            "mode": "hash"
-        }
-    },
-    "layouts": {
-        "poiSidePanel": [
-            { "type": "title", "field": "label" },
-            { "type": "rating", "field": "attributes.rating" }
-        ]
-    },
-    "filters": [
-        {
-            "id": "categories",
-            "type": "select",
-            "label": "Catégorie",
-            "field": "categoryId"
-        }
-    ]
-}
-```
-
----
-
-## Integration with other modules
-
-### UI ↔ Theme (sub-module)
-
-```js
-// geoleaf.ui.ts delegates to ui/theme.ts
-GeoLeaf.UI.applyTheme("dark");
-// → ui/theme.ts applies the CSS classes on <body> and #geoleaf-map
-// → dispatches the "geoleaf:ui-theme-changed" event
-```
-
-### UI ↔ Filters
-
-> **BREAKING (v3.0.0)** — `GeoLeaf.Filters.filterPoiList` is **removed**: it had no internal
-> consumer. The active filter panel is the `GeoLeaf.Filter` capability (singular) —
-> `getActiveFilter()` / `applyFilter(state)`. See
-> [API_REFERENCE.md](../API_REFERENCE.md#filter--the-filter-panel-singular).
->
-> **BREAKING (v3.1.0)** — the `GeoLeaf.Filters` namespace (plural) is removed entirely. All that
-> remained was `filterRouteList`, with no caller.
-
-```js
-// UI builds the interface, GeoLeaf.Filter (capability) runs the logic
-const state = GeoLeaf.Filter.getActiveFilter();
-GeoLeaf.Filter.applyFilter(state);
-```
-
-### UI ↔ feature cards
-
-Feature-card rendering is no longer driven from `GeoLeaf.UI`. Clicking a feature emits
-`geoleaf:feature:click`, which the `feature-info` capability renders according to the layer
-configuration:
-
-```js
-// Configured per layer — no imperative call:
-// layers.<id>.capabilities.feature-info = { … }
-GeoLeaf.Events.on("geoleaf:feature:click", (e) => {
-    console.log(e.detail.layerId, e.detail.properties);
-});
-```
-
-### UI ↔ Config
-
-```js
-// UI reads the active profile for layouts and filters
-const profile = GeoLeaf.Config.getActiveProfile();
-const layout = profile.layouts?.poiSidePanel || [];
-```
-
----
-
-## Good practices
-
-### Do
-
-```js
-// 1. Use applyTheme for programmatic changes
-GeoLeaf.UI.applyTheme("dark");
-
-// 2. Drive the filter panel through the Filter capability
-//    (the panel is built from the profile by the capability itself)
-GeoLeaf.Filter.applyFilter(filterState);
-GeoLeaf.Filter.reset();
-
-// 3. Customise a layer's feature card by CONFIGURATION, not by call
-//    layers.<id>.capabilities.feature-info — rendered by the feature-info capability
-```
-
-### Avoid
-
-```js
-// 1. Manipulating the theme CSS classes directly
-document.body.classList.add("gl-theme-dark"); // use applyTheme()
-
-// 2. Building the HTML of a feature card by hand
-container.innerHTML = `<h2>${f.label}</h2>`; // configure capabilities.feature-info
-
-// 3. Reaching into the sub-modules directly
-import { _UITheme } from "ui/theme.ts"; // use GeoLeaf.UI.applyTheme()
-```
-
----
-
-## Full API summary
-
-| Category          | Main functions                                                                               | Documentation                        |
-| ----------------- | -------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **Theme**         | `getCurrentTheme()`, `applyTheme()`, `toggleTheme()`, `initThemeToggle()`, `initAutoTheme()` | This README                          |
-| **Controls**      | none on `GeoLeaf.UI` — see `GeoLeaf.Geolocation`, `GeoLeaf.ThemeToggle`                      | This README                          |
-| **Notifications** | `notify()`, `Notifications.success()`, `.error()`, `.warning()`, `.info()`, `.clearAll()`    | This README                          |
-| **Mobile**        | `initMobileToolbar()`, `destroyMobileToolbar()`                                              | This README                          |
-| **Init**          | `init()`                                                                                     | This README                          |
-| ~~**Filters**~~   | moved — see `GeoLeaf.Filter` (`filter` capability)                                           | [API_REFERENCE](../API_REFERENCE.md) |
-| ~~**Content**~~   | moved — see the `feature-info` capability                                                    | [API_REFERENCE](../API_REFERENCE.md) |
-
----
+| Subject                      | Where                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| Filters                      | `GeoLeaf.Filter`, the `filter` capability                                  |
+| Feature card, popup, tooltip | The `feature-info` capability, configured on each layer                    |
+| User's position              | `GeoLeaf.Geolocation`: [Controls](./GeoLeaf_UI_Controls_README.md)         |
+| Basemaps, layers, legend     | `GeoLeaf.Baselayers`, `GeoLeaf.Layers`, `GeoLeaf.Legend`                   |
+| Colours of the interface     | [Internal components — CSS](./GeoLeaf_UI_Components_README.md#css-theming) |
 
 ## See also
 
-- [API_REFERENCE.md](../API_REFERENCE.md#layers--feature-data) - Layer data (replaces the POI module, dissolved in v3)
-- [API_REFERENCE.md](../API_REFERENCE.md#filter--the-filter-panel-singular) - Filter capability
-- [GeoLeaf_Config_README.md](../config/GeoLeaf_Config_README.md) - Configuration
-- [GeoLeaf_Core_README.md](../core/GeoLeaf_core_README.md) - Core module
+- [API_REFERENCE.md](../API_REFERENCE.md#ui--interface-controls)
+- [Menu functions](../MENU_FUNCTIONS.md)
+- [Events API](../EVENTS_API.md)
+- [Moving to version 4](../MIGRATION_V4.md)

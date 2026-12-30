@@ -68,6 +68,8 @@ export type TaxonomyFieldMappings = Record<
  * plus a direct `value → symbol` table. Referenced by one or more layers.
  */
 export interface TaxonomyDef {
+    /** Name of what the taxonomy sorts, in the language of the profile: the title of its filter. */
+    label?: string;
     /** Feature property holding the category value (required — explicit binding). */
     categoryField: string;
     /** Optional feature property holding the sub-category value. */
@@ -93,6 +95,20 @@ interface TaxonomyLayerBinding {
     categoryField?: string;
     /** Overrides the taxonomy's `subCategoryField` for this layer. */
     subCategoryField?: string;
+}
+
+/** One taxonomy with the layers that use it, read on the same columns. */
+export interface TaxonomyBinding {
+    /** Name of the taxonomy under `taxonomies`. */
+    readonly ref: string;
+    /** Name of what it sorts, when the profile gives one. */
+    readonly label?: string;
+    /** Feature property holding the category. */
+    readonly categoryField: string;
+    /** Feature property holding the sub-category. */
+    readonly subCategoryField?: string;
+    /** The layers bound to it. */
+    readonly layers: readonly string[];
 }
 
 /** Sprite / icon config (single source of truth for POI icon rendering). */

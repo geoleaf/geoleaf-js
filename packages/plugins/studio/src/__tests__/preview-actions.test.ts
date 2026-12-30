@@ -67,18 +67,22 @@ function fakeHost(over: { create?: unknown; setLayerStyle?: unknown; join?: unkn
     return { layers, styles };
 }
 
-describe("the preview adapter — beside the studio window", () => {
+describe("the preview adapter — beside the studio", () => {
     const rect = (left: number, top: number, right: number, bottom: number) =>
         ({ left, top, right, bottom, width: right - left, height: bottom - top }) as DOMRect;
 
-    /** A map of a size, a studio window over it, and the padding a framing asks for. */
-    function framed(map: [number, number], cover: [number, number, number, number]) {
+    /** A map of a size, the studio over it, and the padding a framing asks for. */
+    function framed(
+        map: [number, number],
+        cover: [number, number, number, number],
+        ...floating: Element[]
+    ) {
         const container = document.createElement("div");
         container.getBoundingClientRect = () => rect(0, 0, map[0], map[1]);
         const dialog = document.createElement("div");
-        dialog.className = "gl-studio-dialog";
+        dialog.className = "gl-studio";
         dialog.getBoundingClientRect = () => rect(...cover);
-        document.body.replaceChildren(dialog);
+        document.body.replaceChildren(dialog, ...floating);
         const fitBounds = vi.fn();
         const native = { getContainer: () => container };
         vi.stubGlobal("GeoLeaf", {
@@ -89,7 +93,7 @@ describe("the preview adapter — beside the studio window", () => {
         return (fitBounds.mock.calls[0]?.[1] as { padding: unknown }).padding;
     }
 
-    it("frames the data beside a window docked on the left", () => {
+    it("frames the data beside a pane docked on the left", () => {
         expect(framed([1440, 900], [0, 0, 760, 900])).toEqual({
             top: 40,
             right: 40,
@@ -107,16 +111,30 @@ describe("the preview adapter — beside the studio window", () => {
         });
     });
 
-    it("tells the window while a preview is on the map, and no longer", async () => {
-        const dialog = document.createElement("div");
-        dialog.className = "gl-studio-dialog";
-        document.body.append(dialog);
+    it("on a phone, frames it under the address field that floats over the map", () => {
+        const field = document.createElement("div");
+        field.className = "gl-shell__map-fields";
+        field.getBoundingClientRect = () => rect(10, 10, 350, 60);
+        field.getClientRects = () => [field.getBoundingClientRect()] as unknown as DOMRectList;
+        expect(framed([360, 800], [0, 360, 360, 800], field)).toEqual({
+            top: 100,
+            right: 40,
+            bottom: 480,
+            left: 40,
+        });
+    });
+
+    it("on a phone, leaves the map in sight while a preview is on it, and no longer", async () => {
+        const sizes: string[] = [];
         fakeHost();
+        const page = globalThis as unknown as { GeoLeaf: Record<string, unknown> };
+        page.GeoLeaf.UI = { setPaneSize: (size: string) => (sizes.push(size), true) };
         await showPreview("a", "A", COLLECTION, {});
-        expect(dialog.hasAttribute("data-previewing")).toBe(true);
+        await showPreview("b", "B", COLLECTION, {});
+        expect(sizes).toEqual(["half"]);
         hidePreview("a");
-        expect(dialog.hasAttribute("data-previewing")).toBe(false);
-        dialog.remove();
+        hidePreview("b");
+        expect(sizes).toEqual(["half", "full"]);
     });
 });
 

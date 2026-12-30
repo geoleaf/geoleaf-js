@@ -48,13 +48,20 @@ describe("coveredInsets", () => {
 
     it("ranks a full-height side panel on the right, not the top it also touches", () => {
         const map = container(1440, 900);
-        surface({ id: "gl-right-panel" }, rect(1084, 0, 356, 900));
+        surface({ className: "gl-shell__pane" }, rect(1084, 0, 356, 900));
         expect(coveredInsets(map)).toMatchObject({ right: 356, top: 0 });
+    });
+
+    it("does not count a side panel pinned beside the map", () => {
+        // The frame ends where the panel begins: they touch, and nothing is covered.
+        const map = container(1084, 900);
+        surface({ className: "gl-shell__pane" }, rect(1084, 0, 356, 900));
+        expect(coveredInsets(map)).toMatchObject({ right: 0, top: 0 });
     });
 
     it("ranks a full-width sheet hugging the bottom on the bottom, not a side", () => {
         const map = container(412, 915);
-        surface({ className: "gl-sheet-panel" }, rect(0, 412, 412, 503));
+        surface({ className: "gl-shell__pane" }, rect(0, 412, 412, 503));
         expect(coveredInsets(map)).toEqual({ top: 0, right: 0, bottom: 503, left: 0 });
     });
 
@@ -72,7 +79,7 @@ describe("coveredInsets", () => {
 
     it("counts the toolbar column on the left", () => {
         const map = container(412, 915);
-        surface({ className: "gl-map-toolbar" }, rect(8, 200, 44, 400));
+        surface({ className: "gl-shell__map-buttons" }, rect(8, 200, 44, 400));
         expect(coveredInsets(map)).toMatchObject({ left: 52, top: 0, bottom: 0 });
     });
 
@@ -97,7 +104,7 @@ describe("coveredInsets", () => {
 
     it("ignores a surface off the container — the closed sheet, slid below it", () => {
         const map = container(412, 915);
-        surface({ className: "gl-sheet-panel" }, rect(0, 915, 412, 503));
+        surface({ className: "gl-shell__pane" }, rect(0, 915, 412, 503));
         expect(coveredInsets(map).bottom).toBe(0);
     });
 });

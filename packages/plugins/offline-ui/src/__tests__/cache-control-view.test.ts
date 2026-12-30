@@ -9,7 +9,7 @@
  * test the function it claimed to verify:
  *
  * ```js
- * const openCacheModal = () => { const m = document.getElementById("gl-cache-modal");
+ * const openCacheModal = () => { const m = document.getElementById("gl-cache-panel");
  *                                if (m) m.style.display = "flex"; };
  * openCacheModal();
  * expect(modal.style.display).toBe("flex");   // verifies the 3 lines above
@@ -24,7 +24,7 @@
  * ## What is targeted, and why these three modules
  *
  * `cache-control-dom.ts`, `cache-control-state.ts` and `cache-control-events.ts`
- * were at **0%** coverage (~600 l.), while `modal-manager.ts` — which the core's
+ * were at **0%** coverage (~600 l.), while `cache-pane.ts` — which the core's
  * test also simulated — is already at 91.66% via `cache-button.test.ts`. The
  * hole was here.
  *
@@ -49,7 +49,6 @@ import {
     attachEventListeners,
     handleLayersToggle,
     handleStatusToggle,
-    toggleCollapsed,
     cleanup,
 } from "../cache/cache-control-events.js";
 import type { CacheControlOptions, CacheControlState } from "../cache/cache-control-types.js";
@@ -92,7 +91,6 @@ type Delegations =
     | "_handleLayersToggle"
     | "_handleStatusToggle"
     | "_handleCancelled"
-    | "_toggleCollapsed"
     | "_updateProgress"
     | "_updatePullProgress"
     | "_updateClearProgress"
@@ -147,15 +145,12 @@ function makeSelf(options: CacheControlOptions = {}): SelfDouble {
     const self: Omit<SelfDouble, Delegations | "_buildStructure"> &
         Partial<Pick<SelfDouble, Delegations>> = {
         options: {
-            position: options.position || "topright",
-            collapsed: options.collapsed || false,
-            collapsible: options.collapsible !== false,
+            ...options,
         },
         _eventCleanups: [],
         _map: null,
         _container: document.createElement("div"),
         _bodyEl: null,
-        _toggleBtn: null,
         _layersContent: null,
         _layersToggleBtn: null,
         _statusToggleBtn: null,
@@ -181,7 +176,6 @@ function makeSelf(options: CacheControlOptions = {}): SelfDouble {
     self._handleLayersToggle = vi.fn();
     self._handleStatusToggle = vi.fn();
     self._handleCancelled = vi.fn();
-    self._toggleCollapsed = vi.fn();
     self._updateProgress = vi.fn();
     self._updatePullProgress = vi.fn();
     self._updateClearProgress = vi.fn();
@@ -204,71 +198,12 @@ beforeEach(() => {
 // ─── Structure DOM ──────────────────────────────────────────────────────────────
 
 describe("buildStructure — squelette", () => {
-    test("construit wrapper, en-tête et corps", () => {
+    test("construit wrapper et corps", () => {
         const self = mount(makeSelf());
 
         expect(self._container.querySelector(".gl-cache-control__wrapper")).not.toBeNull();
-        expect(self._container.querySelector(".gl-cache-control__header")).not.toBeNull();
         expect(self._bodyEl).not.toBeNull();
         expect(el(self._bodyEl).className).toBe("gl-cache-control__body");
-    });
-
-    test("le titre porte l'icône et le libellé", () => {
-        const self = mount(makeSelf());
-        const title = $(".gl-cache-control__title", self._container);
-
-        expect(title.querySelector(".gl-cache-control__icon")).not.toBeNull();
-        expect(title.textContent).toContain("Offline cache");
-    });
-
-    test("un clic sur l'en-tête ne remonte pas jusqu'à la carte", () => {
-        const self = mount(makeSelf());
-        const onMap = vi.fn();
-        document.body.addEventListener("click", onMap);
-
-        $(".gl-cache-control__header", self._container).click();
-
-        expect(onMap).not.toHaveBeenCalled();
-        document.body.removeEventListener("click", onMap);
-    });
-
-    test("collapsible:true pose le bouton de repli", () => {
-        const self = mount(makeSelf({ collapsible: true }));
-
-        expect(self._toggleBtn).not.toBeNull();
-        expect(el(self._toggleBtn).type).toBe("button");
-        expect(el(self._toggleBtn).getAttribute("aria-label")).toBe("Offline cache");
-    });
-
-    test("collapsible:false ne le pose pas", () => {
-        const self = mount(makeSelf({ collapsible: false }));
-
-        expect(self._toggleBtn).toBeNull();
-        expect(self._container.querySelector(".gl-cache-control__toggle")).toBeNull();
-    });
-
-    test("le bouton de repli délègue à _toggleCollapsed sans remonter", () => {
-        const self = mount(makeSelf());
-        const onMap = vi.fn();
-        document.body.addEventListener("click", onMap);
-
-        el(self._toggleBtn).click();
-
-        expect(self._toggleCollapsed).toHaveBeenCalledTimes(1);
-        expect(onMap).not.toHaveBeenCalled();
-        document.body.removeEventListener("click", onMap);
-    });
-
-    test("collapsed:true marque le conteneur dès la construction", () => {
-        const self = mount(makeSelf({ collapsed: true }));
-
-        expect(self._container.classList.contains("gl-cache-control--collapsed")).toBe(true);
-    });
-
-    test("collapsed:false ne le marque pas", () => {
-        const self = mount(makeSelf({ collapsed: false }));
-
-        expect(self._container.classList.contains("gl-cache-control--collapsed")).toBe(false);
     });
 
     test("branche les écouteurs en fin de construction", () => {
@@ -934,25 +869,6 @@ describe("accordéons", () => {
         const self = makeSelf();
 
         expect(() => handleStatusToggle(self)).not.toThrow();
-    });
-
-    test("toggleCollapsed bascule la classe ET l'option", () => {
-        const self = mount(makeSelf({ collapsed: false }));
-
-        toggleCollapsed(self);
-        expect(self._container.classList.contains("gl-cache-control--collapsed")).toBe(true);
-        expect(self.options.collapsed).toBe(true);
-
-        toggleCollapsed(self);
-        expect(self.options.collapsed).toBe(false);
-    });
-
-    test("toggleCollapsed ne fait rien sans conteneur", () => {
-        const self = makeSelf();
-        // Absent on purpose: the guard under test is the one the double's type rules out.
-        self._container = null as never;
-
-        expect(() => toggleCollapsed(self)).not.toThrow();
     });
 });
 

@@ -14,9 +14,6 @@
  *   - `globals.ui.ts` (`setupUI`, B6) — `_LegendControl` / `_LegendGenerator` ;
  *   - `globals.api.ts` (`assignApiFacades`, B11) — `Legend` (the public facade).
  *
- * The mobile toolbar icon is carried by the MODULE (`LegendModule.ui.mobileIcon`),
- * not by the capability declaration — `createModule()` transports it as-is.
- *
  * ⚠ `LegendModule` here is the `ICoreModule` class from `./module.ts` — NOT the same-named
  * internal API object inside `./legend.ts` (re-exported by `./public-api.ts`). The two have
  * always been distinct; they are now at least neighbours rather than a cross-tree pair.

@@ -10,14 +10,11 @@
  *
  * Reads `modules.legend.*` from the core Config singleton (typed import — the
  * in-core equivalent of the former `GeoLeaf.Config.get` runtime seam) and merges
- * it over the built-in defaults. S10 F2 — replaces the scattered `ui.showLegend` /
- * `legendConfig` reads. `collapsible` is intentionally not a profile setting (a
- * fixed control constant applied in `public-api.ts`).
+ * it over the built-in defaults.
  */
 
 import type { LegendModuleConfig } from "./types.js";
 import { Config } from "../../kernel/config/config-primitives.js";
-import { getLabel } from "../../utils/i18n/i18n.js";
 
 /** Subset of `Config` consumed here (`get` is augmented onto Config at runtime). */
 interface ConfigLike {
@@ -25,34 +22,8 @@ interface ConfigLike {
 }
 const _Config = Config as ConfigLike;
 
-/**
- * Built-in defaults. `enabled` is `true` — the legend is opt-out (active unless a
- * profile sets `modules.legend.enabled: false`). `position` / `collapsedByDefault`
- * / `title` reproduce the former hardcoded control options so a profile carrying
- * no `modules.legend` block renders exactly as before.
- */
-const DEFAULTS: Omit<LegendModuleConfig, "title"> = {
-    enabled: true,
-    position: "bottomleft",
-    collapsedByDefault: false,
-};
-
-/**
- * Default panel title, resolved from the dictionary.
- *
- * ⚠️ Resolved LAZILY, per call — never hoisted into {@link DEFAULTS}. A module-level
- * `getLabel()` would run at import time, before `initI18n()` has read `ui.language`, and
- * would freeze the fallback language for the process. The boot order makes that a real
- * hazard, not a theoretical one.
- *
- * Was the English literal `"Legend"` until an audit surfaced it: the schema advertised no
- * default at all, so a French interface served an English title to all six locales and
- * nothing failed. The key exists in the six dictionaries and is enforced by
- * `__tests__/i18n/requested-keys-exist.test.ts`.
- */
-function _defaultTitle(): string {
-    return getLabel("ui.legend.title");
-}
+/** Built-in defaults: the legend is there unless a profile sets `modules.legend.enabled: false`. */
+const DEFAULTS: LegendModuleConfig = { enabled: true };
 
 /**
  * Reads `modules.legend.*` from the running core config and merges it over the
@@ -62,7 +33,7 @@ function _defaultTitle(): string {
  * `isLegendEnabled()`, `getLegendConfig().enabled !== false` under another name.
  * Legend was the ONLY capability doing so: every sibling late-gate reads its own
  * `getXConfig()` inline (`scale/lifecycle.ts`, `coordinates/lifecycle.ts`,
- * `geolocation/lifecycle.ts`, `theme-toggle/lifecycle.ts`,
+ * `geolocation/lifecycle.ts`, `theme-toggle/module.ts`,
  * `toast-renderer/lifecycle.ts`, `filter/lifecycle.ts`,
  * `route/lifecycle.ts`, `feature-info/lifecycle.ts`). The late re-gate
  * legend needs is real — the boot gate runs on the pre-merge `baseCfg` — but it is
@@ -71,5 +42,5 @@ function _defaultTitle(): string {
  */
 export function getLegendConfig(): LegendModuleConfig {
     const raw = _Config.get?.<Partial<LegendModuleConfig>>("modules.legend", {}) ?? {};
-    return { ...DEFAULTS, title: _defaultTitle(), ...raw };
+    return { ...DEFAULTS, ...raw };
 }

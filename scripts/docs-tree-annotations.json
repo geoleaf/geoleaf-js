@@ -72,7 +72,6 @@
         "packages/plugins/flatgeobuf/src": "`@geoleaf-plugins/flatgeobuf` — lecture FlatGeobuf avec filtrage spatial par emprise",
         "packages/plugins/geocoding/src": "`@geoleaf-plugins/geocoding` — recherche d'adresses, avec registre de fournisseurs",
         "packages/plugins/geocoding/src/lang": "Dictionnaires i18n du plugin — 6 locales",
-        "packages/plugins/geocoding/src/ui": "La pastille de recherche — copie délibérée du `pill-search` du core, surveillée contre la dérive (report PLUGINS S9)",
         "packages/plugins/measure/src": "`@geoleaf-plugins/measure` — mesures sur la carte : moteur, couches de dessin, export GeoJSON, encadré de récapitulatif",
         "packages/plugins/measure/src/lang": "Dictionnaires i18n du plugin — 6 locales",
         "packages/plugins/measure/src/tools": "Les outils de mesure (distance, polygone, cercle, rectangle, GPS, annotation) et leur socle commun",

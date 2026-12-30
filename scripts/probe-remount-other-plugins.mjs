@@ -5,7 +5,7 @@
  * `websocket`, `flatgeobuf`, `cog`, `file-import`. Measured in a real Chromium against
  * `deploy-full`.
  *
- * WHY IT EXISTS. The first probe covers the plugins that declare a lazy toolbar slot, plus
+ * WHY IT EXISTS. The first probe covers the plugins that declare a lazy function, plus
  * `connector`. These seven declare none: nothing told what a guidance session, an open offline
  * window, a hosted pane, an open socket or a layer added by a call become when the application
  * is unmounted. What they hold is not in the DOM for half of them — a position watch, a screen
@@ -15,11 +15,11 @@
  * WHAT IT MEASURES, one plugin per page: the plugin is brought to its BUILT state on a mounted
  * application, then four readings — before, built, after `unmount()`, after the next `mount()` —
  * and, where it means something, a fifth after a gesture on the new map. `routing` is read
- * twice, once per pane host: the mobile sheet below 1440 px, the desktop panel above.
+ * twice, once per layout: the sheet of a phone, the pane beside the map.
  *
  *   navigation    a guidance session on a synthetic itinerary, fed two positions
- *   offline-ui    the offline window, opened by its toolbar button
- *   routing       the itinerary pane, opened by its toolbar button
+ *   offline-ui    the offline panel, opened from the menu
+ *   routing       the itinerary pane, opened from the menu
  *   websocket     a connection to a simulated server, one channel subscribed
  *   flatgeobuf    a layer loaded by extent, auto-refreshing on camera moves
  *   cog           a raster layer added on the map
@@ -33,7 +33,7 @@
  * ⚠️ RUN THE FOUR-STEP REGENERATION FIRST: it reads whatever nginx serves.
  *
  * Usage:  E2E_TARGET=nginx node scripts/probe-remount-other-plugins.mjs [plugin…]
- *         (no argument: the seven; `routing` runs under both hosts)
+ *         (no argument: the seven; `routing` runs under both layouts)
  * Exit:   0 = every plugin asked for was measured · 1 = one could not be (named in the output)
  *
  * ⚠️ `E2E_TARGET=nginx` is NOT optional: `baseURL()` defaults to the `ports` target, whose
@@ -45,6 +45,7 @@ import { chromium } from "@playwright/test";
 import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 import { baseURL } from "../e2e/helpers/base-url.ts";
 import { installListenerProbe, livePageListeners } from "../e2e/helpers/listener-probe.ts";
+import { openPane } from "../e2e/helpers/shell.ts";
 
 const ORIGIN = process.env.GEOLEAF_PROBE_URL || baseURL("full");
 const MAP_ID = "geoleaf-map";
@@ -272,20 +273,9 @@ function count(/** @type {import("@playwright/test").Page} */ page, /** @type {s
     return page.locator(sel).count();
 }
 
-/** Clicks a toolbar button through the DOM — whichever toolbar the viewport shows. */
-async function clickToolbar(
-    /** @type {import("@playwright/test").Page} */ page,
-    /** @type {string} */ action
-) {
-    const clicked = await page.evaluate((a) => {
-        const button = /** @type {HTMLElement | null} */ (
-            document.querySelector(`[data-gl-toolbar-action="${a}"]`)
-        );
-        button?.click();
-        return button !== null;
-    }, action);
-    if (!clicked) throw new Error(`aucun bouton de barre « ${action} »`);
-    await page.waitForTimeout(900);
+/** How many entries of the menu name a function, in the tab that shows it. */
+function entries(/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ id) {
+    return count(page, `[data-gl-function="${id}"]`);
 }
 
 /**
@@ -320,7 +310,7 @@ function routingReading(/** @type {import("@playwright/test").Page} */ page) {
                 (el) => el.parentElement?.id || el.parentElement?.className || "?"
             ),
             marques: marks,
-            "boutons de barre": document.querySelectorAll('[data-gl-toolbar-action="routing"]')
+            "entrées de menu": document.querySelectorAll('[data-gl-function="routing.panel"]')
                 .length,
             "module au registre": w.GeoLeaf.registry?.has?.("routing") ?? false,
         };
@@ -329,10 +319,10 @@ function routingReading(/** @type {import("@playwright/test").Page} */ page) {
 
 /** @type {Subject} */
 const ROUTING = {
-    build: (page) => clickToolbar(page, "routing"),
+    build: (page) => openPane(page, "routing.panel", "routing"),
     read: routingReading,
     gesture: async (page) => {
-        await clickToolbar(page, "routing");
+        await openPane(page, "routing.panel", "routing");
         return "rouvrir le volet";
     },
 };
@@ -387,24 +377,24 @@ const SUBJECTS = {
 
     "offline-ui": {
         build: async (page) => {
-            await clickToolbar(page, "offline-ui");
-            await page.locator("#gl-cache-modal").waitFor({ state: "visible", timeout: 8000 });
-            // The window keeps rendering after it shows: its listeners are read once it is done.
+            await openPane(page, "offline-ui.cache");
+            await page.locator("#gl-cache-panel").waitFor({ state: "visible", timeout: 8000 });
+            // The panel keeps rendering after it shows: its listeners are read once it is done.
             await page.waitForTimeout(1500);
         },
         read: async (page) => ({
-            "fenêtre hors-ligne": await count(page, "#gl-cache-modal"),
-            "boutons de barre": await count(page, '[data-gl-toolbar-action="offline-ui"]'),
+            "panneau hors-ligne": await count(page, "#gl-cache-panel"),
+            "entrées de menu": await entries(page, "offline-ui.cache"),
         }),
         gesture: async (page) => {
-            await clickToolbar(page, "offline-ui");
+            await openPane(page, "offline-ui.cache");
             await page.waitForTimeout(1500);
-            return "rouvrir la fenêtre";
+            return "rouvrir le panneau";
         },
     },
 
-    "routing (feuille mobile)": { ...ROUTING, viewport: { width: 1280, height: 720 } },
-    "routing (panneau de bureau)": { ...ROUTING, viewport: { width: 1600, height: 900 } },
+    "routing (feuille de téléphone)": { ...ROUTING, viewport: { width: 412, height: 839 } },
+    "routing (volet, écran large)": { ...ROUTING, viewport: { width: 1600, height: 900 } },
 
     websocket: {
         build: async (page) => {

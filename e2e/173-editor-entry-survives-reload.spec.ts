@@ -11,9 +11,9 @@
  * creates the feature. Declined, the entry is erased and never offered again.
  *
  * Seen red on the bundle built before the change: after the reload, the editor's button opened
- * its menu and nothing else — no question, no form.
+ * its options and nothing else — no question, no form.
  *
- * ⚠️ THE EDITOR IS ENTERED BY ITS TOOLBAR BUTTON, a real click: the plugin is lazy, and what the
+ * ⚠️ THE EDITOR IS ENTERED BY ITS BUTTON IN THE MENU, a real click: the plugin is lazy, and what the
  * spec proves is that the offer comes at the user's own first gesture, on a plugin that was not
  * loaded yet.
  */
@@ -22,6 +22,8 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { drawOption } from "./helpers/editor.js";
+import { pressFunction } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, EarlyWin, LayersApi, PluginsApi, Win } from "./helpers/page-api.js";
 import {
@@ -47,7 +49,6 @@ const TITLE = titleProperty(LAYER);
 const ENDPOINT = "https://backend.test/captures";
 const WAIT_MS = 20_000;
 const TYPED = "Saisie interrompue 173";
-const EDITOR_BUTTON = '[data-gl-toolbar-action="editor"]';
 const FORM = ".gl-form-modal-panel:not(.gl-form-modal-confirm)";
 const QUESTION = ".gl-form-modal-confirm";
 
@@ -129,11 +130,11 @@ function keptKeys(page: Page): Promise<string[]> {
     );
 }
 
-/** Reloads, boots, and enters the editor by its toolbar button. */
+/** Reloads, boots, and enters the editor by its button. */
 async function reloadAndEnterEditor(page: Page): Promise<void> {
     await page.reload();
     await boot(page);
-    await page.locator(EDITOR_BUTTON).first().click();
+    await pressFunction(page, "editor.draw");
 }
 
 test.beforeEach(async ({ context, page }) => {
@@ -190,9 +191,9 @@ test("🛑 refusée, l'entrée est effacée et n'est plus proposée", async ({ p
     await expect(page.locator(FORM)).toHaveCount(0);
     expect(await keptKeys(page)).toEqual([]);
 
-    // The next entry into the editor asks nothing: its menu opens, and that is all.
+    // The next entry into the editor asks nothing: its options show, and that is all.
     await reloadAndEnterEditor(page);
-    await expect(page.locator(".gl-editor-root")).toBeVisible({ timeout: WAIT_MS });
+    await expect(drawOption(page, "point")).toBeVisible({ timeout: WAIT_MS });
     await expect(question).toHaveCount(0);
 });
 
@@ -201,7 +202,7 @@ test("une saisie enregistrée ne laisse rien à reprendre", async ({ page }) => 
     await page.locator(`${FORM} .gl-form-modal__btn-save`).click();
     await expect(page.locator(FORM)).toHaveCount(0, { timeout: 10_000 });
     await reloadAndEnterEditor(page);
-    await expect(page.locator(".gl-editor-root")).toBeVisible({ timeout: WAIT_MS });
+    await expect(drawOption(page, "point")).toBeVisible({ timeout: WAIT_MS });
     await expect(page.locator(QUESTION)).toHaveCount(0);
     expect(await keptKeys(page)).toEqual([]);
 });

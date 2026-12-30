@@ -16,6 +16,11 @@
             "layerManagerId": "data-energie"
         },
         {
+            "id": "feux_historique",
+            "configFile": "layers/feux_historique/feux_historique_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
             "id": "aeroports",
             "configFile": "layers/aeroports/aeroports_config.json",
             "layerManagerId": "data-transport"

@@ -28,6 +28,7 @@ import {
     type SelectionSnapshot,
 } from "./selection/selection-state.js";
 import { vertexCount, applyComputedFields } from "./drawing/geo-compute.js";
+import { settleDrawnPoint } from "./drawing/drawn-point.js";
 import {
     pushOperation,
     discardOperations,
@@ -57,6 +58,8 @@ export interface EditorWiringContext {
     hideHost: (layerId: string, featureId: string) => void;
     /** Restores a hidden host original (clears the filter). */
     showHost: (layerId: string) => void;
+    /** Opens an entity of a layer for editing; `false` when it could not be. */
+    editExisting?: (layerId: string, featureId: string) => Promise<boolean>;
     /** Commits a geometry to the host source feature. */
     commitHost: (layerId: string, featureId: string, geometry: unknown) => void;
     /** Puts a created feature into its host layer; `true` when the layer now holds it. */
@@ -183,19 +186,42 @@ function _handleFinish(
     action: string
 ): void {
     if (action === ACTION_DRAW) {
-        _handleCreate(adapter, openForm, id, geometryType);
+        const shape = { id, geometryType };
+        if (geometryType === "Point") _settlePoint(adapter, openForm, shape);
+        else _handleCreate(adapter, openForm, shape);
         return;
     }
     const opType = EDIT_ACTION_OP[action];
     if (opType) _handleEdit(adapter, opType);
 }
 
+/** A shape whose creation form is to open. */
+interface DrawnShape {
+    /** Its id in the drawing engine. */
+    readonly id: string;
+    readonly geometryType: string;
+    /** The layer and the values of an entry found again after a reload. */
+    readonly restore?: ModalOpenOptions["restore"];
+}
+
+/** Opens the form of a point just drawn, unless it is already on the map — `drawing/drawn-point.ts`. */
+function _settlePoint(
+    adapter: TerraDrawAdapterInstance,
+    openForm: OpenForm,
+    shape: DrawnShape
+): void {
+    settleDrawnPoint(adapter, shape.id, {
+        create: () => _handleCreate(adapter, openForm, shape),
+        discard: () => _discardDrawn(adapter, shape.id),
+        editExisting: async (layerId, featureId) =>
+            (await _wiring?.editExisting?.(layerId, featureId)) ?? false,
+    });
+}
+
 function _handleCreate(
     adapter: TerraDrawAdapterInstance,
     openForm: OpenForm,
-    id: string,
-    geometryType: string,
-    restore?: ModalOpenOptions["restore"]
+    { id, geometryType, restore }: DrawnShape
 ): void {
     const feature = adapter.getFeature(id);
     if (!feature || !feature.geometry) return;
@@ -290,9 +316,11 @@ export function resumeCreate(
     kept: Pick<LocalDraft, "geometryType" | "layerId" | "values">
 ): boolean {
     if (!_openForm) return false;
-    _handleCreate(adapter, _openForm, id, kept.geometryType, {
-        layerId: kept.layerId,
-        values: kept.values,
+    // A point found again was asked about before the reload: its form reopens at once.
+    _handleCreate(adapter, _openForm, {
+        id,
+        geometryType: kept.geometryType,
+        restore: { layerId: kept.layerId, values: kept.values },
     });
     return true;
 }

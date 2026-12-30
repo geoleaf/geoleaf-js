@@ -3,8 +3,8 @@
 **Package:** `@geoleaf-plugins/offline-ui`
 
 Every recipe below calls **`GeoLeaf.Storage`**, which is the core's facade: this plugin is the
-window that draws it, and has no API of its own (see [API_REFERENCE.md](API_REFERENCE.md)). They
-are what the window does, written out — for an integrator who wants the same thing elsewhere in
+panel that draws it, and has no API of its own (see [API_REFERENCE.md](API_REFERENCE.md)). They
+are what the panel does, written out — for an integrator who wants the same thing elsewhere in
 the page.
 
 The facade's members are optional in the types, because it is inert until the offline engine has
@@ -97,7 +97,7 @@ document.addEventListener("geoleaf:cache:completed", (event) => {
 });
 ```
 
-To stop one: `GeoLeaf.Storage?.CacheManager?.cancelDownload()`. The window then reads
+To stop one: `GeoLeaf.Storage?.CacheManager?.cancelDownload()`. The panel then reads
 `geoleaf:cache:cancelled`.
 
 ---
@@ -144,7 +144,7 @@ console.log(`Currently online: ${stats?.online}`);
 
 ## Read the state of the write queue
 
-What the window shows at its top, in one read:
+What the panel shows at its top, in one read:
 
 ```javascript
 const status = await GeoLeaf.Storage?.getSyncStatus?.();
@@ -165,7 +165,7 @@ when the network comes back.
 
 ## Act on the captures set aside
 
-What the window's rows do — list by motive, retry where a retry can work, discard on
+What the panel's rows do — list by motive, retry where a retry can work, discard on
 confirmation:
 
 ```javascript
@@ -195,7 +195,7 @@ if (refused && window.confirm("This capture will never be sent. Discard it?")) {
 ## Ask whether a basemap can be prepared
 
 The offline preparation downloads ahead of use only from an origin declared for it
-(`modules.offline.dataOrigins`). The window greys the row of a basemap that will be refused;
+(`modules.offline.dataOrigins`). The panel greys the row of a basemap that will be refused;
 this is the question it asks (core ≥ 3.15.0):
 
 ```javascript
@@ -224,7 +224,7 @@ console.log(`${pending.length} edit(s) exported to ${url}`);
 
 ## Export the application's log
 
-What the window's last button downloads — the core's bounded, redacted journal, as JSON:
+What the panel's last button downloads — the core's bounded, redacted journal, as JSON:
 
 ```javascript
 const report = GeoLeaf.Log.exportDiagnostic();
@@ -238,4 +238,4 @@ console.log("Log ready at", url);
 
 - [OVERVIEW.md](OVERVIEW.md) — What the plugin is, and is not
 - [INSTALLATION.md](INSTALLATION.md) — Prerequisites and setup
-- [API_REFERENCE.md](API_REFERENCE.md) — What the window calls, and the events it follows
+- [API_REFERENCE.md](API_REFERENCE.md) — What the panel calls, and the events it follows

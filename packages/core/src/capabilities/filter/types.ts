@@ -8,7 +8,7 @@
 /**
  * Filter capability — public types.
  *
- * Generic attribute filter (S5): a side-panel that restricts feature display by
+ * Generic attribute filter (S5): a panel that restricts feature display by
  * attribute content, geometry-agnostic (point/line/polygon) and multi-source. A
  * declarative per-field descriptor states which fields are filterable and how.
  * Config lives under `modules.filter`. See `CDC_capacite-filter.md` v1.0.1.
@@ -54,7 +54,10 @@ export interface FilterFieldDescriptor {
     taxonomyRef?: string;
     /** Sub-category attribute field (`taxonomy`). */
     subField?: string;
-    /** Tag options: `"auto"` (distinct values from data) or a declared list (`tag`). */
+    /**
+     * Tag options (`tag`): `"auto"` — the default — for the values the entities bear, or a
+     * declared list, of which those borne are offered.
+     */
     options?: "auto" | string[];
     /** Attribute fields scanned for the substring (`text`). */
     searchFields?: string[];
@@ -76,15 +79,6 @@ export interface FilterFieldDescriptor {
     radiusMax?: number;
     radiusStep?: number;
     radiusDefault?: number;
-    /** Proximity control labels (`proximity`). */
-    buttonLabel?: string;
-    instructionText?: string;
-}
-
-/** Panel action labels. */
-export interface FilterActionsConfig {
-    applyLabel?: string;
-    resetLabel?: string;
 }
 
 /** The full `modules.filter` config block. */
@@ -95,19 +89,20 @@ export interface FilterConfig {
      * default-on behaviour of `ui.showFilterPanel`.
      */
     enabled: boolean;
-    /** Panel title (was `searchConfig.title`). */
-    title?: string;
     // NOTE — no `searchPlaceholder`. The migration from `searchConfig` carried the
     // key over, but the S5 panel is entirely field-driven: `renderFilterPanel` builds a
-    // title, one control per `fields[]` descriptor and the action footer, and the ONLY
+    // title and one control per `fields[]` descriptor, and the ONLY
     // search input is the `kind:"text"` control, which takes its own
     // `FilterFieldDescriptor.placeholder` (panel/render.ts). There is no global search
     // box for a global placeholder to fill, so the key had 0 read sites in the whole repo
     // while 8 shipped profiles + the reference fixture wrote it. Use `fields[].placeholder`.
     /** Filterable-field descriptors (was `searchConfig.filters[]`, generalised). */
     fields?: FilterFieldDescriptor[];
-    /** Apply/reset labels (was `searchConfig.actions`). */
-    actions?: FilterActionsConfig;
+    /**
+     * Whether each taxonomy bound to a layer gets a field of its own when none of `fields` names
+     * it. Absent, it does; `false` keeps the declared fields only.
+     */
+    autoTaxonomies?: boolean;
 }
 
 // ── Serialisation contract (S13) ─────────────────────────────────────────────
@@ -174,8 +169,15 @@ export interface SerializedFilterState {
 export interface FilterProximityApi {
     /** Updates the active proximity radius (km); memoised if no circle exists yet. */
     setRadius(radiusKm: number): void;
-    /** Toggles the toolbar-driven proximity search; returns the new active state. */
-    toggle(map: IMapAdapter, radiusKm?: number, options?: { onPointPlaced?: () => void }): boolean;
+    /**
+     * Toggles the proximity search; returns the new active state. A recent position of the device
+     * is taken as the centre; `from: "map"` waits for a click on the map whatever it knows.
+     */
+    toggle(
+        map: IMapAdapter,
+        radiusKm?: number,
+        options?: { onPointPlaced?: () => void; from?: "map" }
+    ): boolean;
     /**
      * Places the centre with the keyboard pointer (`GeoLeaf.MapAccess.pickPoint`) while proximity
      * waits for it — the same placement as a click on the map. Resolves `false` when the user
@@ -186,8 +188,7 @@ export interface FilterProximityApi {
 
 /**
  * Public `GeoLeaf.Filter` surface (S13). Read helpers + the serialisation contract
- * consumed by permalink, plus the imperative helpers consumed by the mobile toolbar
- * / desktop control-builder (replacing the removed `_UIFilterPanel*` globals).
+ * consumed by permalink, plus the imperative helpers a page or the interface calls.
  */
 export interface FilterPublicApi {
     /** `true` when the filter is enabled (`modules.filter.enabled !== false`). */
@@ -210,8 +211,7 @@ export interface FilterPublicApi {
     applyNow(): void;
     /**
      * Clears the whole filter and re-applies — everything visible: every panel control, and
-     * the proximity placed from the toolbar (circle, marker, centre). The toolbar's proximity
-     * button switches off on the pass that follows. Same path as the panel's reset button.
+     * the proximity placed on the map (circle, marker, centre). Same path as « Clear all ».
      */
     reset(): void;
     /** `true` when at least one field is constrained (tab indicator). */

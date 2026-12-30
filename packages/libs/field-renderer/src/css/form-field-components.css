@@ -34,7 +34,7 @@
 }
 
 .gl-form-list__item.is-over {
-    border-top: 2px solid var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    border-top: 2px solid var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     padding-top: 2px;
 }
 
@@ -72,8 +72,8 @@
 }
 
 .gl-form-list__remove:hover {
-    color: #dc2626;
-    background: rgba(220, 38, 38, 0.08);
+    color: var(--gl-color-danger, #b91c1c);
+    background: color-mix(in srgb, var(--gl-color-danger, #b91c1c) 8%, transparent);
 }
 
 .gl-form-list__move {
@@ -96,7 +96,7 @@
 }
 
 .gl-form-list__move:hover:not(:disabled) {
-    color: var(--gl-color-text, #111827);
+    color: var(--gl-color-text-main, #111827);
     background: rgba(0, 0, 0, 0.06);
 }
 
@@ -124,8 +124,8 @@
 }
 
 .gl-form-list__add:hover {
-    border-color: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     background: var(--gl-color-bg-surface-muted, #f9fafb);
 }
 
@@ -152,7 +152,7 @@
 .gl-form-tags__wrap:focus-within {
     /* Painted by forced colours, where the ring below (a shadow) is dropped. */
     outline: 2px solid transparent;
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
 
@@ -162,7 +162,7 @@
     gap: 4px;
     padding: 2px 8px 2px 10px;
     background: var(--gl-color-accent-soft, rgba(249, 115, 22, 0.12));
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     border-radius: 20px;
     font-size: var(--gl-font-size-sm, 0.78rem);
     font-weight: 500;
@@ -277,8 +277,8 @@
 }
 
 .gl-form-table__remove-row:hover {
-    color: #dc2626;
-    background: rgba(220, 38, 38, 0.08);
+    color: var(--gl-color-danger, #b91c1c);
+    background: color-mix(in srgb, var(--gl-color-danger, #b91c1c) 8%, transparent);
 }
 
 .gl-form-table__add-row {
@@ -300,8 +300,8 @@
 }
 
 .gl-form-table__add-row:hover {
-    border-color: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     background: var(--gl-color-bg-surface-muted, #f9fafb);
 }
 
@@ -398,7 +398,7 @@
 }
 
 .gl-form-gallery__item.is-over {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
     outline-offset: 1px;
 }
 
@@ -429,7 +429,8 @@
 }
 
 .gl-form-gallery__remove:hover {
-    background: rgba(220, 38, 38, 0.85);
+    background: var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
 }
 
 .gl-form-gallery__add-slot {
@@ -453,8 +454,8 @@
 
 .gl-form-gallery__add-slot:hover,
 .gl-form-gallery__add-slot.is-over {
-    border-color: var(--gl-color-accent, #f97316);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+    border-color: var(--gl-color-accent, #c2410c);
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
     background: var(--gl-color-bg-surface-muted, #f9fafb);
 }
 

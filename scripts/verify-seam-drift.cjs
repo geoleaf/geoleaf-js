@@ -58,41 +58,6 @@ const ROOT = registry.ROOT;
  * registry; `rel` is the path within that package.
  */
 const SEAMS = [
-    {
-        label: "pill-search (core ↔ geocoding)",
-        why: "INV-NS: geocoding must not import core sources — see ADR-11 / CDC_technique seam register.",
-        files: [
-            {
-                pkg: "core",
-                // Re-pin after the security-directory move. This seam reddened on a move
-                // that did not TARGET it: `pill-search.ts` is one of `dom-security.ts`'s
-                // importers, and its import path changed. Measured normalized diff = ONE
-                // string, the import line
-                // (`../../utils/general/dom-security.js` → `../security/dom-security.js`).
-                // The twin copy received nothing, and that is correct: geocoding does not
-                // import `dom-security` — it INLINES its own equivalent of `createSVGIcon`
-                // (`geocoding/src/ui/pill-search.ts`), which is precisely INV-NS's
-                // reason to exist. There was thus no change to propagate, only a hash to
-                // re-take. Targeted re-pin, not a global `SEAM_PIN=1` — the latter would
-                // also have absorbed a real drift elsewhere without showing it.
-                rel: "src/kernel/ui/pill-search.ts",
-                // Re-pinned 05/12/2026 with its twin: both `_createIcon` mark the icon
-                // `aria-hidden` — the same two lines on each side, the button carrying the name.
-                // Re-pinned 06/12/2026 with its twin: both fields take their `aria-label` as
-                // `title` too (RGAA 11.1.3) — the same line on each side, read on the diff.
-                // Re-pinned 25/12/2026 with its twin: Escape on an empty field keeps the focus,
-                // carried to the geocoding copy after this gate caught it left behind.
-                hash: "e250c5e52e9f4fca827a9e2f7b4faffb6de570d7cb37f18e60e95a050355ec83",
-            },
-            {
-                pkg: "geocoding",
-                rel: "src/ui/pill-search.ts",
-                // Re-pinned 06/12/2026 with its twin (the `title` line, identical).
-                // Re-pinned 25/12/2026 with its twin (Escape on an empty field, identical).
-                hash: "368906b78cd7c7285d5cd3a5036296f712bc20fa89490dbd8d1c52e5c280ca75",
-            },
-        ],
-    },
     // ── `storage-contract (core ↔ storage)` — seam REMOVED ──────────
     //
     // It recorded a deliberate COPY: the plugin held its own view of the contract, with
@@ -298,7 +263,12 @@ const SEAMS = [
             "⚠️ 24/12/2026 — DOUZIÈME fois, sur un TYPE : `GeoLeafHost.Sync` nomme `isWriteOriginAllowed` (core 3.33.0), que l'éditeur, le champ image et l'impression lisent avant d'envoyer. RELU avant ré-épinglage : aucune des TROIS fonctions appariées n'est touchée, et le membre existe sur `GeoLeafGlobal.Sync`, ce que HOST-03 exige. " +
             "⚠️ 25/12/2026 — TREIZIÈME fois, par AJOUT de code non apparié : `config-seam.ts` " +
             "gagne `declaredWriteBlock()`, que seul le moteur hors ligne lit. RELU avant " +
-            "ré-épinglage : `coreConfigGet` est inchangée depuis la onzième, corps compris.",
+            "ré-épinglage : `coreConfigGet` est inchangée depuis la onzième, corps compris. " +
+            "⚠️ 28/12/2026 — QUATORZIÈME fois, sur un TYPE : `GeoLeafHost.I18n` nomme " +
+            "`registerLang` et `loadLang` (core 4.0.0), qu'un greffon appelle pour ne télécharger " +
+            "que la langue affichée. RELU avant ré-épinglage : `git diff` ne rend que ces deux " +
+            "membres optionnels, aucune des TROIS fonctions appariées n'est touchée, et les deux " +
+            "existent sur `GeoLeafGlobal.I18n`, ce que HOST-03 exige.",
         files: [
             {
                 pkg: "core",
@@ -356,7 +326,7 @@ const SEAMS = [
                 // exclusive-mode flag on the engine map. `git diff` renders those three members
                 // and their comments only (10 lines added); the three paired functions did not
                 // move, and the host stays narrower than the core. Targeted re-pin, this one hash.
-                hash: "498bf84d3c89e92e6db22879e07f7667fc342ec5e664cbb5c41a17a15b9c387f",
+                hash: "4495d53efe918d783993b894719a030b30e8699fbb87d8c08766b98609b4877c",
             },
         ],
     },
@@ -392,7 +362,10 @@ const SEAMS = [
 // nothing to hold equal. ⚠️ The NAMES survive on the field-renderer side — `_el` is a public
 // export of the library — with written signatures: only a type could drift now, and `tsc`
 // compiles the wrapper against the function it calls.
-const FLOOR = { seams: 4, files: 10 };
+//
+// LOWERED again, from 4/10 to 3/8: the `pill-search (core ↔ geocoding)` pair CEASED TO EXIST. The
+// interface draws the address search, and the geocoding plugin deleted its own copy.
+const FLOOR = { seams: 3, files: 8 };
 
 /**
  * Strip comments and collapse whitespace so cosmetic edits do not trip the gate.

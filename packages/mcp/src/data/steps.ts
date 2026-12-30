@@ -19,6 +19,7 @@
  * - `join` — the columns of a second table, by a shared key (the table is read by the tool);
  * - `filter`, `extract`, `recode`, `pivot` — rows kept by a test, a code cut out of a cell, values
  *   rewritten by a closed table of correspondence, a long series made wide (see `steps-rows.ts`);
+ * - `dates` — a column of dates rewritten the way the timeline reads them (see `steps-dates.ts`);
  * - `simplify`, `clip`, `track`, `centroid` — contours made lighter with neighbours kept joined,
  *   features of a box, points joined into lines, surfaces and lines turned into a point inside
  *   them (see `steps-geometry.ts`).
@@ -149,6 +150,21 @@ export const stepSchema = z.discriminatedUnion("op", [
             .enum(["keep", "empty"])
             .optional()
             .describe("A cell the pairs do not list: kept as it is (default), or emptied."),
+        to: name.optional().describe("A new column for the result; the column itself when absent."),
+    }),
+    z.object({
+        op: z.literal("dates"),
+        column: name.describe(
+            "Dates as the source writes them: 12/03/2010, 20100312, seconds or milliseconds since 1970…"
+        ),
+        order: z
+            .enum(["DMY", "MDY"])
+            .optional()
+            .describe("Day or month first; read from the column when one of its days is past 12."),
+        precision: z
+            .enum(["year", "month", "day"])
+            .optional()
+            .describe("What is kept: year gives one date of the timeline per year."),
         to: name.optional().describe("A new column for the result; the column itself when absent."),
     }),
     z.object({

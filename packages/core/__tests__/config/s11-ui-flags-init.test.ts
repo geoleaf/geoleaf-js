@@ -190,15 +190,6 @@ describe("config B3 — ui.* flags (boot module sequence seam)", () => {
     });
 
     // ── modules.filter.enabled (was ui.showFilterPanel — migrated S5) ──────────
-    describe("modules.filter.enabled", () => {
-        it("false → #gl-filter-toggle hidden", async () => {
-            const toggle = document.createElement("button");
-            toggle.id = "gl-filter-toggle";
-            document.body.appendChild(toggle);
-            await run({}, {}, { modules: { filter: { enabled: false } } });
-            expect(toggle.style.display).toBe("none");
-        });
-    });
 
     // ── What UIModule builds itself: the UI subsystem, the filter chrome, the cache button ──
     describe("UIModule — sous-système d'interface, filtre et bouton de cache", () => {
@@ -276,14 +267,6 @@ describe("config B3 — ui.* flags (boot module sequence seam)", () => {
             await run({});
             expect(toggle.style.display).toBe("");
             expect(panel.style.display).toBe("");
-        });
-
-        it("filtre non servi : le panneau est masqué avec son bouton", async () => {
-            const toggle = el("button", "gl-filter-toggle");
-            const panel = el("div", "gl-filter-panel");
-            await run({}, {}, { modules: { filter: { enabled: false } } });
-            expect(toggle.style.display).toBe("none");
-            expect(panel.style.display).toBe("none");
         });
     });
 

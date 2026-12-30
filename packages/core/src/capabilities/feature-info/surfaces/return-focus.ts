@@ -38,7 +38,9 @@ export function restoreFocus(surface: Element | null): boolean {
     const target = _target;
     if (!target) return false;
     const active = typeof document === "undefined" ? null : document.activeElement;
-    const lost = !active || active === document.body || (!!surface && surface.contains(active));
+    // Shown in a pane of the interface, the card has its close button on the pane: outside of it.
+    const root = surface?.closest(".gl-shell__pane") ?? surface;
+    const lost = !active || active === document.body || root?.contains(active) === true;
     if (!lost) return false;
     _target = null;
     if (!target.isConnected) return false;

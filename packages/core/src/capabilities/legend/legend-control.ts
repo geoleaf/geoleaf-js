@@ -18,6 +18,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import { DOMSecurity } from "../../kernel/security/index.js";
 import {
     ensureProfileSpriteInjectedSync,
@@ -28,7 +29,6 @@ import type { LegendSection, LegendFooter } from "./legend-renderer.js";
 import type { RenderGenHolder } from "./types.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
 import { blockMapPropagation } from "../../utils/controls/propagation-blocker.js";
-import { createCollapsibleToggle, applyToggleCollapsed } from "../../kernel/ui/index.js";
 
 let _alreadyLogged = false;
 let _spriteDetected = false;
@@ -60,10 +60,6 @@ async function ensureSpriteLoaded(callback?: (loaded: boolean) => void): Promise
 }
 
 interface LegendControlOptions {
-    position?: string;
-    title?: string;
-    collapsible?: boolean;
-    collapsed?: boolean;
     sections?: LegendSection[];
     footer?: LegendFooter;
 }
@@ -80,7 +76,7 @@ interface LegendAccordionEntry {
 interface LegendControlInstance {
     _map: unknown;
     _container: HTMLElement | null;
-    _bodyEl: HTMLElement;
+    _bodyEl: HTMLElement | null;
     _glOptions: LegendControlOptions;
     _controlHandle: { remove(): void } | null;
     _cleanups: (() => void)[];
@@ -89,28 +85,9 @@ interface LegendControlInstance {
     getContainer(): HTMLElement | null;
     _buildStructure(): void;
     _renderContent(): void;
-    _toggleCollapsed(): void;
     updateMultiLayerContent(legendsArray: LegendAccordionEntry[]): void;
     show(): void;
     hide(): void;
-}
-
-function _buildLegendHeader(
-    opts: LegendControlOptions,
-    wrapper: HTMLElement,
-    self: LegendControlInstance
-): void {
-    if (!opts.title) return;
-    const header = domCreate("div", "gl-map-legend__header", wrapper);
-    const titleEl = domCreate("h2", "gl-map-legend__title", header);
-    titleEl.textContent = opts.title ?? "";
-    if (opts.collapsible)
-        createCollapsibleToggle(
-            header,
-            "gl-map-legend",
-            () => self._toggleCollapsed(),
-            self._cleanups
-        );
 }
 
 function _renderLegendContent(bodyEl: HTMLElement, opts: LegendControlOptions): void {
@@ -129,12 +106,13 @@ function _updateMultiLayerLegendContent(
     instance: LegendControlInstance,
     legendsArray: LegendAccordionEntry[]
 ): void {
-    if (!instance._bodyEl) return;
+    const body = instance._bodyEl;
+    if (!body) return;
     const gh = instance as LegendControlInstance & RenderGenHolder;
     gh._renderGen = (gh._renderGen ?? 0) + 1;
     const gen = gh._renderGen;
     _clearSpriteRetry(gh);
-    DOMSecurity.clearElementFast(instance._bodyEl);
+    DOMSecurity.clearElementFast(body);
     if (!LegendRenderer || typeof LegendRenderer.renderAccordion !== "function") {
         Log.error("[Legend] Renderer.renderAccordion not available");
         return;
@@ -144,8 +122,11 @@ function _updateMultiLayerLegendContent(
         Log.debug("[Legend] Sprite loaded:", spriteLoaded, "- Rendering accordions");
         if (Array.isArray(legendsArray))
             legendsArray.forEach((accordionData) =>
-                LegendRenderer.renderAccordion(instance._bodyEl, accordionData)
+                LegendRenderer.renderAccordion(body, accordionData)
             );
+        // An empty pane says why it is empty.
+        if (!legendsArray?.length)
+            domCreate("p", "gl-map-legend__empty", body).textContent = getLabel("legend.empty");
         if (!spriteLoaded) {
             // One retry in flight, for THIS render only: a newer render or the control's removal
             // clears it — it used to replay the content it was scheduled with over a newer one,
@@ -167,26 +148,22 @@ function _clearSpriteRetry(holder: RenderGenHolder): void {
     holder._spriteRetryTimer = null;
 }
 
-function _doLegendBuildStructure(self: LegendControlInstance): void {
-    const opts = self._glOptions;
-    const wrapper = domCreate("div", "gl-map-legend__wrapper", self._container!);
-    _buildLegendHeader(opts, wrapper, self);
+function _doLegendBuildStructure(self: LegendControlInstance, container: HTMLElement): void {
+    const wrapper = domCreate("div", "gl-map-legend__wrapper", container);
     self._bodyEl = domCreate("div", "gl-map-legend__body", wrapper);
-    if (opts.collapsed) self._container!.classList.add("gl-map-legend--collapsed");
     self._renderContent();
 }
 
 /**
  * Creates an adapter-agnostic legend control instance.
  *
- * The returned object exposes `addTo(map)` which delegates to
- * `map.addControl(container, position)` from the IMapAdapter contract.
+ * `addTo(map)` puts it in the page, where the interface takes it to show it in a pane.
  */
 function createLegendControl(options: LegendControlOptions): LegendControlInstance | null {
     const instance: LegendControlInstance = {
         _map: null,
         _container: null,
-        _bodyEl: null as unknown as HTMLElement,
+        _bodyEl: null,
         _glOptions: options,
         _controlHandle: null,
         _cleanups: [],
@@ -198,7 +175,7 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
             this._buildStructure();
             this._controlHandle = (
                 map as { addControl: (c: HTMLElement, pos: string) => { remove(): void } }
-            ).addControl(this._container, options.position || "bottomleft");
+            ).addControl(this._container, "bottomleft");
             return this;
         },
 
@@ -217,15 +194,11 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
         },
 
         _buildStructure(): void {
-            _doLegendBuildStructure(this);
+            if (this._container) _doLegendBuildStructure(this, this._container);
         },
 
         _renderContent(): void {
             if (this._bodyEl) _renderLegendContent(this._bodyEl, this._glOptions);
-        },
-
-        _toggleCollapsed(): void {
-            this._glOptions.collapsed = applyToggleCollapsed(this._container!, "gl-map-legend");
         },
 
         updateMultiLayerContent(legendsArray: LegendAccordionEntry[]): void {
@@ -233,14 +206,11 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
         },
 
         show(): void {
-            if (this._container) this._container.style.setProperty("display", "block");
+            if (this._container) this._container.style.removeProperty("display");
         },
 
-        // `important`: hosted in the right-hand panel, the legend's own sheet forces it
-        // `display: block !important`, and a plain inline `none` lost — the call hid nothing.
-        // An inline `!important` wins over any sheet.
         hide(): void {
-            if (this._container) this._container.style.setProperty("display", "none", "important");
+            if (this._container) this._container.style.setProperty("display", "none");
         },
     };
 

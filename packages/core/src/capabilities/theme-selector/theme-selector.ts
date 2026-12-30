@@ -6,31 +6,13 @@
  */
 
 /**
- * Module Theme Selector — Orchestrator
- * Global theme selector (primary + secondary)
+ * The themes of the map, as the interface and `GeoLeaf.ThemeSelector` read and change them.
  *
- * DEPENDENCIES:
- * - Native DOM events
- * - GeoLeaf.Log (optional)
- * - `ThemeLoader` / `ThemeApplierCore` — ESM imports through the `kernel/themes/` barrel.
- *   ⚠️ NOT namespace keys: `GeoLeaf._ThemeLoader` and `GeoLeaf._ThemeApplier` were removed at
- *   the namespace trim (see `globals/globals.ui.ts`). This header announced them for a
- *   month after the fact — no gate reads a `DEPENDENCIES:` block, so nothing contradicted it.
- * - `Config` (`kernel/config/config-primitives.js`), ESM too — and only its `ui` block, through
- *   the `ConfigLike` narrowing below.
- *   ⚠️ This header also claimed `GeoLeaf.Core.getActiveProfile()`, which is false TWICE: `Core`
- *   has no such member, and **this file makes no such call at all**. The profile id is read by
- *   `./lifecycle.ts`, off `GeoLeaf.Config.getActiveProfileId()`.
- *
- * EXPOSE:
- * - GeoLeaf.ThemeSelector
- *
- * @public
+ * It draws nothing: the title of the interface lists the themes. The default theme is applied by
+ * the kernel's theme engine; `setTheme()` serves the changes that follow.
  */
 
 import { Log } from "../../utils/log/index.js";
-import { DOMSecurity } from "../../kernel/security/index.js";
-import { Config } from "../../kernel/config/config-primitives.js";
 import {
     ThemeApplierCore,
     ThemeLoader,
@@ -38,15 +20,11 @@ import {
     type ThemeConfig,
 } from "../../kernel/themes/index.js";
 import { _state, type ThemeEntry, type ThemeSelectorConfig } from "./theme-selector-state.js";
-import { createPrimaryUI, updateUIStatePrimary } from "./theme-selector-primary.js";
-import { createSecondaryUI, updateUIStateSecondary } from "./theme-selector-secondary.js";
 import { errorMessage } from "../../utils/errors/error-message.js";
 
 /** Options accepted by `ThemeSelector.init`. */
 interface ThemeSelectorInitOptions {
     profileId: string;
-    primaryContainer?: HTMLElement | null;
-    secondaryContainer?: HTMLElement | null;
 }
 
 /** Options accepted by `ThemeSelector.setTheme`. */
@@ -65,12 +43,6 @@ interface LoadedThemesConfig {
     defaultTheme: string | null;
 }
 
-/** Subset of `Config` consumed by the selector (`ui` block read only). */
-interface ConfigLike {
-    get?(key: string): unknown;
-}
-const _Config = Config as ConfigLike;
-
 /**
  * Module Theme Selector
  * @namespace ThemeSelector
@@ -81,8 +53,6 @@ const ThemeSelector = {
      * Initializes the theme selector
      * @param {Object} options - Initialization options
      * @param {string} options.profileId - ID of the profile
-     * @param {HTMLElement} [options.primaryContainer] - Container for the primary buttons
-     * @param {HTMLElement} [options.secondaryContainer] - Container for the secondary dropdown
      * @returns {Promise<void>}
      */
     init(options: ThemeSelectorInitOptions) {
@@ -93,10 +63,8 @@ const ThemeSelector = {
         Log.debug("[ThemeSelector] Initializing for profile:", options.profileId);
 
         _state.profileId = options.profileId;
-        _state.primaryContainer = options.primaryContainer || null;
-        _state.secondaryContainer = options.secondaryContainer || null;
 
-        // A modular profile that declares no theme: nothing to load and no bar to build. The
+        // A modular profile that declares no theme: nothing to load. The
         // loader would fall back to the legacy `themes.json`, which can only 404 for such a
         // profile — two requests and a console error on every page load. The end event is
         // still emitted: the permalink waits for it.
@@ -127,16 +95,8 @@ const ThemeSelector = {
                     secondary: _state.secondaryThemes.length,
                 });
 
-                // Create the UI
-                this._createUI();
-
-                // Mark as initialized BEFORE reflecting the theme
+                // The default theme is applied by the kernel's theme engine: nothing to apply here.
                 _state.initialized = true;
-
-                // F2 (S8): the DEFAULT theme is applied by ThemeEngineModule (kernel),
-                // decoupled from this selector UI. Here we only REFLECT the active theme
-                // in the switch UI (no apply) — `setTheme` stays for user-driven switches.
-                if (_state.currentTheme) this._updateUIState(_state.currentTheme);
             })
             .then(() => {
                 Log.debug("[ThemeSelector] Initialization complete");
@@ -155,43 +115,6 @@ const ThemeSelector = {
                 document.dispatchEvent(event);
                 throw err;
             });
-    },
-
-    /**
-     * Creates the user interface
-     * @private
-     */
-    _createUI() {
-        // Late render gate on the MERGED config — opt-in (=== true): the profile's
-        // modules.theme-selector.enabled is present here (loadActiveProfileResources has run),
-        // keeping the double layer with the opt-out boot gate. Migrated from ui.showThemeSelector (S8/F3).
-        const modulesCfg: { "theme-selector"?: { enabled?: boolean } } | null =
-            _Config?.get?.("modules") ?? null;
-        const enabled = modulesCfg?.["theme-selector"]?.enabled === true;
-
-        if (!enabled) {
-            Log.debug("[ThemeSelector] modules.theme-selector.enabled not true, UI not created");
-            return;
-        }
-
-        // Create the primary themes UI
-        if (_state.config!.primaryThemes.enabled && _state.primaryContainer) {
-            createPrimaryUI((id: string) => this.setTheme(id));
-        }
-
-        // Create the secondary themes UI — none without a secondary theme: a list holding only its
-        // own invitation, between two arrows that do nothing.
-        if (
-            _state.config!.secondaryThemes.enabled &&
-            _state.secondaryThemes.length > 0 &&
-            _state.secondaryContainer
-        ) {
-            createSecondaryUI(
-                (id: string) => this.setTheme(id),
-                () => this.nextTheme(),
-                () => this.previousTheme()
-            );
-        }
     },
 
     /**
@@ -218,33 +141,22 @@ const ThemeSelector = {
         // Apply the theme
         // `theme` (loader's NormalizedTheme) and the applier's ThemeConfig describe the
         // same entity; their `layers` element types differ (unknown[] vs ThemeLayerConfig[]).
+        // Set before the call: whoever hears `geoleaf:theme:applied` asks for the current theme.
+        const previous = _state.currentTheme;
+        _state.currentTheme = themeId;
         const applied =
             options.keepView === true
                 ? ThemeApplierCore.applyTheme(theme as ThemeConfig, { keepView: true })
                 : ThemeApplierCore.applyTheme(theme as ThemeConfig);
         return applied
             .then(() => {
-                _state.currentTheme = themeId;
-
-                // Update the UI (themeId matched theme.id above → a string)
-                this._updateUIState(themeId as string);
-
                 Log.debug("[ThemeSelector] Theme activated:", themeId);
             })
             .catch((err: unknown) => {
+                if (_state.currentTheme === themeId) _state.currentTheme = previous;
                 Log.warn("[ThemeSelector] Theme activation error:", errorMessage(err));
                 throw err;
             });
-    },
-
-    /**
-     * Updates the visual state of the UI after a theme change
-     * @param {string} themeId - ID of the active theme
-     * @private
-     */
-    _updateUIState(themeId: string) {
-        updateUIStatePrimary(themeId);
-        updateUIStateSecondary(themeId);
     },
 
     /**
@@ -333,6 +245,19 @@ const ThemeSelector = {
     },
 
     /**
+     * Returns the themes the interface offers: those of the groups the profile leaves enabled.
+     * The others stay reachable by their id.
+     * @returns {Array}
+     */
+    getOfferedThemes(): ThemeEntry[] {
+        const groups = _state.config;
+        if (!groups) return [];
+        return _state.themes.filter(({ type }) =>
+            type === "primary" ? groups.primaryThemes.enabled : groups.secondaryThemes.enabled
+        );
+    },
+
+    /**
      * Checks if the module is initialized
      * @returns {boolean}
      */
@@ -340,49 +265,14 @@ const ThemeSelector = {
         return _state.initialized;
     },
 
-    /**
-     * Cleanup method for event listeners
-     * Call this when destroying the theme selector
-     */
+    /** Forgets the themes: the next `init()` starts from nothing. */
     destroy() {
-        Log.debug("[ThemeSelector] Cleaning up event listeners");
-
-        if (_state._eventCleanups) {
-            _state._eventCleanups.forEach((cleanup) => {
-                if (typeof cleanup === "function") {
-                    cleanup();
-                }
-            });
-            _state._eventCleanups = [];
-        }
-
-        // 🛑 The CONTAINERS belong to the host page (`index.html`), so they outlive an unmount —
-        // and the bar they held stayed on screen, over a map that was gone, until the next mount
-        // rebuilt it. Emptied here, with the classes the primary UI set, before the references go.
-        for (const container of [_state.primaryContainer, _state.secondaryContainer]) {
-            if (!container) continue;
-            DOMSecurity.clearElementFast(container);
-            container.classList.remove(
-                "gl-theme-selector-primary",
-                "gl-theme-selector-primary--compact"
-            );
-        }
-
-        // Clear DOM/data references so a destroy → recreate cycle never operates on
-        // detached nodes from the previous instance.
         _state.profileId = null;
         _state.config = null;
         _state.themes = [];
         _state.primaryThemes = [];
         _state.secondaryThemes = [];
         _state.currentTheme = null;
-        _state.primaryContainer = null;
-        _state.secondaryContainer = null;
-        _state.dropdown = null;
-        _state.primaryScrollEl = null;
-        _state.primaryScrollNavPrev = null;
-        _state.primaryScrollNavNext = null;
-
         _state.initialized = false;
     },
 };

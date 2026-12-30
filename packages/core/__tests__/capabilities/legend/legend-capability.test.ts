@@ -58,13 +58,10 @@ describe("LEGEND_CAPABILITY declaration", () => {
         expect(LEGEND_CAPABILITY.gate?.enableWhenAbsent).toBe(true);
     });
 
-    it("configSchema exposes enabled/title/position/collapsedByDefault", () => {
+    it("configSchema exposes `enabled`, and nothing else", () => {
         expect(LEGEND_CAPABILITY.configSchema?.enabled?.type).toBe("boolean");
         expect(LEGEND_CAPABILITY.configSchema?.enabled?.default).toBe(true);
-        expect(LEGEND_CAPABILITY.configSchema?.title?.type).toBe("string");
-        expect(LEGEND_CAPABILITY.configSchema?.position?.type).toBe("string");
-        expect(LEGEND_CAPABILITY.configSchema?.position?.enum).toContain("bottomleft");
-        expect(LEGEND_CAPABILITY.configSchema?.collapsedByDefault?.type).toBe("boolean");
+        expect(Object.keys(LEGEND_CAPABILITY.configSchema ?? {})).toEqual(["enabled"]);
     });
 
     it("has no loader (inline — eager loading with the UI bundle)", () => {

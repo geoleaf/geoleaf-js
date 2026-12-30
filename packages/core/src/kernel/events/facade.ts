@@ -98,7 +98,7 @@
  * ⚠ `geoleaf:toolbar:action` is the one entry above that does NOT travel on the sanitising
  * bus: its `element` is a live `HTMLElement`, which `dispatchGeoLeafEvent`'s JSON round-trip
  * would flatten to `{}`. It is emitted as a raw `CustomEvent` by
- * `kernel/ui/toolbar-dispatch.ts` and typed in `GeoLeafRawEventMap`. Subscribing to it here
+ * `kernel/ui/toolbar-dispatch-seam.ts` and typed in `GeoLeafRawEventMap`. Subscribing to it here
  * is fully typed; there is deliberately no way to emit it through this API.
  *
  * 🛑 **`geoleaf:poi:click` is DECLARED and NEVER EMITTED — subscribing to it

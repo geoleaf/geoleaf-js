@@ -81,7 +81,11 @@
         "packages/mcp/src/export/export-folder.ts",
         "packages/mcp/src/profile/svg-check.ts",
         "packages/mcp/src/data/steps-groups.ts",
-        "packages/mcp/src/data/typed-columns.ts"
+        "packages/mcp/src/data/typed-columns.ts",
+        "packages/mcp/src/data/dates.ts",
+        "packages/mcp/src/data/steps-dates.ts",
+        "packages/mcp/src/net/capabilities.ts",
+        "packages/mcp/src/tools/set-timeline.ts"
     ],
     "verdicts": {
         "packages/mcp": {
@@ -1329,6 +1333,62 @@
             "description": "Ce qu'une réponse dit d'un dossier remis en place après une écriture arrêtée entre ses deux renommages, résultat ou refus",
             "confidence": "haute",
             "rationale": "Deux appelants disent la même chose : la file d'écriture pour un profil, l'export pour son dossier. Rangé à côté de la file, hors d'elle pour que l'export n'importe pas le verrou."
+        },
+        "packages/mcp/src/data/dates.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Dates telles que la frise les lit : reconnaître, réécrire, compter les crans",
+            "confidence": "haute",
+            "rationale": "Module sans dépendance, partagé par sniff.ts, steps-dates.ts et set-timeline.ts."
+        },
+        "packages/mcp/src/data/steps-dates.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Étape `dates` de `prepare_data` : réécrire une colonne de dates",
+            "confidence": "haute",
+            "rationale": "Suit le découpage de steps-rows.ts et steps-geometry.ts ; steps.ts garde les schémas."
+        },
+        "packages/mcp/src/net/capabilities.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Couches datées d'un GetCapabilities WMS ou WMTS, sans analyseur XML",
+            "confidence": "haute",
+            "rationale": "Appelé par inspect-source.ts ; lecture bornée d'un texte tiers."
+        },
+        "packages/mcp/src/tools/set-timeline.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil `set_timeline` : dater couches et fonds, régler la frise",
+            "confidence": "haute",
+            "rationale": "Un fichier par outil, comme set-circuits.ts ; inscrit au registre des outils."
         }
     }
 }

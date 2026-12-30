@@ -11,11 +11,9 @@
         },
         {
             "id": "categorie",
-            "kind": "tag",
-            "label": "Catégorie",
-            "field": "properties.categorie",
-            "options": ["Culturel", "Naturel", "Mixte"],
-            "layers": ["unesco"]
+            "kind": "taxonomy",
+            "taxonomyRef": "unesco",
+            "label": "Catégorie du bien"
         },
         {
             "id": "en_peril",
@@ -39,7 +37,6 @@
         {
             "id": "proximite",
             "kind": "proximity",
-            "label": "Autour d'un point",
             "radiusMin": 10,
             "radiusMax": 2000,
             "radiusStep": 10,
@@ -49,10 +46,7 @@
             "id": "type_lieu",
             "kind": "taxonomy",
             "taxonomyRef": "lieux",
-            "label": "Lieux du carnet",
-            "field": "categoryId",
-            "subField": "subCategoryId",
-            "layers": ["carnet"]
+            "label": "Lieux du carnet"
         }
     ]
 }

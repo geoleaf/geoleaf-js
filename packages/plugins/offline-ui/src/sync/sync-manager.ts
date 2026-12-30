@@ -28,7 +28,6 @@ import {
 } from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../utils/core-utils.js";
 import { getPoiSyncHandler } from "../core/sync-seam.js";
-import { setGlyphText } from "../ui/glyph-text.js";
 
 interface SyncManagerControl {
     _syncToggleBtn?: HTMLButtonElement | null;
@@ -183,14 +182,9 @@ const SyncManager = {
         const headerTitle = document.createElement("div");
         headerTitle.className = "gl-cache-sync__title";
         syncHeader.appendChild(headerTitle);
-        const iconSpan = document.createElement("span");
-        iconSpan.className = "gl-cache-sync__icon";
-        iconSpan.textContent = "📄";
-        iconSpan.setAttribute("aria-hidden", "true");
         const labelSpan = document.createElement("span");
         labelSpan.className = "gl-cache-sync__label";
         labelSpan.textContent = t("storage.sync.title");
-        headerTitle.appendChild(iconSpan);
         headerTitle.appendChild(labelSpan);
 
         const syncToggleBtn = document.createElement("button");
@@ -229,14 +223,9 @@ const SyncManager = {
         syncBtn.className = "gl-btn gl-btn--primary gl-cache-btn";
         syncContent.appendChild(syncBtn);
         syncBtn.id = "gl-cache-sync-btn";
-        const btnIcon = document.createElement("span");
-        btnIcon.className = "gl-btn__icon";
-        btnIcon.textContent = "🔄";
-        btnIcon.setAttribute("aria-hidden", "true");
         const btnText = document.createElement("span");
         btnText.className = "gl-btn__text";
         btnText.textContent = t("storage.sync.btn");
-        syncBtn.appendChild(btnIcon);
         syncBtn.appendChild(btnText);
         syncBtn.disabled = true;
 
@@ -297,7 +286,7 @@ const SyncManager = {
                     DOMSecurity.clearElementFast(this._syncStatusEl);
                     const p = document.createElement("p");
                     p.className = "gl-cache-sync__placeholder";
-                    setGlyphText(p, "✅", t("storage.sync.upToDate"));
+                    p.textContent = t("storage.sync.upToDate");
                     this._syncStatusEl.appendChild(p);
                 }
                 if (this._syncMessageEl) this._syncMessageEl.style.display = "none";
@@ -311,7 +300,7 @@ const SyncManager = {
 
                     const summaryTitle = document.createElement("p");
                     summaryTitle.className = "gl-cache-sync__summary-title";
-                    setGlyphText(summaryTitle, "📋", t("storage.sync.pending.title"));
+                    summaryTitle.textContent = t("storage.sync.pending.title");
                     summaryBox.appendChild(summaryTitle);
 
                     const summaryList = document.createElement("ul");
@@ -366,12 +355,9 @@ const SyncManager = {
                     if (summary.delete > 0)
                         clauses.push(`${summary.delete} ${t("storage.sync.pending.delete")}`);
 
-                    setGlyphText(
-                        warningP,
-                        "⚠️",
+                    warningP.textContent =
                         `${t("storage.sync.warn.intro")} ${clauses.join(", ")}. ` +
-                            t("storage.sync.warn.outro")
-                    );
+                        t("storage.sync.warn.outro");
                     this._syncMessageEl.appendChild(warningP);
                     this._syncMessageEl.style.display = "block";
                 }
@@ -383,7 +369,7 @@ const SyncManager = {
                 DOMSecurity.clearElementFast(this._syncStatusEl);
                 const errorP = document.createElement("p");
                 errorP.className = "gl-cache-sync__placeholder gl-cache-sync__placeholder--error";
-                setGlyphText(errorP, "❌", t("storage.sync.loadError"));
+                errorP.textContent = t("storage.sync.loadError");
                 this._syncStatusEl.appendChild(errorP);
             }
         }

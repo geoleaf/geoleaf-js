@@ -31,8 +31,7 @@
         "packages/core/src/capabilities/map-access/pointer/pick-point.ts",
         "packages/core/src/capabilities/map-access/pointer/pointer-panel.ts",
         "packages/core/src/capabilities/map-access/profile-seam.ts",
-        "packages/core/src/capabilities/map-access/public-api.ts",
-        "packages/core/src/kernel/ui/mobile/toolbar-tooltip.ts"
+        "packages/core/src/capabilities/map-access/public-api.ts"
     ],
     "verdicts": {
         "packages/core/src/adapters/maplibre/maplibre-locale.ts": {
@@ -384,20 +383,6 @@
             "description": "Construction de l'API publique `GeoLeaf.MapAccess`, chargement paresseux du panneau et du pointeur",
             "confidence": "haute",
             "rationale": "128 lignes, 74 fichier(s) l'importent (tests compris). Livré le 03/12/2026 avec l'accès clavier à la carte ; emplacement canonique d'une capacité in-core (RUBRIC §0 : justifié par défaut), le nom dit le rôle."
-        },
-        "packages/core/src/kernel/ui/mobile/toolbar-tooltip.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Infobulle de la barre mobile, survolable et refermable par Échap (WCAG 1.4.13)",
-            "confidence": "haute",
-            "rationale": "107 lignes, 1 fichier(s) l'importent (tests compris). Livré le 03/12/2026 avec l'accès clavier à la carte ; emplacement canonique d'une capacité in-core (RUBRIC §0 : justifié par défaut), le nom dit le rôle."
         },
         "packages/core/src/capabilities/map-access": {
             "kind": "dir",

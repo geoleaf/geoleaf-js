@@ -1,6 +1,6 @@
 /*!
  * @geoleaf-plugins/offline-ui — Entry point (offline UI)
- * Registers the offline UI (cache button, layer selector, sync panel), i18n and toolbar.
+ * Registers the offline UI (cache button, layer selector, sync panel), i18n and menu entry.
  * The offline engine (IndexedDB / cache / download / sync) is in-core and loaded on demand.
  * ESM only — no UMD, no CommonJS. Loaded AFTER @geoleaf/core, BEFORE GeoLeaf.boot().
  * © 2026 Mattieu Pottier — MIT License
@@ -36,7 +36,8 @@
  * right; its extension was not.
  * https://geoleaf.dev
  */
-import "./css/cache-modal.css";
+import { registerLang } from "@geoleaf/host-runtime";
+import "./css/cache-panel.css";
 import "./css/cache-control.css";
 import "./css/cache-sync.css";
 import "./css/cache-preflight.css";
@@ -56,25 +57,21 @@ import "./cache/layer-selector/selection-cache.js";
 import "./sync/sync-manager.js";
 import "./cache/cache-control.js";
 import "./ui/cache-button/button-control.js";
-import "./ui/cache-button/modal-manager.js";
+import "./ui/cache-button/cache-pane.js";
 import "./ui/cache-button/export-logic.js";
 import "./ui/cache-button.js";
 import { registerCacheToolbar } from "./ui/cache-button/toolbar-registration.js";
 import { wireEngineSignals } from "./core/engine-signals.js";
 import { wireSwUpdateBanner } from "./core/sw-update-banner.js";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 const _g = (typeof globalThis !== "undefined" ? globalThis : {}) as { GeoLeaf?: GeoLeafHost };
 
 // The offline engine now lives in-core (`capabilities/offline`) and is wired into the
 // `GeoLeaf.Storage` façade by the capability loader (dynamic import on `ensureLoaded`),
-// not here — S14 Phase B (B3). This plugin ships only the offline UI + i18n + toolbar.
+// not here — S14 Phase B (B3). This plugin ships only the offline UI + i18n + menu entry.
 
 // Register i18n dictionaries FIRST so the toolbar label resolves during boot.
 //
@@ -85,14 +82,7 @@ const _g = (typeof globalThis !== "undefined" ? globalThis : {}) as { GeoLeaf?: 
 // prefix would be a distinct and far larger gesture: every key in all six locales,
 // every call site, and above all a PROFILE OVERRIDE surface (`_overrides[key]`),
 // hence a public contract the package rename does not commit.
-_g.GeoLeaf?.I18n?.registerDict?.("offline-ui", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+void registerLang("offline-ui", LANGS, SHARED_WORDS);
 
 if (_g.GeoLeaf?.plugins?.register) {
     _g.GeoLeaf.plugins.register("offline-ui", {
@@ -108,9 +98,9 @@ if (_g.GeoLeaf?.plugins?.register) {
     });
 }
 
-// Register the toolbar slot (desktop band + mobile pill) instead of the former
+// Register the menu entry (the menu) instead of the former
 // top-left MapLibre control, and wire the open-modal listener.
-registerCacheToolbar(_g);
+registerCacheToolbar();
 
 // Make audible the signals the ENGINE emitted with nobody listening: quota
 // overflow and budget eviction. Exactly the two that the non-evictable store and

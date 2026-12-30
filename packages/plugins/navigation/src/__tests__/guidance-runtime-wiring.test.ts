@@ -127,6 +127,73 @@ function stubDoc() {
     };
 }
 
+describe("a position far from a line never reached", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** A guidance started on the trace, whose provider answers as told. */
+    function guided(
+        answer: () => unknown,
+        kind?: "route" | "circuit",
+        recomputed: readonly (readonly number[])[] = [
+            [-58.38, -34.6],
+            [-58.37, -34.6],
+        ]
+    ) {
+        const geo = stubGeo();
+        const recompute = vi.fn(async () => answer());
+        const runtime = createGuidanceRuntime({
+            config: CONFIG,
+            recompute,
+            decodeGeometry: () => recomputed,
+            ...(kind && { kind }),
+        } as unknown as Parameters<typeof createGuidanceRuntime>[0]);
+        const drawn: unknown[] = [];
+        const said: unknown[] = [];
+        runtime.onView((v) => drawn.push(v.position));
+        runtime.onPositionFailure((r) => said.push(r));
+        runtime.start(makeRoute(), traceLine);
+        return { geo, recompute, runtime, drawn, said };
+    }
+
+    it("is said, and drawn nowhere — a single fix from another continent included", async () => {
+        const g = guided(() => ({ ok: false, reason: "out-of-reach" }));
+        g.geo.at(-58.38, -34.6);
+        await Promise.resolve();
+        expect(g.said).toEqual(["far"]);
+        expect(g.drawn).toEqual([]);
+        expect(g.recompute).toHaveBeenCalledTimes(1);
+        g.runtime.stop();
+    });
+
+    it("is followed at once when an engine finds a way from there", async () => {
+        const g = guided(() => ({ ok: true, route: makeRoute("b") }));
+        g.geo.at(-58.38, -34.6);
+        await vi.waitFor(() => expect(g.drawn).toHaveLength(1));
+        expect(g.said).toEqual(["far", null]);
+        g.runtime.stop();
+    });
+
+    it("🛑 asks once when the way found starts far away too", async () => {
+        const g = guided(() => ({ ok: true, route: makeRoute("b") }), "route", [
+            [2.35, 48.85],
+            [2.36, 48.85],
+        ]);
+        g.geo.at(-58.38, -34.6);
+        await vi.waitFor(() => expect(g.drawn).toHaveLength(1));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(g.recompute).toHaveBeenCalledTimes(1);
+        g.runtime.stop();
+    });
+
+    it("asks no engine for the way to a circuit", () => {
+        const g = guided(() => ({ ok: false, reason: "network" }), "circuit");
+        g.geo.at(-58.38, -34.6);
+        expect(g.said).toEqual(["far"]);
+        expect(g.recompute).not.toHaveBeenCalled();
+        g.runtime.stop();
+    });
+});
+
 describe("createGuidanceRuntime", () => {
     let geo: ReturnType<typeof stubGeo>;
     beforeEach(() => (geo = stubGeo()));
@@ -302,7 +369,7 @@ describe("le recalcul", () => {
         rt.start(makeRoute(), traceLine);
         // Far from the line, for long: enough to confirm the exit then stay out for 20 fixes.
         for (let k = 0; k < 24; k++) {
-            geo.at(55.52, -21.05);
+            geo.at(55.46, -21.1);
             await Promise.resolve();
             await Promise.resolve();
         }
@@ -325,7 +392,7 @@ describe("le recalcul", () => {
         });
         rt.start(makeRoute(), traceLine);
         for (let k = 0; k < 4; k++) {
-            geo.at(55.52, -21.05);
+            geo.at(55.46, -21.1);
             await Promise.resolve();
             await Promise.resolve();
         }
@@ -333,7 +400,7 @@ describe("le recalcul", () => {
 
         // ONE more fix still off the line. Detector reset, it cannot confirm
         // an exit: `confirmExit` fixes are needed. Without the reset, this one would suffice.
-        geo.at(55.52, -21.05);
+        geo.at(55.46, -21.1);
         await Promise.resolve();
         await Promise.resolve();
         expect(recompute).toHaveBeenCalledTimes(1);
@@ -496,7 +563,7 @@ describe("dire POURQUOI le recalcul a échoué", () => {
     /** Pushes the guidance off the line until a recompute is attempted. */
     async function driveOff(rt: unknown, times = 5) {
         for (let k = 0; k < times; k++) {
-            geo.at(55.52, -21.05);
+            geo.at(55.46, -21.1);
             await Promise.resolve();
             await Promise.resolve();
         }
@@ -589,7 +656,7 @@ describe("le retour du réseau est un INDICE, jamais un prédicat", () => {
         rt.start(makeRoute(), traceLine);
         // A first attempt, then an eight-fix wait.
         for (let k = 0; k < 5; k++) {
-            geo.at(55.52, -21.05);
+            geo.at(55.46, -21.1);
             await Promise.resolve();
             await Promise.resolve();
         }
@@ -598,7 +665,7 @@ describe("le retour du réseau est un INDICE, jamais un prédicat", () => {
 
         // The network comes back: the ongoing wait is cancelled, so the next fix retries.
         listeners.forEach((f) => f());
-        geo.at(55.52, -21.05);
+        geo.at(55.46, -21.1);
         await Promise.resolve();
         await Promise.resolve();
         expect(recompute.mock.calls.length).toBeGreaterThan(before);

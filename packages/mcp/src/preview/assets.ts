@@ -38,6 +38,7 @@ export const SERVED_PLUGINS: readonly string[] = [
     "spatial-join",
     "studio",
     "table",
+    "timeline",
     "websocket",
 ];
 

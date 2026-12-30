@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "vitest";
 
-import { isJsonObject, isUnsafeKey, sanitizeJson } from "../index.js";
+import { isJsonObject, isUnsafeKey, sanitizeJson, sanitizeParsed } from "../index.js";
 
 describe("sanitizeJson — prototype pollution", () => {
     it("drops __proto__, constructor and prototype at every level", () => {
@@ -81,5 +81,28 @@ describe("isUnsafeKey", () => {
         expect(["__proto__", "constructor", "prototype"].every(isUnsafeKey)).toBe(true);
         expect(isUnsafeKey("proto")).toBe(false);
         expect(isUnsafeKey("Constructor")).toBe(false);
+    });
+});
+
+describe("sanitizeParsed — the same rules, in place", () => {
+    it.each([
+        '{"a":1,"__proto__":{"x":1},"b":{"constructor":{"y":2},"c":[{"prototype":0,"d":null}]}}',
+        '{"n":1e999,"list":[1e999,-1e999,0],"deep":{"n":1e999}}',
+        '[[],{},[[{"__proto__":1}]],"x",true,null]',
+        "1e999",
+        '"text"',
+    ])("cleans %s as sanitizeJson does", (text) => {
+        expect(sanitizeParsed(JSON.parse(text))).toStrictEqual(sanitizeJson(JSON.parse(text)));
+    });
+
+    it("copies an object only when a key has to go", () => {
+        const parsed = JSON.parse('{"in":{"__proto__":{"polluted":true},"kept":1},"as":{"b":2}}');
+        const { in: hostile, as: plain } = parsed;
+        const clean = sanitizeParsed(parsed) as typeof parsed;
+        expect(clean).toBe(parsed);
+        expect(clean.as).toBe(plain);
+        expect(clean.in).not.toBe(hostile);
+        expect(Object.keys(clean.in)).toEqual(["kept"]);
+        expect(clean.in.polluted).toBeUndefined();
     });
 });

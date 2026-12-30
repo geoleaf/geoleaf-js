@@ -1,7 +1,7 @@
 /*!
  * @geoleaf-plugins/print — Emprise result
  *
- * Turns an extent into what the preview modal needs: the box, its centre, the orientation of
+ * Turns an extent into what the print panel needs: the box, its centre, the orientation of
  * the page and the scale the print is locked to. One computation for the two ways an extent is
  * chosen — the rectangle dragged over the map, and the extent chosen from the keyboard through
  * the map-access capability (the current view, or two designated corners).
@@ -56,7 +56,7 @@ interface ProjectingMap {
  * @param center - The point the screen shows at the middle of the box. Without it, the middle of
  *   the degrees — right on a flat map only: on a pitched one the box reaches toward the horizon,
  *   and the middle of its degrees lies far beyond what the user framed.
- * @returns The result the preview modal opens on.
+ * @returns The area the print panel shows.
  */
 export function buildEmpriseResult(
     map: unknown,
@@ -89,7 +89,7 @@ export function buildEmpriseResult(
  *
  * @param map - The native map.
  * @param bounds - The extent, as the capability returns it.
- * @returns The result the preview modal opens on.
+ * @returns The area the print panel shows.
  */
 export function empriseFromBounds(map: ProjectingMap, bounds: ExtentEdges): EmpriseResult {
     const pts = [

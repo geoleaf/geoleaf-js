@@ -10,13 +10,7 @@ import "./css/geoleaf-table.css";
 
 import { buildPublicApi } from "./public-api.js";
 import { TableLifecycle } from "./lifecycle.js";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langPt from "./lang/lang-pt.js";
-import langIt from "./lang/lang-it.js";
-import langDe from "./lang/lang-de.js";
+import { Table } from "./table-api.js";
 
 // Same for namespace access: `getGeoLeaf()` replaces the
 // `interface GeoLeafHost` + `globalThis as unknown as …` pair the 13 plugins
@@ -26,21 +20,17 @@ import {
     getGeoLeaf,
     onToolbarAction,
     registerPluginModule,
+    registerLang,
 } from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
 // 1 — Register i18n dictionaries FIRST so labels resolve during boot.
 // No "al" entry is needed: the core aliases al → de, and `_rebuildPluginFlat`
 // resolves the active code to "de" for both.
-getGeoLeaf()?.I18n?.registerDict?.("table", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    pt: langPt,
-    it: langIt,
-    de: langDe,
-});
+void registerLang("table", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Table`. */
 export type TableApi = ReturnType<typeof buildPublicApi>;
@@ -71,55 +61,39 @@ getGeoLeaf()?.plugins?.register?.("table", {
     healthCheck: () => typeof getGeoLeaf()?.Table === "object",
 });
 
-// Table grid icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<rect x="3" y="3" width="18" height="18" rx="2"/>' +
-    '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>' +
-    "</svg>";
-
-// 5 — Register the module: the teardown, and the toolbar slot (mobile icon + desktop tab button).
+// 5 — Register the module: the teardown, and the function the menu offers.
 //
 // The TEARDOWN is registered on both loading paths: `GeoLeaf.mount()` unmounts the application
 // by destroying the core's module registry, and this module is how that reaches the panel — a
 // child of `<body>`, which nothing else removes.
 //
-// The SLOT is declared only on the EAGER path — before `boot()`, where this call is the ONLY
-// declaration (an integrator has no `init.js`). After `init()` the toolbar is already built, and
-// the button belongs to the lazy declaration that drew it. `registerPluginModule` tells the two
+// The FUNCTION is declared only on the EAGER path — before `boot()`, where this call is the ONLY
+// declaration (an integrator has no `init.js`). After `init()` it
+// belongs to the lazy declaration that loaded this bundle. `registerPluginModule` tells the two
 // paths apart (`@geoleaf/host-runtime`, `lifecycle-seam.ts`).
 registerPluginModule({
     id: "table",
     destroy: () => TableLifecycle.destroy(),
     ui: {
-        // `modules.table.enabled: false` withholds the slot — read at render, the profile
+        // `modules.table.enabled: false` withholds the function — read at render, the profile
         // being merged after this bundle loads (`APP_SHELL.md`, `enabled` per plugin).
         isAvailable: () => coreConfigGet<boolean>("modules.table.enabled", true) !== false,
-        mobileIcon: {
-            icon: _ICON,
-            labelKey: "table.toolbar.button",
-            profileKey: "modules.table.showButton",
-            requiresPlugin: "table",
-            action: "table",
-        },
-        desktopTabButton: {
-            icon: _ICON,
-            labelKey: "table.toolbar.button",
-            profileKey: "modules.table.showButton",
-            requiresPlugin: "table",
-            action: "table",
-            // Render as a vertical-text tab "Tableau" (like Filtrer/Couches/Légende),
-            // since the table replaces a former built-in core tab — not a bottom icon.
-            variant: "tab",
-        },
+        functions: [
+            {
+                id: "table.panel",
+                labelKey: "table.toolbar.button",
+                icon: "table",
+                kind: "bottom",
+                zone: "bottom",
+                order: 20,
+                action: "table",
+                profileKey: "modules.table.showButton",
+            },
+        ],
     },
 });
 
-// 6 — Wire the toolbar action: lazily build then toggle the table on "table".
-//     ensureInitialized() builds the panel on the first activation (lazy); the
-//     first open then slides in, subsequent clicks toggle visibility.
+// 6 — Answer the menu: the panel is built on the first press, then shown. The interface closes it.
 onToolbarAction("table", () => {
-    if (!TableLifecycle.ensureInitialized()) return;
-    (getGeoLeaf()?.Table as { open?: () => void } | undefined)?.open?.();
+    if (TableLifecycle.ensureInitialized()) Table.show();
 });

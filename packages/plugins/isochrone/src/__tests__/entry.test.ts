@@ -5,9 +5,10 @@
  * opens once, closes cleanly, `enabled: false` switches it off, and the engine's side of the
  * façade reaches the registry and the runtime settings.
  */
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { destroyIsochrone } from "../isochrone-api.js";
+import { destroyIsochrone, registerIsochrone } from "../isochrone-api.js";
 import { buildPublicApi } from "../public-api.js";
 import { createFakeMap } from "./fake-map.js";
 
@@ -31,36 +32,35 @@ afterEach(() => {
 });
 
 describe("@geoleaf-plugins/isochrone public API", () => {
-    it("opens when the plugin is enabled", () => {
-        expect(buildPublicApi().open()).toBe(true);
-        expect(document.querySelectorAll(".gl-isochrone")).toHaveLength(1);
-    });
+    /** Installs the interface beside the profile, and declares the tool to it. */
+    function withInterface(branch: Record<string, unknown> = {}) {
+        withProfileBranch(branch);
+        const page = createFakeInterface();
+        Object.assign(host.GeoLeaf as object, { UI: page.UI });
+        registerIsochrone();
+        return page;
+    }
 
-    it("builds its root element once, however many times it is opened", () => {
-        const api = buildPublicApi();
-        api.open();
-        api.open();
-        expect(document.querySelectorAll(".gl-isochrone")).toHaveLength(1);
-    });
-
-    it("stays closed when the profile switches the plugin off", () => {
-        withProfileBranch({ enabled: false });
-        expect(buildPublicApi().open()).toBe(false);
-        expect(document.querySelector(".gl-isochrone")).toBeNull();
-    });
-
-    it("removes what it built when it is closed", () => {
-        const api = buildPublicApi();
-        api.open();
-        api.close();
-        expect(document.querySelector(".gl-isochrone")).toBeNull();
-    });
-
-    it("tolerates being closed when nothing was built, and opens again afterwards", () => {
+    it("starts the tool, leaves it, and starts it again", () => {
+        const page = withInterface();
         const api = buildPublicApi();
         expect(() => api.close()).not.toThrow();
         expect(api.open()).toBe(true);
-        expect(document.querySelectorAll(".gl-isochrone")).toHaveLength(1);
+        expect(page.UI.getOpenMapTool()).toBe("isochrone.tool");
+        api.close();
+        expect(page.UI.getOpenMapTool()).toBeNull();
+        expect(api.open()).toBe(true);
+    });
+
+    it("starts nothing when the profile switches the plugin off", () => {
+        const page = withInterface({ enabled: false });
+        expect(buildPublicApi().open()).toBe(false);
+        expect(page.UI.getOpenMapTool()).toBeNull();
+    });
+
+    it("says so on a page without an interface", () => {
+        withProfileBranch({});
+        expect(buildPublicApi().open()).toBe(false);
     });
 });
 
@@ -161,16 +161,12 @@ describe("@geoleaf-plugins/isochrone public API — the stack", () => {
         expect(map.layers).toEqual([]);
     });
 
-    it("keeps the zones when the window closes, and removes them at teardown", async () => {
+    it("removes the zones at teardown", async () => {
         const map = withMapAndEngine();
         const api = buildPublicApi();
-        api.open();
         await api.compute({ origin: [55.45, -20.88], minutes: [5] });
-        api.close();
         expect(map.layers).toHaveLength(1);
         destroyIsochrone();
         expect(map.layers).toEqual([]);
-        expect(document.querySelector(".gl-isochrone")).toBeNull();
-        expect(api.open()).toBe(true);
     });
 });

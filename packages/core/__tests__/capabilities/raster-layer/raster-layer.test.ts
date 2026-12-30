@@ -71,6 +71,22 @@ describe("RasterLayer.loadRasterLayer", () => {
         expect(RasterLayer.getOpacity("risk")).toBe(0.6);
     });
 
+    it("draws a dated address at its first date, and keeps it as declared", async () => {
+        const addRasterLayer = vi.fn(() => ["gl-risk-raster"]);
+        mountAdapter({ addRasterLayer, getNativeMap: () => null });
+        const url = "https://t.example.test/{time}/{z}/{x}/{y}.png";
+        await RasterLayer.loadRasterLayer("risk", "Risk", {
+            ...XYZ_DEF,
+            data: { raster: { kind: "xyz", url } },
+            time: { dates: ["1990", "2000"] },
+        });
+        expect(addRasterLayer).toHaveBeenCalledWith(
+            "risk",
+            expect.objectContaining({ tiles: [url.replace("{time}", "1990")] })
+        );
+        expect(GeoJSONShared.state.layers.get("risk")?.rasterTemplate).toEqual([url]);
+    });
+
     it("draws the layer's credit: data.attribution, or the raster's own, then data.licence", async () => {
         const addRasterLayer = vi.fn(() => ["gl-risk-raster"]);
         mountAdapter({ addRasterLayer, getNativeMap: () => null });

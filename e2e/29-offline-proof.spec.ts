@@ -67,7 +67,7 @@
  * proves the instrument does see something when there is something to see.
  */
 
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -260,16 +260,49 @@ const LIVE_ORIGIN = new URL(LIVE_LAYER.data?.realtime?.url ?? "").origin;
 const LOCAL_FILE_LAYERS = layersWith({ localFile: true }).map((layer) => layer.id);
 const LIVE_FEED = (url: URL): boolean => url.origin === LIVE_ORIGIN;
 
+/** What the live layer falls back to when its feed does not answer, on the application's origin. */
+const LIVE_FALLBACK = LIVE_LAYER.data?.realtime?.fallbackUrl ?? "";
+if (!LIVE_FALLBACK) throw new Error("29: la couche en direct n'a pas de fichier de secours");
+
+/**
+ * Watches the live feed until the PAGE is done with it: answered, or replaced by its fallback.
+ *
+ * 🛑 A QUIET NETWORK DOES NOT SAY THAT. The service worker relays the feed: the worker's request
+ * fails first, and the page learns of it 0.1 to 1.4 s later on a loaded machine — longer than the
+ * quiet window. The cut then fell just before the page asked for its fallback.
+ *
+ * @param context - The context, before the navigation
+ * @returns Resolves once nothing more is owed to the feed
+ */
+async function feedSettled(context: BrowserContext): Promise<void> {
+    const ofPage = (req: Request): boolean => req.serviceWorker() === null;
+    const isFeed = (req: Request): boolean => ofPage(req) && LIVE_FEED(new URL(req.url()));
+    const options = { timeout: 60_000 };
+    const wasAnswered = await Promise.race([
+        context
+            .waitForEvent("requestfinished", { predicate: isFeed, ...options })
+            .then(async (req) => (await req.response())?.ok() ?? false),
+        context.waitForEvent("requestfailed", { predicate: isFeed, ...options }).then(() => false),
+    ]);
+    if (wasAnswered) return;
+    await context.waitForEvent("requestfinished", {
+        predicate: (req) => ofPage(req) && req.url().endsWith(LIVE_FALLBACK),
+        ...options,
+    });
+}
+
 /**
  * Criterion 3's body, shared by the nominal test and the slow-boot one.
  *
  * @param inflight started before the navigation
+ * @param feed the live feed's end, watched from before the navigation too
  * @param onCut called once the network is cut
  */
 async function proveCriterion3(
     context: BrowserContext,
     page: Page,
     inflight: InflightTracker,
+    feed: Promise<void>,
     onCut: () => void = () => {}
 ): Promise<void> {
     // Without this, the assertion would redden on boot traffic: ~2 s of
@@ -277,6 +310,7 @@ async function proveCriterion3(
     // gesture being proven — and on a request still in flight, whose failure
     // at the cut can send a fallback to the origin (see the header).
     try {
+        await feed;
         await settleNetwork(context, { quietMs: 800, timeout: 30000, inflight });
     } finally {
         inflight.stop();
@@ -372,8 +406,9 @@ test.describe("29 — critères de preuve n° 1, 3, 5 et 6", () => {
         page,
     }) => {
         const inflight = trackInflight(context);
+        const feed = feedSettled(context);
         await boot(page);
-        await proveCriterion3(context, page, inflight);
+        await proveCriterion3(context, page, inflight, feed);
     });
 
     test("CRITÈRE 3 — sous un boot lent, la garde tient : couches en retard, flux direct en vol à la coupure", async ({
@@ -423,8 +458,9 @@ test.describe("29 — critères de preuve n° 1, 3, 5 et 6", () => {
         });
 
         const inflight = trackInflight(context);
+        const feed = feedSettled(context);
         await boot(page);
-        await proveCriterion3(context, page, inflight, cut);
+        await proveCriterion3(context, page, inflight, feed, cut);
 
         // The conditions must have BITTEN — otherwise this test is the nominal
         // one under another name (a profile whose layers or feed moved).

@@ -19,7 +19,7 @@ async function predicate(values: Record<string, unknown>): Promise<() => boolean
         mount: () => undefined,
         Config: { get: (k: string, d?: unknown) => (k in values ? values[k] : d) },
         plugins: { register: vi.fn() },
-        I18n: { registerDict: vi.fn() },
+        I18n: { registerLang: vi.fn() },
     };
     await import("../entry.js");
     const module = register.mock.calls.map(([m]) => m).find((m) => m.id === "table");

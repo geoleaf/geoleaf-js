@@ -25,9 +25,8 @@ import { getPluginConfig } from "./config.js";
 import { createTileReader } from "./dem-tiles.js";
 import { phrase } from "./figure-text.js";
 import { forgetKept, MAX_KEPT } from "./kept-elevations.js";
-import { PANEL_DICTIONARIES } from "./lang/dictionaries.js";
 import { keepProfile } from "./line-profile.js";
-import { OPEN_ACTION } from "./open-action.js";
+import { layersWithButton, type LayerWithCard } from "./open-action.js";
 
 /** Most elevation tiles one preparation reads. At some 100 KB each, 40 MB at worst. */
 const MAX_TILES = 400;
@@ -46,14 +45,11 @@ export interface PreparationDetail {
 }
 
 /** The slice of a layer read here, once the core has loaded its declaration. */
-interface LayerSlice {
+interface LayerSlice extends LayerWithCard {
     readonly id?: string;
     readonly url?: string;
     readonly dataFile?: string;
     readonly _layerDirectory?: string;
-    readonly attributes?: {
-        readonly fields?: readonly { readonly options?: { readonly actionId?: unknown } }[];
-    };
 }
 
 /** What a preparation found to keep: the lines, and how many it could not even read. */
@@ -106,25 +102,13 @@ async function featuresOf(layerId: string, address: string | null): Promise<Line
     }
 }
 
-/** Whether the card of a layer carries the button. */
-function hasButton(layer: LayerSlice): boolean {
-    return layer.attributes?.fields?.some((f) => f.options?.actionId === OPEN_ACTION) ?? false;
-}
-
-/** The layers of the active profile whose card carries the button. */
-function circuitLayers(): LayerSlice[] {
-    const config = getGeoLeaf()?.["Config"] as
-        { getActiveProfile?(): { layers?: LayerSlice[] } | null } | undefined;
-    return (config?.getActiveProfile?.()?.layers ?? []).filter(hasButton);
-}
-
 /** The lines of the layers just prepared whose card carries the button. */
 async function linesToKeep(detail: PreparationDetail, profileId: string): Promise<Found> {
     const found: Found = { lines: [], unread: 0 };
     const stored = new Set((detail.cached ?? []).map(absolute));
     const pulled = new Map(detail.pulledLayers?.map((p) => [p.layerId, p.written ?? 0]));
 
-    for (const layer of circuitLayers()) {
+    for (const layer of layersWithButton<LayerSlice>()) {
         const id = layer.id ?? "";
         const address = addressOf(layer, profileId);
         const inFile = address !== null && stored.has(address);
@@ -192,7 +176,6 @@ export async function keepPreparedProfiles(detail: PreparationDetail): Promise<v
         failures = outcome === "network" || outcome === "timeout" ? failures + 1 : 0;
     }
     if (signal.aborted || wanted === 0) return;
-    getGeoLeaf()?.I18n?.registerDict?.("elevation-profile.panel", PANEL_DICTIONARIES);
     report(kept, wanted);
 }
 

@@ -7,7 +7,7 @@
  *    singleton from `geoleaf.geocoding.ts`);
  *  - the `GeoLeaf.Geocoding` global assignment now happens in `entry.ts`
  *    (covered by `entry.test.ts`), so this suite only asserts delegation;
- *  - the facade gained an `open()` method for the mobile toolbar toggle.
+ *  - the facade gained an `open()` method that puts the focus in the field.
  *
  * `public-api.ts` is excluded from coverage (a thin façade) — this suite
  * guards behaviour, not the coverage threshold.
@@ -70,9 +70,8 @@ describe("public-api — facade", () => {
     });
 
     it("open delegates to GeocodingRegistry.open", () => {
-        const button = document.createElement("button");
-        api.open(button);
-        expect(mocks.open).toHaveBeenCalledWith(button);
+        api.open();
+        expect(mocks.open).toHaveBeenCalledTimes(1);
     });
 
     it("destroy delegates to GeocodingRegistry.destroy", () => {

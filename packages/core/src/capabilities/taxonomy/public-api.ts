@@ -30,6 +30,7 @@
 
 import { getTaxonomyConfig } from "./config.js";
 import {
+    resolveBindings as _resolveBindings,
     resolveIconVariants as _resolveIconVariants,
     resolveLayerBinding as _resolveLayerBinding,
     resolvePoiIcon as _resolvePoiIcon,
@@ -41,6 +42,7 @@ import { resolveBadgeStyle as _resolveBadgeStyle } from "./badge.js";
 import type {
     ResolvedBadgeStyle,
     ResolvedIcon,
+    TaxonomyBinding,
     TaxonomyCategory,
     TaxonomyFieldMappings,
     TaxonomyIconsConfig,
@@ -132,6 +134,13 @@ export function buildPublicApi() {
             if (cfg.enabled === false) return {};
             return _resolveLayerBinding(cfg, layerId)?.def.categories ?? {};
         },
+
+        /**
+         * Every taxonomy in use, with the layers it serves and the columns it reads there. A
+         * taxonomy read on other columns by some layers yields one entry per set of columns.
+         * Empty when the capability is disabled. Read by the filter, which offers one field each.
+         */
+        getBindings: (): TaxonomyBinding[] => _resolveBindings(getTaxonomyConfig()),
 
         /**
          * The paint overrides that draw the marker disc under a point layer's icons.

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-const mockLog = vi.hoisted(() => ({ error: vi.fn() }));
+const mockLog = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn() }));
 vi.mock("../../src/utils/log/index.ts", () => ({ Log: mockLog }));
 vi.mock("../../src/kernel/api/controller.ts", () => ({ APIController: {} }));
 vi.mock("../../src/kernel/api/factory-manager.ts", () => ({ APIFactoryManager: {} }));

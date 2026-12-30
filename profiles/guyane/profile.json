@@ -27,6 +27,7 @@
         "basemapsFile": "config/core/basemaps.json",
         "uiFile": "config/core/ui.json",
         "featuresFile": "config/core/features.json",
+        "menuFile": "config/core/menu.json",
         "modules": {
             "theme-selector": "config/plugins/theme-selector.json",
             "legend": "config/plugins/legend.json",

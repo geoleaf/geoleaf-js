@@ -96,6 +96,6 @@ export interface IProximityState {
     clickHandler: ((e: unknown) => void) | null;
     /** Pending radius value (km) waiting to be applied after a marker placement. */
     pendingRadius: number | null;
-    /** Array of cleanup callbacks collected during proximity session (event listeners, etc.). */
-    eventCleanups: Array<number | null | (() => void)>;
+    /** Called once the user has dragged the centre elsewhere (null when nobody listens). */
+    onMoved: (() => void) | null;
 }

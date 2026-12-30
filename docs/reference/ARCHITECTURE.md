@@ -36,7 +36,7 @@ GeoLeaf-JS/                          ← monorepo racine
 ├── packages/
 │   ├── core/                        ← @geoleaf/core (MIT, npm public)
 │   │   ├── src/                     ← TypeScript strict (ESM-only)
-│   │   │   ├── bundle-esm-entry.ts  ← LE point d'entrée livré (kernel + les 17 capacités)
+│   │   │   ├── bundle-esm-entry.ts  ← LE point d'entrée livré (kernel + toutes les capacités du manifeste)
 │   │   │   ├── kernel-exports.ts    ← ré-exports KERNEL (S4) — aucune façade de capacité, jamais
 │   │   │   ├── global.d.ts          ← déclarations ambient canoniques (GeoLeafGlobal + maplibregl type-only)
 │   │   │   ├── adapters/maplibre/   ← couche d'abstraction MapLibre GL JS ; `maplibre-vector-tiles.ts` = construction couches vector-tiles (délégué par `IMapAdapter.addVectorTileLayer`, socle B.1) ; `maplibre-cluster-builders.ts` = sous-couches cluster GeoJSON (socle B.2) ; `maplibre-cluster.ts` = rayon et zoom de repli des sources regroupées ; `maplibre-markers.ts` = cycle de vie des marqueurs DOM (extrait de l'adapter pour tenir le plafond fichier 700 l.). **Frontière capacité→adaptateur verrouillée ESLint** (`capabilities/** ⊄ adapters/maplibre/**`) : le sprite-loader DOM a migré en neutre (`utils/loaders/profile-sprite-loader.ts`)
@@ -54,24 +54,22 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   │   ├── css/                 ← ⭐ S6 : KERNEL UNIQUEMENT. geoleaf-main.css déclare @layer + n'importe que du kernel
 │   │   │   ├── css.d.ts             ← `declare module "*.css"` — le CSS est un nœud du graphe JS (S6)
 │   │   │   ├── lang/                ← fichiers de traduction i18n
-│   │   │   ├── modules/
-│   │   │   │   ├── built-in/        ← toujours chargés
-│   │   │   │   │   ├── api/ basemaps/ config/ events/   ← `api/` porte `capability-registry.ts` (déplacé d'`app/` au S14 : il y produisait les 2 seules arêtes inverses `modules/` → `app/`, et il généralise `PluginRegistry.registerLazy`, son voisin de palier)
-│   │   │   │   │   ├── geojson/ layer-manager/ map/   ← pwa relocalisé en capabilities/pwa/ ; permalink → capabilities/permalink/ (S13)
-│   │   │   │   │   ├── security/    ← ⚠️ XSS — ne jamais contourner la sanitisation
-│   │   │   │   │   ├── shared/      ← état partagé (geojson-state, …)
-│   │   │   │   │   ├── storage/     ← wrapper localStorage legacy (≠ plugin Storage MIT — UI offline)
-│   │   │   │   │   ├── themes/
-│   │   │   │   │   └── ui/          ← filtre relocalisé en capabilities/filter/ (S5) ; dom-utils retiré (S8, BREAKING)
-│   │   │   │   │       ├── components.ts    ← agrégat _UIComponents = legend-symbols + widgets (S8)
-│   │   │   │   │       ├── ui-slot-builder.ts / toolbar-dispatch.ts / roving-tabindex.ts
-│   │   │   │   │       │                     ↑ partagés desktop↔mobile — en RACINE car ESLint
-│   │   │   │   │       │                       no-restricted-imports interdit l'import croisé (archi B.4)
-│   │   │   │   │       ├── desktop/ ← desktop-panel + registry + theme + tabs-seam
-│   │   │   │   │       └── mobile/  ← mobile-toolbar + pill/sheet/proximity/state
-│   │   │   │   └── utils/           ← transversaux — **11** sous-dossiers : constants/ controls/ errors/ general/ geo/ i18n/ loaders/ log/ notify/ **performance/** validators/. `performance/` est le 11ᵉ, **créé au STRUCT S6** (26/07/2026) en appliquant le critère de sortie de `general/` : profileur, baseline persistée, export DevTools et métriques de démarrage. Au même sprint, `general/` passe de **22 f. / 3 844 LOC (55 % de `utils/`) à 14 f. / 2 351 LOC (34 %)** — `dom-security.ts` vers `kernel/security/` (le seul verdict **bloquant** du core), `wkt-parser.ts` vers `geo/`, `error-logger.ts` vers `log/`, `platform.ts` vers `capabilities/pwa/`. **Charte d'appartenance (critère d'entrée / critère de sortie de chacun) : `travail/cdc/CDC_technique.md` §Charte de `utils/`** — la justification était jusqu'au 24/07 *procédurale* (« statués tous justifiés au KERNEL S11 ») et non architecturale. `helpers/` **fusionné dans `general/` au S14** — c'était une collision de *basename* (`dom-helpers.ts` en 2 exemplaires) et non une duplication : aucun export commun, et `helpers/` importait déjà `general/`. `modules/shared/` **supprimé au S14** : il ne portait plus qu'un ré-export legacy vers `built-in/shared/`, le vrai emplacement)
-│   │   │   │       ├── controls/    ← comportements UI partagés entre surfaces : `collapsible-toggle.ts`, `propagation-blocker.ts`, et **`focus-trap.ts` (CAPACITÉS S2)** — cyclage `Tab`/`Shift+Tab`, consommé par les 4 surfaces modales (side-panel, lightbox, modale de partage, sheet mobile) qui en portaient chacune une copie divergente. ⚠️ Son filtre `offsetParent !== null` est **intestable** (sous happy-dom `offsetParent` vaut `undefined`) : transposé verbatim, à ne pas « améliorer »
-│   │   │   │       └── general/     ← `utils-namespace.ts` (**composition unique de `GeoLeaf.Utils`, S14** — consommée par `globals.core.ts` pour le montage global ET par `kernel-exports.ts` pour l'export ESM, afin que les deux portent la même forme ; `utils-api.ts` et la façade `geoleaf.utils.ts`, morts depuis le retrait des builds UMD en v2.0.0, ont été supprimés) + `helpers-namespace.ts` (façade `GeoLeaf.Helpers` — ex-`helpers.ts`, renommé au STRUCT S6 : l'homonymie avec `app/helpers.ts` que le S14 avait laissée intacte) + `utils-base.ts` (ex-`general-utils.ts`, renommé au même sprint — le nom cumulait `general` et `utils`) + dom/object-utils + geoleaf-global.ts (getGeoLeaf/ensureGeoLeaf) + type-guards.ts (FeatureProperties) + di-accessors.ts (`getLog`, extrait de `utils-base` — alors `general-utils` — au KERNEL S10 : 20 modules cessent de tirer la façade `geoleaf.core.js` pour un logger). ⚠️ `event-bus.ts` **supprimé au S10** (pub/sub mémoire derrière `GeoLeaf.Bus`, écrit au boot et jamais relu) — le bus vivant est `built-in/events/event-bus.ts`, ne pas les confondre
+│   │   │   ├── kernel/              ← toujours chargé : les capacités et les greffons s'y accrochent
+│   │   │   │   ├── api/ basemaps/ config/ events/   ← `api/` porte `capability-registry.ts` (déplacé d'`app/` au S14 : il y produisait les 2 seules arêtes inverses `modules/` → `app/`, et il généralise `PluginRegistry.registerLazy`, son voisin de palier)
+│   │   │   │   ├── geojson/ layer-manager/ map/   ← pwa relocalisé en capabilities/pwa/ ; permalink → capabilities/permalink/ (S13)
+│   │   │   │   ├── security/    ← ⚠️ XSS — ne jamais contourner la sanitisation
+│   │   │   │   ├── shared/      ← état partagé (geojson-state, …)
+│   │   │   │   ├── storage/     ← wrapper localStorage legacy (≠ plugin Storage MIT — UI offline)
+│   │   │   │   ├── themes/
+│   │   │   │   └── ui/          ← filtre relocalisé en capabilities/filter/ (S5) ; dom-utils retiré (S8, BREAKING)
+│   │   │   │       ├── components.ts    ← agrégat _UIComponents = legend-symbols + widgets (S8)
+│   │   │   │       ├── ui-slot-builder.ts / toolbar-dispatch-seam.ts / slot-availability.ts   ← qui offre quoi, et si c'est offert
+│   │   │   │       ├── menu/            ← lecture du menu du profil, catalogue des fonctions, menu à dessiner
+│   │   │   │       ├── panel-panes.ts / map-tools.ts   ← ce qu'un module déclare : un volet, un outil de carte
+│   │   │   │       └── shell/           ← l'interface autour de la carte : bandeau, ruban, volets, barre d'état, à toutes les tailles
+│   │   │   ├── utils/           ← transversaux — **11** sous-dossiers : constants/ controls/ errors/ general/ geo/ i18n/ loaders/ log/ notify/ **performance/** validators/. `performance/` est le 11ᵉ, **créé au STRUCT S6** (26/07/2026) en appliquant le critère de sortie de `general/` : profileur, baseline persistée, export DevTools et métriques de démarrage. Au même sprint, `general/` passe de **22 f. / 3 844 LOC (55 % de `utils/`) à 14 f. / 2 351 LOC (34 %)** — `dom-security.ts` vers `kernel/security/` (le seul verdict **bloquant** du core), `wkt-parser.ts` vers `geo/`, `error-logger.ts` vers `log/`, `platform.ts` vers `capabilities/pwa/`. **Charte d'appartenance (critère d'entrée / critère de sortie de chacun) : `travail/cdc/CDC_technique.md` §Charte de `utils/`** — la justification était jusqu'au 24/07 *procédurale* (« statués tous justifiés au KERNEL S11 ») et non architecturale. `helpers/` **fusionné dans `general/` au S14** — c'était une collision de *basename* (`dom-helpers.ts` en 2 exemplaires) et non une duplication : aucun export commun, et `helpers/` importait déjà `general/`. `modules/shared/` **supprimé au S14** : il ne portait plus qu'un ré-export legacy vers `built-in/shared/`, le vrai emplacement)
+│   │   │   │   ├── controls/    ← comportements UI partagés entre surfaces : `choice-popover.ts` (choisir dans une liste flottante), `propagation-blocker.ts`, et **`focus-trap.ts`** — cyclage `Tab`/`Shift+Tab` des surfaces modales. ⚠️ Son filtre `offsetParent !== null` est **intestable** (sous happy-dom `offsetParent` vaut `undefined`) : à ne pas « améliorer »
+│   │   │   │   └── general/     ← `utils-namespace.ts` (**composition unique de `GeoLeaf.Utils`, S14** — consommée par `globals.core.ts` pour le montage global ET par `kernel-exports.ts` pour l'export ESM, afin que les deux portent la même forme ; `utils-api.ts` et la façade `geoleaf.utils.ts`, morts depuis le retrait des builds UMD en v2.0.0, ont été supprimés) + `helpers-namespace.ts` (façade `GeoLeaf.Helpers` — ex-`helpers.ts`, renommé au STRUCT S6 : l'homonymie avec `app/helpers.ts` que le S14 avait laissée intacte) + `utils-base.ts` (ex-`general-utils.ts`, renommé au même sprint — le nom cumulait `general` et `utils`) + dom/object-utils + geoleaf-global.ts (getGeoLeaf/ensureGeoLeaf) + type-guards.ts (FeatureProperties) + di-accessors.ts (`getLog`, extrait de `utils-base` — alors `general-utils` — au KERNEL S10 : 20 modules cessent de tirer la façade `geoleaf.core.js` pour un logger). ⚠️ `event-bus.ts` **supprimé au S10** (pub/sub mémoire derrière `GeoLeaf.Bus`, écrit au boot et jamais relu) — le bus vivant est `kernel/events/event-bus.ts`, ne pas les confondre
 │   │   │   ├── globals.*.ts         ← orchestrateurs de chargement KERNEL (B1→B11) — setup*Kernel (S2)
 │   │   │   └── geoleaf.*.ts         ← 27 façades publiques (namespace GeoLeaf.*)
 │   │   ├── examples/minimal/        ← entrée d'exemple (S4) : la recette, buildée depuis ../../src/ — prouve que le GRAPHE SOURCE tree-shake (npm run size:example)
@@ -103,14 +101,14 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   ├── geocoding/                   ← @geoleaf-plugins/geocoding (ESM pur, MIT, npmjs.org public) — recherche d'adresse extraite du core
 │   │   ├── table/                       ← @geoleaf-plugins/table (ESM pur, MIT, npmjs.org public) — tableau de données extrait du core
 │   │   ├── print/                       ← @geoleaf-plugins/print (ESM pur, MIT, npmjs.org public)
-│   │   │   ├── src/modal-dom.ts           ← arbre DOM du modal d'aperçu + références typées, aucune logique (PLUGINS S6)
-│   │   │   ├── src/modal-compose.ts       ← géométrie pure du modal (PLUGINS S6) : buildComposeArgs (source unique aperçu+export), mapViewport (surensemble de la zone composée → le recadrage tient l'échelle)
+│   │   │   ├── src/panel-dom.ts           ← arbre DOM du volet d'impression + références typées, aucune logique (PLUGINS S6)
+│   │   │   ├── src/page-args.ts           ← géométrie pure de la page (PLUGINS S6) : buildComposeArgs (source unique aperçu+export), mapViewport (surensemble de la zone composée → le recadrage tient l'échelle)
 │   │   │   └── src/print-api.ts          ← [PLUGINS B.12] pipeline capture→composition→export sorti de public-api.ts.
 │   │   │                                ⚠️ 230 L qui étaient coverage-EXCLUDED avec la façade, donc à 0 % sans que ça se voie —
 │   │   │                                dans le paquet même où le S6 a trouvé l'échelle fausse à 17 %. Désormais 100 % lignes,
 │   │   │                                et l'invariant du S6 (zones rendues == zones composées) est épinglé par un test
 │   │   ├── measure/                     ← @geoleaf-plugins/measure (ESM pur, MIT, npmjs.org public)
-│   │   │   ├── src/recap-box.ts           ← box récapitulative sous le menu (n° | Coord X;Y | longueur + total) — CÂBLÉE au PLUGINS S5, le module existait sans appelant depuis le S2
+│   │   │   ├── src/recap.ts               ← valeur de la mesure en cours, parmi les options de l'outil, et table de ses sommets
 │   │   │   ├── src/tools/tool-shared.ts   ← primitives d'outils (PLUGINS S5) : containerCoord, startCursorGuard (resolver de curseur — le polygone le change en snap), createDragTool (rect + circle)
 │   │   │   └── src/measure-api.ts        ← [PLUGINS B.12] cycle de vie du plugin (bootstrap paresseux, dispatch des 6 outils,
 │   │   │                                restauration au boot) sorti de public-api.ts. 177 L également invisibles jusque-là
@@ -122,8 +120,8 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   │   ├── src/persistence/storage-seam.ts  ← [PLUGINS S4] seam unique vers globalThis.GeoLeaf.Storage (storageDb / profileId),
 │   │   │   │                                mutualisé entre storage-queue-adapter et editor-sync-replay. ⚠️ liaison tardive VOLONTAIRE :
 │   │   │   │                                l'éditeur doit tourner sans @geoleaf-plugins/offline-ui — ne pas convertir en import statique
-│   │   │   ├── src/editor-api.ts          ← [PLUGINS B.12] wrapper de bascule du menu (placement au premier ouvert) + hook de teardown,
-│   │   │   │                                sortis de public-api.ts
+│   │   │   ├── src/editor-api.ts          ← démontage derrière `GeoLeaf.Editor.destroy()`, sorti de public-api.ts :
+│   │   │   │                                ses outils d'abord, puis ce que le câblage a bâti
 │   │   │   │                              ← PLUGINS S4 : le bloc .gl-form-* de src/css/geoleaf-editor.css est parti (11 doublons supprimés,
 │   │   │   │                                10 orphelins rapatriés dans field-renderer/src/css/form-modal-base.css)
 │   │   ├── flatgeobuf/                  ← @geoleaf-plugins/flatgeobuf
@@ -172,15 +170,9 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   │   ├── src/dom-seam.ts            ← createEl(tag, className?, attrs?) / applyStyleText (STRUCT S2 F4 : 4 copies de _el, 2 d'applyCssText)
 │   │   │   │                              ← ⚠️ noms SANS underscore délibérément : field-renderer DÉFINIT _el/_getLabel/applyCssText et EST scanné par PSF-01
 │   │   │   ├── src/download.ts            ← downloadBlob() — navigator.share sur iOS, <a download> ailleurs (STRUCT S2 F5, venu de plugin-print par git mv)
-│   │   │   ├── src/css.d.ts               ← declare module "*.css" (TS2882) — exigé par l'import d'effet de bord de ui/tooltip.ts
-│   │   │   ├── src/css/tooltip.css        ← présentation partagée du tooltip, clé sur .gl-tooltip (STRUCT S2 F8 : 19 déclarations identiques editor/measure)
-│   │   │   │                              ← ⚠️ bannière /*! COURTE : cssnano préserve ces commentaires, ils partent dans chaque bundle (mesuré ~0,7 KB gz de prose)
+│   │   │   ├── src/css.d.ts               ← declare module "*.css" (TS2882) — exigé par l'import des feuilles de `src/css/`
+│   │   │   ├── src/interface-seam.ts      ← déclarer et ouvrir un volet, démarrer et arrêter un outil de carte, abaisser la feuille d'un téléphone
 │   │   │   ├── src/ui/css-adopt.ts        ← adoptStylesheet() — injection CSP-safe par constructable stylesheet
-│   │   │   ├── src/ui/drag.ts             ← wireDrag() souris + géométrie partagée (readDragOffset / applyDragOffset), paramétrée par préfixe de var CSS
-│   │   │   ├── src/ui/touch-drag.ts       ← wireTouchDrag() — SEUL fichier exclu de couverture (événements tactiles hors happy-dom), motif reporté de editor+measure
-│   │   │   ├── src/ui/tooltip.ts          ← wireTooltips / showTooltip / hideTooltip — tooltips positionnés en JS (les menus flottants clippent leur overflow)
-│   │   │   ├── src/ui/menu-position.ts    ← positionMenuNear() — ancrage d'un sous-menu flottant sur la barre pill (centrage + clamps carte), paramétré par menuHeight + setPosition
-│   │   │   │                              ← PLUGINS S5 : editor et measure calculaient le MÊME placement (le premier extrait au S4, le second encore en façade) — consolidé avant divergence
 │   │   │   │                              ← PLUGINS S1 : 12 copies forkées rapatriées ici, adoption 3 → 9 paquets
 │   │   │   │                              ← remplace les `globalThis as any` des plugins — bundlé inline, déclaré en devDependency (jamais dependency)
 │   │   │   │                              ← ⚠️ contrat de bundle : n'importe AUCUNE valeur de @geoleaf/core, pas même un type. Le core, lui, n'importe pas ce paquet
@@ -232,7 +224,7 @@ GeoLeaf-JS/                          ← monorepo racine
 
 | Entrée                                    | Description                                                                               |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `packages/core/src/bundle-esm-entry.ts`   | **LE bundle livré** — kernel + les 17 capacités (`dist/geoleaf.esm.js`)                   |
+| `packages/core/src/bundle-esm-entry.ts`   | **LE bundle livré** — kernel + toutes les capacités du manifeste (`dist/geoleaf.esm.js`)  |
 | `packages/core/src/kernel-exports.ts`     | Ré-exports **kernel** (`export *` depuis l'entrée) — **aucune façade de capacité**        |
 | `packages/core/examples/minimal/entry.ts` | Exemple **non publié** — la recette d'un bundle allégé (9 capacités), gate `size:example` |
 
@@ -342,7 +334,9 @@ Toute modification d'API publique → mettre à jour `packages/core/docs/CHANGEL
 
 **24,8 KB gz (−13,7 %) et 91 fichiers en moins.** Les 8 capacités exclues (`filter` 27 fichiers, `theme-selector` 9, `labels` 8, `route` 7, `branding` 6, `pwa` 6, `theme-toggle` 6, `offline` 3) sont à **zéro fichier** dans le bundle. Le registre runtime n'est **pas** l'oracle : une capacité peut en être absente (gate off) tout en étant dans le fichier, téléchargée à chaque chargement — c'est exactement le gain fantôme que S4 a fermé.
 
-> **3 capacités sont du kernel de fait** et ne pourront jamais être exclues : `toast-renderer` (`globals.ui.ts` importe son singleton `_UINotifications`), `geolocation` (`mobile-toolbar.ts` → `GeoLocationState`), `cluster` (le loader geojson → `getClusteringStrategy`). Assumé, documenté, non corrigé.
+> **Aucune capacité n'est du kernel de fait.** `kernel/` et `app/` n'importent aucune valeur d'une capacité : ils
+> passent par une couture ou par le namespace. Cela se vérifie :
+> `grep -rnE 'from "[./]*capabilities/' packages/core/src/kernel packages/core/src/app` ne rend rien.
 
 > **✅ Résolu en S6 — le CSS suit le code.** Le diagnostic « monolithique » était faux : le CSS
 > n'était **jamais importé depuis le TS** (0 `import "….css"` dans `src/**/*.ts`), il était produit
@@ -352,7 +346,7 @@ Toute modification d'API publique → mettre à jour `packages/core/docs/CHANGEL
 > Désormais : **`src/css/` = kernel uniquement**, et le CSS d'une capacité vit à côté de son
 > installeur (`capabilities/<id>/css/`) et **entre dans le bundle par le graphe JS** —
 > `install.ts` fait `import "./css/<id>.css"`. Une entrée qui ne liste pas `filter` n'embarque ni son
-> JS, ni le CSS de sa barre de proximité. **Mesuré : 23,2 KB gz (33 feuilles) → 18,7 KB gz
+> JS, ni le CSS de son panneau. **Mesuré : 23,2 KB gz (33 feuilles) → 18,7 KB gz
 > (27 feuilles), −19,3 %**, prouvé par la **sourcemap CSS** (oracle symétrique de celui du JS).
 >
 > **La cascade est figée par `@layer gl.reset, gl.tokens, gl.kernel, gl.capabilities, gl.overrides`,
@@ -514,11 +508,11 @@ Le moteur offline vit in-core derrière un `import()` dynamique, mais l'**UI** r
 
 Il n'y a pas « trois moteurs de thème » concurrents mais **deux axes orthogonaux**, chacun avec un moteur kernel + une capacité UI, plus une **façade publique délégante**. `theme-selector` et `theme-toggle` sont deux capacités **distinctes et légitimes** (arbitrage rendu S8 / kernel S9), pas une redondance.
 
-- **Axe A — chrome clair/sombre.** Moteur canonique **`_UITheme`** (`kernel/ui/theme.ts`) : écrit la classe `body` `gl-theme-light|dark` (+ le conteneur `#geoleaf-map` pour le plein écran), persiste en `localStorage`, émet **`geoleaf:ui-theme-changed`**. UI = capacité **`theme-toggle`** (bouton sur la carte, opt-in défaut OFF) : pilote le moteur en direct via `_UITheme.toggleTheme()`/`getCurrentTheme()` (`theme-toggle.ts:82,75`) et **ne possède que le bouton**. Façade publique = **`kernel/map/theme.ts`** (`GeoLeaf.Core.setTheme/getTheme`) : **délègue** à `_UITheme.applyTheme`/`getCurrentTheme` quand `GeoLeaf.UI` est présent (`theme.ts:82-85,104-105`), avec un **fallback** body-class (`theme.ts:33-41,52-56`) seulement si l'UI est absente. ⚠️ **Ce n'est pas un 2ᵉ moteur** : une optimisation du kernel (archivée) a supprimé son état interne `_theme` et l'a rendu délégant ; il est **conservé comme API publique typée** — ne pas le « retirer ».
+- **Axe A — chrome clair/sombre.** Moteur canonique **`_UITheme`** (`kernel/ui/theme.ts`) : écrit la classe `body` `gl-theme-light|dark` (+ le conteneur `#geoleaf-map` pour le plein écran), persiste en `localStorage`, émet **`geoleaf:ui-theme-changed`**. UI = capacité **`theme-toggle`** (interrupteur des réglages, opt-in défaut OFF) : elle déclare une fonction de menu dont `control` lit `_UITheme.getCurrentTheme()` et appelle `_UITheme.toggleTheme()` ; l'interface le dessine. Façade publique = **`kernel/map/theme.ts`** (`GeoLeaf.Core.setTheme/getTheme`) : **délègue** à `_UITheme.applyTheme`/`getCurrentTheme` quand `GeoLeaf.UI` est présent (`theme.ts:82-85,104-105`), avec un **fallback** body-class (`theme.ts:33-41,52-56`) seulement si l'UI est absente. ⚠️ **Ce n'est pas un 2ᵉ moteur** : une optimisation du kernel (archivée) a supprimé son état interne `_theme` et l'a rendu délégant ; il est **conservé comme API publique typée** — ne pas le « retirer ».
 
-- **Axe B — multi-thème (couches de carte).** Moteur **`kernel/themes/`** (`ThemeLoader` + `ThemeApplierCore`, kernel « Design B ») : applique des **couches de carte** depuis la config profil et émet **`geoleaf:theme:applied`**. UI = capacité **`theme-selector`** (barre de boutons principaux + dropdown secondaire) : consomme le moteur par **import direct** `ThemeApplierCore.applyTheme(theme)` (`theme-selector.ts:178`), gate opt-out. Le **thème par défaut** est appliqué au boot par `ThemeEngineModule` (kernel inconditionnel) ; le sélecteur ne fait que **refléter** l'état actif à l'init (plus d'apply depuis S8/F2, `theme-selector.ts:98-101`).
+- **Axe B — multi-thème (couches de carte).** Moteur **`kernel/themes/`** (`ThemeLoader` + `ThemeApplierCore`, kernel « Design B ») : applique des **couches de carte** depuis la config profil et émet **`geoleaf:theme:applied`**. UI = capacité **`theme-selector`**, opt-in : elle charge les thèmes offerts et consomme le moteur par **import direct** (`ThemeApplierCore.applyTheme`) ; l'interface dessine leur liste sous le nom du profil quand il y en a plus d'un (`getOfferedThemes`). Le **thème par défaut** est appliqué au boot par `ThemeEngineModule` (kernel inconditionnel) ; le sélecteur ne fait que **refléter** l'état actif à l'init.
 
-- **Invariant de frontière.** Les deux axes **ne s'appellent jamais** et n'ont **aucun writer DOM concurrent** : `theme-selector` n'écrit jamais la classe `gl-theme-light|dark`, `theme-toggle` ne touche jamais les couches ; événements disjoints (`geoleaf:ui-theme-changed` vs `geoleaf:theme:applied`). Corollaire portage : l'axe A est purement DOM/CSS (engine-agnostique), l'axe B dépend de l'adaptateur de carte (un moteur non-MapLibre réimplémenterait `built-in/themes/`).
+- **Invariant de frontière.** Les deux axes **ne s'appellent jamais** et n'ont **aucun writer DOM concurrent** : `theme-selector` n'écrit jamais la classe `gl-theme-light|dark`, `theme-toggle` ne touche jamais les couches ; événements disjoints (`geoleaf:ui-theme-changed` vs `geoleaf:theme:applied`). Corollaire portage : l'axe A est purement DOM/CSS (engine-agnostique), l'axe B dépend de l'adaptateur de carte (un moteur non-MapLibre réimplémenterait `kernel/themes/`).
 
 ---
 

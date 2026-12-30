@@ -255,20 +255,6 @@
             "confidence": "haute",
             "rationale": "598 LOC — le plus gros fichier du plugin, sous le plafond de 700 (PC-08) ; 2 importeurs ; exporte l'objet éponyme TablePanel"
         },
-        "packages/plugins/table/src/panel-resize.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Poignée de redimensionnement du tiroir : conversion des hauteurs %, px et vh en pixels et câblage du glisser vertical",
-            "confidence": "haute",
-            "rationale": "119 LOC, 1 importeur (panel.ts) ; extraction documentée dans l'en-tête (« Extracted from panel.ts to keep it within the 700-line limit ») — décision explicite, panel.ts est à 598 L"
-        },
         "packages/plugins/table/src/renderer.ts": {
             "kind": "file",
             "name": "ok",
@@ -548,6 +534,20 @@
             "description": "Activation d'une ligne : double-clic ou Entrée émettent `geoleaf:table:rowActivated`, par deux écouteurs délégués sur le tbody, et le double-clic rend la sélection telle qu'il l'a trouvée",
             "confidence": "haute",
             "rationale": "1 importeur (renderer.ts) ; frontière énonçable en une phrase avec selection-actions.ts (là-bas ce qu'un clic fait à la sélection, ici ce qu'une activation émet et ce qu'elle restaure) — séparé du rendu parce que la délégation sur le tbody n'a rien à savoir de la fabrication des lignes"
+        },
+        "packages/plugins/table/src/row-opener.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La colonne du bouton « Ouvrir la fiche » : si elle est dessinée, son en-tête, sa cellule",
+            "confidence": "haute",
+            "rationale": "3 importeurs (renderer.ts, table-renderer-virtual-scroll.ts, row-activation.ts) ; frontière avec row-activation.ts : ici ce qui se dessine, là-bas ce qu'un appui déclenche"
         }
     }
 }

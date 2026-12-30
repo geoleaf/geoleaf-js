@@ -19,6 +19,7 @@ const formRender = _renderSimpleField<string>({
     },
     read: (input) => input.value,
     applyAttrs: (input, fieldConfig) => {
+        // i18n-neutral: an address as it is typed
         input.placeholder = fieldConfig.placeholder
             ? String(fieldConfig.placeholder)
             : "email@example.com";

@@ -15,6 +15,165 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [4.0.0] - 2026-12-30
+
+### Added
+
+- **A new interface, on every screen** (core 4.0.0). A header with tabs, a ribbon, panels beside the map that
+  the visitor resizes, a status bar; on a phone, tabs at the foot of the screen and one panel at a time. The map
+  gives its room to an open panel and keeps its centre. It follows the size of the frame the map is set
+  in, and `ui.showBars: false` removes the bars for a map set among other contents.
+- **A profile composes its menu.** A menu file, named by `Files.menuFile`, says which functions show, in which
+  tab, in which order and under which name. Without one, a default menu holds all that the
+  profile turns on. A fault in the file is named in the console, and the rest is still shown.
+  [The menu guide](./MENU_GUIDE.md) gives three complete examples. The studio (`studio`) composes it on
+  screen, with a live preview, and an assistant writes it with the new tool `set_menu` (`@geoleaf/mcp`).
+- **An assistant fills the table too** (`@geoleaf/mcp`). `set_fields` takes `columns`, the columns the data table
+  lists a layer in. A table with one layer to list opens on it, without asking (`table` 2.0.0).
+- **One tool at a time.** `GeoLeaf.UI.registerMapTool` declares a tool of the map with its options;
+  `openMapTool`, `closeMapTool` and `getOpenMapTool` drive it. Starting one stops the other, and an unsaved
+  input is never dropped without asking.
+- **A setting says what there is to choose.** A menu function of kind `field` takes a `control`, a choice or
+  a switch, which the interface draws.
+- **Five palettes, two colours each.** Slate, the default, green, blue, purple and orange, in light and in dark. The header, the open
+  tab, the ribbon, the buttons and the selections now follow the palette. A brand's own is two lines
+  of CSS: `--gl-palette-light` and `--gl-palette-dark`.
+- **The filters follow the map** (core 4.0.0). The panel shows those of the displayed layers, and
+  changes with the theme: a choice still useful is kept, the others are cleared. Each taxonomy linked to
+  a layer has its filter without a line in the profile (`modules.filter.autoTaxonomies`), and
+  `GeoLeaf.Taxonomy.getBindings()` says which layer reads which.
+- **The tools open in the panel beside the map**, one at a time: measuring, travel-time areas, drawing
+  and the route. On a phone, in the sheet at the foot of the screen.
+- **A route is entered in one go** (`routing` 2.0.0). Every click on the map adds a stop, until
+  “Finish”. A pin shows each one at once: green for the start, red for the arrival, smaller and
+  numbered in between.
+- **The profile and the theme stand side by side in the header**, right of the logo, on a computer and a
+  tablet, each with its own list. What offers no choice is not drawn: one profile, or one theme, shows
+  nothing. Under 1100 px the tabs and the functions stand at the foot of the screen. A phone keeps one button for the theme, and the profile in the settings. A plugin asks for that
+  place with `isInHeader` on the `choice` it declares.
+- **One way to add a point** (`editor` 2.0.0): the drawing tool. A point drawn near a feature already
+  there asks before doubling it. The menu function `editor.add-point` and the key `modules.editor.showAddPoi` are removed.
+- **A calculation that cannot be made says why** (`isochrone` and `routing` 2.0.0): the server
+  cannot be reached, or does not cover the place.
+- **The studio speaks the six languages of the interface**, French and English before.
+- **A map that moves through time** (`@geoleaf-plugins/timeline` 1.0.0, new). A layer or a basemap
+  declares its dates in a `time` block: a date per feature, a period for the whole layer, one
+  property per date, or a date in the address of an image service. A bar at the top of the map goes
+  from date to date, plays them at four speeds, and fades from one to the next. The profile sets
+  its scale — day, week, month, quarter, half-year, year, or the dates of the data — and the two dates it runs
+  between; `showSettings` hands both to the visitor, and is off by default.
+- **The last days, and the next ones.** A date can be written from now — `now-P7D`, `now+PT6H` — and is read each
+  time the map opens, on the grid of its step, in UTC. When the timeline goes beyond the present, it marks
+  now, cuts what follows in dashes and writes “Forecast” under the date; `showNow: false` hides both. The
+  function is public, `GeoLeaf.Utils.dateFromNow`.
+- **What the core brings to it** (core 4.0.0). The `time` block in the schemas of layers and
+  basemaps; an address that holds `{time}` opens at its first date, with or without the plugin;
+  classes and proportional circles on a value that changes with the date are computed on every date;
+  `Baselayers.resolveSource(key)` gives the source of a basemap without drawing it; the map adapter's
+  `setLayerMuted` keeps a layer off the map without moving its switch, and `Legend.setLayerMuted` keeps
+  its block out of the legend; the event `geoleaf:timeline:change`.
+- **An assistant puts a map on a timeline** (`@geoleaf/mcp` 0.6.0). The new tool `set_timeline` dates
+  layers and basemaps, several in one call. `inspect_source` finds the dates of a source and the dated
+  layers of a WMS or WMTS; `prepare_data` rewrites dates (step `dates`) and reads a series of files as
+  one table (`more`); `add_layer` takes a WMS; `recommend_sources` searches by period (`years`), with
+  eight historical sources added to the guide, and six of live weather, observed and forecast, each with
+  the dates its service really has. Data of the USGS, NOAA and NASA is now exported
+  without a confirmation of its licence, which is the public domain.
+- **`modules.table.defaultVisible` opens the table at start-up in the application** (core 4.0.0): the
+  plugin was loaded on the first click only, and the key had no effect there.
+
+### Fixed
+
+- **A COG compressed with Zstandard or LERC is read under a strict security policy** (`cog` 2.1.2). The
+  decoder needed WebAssembly and a `data:` request, which the delivered application forbids: the layer
+  failed with “Failed to fetch”. Both formats are now read in plain JavaScript, with no change to the
+  page's policy, and the plugin weighs 48 KB instead of 107 (gzip).
+- **What NVDA said wrong, listened to for the first time** (core 4.0.0, plugins 2.0.0):
+    - Drawing and measuring could not be reached from NVDA's reading mode, which presses a button with a mouse
+      click: “Enter a point” now traces the armed shape, or measures, from the keyboard (`editor`, `measure`).
+    - A card opens on the name of the feature instead of “Close”, and its “See more” is a button, no longer a link.
+    - The number of addresses found is said, in the search and in the route's steps (`geocoding`, `routing`).
+    - The guidance keeps the focus in its session, and gives it back at the end (`navigation`).
+    - Each row of the table has a button that opens its card: reading cell by cell, Enter only selected the row
+      (`table`).
+    - A row of the table is read by its first value (`table`). The classes of a legend are a list.
+    - The synchronisation status, the check before leaving, the new version and the install prompt are said as
+      sentences: their words ran together, and their buttons were read with them (`offline-ui`).
+    - The radius of the search around a point is said once, and a function says it is closed before its first use.
+- **A screen reader hears two controls as they are** (core 4.0.0, `offline-ui` 2.0.0). The arrow of
+  a collapsible section in a feature's card is no longer part of its name, and the button of the
+  offline zone says whether the zone is open or closed.
+- **On a touch screen, every control answers on 44 × 44 px** (core 4.0.0, `print`, `offline-ui` and
+  `geocoding` 2.0.0). In the panels, switches, fields, lists and buttons answered on 24 to 40 px. One rule
+  now covers the interface and the plugins; the boxes of a table keep 24 px.
+- **A layer that is on looks on** (core 4.0.0). In the layer list, a switch turned on was paler than one turned off.
+- **On a phone, the compass no longer hides under the map's buttons** (core 4.0.0) while a tool is open.
+
+- **A theme shows a layer read from an OGC API** (core 4.0.0). A layer declared by `data.ogcApi` and
+  not loaded at start-up was refused as having no source.
+- **Joining a layer again no longer says its fields are replaced** (core 4.0.0). A layer written
+  again is joined again: the console listed every joined field as replaced by its own value.
+- **A notification no longer covers the popup of the map** (core 4.0.0). With the table or another
+  panel open at the bottom of the screen, notifications rise to the middle of the map: they hid the
+  popup's link, and one under the pointer does not close by itself. They now stand beside the
+  popup, or above it on a narrow screen.
+- **Without a theme, a layer on the map has its switch on** (core 4.0.0). A profile that declares no theme draws
+  its layers in the background; the layer panel, the legend and the table kept what they had read before, and
+  took them for hidden.
+- **The credit of the data is on screen** (`isochrone` and `routing` 2.0.0). The credit a computed zone
+  owes was written under the map, where nobody could read it. It now stands beside the map's buttons, as a
+  route's does.
+- **The install banner covers no control** (core 4.0.0). It stood over the tabs, the credits and the
+  zoom buttons. It now takes its place at the foot of the map, in the colours of the theme.
+- **An empty legend says so** (core 4.0.0). With no displayed layer to describe, the pane was blank.
+
+### Changed
+
+- **A filter acts at once** (core 4.0.0). The buttons “Apply” and “Reset” are gone; “Clear all”
+  shows while a filter is active. The search around a point is in the filter panel.
+- **Profile icons are registered faster at start-up** (core 4.0.0). Each icon is drawn on a canvas
+  and read back at once; the canvas is now opened for that, which spares a round trip to the
+  graphics card per icon.
+- **`@geoleaf-plugins/navigation` 2.0.0** — the guidance engine is split in two modules. Nothing
+  changes in what it does or exposes.
+- **Plugins without an interface accept both versions of the core** (`cog` 2.1.2, `file-import` 1.1.5,
+  `flatgeobuf` 1.1.2, `spatial-join` 1.0.4, `websocket` 1.0.6). Every other plugin moves to 2.0.0 and
+  asks for core 4.0.0; `timeline` starts at 1.0.0.
+- ⚠️ **The former interface is gone: this is a major version** (core 4.0.0, and every plugin with an
+  interface). Profile keys, members of `GeoLeaf.UI`, CSS classes and variables leave with it. A profile
+  without any of them has nothing to do. [Moving to version 4](./MIGRATION_V4.md) lists each one, and what
+  replaces it. A third-party plugin that declares `mobileIcon` or `desktopTabButton` still works.
+- **`GeoLeaf.UI.cleanup()` and the `enableEventDelegation` option of `UI.init()`**: they drove a
+  delegation of events that nothing registered with any more.
+- **A page downloads one language, its own** (core 4.0.0, `field-renderer` 1.6.1, `realtime-layer`
+  2.0.0, and every plugin with an interface). The six languages of the core and of each plugin
+  travelled with every page. They are now one file per language, and the boot downloads the one it
+  displays: about 13 KB less at start-up for the core, 16 to 26 KB for the demonstration
+  application, compressed. A language that does not arrive falls back to French, then to any that does.
+  ⚠️ **Deploy every `dist/*.js` of a plugin together**: most plugins were a single file and are now
+  an entry and its `lang-<code>` files. These versions ask for core 4.0.0.
+- **The language displayed is kept offline**, and it alone, from the first visit. Without a network,
+  choosing a language this device never displayed leaves the page as it is and says why; a link that
+  asks for one opens in the language kept.
+- **The built-in palettes and basemaps are named in the page's language** — the palettes were
+  in French, the basemaps in English, whatever the page. The storage warnings of `offline-ui` write
+  their sizes in the page's units.
+- **A button keeps its name after the first click.** “Measure”, “Print” and “Editor” became
+  “Measure & annotate”, “Print / Export” and “Edit” once the plugin had arrived.
+- **`GeoLeaf.I18n.registerLang(name, langs)`** declares a plugin's language files, one `import()` per
+  language, and `GeoLeaf.plugins.load()` waits for the one displayed. `registerDict` is unchanged:
+  a third-party plugin has nothing to rewrite.
+  ⚠️ **A label of the core read before the boot is no longer there by default**: `getLabel()` returns
+  its key until the language has arrived. Outside a boot, await `GeoLeaf.I18n.loadLang()` first.
+- **A word is written once.** “Close” was written fourteen times. Common words now live under
+  `common.*`, and a profile can reword one everywhere through `labels`
+  (`"common.close": "Quit"`); the former keys still work, one place at a time. Keys nothing read are
+  gone: `aria.sidepanel.close`, `aria.poi_add.title`, `aria.toolbar.poi_add`, `measure.menu.close`,
+  `print.btn.cancel`, `print.btn.export`, `editor.form.required`, `editor.form.invalidUrl` and
+  `editor.form.invalidPhone`.
+
+---
+
 ## [3.33.1] - 2026-12-25
 
 ### Added

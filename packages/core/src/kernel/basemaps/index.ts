@@ -17,3 +17,4 @@
  */
 export { resolveRasterLayerSpec } from "./raster-source.js";
 export { getBaseLayers } from "./registry.js";
+export { atFirstDate } from "./dated-address.js";

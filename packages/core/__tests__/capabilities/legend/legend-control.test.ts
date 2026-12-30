@@ -54,20 +54,18 @@ describe("legend/legend-control", () => {
             expect(typeof LegendControl.create).toBe("function");
         });
 
-        it("returns control instance with default position when options provided", () => {
+        it("keeps the options it is given", () => {
             const control = LegendControl.create({
-                position: "bottomleft",
-                title: "Legend",
+                sections: [],
             }) as LegendInstance;
             expect(control).toBeDefined();
             expect(control._glOptions).toBeDefined();
-            expect(control._glOptions.position).toBe("bottomleft");
-            expect(control._glOptions.title).toBe("Legend");
+            expect(control._glOptions.sections).toEqual([]);
         });
 
         it("addTo creates container with gl-map-legend class", () => {
             const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const control = LegendControl.create({ title: "Test" }) as LegendInstance;
+            const control = LegendControl.create({}) as LegendInstance;
             control.addTo(mockAdapter);
             const container = control._container;
             expect(container).toBeInstanceOf(HTMLElement);
@@ -84,37 +82,12 @@ describe("legend/legend-control", () => {
             expect(control._container).toBeNull();
         });
 
-        it("show sets container display to block", () => {
-            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const control = LegendControl.create({}) as LegendInstance;
-            control.addTo(mockAdapter);
-            control.show();
-            expect((control._container as HTMLElement).style.display).toBe("block");
-        });
-
         it("hide sets container display to none", () => {
             const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
             const control = LegendControl.create({}) as LegendInstance;
             control.addTo(mockAdapter);
             control.hide();
             expect((control._container as HTMLElement).style.display).toBe("none");
-        });
-
-        // 🛑 Hosted in the right-hand panel, the legend is forced `display: block !important` by
-        // its own sheet: a plain inline `none` lost, and hideLegend() hid nothing.
-        it("hide wins over the panel's !important rule, and show gives the display back", () => {
-            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const control = LegendControl.create({}) as LegendInstance;
-            control.addTo(mockAdapter);
-            control.hide();
-            expect((control._container as HTMLElement).style.getPropertyPriority("display")).toBe(
-                "important"
-            );
-            control.show();
-            expect((control._container as HTMLElement).style.display).toBe("block");
-            expect((control._container as HTMLElement).style.getPropertyPriority("display")).toBe(
-                ""
-            );
         });
 
         // 🛑 The late-sprite retry replayed the content it was scheduled with, never checking that
@@ -207,28 +180,6 @@ describe("legend/legend-control", () => {
     });
 
     describe("branches supplémentaires", () => {
-        it("collapsible: true — toggle créé et _toggleCollapsed déclenché", () => {
-            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const control = LegendControl.create({
-                title: "T",
-                collapsible: true,
-            }) as LegendInstance;
-            control.addTo(mockAdapter);
-            const toggle = (control._container as HTMLElement).querySelector<HTMLElement>(
-                ".gl-map-legend__toggle"
-            );
-            expect(toggle).not.toBeNull();
-            (toggle as HTMLElement).click();
-            expect(
-                (control._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(true);
-            expect(control._glOptions.collapsed).toBe(true);
-            (toggle as HTMLElement).click();
-            expect(
-                (control._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(false);
-        });
-
         it("show() sans container — pas d'erreur", () => {
             const control = LegendControl.create({}) as LegendInstance;
             expect(() => control.show()).not.toThrow();
@@ -243,15 +194,6 @@ describe("legend/legend-control", () => {
             const control = LegendControl.create({}) as LegendInstance;
             expect(() => control.updateMultiLayerContent([])).not.toThrow();
             expect(mockRenderAccordion).not.toHaveBeenCalled();
-        });
-
-        it("opts.collapsed: true — container reçoit la classe collapsed", () => {
-            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
-            const control = LegendControl.create({ collapsed: true }) as LegendInstance;
-            control.addTo(mockAdapter);
-            expect(
-                (control._container as HTMLElement).classList.contains("gl-map-legend--collapsed")
-            ).toBe(true);
         });
 
         it("updateMultiLayerContent: Log.error si renderAccordion absent", () => {

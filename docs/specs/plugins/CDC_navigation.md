@@ -4,8 +4,8 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cff12675d
-date: 25 décembre 2026
+verifie_contre: 3574ebff9
+date: 30 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les quatre adaptateurs qui le rendent portable
@@ -13,37 +13,13 @@ date: 25 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (8ed14d139).** `8ed14d139` : la raison `far` de `onPositionFailure()` (§API). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : libellés servis en un fichier par langue (`src/lang/index.ts`), couleurs lues sur les jetons de la nouvelle interface, qui se retire toute pendant le guidage (§Le mode immersif). Toujours aucune fonction de menu : on y entre par l'itinéraire. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 26/12/2026 couvre (b05391965).** Navigation 1.2.3 : l'état d'une session sort de `runtime.ts` vers `guidance-session.ts`, sans changement de comportement (§Le recalcul). Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (cff12675d).** Commentaires et documentation : aucun comportement ne change. Corrigé ici aussi : quatre adaptateurs, non trois. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (4aecf4e67).** Les kilomètres du bandeau s'écrivent dans la langue de l'interface, plus dans celle du navigateur. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : navigation 1.2.1 : le zoom de suivi est borné au `maxZoom` du fond actif. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, navigation 1.2.0).** `f7cc3010f` : la position attendue se dit, l'avis d'un circuit parle du terrain. `89103ff66` et `750284e57` : avis et commandes se tiennent au-dessus de l'échelle, une ligne ou deux. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, navigation 1.2.0).** `bee811ca0` : la phrase du nouvel échec `out-of-reach` au recalcul, dans les six langues ; aucun autre comportement.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, navigation 1.2.0).** `ef5f95d5a` réunit la session de circuit (`07afea46a`) et les correctifs publiés en 1.1.1 (bâtiments translucides, crédits, plancher de l'avis de départ) : ils valent aussi pour un circuit, la vue étant la même. Les textes de l'avis sortent dans une fonction, sans effet. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — navigation 1.2.0, `07afea46a` : la session de circuit (§Suivre un circuit), `kind` sur `start()` (§API publique). Le reste n'a pas été re-mesuré.
-
-> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — navigation 1.1.1. `c4e46a5b6` : les bâtiments 3D du fond laissent voir le tracé, et les commandes se placent au-dessus des crédits (les deux sections après le mode immersif). `ee28a8409` : la mesure des crédits reçoit le conteneur de la vue, sans effet visible. `86c339a49` : l'avis de départ a un plancher, au-dessus des messages de la carte (§ L'avertissement de début de session). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `.gl-nav-controls` se tient à `right: calc(0.75rem + 54px)` au bureau, à `0.75rem` sous 40rem : « Arrêter le guidage » couvrait la boussole, focalisée sans se voir (WCAG 2.4.11).
-
-> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — navigation 1.1.0. `7490d3724` : la manœuvre dite une fois par la région polie de la page, le bandeau sans région vivante, la bascule « Annonces vocales » (§ Ce que le lecteur d'écran entend) ; `c05f41e53` : au téléphone, les commandes au-dessus de l'avertissement (§ L'avertissement de début de session). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvrait** — navigation 1.1.0, quatre commits de la recette finale, rejoués au geste (`p4-guidage` 29/29) : `6e79f24d9` une attente survit à l'écran caché ; `568a930e5` `stop()` pendant un recalcul est définitif ; `78128cff1` `onPositionFailure` (membre public, mineure) ; `a609c8715` la pastille du conducteur. Relu et inchangé : le reste.
 
 > ⚠️ **Ce corps a annoncé `f92421820` pendant que le frontmatter disait `3307070d0`** — deux
 > attestations contradictoires dans le même fichier, et c'est le frontmatter que la gate lit.
@@ -236,6 +212,8 @@ rougisse.
 
 `src/engine/runtime.ts` — `createGuidanceRuntime`, livré le 21/08/2026. Il noue la
 veille de position, la projection, la progression, la détection de sortie et la machine à états.
+L'état d'une session et ses transitions (route adoptée, ancre oubliée, étape tenue puis quittée)
+vivent dans `src/engine/guidance-session.ts`.
 
 🛑 **« En couverture » se découvre en ESSAYANT, jamais en consultant `navigator.onLine`.** Ce
 drapeau dit qu'un lien existe, pas que quelque chose répond : un portail captif, un fournisseur
@@ -311,17 +289,17 @@ Gardes : `src/__tests__/circuit-runtime.test.ts`, `ui-circuit-banner.test.ts`,
 
 ## API publique — `GeoLeaf.Navigation`
 
-| Membre                | Signature                                                                                                                                                                    | État                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `getConfig()`         | `(): PluginConfig`                                                                                                                                                           | ✅ livré             |
-| `start()`             | `(route, line, deps): void` — `deps` porte `recompute`, `decodeGeometry` et, depuis la 1.2.0, `kind` (`"route"` par défaut)                                                  | ✅ livré             |
-| `stop()`              | `(): void` — définitif : un recalcul en vol qui aboutit après lui est ignoré (1.1.0)                                                                                         | ✅ livré, idempotent |
-| `onPositionFailure()` | `(listener): () => void` — refusé, absent ou muet : la raison du capteur (`PositionFailure`), puis `null` au relevé qui revient ; la ligne d'état du greffon l'écrit (1.1.0) | ✅ livré             |
-| `isGuiding()`         | `(): boolean` — une session tourne                                                                                                                                           | ✅ livré             |
-| `onProgress()`        | `(listener): () => void` — un échantillon de progression par relevé accepté                                                                                                  | ✅ livré             |
-| `setVoiceEnabled()`   | `(on): void` — coupe ou rend les annonces de la session en cours ; couper fait taire ce qui parle                                                                            | ✅ livré             |
-| `isVoiceEnabled()`    | `(): boolean` — `false` quand aucune session ne tourne                                                                                                                       | ✅ livré             |
-| `isVoiceAvailable()`  | `(): boolean` — la plateforme sait parler ; une interface cache sa bascule sur `false`                                                                                       | ✅ livré             |
+| Membre                | Signature                                                                                                                                                                                                                                                                                    | État                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `getConfig()`         | `(): PluginConfig`                                                                                                                                                                                                                                                                           | ✅ livré             |
+| `start()`             | `(route, line, deps): void` — `deps` porte `recompute`, `decodeGeometry` et, depuis la 1.2.0, `kind` (`"route"` par défaut)                                                                                                                                                                  | ✅ livré             |
+| `stop()`              | `(): void` — définitif : un recalcul en vol qui aboutit après lui est ignoré (1.1.0)                                                                                                                                                                                                         | ✅ livré, idempotent |
+| `onPositionFailure()` | `(listener): () => void` — refusé, absent ou muet : la raison du capteur (`PositionFailure`), ou `far` quand la position est à plus de 5 km d'un tracé jamais rejoint et qu'aucun recalcul n'y mène ; puis `null` au relevé qui peut être suivi ; la ligne d'état du greffon l'écrit (1.1.0) | ✅ livré             |
+| `isGuiding()`         | `(): boolean` — une session tourne                                                                                                                                                                                                                                                           | ✅ livré             |
+| `onProgress()`        | `(listener): () => void` — un échantillon de progression par relevé accepté                                                                                                                                                                                                                  | ✅ livré             |
+| `setVoiceEnabled()`   | `(on): void` — coupe ou rend les annonces de la session en cours ; couper fait taire ce qui parle                                                                                                                                                                                            | ✅ livré             |
+| `isVoiceEnabled()`    | `(): boolean` — `false` quand aucune session ne tourne                                                                                                                                                                                                                                       | ✅ livré             |
+| `isVoiceAvailable()`  | `(): boolean` — la plateforme sait parler ; une interface cache sa bascule sur `false`                                                                                                                                                                                                       | ✅ livré             |
 
 Le paquet publie aussi son **contrat de types** — `GuidanceRuntime`, `GuidanceListener`,
 `PositionFailure` et `PositionFailureListener`, ré-exportés depuis l'entrée. Déclarations effacées
@@ -334,8 +312,8 @@ première arête plugin→plugin du dépôt inoffensive. Recopier le décodeur i
 ce dépôt a une gate et une cicatrice. L'appelant a déjà la ligne décodée : c'est ce qu'il a dessiné.
 
 ⚠️ La surface reste étroite **à dessein** : chaque membre délègue à `session.ts`, sans logique
-(`public-api.ts`, `INV-FACADE`), et le guidage s'entre par l'itinéraire, jamais par un bouton de
-barre d'outils.
+(`public-api.ts`, `INV-FACADE`), et le guidage s'entre par l'itinéraire, jamais par un bouton du
+menu.
 
 ---
 
@@ -406,11 +384,8 @@ contrôle des bornes ; l'inverse comparerait une valeur qu'on allait jeter.
 à une livraison est couramment plus loin de la route que de l'étape ; si les deux se croisent,
 chaque arrivée se lit comme une sortie de tracé.
 
-🛑 **Pas de `showButton`, ni de créneau de barre d'outils (1.0.5).** La clé gouvernait un point
-d'entrée dont l'écouteur appelait `Navigation.open()`, membre que ce namespace n'a jamais eu : il
-n'a jamais rien ouvert, en chargement paresseux comme eager. Clé, créneau et clé de dictionnaire
-sont retirés ; un profil qui la porte encore ne gouverne plus rien. Le guidage s'ouvre depuis le
-panneau d'itinéraire de `routing`. `enabled: false` y retire « Démarrer le guidage », et
+🛑 **Pas de `showButton`, ni de fonction de menu.** Le guidage s'ouvre depuis le panneau d'itinéraire
+de `routing`. `enabled: false` y retire « Démarrer le guidage », et
 `startSession` refuse aussi pour un appel d'API.
 
 ---
@@ -419,7 +394,7 @@ panneau d'itinéraire de `routing`. `enabled: false` y retire « Démarrer le gu
 
 📱 **Au téléphone (≤ 40 rem), le bandeau se lit (1.0.5).** La distance et son unité sont insécables
 (« 250 m » se coupait en deux lignes), la rue passe sur sa propre ligne, et les commandes avec la
-ligne d'état descendent en bas, au-dessus de la barre mobile : à une hauteur fixe, elles
+ligne d'état descendent en bas, au-dessus des crédits : à une hauteur fixe, elles
 chevauchaient un bandeau dont la hauteur dépend du nom de rue.
 
 `src/ui/{maneuver-banner,maneuver-labels,camera}.ts`, livrés le 21/08/2026,
@@ -505,30 +480,22 @@ précisément à l'arrêt ; mettre 0 ferait pivoter la carte plein nord à chaqu
 
 `src/ui/immersive.ts`, posé et retiré par `attachSessionView` / `detach`. Livré le 27/08/2026.
 
-**Le défaut d'origine n'était pas dans ce paquet.** Le bandeau s'ancre au haut-centre de la carte
-(`top: .75rem; left: 50%`, z-index 500) ; la barre de thèmes du cœur occupe **le même pixel**
-(`top: 10px; left: 50%`, `--gl-z-control-raised` : 1001, et `--gl-z-floating` + 1 en mobile : 1043
-depuis core 3.20.0, 1490 avant). Comme `#geoleaf-map` est `absolute`
-**sans** `z-index`, il ne crée aucun contexte d'empilement : les deux valeurs se comparent
-directement, et 1001 gagne de 501 points. Le bandeau existait, se remplissait, se testait vert —
-et n'était pas visible.
+Le guidage prend l'écran : il demande `GeoLeaf.UI.setImmersive(true, { fullscreen: true })`, et le
+cœur retire l'en-tête, le ruban, les volets et la barre d'état, et demande le plein écran sur
+`document.documentElement`. Le bandeau de manœuvre garde ainsi le haut de la carte.
 
-⚠️ **Et remonter le z-index n'est PAS le remède.** Il aurait enjambé `.gl-position-share-badge`
-(z 900, même coordonnée, **même parent**), dont le rôle est de ne pas pouvoir être manqué pendant
-que des données de localisation quittent le navigateur. Le bandeau reste donc à 500 et
-**descend** quand un badge est là.
-
-Ce que fait le plugin : il demande `GeoLeaf.UI.setImmersive(true, { fullscreen: true })`. Le cœur
-retire son propre chrome et vise `document.documentElement`.
+⚠️ **Le z-index du bandeau reste sous celui du badge de partage de position**
+(`.gl-position-share-badge`, même parent, même coordonnée), dont le rôle est de ne pas pouvoir être
+manqué pendant que des données de localisation quittent le navigateur. Le bandeau **descend** quand
+un badge est là.
 
 ⚠️ **Le plein écran est un BEST-EFFORT et le guidage n'en dépend jamais.** Le geste qui démarre
 une session est un clic, mais le bundle se charge paresseusement entre les deux : un import plus
 lent que la fenêtre d'activation transitoire fait refuser la demande. Masquage du chrome et plein
 écran sont **deux mécanismes**, et le premier est déjà acquis quand le second échoue.
 
-🛑 **Un cœur `3.0.0` sans la couture satisfait `peerDependencies`.** Le mode serait alors un
-no-op silencieux — ni chrome retiré, ni feuille de style pour le faire. L'absence est donc
-**journalisée une fois**, jamais avalée par un `?.()`.
+⚠️ **Un cœur sans `setImmersive`** laisse le guidage se dérouler, son interface à l'écran : l'absence
+est **journalisée une fois**, jamais avalée par un `?.()`.
 
 ### 🛑 Le tracé se voit à travers les bâtiments 3D du fond (1.1.1)
 
@@ -596,7 +563,7 @@ position au même pixel se lisent comme un défaut d'affichage.
 `.gl-nav-banner__icon` — et **aucun `mask-image`**, ni générique, ni par manœuvre. Sans masque, la
 règle `background: currentcolor` peint le bloc entier : un carré de 2 rem, à la place de la flèche.
 Rien ne pouvait le voir — les classes sont assemblées à l'exécution, donc invisibles à toute
-analyse statique, et le bandeau lui-même était masqué par la barre de thèmes.
+analyse statique.
 
 ⚠️ **L'ORDRE DE DÉCLARATION des masques porte du comportement.** `maneuver-banner.ts` pose deux
 classes de **même** spécificité (`--turn` ET `--left`) ; à spécificité égale, c'est la dernière
@@ -659,6 +626,9 @@ tient. Les comportements propres au lecteur d'écran sont décrits dans la sous-
 - **Clavier.** Les commandes de session sont des boutons ordinaires (§Ce que le conducteur
   commande) ; l'avertissement de début de session est une région, pas un `alertdialog`, et ne
   bloque pas le guidage (§L'avertissement de début de session).
+- **Focus.** Le bouton qui lance la session part avec l'interface. S'il l'avait, le focus va à
+  « J'ai compris », puis à « Arrêter le guidage » ; à la fin, il revient à ce bouton, sinon à la
+  carte. Un focus resté visible n'est pas déplacé.
 - **Langue.** Chaque libellé vient du dictionnaire du paquet ; la phrase de manœuvre est composée
   localement, jamais reprise du fournisseur (§La phrase est composée LOCALEMENT).
 - **Gardes.** `e2e/112-a11y-surfaces.spec.ts` (bandeau ouvert, scanné par axe),
@@ -743,8 +713,8 @@ Livré le 21/08/2026. `navigation` est enregistré **paresseux** dans l'`init.js
 l'application ; le bouton qui le charge vit dans le panneau de `@geoleaf-plugins/routing`.
 
 🛑 **Aucun `registerLazyForAction`, délibérément.** Un guidage n'a rien à suivre tant qu'aucun
-itinéraire n'existe : un créneau de barre d'outils serait un contrôle qui ne fait rien la plupart du
-temps, et c'est pour exactement cette raison qu'il n'y en a pas. Le point
+itinéraire n'existe : un bouton du menu serait un contrôle qui ne fait rien la plupart du
+temps, et c'est pour exactement cette raison que `navigation` ne déclare aucune fonction. Le point
 d'entrée vit là où vit l'itinéraire.
 
 🛑 **Le panneau ne crée AUCUN bouton quand le handler n'est pas fourni** — plus fort qu'un bouton
@@ -752,11 +722,8 @@ caché ou désactivé. « Ça existe, mais pas pour vous » est faux : un intég
 le plugin n'a pas cette fonctionnalité, et sa forme grisée l'enverrait chercher un réglage qui
 n'existe pas.
 
-🛑 **Une session s'arrête avec l'application** (1.0.3, `75c417223`). `entry.ts` n'inscrivait au
-registre du core qu'un créneau de barre : aucun démontage. Mesuré dans Chromium
-(`scripts/probe-remount-other-plugins.mjs`) : après `unmount()`, le bandeau restait dans la page, la
-veille de position et le verrou d'écran restaient tenus, et la session lisait des positions pour une
-carte qui n'existait plus. `registerPluginModule` (`@geoleaf/host-runtime`) inscrit désormais un
+🛑 **Une session s'arrête avec l'application** (`scripts/probe-remount-other-plugins.mjs`).
+`registerPluginModule` (`@geoleaf/host-runtime`) inscrit un
 `destroy` qui appelle `GeoLeaf.Navigation.stop()` — lu sur le namespace, idempotent, sans effet
 quand aucune session ne tourne — sur les deux chemins de chargement ; sur le chemin tardif, qui est
 celui de l'application livrée, il faut un core ≥ 3.14.2. Le montage suivant **ne reprend pas** la
@@ -922,6 +889,5 @@ trajet. Un avertissement montré une fois par installation est montré à celui 
 - **Vers le rendu** : par la couture du cœur. Aucune source MapLibre créée ici.
 - **Vers le CHROME de l'hôte** : par `GeoLeaf.UI.setImmersive` uniquement. Ce paquet ne vise
   **aucun** sélecteur du cœur ni du shell d'application depuis sa feuille — sauf
-  `.gl-user-location-marker`, nommé sur place avec son motif. Le corollaire vaut d'être écrit : un
-  plugin qui masquerait `#gl-theme-primary-container` lui-même y arriverait, et rendrait le
-  masquage invisible du côté masqué — la capacité ne pourrait ni le savoir, ni le tester.
+  `.gl-user-location-marker`, nommé sur place avec son motif : un plugin qui masquerait lui-même une
+  pièce de l'interface le ferait sans que celle-ci puisse le savoir ni le tester.

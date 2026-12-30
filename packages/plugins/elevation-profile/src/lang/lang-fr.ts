@@ -9,17 +9,20 @@
 
 // Keys are flat and dotted: `getLabel` never splits on ".".
 const panelFr = {
-    "elevation-profile.panel.title": "Profil",
-    "elevation-profile.panel.titled": "Profil — {0}",
-    "elevation-profile.panel.close": "Fermer le profil",
-    "elevation-profile.panel.resize": "Hauteur du profil",
+    // The menu, the button, and what is said when the panel cannot be fetched
+    "elevation-profile.menu.panel": "Profil altimétrique",
+    "elevation-profile.action.unavailable":
+        "Le profil n'a pas pu être chargé. Vérifiez la connexion, puis réessayez.",
+
+    // The panel
+    "elevation-profile.panel.hint":
+        "Ouvrez la fiche d'un circuit, puis demandez son profil altimétrique.",
     "elevation-profile.figure.distance": "Distance",
     "elevation-profile.figure.ascent": "Montée",
     "elevation-profile.figure.descent": "Descente",
     "elevation-profile.figure.lowest": "Point bas",
     "elevation-profile.figure.highest": "Point haut",
     "elevation-profile.figure.walking": "Durée de marche",
-    "elevation-profile.chart.start": "Départ",
     "elevation-profile.chart.end": "Arrivée",
     "elevation-profile.cursor.label": "Position sur le tracé",
     "elevation-profile.cursor.value": "{0} depuis le départ, altitude {1}, pente {2}",
@@ -46,6 +49,9 @@ const panelFr = {
     "elevation-profile.refusal.disabled": "Le profil altimétrique est désactivé sur cette carte.",
     "elevation-profile.kept.all": "Profils altimétriques gardés : {0}.",
     "elevation-profile.kept.some": "Profils altimétriques gardés : {0} sur {1}.",
-} satisfies Record<string, string>;
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof panelFr, string>;
 
 export default panelFr;

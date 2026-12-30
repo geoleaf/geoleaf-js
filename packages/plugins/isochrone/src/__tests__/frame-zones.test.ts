@@ -96,13 +96,13 @@ describe("frameZonesIfUnreadable — what covers the map", () => {
             y: t,
         }) as DOMRect;
 
-    /** A 1440 × 900 map, the isochrone window floating at its left, x 60 → 380. */
+    /** A 1440 × 900 map, a side panel laid over its left, x 60 → 380. */
     function stage(): HTMLElement {
         document.body.innerHTML = "";
         const container = document.createElement("div");
         container.getBoundingClientRect = () => rect(0, 0, 1440, 900);
         const panel = document.createElement("section");
-        panel.className = "gl-isochrone__panel";
+        panel.className = "gl-shell__pane";
         panel.getBoundingClientRect = () => rect(60, 80, 320, 500);
         panel.getClientRects = () => [rect(60, 80, 320, 500)] as unknown as DOMRectList;
         document.body.append(container, panel);
@@ -115,7 +115,7 @@ describe("frameZonesIfUnreadable — what covers the map", () => {
         y: ((10 - lat) / 10) * 900,
     });
 
-    it("pads the left edge by the window that covers it", () => {
+    it("pads the left edge by the panel that covers it", () => {
         const container = stage();
         const fitBounds = vi.fn();
         // Zones out of the view's east edge: framed.
@@ -128,10 +128,10 @@ describe("frameZonesIfUnreadable — what covers the map", () => {
         expect(padding.right).toBeLessThan(100);
     });
 
-    it("frames zones that are in the view but under the window", () => {
+    it("frames zones that are in the view but under the panel", () => {
         const container = stage();
         const fitBounds = vi.fn();
-        // x 144 → 432 on screen: inside the canvas, mostly under the window.
+        // x 144 → 432 on screen: inside the canvas, mostly under the panel.
         expect(
             frameZonesIfUnreadable(
                 { getBounds: () => view, getContainer: () => container, latLngToPoint, fitBounds },

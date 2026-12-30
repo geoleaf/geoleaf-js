@@ -102,11 +102,12 @@ export interface CapabilityInstaller {
      * `CDC_technique.md` §P2-14 table. `permalink` DOES declare a `createModule`: it builds
      * `ShareModule`, the module of its `share/` sub-feature, which is exactly why it also
      * declares {@link CapabilityInstaller.moduleGate}. What `permalink` lacks is a lifecycle
-     * *of its own* — that one lives in `capabilities/permalink/share/lifecycle.ts`. And
+     * *of its own* — that one lives in `capabilities/permalink/share/share-panel.ts`. And
      * `vector-tiles`, the genuine third member, was named nowhere.
      *
-     * `pwa` and `offline` are absent too, but for the other reason: they are app-global and
-     * express their lifecycle through {@link CapabilityInstaller.sharedLifecycle} below.
+     * `offline` is absent too, but for the other reason: it is app-global and expresses its
+     * lifecycle through {@link CapabilityInstaller.sharedLifecycle} below. `pwa` does the same;
+     * the factory it declares returns a slot without lifecycle, its menu function alone.
      *
      * The rule is pinned by `__tests__/capabilities/scaffold-taxonomy.test.ts`, which derives
      * each family from the installers rather than from a list — so this comment cannot drift

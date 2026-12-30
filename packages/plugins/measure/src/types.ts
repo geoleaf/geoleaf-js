@@ -15,7 +15,7 @@ export type MeasureType = "distance" | "rect" | "circle" | "polygon" | "gps" | "
  * literals — a plain `MeasureType | string` collapses to `string` and the suggestions vanish.
  *
  * ⚠️ **Not the same set as `MeasureConfig.enabledTools`, and deliberately so.** That one stays
- * `MeasureType[]`: it filters the BUTTONS of the floating menu, which are built from a static
+ * `MeasureType[]`: it filters the BUTTONS of the options, which are built from a static
  * table carrying an icon and i18n keys. A custom tool has neither, so it has no button to
  * filter — it is armed by `GeoLeaf.Measure.startMeasure(id)` from the integrator's own UI.
  */
@@ -73,17 +73,6 @@ export interface MeasureConfig {
     enabled: boolean;
     showButton: boolean;
     position: string;
-    /**
-     * Initial position of the floating sub-menu: an explicit viewport-pixel pair, or the
-     * literal `"top-left"`.
-     *
-     * Deliberately NOT a free `string` (PLUGINS S5). It used to be, which made the type
-     * promise a corner vocabulary the code never implemented: `_applyPosition` mapped
-     * every string it did not recognise onto the top-left default, so `"bottom-right"`
-     * rendered top-left with no error. The default being `"top-left"` is what kept the
-     * bug invisible. Widening this again means implementing the mapping first.
-     */
-    menuPosition: "top-left" | { top: number; left: number };
     defaultDistanceUnit: DistanceUnit;
     defaultAreaUnit: AreaUnit;
     snapPx: number;

@@ -6,9 +6,6 @@
  * `@media (hover: hover)` block brings that back. Keyboard focus rules (`:focus-visible`) must
  * stay outside the block: keyboards exist on devices that do not hover.
  */
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LOGIN_CSS } from "../login-styles.js";
 
@@ -43,22 +40,9 @@ function rulesOf(css: string): RuleSite[] {
     return rules;
 }
 
-/** The credential button's stylesheet is module-private: read from its source literal. */
-function credentialButtonCss(): string {
-    // happy-dom replaces the URL global: resolve the path with node:path, not new URL().
-    const path = resolve(dirname(fileURLToPath(import.meta.url)), "../credential-button.ts");
-    const source = readFileSync(path, { encoding: "utf8" });
-    const match = /const _BTN_CSS = `([\s\S]*?)`;/.exec(source);
-    if (!match?.[1]) throw new Error("credential-button.ts: _BTN_CSS literal not found");
-    return match[1];
-}
-
 const HOVER_MEDIA = /^@media\s*\(\s*hover\s*:\s*hover\s*\)$/;
 
-const SHEETS: Array<[string, string]> = [
-    ["login-styles.ts", LOGIN_CSS],
-    ["credential-button.ts", credentialButtonCss()],
-];
+const SHEETS: Array<[string, string]> = [["login-styles.ts", LOGIN_CSS]];
 
 describe("connector stylesheets — hover bounded to hovering devices", () => {
     it.each(SHEETS)("%s: every :hover rule sits in @media (hover: hover)", (_name, css) => {

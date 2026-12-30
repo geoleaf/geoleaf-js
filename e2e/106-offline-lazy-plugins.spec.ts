@@ -24,16 +24,17 @@ import type { APIRequestContext } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape, loadEditor } from "./helpers/editor.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { goOffline } from "./helpers/offline.js";
-import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
+import type { EarlyCoreMapApi, EarlyWin, Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE, layerWith } from "./helpers/reference-profile.js";
 
 /** The layer the zone is prepared for: the editable point layer of the reference profile. */
 const LAYER = layerWith({ geometry: "point", editable: true }, "une couche de points modifiable");
 
 /** What this spec calls on the page. */
-interface Api extends PluginsApi {
+interface Api {
     Storage: {
         whenReady(): Promise<unknown>;
         CacheManager: {
@@ -45,7 +46,6 @@ interface Api extends PluginsApi {
             ): Promise<unknown>;
         };
     };
-    Editor: { toggleMenu(): void };
 }
 
 /** The namespace before the editor is asked for. */
@@ -119,7 +119,7 @@ test.describe("106 — the offline preparation keeps the plugins loaded on deman
         const closure = await readEditorClosure(request, origin);
         expect(closure.length, "init.js no longer loads the editor on demand").toBeGreaterThan(1);
 
-        // The preparation, online — the real one, as the offline window's button runs it.
+        // The preparation, online — the real one, as the offline panel's button runs it.
         await page.evaluate(
             async ({ profile, layer }) => {
                 await (window as Win<Api>).GeoLeaf.Storage.CacheManager.cacheProfile(profile, {
@@ -134,36 +134,20 @@ test.describe("106 — the offline preparation keeps the plugins loaded on deman
             for (const url of urls) if (!(await caches.match(url))) out.push(url);
             return out;
         }, closure);
-        expect(missing, "files of the editor the preparation did not keep").toEqual([]);
+        // Of its six language files, the one displayed and no other.
+        const lang = await page.evaluate(() => document.documentElement.lang);
+        const otherLangs = closure.filter(
+            (url) => /\.lang-[a-z]{2}-/.test(url) && !url.includes(`.lang-${lang}-`)
+        );
+        expect(otherLangs, "the editor no longer has one file per language").toHaveLength(5);
+        expect(missing.sort(), "files of the editor the preparation did not keep").toEqual(
+            otherLangs.sort()
+        );
 
         await goOffline(context, page);
 
         // The plugin and its drawing engine, asked for the FIRST time, with the network cut.
-        await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-        await page.waitForFunction(
-            () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-            null,
-            { timeout: 15_000 }
-        );
-        const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-        for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-            await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-            await page.waitForTimeout(300);
-        }
-        await pointBtn.click();
-        await page.waitForFunction(
-            () => {
-                const native = (
-                    window as EarlyWin<EarlyApi>
-                ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-                try {
-                    return !!native?.getLayer("td-point");
-                } catch {
-                    return false;
-                }
-            },
-            null,
-            { timeout: 20_000 }
-        );
+        await loadEditor(page);
+        await armShape(page, "point");
     });
 });

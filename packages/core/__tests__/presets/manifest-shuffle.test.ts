@@ -5,8 +5,8 @@
  *
  * `presets/manifest.full.ts` is a list, and its order long decided things
  * unrelated to one another. Reordering for one silently moved the others.
- * One coupling was already cut — the mobile toolbar's layout — by making it
- * explicit (`mobileIcon.order`) instead of emergent. This harness is what
+ * One coupling was already cut — the layout of the interface — by making it
+ * explicit (`functions[].order`) instead of emergent. This harness is what
  * keeps the coupling from returning unseen.
  *
  * ## What is NOT asserted here, and why
@@ -23,7 +23,7 @@
  *
  * A guard turning red on that would be noisy, and a noisy gate learns to be
  * ignored. This file thus asserts the invariance of what MUST be invariant —
- * the composed set and the toolbar — and leaves the init order alone,
+ * the composed set and the menu — and leaves the init order alone,
  * naming it rather than silencing it.
  *
  * 🛑 **A THIRD property sat in this list until 08/08/2026: "`pwa` before
@@ -36,7 +36,7 @@
  * This harness only runs `registerPresetDeclarations` /
  * `registerPresetModules`: it **never calls `SharedModule`**, so it is
  * structurally unable to see a `sharedLifecycle` coupling. `pwa` and
- * `offline` having neither `createModule` nor `mobileIcon`, permuting them
+ * `offline` having no lifecycle of their own here, permuting them
  * here changes nothing *by construction* — a rule set there would be green
  * no matter what, including under the mutation that counts.
  * `shared-lifecycle-order.test.ts` carries it, with the only harness that
@@ -53,6 +53,8 @@ import type { PresetManifest } from "../../src/contracts/preset.contract.js";
 // Extracted on 08/08/2026, when `shared-lifecycle-order.test.ts` needed it
 // too: two copies of a congruential generator are two diverging seed sequences.
 import { shuffled } from "./_helpers/shuffle.ts";
+import { readFunctionCatalog } from "../../src/kernel/ui/menu/function-catalog.ts";
+import { resolveMenu } from "../../src/kernel/ui/menu/resolve-menu.ts";
 
 const { FULL } = await import("../../src/presets/manifest.full.ts");
 const { registerPresetDeclarations, registerPresetModules } =
@@ -86,27 +88,13 @@ function compose(capabilities: Capabilities): { declared: string[]; modules: ICo
     return { declared, modules };
 }
 
-/**
- * Reproduces `_appendRegistryIcons`'s comparator (`kernel/ui/mobile/mobile-toolbar-pill.ts`).
- *
- * ⚠️ It is inline in a DOM-touching function, hence not importable.
- * Duplicating it would test the copy; that is not what is done here — the
- * assertion that counts is `SEEDS`-invariant AND backed by
- * `PILLS_CARRY_EXPLICIT_ORDER` below, which is the real condition of its
- * independence from the manifest order.
- */
-function pillOrder(modules: readonly ICoreModule[]): string[] {
-    return [...modules]
-        .sort((a, b) => {
-            const oa = a.ui?.mobileIcon?.order;
-            const ob = b.ui?.mobileIcon?.order;
-            if (oa === undefined && ob === undefined) return 0;
-            if (oa === undefined) return 1;
-            if (ob === undefined) return -1;
-            return oa - ob;
-        })
-        .filter((m) => m.ui?.mobileIcon)
-        .map((m) => m.id);
+/** The default menu the composed modules give, as the interface places it: one id per line. */
+function menuOrder(modules: readonly ICoreModule[]): string[] {
+    vi.stubGlobal("GeoLeaf", { registry: { getAll: () => modules } });
+    const { menu } = resolveMenu(undefined, readFunctionCatalog().functions);
+    vi.unstubAllGlobals();
+    const placed = [...menu.tabs.flatMap((tab) => tab.items), ...menu.bottom, ...menu.settings];
+    return placed.map((item) => ("id" in item ? item.id : "|"));
 }
 
 /**
@@ -197,42 +185,25 @@ describe("mélange du manifeste — ce qui doit rester invariant", () => {
         }
     });
 
-    // THE toolbar-order ASSERTION, and this file's reason for being.
-    it("rend les pastilles de la toolbar dans le MÊME ordre, quel que soit l'ordre du manifeste", () => {
-        const reference = pillOrder(compose(FULL.capabilities).modules);
-        expect(reference.length).toBeGreaterThan(0); // anti-gate-vide
+    // THE menu-order ASSERTION, and this file's reason for being.
+    it("range les fonctions du menu dans le MÊME ordre, quel que soit l'ordre du manifeste", () => {
+        const reference = menuOrder(compose(FULL.capabilities).modules);
+        expect(reference.length).toBeGreaterThan(3); // anti-gate-vide
 
         for (const seed of SEEDS) {
-            const got = pillOrder(compose(shuffled(FULL.capabilities, seed)).modules);
+            const got = menuOrder(compose(shuffled(FULL.capabilities, seed)).modules);
             expect(got, `graine ${seed}`).toEqual(reference);
         }
     });
 
     /**
-     * The condition making the previous assertion TRUE — and the only one able to betray it.
-     *
-     * The comparator ranks modules without `order` **after** all those with
-     * one, keeping their relative registration order (stable sort). So as
-     * soon as a SECOND `order`-less badge appears, their order becomes the
-     * manifest's again — and the cut coupling returns, silently, with none
-     * of the assertions above moving as long as the tested seeds do not
-     * invert them.
-     *
-     * This guard depends on no seed: it forbids the condition itself.
+     * The condition that makes the previous assertion TRUE: a function without an `order` falls
+     * back on the registration order, which is the manifest's. No seed is needed to see it.
      */
-    it("PILLS_CARRY_EXPLICIT_ORDER — toute pastille déclare son ordre", () => {
-        const pills = compose(FULL.capabilities).modules.filter((m) => m.ui?.mobileIcon);
-        expect(pills.length).toBeGreaterThan(0);
-
-        const sansOrdre = pills
-            .filter((m) => m.ui?.mobileIcon?.order === undefined)
-            .map((m) => m.id);
-
-        expect(
-            sansOrdre,
-            "une pastille sans `order` retombe sur l'ordre d'enregistrement — c'est exactement " +
-                "le couplage que socle-init 7.5 a coupé. Lui donner un `mobileIcon.order`."
-        ).toEqual([]);
+    it("chaque fonction du menu déclare son ordre", () => {
+        const functions = compose(FULL.capabilities).modules.flatMap((m) => m.ui?.functions ?? []);
+        expect(functions.length).toBeGreaterThan(3);
+        expect(functions.filter((f) => f.order === undefined).map((f) => f.id)).toEqual([]);
     });
 });
 

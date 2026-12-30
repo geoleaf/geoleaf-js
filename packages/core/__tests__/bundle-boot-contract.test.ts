@@ -81,7 +81,11 @@ interface ApiHealth {
 
 /** The slice of the artefact's `GeoLeaf` namespace this suite reads — nothing is assumed beyond it. */
 interface BundleNamespace {
-    I18n: { registerDict: unknown; getLabel: (key: string) => string };
+    I18n: {
+        registerDict: unknown;
+        getLabel: (key: string) => string;
+        loadLang: () => Promise<boolean>;
+    };
     notify: unknown;
     Utils: unknown;
     plugins: unknown;
@@ -215,7 +219,9 @@ describe("Bundle boot contract — artefact tier", () => {
     let healthAtImport: ApiHealth;
     /** What importing the bundle and the canary wrote to the page — see section 4. */
     let pageWritesAtImport: { lang: string; langWrites: string[]; storedLangWrites: string[] };
-    /** `getLabel` right after a host's `Config.set`, nothing having read the config before. */
+    /** The same label before its language file is asked for. */
+    let labelBeforeLoad: string;
+    /** `getLabel` after a host's `Config.set` and `loadLang()`, nothing having read the config before. */
     let labelAfterHostSet: string;
 
     beforeAll(async () => {
@@ -251,8 +257,13 @@ describe("Bundle boot contract — artefact tier", () => {
         // label must follow it although a label may have been resolved earlier. Captured here,
         // before section 3 reads any label, and undone at once so section 3 still reads French.
         GeoLeaf.Config.set("ui.language", "en");
-        labelAfterHostSet = GeoLeaf.I18n.getLabel("ui.layer_manager.title");
+        // Only the language displayed is downloaded: outside a boot, `loadLang()` is what asks
+        // for it, and it reads the configuration of the moment.
+        labelBeforeLoad = GeoLeaf.I18n.getLabel("ui.layer_manager.basemap_section");
+        await GeoLeaf.I18n.loadLang();
+        labelAfterHostSet = GeoLeaf.I18n.getLabel("ui.layer_manager.basemap_section");
         GeoLeaf.Config.set("ui.language", undefined);
+        await GeoLeaf.I18n.loadLang();
     });
 
     // ── 1. Import surface ────────────────────────────────────────────────────────
@@ -334,7 +345,7 @@ describe("Bundle boot contract — artefact tier", () => {
         ).toBe(true);
 
         // The failure mode being guarded is SILENT: entry.ts uses optional chaining
-        // (`_g.GeoLeaf?.I18n?.registerDict?.(...)`), so a missing anchor throws nothing and
+        // (`GeoLeaf?.I18n?.registerLang?.(...)`), so a missing anchor throws nothing and
         // still mounts the plugin. Only the labels vanish — getLabel returns the raw key.
         expect(GeoLeaf.Table).toBeDefined();
         expect(GeoLeaf.I18n.getLabel("table.toolbar.button")).toBe("Tableau");
@@ -351,7 +362,10 @@ describe("Bundle boot contract — artefact tier", () => {
         expect(pageWritesAtImport.storedLangWrites, "écritures de gl-lang à l'import").toEqual([]);
     });
 
-    test("un Config.set de l'hôte, avant toute lecture, est lu par le libellé suivant", () => {
-        expect(labelAfterHostSet).toBe("Layer manager");
+    test("un Config.set de l'hôte, avant toute lecture, décide de la langue téléchargée", () => {
+        expect(labelBeforeLoad, "aucune langue n'est embarquée").toBe(
+            "ui.layer_manager.basemap_section"
+        );
+        expect(labelAfterHostSet).toBe("Basemap");
     });
 });

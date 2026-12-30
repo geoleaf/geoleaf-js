@@ -1,0 +1,19 @@
+{
+    "id": "photos_1965",
+    "label": "Photographies aériennes 1965-1980",
+    "zIndex": 11,
+    "data": {
+        "raster": {
+            "kind": "xyz",
+            "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1965-1980&STYLE=BDORTHOHISTORIQUE&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+            "tileSize": 256,
+            "maxZoom": 18
+        },
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — photographies aériennes, Remonter le temps"
+    },
+    "time": {
+        "from": "1965",
+        "to": "1980"
+    }
+}

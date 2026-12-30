@@ -710,20 +710,6 @@
             "confidence": "haute",
             "rationale": "145 LOC, 0 sélecteur en baseline purgecss. Sa contrepartie JS est `kernel/basemaps/`, kernel comme lui — pas de rupture de colocalisation vers une capacité"
         },
-        "packages/core/src/css/geoleaf-desktop-panel.css": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Panneau latéral droit à onglets verticaux du desktop large, avec sa bande d'onglets toujours visible et son empilement de z-index documenté",
-            "confidence": "moyenne",
-            "rationale": "315 LOC, 0 sélecteur en baseline purgecss. E6 se déclencherait par symétrie avec l'îlot voisin — sa contrepartie JS est `kernel/ui/desktop/desktop-panel.ts` — mais aucune mesure ne le condamne : contrairement aux 5 fichiers de `components/`, il ne porte aucune dette purgecss et la passe transverse CSS l'a arbitré conforme. Confiance moyenne : sa position et celle de ui-base.css relèvent du même arbitrage « feuille kernel partagée »"
-        },
         "packages/core/src/css/geoleaf-loader.css": {
             "kind": "file",
             "name": "ok",

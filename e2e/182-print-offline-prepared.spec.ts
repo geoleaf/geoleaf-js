@@ -18,6 +18,7 @@ import type { Page } from "@playwright/test";
 
 import { test as base, expect, pinBenchProfile, turnReliefOff } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane, toolOptions } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
 
@@ -70,12 +71,10 @@ const test = base.extend<{ device: Device }>({
     },
 });
 
-/** Opens the application and waits for its toolbar, the boot veil gone. */
+/** Opens the application and waits for its header, the boot veil gone. */
 async function open(page: Page): Promise<void> {
     await page.goto(`${ORIGIN}/`);
-    await expect(page.locator('[data-gl-toolbar-action="print"]:visible')).toBeVisible({
-        timeout: 60_000,
-    });
+    await expect(page.locator(".gl-shell__header")).toBeVisible({ timeout: 60_000 });
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 30_000 });
 }
 
@@ -104,7 +103,7 @@ test("[print] réseau coupé après préparation, l'application rouverte imprime
     });
     await page.reload();
     await open(page);
-    await page.locator('[data-gl-toolbar-action="offline-ui"]:visible').click();
+    await openPane(page, "offline-ui.cache");
     const download = page.locator("#gl-cache-download");
     await expect(download).toBeEnabled({ timeout: 30_000 });
     await download.click();
@@ -122,20 +121,19 @@ test("[print] réseau coupé après préparation, l'application rouverte imprime
     );
     expect(answer, "le réseau est bien coupé").not.toBe(200);
 
-    await page.locator('[data-gl-toolbar-action="print"]:visible').click();
+    await openPane(page, "print.panel");
+    await page.locator(".gl-print-area").click();
     await expect(page.locator(".gl-emprise-overlay")).toBeVisible({ timeout: 20_000 });
-    await page.mouse.move(420, 200);
+    await page.mouse.move(520, 300);
     await page.mouse.down();
     await page.mouse.move(1000, 620, { steps: 6 });
     await page.mouse.up();
-    await page.locator(".gl-emprise-ok").click();
+    await toolOptions(page).getByRole("button", { name: "Terminer" }).click();
     const legend = page.locator("#gl-print-chk-legend");
     await expect(legend).toBeVisible({ timeout: 60_000 });
     await legend.check({ force: true });
     // The export buttons wait for the map of the page: enabled, a click gives a file.
-    const pdf = page
-        .locator(".gl-print-modal__content")
-        .getByRole("button", { name: "PDF", exact: true });
+    const pdf = page.locator(".gl-print-panel").getByRole("button", { name: "PDF", exact: true });
     await expect(pdf).toBeEnabled({ timeout: 90_000 });
     const [file] = await Promise.all([
         page.waitForEvent("download", { timeout: 90_000 }),

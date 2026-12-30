@@ -8,14 +8,10 @@
 const langStorageFr = {
     // Toolbar + modal shell
     "storage.toolbar.button": "Cache hors ligne",
-    "storage.modal.title": "Gestion du cache hors ligne",
-    "storage.modal.tab.import": "Import",
-    "storage.modal.tab.export": "Export",
-    "storage.modal.close": "Fermer",
+    "storage.modal.tab.import": "Préparation",
+    "storage.modal.tab.export": "Données saisies",
     // Generic dialog buttons
-    "storage.btn.cancel": "Annuler",
     "storage.btn.confirm": "Confirmer",
-    "storage.btn.delete": "Supprimer",
     // Confirmation dialogs
     "storage.confirm.sync.message": "Synchroniser les POI en attente avec le serveur ?",
     "storage.confirm.clearPois.message": "Vider le cache local des entités déjà synchronisées ?",
@@ -30,7 +26,6 @@ const langStorageFr = {
     "storage.notif.export.success": "Export JSON réussi",
     "storage.notif.export.error": "Échec de l'export JSON",
     "storage.notif.clipboard.success": "Copié dans le presse-papiers",
-    "storage.notif.clipboard.error": "Échec de la copie",
     "storage.notif.sync.unavailable": "Module de synchronisation indisponible",
     "storage.notif.sync.offline": "Aucune connexion Internet",
     "storage.notif.sync.empty": "Aucun POI à synchroniser",
@@ -96,9 +91,6 @@ const langStorageFr = {
     "storage.layers.onlineOnly": "En ligne seulement",
     "storage.layers.noCacheConfig": "Pas de configuration de cache",
     "storage.layers.raster": "Raster",
-    "storage.geometry.point": "Point",
-    "storage.geometry.line": "Ligne",
-    "storage.geometry.polygon": "Polygone",
     "storage.geometry.collection": "Collection",
     // Download-size warning banner (S7)
     "storage.warn.insufficient": "ERREUR : espace insuffisant",
@@ -120,7 +112,6 @@ const langStorageFr = {
     "storage.download.btn": "Télécharger le profil",
     "storage.download.resources": "ressources",
     "storage.download.done": "ressources téléchargées",
-    "storage.download.error": "Erreur",
     "storage.download.clearing": "Effacement...",
     "storage.download.deleting": "Suppression en cours...",
     "storage.download.clearBtn": "Vider le cache",
@@ -177,21 +168,12 @@ const langStorageFr = {
     "storage.quarantine.notDiscarded": "{0} saisies n'ont pas pu être abandonnées",
     "storage.quarantine.notDiscarded_one": "{0} saisie n'a pas pu être abandonnée",
     "storage.quarantine.failed": "La relance a échoué",
-    "storage.quarantine.reason.retryBudgetExhausted": "le serveur n'a jamais répondu",
-    "storage.quarantine.reason.notImplementedByServer": "le serveur ne connaît pas cette opération",
-    "storage.quarantine.reason.authRequired": "session expirée",
-    "storage.quarantine.reason.layerNoLongerWritable":
-        "pas de serveur où l'envoyer : gardée sur cet appareil",
-    "storage.quarantine.reason.dialectNotSupported": "mode d'écriture non pris en charge",
-    "storage.quarantine.reason.rejectedByServer": "refusée par le serveur",
-    "storage.quarantine.reason.deletedOnServer": "supprimée côté serveur",
     "storage.log.export": "Exporter le journal",
     "storage.log.hint": "Le journal récent de l'application, à joindre à un signalement.",
     "storage.log.exported": "Journal exporté",
     "storage.log.exportFailed": "Export du journal impossible",
     "storage.log.unavailable": "Cette version ne tient pas de journal exportable",
     "storage.status.title": "STATUT",
-    "storage.status.profile": "Profil",
     "storage.status.state": "État",
     "storage.config.title": "CONFIG",
     "storage.download.stop": "Arrêter",
@@ -200,13 +182,13 @@ const langStorageFr = {
     "storage.export.title": "Exporter les saisies locales",
     "storage.export.hint": "Exporte dans un fichier JSON les POI ajoutés localement.",
     "storage.export.pending": "POI en attente de synchronisation",
+    "storage.export.empty": "Aucune saisie à exporter",
     "storage.export.unread":
         "Les saisies en attente n'ont pas pu être lues : leur nombre n'est pas connu.",
     "storage.export.json": "Télécharger en JSON",
     "storage.export.copy": "Copier dans le presse-papiers",
     "storage.update.message": "Une nouvelle version est prête.",
     "storage.update.reload": "Recharger",
-    "storage.update.later": "Plus tard",
     "storage.preflight.title": "Puis-je partir ?",
     "storage.preflight.verdict.ready": "Prêt à partir",
     "storage.preflight.verdict.degraded": "Départ possible — voir ci-dessous",
@@ -240,7 +222,7 @@ const langStorageFr = {
         "Session d'écriture expirée : les saisies attendront son renouvellement",
     "storage.preflight.session.absent":
         "Aucune session d'écriture : les saisies attendront une connexion",
-} satisfies Record<string, string>;
+};
 
 export default langStorageFr;
 /**

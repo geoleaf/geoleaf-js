@@ -25,7 +25,7 @@ import {
     visibleLayerIds,
 } from "./helpers/reference-profile.js";
 import type { LayerConfig } from "./helpers/reference-profile.js";
-import { openPanel } from "./helpers/surfaces.js";
+import { openPane } from "./helpers/shell.js";
 import { expect, test } from "./helpers/test.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
@@ -83,12 +83,14 @@ const PROFILES = deliverableProfiles();
 for (const profile of PROFILES) {
     test(`« ${profile} » en allemand : titres et boutons du produit`, async ({ context, page }) => {
         await boot(context, page, profile, "de");
-        await openPanel(page, "filters");
+        await openPane(page, "filter.panel", "filters");
         const panel = page.locator("#gl-filter-panel");
         await expect(panel).toBeVisible({ timeout: 10_000 });
-        await expect(panel.locator(".gl-filter-panel__title")).toHaveText("Filter");
-        await expect(panel.getByRole("button", { name: "Anwenden" })).toBeAttached();
-        await expect(panel.getByRole("button", { name: "Zurücksetzen" })).toBeAttached();
+        // The panel is named by the pane that shows it.
+        const pane = page.locator(".gl-shell__pane").filter({ has: panel });
+        await expect(pane.getByRole("heading", { level: 2 })).toHaveText("Filter");
+        // The filters apply by themselves: no button to press, and nothing to clear yet.
+        await expect(panel.locator("button:visible", { hasText: "Alle löschen" })).toHaveCount(0);
         // The layers panel is named in the page whether or not it is the one shown.
         await expect(page.getByText("Couches", { exact: true })).toHaveCount(0);
     });

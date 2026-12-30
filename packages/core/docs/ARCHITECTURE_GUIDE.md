@@ -6,7 +6,7 @@ title: "GeoLeaf-JS — Architecture Guide"
 
 **Package:** `@geoleaf/core`
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **Target:** Browser (ESM), TypeScript strict
 
 ---
@@ -17,14 +17,15 @@ title: "GeoLeaf-JS — Architecture Guide"
 2. [Boot sequence B1→B11](#boot-sequence-b1b11)
 3. [Bundle formats](#bundle-formats)
 4. [Map adapter — IMapAdapter](#map-adapter--imapadapter)
-5. [Built-in vs optional modules](#built-in-vs-optional-modules)
-6. [Composing a smaller bundle](#composing-a-smaller-bundle)
-7. [Public facades (GeoLeaf.\*)](#public-facades-geoleaf)
-8. [Shim layer — removed](#shim-layer--removed)
-9. [Plugin Registry pattern](#plugin-registry-pattern)
-10. [Security module](#security-module)
-11. [Shared state](#shared-state)
-12. [The no-plugin-in-core rule](#the-no-plugin-in-core-rule)
+5. [The interface and its menu](#the-interface-and-its-menu)
+6. [Built-in vs optional modules](#built-in-vs-optional-modules)
+7. [Composing a smaller bundle](#composing-a-smaller-bundle)
+8. [Public facades (GeoLeaf.\*)](#public-facades-geoleaf)
+9. [Shim layer — removed](#shim-layer--removed)
+10. [Plugin Registry pattern](#plugin-registry-pattern)
+11. [Security module](#security-module)
+12. [Shared state](#shared-state)
+13. [The no-plugin-in-core rule](#the-no-plugin-in-core-rule)
 
 ---
 
@@ -32,15 +33,15 @@ title: "GeoLeaf-JS — Architecture Guide"
 
 GeoLeaf-JS is a **TypeScript library for interactive mapping** built on **MapLibre GL JS ^6.22.0**. It is organised as a **monorepo** (npm workspaces + Turborepo):
 
-| Package                       | Licence | Registry           |
-| ----------------------------- | ------- | ------------------ |
-| `@geoleaf/core`               | MIT     | npmjs.org (public) |
-| `@geoleaf-plugins/offline-ui` | MIT     | npmjs.org          |
+| Packages             | Role                                                | Licence |
+| -------------------- | --------------------------------------------------- | ------- |
+| `@geoleaf/core`      | The map, the interface and the in-core capabilities | MIT     |
+| `@geoleaf-plugins/*` | One feature each, added to the application          | MIT     |
 
 The core package exposes:
 
 - An **ESM CDN bundle** (`geoleaf.esm.js`, which assigns `window.GeoLeaf.*`) for CDN and browser use
-- An **ESM bundle** with 27 named exports for bundlers (Vite, webpack, and others)
+- An **ESM bundle** with named exports for bundlers (Vite, webpack, and others)
 - **Stable `exports` subpaths** (`@geoleaf/core/kernel`, `@geoleaf/core/capabilities/<id>/install.js`, …) for composing a custom entry that embeds only the required capabilities — everything else is **tree-shaken**. See `COOKBOOK.md`, _Recipe 8_
 
 ---
@@ -67,21 +68,19 @@ bundle-esm-entry.ts
             │     └── B4: Renderers, Data, Loaders, Map, Config
             │
             ├── B5     globals.geojson.ts
-            │     └── B5: GeoJSON (INTERNAL), Route
+            │     └── B5: GeoJSON (INTERNAL)
             │
             ├── B6+B7+B9  globals.ui.ts
-            │     ├── B6: Labels
-            │     ├── B7: Legend, LayerManager
-            │     └── B9: Themes, UI, Controls, Filters
+            │     └── LayerManager, the theme engine, UI
             │
             ├── B8     globals.storage.ts
             │     └── B8: Storage namespace (populated by the plugin at runtime)
             │
             └── B11    globals.api.ts  ← MUST COME LAST
-                  └── B11: All public facades (Core, GeoLeafAPI, Table, UI,
-                            Filters, Baselayers, Legend, LayerManager, Helpers,
-                            Validators, Themes, Labels, Search, Permalink,
-                            Events, Notifications, PWA) + PluginRegistry + BootInfo
+                  └── B11: the kernel facades, PluginRegistry and BootInfo
+
+        The capabilities (legend, filter, labels, permalink…) are not in this list: each one
+        mounts its own namespace from its installer, when the preset names it.
 
         There is no B10 step: globals.poi.ts disappeared when the POI subsystem was
         dissolved. A POI is a plain GeoJSON point layer, mounted by globals.geojson.ts
@@ -89,8 +88,8 @@ bundle-esm-entry.ts
 
 
     app/app-namespace.ts  (boot-time helpers)
-    app/init.ts     (initialisation orchestrator)
-    app/boot.ts     (main boot — runs after globals)
+    app/boot.ts           (main boot — runs after globals)
+    app/boot-install.ts   (module registry, GeoLeaf.boot() and GeoLeaf.mount())
 ```
 
 ### ModuleRegistry
@@ -160,7 +159,7 @@ import { Core, UI, LayerManager } from "@geoleaf/core";
 
 ## Map adapter — IMapAdapter
 
-GeoLeaf V2 abstracts the mapping engine entirely behind the `IMapAdapter` interface (defined in `src/contracts/map-adapter.contract.ts`). No domain module may import directly from `maplibre-gl`.
+GeoLeaf abstracts the mapping engine entirely behind the `IMapAdapter` interface (defined in `src/contracts/map-adapter.contract.ts`). No domain module may import directly from `maplibre-gl`.
 
 ### Geographic types
 
@@ -266,28 +265,55 @@ The concrete implementation is `MaplibreAdapter`, in `src/adapters/maplibre/`.
 
 ---
 
+## The interface and its menu
+
+The interface is laid around the element of class `gl-main`: a header with tabs, a ribbon, a pane on
+each side, a bottom pane and a status bar. On a narrow frame, the tabs go to the foot and the panels
+open in one sheet. Its code is in `src/kernel/ui/shell/`.
+
+No module draws in it. Three steps separate a feature from its button:
+
+1. **A module declares its functions**, in `ui.functions` (`src/contracts/core-module.contract.ts`): an
+   id, a name, an icon, a kind — `panel`, `bottom`, `tool`, `action`, `field` — and the key of the
+   profile that turns it on. A setting is a function with a `control`.
+2. **The menu places them.** `src/kernel/ui/menu/` reads the profile's menu file, or uses the default
+   menu, and keeps the functions that are declared, on, and delivered with the application.
+3. **The interface shows them**, and shows the panel or starts the tool when one is chosen.
+
+| A module brings | It calls                       | The interface gives it                                            |
+| --------------- | ------------------------------ | ----------------------------------------------------------------- |
+| A panel         | `GeoLeaf.UI.registerPanelPane` | The left pane or the sheet of a phone; the bottom pane            |
+| A map tool      | `GeoLeaf.UI.registerMapTool`   | The options in the left pane; one tool at a time; Escape stops it |
+
+A plugin module written for version 3, with `mobileIcon` or `desktopTabButton`, still gets its button:
+its slot is turned into one function, in the zone `explore`.
+
+For a profile: [Compose the menu](MENU_GUIDE.md). For a page: [GeoLeaf.UI](ui/GeoLeaf_UI_README.md).
+
+---
+
 ## Built-in vs optional modules
 
 ### Built-in modules (always present)
 
 Loaded in the ESM bundle (`geoleaf.esm.js`). No additional network import is required.
 
-| Module (`window.GeoLeaf.*`) | Source (`src/`)                   | Description                                     |
-| --------------------------- | --------------------------------- | ----------------------------------------------- |
-| `Log`                       | `utils/log/`                      | Internal logging system                         |
-| `Errors`                    | `utils/errors/`                   | 9 typed error classes                           |
-| `CONSTANTS`                 | `utils/constants/`                | Global constants                                |
-| `Security`                  | `security/`                       | XSS and DOM sanitisation                        |
-| `Utils`                     | `utils/general/`                  | ~15 utilities (fetch, animation, lazy, perf, …) |
-| `Config`                    | `built-in/config/`                | Profile loading, taxonomy, normalisation        |
-| `Core`                      | `geoleaf.core.ts`                 | MapLibre map creation, base layers              |
-| `Baselayers`                | `geoleaf.baselayers.ts`           | Raster and vector basemaps                      |
-| `Filters`                   | `geoleaf.filters.ts`              | Filter system                                   |
-| `UI`                        | `geoleaf.ui.ts` + `ui/`           | Interface (notifications, filters, controls)    |
-| `Helpers`                   | `geoleaf.helpers.ts`              | Public helpers                                  |
-| `Validators`                | `geoleaf.validators.ts`           | Data validation                                 |
-| `plugins`                   | `built-in/api/plugin-registry.ts` | `GeoLeaf.plugins.*` — PluginRegistry            |
-| `bootInfo`                  | `built-in/api/boot-info.ts`       | Boot toast                                      |
+| Module (`window.GeoLeaf.*`) | Source (`src/`)                                         | Description                                     |
+| --------------------------- | ------------------------------------------------------- | ----------------------------------------------- |
+| `Log`                       | `utils/log/`                                            | Internal logging system                         |
+| `Errors`                    | `utils/errors/`                                         | Typed error classes                             |
+| `CONSTANTS`                 | `utils/constants/`                                      | Global constants                                |
+| `Security`                  | `kernel/security/`                                      | XSS and DOM sanitisation                        |
+| `Utils`                     | `utils/general/`                                        | Utilities (fetch, events, timers, performance…) |
+| `Config`                    | `kernel/config/`                                        | Profile loading, normalisation                  |
+| `Core`                      | `api/geoleaf.core.ts`, `kernel/map/`                    | Map creation and access                         |
+| `Baselayers`                | `api/geoleaf.baselayers.ts`, `kernel/basemaps/`         | Raster and vector basemaps                      |
+| `LayerManager`              | `api/geoleaf.layer-manager.ts`, `kernel/layer-manager/` | The layer panel                                 |
+| `UI`                        | `api/geoleaf.ui.ts`, `kernel/ui/`                       | Interface: panels, tools, menu, light and dark  |
+| `Helpers`                   | `api/geoleaf.helpers.ts`                                | Public helpers                                  |
+| `Validators`                | `api/geoleaf.validators.ts`                             | Data validation                                 |
+| `plugins`                   | `kernel/api/plugin-registry.ts`                         | `GeoLeaf.plugins.*` — PluginRegistry            |
+| `bootInfo`                  | `kernel/api/boot-info.ts`                               | Summary of the start-up                         |
 
 ### In-core capabilities
 
@@ -335,7 +361,7 @@ does not expose it.
 
 Whatever is not listed is **tree-shaken** — not deferred, **absent**. And **the CSS follows the
 code**: each capability imports its stylesheet from its own `install.ts`, so the CSS is a node of
-the module graph. Leave `filter` out and you get neither its JS nor the CSS of its proximity bar.
+the module graph. Leave `filter` out and you get neither its JS nor its CSS.
 The cascade is pinned by `@layer gl.reset, gl.tokens, gl.kernel, gl.capabilities, gl.overrides` —
 it no longer depends on concatenation order, and `gl.overrides` is reserved for integrators (a
 rule placed there wins without `!important`).
@@ -355,7 +381,7 @@ map a consumer actually resolves.
 
 ## Public facades (GeoLeaf.\*)
 
-The public API is exposed through **16+ facade files** in `src/api/`. Each facade re-exports from the domain module implementation — **no business logic in the facades**.
+The public API is exposed through the facade files of `src/api/`. Each facade re-exports from the domain module implementation — **no business logic in the facades**.
 
 ### Global namespace (`window.GeoLeaf.*`)
 
@@ -363,9 +389,9 @@ After boot, `window.GeoLeaf` contains:
 
 | Property                               | Type   | Description                                            |
 | -------------------------------------- | ------ | ------------------------------------------------------ |
-| `GeoLeaf.Core`                         | Object | Map init, themes, lifecycle                            |
+| `GeoLeaf.Core`                         | Object | Map init, light and dark, lifecycle                    |
 | ~~`GeoLeaf.POI`~~                      | —      | **No longer exists** — subsystem dissolved             |
-| `GeoLeaf.UI`                           | Object | Controls, panels, UI filters                           |
+| `GeoLeaf.UI`                           | Object | Interface: panels, map tools, menu, light and dark     |
 | `GeoLeaf.Legend`                       | Object | Legend panel                                           |
 | `GeoLeaf.LayerManager`                 | Object | GeoJSON layer management                               |
 | `GeoLeaf.Baselayers`                   | Object | Basemaps (raster + MapLibre vector)                    |
@@ -378,10 +404,10 @@ After boot, `window.GeoLeaf` contains:
 | ~~`GeoLeaf.Search`~~                   | —      | **No longer exists** — engine purged with `flexsearch` |
 | `GeoLeaf.PWA`                          | Object | Progressive Web App (install prompt)                   |
 | `GeoLeaf.Config`                       | Object | Configuration access (get/set)                         |
-| `GeoLeaf.Utils`                        | Object | 28 members (same shape as the ESM `Utils` export)      |
+| `GeoLeaf.Utils`                        | Object | Same shape as the ESM `Utils` export                   |
 | `GeoLeaf.CONSTANTS`                    | Object | Application constants                                  |
 | `GeoLeaf.Log`                          | Object | Logging system                                         |
-| `GeoLeaf.Errors`                       | Object | 9 typed error classes                                  |
+| `GeoLeaf.Errors`                       | Object | Typed error classes                                    |
 | `GeoLeaf.Security`                     | Object | XSS helpers                                            |
 | `GeoLeaf.Storage`                      | Object | Storage namespace (populated by the plugin at runtime) |
 | `GeoLeaf.plugins`                      | Object | Plugin query/registration (PluginRegistry)             |
@@ -401,7 +427,7 @@ through `GeoLeaf.LayerManager` and the JSON profiles. `GeoJSON.addData` does not
 runtime; the public replacement is `Layers.setData`.
 :::
 
-### Named ESM exports (27)
+### Named ESM exports
 
 From `bundle-esm-entry.ts` — list **measured from the source**:
 
@@ -423,7 +449,7 @@ export default GeoLeaf; // window.GeoLeaf (CDN/global passthrough)
 
 ## Shim layer — removed
 
-There is no backward-compatibility layer any more. The eleven top-level re-export directories
+There is no backward-compatibility layer. The top-level re-export directories
 (`src/baselayers/`, `src/poi/`, `src/ui/`, `src/validators/`, …) and the `src/modules/` they
 redirected to **no longer exist**: the implementation lives directly under `src/kernel/`,
 `src/capabilities/`, `src/api/` and `src/utils/`.
@@ -437,35 +463,29 @@ The up-to-date tree is generated: `docs/reference/ARBORESCENCE_QUALIFIEE.md`.
 
 ## Plugin Registry pattern
 
-GeoLeaf uses an explicit registration pattern to keep a strict separation between the MIT core and commercial plugins.
+GeoLeaf uses an explicit registration pattern, so that the core knows no plugin by name.
 
 ### Registration (plugin side)
 
+A plugin registers itself when its file loads:
+
 ```ts
-// In the plugin entry point (for example storage/src/entry.ts)
 import { PluginRegistry } from "@geoleaf/core";
 
-PluginRegistry.register("storage", {
-    version: "3.0.0",
-    requires: ["core"],
-    label: "GeoLeaf Storage",
+PluginRegistry.register("my-plugin", {
+    version: "1.0.0",
+    label: "My plugin",
 });
 ```
 
 ### Querying (consumer side)
 
 ```js
-GeoLeaf.plugins.isLoaded("storage"); // → true/false
-GeoLeaf.plugins.getLoadedPlugins(); // → ["core", "storage"]
-GeoLeaf.plugins.canActivate("addpoi"); // → true when dependencies are satisfied
-GeoLeaf.plugins.getAvailableModules(); // → every module (loaded + lazy)
-GeoLeaf.plugins.getInfo("storage"); // → { name, version, loaded, loadedAt, … }
-await GeoLeaf.plugins.load("layerManager"); // → lazy load from the registry
+GeoLeaf.plugins.isLoaded("offline-ui"); // → true/false
+GeoLeaf.plugins.getLoadedPlugins(); // → ["core", "offline-ui"]
+GeoLeaf.plugins.canActivate("table"); // → true when its dependencies are there
+GeoLeaf.plugins.getInfo("offline-ui"); // → { name, version, loaded, loadedAt, … }
 ```
-
-### The no-plugin-in-core rule
-
-`packages/core/src/` must never import `@geoleaf-plugins/*` — an **architecture** boundary, not a licensing one: the core stays standalone and tree-shakeable whatever the licence of the plugins. Checked by `scripts/verify-core-standalone.cjs`, run in CI (push and pull request) and in pre-commit.
 
 ---
 

@@ -46,13 +46,13 @@ async function pick(name: string, content: string): Promise<void> {
 }
 
 beforeEach(() => {
-    parts = buildShell(document.body, {
+    parts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: noop,
         redo: noop,
-        close: noop,
     });
+    document.body.append(parts.root);
     const memory = createMemoryAssetStore();
     const keys: string[] = [];
     bytes = {
@@ -269,13 +269,13 @@ describe("the view the profile's map starts on", () => {
 
     beforeEach(() => {
         document.body.replaceChildren();
-        parts = buildShell(document.body, {
+        parts = buildShell({
             newProfile: noop,
             openProfile: noop,
             undo: noop,
             redo: noop,
-            close: noop,
         });
+        document.body.append(parts.root);
         controller = createController(
             parts,
             autosave,

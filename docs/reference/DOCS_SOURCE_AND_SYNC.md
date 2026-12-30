@@ -219,7 +219,7 @@ pas, elle **se tait**.
 
 ## 6. Les schémas JSON — source de vérité
 
-**`profiles/schemas/` est la source de vérité opérationnelle** (10 schémas ; `ls` les rend).
+**`profiles/schemas/` est la source de vérité opérationnelle** (11 schémas ; `ls` les rend).
 La référence lisible en est **dérivée** : `docs/reference/PROFILE_SCHEMA_REFERENCE.md`.
 
 **Les schémas repartent dans le tarball depuis la 3.13.0 — par une copie générée et gatée,

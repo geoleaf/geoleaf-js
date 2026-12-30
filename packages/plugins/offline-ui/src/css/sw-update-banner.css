@@ -1,19 +1,12 @@
-/* ==========================================================================
-   @geoleaf-plugins/offline-ui — « a new version is ready » (`core/sw-update-banner.ts`)
-   A bar at the TOP of the page: the bottom belongs to the mobile toolbar and to the
-   core's install banner, and the three can be on screen together. A file of its own
-   for the reason `cache-quarantine.css` gives: `cache-control.css` sits at the
-   700-line cap (PC-08).
-   ========================================================================== */
+/* @geoleaf-plugins/offline-ui — « a new version is ready » (`core/sw-update-banner.ts`): a bar
+   at the top of the map, with the other messages the map carries. */
 .gl-sw-update {
-    position: fixed;
-    /* Under the bar of themes, which floats over the panels on a phone: 0.65rem + a bar of
-       37 px + 0.75rem, and a gap. The sync strip pushes that bar down by its measured height
-       (`--gl-map-top-inset`, read from `.gl-main`): 77 or 96 px, as its text wraps. */
-    top: calc(41px + 1.75rem + var(--gl-map-top-inset, 0px) + env(safe-area-inset-top, 0px));
-    /* Centred by its margins between two insets, NOT by `left: 50%` and a transform: a fixed
-       box set at half the viewport shrinks to fit the half that is left, and on a phone the
-       banner wrapped into a column 195 px wide. */
+    position: absolute;
+    /* Under the sync strip, which publishes its measured height, and under the row where the
+       map says that a position is being shared. */
+    top: calc(56px + var(--gl-map-top-inset, 0px));
+    /* Centred by its margins between two insets, NOT by `left: 50%` and a transform: a box set
+       at half the width shrinks to fit the half that is left. */
     right: 12px;
     left: 12px;
     /* Over the map's controls, UNDER the panels, the sheets and the windows, like the core's
@@ -60,8 +53,8 @@
    theme declares WHICH text reads on its accent, and it is not the inverse text — the light
    theme's accent is pale, and white on it measured unreadable. */
 .gl-sw-update__btn--apply {
-    color: var(--gl-color-accent-contrast, #020617);
-    background: var(--gl-color-accent, #f97316);
+    color: var(--gl-color-accent-contrast, #ffffff);
+    background: var(--gl-color-accent, #c2410c);
     border-color: transparent;
 }
 
@@ -75,12 +68,9 @@
     outline-offset: 2px;
 }
 
-/* 🛑 AT THE DESKTOP, UNDER THE TOP ROW OF CONTROLS. Centred at the top, the banner covered the
-   theme bar, which lives exactly there; with the sync strip shown, that bar spans 53 to 91 px. */
-@media (min-width: 769px) {
-    .gl-sw-update {
-        top: calc(104px + env(safe-area-inset-top, 0px));
-    }
+/* On a tablet and a phone the search field holds the top of the map. */
+:is([data-gl-layout="medium"], [data-gl-layout="narrow"]) .gl-sw-update {
+    top: calc(104px + var(--gl-map-top-inset, 0px));
 }
 
 @media (pointer: coarse) {

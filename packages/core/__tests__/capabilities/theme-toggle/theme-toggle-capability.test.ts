@@ -55,10 +55,10 @@ describe("THEME_TOGGLE_CAPABILITY declaration", () => {
         expect(THEME_TOGGLE_CAPABILITY.gate?.enableWhenAbsent).toBe(true);
     });
 
-    it("configSchema exposes enabled (default false, opt-in) + position", () => {
+    it("configSchema exposes enabled (default false, opt-in), and nothing else", () => {
         expect(THEME_TOGGLE_CAPABILITY.configSchema?.enabled?.type).toBe("boolean");
         expect(THEME_TOGGLE_CAPABILITY.configSchema?.enabled?.default).toBe(false);
-        expect(THEME_TOGGLE_CAPABILITY.configSchema?.position?.type).toBe("string");
+        expect(Object.keys(THEME_TOGGLE_CAPABILITY.configSchema ?? {})).toEqual(["enabled"]);
     });
 
     it("has no loader (inline — eager loading with the UI bundle)", () => {

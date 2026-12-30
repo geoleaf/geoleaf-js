@@ -29,12 +29,13 @@ import { toggleAllRows, selectRange, handleRowSelection } from "../selection-act
 import { getSelectedIds, setSelection, clearSelection } from "../table-selection.js";
 import { VIRTUAL_THRESHOLD } from "../table-renderer-virtual-scroll.js";
 import * as viewModel from "../view-model.js";
-import langFr from "../lang/lang-fr.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
 /**
  * Comfortably above the 150-row threshold, small enough to stay a unit test — and large
  * enough that a filtered view is STILL virtual, which is what S2 needs to measure.
  */
+const FRENCH = langTable(import.meta.url, "fr");
 const VIRTUAL_COUNT = VIRTUAL_THRESHOLD * 8;
 
 /** The columns every fixture layer declares. `ref` is what `searchFields` narrows to. */
@@ -84,7 +85,7 @@ function mountLayer(
         notify,
         // The REAL French dictionary, so a message asserted here proves its key exists and
         // that the substitution runs — not merely that some string was handed over.
-        I18n: { getLabel: (key: string) => langFr[key] ?? key },
+        I18n: { getLabel: (key: string) => FRENCH[key] ?? key },
     } as never;
 
     tableState._config = { maxRowsPerLayer: cap ?? 100000, resizable: false };

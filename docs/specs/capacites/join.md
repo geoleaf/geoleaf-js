@@ -4,14 +4,16 @@ title: join — la jointure attributaire d'une table sans géométrie, et les st
 capability_id: join
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 249f3daba
-date: 25 décembre 2026
+verifie_contre: ce304a78e
+date: 27 décembre 2026
 ---
 
 # join — la jointure attributaire d'une table sans géométrie, et les styles par classes
 
 **Type :** capacité in-core (**chunk**, sans cycle de vie) · **Code :** `packages/core/src/capabilities/join/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (b86634424).** Les classes d'un champ daté (`time.as`) se calculent sur toutes ses colonnes, et non sur la seule date montrée : une couleur garde son sens d'une date à l'autre. Un champ sans date se classe comme avant.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (249f3daba).** Un champ classé qui ne porte aucun nombre se dit en console après dix secondes, et plus du tout si une valeur est écrite entre-temps : un champ calculé par une jointure spatiale arrive après sa couche. Relu et inchangé : le reste.
 
@@ -143,7 +145,7 @@ racine se lit sous `packages/core/__tests__/capabilities/join/`.
 | JN-03 | Une table longue se réduit par égalité sur des colonnes (`where`), **avant** la jointure                                                                                                      | `table-parse.test.ts`, `join-engine.test.ts`                                                                                                                                                                                                                           |
 | JN-04 | Les clés des deux côtés se normalisent selon une déclaration explicite et littérale : préfixes, remplissage à gauche, casse, tableau à un élément, sentinelles                                | `key-normalization.test.ts`                                                                                                                                                                                                                                            |
 | JN-05 | Seules les colonnes déclarées sont jointes, typées dès la lecture ; une valeur illisible devient `null` et se compte                                                                          | `cell-conversion.test.ts`, `join-engine.test.ts`                                                                                                                                                                                                                       |
-| JN-06 | Chaque jointure émet son rapport — événement, console, mémoire par couche — et il ne se désactive pas                                                                                         | `join-engine-entry.test.ts` ; E2E `e2e/124-join-layer-boot.spec.js`                                                                                                                                                                                                    |
+| JN-06 | Chaque jointure émet son rapport — événement, console, mémoire par couche — et il ne se désactive pas                                                                                         | `join-engine-entry.test.ts` ; E2E `e2e/124-join-layer-boot.spec.ts`                                                                                                                                                                                                    |
 | JN-07 | Une jointure partielle ou vide ne bloque pas la couche : les contours s'affichent, le rapport dit l'écart                                                                                     | `join-engine.test.ts` ; E2E 124 (table d'un autre millésime)                                                                                                                                                                                                           |
 | JN-08 | Une table illisible donne `table-unavailable` et nomme sa cause ; la couche s'affiche sans valeurs                                                                                            | `table-fetch.test.ts`, `table-parse.test.ts` ; E2E 124 (table illisible)                                                                                                                                                                                               |
 | JN-09 | Les champs joints sont les mêmes au premier chargement, à la relecture hors ligne et au rafraîchissement OGC                                                                                  | `packages/core/__tests__/geojson/layer-enrichment.test.ts` (raisons `load`, `reread`, `refresh`)                                                                                                                                                                       |
@@ -194,7 +196,7 @@ racine se lit sous `packages/core/__tests__/capabilities/join/`.
 | `duplicateKeys`                             | Clés portées par plusieurs lignes retenues : refusées                                                                                     |
 | `ignoredKeys`                               | Clés écartées par `ignore`, des deux côtés                                                                                                |
 | `invalidValues`                             | Cellules converties en `null`, par champ                                                                                                  |
-| `overwrittenFields`                         | Propriétés des contours remplacées par un champ joint homonyme                                                                            |
+| `overwrittenFields`                         | Propriétés des contours remplacées par un champ joint homonyme et de valeur différente                                                    |
 | `representationWarning`                     | `count-field` ou `kind-missing`, posé par un style par classes                                                                            |
 | `recode`                                    | Si `recode` est déclaré : `status` (`applied`, `unavailable` et sa `cause`), `rowsRead`, `recoded`, `notInTable`, `refused`, `sharedRows` |
 

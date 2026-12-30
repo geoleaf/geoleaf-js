@@ -58,8 +58,7 @@ export const DEFAULT_PERMALINK_FIELDS: readonly PermalinkField[] = [
  *
  * Declared here rather than imported from `capabilities/filter/`: permalink talks to
  * the Filter capability through its public contract (`GeoLeaf.Filter`) only, and must
- * not take a module dependency on it. The id is a stable public DOM hook — the desktop
- * panel, the mobile toolbar and the mobile sheet all query it the same way.
+ * not take a module dependency on it. The id is a stable public DOM hook.
  */
 export const FILTER_PANEL_ID = "gl-filter-panel";
 

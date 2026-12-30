@@ -39,43 +39,8 @@ vi.mock("../../../src/kernel/themes/declares-no-themes.js", () => ({
 vi.mock("../../../src/kernel/themes/theme-applier/core.js", () => ({
     ThemeApplierCore: { applyTheme: (theme: unknown) => mockApplyTheme(theme) },
 }));
-// `$create` IS `createElement` (an export alias). The double must therefore answer to
-// both names with ONE implementation, or the suite would silently stop covering the
-// sites migrated off the alias.
-const createElementDouble = vi.hoisted(() =>
-    vi.fn((tag: string, attrs?: { value?: string; textContent?: string; disabled?: boolean }) => {
-        const el: HTMLElement & { value?: string; disabled?: boolean } = document.createElement(
-            tag || "div"
-        );
-        if (attrs) {
-            if (attrs.value !== undefined) el.value = attrs.value;
-            if (attrs.textContent !== undefined) el.textContent = attrs.textContent;
-            if (attrs.disabled !== undefined) el.disabled = attrs.disabled;
-        }
-        return el;
-    })
-);
-vi.mock("../../../src/utils/general/dom-helpers.js", () => ({
-    createElement: createElementDouble,
-    $create: createElementDouble,
-    domCreate: vi.fn((tag: string, className?: string, parent?: HTMLElement) =>
-        domCreateDouble(tag, className, parent)
-    ),
-}));
-vi.mock("../../../src/kernel/security/dom-security.js", () => ({
-    DOMSecurity: {
-        clearElementFast: vi.fn((el: HTMLElement | null) => {
-            if (el) el.innerHTML = "";
-        }),
-    },
-}));
-const mockEventsOn = vi.fn<(...args: unknown[]) => unknown>();
-vi.mock("../../../src/utils/general/event-listener-manager.js", () => ({
-    events: { on: (...args: unknown[]) => mockEventsOn(...args) },
-}));
 
-import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
-import { domCreateDouble } from "../../_helpers/dom-create-double.js";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ThemeSelector } from "../../../src/capabilities/theme-selector/theme-selector.js";
 
 /** Narrow a value the test relies on; throws, like the untyped access it replaces. */
@@ -184,74 +149,6 @@ describe("theme-selector", () => {
         });
     });
 
-    describe("_createUI integration", () => {
-        it("does not create UI when modules.theme-selector.enabled is false", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: false } });
-            const primary = document.createElement("div");
-            const secondary = document.createElement("div");
-            document.body.appendChild(primary);
-            document.body.appendChild(secondary);
-            await ThemeSelector.init({
-                profileId: "test-profile",
-                primaryContainer: primary,
-                secondaryContainer: secondary,
-            });
-            expect(primary.querySelector(".gl-theme-btn")).toBeNull();
-        });
-
-        it("creates primary buttons when enabled and containers provided", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: [
-                        { id: "light", type: "primary", label: "Light" },
-                        { id: "dark", type: "primary", label: "Dark" },
-                    ],
-                    defaultTheme: "light",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "test-profile", primaryContainer: primary });
-            const buttons = primary.querySelectorAll(".gl-theme-btn");
-            expect(buttons.length).toBe(2);
-        });
-
-        it("creates secondary UI (dropdown + nav) when enabled", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: false },
-                        secondaryThemes: {
-                            enabled: true,
-                            placeholder: "Choose...",
-                            showNavigationButtons: true,
-                        },
-                    },
-                    themes: [
-                        { id: "s1", type: "secondary", label: "Secondary 1" },
-                        { id: "s2", type: "secondary", label: "Secondary 2" },
-                    ],
-                    defaultTheme: "s1",
-                })
-            );
-            const secondary = document.createElement("div");
-            document.body.appendChild(secondary);
-            await ThemeSelector.init({
-                profileId: "test-profile",
-                secondaryContainer: secondary,
-            });
-            expect(secondary.classList.contains("gl-theme-selector-secondary")).toBe(true);
-            expect(secondary.querySelector(".gl-theme-dropdown")).not.toBeNull();
-            expect(secondary.querySelectorAll(".gl-theme-nav").length).toBe(2);
-        });
-    });
-
     describe("setTheme when not initialized", () => {
         it("rejects when not initialized", async () => {
             ThemeSelector.destroy();
@@ -298,6 +195,26 @@ describe("theme-selector", () => {
             expect(must(handler.mock.calls[0], "ready event")[0].detail.error).toBeUndefined();
             expect(ThemeSelector.getThemes()).toEqual([]);
             document.removeEventListener("geoleaf:themes:ready", handler);
+        });
+    });
+
+    describe("getOfferedThemes", () => {
+        it("leaves out the group the profile switches off, which stays reachable by its id", async () => {
+            mockLoadThemesConfig.mockResolvedValueOnce({
+                config: { primaryThemes: { enabled: true }, secondaryThemes: { enabled: false } },
+                themes: [
+                    { id: "p", type: "primary", label: "P" },
+                    { id: "s", type: "secondary", label: "S" },
+                ],
+                defaultTheme: "p",
+            });
+            await ThemeSelector.init({ profileId: "p" });
+            expect(ThemeSelector.getOfferedThemes().map((t) => t.id)).toEqual(["p"]);
+            expect(ThemeSelector.getSecondaryThemes()).toHaveLength(1);
+            await ThemeSelector.setTheme("s");
+            expect(ThemeSelector.getCurrentTheme()).toBe("s");
+            ThemeSelector.destroy();
+            expect(ThemeSelector.getOfferedThemes()).toEqual([]);
         });
     });
 
@@ -356,42 +273,6 @@ describe("theme-selector", () => {
         });
     });
 
-    describe("_updateUIState via setTheme", () => {
-        it("updates primary button active state and dropdown value", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: true, showNavigationButtons: false },
-                    },
-                    themes: [
-                        { id: "p1", type: "primary", label: "P1" },
-                        { id: "s1", type: "secondary", label: "S1" },
-                    ],
-                    defaultTheme: "p1",
-                })
-            );
-            const primary = document.createElement("div");
-            const secondary = document.createElement("div");
-            document.body.appendChild(primary);
-            document.body.appendChild(secondary);
-            await ThemeSelector.init({
-                profileId: "p",
-                primaryContainer: primary,
-                secondaryContainer: secondary,
-            });
-            const buttons = primary.querySelectorAll(".gl-theme-btn");
-            expect(must(buttons[0], "button 0").classList.contains("gl-theme-btn--active")).toBe(
-                true
-            );
-            await ThemeSelector.setTheme("s1");
-            expect(ThemeSelector.getCurrentTheme()).toBe("s1");
-            const dropdown = secondary.querySelector<HTMLSelectElement>(".gl-theme-dropdown");
-            if (dropdown) expect(dropdown.value).toBe("s1");
-        });
-    });
-
     describe("destroy", () => {
         it("runs event cleanups and sets initialized to false", async () => {
             mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
@@ -405,37 +286,10 @@ describe("theme-selector", () => {
                     defaultTheme: "t",
                 })
             );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
+            await ThemeSelector.init({ profileId: "p" });
             expect(ThemeSelector.isInitialized()).toBe(true);
             ThemeSelector.destroy();
             expect(ThemeSelector.isInitialized()).toBe(false);
-        });
-
-        it("empties the host's containers — the bar does not outlive the unmount", async () => {
-            // The containers belong to the host page: the bar they held stayed on screen, over a
-            // map that was gone, until the next mount rebuilt it.
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: [{ id: "t", type: "primary", label: "T" }],
-                    defaultTheme: "t",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
-            expect(primary.childElementCount).toBeGreaterThan(0);
-
-            ThemeSelector.destroy();
-
-            expect(primary.childElementCount).toBe(0);
-            expect(primary.classList.contains("gl-theme-selector-primary")).toBe(false);
         });
 
         it("clears themes/currentTheme/DOM refs — no stale state survives a destroy → recreate cycle (PA-2)", async () => {
@@ -450,9 +304,7 @@ describe("theme-selector", () => {
                     defaultTheme: "t",
                 })
             );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
+            await ThemeSelector.init({ profileId: "p" });
             expect(ThemeSelector.getThemes().length).toBeGreaterThan(0);
             expect(ThemeSelector.getCurrentTheme()).toBe("t");
 
@@ -462,122 +314,6 @@ describe("theme-selector", () => {
             expect(ThemeSelector.getPrimaryThemes()).toEqual([]);
             expect(ThemeSelector.getSecondaryThemes()).toEqual([]);
             expect(ThemeSelector.getCurrentTheme()).toBeNull();
-        });
-    });
-
-    // ── T22i — theme-selector-primary.ts branch coverage ─────────────
-    describe("theme-selector-primary branch coverage", () => {
-        beforeAll(() => {
-            // jsdom does not implement scrollIntoView — polyfill for compact mode tests
-            HTMLElement.prototype.scrollIntoView = vi.fn();
-        });
-        it("createPrimaryUI returns early when no primaryContainer provided (branch 4.0)", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: [{ id: "light", type: "primary", label: "Light" }],
-                    defaultTheme: "light",
-                })
-            );
-            // No primaryContainer → _state.primaryContainer is null → early return
-            await expect(ThemeSelector.init({ profileId: "p" })).resolves.toBeUndefined();
-        });
-
-        it("createPrimaryUI activates compact mode when themes > threshold (branches 6.0, 10.0, 12.0)", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            const manyThemes = Array.from({ length: 6 }, (_, i) => ({
-                id: `t${i}`,
-                type: "primary",
-                label: `Theme ${i}`,
-            }));
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: manyThemes,
-                    defaultTheme: "t0",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
-            expect(primary.classList.contains("gl-theme-selector-primary--compact")).toBe(true);
-            const scrollEl = primary.querySelector(".gl-theme-selector-primary__scroll");
-            expect(scrollEl).not.toBeNull();
-        });
-
-        it("🔴 config.primaryThemes.compactThreshold moves the threshold", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true, compactThreshold: 2 },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: ["a", "b", "c"].map((id) => ({ id, type: "primary", label: id })),
-                    defaultTheme: "a",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
-            expect(primary.classList.contains("gl-theme-selector-primary--compact")).toBe(true);
-        });
-
-        it("updateUIStatePrimary triggers ensurePrimaryThemeVisible when scrollEl set (branch 3.0)", async () => {
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            const manyThemes = Array.from({ length: 6 }, (_, i) => ({
-                id: `t${i}`,
-                type: "primary",
-                label: `Theme ${i}`,
-            }));
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: manyThemes,
-                    defaultTheme: "t0",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
-            // setTheme triggers updateUIStatePrimary with _state.primaryScrollEl set
-            await expect(ThemeSelector.setTheme("t1")).resolves.toBeUndefined();
-            expect(ThemeSelector.getCurrentTheme()).toBe("t1");
-        });
-    });
-
-    // ── T22 — theme-selector-events.ts branch coverage ───────────────
-    describe("theme-selector-events attachDOMEvent branch coverage", () => {
-        it("uses native addEventListener to wire UI events", async () => {
-            ThemeSelector.destroy();
-            // Source always uses native el.addEventListener
-            mockConfigGet.mockReturnValueOnce({ "theme-selector": { enabled: true } });
-            mockLoadThemesConfig.mockReturnValueOnce(
-                Promise.resolve({
-                    config: {
-                        primaryThemes: { enabled: true },
-                        secondaryThemes: { enabled: false },
-                    },
-                    themes: [{ id: "ev1", type: "primary", label: "Ev1" }],
-                    defaultTheme: "ev1",
-                })
-            );
-            const primary = document.createElement("div");
-            document.body.appendChild(primary);
-            await ThemeSelector.init({ profileId: "p", primaryContainer: primary });
-            // Verify UI was created with native event listeners (buttons exist)
-            const buttons = primary.querySelectorAll(".gl-theme-btn");
-            expect(buttons.length).toBeGreaterThan(0);
         });
     });
 });

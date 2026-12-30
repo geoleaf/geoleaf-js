@@ -110,7 +110,7 @@ export interface PermalinkFilterConfig {
  * replaces the former DOM scraping + `_UIFilterPanel*` ghost-injection. Methods are
  * optional (guarded with `?.` at the call sites).
  */
-export interface FilterLike {
+interface FilterLike {
     getActiveFilter?: () => PermalinkFilterState;
     getConfig?: () => PermalinkFilterConfig;
     applyFilter?: (state: PermalinkFilterState) => void;

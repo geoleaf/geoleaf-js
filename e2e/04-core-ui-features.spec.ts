@@ -14,7 +14,7 @@
 // still render, which is what a user cares about, plus one guard that the dead API stays dead.
 //
 // Port 8766 (deploy-core) — the reference profile shows the layer manager, the legend and
-// the theme selector.
+// the choice of map, under the title.
 //
 // DOM signatures verified against packages/core/src/ source.
 
@@ -22,6 +22,7 @@ import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { scanPage } from "./helpers/axe-config.js";
 import type { Win } from "./helpers/page-api.js";
+import { themes } from "./helpers/reference-profile.js";
 
 /** The members that must stay ABSENT: declared optional, read by `typeof`. */
 interface PurgedApi {
@@ -98,11 +99,15 @@ test("[legend] gl-map-legend control is present in DOM", async ({ page }) => {
     await expect(page.locator(".gl-map-legend")).toBeAttached({ timeout: 5000 });
 });
 
-test("[themes] at least one primary theme button is visible", async ({ page }) => {
-    // capability `theme-selector` (via capabilities/theme-selector/install.ts)
-    // ThemeSelector.init() populates #gl-theme-primary-container with .gl-theme-btn after
-    // GeoJSON layer configs are fetched — allow up to 15 s for async profile load
-    await expect(page.locator(".gl-theme-btn").first()).toBeVisible({ timeout: 15000 });
+test("[themes] the maps of the profile are offered under the title", async ({ page }) => {
+    // capability `theme-selector` (via capabilities/theme-selector/install.ts): it hands its
+    // themes to the title of the interface once the profile is loaded — allow up to 15 s.
+    const title = page.locator('button[data-gl-function="shell.title"]');
+    await expect(title).toBeVisible({ timeout: 15000 });
+    await title.click();
+    for (const { id } of themes().filter((theme) => theme.type === "primary")) {
+        await expect(page.locator(`[data-gl-theme="${id}"]`)).toBeVisible();
+    }
 });
 
 test("[labels] label toggle button present for at least one layer", async ({ page }) => {

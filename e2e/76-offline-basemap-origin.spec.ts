@@ -26,6 +26,7 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import {
     REFERENCE_PROFILE,
@@ -119,8 +120,8 @@ test("[offline] le sélecteur dit qu'un fond ne sera pas préparé, faute d'orig
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 20000 });
 
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
-    await expect(page.locator("#gl-cache-modal")).toBeVisible({ timeout: 8000 });
+    await openPane(page, "offline-ui.cache");
+    await expect(page.locator("#gl-cache-panel")).toBeVisible({ timeout: 8000 });
 
     // The rows are built asynchronously, once the profile's layers have been read.
     const declared = page.locator(`#geoleaf-cache-basemap-${DECLARED.id}`);

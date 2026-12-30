@@ -18,6 +18,7 @@ import {
     layerConfigPath,
     layerIds,
     LAYERS_DIR,
+    MENU_FILE,
     moduleFilePath,
     moduleIds,
     PLUGINS_DIR,
@@ -68,7 +69,7 @@ const TOP_LEVEL: readonly TabNode[] = [
  * @returns The tabs, in display order; `[]` when the prefix is a leaf or does not exist.
  * @example
  * childrenOf(createEmptyDraft("p"), ["core"]).map((t) => t.id);
- * // ["basemaps", "features", "layers", "themes", "ui"]
+ * // ["basemaps", "features", "layers", "themes", "ui", "menu"]
  */
 export function childrenOf(draft: ProfileDraft, prefix: readonly string[]): TabNode[] {
     const [top, second, third] = prefix;
@@ -126,7 +127,10 @@ export function routeOf(draft: ProfileDraft, path: string): string[] | null {
 }
 
 function coreTabs(draft: ProfileDraft): TabNode[] {
-    return coreFileNames(draft).map((name) => ({
+    const names = coreFileNames(draft);
+    // Always there: a profile without a menu file shows a default menu, and one can be composed.
+    if (!draft.files.has(MENU_FILE)) names.push("menu");
+    return names.map((name) => ({
         id: name,
         label: { text: `${name}.json` },
         path: `${CORE_DIR}/${name}.json`,

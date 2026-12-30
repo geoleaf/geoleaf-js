@@ -8,11 +8,12 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted ("<plugin>.toolbar.button"). `GeoLeaf.I18n.getLabel`
 // indexes the merged table directly and never splits on "." — a nested dictionary
 // resolves to nothing and silently falls back to French (audit C-5).
-// `satisfies Record<string, string>` makes that a compile error rather than a
+// `LangDict` makes a missing, extra or nested key a compile error rather than a
 // runtime surprise; keep it.
 //
 // ⚠️ The maneuver keys carry `@geoleaf-plugins/routing`'s NORMALISED
@@ -21,10 +22,9 @@
 // this table. Without that, the key would not resolve and the user would read
 // the `unknown` fallback, which is worse than a generic sentence — it is a
 // generic sentence believed correct.
-const langTemplateEn = {
+const langTemplateEn: LangDict = {
     "navigation.maneuver.depart": "Depart",
     "navigation.maneuver.arrive": "Arrive",
-    "navigation.maneuver.stop": "Stop",
     "navigation.maneuver.continue": "Continue straight ahead",
     "navigation.maneuver.turn.left": "Turn left",
     "navigation.maneuver.turn.right": "Turn right",
@@ -40,7 +40,6 @@ const langTemplateEn = {
     "navigation.session.stop": "Stop guidance",
     "navigation.session.voice": "Spoken announcements",
     "navigation.session.finish": "Finish",
-    "navigation.session.continue": "Continue",
     "navigation.session.arrived": "You have arrived.",
     "navigation.session.stopReached": "Stop reached.",
     "navigation.notice.road":
@@ -50,8 +49,6 @@ const langTemplateEn = {
     "navigation.notice.background":
         "⚠️ Guidance stops if you leave the app or lock the screen: keep this page in front.",
     "navigation.notice.dismiss": "Got it",
-    "navigation.unit.metres": "m",
-    "navigation.unit.kilometres": "km",
     // Spoken units, deliberately distinct from the banner's: a synthesiser reads "m" as the
     // LETTER m. Two outputs, not one duplicated.
     "navigation.voice.unit.metres": "metres",
@@ -60,6 +57,8 @@ const langTemplateEn = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "In {0}, {1}",
     "navigation.maneuver.unknown": "Carry on",
+    "navigation.position.far":
+        "We cannot locate you near the route. Guidance will start once you get close to it.",
     "navigation.position.waiting": "Waiting for your position…",
     "navigation.position.unsupported": "This device gives no position: guidance cannot follow you.",
     "navigation.position.denied": "Location refused — allow it to be guided.",
@@ -86,6 +85,6 @@ const langTemplateEn = {
     "navigation.compass.sw": "south-west",
     "navigation.compass.w": "west",
     "navigation.compass.nw": "north-west",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateEn;

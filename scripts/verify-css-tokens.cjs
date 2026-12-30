@@ -56,61 +56,35 @@ const { ROOT } = require("./lib/packages.cjs");
  * one of the cited sites.
  */
 const RUNTIME_SET = {
+    // The interface: the room a phone's keyboard takes, and the height given to the bottom pane.
+    "--gl-shell-keyboard": "packages/core/src/kernel/ui/shell/keyboard-inset.ts",
+    "--gl-shell-pane-height": "packages/core/src/kernel/ui/shell/pane-resizer.ts",
+    // Where the open sheet of a phone stands, written through a constant (`SHEET_TOP`).
+    "--gl-shell-sheet-top": "packages/core/src/kernel/ui/shell/slide-pane.ts",
     // Through a constant (`ATTRIB_CLEARANCE_VAR`), hence invisible to a literal grep.
     "--gl-attrib-clearance":
         "packages/core/src/adapters/maplibre/maplibre-attribution-clearance.ts:71",
-    // The lowered mobile sheet, through constants (`PEEK_HEIGHT_VAR` on the panel,
-    // `PEEK_CLEARANCE_VAR` on the map's host), hence invisible to a literal grep.
-    "--gl-sheet-peek-height": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:289",
-    "--gl-sheet-peek-clearance": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:294",
-    // The bottom panel's drawn height, through a constant (`HEIGHT_VAR`), on the body while it is
-    // open: the left toolbar, the map's corners and the toasts stand above it.
-    "--gl-bottom-panel-height": "packages/libs/host-runtime/src/ui/bottom-panel.ts",
-    // The same height under the table's own name, for a page that already reads it.
-    "--gl-table-panel-height": "packages/plugins/table/src/bottom-drawer.ts",
+    // The bar of the timeline: its height, on the block the map fills, and its own two measures.
+    "--gl-timeline-date": "packages/plugins/timeline/src/bar.ts",
+    "--gl-timeline-done": "packages/plugins/timeline/src/bar.ts",
     // A language or palette list kept inside a short window: its height bound, and the shift
     // that brings it back when it opens past an edge (both unset in a tall window).
     "--gl-choice-max-height": "packages/core/src/utils/controls/choice-popover.ts:77",
-    "--gl-choice-shift": "packages/core/src/utils/controls/choice-popover.ts:84",
+    "--gl-choice-shift": "packages/core/src/utils/controls/choice-popover.ts:72",
+    "--gl-choice-shift-x": "packages/core/src/utils/controls/choice-popover.ts:76",
     // The popup's height bound, half the map at most, set on open and on each map resize.
     "--gl-fi-popup-max-height": "packages/core/src/capabilities/feature-info/surfaces/popup.ts:91",
-    "--gl-measure-top": "packages/plugins/measure/src/floating-menu.ts:206",
     // The start-of-session notice's height, through a constant (`HEIGHT_VAR`), on the map's
     // container while it is shown: on a narrow screen the session controls stand above it.
     "--gl-nav-notice-height": "packages/plugins/navigation/src/ui/session-notice.ts:106",
     // The height of the corner that holds the credits, through a constant (`CLEARANCE_VAR`), on the
     // map's container during a session: the notice and the narrow-screen controls stand above it.
     "--gl-nav-credit-clearance": "packages/plugins/navigation/src/ui/credit-clearance.ts:33",
-    "--gl-measure-left": "packages/plugins/measure/src/floating-menu.ts:207",
-    "--gl-measure-max-h": "packages/plugins/measure/src/floating-menu.ts:337",
-    // ALL FOUR edges, now. `_applyPosition` sets them through a template-literal
-    // helper (`--gl-editor-${edge}`, floating-menu.ts), hence INVISIBLE to a
-    // literal grep: this table carries the knowledge, not the code.
-    "--gl-editor-top":
-        "packages/plugins/editor/src/sub-menu/floating-menu.ts:241, :509 (+ host-runtime/src/ui/drag.ts:66)",
-    "--gl-editor-left":
-        "packages/plugins/editor/src/sub-menu/floating-menu.ts:242, :511 (+ host-runtime/src/ui/drag.ts:65)",
-    "--gl-editor-right": "packages/plugins/editor/src/sub-menu/floating-menu.ts:243, :512",
-    // Where the map starts inside the window's own container: each window stays under it.
-    "--gl-editor-map-top": "packages/plugins/editor/src/sub-menu/floating-menu.ts:330",
-    "--gl-isochrone-map-top": "packages/plugins/isochrone/src/ui/floating-window.ts:451",
-    "--gl-measure-map-top": "packages/plugins/measure/src/floating-menu.ts:251",
-    // The isochrone window: placed beside its button, then moved by the shared drag.
-    "--gl-isochrone-top":
-        "packages/plugins/isochrone/src/ui/floating-window.ts:331 (+ host-runtime/src/ui/drag.ts:66)",
-    "--gl-isochrone-left":
-        "packages/plugins/isochrone/src/ui/floating-window.ts:332 (+ host-runtime/src/ui/drag.ts:65)",
-    "--gl-editor-bottom": "packages/plugins/editor/src/sub-menu/floating-menu.ts:244, :510",
     // The form overlay pinned to the visual viewport — all four written by one `sync()`.
     "--gl-form-viewport-top": "packages/libs/field-renderer/src/ui/visual-viewport.ts:65",
     "--gl-form-viewport-left": "packages/libs/field-renderer/src/ui/visual-viewport.ts:66",
     "--gl-form-viewport-width": "packages/libs/field-renderer/src/ui/visual-viewport.ts:67",
     "--gl-form-viewport-height": "packages/libs/field-renderer/src/ui/visual-viewport.ts:68",
-    // The proximity bar, on the mobile layout: set on the main container while the bar is
-    // shown, removed with it — the theme selector's offset reads them with a `0px` fallback.
-    "--gl-proximity-bar-height":
-        "packages/core/src/kernel/ui/mobile/mobile-toolbar-proximity.ts:203",
-    "--gl-proximity-bar-gap": "packages/core/src/kernel/ui/mobile/mobile-toolbar-proximity.ts:204",
 };
 
 /**
@@ -132,7 +106,6 @@ const HOST_HOOKS = {
     "--gl-color-on-accent": "packages/core/docs/CHANGELOG.md",
     // The table panel's stacking level, and its export menu's. A host whose dialogs sit lower
     // than common ones sets these; otherwise the panel reads the core's `--gl-z-panel` scale.
-    "--gl-z-table-panel": "packages/core/docs/CHANGELOG.md",
     "--gl-z-table-panel-overlay": "packages/core/docs/CHANGELOG.md",
     // The guidance's position marker: the plugin's own colour, blue by default, never the theme's
     // accent. A host that wants its brand colour on it sets this one.

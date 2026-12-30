@@ -32,7 +32,7 @@ test.describe("01-core-only", () => {
         await page.goto("/");
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
         await expect(page.locator(".gl-cache-button")).toHaveCount(0);
-        await expect(page.locator("#gl-cache-modal")).toHaveCount(0);
+        await expect(page.locator("#gl-cache-panel")).toHaveCount(0);
         await expect(page.locator(".gl-cache-section")).toHaveCount(0);
         await expect(page.locator(".geoleaf-ctrl-cache-button")).toHaveCount(0);
     });

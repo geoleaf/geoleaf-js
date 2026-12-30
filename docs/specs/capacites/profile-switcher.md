@@ -1,11 +1,11 @@
 ---
 type: spec-capacite
-title: profile-switcher — le sélecteur de profil de données, en tête du gestionnaire de couches
+title: profile-switcher — le sélecteur de profil de données, dans le bandeau
 capability_id: profile-switcher
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 09bdee2a5
-date: 24 décembre 2026
+verifie_contre: 8aa1fbff5
+date: 29 décembre 2026
 ---
 
 # profile-switcher — le sélecteur de profil de données
@@ -13,17 +13,18 @@ date: 24 décembre 2026
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/profile-switcher/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `8aa1fbff5` : le choix du profil est dans le bandeau sur ordinateur et tablette, dans les réglages sur téléphone (PS-01, PS-06). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le choix du profil est une fonction de réglage déclarée (`profile-switcher.choice`), dessinée par l'interface en liste native : choisir recharge aussitôt sur le profil. Le contrôle en tête du gestionnaire de couches, son bouton « Appliquer », le seam `geoleaf:layer-manager:panel` et la feuille de style disparaissent. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (09bdee2a5).** Imports regroupés par module et remontés en tête de fichier (règles `import-x`), sans changement de comportement. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le sélecteur porte un `title` (son nom n'était qu'un `aria-label`, RGAA 11.1.3) ; relu et inchangé : le reste ; PS-05 : l'icône du profil n'est plus dessinée dans les options (décidé le 06/12/2026). `8e0301081` : l'option porte `displayLabel` seul (PS-05).
-
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
 > 1. **Aucun chiffre mesurable n'est recopié ici** — la commande qui l'imprime est citée à sa
->    place. Cette fiche l'applique de façon particulièrement stricte : le CDC dont elle est issue
->    annonçait « 8 profils récoltés au build », il en reste deux.
+>    place.
 > 2. **Aucune duplication d'un généré** — l'inventaire par fichier est dans
 >    [`ARBORESCENCE_QUALIFIEE.md`](../../reference/ARBORESCENCE_QUALIFIEE.md), générée et gatée.
 > 3. **Un chemin cité sans racine se lit depuis le répertoire annoncé par « Code : » ci-dessus**,
@@ -37,11 +38,13 @@ date: 24 décembre 2026
 
 ### Ce que la capacité fait
 
-Elle insère un `<select>` suivi d'un bouton « Appliquer » **en tête du gestionnaire de couches**,
-qui permettent de changer de **profil de données** — le jeu de couches, la taxonomie, les thèmes et l'emprise — depuis l'interface,
-sans URL à taper ni console. Le choix est **persisté** et retrouvé aux visites suivantes.
+Elle offre dans le bandeau, à droite du logo, le choix du **profil de données** — le jeu de couches, la taxonomie, les
+thèmes et l'emprise —, sans URL à taper ni console. Le choix est **persisté** et retrouvé aux visites
+suivantes. Elle ne dessine rien : elle **déclare** la fonction `profile-switcher.choice`, et
+l'interface dessine le contrôle : un bouton du bandeau sur ordinateur et tablette, une ligne des réglages sur
+téléphone.
 
-Un profil est l'unité de configuration métier de GeoLeaf. Le gestionnaire de couches répond déjà
+Un profil est l'unité de configuration métier de GeoLeaf. Le gestionnaire de couches répond
 à « quelles couches je regarde ? » ; le profil est la question d'un cran au-dessus.
 
 ### Ce qu'elle ne fait pas
@@ -62,34 +65,27 @@ Un profil est l'unité de configuration métier de GeoLeaf. Le gestionnaire de c
 
 ## Fonctionnalités
 
-| ID    | Fonctionnalité                         | Entrée                                                            | Sortie observable                                                                                                                                                                                                                                                                                                                                    | Code                                                                  |
-| ----- | -------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| PS-01 | Sélecteur inséré dans le panneau       | Seam `geoleaf:layer-manager:panel`, capacité activée, ≥ 2 profils | `.gl-profile-switcher` inséré **entre** le _header wrapper_ et le _body wrapper_ du gestionnaire                                                                                                                                                                                                                                                     | `lifecycle.ts` → `_injectInto`                                        |
-| PS-02 | Rattrapage d'un panneau déjà construit | Panneau présent dans le DOM avant l'`init()` de la capacité       | Même insertion, sans attendre un prochain seam                                                                                                                                                                                                                                                                                                       | `lifecycle.ts` → `_injectIntoExistingPanel`                           |
-| PS-03 | Insertion idempotente                  | Le seam refire (reconstruction du panneau)                        | Un seul sélecteur — la présence de la classe racine sert de marqueur                                                                                                                                                                                                                                                                                 | `lifecycle.ts` → garde `querySelector`                                |
-| PS-04 | Seuil de deux profils                  | `data.availableProfiles` absent, non-tableau, ou < 2 entrées      | **Aucun** sélecteur, un `Log.debug` qui donne le compte, aucune erreur                                                                                                                                                                                                                                                                               | `lifecycle.ts` → `_injectInto` ; `config.ts` → `getAvailableProfiles` |
-| PS-05 | Libellé affiché                        | Entrées récoltées                                                 | `displayLabel` seul, posé en `textContent` ; l'`icon` n'est plus dessinée (3.23.0) : une option ne tient que du texte, rien n'y masque un emoji au lecteur d'écran, qui l'épelait avant chaque nom (RGAA 13.5)                                                                                                                                       | `profile-select.ts` → `createProfileSelect`                           |
-| PS-06 | Reflet du profil actif                 | Profil actif connu à la construction                              | L'option correspondante est `selected`                                                                                                                                                                                                                                                                                                               | `profile-select.ts` → `createProfileSelect`                           |
-| PS-07 | Resynchronisation tardive              | Profil actif **inconnu** à la construction                        | Un écouteur `geoleaf:app:ready` **`{ once: true }`** repositionne la sélection                                                                                                                                                                                                                                                                       | `lifecycle.ts` + `profile-select.ts` → `syncProfileSelect`            |
-| PS-08 | Nom accessible                         | —                                                                 | `aria-label` issu de `aria.profile_switcher.select` — WCAG 2.1 AA 4.1.2, aucun `<label>` visible n'étant attaché                                                                                                                                                                                                                                     | `profile-select.ts`                                                   |
-| PS-09 | Choisir ne bascule pas                 | Choix d'une option dans le `<select>`                             | Aucun rechargement : la liste ne fait que sélectionner (WCAG 3.2.2, 3.23.0 — un `change` qui rechargeait faisait quitter l'application à la première flèche du clavier dans la liste fermée) ; « Appliquer » devient actif si l'option n'est pas le profil actif                                                                                     | `profile-select.ts` → écouteur `change`, `_syncApply`                 |
-| PS-10 | Bascule de profil                      | `switchTo(id)` ou « Appliquer » sur un autre profil               | Écriture dans les deux stockages, purge du cache du service worker, puis rechargement sur l'URL portant `?profile=&t=` ; l'adresse quitte la vue de l'ancien profil (son permalien) : le nouveau profil démarre sur la sienne (3.23.0 — il démarrait sur celle de l'ancien, contrainte dans son étendue, La Réunion à demi sous la barre des thèmes) | `profile-switch.ts` → `switchToProfile`                               |
-| PS-11 | Purge du cache du service worker       | idem                                                              | `postMessage({ type: "CLEAR_CACHE" })` au contrôleur — **au mieux**, jamais attendu                                                                                                                                                                                                                                                                  | `profile-switch.ts` → `_clearServiceWorkerCache`                      |
-| PS-12 | Rejet d'un identifiant forgé           | `switchTo("../etc")`                                              | Refus journalisé, **aucune écriture de stockage, aucune navigation**                                                                                                                                                                                                                                                                                 | `profile-switch.ts` → `PROFILE_ID_RE`                                 |
-| PS-13 | Navigation privée tolérée              | `localStorage` indisponible                                       | La bascule fonctionne quand même pour ce chargement (via `sessionStorage`), sans être mémorisée                                                                                                                                                                                                                                                      | `profile-switch.ts`                                                   |
-| PS-14 | Entrées malformées écartées            | `data.availableProfiles` édité à la main                          | Les entrées sans `id` chaîne non vide sont filtrées, les autres restent                                                                                                                                                                                                                                                                              | `config.ts` → `getAvailableProfiles`                                  |
-| PS-15 | Démontage complet                      | `ProfileSwitcherModule.destroy()` / `_reset()`                    | Écouteur du seam détaché **et** tous les nœuds `.gl-profile-switcher` retirés du document                                                                                                                                                                                                                                                            | `lifecycle.ts` → `_reset`                                             |
-| PS-16 | Déclaration introspectable             | —                                                                 | `getAllCapabilities()` la liste, `getCapabilitySchema("profile-switcher")` rend son schéma sans `loader`                                                                                                                                                                                                                                             | `profile-switcher-capability.ts`                                      |
-| PS-17 | Bouton « Appliquer »                   | —                                                                 | `<button type="button">` libellé par `ui.profile_switcher.apply` ; `aria-disabled="true"` (jamais `disabled`, il reste dans l'ordre de tabulation) tant que la sélection est le profil actif, et alors sans effet ; suit la resynchronisation tardive (PS-07)                                                                                        | `profile-select.ts` → `createProfileSelect`, `syncProfileSelect`      |
-| PS-18 | Profil masqué                          | `"listed": false` dans le `profile.json`                          | Le profil est déployé et démarre (choix mémorisé, option `profile` du boot) mais n'entre pas dans `data.availableProfiles` ; un profil actif masqué est refusé par la garde de récolte (PH-05) et dit en `log.err` au build                                                                                                                          | `scripts/build-deploy.cjs` (récolte, §6)                              |
-| PS-19 | Ordre de la liste                      | `listOrder` (entier ≥ 1) dans le `profile.json`                   | Les profils qui le déclarent d'abord, croissants ; les autres ensuite, par identifiant (l'ordre d'avant la clé) ; égalité départagée par l'identifiant                                                                                                                                                                                               | `scripts/build-deploy.cjs` → `orderSwitcherProfiles`                  |
-| PS-20 | Choix mémorisé devenu introuvable      | `localStorage["gl-profile"]` nomme un profil répondu 404 ou 410   | Le démarrage oublie le choix, ouvre le profil par défaut et le dit ; un profil injoignable (hors ligne, 5xx) garde le choix et l'écran d'échec                                                                                                                                                                                                       | `app/boot-core.ts` → `_openDefaultProfile`                            |
+| ID    | Fonctionnalité                    | Entrée                                                          | Sortie observable                                                                                                                                                                                                                        | Code                                                                                 |
+| ----- | --------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| PS-01 | Fonction du bandeau               | Capacité activée, au moins deux profils                         | `profile-switcher.choice`, zone `settings`, `isInHeader` : à droite du logo et avant le thème, un bouton au nom du profil actif et sa liste ; sur téléphone, un `<select>` dans les réglages, à la place que lui donne le menu du profil | `module.ts` → `ui.functions` ; `kernel/ui/shell/banner-title.ts`, `settings-list.ts` |
+| PS-04 | Seuil de deux profils             | `data.availableProfiles` absent, non-tableau, ou < 2 entrées    | **Aucune** ligne, aucune erreur                                                                                                                                                                                                          | `kernel/ui/shell/drawn-menu.ts` ; `config.ts` → `getAvailableProfiles`               |
+| PS-05 | Libellé affiché                   | Entrées récoltées                                               | `displayLabel`, à défaut l'`id` ; l'`icon` n'est pas dessinée : une option ne tient que du texte, et un lecteur d'écran l'épellerait avant chaque nom (RGAA 13.5)                                                                        | `module.ts` → `getOptions`                                                           |
+| PS-06 | Reflet du profil actif            | Ouverture de la liste                                           | L'option du profil actif est choisie ; la liste est relue à chaque ouverture                                                                                                                                                             | `module.ts` → `getValue`                                                             |
+| PS-10 | Bascule de profil                 | `switchTo(id)`, ou choix dans la liste                          | Écriture dans les deux stockages, purge du cache du service worker, puis rechargement sur l'URL portant `?profile=&t=` ; l'adresse quitte la vue de l'ancien profil (son permalien) : le nouveau profil démarre sur la sienne            | `profile-switch.ts` → `switchToProfile`                                              |
+| PS-11 | Purge du cache du service worker  | idem                                                            | `postMessage({ type: "CLEAR_CACHE" })` au contrôleur — **au mieux**, jamais attendu                                                                                                                                                      | `profile-switch.ts` → `_clearServiceWorkerCache`                                     |
+| PS-12 | Rejet d'un identifiant forgé      | `switchTo("../etc")`                                            | Refus journalisé, **aucune écriture de stockage, aucune navigation**                                                                                                                                                                     | `profile-switch.ts` → `PROFILE_ID_RE`                                                |
+| PS-13 | Navigation privée tolérée         | `localStorage` indisponible                                     | La bascule fonctionne quand même pour ce chargement (via `sessionStorage`), sans être mémorisée                                                                                                                                          | `profile-switch.ts`                                                                  |
+| PS-14 | Entrées malformées écartées       | `data.availableProfiles` édité à la main                        | Les entrées sans `id` chaîne non vide sont filtrées, les autres restent                                                                                                                                                                  | `config.ts` → `getAvailableProfiles`                                                 |
+| PS-16 | Déclaration introspectable        | —                                                               | `getAllCapabilities()` la liste, `getCapabilitySchema("profile-switcher")` rend son schéma sans `loader`                                                                                                                                 | `profile-switcher-capability.ts`                                                     |
+| PS-18 | Profil masqué                     | `"listed": false` dans le `profile.json`                        | Le profil est déployé et démarre (choix mémorisé, option `profile` du boot) mais n'entre pas dans `data.availableProfiles` ; un profil actif masqué est refusé par la garde de récolte (PH-05) et dit en `log.err` au build              | `scripts/build-deploy.cjs` (récolte, §6)                                             |
+| PS-19 | Ordre de la liste                 | `listOrder` (entier ≥ 1) dans le `profile.json`                 | Les profils qui le déclarent d'abord, croissants ; les autres ensuite, par identifiant (l'ordre d'avant la clé) ; égalité départagée par l'identifiant                                                                                   | `scripts/build-deploy.cjs` → `orderSwitcherProfiles`                                 |
+| PS-20 | Choix mémorisé devenu introuvable | `localStorage["gl-profile"]` nomme un profil répondu 404 ou 410 | Le démarrage oublie le choix, ouvre le profil par défaut et le dit ; un profil injoignable (hors ligne, 5xx) garde le choix et l'écran d'échec                                                                                           | `app/boot-core.ts` → `_openDefaultProfile`                                           |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/profile-switcher/` —
-dont un test qui vérifie que **le kernel émet réellement le seam**, un qui vérifie que
-l'installer est **appendu** après les capacités préexistantes du manifeste, et
+dont un qui vérifie que l'installer est **appendu** après les capacités préexistantes du manifeste, et
 `packages/core/__tests__/capabilities/profile-switcher/profile-harvest.guard.test.ts`, qui ne teste pas la capacité mais **ce dont PS-04 dépend** : la
-récolte lue sur le disque, dérivée du disque et jamais écrite en dur (voir §Configuration).
+récolte lue sur le disque, dérivée du disque et jamais écrite en dur (voir §Configuration). Le parcours
+est dans `e2e/24-profile-switcher.spec.ts`.
 
 ---
 
@@ -97,17 +93,17 @@ récolte lue sur le disque, dérivée du disque et jamais écrite en dur (voir �
 
 ### Bloc de la capacité
 
-| Paramètre | Type      | Défaut  | Où c'est lu                                                                                                |
-| --------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `enabled` | `boolean` | `false` | `config.ts` → `getProfileSwitcherConfig()` ; **décide de la visibilité** dans `lifecycle.ts` (gate tardif) |
+| Paramètre | Type      | Défaut  | Où c'est lu                                                                                                               |
+| --------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `enabled` | `boolean` | `false` | `config.ts` → `getProfileSwitcherConfig()` ; **décide de la visibilité** par la `profileKey` de la fonction (`module.ts`) |
 
 Le bloc vit à la **racine** (`profiles/geoleaf.config.json`), pas dans un profil : un sélecteur
 qui disparaîtrait selon le profil affiché serait un piège — on ne pourrait plus revenir.
 
 ⚠️ **Double gate, comme [`theme-toggle`](theme-toggle.md)** : `enableWhenAbsent: true` ne concerne
-que **l'enregistrement du module** avant fusion, pour qu'un opt-in tardif reste possible ; le
-**défaut destiné à l'intégrateur est OFF** et c'est le gate tardif du cycle de vie qui décide de la
-visibilité. Le CDC source annonçait `enableWhenAbsent: false` — voir §Écarts au CDC.
+que **l'enregistrement du module** ; le **défaut destiné à l'intégrateur est OFF**, décidé quand le menu
+est dessiné, sur la configuration fusionnée. Le CDC source annonçait `enableWhenAbsent: false` — voir
+§Écarts au CDC.
 
 ### Données consommées, non configurées — `data.availableProfiles`
 
@@ -133,20 +129,10 @@ Un `profile.json` illisible **n'est jamais ignoré en silence** : la récolte é
 nommant le profil exclu, parce qu'un profil absent de la liste est un profil que l'utilisateur ne
 peut plus atteindre, et que rien d'autre dans le pipeline ne le signalerait.
 
-⚠️ **Le seuil de deux profils est passé sous la barre puis repassé au-dessus — le même jour, le
-10/08/2026.** Cette ligne a dit « aujourd'hui frôlé » du 27/07 au 10/08, puis « il est TOMBÉ » à
-partir du retrait d'un profil du dépôt (`f218691e`, 04 h 15). Les deux énoncés étaient vrais à leur
-date, et le second a cessé de l'être quinze heures plus tard : le profil, requalifié de « client » à
-« démonstration synthétique », a été **restauré le soir même** (`818275503`). **Le seuil est donc de
-nouveau atteint, et le sélecteur se rend dans les variantes livrées.** Le compte se mesure, il ne se
-recopie pas — `ls profiles/ | grep -v '^schemas$' | grep -v '^_' | grep -v '\.'`, plus
-`data.availableProfiles` du config racine livré, à relire dans chaque variante de `deploy/`.
-⚠️ **Sous le seuil, c'est PS-04 qui s'applique : une dégradation volontaire, pas une erreur** — le
-tenir pour un défaut du code est l'erreur que ce paragraphe existe pour empêcher. Éprouvé dans les
-deux sens le 10/08 : dès qu'une seconde entrée est servie, le contrôle se monte à la bonne place
-avec la bonne valeur, sans qu'une ligne de la capacité n'ait bougé.
+⚠️ **Sous deux profils, c'est PS-04 qui s'applique : une dégradation volontaire, pas une erreur.** Le
+compte se mesure, il ne se recopie pas : `ls profiles/ | grep -v '^schemas$' | grep -v '^_' | grep -v '\.'`,
+plus `data.availableProfiles` du config racine livré, à relire dans chaque variante de `deploy/`.
 
-✅ **Et « sans qu'aucune gate ne rougisse » n'est plus vrai depuis le 10/08/2026**.
 Une garde unitaire — donc sur le chemin PAR DÉFAUT, « Unit tests » et « Coverage gate » —
 affirme que **la récolte est sans perte** :
 `packages/core/__tests__/capabilities/profile-switcher/profile-harvest.guard.test.ts`. Elle rougit
@@ -161,7 +147,7 @@ mécanismes sur un arbre synthétique. Un profil `listed: false` n'est pas une p
 Livrer un second profil est une décision produit ; une garde en `≥ 2` imposerait cet arbitrage au
 lieu de mesurer une dégradation. Son plancher est **1**. La visibilité effective du sélecteur reste
 donc éprouvée par le seul `e2e/24-profile-switcher.spec.ts`, **hors chemin par défaut** — et ce
-spec porte depuis le 10/08 une précondition mesurée sur la variante servie, qui le fait sauter en
+spec porte une précondition mesurée sur la variante servie, qui le fait sauter en
 dessous de deux profils **et se réarmer tout seul** au-dessus.
 
 ---
@@ -190,18 +176,7 @@ Typage publié : `src/global.d.ts`, section des capacités (`ProfileSwitcher?:` 
 
 ### Événements
 
-| Événement                     | Sens                         | Rôle                                                                                        |
-| ----------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `geoleaf:layer-manager:panel` | **écouté** (seam kernel)     | Porte le conteneur, le _main wrapper_ et le _header wrapper_ vivants — le point d'insertion |
-| `geoleaf:app:ready`           | **écouté**, `{ once: true }` | Seulement quand le profil actif n'était pas encore connu : resynchronise la sélection       |
-
-La capacité **n'émet aucun événement**.
-
-⚠️ `geoleaf:layer-manager:panel` est un **`CustomEvent` brut**, pas un événement du bus GeoLeaf :
-son `detail` transporte des `HTMLElement` vivants, que le bus assainissant (JSON seul, aucune
-référence DOM) ne peut pas véhiculer. Le seam lui-même est kernel —
-`kernel/layer-manager/panel-seam.ts` — et son en-tête énonce l'obligation d'idempotence des
-abonnés, parce qu'il refire à chaque reconstruction du contrôle.
+La capacité **n'émet et n'écoute aucun événement**.
 
 ### Stockage écrit
 
@@ -231,22 +206,16 @@ préserve ce contrat tout en servant de canal « forcer sans ancrer ».
 
 ## Décisions de conception
 
-| Décision                                                    | Pourquoi                                                                                                                                                                                                                                                              | Alternative écartée                                                                                           |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Liste récoltée au build**, pas au runtime                 | Un serveur HTTP ne renvoie pas d'index de répertoire, et ne doit pas. La récolte se greffe sur la boucle qui **copie déjà** les profils : les deux deviennent impossibles à désynchroniser                                                                            | Une liste maintenue à la main — elle dérive de `profiles/` la première fois que quelqu'un oublie              |
-| **Bascule = rechargement de page**                          | Un profil redéfinit couches, taxonomie, thèmes et emprise ; un échange à chaud demanderait de démonter et rebâtir tout le pipeline GeoJSON, pour un gain nul                                                                                                          | Le remplacement à chaud                                                                                       |
-| **La bascule part d'« Appliquer », pas du choix**           | Une bascule recharge la page : déclenchée au `change`, elle partait dès la première flèche du clavier dans la liste fermée (Chrome et Firefox émettent `change` à chaque flèche), sans que l'utilisateur ait pu parcourir les profils — WCAG 3.2.2                    | Basculer au `change` (le comportement d'avant 3.23.0)                                                         |
-| **Injection par seam**, jamais par import                   | Le kernel ne doit pas importer une capacité. Patron déjà éprouvé par `geoleaf:layer-item:controls` (labels) et `geoleaf:desktop-panel:tabs-ready` (share)                                                                                                             | Un import direct du gestionnaire de couches vers la capacité — aurait épinglé le code dans toutes les entrées |
-| **Insertion entre header et body**, jamais dans le body     | `renderSections()` **vide** le conteneur du corps à chaque rendu : un sélecteur monté là disparaîtrait au premier basculement de couche. C'est une contrainte dure, écrite dans le seam lui-même                                                                      | L'insertion dans le corps du panneau                                                                          |
-| **Abonnement vivant + scan de rattrapage**                  | Le gestionnaire peut être construit avant **ou** après l'`init()` de la capacité, et il est reconstruit sur un cycle destroy → recreate. Un seul des deux mécanismes laisserait un cas à découvert                                                                    | Le seul abonnement (rate un panneau déjà construit) ou le seul scan (rate les constructions ultérieures)      |
-| **Deux stockages, deux rôles**                              | `sessionStorage` est un contrat existant que des specs E2E écrivent ; `localStorage` est la préférence durable, nouvelle. Les confondre casserait l'un ou perdrait l'autre                                                                                            | Un seul stockage                                                                                              |
-| **`_reset()` interroge tout le document**                   | Le sélecteur vit dans un conteneur que la capacité ne possède pas ; sa classe racine n'appartient qu'à elle, donc rien d'autre ne peut correspondre. Retirer le nœud libère aussi ses écouteurs (`change`, clic d'« Appliquer »)                                      | Une portée limitée au conteneur mémorisé — inopérante si le panneau a été reconstruit entre-temps             |
-| **Rendu conditionné à ≥ 2 profils**                         | Une liste à une seule option annonce un choix qui n'existe pas                                                                                                                                                                                                        | Toujours afficher                                                                                             |
-| **Classes CSS écrites en littéraux**, jamais composées      | purgecss lit les sources **statiquement** : un nom qu'il ne peut pas lire comme littéral est déclaré règle morte et **la règle est retirée du CSS de production**. Le contrôle s'afficherait sans style, tous les tests restant verts                                 | `` `${ROOT}__select` `` — élégant, et invisible à purgecss                                                    |
-| **Champs `displayLabel` / `icon` additifs**                 | Les `label` existants sont techniques et hétérogènes ; les réécrire risquait de casser un affichage ailleurs. Un champ dédié est additif et réversible, avec repli en cascade                                                                                         | Réécrire les `label`                                                                                          |
-| **Purge du cache du service worker au mieux, non attendue** | Une page sans service worker, ou dont le worker ne répond jamais, doit tout de même recharger                                                                                                                                                                         | Attendre l'acquittement                                                                                       |
-| **Style aligné sur le sélecteur de style de couche**        | Le panneau porte déjà deux autres `<select>` natifs — celui du fond de carte et celui du style de couche ; un visiteur doit les lire comme un même type de contrôle. Les jetons de thème portent leurs propres replis, pour rester lisibles si une palette en omet un | Un style propre                                                                                               |
-| Pas de `loader`                                             | Inline avec le bundle UI ; le gate de configuration décide                                                                                                                                                                                                            | Un `import()` paresseux                                                                                       |
+| Décision                                                    | Pourquoi                                                                                                                                                                                   | Alternative écartée                                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| **Liste récoltée au build**, pas au runtime                 | Un serveur HTTP ne renvoie pas d'index de répertoire, et ne doit pas. La récolte se greffe sur la boucle qui **copie déjà** les profils : les deux deviennent impossibles à désynchroniser | Une liste maintenue à la main — elle dérive de `profiles/` la première fois que quelqu'un oublie |
+| **Bascule = rechargement de page**                          | Un profil redéfinit couches, taxonomie, thèmes et emprise ; un échange à chaud demanderait de démonter et rebâtir tout le pipeline GeoJSON, pour un gain nul                               | Le remplacement à chaud                                                                          |
+| **Un réglage déclaré, dessiné par l'interface**             | La capacité dit les options, la valeur et le geste ; l'interface les rend de la même façon à toutes les largeurs, et la capacité reste entièrement retirable                               | Un contrôle à elle, inséré dans un panneau qu'elle ne possède pas                                |
+| **Deux stockages, deux rôles**                              | `sessionStorage` est un contrat existant que des specs E2E écrivent ; `localStorage` est la préférence durable, nouvelle. Les confondre casserait l'un ou perdrait l'autre                 | Un seul stockage                                                                                 |
+| **Rendu conditionné à ≥ 2 profils**                         | Une liste à une seule option annonce un choix qui n'existe pas                                                                                                                             | Toujours afficher                                                                                |
+| **Champs `displayLabel` / `icon` additifs**                 | Les `label` existants sont techniques et hétérogènes ; les réécrire risquait de casser un affichage ailleurs. Un champ dédié est additif et réversible, avec repli en cascade              | Réécrire les `label`                                                                             |
+| **Purge du cache du service worker au mieux, non attendue** | Une page sans service worker, ou dont le worker ne répond jamais, doit tout de même recharger                                                                                              | Attendre l'acquittement                                                                          |
+| Pas de `loader`                                             | Inline avec le bundle UI ; la configuration décide                                                                                                                                         | Un `import()` paresseux                                                                          |
 
 ---
 
@@ -255,11 +224,10 @@ préserve ce contrat tout en servant de canal « forcer sans ancrer ».
 ### Dépendance de cycle de vie
 
 `module.ts` → `ProfileSwitcherModule` : `id = "profile-switcher"`,
-`dependencies = ["geojson"]` — pour que l'`init()` passe **avant** le premier tir possible du seam
-du gestionnaire de couches. `init()` **n'utilise pas la carte** : le contrôle vit dans le panneau,
-atteint par le seam, pas sur la carte.
+`dependencies = ["geojson"]`. `init()` et `destroy()` ne font **rien** : la liste est lue quand les
+réglages s'ouvrent.
 
-Position dans `presets/manifest.full.ts` : **appendue en dernier** au moment de son ajout, et un
+Position dans `presets/manifest.full.ts` : **appendue** au moment de son ajout, et un
 test le vérifie. L'ordre d'enregistrement est observable par introspection et le golden master
 l'affirme — appendre laisse tous les index antérieurs intacts.
 
@@ -269,29 +237,23 @@ l'affirme — appendre laisse tous les index antérieurs intacts.
 | ---------------------------------------------------------- | ------------------------------------------------ |
 | `kernel/config/config-primitives.js`                       | **Exception** nommée par la règle                |
 | `kernel/config/geoleaf-config/config-types.js` (type seul) | **Hub de types** — exception nommée par la règle |
-| `kernel/layer-manager/panel-seam.js` (type seul)           | **Seam** — exception nommée par la règle         |
 | `kernel/shared/index.js`                                   | **Baril de médiation** — nommé par la règle      |
 
-Les quatre accès kernel de cette capacité passent donc par les quatre routes que la règle énumère
-explicitement — et le seam est le cas d'école : c'est la forme prévue pour une dépendance inversée.
-Le quatrième est arrivé avec la déclaration unique des clés de stockage (voir §Stockage écrit) :
-passer par le baril est le geste que la règle DÉSIGNE, pas un contournement. Le reste passe par
-`contracts/`, `api/` et `utils/` : `utils/log`, `utils/i18n`,
-`utils/general/dom-helpers` (`domCreate`), `utils/general/geoleaf-global` (`getGeoLeaf`).
+Passer par le baril pour les clés de stockage est le geste que la règle DÉSIGNE (voir §Stockage écrit),
+pas un contournement. Le reste passe par `contracts/`, `api/` et `utils/` : `utils/log`,
+`utils/general/geoleaf-global` (`getGeoLeaf`).
 
-### Le seam est kernel, la capacité n'est pas importée
+### La capacité est retirable
 
-`kernel/layer-manager/panel-seam.ts` est **du kernel** : c'est lui qui émet, depuis la
-construction de la structure du gestionnaire de couches. Le kernel ne connaît donc aucun abonné.
-C'est le mécanisme qui permet à la capacité d'être entièrement retirable :
-**ni le JS ni le CSS n'entrent dans le graphe** si une entrée ne liste pas son installer.
+Le kernel n'en connaît que la déclaration, lue dans le registre des modules : **son code n'entre pas
+dans le graphe** si une entrée ne liste pas son installer. Elle n'apporte aucune feuille de style.
 
 **Aucune référence à un plugin** — règle `no-plugin-in-core`, vérifiée par
 `scripts/verify-core-standalone.cjs`.
 
 ### Un point de couplage avec le déploiement
 
-Cette capacité est la seule des quatre premières fiches à dépendre d'une **étape de build** :
+Cette capacité dépend d'une **étape de build** :
 sans passage par `scripts/build-deploy.cjs`, `data.availableProfiles` est absent et le sélecteur ne
 s'affiche pas. Ce n'est pas un défaut, c'est la dégradation prévue (PS-04) — mais c'est à savoir
 quand on sert l'application directement depuis les sources.
@@ -305,14 +267,14 @@ fiche, puis retiré du dossier de tri — trace au §Journal des décisions de
 la refonte documentaire V3. Ce qu'il
 disait et que le code contredit est consigné ici plutôt que perdu :
 
-| Énoncé du CDC                                                                   | Ce que dit le code                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Décision 3 — gate opt-in avec **`enableWhenAbsent: false`**                     | `enableWhenAbsent: **true**` — enregistrement seul, plus un gate tardif sur la configuration fusionnée. La **sémantique** visible est bien opt-in ; le **mécanisme** est celui de `theme-toggle` version double gate                         |
-| « **8 profils** récoltés au build »                                             | Six profils de démonstration supprimés le 27/07/2026, puis un septième sorti du dépôt le 10/08/2026 — et restauré le soir même. Le compte se mesure, il ne se recopie pas, et le seuil de PS-04 est de nouveau atteint : voir §Configuration |
-| « Profils : `tourism`, `france-rail`, `guyane-biodiversite`… »                  | `france-rail` et `guyane-biodiversite` n'existent plus                                                                                                                                                                                       |
-| « `verify-facade-purity`, **26 façades** conformes aujourd'hui »                | Chiffre périmé, et de la classe qu'il ne faut pas recopier. La gate est `scripts/check-facade-purity.cjs`, son décompte est celui qu'elle imprime                                                                                            |
-| Seuils de couverture cités en clair (`90/88/88/79`)                             | Les seuils vivent dans `packages/*/vitest.config.ts` et **cliquettent vers le haut** ; les recopier ici les périmerait au prochain sprint                                                                                                    |
-| Références à des numéros de ligne (`boot-core.ts:144`, `render-sections.ts:74`) | L'ordre de résolution et la remise à zéro du corps du panneau sont **exacts** ; seules les lignes ne sont pas reprises, elles se déplacent                                                                                                   |
+| Énoncé du CDC                                                                   | Ce que dit le code                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Décision 3 — gate opt-in avec **`enableWhenAbsent: false`**                     | `enableWhenAbsent: **true**` — enregistrement seul, plus un gate tardif sur la configuration fusionnée. La **sémantique** visible est bien opt-in ; le **mécanisme** est celui de `theme-toggle` version double gate |
+| « **8 profils** récoltés au build »                                             | Le compte se mesure, il ne se recopie pas : voir §Configuration                                                                                                                                                      |
+| « Profils : `tourism`, `france-rail`, `guyane-biodiversite`… »                  | `france-rail` et `guyane-biodiversite` n'existent plus                                                                                                                                                               |
+| « `verify-facade-purity`, **26 façades** conformes aujourd'hui »                | Chiffre périmé, et de la classe qu'il ne faut pas recopier. La gate est `scripts/check-facade-purity.cjs`, son décompte est celui qu'elle imprime                                                                    |
+| Seuils de couverture cités en clair (`90/88/88/79`)                             | Les seuils vivent dans `packages/*/vitest.config.ts` et **cliquettent vers le haut** ; les recopier ici les périmerait au prochain sprint                                                                            |
+| Références à des numéros de ligne (`boot-core.ts:144`, `render-sections.ts:74`) | L'ordre de résolution et la remise à zéro du corps du panneau sont **exacts** ; seules les lignes ne sont pas reprises, elles se déplacent                                                                           |
 
 Ce qui a été **retenu** du CDC et ne se lit pas dans le code : les cas d'usage (démonstration
 client, application multi-territoires, recette), l'origine de la capacité — le sprint T1b a

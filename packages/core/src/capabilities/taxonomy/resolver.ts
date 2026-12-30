@@ -25,6 +25,7 @@
  */
 
 import type {
+    TaxonomyBinding,
     TaxonomyConfig,
     TaxonomyDef,
     TaxonomyCategory,
@@ -133,6 +134,35 @@ export function resolveLayerBinding(
     if (!categoryField) return null;
     const subCategoryField = binding.subCategoryField ?? def.subCategoryField;
     return { def, categoryField, ...(subCategoryField !== undefined && { subCategoryField }) };
+}
+
+/**
+ * Groups the bound layers by taxonomy and by the columns they are read on.
+ *
+ * @param config - Resolved taxonomy configuration; a disabled one yields none.
+ * @returns One entry per group, in the order the layers are bound.
+ */
+export function resolveBindings(config: TaxonomyConfig): TaxonomyBinding[] {
+    if (config.enabled === false) return [];
+    const groups = new Map<string, TaxonomyBinding & { layers: string[] }>();
+    for (const [layerId, { use }] of Object.entries(config.layers ?? {})) {
+        const binding = resolveLayerBinding(config, layerId);
+        if (!binding) continue;
+        const { def, categoryField, subCategoryField } = binding;
+        const key = JSON.stringify([use, categoryField, subCategoryField]);
+        const known = groups.get(key);
+        if (known) known.layers.push(layerId);
+        else {
+            groups.set(key, {
+                ref: use,
+                ...(def.label !== undefined && { label: def.label }),
+                categoryField,
+                ...(subCategoryField !== undefined && { subCategoryField }),
+                layers: [layerId],
+            });
+        }
+    }
+    return [...groups.values()];
 }
 
 /**

@@ -3,23 +3,15 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const lang_it: Record<string, string> = {
-    "measure.toolbar.button": "Misura e annota",
-    "measure.menu.title": "Strumenti di misura",
-    "measure.aria.dragMenu": "Sposta il menu di misura",
-    "measure.aria.scrollUp": "Scorri verso l'alto",
-    "measure.aria.scrollDown": "Scorri verso il basso",
-    "measure.menu.handle": "Sposta menu",
-    "measure.menu.close": "Chiudi",
-    "measure.tool.distance": "Misura distanza",
-    "measure.tool.rect": "Superficie — rettangolo",
-    "measure.tool.circle": "Superficie — cerchio",
-    "measure.tool.polygon": "Superficie — poligono",
-    "measure.tool.gps": "Misura GPS",
-    "measure.tool.annotationTooltip": "Tooltip",
-    "measure.unit.m": "m",
-    "measure.unit.km": "km",
+const lang_it: LangDict = {
+    "measure.toolbar.button": "Misurare",
+    "measure.tool.distance": "Distanza",
+    "measure.tool.rect": "Rettangolo",
+    "measure.tool.circle": "Cerchio",
+    "measure.tool.gps": "GPS",
+    "measure.tool.annotationTooltip": "Etichetta",
     "measure.unit.m2": "m²",
     "measure.unit.ha": "ha",
     "measure.unit.km2": "km²",
@@ -30,35 +22,17 @@ const lang_it: Record<string, string> = {
     "measure.recap.header.coord": "Coord X;Y",
     "measure.recap.header.length": "Lunghezza",
     "measure.recap.total": "Totale",
-    "measure.recap.area": "Superficie",
-    "measure.recap.perimeter": "Perimetro",
-    "measure.recap.radius": "Raggio",
-    "measure.gps.unavailable": "Posizione GPS non disponibile.",
+    "measure.recap.title": "Dettaglio",
+    "measure.units.title": "Unità",
     "measure.gps.closePrompt":
         "Sei vicino al punto di partenza. Chiudere come poligono per ottenere l'area?",
     "measure.gps.closeYes": "Chiudi",
-    "measure.gps.closeNo": "Continua",
-    "measure.gps.tracking": "Tracciamento GPS attivo…",
-    "measure.gps.stop": "Ferma tracciamento",
-    "measure.btn.clear": "Cancella",
-    "measure.btn.export": "Esporta GeoJSON",
-    "measure.btn.linear": "Lineare",
-    "measure.btn.surface": "Superficie",
-    "measure.btn.annotation": "Annotazione",
+    "measure.btn.export": "Esporta in GeoJSON",
     "measure.annotation.tooltipPlaceholder": "Inserisci una nota…",
     "measure.error.maxFeatures":
         "Numero massimo di misure raggiunto ({max}). Cancella alcune per continuare.",
-    "measure.aria.distanceTool": "Strumento misura distanza",
-    "measure.aria.rectTool": "Strumento superficie rettangolare",
-    "measure.aria.circleTool": "Strumento superficie circolare",
-    "measure.aria.polygonTool": "Strumento superficie poligonale",
-    "measure.aria.gpsTool": "Strumento misura GPS",
-    "measure.aria.annotationTooltipTool": "Strumento tooltip",
-    "measure.aria.clearBtn": "Cancella tutte le misure",
     "measure.confirm.clearMessage": "Cancellare tutte le misure? L'azione è definitiva.",
     "measure.confirm.clearOk": "Cancella",
-    "measure.confirm.cancel": "Annulla",
-    "measure.aria.exportBtn": "Esporta misure come GeoJSON",
     "measure.aria.deleteAnnotation": "Elimina annotazione",
 
     // Keyboard runs, result announced, names of the recap and of a label
@@ -68,6 +42,9 @@ const lang_it: Record<string, string> = {
     "measure.annotation.textLabel": "Testo dell'etichetta",
     "measure.announce.distance": "Distanza misurata: {length}",
     "measure.announce.area": "Superficie misurata: {area}, perimetro {perimeter}",
+    "measure.hint.pick": "Scegli una misura",
+    "measure.hint.draw": "Disegna sulla mappa",
+    "measure.error.notReady": "La mappa non è ancora pronta.",
 };
 
 export default lang_it;

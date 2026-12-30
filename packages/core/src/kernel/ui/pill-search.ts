@@ -27,7 +27,7 @@
 import { DOMSecurity } from "../security/dom-security.js";
 
 /** Options accepted by {@link createPillSearchInput}. */
-export interface PillSearchOptions {
+interface PillSearchOptions {
     /** Placeholder text for the input. */
     placeholder: string;
     /** ARIA label applied to the root `[role=search]` wrapper. */
@@ -58,7 +58,7 @@ export interface PillSearchOptions {
 }
 
 /** DOM handles returned by {@link createPillSearchInput}. */
-export interface PillSearchHandles {
+interface PillSearchHandles {
     /** Root `<div class="gl-pill-search">` wrapper. */
     root: HTMLDivElement;
     /** The search input element. */

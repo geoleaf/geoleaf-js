@@ -11,7 +11,7 @@
  *
  * Targets (B9):
  *   - GeoLeaf.UI namespace guard + Branding, CoordinatesDisplay, ScaleControl
- *   - _UIComponents, _UIEventDelegation
+ *   - _UIComponents
  *   - GeoLeaf.UI.notify (info/warn/error/success/dismiss) — kernel adapter, stays here
  *     (the toast-renderer globals moved to capabilities/toast-renderer/install.ts)
  *   - _UITheme + UI.applyTheme, setTheme, toggleTheme, initThemeToggle, initAutoTheme, getCurrentTheme
@@ -19,8 +19,6 @@
  *   - Filter-panel: _UIFilterPanelShared, _UIFilterPanelStateReader, _UIFilterPanelApplier,
  *     _UIFilterPanelRenderer, _UIFilterPanelProximity, _UIFilterPanelLazyLoader,
  *     _UIFilterPanelAccordion, _UIFilterPanel, FilterPanel
- *   - Toolbar: UI.initMobileToolbar, UI.destroyMobileToolbar, UI.initDesktopPanel,
- *     UI.activateDesktopPanel, UI.destroyDesktopPanel
  *
  * Strategy: vi.hoisted() + vi.mock(). ESM static import ensures Istanbul
  * instruments globals.ui.ts.
@@ -54,7 +52,6 @@ const mocks = vi.hoisted(() => {
     const Branding = { init: vi.fn() };
     const _UIComponents = { render: vi.fn() };
     const CoordinatesDisplay = { show: vi.fn() };
-    const _UIEventDelegation = { on: vi.fn() };
     const _buildFilterControl = vi.fn();
     const infoFn = vi.fn();
     const warnFn = vi.fn();
@@ -88,20 +85,7 @@ const mocks = vi.hoisted(() => {
     const loadAccordionContentIfNeeded = vi.fn();
     const FilterPanelAggregator = { toggle: vi.fn() };
 
-    // B9 — toolbar
-    const initMobileToolbar = vi.fn();
-    const destroyMobileToolbar = vi.fn();
-    const initDesktopPanel = vi.fn();
-    const activateDesktopPanel = vi.fn();
-    const destroyDesktopPanel = vi.fn();
-    const openPanel = vi.fn();
-    const closePanel = vi.fn();
-    const getOpenPanel = vi.fn();
-
     return {
-        openPanel,
-        closePanel,
-        getOpenPanel,
         LabelButtonManager,
         LabelRenderer,
         Labels,
@@ -119,7 +103,6 @@ const mocks = vi.hoisted(() => {
         Branding,
         _UIComponents,
         CoordinatesDisplay,
-        _UIEventDelegation,
         _buildFilterControl,
         _UINotifications,
         NotificationSystem,
@@ -143,11 +126,6 @@ const mocks = vi.hoisted(() => {
         FilterPanel,
         loadAccordionContentIfNeeded,
         FilterPanelAggregator,
-        initMobileToolbar,
-        destroyMobileToolbar,
-        initDesktopPanel,
-        activateDesktopPanel,
-        destroyDesktopPanel,
     };
 });
 
@@ -196,9 +174,6 @@ vi.mock("../../src/kernel/ui/components.js", () => ({
 vi.mock("../../src/api/geoleaf.coordinates.js", () => ({
     Coordinates: mocks.CoordinatesDisplay,
 }));
-vi.mock("../../src/kernel/ui/event-delegation.js", () => ({
-    _UIEventDelegation: mocks._UIEventDelegation,
-}));
 vi.mock("../../src/kernel/ui/filter-state-manager.js", () => ({}));
 // toast-renderer (S7): globals.ui.ts no longer imports the renderer module — `ui.notify`
 // reads `GeoLeaf._UINotifications` back lazily, mirroring the installer's `registerGlobals`.
@@ -206,24 +181,6 @@ vi.mock("../../src/kernel/ui/filter-state-manager.js", () => ({}));
 vi.mock("../../src/kernel/ui/theme.js", () => ({ _UITheme: mocks._UITheme }));
 // filter panel: owned by the in-core `filter` capability (F4.4); `_UIFilterPanel*`
 // are lazy shims installed by capabilities/filter/compat.ts, not globals.ui.
-// toolbar
-vi.mock("../../src/kernel/ui/mobile/mobile-toolbar.js", () => ({
-    initMobileToolbar: mocks.initMobileToolbar,
-    // ⚠️ A factory missing an export that `globals.ui.ts` imports does not fail that one
-    // `it` — Vitest throws "No <name> export is defined on the mock" and the WHOLE file
-    // falls. Every import of this module has to be listed here.
-    destroyMobileToolbar: mocks.destroyMobileToolbar,
-}));
-vi.mock("../../src/kernel/ui/desktop/desktop-panel.js", () => ({
-    initDesktopPanel: mocks.initDesktopPanel,
-    activateDesktopPanel: mocks.activateDesktopPanel,
-    destroyDesktopPanel: mocks.destroyDesktopPanel,
-    // The panel's three public entries.
-    openPanel: mocks.openPanel,
-    closePanel: mocks.closePanel,
-    getOpenPanel: mocks.getOpenPanel,
-}));
-
 // Side-effect import: triggers all B6+B7+B9 assignments
 import "../../src/globals/globals.ui.ts";
 // Trigger explicitly (ESM import — same module instance as globals.ui.ts).
@@ -276,10 +233,6 @@ describe("globals.ui.ts — B9 registrations (UI components)", () => {
 
     it("registers GeoLeaf._UIComponents", () => {
         expect(GL._UIComponents).toBe(mocks._UIComponents);
-    });
-
-    it("registers GeoLeaf._UIEventDelegation", () => {
-        expect(GL._UIEventDelegation).toBe(mocks._UIEventDelegation);
     });
 
     // _UINotifications / NotificationSystem / Notifications migrated to
@@ -347,31 +300,5 @@ describe("globals.ui.ts — B9 registrations (UI components)", () => {
 
     it("wires GeoLeaf.UI.getCurrentTheme", () => {
         expect(GL.UI.getCurrentTheme).toBe(mocks.getCurrentTheme);
-    });
-
-    // Filter-panel `_UIFilterPanel*` registrations moved to the in-core `filter`
-    // capability (lazy shims via capabilities/filter/compat.ts, F4.4) — see
-    // __tests__/capabilities/filter/lifecycle.test.ts.
-
-    // ── Toolbar ───────────────────────────────────────────────────────────────
-
-    it("registers GeoLeaf.UI.initMobileToolbar", () => {
-        expect(GL.UI.initMobileToolbar).toBe(mocks.initMobileToolbar);
-    });
-
-    it("registers GeoLeaf.UI.destroyMobileToolbar", () => {
-        expect(GL.UI.destroyMobileToolbar).toBe(mocks.destroyMobileToolbar);
-    });
-
-    it("registers GeoLeaf.UI.initDesktopPanel", () => {
-        expect(GL.UI.initDesktopPanel).toBe(mocks.initDesktopPanel);
-    });
-
-    it("registers GeoLeaf.UI.activateDesktopPanel", () => {
-        expect(GL.UI.activateDesktopPanel).toBe(mocks.activateDesktopPanel);
-    });
-
-    it("registers GeoLeaf.UI.destroyDesktopPanel", () => {
-        expect(GL.UI.destroyDesktopPanel).toBe(mocks.destroyDesktopPanel);
     });
 });

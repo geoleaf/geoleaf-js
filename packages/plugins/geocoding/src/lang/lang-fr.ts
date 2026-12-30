@@ -7,12 +7,9 @@
 const langGeocodingFr = {
     "geocoding.toolbar.button": "Recherche d’adresse",
     "geocoding.control.placeholder": "Rechercher une adresse…",
-    "geocoding.control.searchAriaLabel": "Recherche d’adresse",
-    "geocoding.control.submitAriaLabel": "Lancer la recherche",
+    "geocoding.control.hint": "Saisissez au moins {0} caractères.",
     "geocoding.control.clearAriaLabel": "Effacer la recherche",
     "geocoding.control.noResults": "Aucun résultat",
-    "geocoding.control.resultOne": "1 résultat",
-    "geocoding.control.resultMany": "{0} résultats",
     "geocoding.kind.housenumber": "numéro",
     "geocoding.kind.street": "voie",
     "geocoding.kind.locality": "lieu-dit",
@@ -22,9 +19,11 @@ const langGeocodingFr = {
     "geocoding.kind.village": "village",
     "geocoding.kind.suburb": "quartier",
     "geocoding.detail.adminLevel": "niveau administratif {level}",
-    "geocoding.detail.adminLevel8": "commune",
     "geocoding.detail.adminLevel7": "arrondissement",
     "geocoding.detail.adminLevel6": "département",
-} satisfies Record<string, string>;
+};
+
+/** The table of a language: the keys of the French one, and no other. */
+export type LangDict = Record<keyof typeof langGeocodingFr, string>;
 
 export default langGeocodingFr;

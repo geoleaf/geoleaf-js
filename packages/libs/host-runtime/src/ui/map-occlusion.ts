@@ -2,8 +2,8 @@
  * @geoleaf/host-runtime — What covers the map
  *
  * The part of the map a user can actually see: the canvas minus the surfaces laid over it — the
- * desktop side panel, the mobile sheet, the primary theme bar, the toolbar, the basemap credit —
- * and whatever a plugin adds of its own (a floating window).
+ * panes of the interface, the sheet of a phone, the fields and buttons laid on the map, the credits —
+ * and whatever a plugin adds of its own.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -25,10 +25,10 @@ export interface Insets {
  * keeps the uniform margin it always had.
  */
 const KERNEL_OCCLUDERS: readonly string[] = [
-    "#gl-right-panel",
-    ".gl-sheet-panel",
-    "#gl-theme-primary-container",
-    ".gl-map-toolbar",
+    ".gl-shell__pane",
+    ".gl-shell__map-fields",
+    ".gl-shell__map-buttons",
+    ".gl-shell__status",
     ".maplibregl-ctrl-attrib",
 ];
 
@@ -55,7 +55,7 @@ const EDGES: readonly (keyof Insets)[] = ["top", "right", "bottom", "left"];
  * floating window — 328 × 76 px, 12 px off the right edge of a 412 px map: touching only that
  * edge, it was ranked there 340 px deep, two side insets filled the width and the fit fell back to
  * the uniform margin. It is a band, and 300 px of 839 (36 %) is less of the map than 340 of 412
- * (83 %). Raw depth misreads the mobile sheet the same way: 412 px from the left is less than
+ * (83 %). Raw depth misreads the sheet of a phone the same way: 412 px from the left is less than
  * 503 px from the bottom, yet it is the whole width against a little over half the height.
  *
  * The same share puts a full-height panel on its side, a full-width sheet on its bottom, a corner

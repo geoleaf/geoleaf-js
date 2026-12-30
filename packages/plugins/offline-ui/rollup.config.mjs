@@ -63,7 +63,11 @@ export default {
     external: [/^@geoleaf\/core$/],
     treeshake: { moduleSideEffects: true },
     output: {
-        file: "dist/geoleaf-offline-ui.plugin.js",
+        // One file per language next to the entry, of which the page downloads one: the host page
+        // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.
+        dir: "dist",
+        entryFileNames: "geoleaf-offline-ui.plugin.js",
+        chunkFileNames: "geoleaf-offline-ui.[name]-[hash].js",
         format: "es",
         // 🛑 The `output.banner` that lived here is DELETED, not moved — and its
         // story is worth reading before reintroducing one. It was complete,

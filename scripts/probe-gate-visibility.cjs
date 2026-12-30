@@ -1587,7 +1587,7 @@ try {
     //     host's page places it — green for as long as the search was a substring;
     //   • a stylesheet is not a placement: `.gl-main` is targeted by the core's base sheet
     //     and read by a selector, never written;
-    //   • a valued selector is found by the VALUE written: `[data-gl-sheet='filters']`
+    //   • a valued selector is found by the VALUE written: `[data-gl-filter-id='proximity']`
     //     kept its quotes and could not be declared at all.
     {
         const anchor = (selector, provider) => (b) => {
@@ -1649,7 +1649,7 @@ try {
         );
         consumerFixture(
             "CC-08 : un sélecteur valué, trouvé par la valeur écrite",
-            anchor("[data-gl-sheet='filters']"),
+            anchor("[data-gl-filter-id='proximity']"),
             "engagement(s) du contrat inverse",
             0
         );
@@ -1681,8 +1681,8 @@ try {
         witnessIn("core", "src/css/geoleaf-ui-base.css", ".gl-main {");
         witnessIn(
             "core",
-            "src/kernel/ui/mobile/mobile-toolbar-pill.ts",
-            'setAttribute("data-gl-sheet", "filters")'
+            "src/capabilities/filter/panel/proximity/proximity.ts",
+            'setAttribute("data-gl-filter-id", "proximity")'
         );
     }
 

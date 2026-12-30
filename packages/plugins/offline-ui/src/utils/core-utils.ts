@@ -57,20 +57,6 @@ export const DOMSecurity = {
 };
 
 /**
- * `GeoLeaf.Utils.createElement` — exposed by the core under the `$create` alias.
- *
- * Returns `HTMLElement`, never `null`: the core guarantees it
- * (`dom-helpers.ts`), and a nullable return propagated `'possibly null'`
- * to 31 sites of `modal-manager.ts`. The local `document.createElement(tag)`
- * fallback is exact for an absent core — it is what the core itself does, minus
- * its props/children.
- */
-export function $create(tag: string, ...rest: unknown[]): HTMLElement {
-    const create = _utils()?.createElement;
-    return create ? create(tag, ...rest) : document.createElement(tag);
-}
-
-/**
  * `GeoLeaf.Utils.Formatters.formatFileSize` — human-readable byte size ("1.23 MB").
  *
  * Replaces `CacheCalculator.formatBytes`, which was only a wrapper over this

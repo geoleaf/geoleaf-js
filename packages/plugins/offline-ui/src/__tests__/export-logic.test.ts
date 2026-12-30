@@ -116,7 +116,7 @@ function edit(localId: string, overrides: Record<string, unknown> = {}) {
 
 function modalBody() {
     const body = document.createElement("div");
-    body.id = "gl-cache-modal-body";
+    body.id = "gl-cache-panel-body";
     document.body.appendChild(body);
     return body;
 }
@@ -134,7 +134,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    document.getElementById("gl-cache-modal-body")?.remove();
+    document.getElementById("gl-cache-panel-body")?.remove();
     document.querySelectorAll(".gl-cache-sync").forEach((n) => n.remove());
     vi.restoreAllMocks();
 });
@@ -199,7 +199,7 @@ describe("initializeExportContent", () => {
         expect(body.querySelector(".gl-cache-export__stats-count")).toBeNull();
         expect(body.querySelector(".gl-cache-export__empty")).toBeNull();
         expect(
-            $(".gl-cache-export [role='status'].gl-cache-modal__placeholder--error", body)
+            $(".gl-cache-export [role='status'].gl-cache-panel__placeholder--error", body)
                 .textContent
         ).toContain("storage.export.unread");
     });
@@ -422,7 +422,7 @@ describe("initializeCacheContent", () => {
     test("CacheControl indisponible (stub) → pose un placeholder", () => {
         const body = modalBody();
         ExportLogic.initializeCacheContent();
-        expect(body.querySelector(".gl-cache-modal__placeholder")).toBeTruthy();
+        expect(body.querySelector(".gl-cache-panel__placeholder")).toBeTruthy();
     });
 });
 

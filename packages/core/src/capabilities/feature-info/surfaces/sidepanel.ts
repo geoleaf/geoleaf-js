@@ -154,25 +154,30 @@ function _detachListeners(): void {
     }
 }
 
+/**
+ * Whether a pane of the interface holds the card. It then stands BESIDE the map: a click elsewhere
+ * is work going on, and the keyboard goes on through the page. Read at each event: the pane takes
+ * the card in only after its first opening.
+ */
+function _isInPane(el: HTMLElement): boolean {
+    return el.closest(".gl-shell") !== null;
+}
+
 function _attachListeners(el: HTMLDivElement): void {
     _detachListeners();
     el.querySelector("[data-action='close']")?.addEventListener("click", closeSidePanel);
     _outsideHandler = (e: Event) => {
         const target = e.target as Node | null;
-        if (!target || el.contains(target)) return;
-        // A panel at the bottom of the screen shows something of the same entity: working in it
-        // is not leaving the entity.
-        if (target instanceof Element && target.closest("[data-gl-bottom-panel]")) return;
+        if (!target || el.contains(target) || _isInPane(el)) return;
         closeSidePanel();
     };
     document.addEventListener("click", _outsideHandler, true);
     _keyHandler = (e: Event) => {
         const ke = e as KeyboardEvent;
-        if (ke.key === "Escape") {
-            closeSidePanel();
-            return;
-        }
-        handleFocusTrap(el, ke);
+        // In a pane, the interface closes what was opened last: this card, or something else.
+        if (_isInPane(el)) return;
+        if (ke.key === "Escape") closeSidePanel();
+        else handleFocusTrap(el, ke);
     };
     document.addEventListener("keydown", _keyHandler);
 }

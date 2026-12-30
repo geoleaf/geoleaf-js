@@ -9,11 +9,13 @@
  * Map-access capability — public API surface, mounted on `GeoLeaf.MapAccess` via
  * `geoleaf.map-access.ts`.
  *
- * Façade only: every member delegates. The list and the pointer modules are loaded on
- * first use, so their members return promises.
+ * Façade only: every member delegates. The pointer module is loaded on first use, so its
+ * members return promises.
  */
 
+import { closePane, openPane } from "../../kernel/ui/index.js";
 import { getMapAccessConfig, type MapAccessCapabilityConfig } from "./config.js";
+import { MAP_ACCESS_PANE } from "./lifecycle.js";
 import { openFeature, type OpenFeatureOptions } from "./open-feature.js";
 import type { GeoLeafBounds, GeoLeafLatLng } from "../../contracts/map-adapter.types.js";
 import type { PickOptions, PointSessionHandle, PointSessionOptions } from "./pointer/pick-point.js";
@@ -50,13 +52,13 @@ export interface MapAccessPublicApi {
      */
     openFeature(layerId: string, featureId: string | number, options?: OpenFeatureOptions): boolean;
     /**
-     * Opens the list of the entities drawn in the view — what the toolbar action does.
+     * Opens the list of the entities drawn in the view, in its pane.
      *
-     * @param returnFocusTo - The element the focus returns to when the list closes.
+     * @returns `false` when nothing can show it: the capability is off, or no interface is drawn.
      */
-    openList(returnFocusTo?: HTMLElement): Promise<void>;
+    openList(): boolean;
     /** Closes the entity list if it is open. */
-    closeList(): Promise<void>;
+    closeList(): void;
     /**
      * Asks the user for one point, with the keyboard or the pointer.
      *
@@ -110,11 +112,6 @@ export interface MapAccessPublicApi {
     startPointSession(options: PointSessionOptions): Promise<PointSessionHandle>;
 }
 
-/** Loads the list module on demand. */
-function _list(): Promise<typeof import("./panel/feature-list.js")> {
-    return import("./panel/feature-list.js");
-}
-
 /** Loads the pointer module on demand. */
 function _pointer(): Promise<typeof import("./pointer/pick-point.js")> {
     return import("./pointer/pick-point.js");
@@ -126,8 +123,10 @@ export function buildPublicApi(): MapAccessPublicApi {
         isEnabled: () => getMapAccessConfig().enabled,
         getConfig: () => getMapAccessConfig(),
         openFeature: (layerId, featureId, options) => openFeature(layerId, featureId, options),
-        openList: (returnFocusTo) => _list().then((m) => m.openFeatureList(returnFocusTo ?? null)),
-        closeList: () => _list().then((m) => m.closeFeatureList()),
+        openList: () => openPane(MAP_ACCESS_PANE),
+        closeList: () => {
+            if (document.getElementById("gl-map-access")) closePane();
+        },
         pickPoint: (options) => _pointer().then((m) => m.pickPoint(options)),
         pickExtent: (options) => _pointer().then((m) => m.pickExtent(options)),
         startPointSession: (options) => _pointer().then((m) => m.startPointSession(options)),

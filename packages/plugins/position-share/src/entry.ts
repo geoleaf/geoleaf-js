@@ -11,6 +11,7 @@ import "./css/geoleaf-position-share.css";
 import { buildPublicApi } from "./public-api.js";
 import { destroyLifecycle, initLifecycle } from "./lifecycle.js";
 import { forgetSharedPosition } from "./emitter.js";
+import { SHARE_PANEL, destroySharePanel, registerSharePanel } from "./share-panel.js";
 
 // `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
@@ -19,27 +20,21 @@ import { forgetSharedPosition } from "./emitter.js";
 // (placeholder tokens are not valid TS) and outside the `workspaces` globs that
 // `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
-
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
+import {
+    getGeoLeaf,
+    onToolbarAction,
+    registerPluginModule,
+    registerLang,
+    showPane,
+} from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
 // 1 — Register i18n dictionaries FIRST so labels resolve during boot.
-getGeoLeaf()?.I18n?.registerDict?.("position-share", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    de: langDe,
-    it: langIt,
-    pt: langPt,
-});
+void registerLang("position-share", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.PositionShare`. */
 export type PositionShareApi = ReturnType<typeof buildPublicApi>;
@@ -92,12 +87,7 @@ export type { IPositionTransport, PositionPayload } from "./transports/contract.
 export type { EmitterState, EmitterStatus, StopReason } from "./emitter-status.js";
 export type { HostSettings } from "./host-settings.js";
 
-// Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>';
-
-// 5 — Register the module: the teardown, and the toolbar slot (mobile icon + desktop tab button).
+// 5 — Register the module: the teardown, and the menu function.
 //
 // The TEARDOWN is registered on both loading paths. `GeoLeaf.mount()` unmounts the application by
 // destroying the core's module registry, and this module is how that reaches the emission loop —
@@ -122,41 +112,35 @@ const _ICON =
 //
 // LAZY: the deployable app declares the slot before boot with `registerLazyForAction()`, then
 // loads the bundle on demand. The slot would then land after `init()`, which stores it and does
-// not draw it — the toolbar is built once per boot. The module is registered without it: the
+// not draw it — the menu is composed once per boot. The module is registered without it: the
 // button belongs to the lazy declaration, which the core draws again at every boot.
+registerSharePanel();
 registerPluginModule({
     id: "position-share",
-    destroy: () => destroyLifecycle(),
+    destroy: () => {
+        destroySharePanel();
+        destroyLifecycle();
+    },
     ui: {
         // Not offered without the geolocation capability: there would be no position to share.
         requiresCapability: "geolocation",
-        mobileIcon: {
-            icon: _ICON,
-            labelKey: "position-share.toolbar.button",
-            profileKey: "modules.position-share.showButton",
-            requiresPlugin: "position-share",
-            action: "position-share",
-        },
-        desktopTabButton: {
-            icon: _ICON,
-            labelKey: "position-share.toolbar.button",
-            profileKey: "modules.position-share.showButton",
-            requiresPlugin: "position-share",
-            action: "position-share",
-            // Must match the `variant: "tab"` the app's init.js declares for this same
-            // slot: the two declarations drifted for 4 slots out of 8 and
-            // the SLOT gate now holds them equal. The shipped rendering already comes
-            // from init.js (preloaded), so this line changes nothing on screen — it
-            // makes the plugin's own declaration stop contradicting it.
-            variant: "tab",
-        },
+        functions: [
+            {
+                id: "position-share.panel",
+                labelKey: "position-share.menu.panel",
+                icon: "broadcast",
+                kind: "panel",
+                zone: "share",
+                order: 50,
+                action: "position-share",
+                profileKey: "modules.position-share.showButton",
+            },
+        ],
     },
 });
 
-// 6 — Toolbar action: the button toggles emission (PS-09).
-onToolbarAction("position-share", () => {
-    (getGeoLeaf()?.PositionShare as { toggle?: () => boolean } | undefined)?.toggle?.();
-});
+// 6 — The menu function opens the panel; its switch starts and stops (PS-09).
+onToolbarAction("position-share", () => showPane(SHARE_PANEL));
 
 // 7 — Boot wiring: `auto` emission and profile-driven reception, both deferred to
 // `geoleaf:app:ready` — the geolocation control does not exist in the DOM before then.

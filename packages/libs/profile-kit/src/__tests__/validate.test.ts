@@ -13,6 +13,7 @@ import {
     checkAddresses,
     checkLayer,
     checkLayers,
+    checkMenu,
     checkStartView,
     checkWeight,
     createEmptyDraft,
@@ -111,6 +112,13 @@ describe("the compiled schemas", () => {
         );
     });
 
+    it("judge the menu file: a tab may go without a name, not without its functions", async () => {
+        const menu = (await loadValidators())["menu"];
+        expect(menu?.({ tabs: [{ id: "a", label: "A", items: [] }] })).toBe(true);
+        expect(menu?.({ tabs: [{ id: "a", items: [] }] })).toBe(true);
+        expect(menu?.({ tabs: [{ id: "a" }] })).toBe(false);
+    });
+
     it("count a length in characters, through the runtime helper AJV leaves to the bundle", async () => {
         const layer = (await loadValidators())["layerConfig"];
         const delimiterRefused = (delimiter: string): boolean => {
@@ -202,6 +210,47 @@ describe("checkLayers", () => {
             "studio.check.duplicate-id",
             "studio.check.missing",
         ]);
+    });
+});
+
+describe("checkMenu", () => {
+    const check = (menu: JsonObject) => checkMenu(files({ "config/core/menu.json": menu }));
+    const layers = { function: "core.layers" };
+
+    it("warns of a tab, a start-up tab or a function the map would drop", () => {
+        const found = check({
+            defaultTab: "nowhere",
+            tabs: [
+                { id: "a", items: [layers, { separator: true }] },
+                { id: "b", items: [layers] },
+                { id: "a", items: [{ function: "legend.panel" }] },
+            ],
+            settings: [layers, layers],
+        });
+        expect(found.map((f) => [f.severity, f.key, f.pointer, f.detail])).toEqual([
+            ["warning", "studio.check.menu-duplicate", "/tabs/1/items/0/function", "core.layers"],
+            ["warning", "studio.check.duplicate-id", "/tabs/2/id", "a"],
+            ["warning", "studio.check.menu-default", "/defaultTab", "nowhere"],
+            ["warning", "studio.check.menu-duplicate", "/settings/1/function", "core.layers"],
+        ]);
+    });
+
+    it("says nothing of a right menu, nor of a profile without one", () => {
+        const menu = { defaultTab: "a", tabs: [{ id: "a", items: [layers] }], bottom: [layers] };
+        expect(check(menu)).toEqual([]);
+        expect(checkMenu(files({}))).toEqual([]);
+    });
+
+    it("names a function taken from an object like any other, its name cut", () => {
+        const id = `__proto__.${"x".repeat(5000)}`;
+        const items = [{ function: id }, { function: id }, { function: "constructor" }];
+        const found = check({ tabs: [{ id: "constructor", items }] });
+        expect(found.map((f) => f.pointer)).toEqual(["/tabs/0/items/1/function"]);
+        expect(found[0]?.detail).toHaveLength(256);
+    });
+
+    it("bears a menu of any shape", () => {
+        expect(check({ tabs: [null, 3, { items: "x" }], bottom: {}, settings: [[]] })).toEqual([]);
     });
 });
 

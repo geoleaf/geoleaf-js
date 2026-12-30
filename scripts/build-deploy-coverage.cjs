@@ -206,8 +206,10 @@ if (fs.existsSync(esmSrc)) {
 const chunksSrc = path.join(CORE_DIST, "chunks");
 const chunksDest = path.join(DEPLOY_COV, "dist", "chunks");
 if (fs.existsSync(chunksSrc)) {
-    if (fs.existsSync(chunksDest)) {
-        fs.rmSync(chunksDest, { recursive: true, force: true });
+    // The names the application writes itself are no chunk of the core: `init.js` imports them, so
+    // they stay — without them the button of a plugin not loaded yet shows its raw key.
+    for (const name of fs.existsSync(chunksDest) ? fs.readdirSync(chunksDest) : []) {
+        if (!name.startsWith("geoleaf-app-lang-")) fs.rmSync(path.join(chunksDest, name));
     }
     copyDirRecursive(chunksSrc, chunksDest, (n) => !n.endsWith(".map"));
     const count = fs.readdirSync(chunksDest).filter((f) => f.endsWith(".js")).length;

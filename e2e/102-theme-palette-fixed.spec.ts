@@ -5,19 +5,20 @@
  *
  * `modules.theme-palette.enabled: false` with `default: "green"` is the case the capability sheet
  * puts first: an integrator fixes a brand colour and offers no selector. The interface stayed
- * orange — no `data-gl-palette` on `<html>`. The capability's DECLARATION gate read the same
+ * the default colour — no `data-gl-palette` on `<html>`. The capability's DECLARATION gate read the same
  * `enabled` key: `false` left the module unregistered, so the half that applies the palette never
- * ran; only the button was meant to depend on `enabled`.
+ * ran; only the choice was meant to depend on `enabled`.
  *
  * ## What the spec demands
  *
  * The profile's bundle rewritten to `{ enabled: false, default: "green" }` (the rewrites are
- * counted): the green palette is applied, and no palette button is drawn.
+ * counted): the green palette is applied, and the settings offer no palette.
  */
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
 import { rewriteBundle } from "./helpers/reference-profile.js";
+import { openSettings } from "./helpers/shell.js";
 
 test.use({
     baseURL: baseURL("core"),
@@ -25,10 +26,7 @@ test.use({
     viewport: { width: 1440, height: 900 },
 });
 
-test("enabled: false et default: green — palette verte, aucun bouton", async ({
-    page,
-    context,
-}) => {
+test("enabled: false et default: green — palette verte, aucun choix", async ({ page, context }) => {
     await page.addInitScript(() => {
         try {
             localStorage.removeItem("gl-palette");
@@ -48,5 +46,8 @@ test("enabled: false et default: green — palette verte, aucun bouton", async (
     await expect
         .poll(() => page.evaluate(() => document.documentElement.dataset["glPalette"] ?? null))
         .toBe("green");
-    await expect(page.locator(".gl-rp-palette-btn")).toHaveCount(0);
+    const settings = await openSettings(page);
+    // Witness: the settings are drawn, with what the profile keeps in them.
+    await expect(settings.locator("[data-gl-function]").first()).toBeVisible();
+    await expect(settings.locator('[data-gl-function="theme-palette.choice"]')).toHaveCount(0);
 });

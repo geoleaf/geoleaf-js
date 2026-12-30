@@ -27,7 +27,6 @@ import { parseXml } from "./trusted-parse.js";
 export type { SafeElementOptions, SafeHtml } from "./escaping.js";
 export type { ValidateUrlOptions } from "./validators.js";
 export type { SanitizeHtmlOptions } from "./sanitizers.js";
-export type { SVGIconOptions } from "./dom-security.js";
 
 export {
     escapeHtml,

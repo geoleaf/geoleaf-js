@@ -19,35 +19,67 @@
  */
 
 import { getPluginConfig } from "./config.js";
+/* <ui> */
+import { hidePane, parkElements, registerPane, showPane, tLabel } from "@geoleaf/host-runtime";
+/* </ui> */
 
 /* <ui> */
 /**
  * Root CSS class of the plugin's own DOM — the single owner of the stylesheet's namespace.
  *
  * ⚠️ It is written HERE, in a source file, for a mechanical reason: PurgeCSS extracts its
- * candidates from the source text, so a class that appears in no source is DEAD to it. The
- * scaffold once shipped `.gl-__PLUGIN_NAME__` in its stylesheet and used it nowhere, which
- * reddened `verify-purgecss.cjs` on the very first run of every new plugin.
+ * candidates from the source text, so a class that appears in no source is DEAD to it.
  *
  * Build the plugin's markup under this class: the stylesheet is scoped to it.
  */
 const ROOT_CLASS = "gl-__PLUGIN_NAME__";
+
+/** The id of the plugin's panel. */
+const PANE = "__PLUGIN_NAME__";
+
+let _root: HTMLElement | null = null;
+
+/** Builds the panel once, just before it is shown for the first time. */
+function _build(): void {
+    if (_root) return;
+    _root = document.createElement("div");
+    _root.className = ROOT_CLASS;
+    _root.textContent = tLabel("__PLUGIN_NAME__.toolbar.button", "__PLUGIN_NAME__");
+    parkElements(_root);
+}
+
+/**
+ * Declares the panel. The interface decides where it stands — a side pane on a wide screen, a
+ * sheet on a phone — draws its title and its close button, and handles Escape: the plugin builds
+ * the content and nothing around it.
+ */
+export function register__PLUGIN_NAMESPACE__Panel(): void {
+    registerPane({
+        id: PANE,
+        labelKey: "__PLUGIN_NAME__.toolbar.button",
+        selector: `.${ROOT_CLASS}`,
+        onOpen: _build,
+    });
+}
+
+/** Takes the panel down with the application it belonged to. The next opening builds it again. */
+export function destroy__PLUGIN_NAMESPACE__Panel(): void {
+    hidePane(PANE);
+    _root?.remove();
+    _root = null;
+}
 /* </ui> */
 
 /**
  * Opens the plugin — replace the body with the plugin's real behaviour.
  *
  * @returns `false` when the profile switched the plugin off
- *   (`modules.__PLUGIN_NAME__.enabled: false`), `true` once it is open.
+ *   (`modules.__PLUGIN_NAME__.enabled: false`) or when the page has no interface to show it.
  */
 export function open__PLUGIN_NAMESPACE__(): boolean {
     if (!getPluginConfig().enabled) return false;
     /* <ui> */
-    if (!document.querySelector(`.${ROOT_CLASS}`)) {
-        const root = document.createElement("div");
-        root.className = ROOT_CLASS;
-        document.body.append(root);
-    }
+    if (!showPane(PANE)) return false;
     /* </ui> */
     return true;
 }

@@ -1,5 +1,5 @@
 {
-    "_comment": "S5 F4.3 — modules.filter (capacité in-core). Migration de searchConfig + ui.showFilterPanel. searchConfig = recherche + categories (ni proximité ni tags). Catégories portées par 'candelabres' et 'hebergements' : la seconde en a cinq, d'où un filtre qui change le nombre de lignes de la table.",
+    "_comment": "Catégories : la taxonomie `poi-cat` dit ses couches et ses colonnes. Le panneau ne montre que les filtres des couches affichées.",
     "enabled": true,
     "fields": [
         {
@@ -17,11 +17,15 @@
         {
             "id": "categories",
             "kind": "taxonomy",
-            "taxonomyRef": "poi-cat",
-            "label": "Catégories",
-            "field": "categoryId",
-            "subField": "subCategoryId",
-            "layers": ["candelabres", "armoires", "hebergements"]
+            "taxonomyRef": "poi-cat"
+        },
+        {
+            "id": "proximity",
+            "kind": "proximity",
+            "radiusMin": 1,
+            "radiusMax": 50,
+            "radiusStep": 1,
+            "radiusDefault": 5
         }
     ]
 }

@@ -26,15 +26,9 @@ import type { Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { armShape, loadEditor } from "./helpers/editor.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import type {
-    EarlyCoreMapApi,
-    EarlyWin,
-    EngineMap,
-    LayersApi,
-    PluginsApi,
-    Win,
-} from "./helpers/page-api.js";
+import type { EarlyCoreMapApi, EarlyWin, EngineMap, LayersApi, Win } from "./helpers/page-api.js";
 import {
     REFERENCE_PROFILE,
     bundleLayer,
@@ -63,14 +57,9 @@ const ENDPOINT = "https://backend.test/rows";
 const TITLE = "E2E 78";
 
 /** What this spec calls on the page. */
-type Api = PluginsApi &
-    LayersApi & {
-        Core: { getMap(): { getNativeMap(): EngineMap } };
-        Editor: { toggleMenu(): void };
-    };
-
-/** `window` before the editor is there. */
-type EarlyApi = EarlyCoreMapApi & { Editor?: unknown };
+type Api = LayersApi & {
+    Core: { getMap(): { getNativeMap(): EngineMap } };
+};
 
 /** The flag this spec lays on `window`. */
 type Flagged = Window & typeof globalThis & { __glQueued?: boolean };
@@ -97,42 +86,8 @@ function armLayer(page: Page): Promise<{ served: number }> {
 
 /** Captures a point of the layer through the editor's form, and waits for it to be queued. */
 async function captureAPoint(page: Page): Promise<void> {
-    await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("editor"));
-    await page.waitForFunction(
-        () => typeof (window as EarlyWin<EarlyApi>).GeoLeaf?.Editor === "object",
-        null,
-        { timeout: 15000 }
-    );
-    // `toggleMenu()` TOGGLES: toggling until the tool is reachable asserts the intent instead of
-    // assuming the starting state (see spec 39).
-    const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-    // …and only once the map exists: before it the menu is not built, and the three tries ran out
-    // in a second — a boot slowed by a failing DNS lost them all.
-    await page.waitForFunction(
-        () => !!(window as EarlyWin<EarlyApi>).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.(),
-        null,
-        { timeout: 30000 }
-    );
-    for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-        await page.evaluate(() => (window as Win<Api>).GeoLeaf.Editor.toggleMenu());
-        await page.waitForTimeout(300);
-    }
-    await expect(pointBtn).toBeVisible({ timeout: 10000 });
-    await pointBtn.click();
-    await page.waitForFunction(
-        () => {
-            const native = (
-                window as EarlyWin<EarlyApi>
-            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
-            try {
-                return !!native?.getLayer("td-point");
-            } catch {
-                return false;
-            }
-        },
-        null,
-        { timeout: 20000 }
-    );
+    await loadEditor(page);
+    await armShape(page, "point");
     await page.locator(".maplibregl-canvas").click({ position: { x: 250, y: 180 } });
     await expect(page.locator(".gl-form-modal-panel")).toBeVisible({ timeout: 10000 });
     await page.locator(".gl-form-modal__layer select").selectOption(LAYER.id);
@@ -228,7 +183,9 @@ test("[offline] le trait d'une ligne et le contour d'un polygone lisent le liser
     // The strokes of the layers the default theme draws: a line's own, a polygon's outline.
     await page.waitForFunction(
         () => {
-            const map = (window as EarlyWin<EarlyApi>).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
+            const map = (
+                window as EarlyWin<EarlyCoreMapApi>
+            ).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();
             const layers = map?.getStyle()?.layers ?? [];
             return layers.some((l) => l.type === "line" && /^gl-.*-line$/.test(l.id));
         },

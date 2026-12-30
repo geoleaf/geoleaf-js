@@ -6,7 +6,7 @@
  * companion config files against profiles/schemas/*.schema.json:
  *   - profile.json                         → profile.schema.json
  *   - config/core/{layers,basemaps,
- *     features,ui,themes,
+ *     features,ui,menu,themes,
  *     mapping}.json                        → <name>.schema.json
  *     ⚠️ `taxonomy` is NO LONGER part of this list (removed on 2026-07-11: the file
  *     `config/core/taxonomy.json` and `taxonomy.schema.json` no longer exist, the
@@ -81,6 +81,7 @@ const SCHEMA_NAMES = [
     "basemaps",
     "features",
     "ui",
+    "menu",
     "themes",
     "mapping",
     "layer-config",

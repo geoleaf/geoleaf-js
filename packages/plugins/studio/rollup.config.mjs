@@ -4,7 +4,7 @@
  * https://geoleaf.dev
  */
 import { publicTypesOnly } from "@geoleaf/build-config/public-types.mjs";
-import { pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
+import { langChunk, pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
 
 import { profileValidators } from "@geoleaf/profile-kit/tools/validators";
 
@@ -20,7 +20,7 @@ export default {
     // `strict` the entry file is a facade over a hashed chunk that both sides import by one URL.
     preserveEntrySignatures: "strict",
     output: {
-        // 🛑 Code-splitting is the plugin's weight contract: the entry holds the toolbar button
+        // 🛑 Code-splitting is the plugin's weight contract: the entry holds the button
         // and the namespace, the application (window, domain, storage, stylesheet, full
         // dictionaries) is a separate chunk that `studio-api.ts` fetches by `import()` on the
         // first opening. The host page references the named entry only; the browser resolves
@@ -33,6 +33,8 @@ export default {
         sourcemapExcludeSources: true,
         entryFileNames: "geoleaf-studio.plugin.js",
         chunkFileNames: "geoleaf-studio.[name]-[hash].js",
+        // The studio's words and the form library's: one file per language.
+        manualChunks: langChunk,
     },
     // The `$` anchor keeps only the root package external (the host loads it); a subpath would
     // be written as a bare specifier no browser resolves.

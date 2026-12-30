@@ -165,8 +165,11 @@ export function attachSessionView(
             ),
     });
 
+    /** Where the focus was: the chrome leaves with it, and gets it back at the end. */
+    const opener = document.activeElement;
     const circuitBanner = createCircuitBanner();
     const anchor = mountAnchor(banner);
+    const container = anchor?.parentElement ?? null;
     const followCamera = createFollowCamera(camera);
     const arrow: PositionArrow = createPositionArrow();
     // 🛑 The spoken half lives HERE and not in `session.ts`, and it is not a drawing exception:
@@ -192,7 +195,7 @@ export function attachSessionView(
 
     // ⚠️ Placed beside the banner, in the container `mountAnchor` found: with no map there is
     // nowhere to put them, and a host driving guidance headless has `stop()` for itself.
-    anchor?.parentElement?.append(controls.element);
+    container?.append(controls.element);
 
     // The application chrome goes away for the length of the session. ⚠️ Asked for HERE rather
     // than by the caller: a session draws itself, and the interface it needs room for is the one
@@ -202,12 +205,19 @@ export function attachSessionView(
     // The route must be visible around the next corner, behind the basemap's 3D buildings.
     const restoreBuildings = makeBuildingsSeeThrough();
     // The buttons and the notice stay off the credits, which must be readable while driving too.
-    const releaseCreditClearance = watchCreditClearance(anchor?.parentElement ?? null);
+    const releaseCreditClearance = watchCreditClearance(container);
 
     // 🛑 Shown here rather than gated in front of `start()`: the position watch opens with the
     // session, so an acknowledgement that held it back would cost the first fix — the one that
     // places the driver on the route. The engine runs behind the notice.
-    showSessionNotice(noticeLabels(kind));
+    showSessionNotice(noticeLabels(kind), () => controls.focus());
+    // The button that started the session went away with the chrome, and the focus with it: a
+    // screen reader was left on an empty page. It goes to what the session shows first.
+    if (!isShown(opener)) {
+        document
+            .querySelector<HTMLElement>(".gl-nav-notice__dismiss")
+            ?.focus({ preventScroll: true });
+    }
 
     const unsubscribe = source.onView((view: GuidanceView) => {
         const step = namedStep(view);
@@ -261,6 +271,7 @@ export function attachSessionView(
             // What IS load-bearing is that the subscription is dropped at all. A view that
             // stops drawing but keeps listening holds the banner, the camera and the closure
             // over them alive for every remaining fix of the page's life.
+            const wasFocused = isInSession(document.activeElement);
             unsubscribe();
             unsubscribeFailure();
             banner.destroy();
@@ -281,6 +292,7 @@ export function attachSessionView(
             // this comment claimed the order protected the camera from a stale viewport — a
             // property no test can see, which is exactly what the note above warns about.
             exitImmersive();
+            if (wasFocused) giveFocusBack(opener, container);
             // The basemap is the integrator's: its buildings get their opacity and place back.
             restoreBuildings();
             releaseCreditClearance();
@@ -289,6 +301,24 @@ export function attachSessionView(
             followCamera.release();
         },
     };
+}
+
+/** Whether an element can hold the focus: the page's body is where a lost one falls. */
+function isShown(el: Element | null): el is HTMLElement {
+    return el instanceof HTMLElement && el !== document.body && el.getClientRects().length > 0;
+}
+
+/** Whether the focus is on what the session drew, or nowhere: it leaves with it. */
+function isInSession(el: Element | null): boolean {
+    return !el || el === document.body || el.closest(".gl-nav-notice, .gl-nav-controls") !== null;
+}
+
+/** Back to what started the session, else to the map: never to the top of the page. */
+function giveFocusBack(opener: Element | null, container: HTMLElement | null): void {
+    const target = isShown(opener)
+        ? opener
+        : container?.querySelector<HTMLElement>(".maplibregl-canvas");
+    target?.focus({ preventScroll: true });
 }
 
 /**

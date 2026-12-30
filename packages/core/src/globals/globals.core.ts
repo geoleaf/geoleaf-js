@@ -48,7 +48,14 @@ import { DOMSecurity } from "../kernel/security/dom-security.js";
 import { notifyPrimitive } from "../utils/notify/notify.primitive.js";
 import { FetchHelper } from "../utils/general/fetch-helper.js";
 import { getPerformanceProfiler } from "../utils/performance/performance-profiler.js";
-import { registerDict, getLabel, t, getActiveLang } from "../utils/i18n/i18n.js";
+import {
+    registerDict,
+    registerLang,
+    loadLang,
+    getLabel,
+    t,
+    getActiveLang,
+} from "../utils/i18n/i18n.js";
 import { ensureGeoLeaf } from "../utils/general/geoleaf-global.js";
 
 declare const __GEOLEAF_VERSION__: string | undefined;
@@ -110,9 +117,9 @@ export function setupCoreMap(): void {
         getPerformanceProfiler().measure(name, s, e);
     _gl.getPerformanceReport = () => getPerformanceProfiler().generateReport();
     _gl.establishBaseline = () => getPerformanceProfiler().establishBaseline();
-    // I18n namespace — registerDict for plugins, getLabel for consumers, and the
+    // I18n namespace — registerLang and registerDict for plugins, getLabel for consumers, and the
     // `t(key, fallback)` seam consumed by feature-info / the field renderer (RM-P2 #7).
-    _gl.I18n = { registerDict, getLabel, t, getActiveLang };
+    _gl.I18n = { registerDict, registerLang, loadLang, getLabel, t, getActiveLang };
     // Notify primitive — stable `GeoLeaf.notify()` anchor available immediately at boot
     _gl.notify = notifyPrimitive.notify.bind(notifyPrimitive);
 }

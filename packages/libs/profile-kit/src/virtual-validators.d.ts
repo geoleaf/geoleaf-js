@@ -19,6 +19,7 @@ declare module "virtual:profile-kit-validators" {
     export const layerConfig: CompiledValidator;
     export const layers: CompiledValidator;
     export const mapping: CompiledValidator;
+    export const menu: CompiledValidator;
     export const profile: CompiledValidator;
     export const style: CompiledValidator;
     export const themes: CompiledValidator;

@@ -11,14 +11,14 @@
  * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
  * to the same key set and the same placeholders.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
-// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// and never splits on ".". `LangDict` makes a missing, extra or nested key a
 // compile error rather than a silent fallback to French; keep it.
-const langTemplateIt = {
+const langTemplateIt: LangDict = {
     "navigation.maneuver.depart": "Partenza",
     "navigation.maneuver.arrive": "Arrivo",
-    "navigation.maneuver.stop": "Tappa",
     "navigation.maneuver.continue": "Prosegui dritto",
     "navigation.maneuver.turn.left": "Svolta a sinistra",
     "navigation.maneuver.turn.right": "Svolta a destra",
@@ -34,7 +34,6 @@ const langTemplateIt = {
     "navigation.session.stop": "Interrompi la navigazione",
     "navigation.session.voice": "Annunci vocali",
     "navigation.session.finish": "Termina",
-    "navigation.session.continue": "Continua",
     "navigation.session.arrived": "Sei arrivato.",
     "navigation.session.stopReached": "Tappa raggiunta.",
     "navigation.notice.road":
@@ -44,12 +43,12 @@ const langTemplateIt = {
     "navigation.notice.background":
         "⚠️ La navigazione si interrompe se esci dall'applicazione o blocchi lo schermo: tieni questa pagina in primo piano.",
     "navigation.notice.dismiss": "Ho capito",
-    "navigation.unit.metres": "m",
-    "navigation.unit.kilometres": "km",
     "navigation.voice.unit.metres": "metri",
     "navigation.voice.unit.kilometres": "chilometri",
     "navigation.voice.ahead": "Tra {0}, {1}",
     "navigation.maneuver.unknown": "Prosegui",
+    "navigation.position.far":
+        "Non riusciamo a localizzarla vicino al percorso. La guida inizierà quando si avvicinerà.",
     "navigation.position.waiting": "In attesa della tua posizione…",
     "navigation.position.unsupported":
         "Questo dispositivo non fornisce alcuna posizione: la navigazione non può seguirti.",
@@ -78,6 +77,6 @@ const langTemplateIt = {
     "navigation.compass.sw": "sud-ovest",
     "navigation.compass.w": "ovest",
     "navigation.compass.nw": "nord-ovest",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateIt;

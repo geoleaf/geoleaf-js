@@ -66,6 +66,7 @@ type _Routing = typeof import("@geoleaf-plugins/routing");
 type _ElevationProfile = typeof import("@geoleaf-plugins/elevation-profile");
 type _SpatialJoin = typeof import("@geoleaf-plugins/spatial-join");
 type _Studio = typeof import("@geoleaf-plugins/studio");
+type _Timeline = typeof import("@geoleaf-plugins/timeline");
 
 // The aliases above are the assertion: TypeScript must resolve each specifier to a declaration
 // file to give them a type.
@@ -200,6 +201,13 @@ const _studioNamed: Same<
 > = true;
 // @ts-expect-error — `GeoLeaf.Studio` is its plugin's API, not a bag
 _mounted.Studio?.memberNoPluginHas;
+const _timelineTyped: Typed<"Timeline"> = true;
+const _timelineNamed: Same<
+    import("@geoleaf-plugins/timeline").TimelineApi,
+    GeoLeafPluginApi<"Timeline">
+> = true;
+// @ts-expect-error — `GeoLeaf.Timeline` is its plugin's API, not a bag
+_mounted.Timeline?.memberNoPluginHas;
 const _tableTyped: Typed<"Table"> = true;
 const _tableNamed: Same<
     import("@geoleaf-plugins/table").TableApi,

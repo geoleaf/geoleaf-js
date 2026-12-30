@@ -60,6 +60,9 @@ interface MappingDecl {
 /** The plugin the `realtime` complement needs. */
 const REALTIME_PLUGIN = "realtime-layer";
 
+/** The plugin that reads the `time` block of a layer or of a basemap. */
+const TIMELINE_PLUGIN = "timeline";
+
 /**
  * Every key of a layer configuration that selects a source family or complements one. Declaring
  * a source switches off those present that it does not write itself — a GeoJSON source keeps its
@@ -225,8 +228,8 @@ export function sourceKindOf(config: JsonObject): SourceDecl["kind"] | null {
 }
 
 /**
- * The plugins a layer configuration needs: the one its source family names, and the one its
- * `realtime` complement needs.
+ * The plugins a layer configuration needs: the one its source family names, the one its `realtime`
+ * complement needs, and the timeline when the layer is dated.
  *
  * @param config - The layer configuration as it will be written.
  * @returns Plugin identifiers, without duplicates.
@@ -236,7 +239,22 @@ export function pluginsRequiredBy(config: JsonObject): string[] {
     if (typeof config.plugin === "string" && config.plugin) out.push(config.plugin);
     const data = isObject(config.data) ? config.data : {};
     if (isObject(data.realtime) && data.realtime.enabled !== false) out.push(REALTIME_PLUGIN);
+    if (isObject(config["time"])) out.push(TIMELINE_PLUGIN);
     return [...new Set(out)];
+}
+
+/**
+ * The plugins the basemaps of a profile need: the timeline, when one of them is dated.
+ *
+ * @param file - The basemaps document of the profile; `undefined` without one.
+ * @returns Plugin identifiers, without duplicates.
+ */
+export function pluginsRequiredByBasemaps(file: JsonObject | undefined): string[] {
+    const basemaps = file?.["basemaps"];
+    const entries = isObject(basemaps) ? Object.values(basemaps) : [];
+    return entries.some((entry) => isObject(entry) && isObject(entry["time"]))
+        ? [TIMELINE_PLUGIN]
+        : [];
 }
 
 function isObject(value: JsonValue | undefined): value is JsonObject {

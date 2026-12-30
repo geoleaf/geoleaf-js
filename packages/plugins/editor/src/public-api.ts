@@ -2,7 +2,7 @@
  * @geoleaf-plugins/editor — Public API facade
  * © 2026 Mattieu Pottier — MIT License
  *
- * Façade only (INV-FACADE): thin wrappers over `editor-api.ts`, the floating menu and the
+ * Façade only (INV-FACADE): thin wrappers over `editor-api.ts`, the drawing tool and the
  * draft state.
  * Mounted on `GeoLeaf.Editor` by `entry.ts`.
  * https://geoleaf.dev
@@ -11,22 +11,23 @@ import {
     setEditorActiveTool,
     getEditorActiveTool,
     deactivateActiveTool,
+    toggleDrawTool,
     updateUndoRedoState,
-} from "./sub-menu/floating-menu.js";
-import { toggleEditorMenu, destroyEditor } from "./editor-api.js";
+} from "./sub-menu/draw-tool.js";
+import { destroyEditor } from "./editor-api.js";
 import { buildPlacementApi, type PlacementApi } from "./drawing/placement-api.js";
 import { buildAddFormApi, type AddFormApi } from "./add-form/placement-form.js";
 import { discardDraft } from "./draft-state.js";
 
-export { setDestroyHook, toggleEditorMenu } from "./editor-api.js";
+export { setDestroyHook } from "./editor-api.js";
 
 /** @public */
 export function buildPublicApi() {
     return {
-        /** Opens or closes the editor floating sub-menu. */
-        toggleMenu: (anchorEl?: Element | null): void => toggleEditorMenu(anchorEl),
+        /** Starts the drawing tool, whose options show in the interface, or leaves it. */
+        toggleMenu: (): void => toggleDrawTool(),
         /**
-         * Highlights a tool in the menu, or clears the highlight with `null`. The menu STATE
+         * Shows a shape as armed in the options, or none with `null`. The STATE
          * only: the drawing engine is neither armed nor disarmed by this call.
          */
         setActiveTool: setEditorActiveTool,
@@ -41,7 +42,7 @@ export function buildPublicApi() {
         cancelDrawing: deactivateActiveTool,
         /** Updates the enabled state of undo/redo buttons. */
         updateUndoRedoState,
-        /** Destroys the plugin DOM (menu + modals). */
+        /** Leaves the tools, and destroys the forms and the drawing engine. */
         destroy: (): void => destroyEditor(),
         /**
          * Abandons the draft awaiting its form — a shape just drawn, or an add-form capture:

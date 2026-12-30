@@ -14,10 +14,8 @@
  *   no DOM refs, no functions. That is not a convention but a mechanical consequence of
  *   {@link _sanitizePayload} below — anything else is silently replaced by `{}` or dropped.
  *   ⚠️ The GeoLeaf events that DO carry a live node (`geoleaf:popup:action`,
- *   `geoleaf:toolbar:action`, `geoleaf:layer-manager:panel`) are dispatched as raw
- *   `CustomEvent`s by their own emitters and never reach this file; their keys live in
- *   `GeoLeafRawEventMap`. This line read as a property of ALL GeoLeaf events until 14/08/2026,
- *   which made the raw seams look like violations of it rather than the reason it holds here.
+ *   `geoleaf:toolbar:action`) are dispatched as raw `CustomEvent`s by their own emitters and
+ *   never reach this file; their keys live in `GeoLeafRawEventMap`.
  * - `plugin:failed` error is truncated to 200 chars to prevent stack trace leakage.
  * - Guard for SSR environments where `document` is undefined.
  */

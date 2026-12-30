@@ -2,7 +2,7 @@
 //
 //   ① THE CREDITS. A route owes a notice of its own, next to the map's. Neither may cover the
 //     other, nor be covered by the scale or by the session's buttons, whatever the height of the
-//     map's credit (one line at a desk, six on a phone), folded or open, guiding or not. Seen
+//     map's credit (one line at a desk, six on a phone), cut or read whole, guiding or not. Seen
 //     before this spec: the route's notice sat at a fixed 3rem and hid the end of the map's.
 //   ② THE ROUTE BEHIND THE BUILDINGS. With a terrain, a 3D building standing in front of the
 //     route hid it. During a session the basemap's buildings are translucent and drawn after the
@@ -121,7 +121,9 @@ const LONG_CREDIT =
 const MAP_CREDIT = ".maplibregl-ctrl-attrib";
 const ROUTE_CREDIT = ".gl-routing-attribution";
 const OTHERS = [
-    ".maplibregl-ctrl-bottom-left .gl-scale-main-wrapper",
+    ".gl-shell__scale .gl-scale-main-wrapper",
+    ".gl-branding",
+    ".gl-shell__map-buttons",
     ".gl-nav-controls",
     ".gl-nav-notice",
 ];
@@ -216,15 +218,17 @@ test.describe("① les deux crédits restent lisibles", () => {
             await expect(page.locator(".gl-nav-controls")).toBeVisible();
             await expect.poll(() => overlaps(page), { timeout: 10_000 }).toEqual([]);
 
-            // Folded, the map's credit is a button: the route's keeps its own line.
+            // Cut on a phone, the map's credit is read whole once touched: the route's stays clear.
             if (viewport.width > 640) return;
             await page.locator(".gl-nav-notice__dismiss").click();
             await expect.poll(() => overlaps(page), { timeout: 10_000 }).toEqual([]);
-            const wasOpen = await page.locator(`${MAP_CREDIT}.maplibregl-compact-show`).count();
-            await page.locator(".maplibregl-ctrl-attrib-button").click();
-            await expect(page.locator(`${MAP_CREDIT}.maplibregl-compact-show`)).toHaveCount(
-                wasOpen ? 0 : 1
-            );
+            const isCut = () =>
+                page
+                    .locator(`${MAP_CREDIT}-inner`)
+                    .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+            expect(await isCut(), "the map's credit was not cut").toBe(true);
+            await page.locator(MAP_CREDIT).click();
+            await expect.poll(isCut).toBe(false);
             await expect.poll(() => overlaps(page), { timeout: 10_000 }).toEqual([]);
         });
     }

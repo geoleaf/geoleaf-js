@@ -12,14 +12,14 @@ import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
  * ## Why this file is four lines of logic and thirty of reasoning
  *
  * The mode itself belongs to the core: it is the core's chrome that gets stripped, and a plugin
- * that reached into `#gl-theme-primary-container` from its own stylesheet would be hiding a
+ * that reached into the bars of the interface from its own stylesheet would be hiding a
  * capability that cannot know it is hidden, cannot test it, and cannot say so. What lives here
  * is the *asking* — plus the two things a plugin must never assume about a host it did not
  * build.
  *
  * ## 🛑 A core that predates the mode satisfies the same peer range
  *
- * `peerDependencies` says `@geoleaf/core: ^3.0.0`. A `3.0.0` without `setImmersive` matches it
+ * `peerDependencies` says a range of `@geoleaf/core`. A core of that range without `setImmersive` would match it
  * perfectly, and then the call is a no-op AND the stylesheet that would hide the chrome does not
  * exist either — so the mode silently does nothing at all. `?.()` would swallow that whole. The
  * absence is therefore REPORTED: a feature that quietly does not exist is the defect this

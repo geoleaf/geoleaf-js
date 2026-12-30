@@ -14,10 +14,10 @@ import { buildPublicApi } from "./public-api.js";
 // numbered steps below because it is not a boot step — it is what makes the configuration
 // `provider: "valhalla"` mean something without the host calling anything.
 import "./providers/builtins.js";
-import { destroyPanel, ensurePanel, openPanel, PANE_ID } from "./itinerary.js";
+import { goTo, destroyPanel, ensurePanel, openPanel, stopPicking } from "./itinerary.js";
 import { wireCircuitEntry, wireEntryPoint } from "./entry-point.js";
 import { startCircuit } from "./circuit-guidance.js";
-import { registerPane } from "./ui-seam.js";
+import { PANE_ID } from "./ui/itinerary-panel.js";
 // Reaching the namespace: `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
 // way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
@@ -25,13 +25,15 @@ import { registerPane } from "./ui-seam.js";
 // (placeholder tokens are not valid TS) and outside the `workspaces` globs that
 // `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, Log, onToolbarAction } from "@geoleaf/host-runtime";
-import langFr from "./lang/lang-fr.js";
-import langEn from "./lang/lang-en.js";
-import langEs from "./lang/lang-es.js";
-import langDe from "./lang/lang-de.js";
-import langIt from "./lang/lang-it.js";
-import langPt from "./lang/lang-pt.js";
+import {
+    getGeoLeaf,
+    Log,
+    onToolbarAction,
+    registerLang,
+    registerPane,
+} from "@geoleaf/host-runtime";
+import { LANGS } from "./lang/index.js";
+import { SHARED_WORDS } from "./lang/shared-words.js";
 
 // The route model IS the public contract of this package, and a consumer that only wants to
 // TYPE against it must be able to reach it without importing the plugin's side effects.
@@ -59,14 +61,7 @@ export type {
 const _VERSION = "__GEOLEAF_VERSION__";
 
 // 1 — Register i18n dictionaries FIRST so labels resolve during boot.
-getGeoLeaf()?.I18n?.registerDict?.("routing", {
-    fr: langFr,
-    en: langEn,
-    es: langEs,
-    de: langDe,
-    it: langIt,
-    pt: langPt,
-});
+void registerLang("routing", LANGS, SHARED_WORDS);
 
 /** The API this plugin mounts as `GeoLeaf.Routing`. */
 export type RoutingApi = ReturnType<typeof buildPublicApi>;
@@ -101,16 +96,7 @@ getGeoLeaf()?.plugins?.register?.("routing", {
     healthCheck: () => typeof getGeoLeaf()?.Routing === "object",
 });
 
-// Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity. A route between two
-// stops: it was a bare circle, the same SVG as geocoding's, and the two buttons could not be told
-// apart in the bar.
-const _ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/>' +
-    '<path d="M8 19h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg>';
-
-// 4 & 5 — Register toolbar slot + wire the action event listener.
+// 4 & 5 — Register menu entry + wire the action event listener.
 //
 // ⚠️ `profileKey` MUST sit under `modules.<id>.*` — the SAME namespace `config.ts` reads.
 // This file wrote `ui.showRouting` until 08/08/2026, and the two tokens do not
@@ -125,7 +111,7 @@ const _ICON =
 // THIS call is the ONLY declaration of the slot and it is honoured.
 //
 // After `init()` — the LAZY path, where a host declares the slot itself with
-// `registerLazyForAction()` and loads the bundle on demand — the toolbar is already built: the
+// `registerLazyForAction()` and loads the bundle on demand — the menu is already composed: the
 // registration would be stored, never drawn, and would log a warning whose intended reader has
 // already done what it recommends elsewhere.
 //
@@ -152,64 +138,45 @@ if (getGeoLeaf()?.registry?.isInitialized?.() !== true) {
             // Read at render, when the profile exists: `enabled: false`, or a profile without
             // the route layer, withholds the slot (`offered.ts`).
             isAvailable: isRoutingOffered,
-            mobileIcon: {
-                icon: _ICON,
-                labelKey: "routing.toolbar.button",
-                profileKey: "modules.routing.showButton",
-                requiresPlugin: "routing",
-                action: "routing",
-            },
-            // 🛑 NO `desktopTabButton`. The pane registration below already gives this plugin a
-            // tab in the desktop strip — declaring one here too produced TWO controls for one
-            // panel, side by side, and the registry one is the better of the two: it activates
-            // the pane rather than dispatching an action the plugin has to translate back into
-            // opening the pane. The pill keeps its `mobileIcon`, and the kernel marks it
-            // `data-gl-desktop-slot` so it is hidden wherever the tab is shown.
+            functions: [
+                {
+                    id: "routing.panel",
+                    labelKey: "routing.toolbar.button",
+                    icon: "route",
+                    kind: "panel",
+                    zone: "main",
+                    order: 10,
+                    action: "routing",
+                    profileKey: "modules.routing.showButton",
+                },
+            ],
         },
     });
 }
 
 // 5 bis — Offer the panel as a hostable pane.
 //
-// The kernel then shows it in whichever surface is live: the desktop side panel above 1440px,
-// the mobile sheet below it. Nothing here names either — that is the point of the registry.
+// The interface then shows it where the width puts it: a side pane, or a sheet on a phone.
 //
-// ⚠️ ONE attempt, and no `geoleaf:app:ready` fallback. There was one, and it was wrong twice
-// over: `BOOT-SUB` refuses a boot subscription at module body — a listener posted after the
-// signal waits for an event that has already passed, silently — and the case it guarded cannot
-// happen here. This bundle loads AFTER `@geoleaf/core` and BEFORE `GeoLeaf.boot()`, as its
-// README prescribes and as `index.html` does, and `GeoLeaf.UI` is mounted at the core's import,
-// not at boot. A fallback for a contract violation would have hidden the violation instead.
+// ⚠️ ONE attempt, at import: `GeoLeaf.UI` is mounted when the core is imported, and this bundle
+// loads after it, as its README prescribes. Out of that order, the warning below says it.
 function declarePane(): boolean {
     return registerPane({
         id: PANE_ID,
         labelKey: "routing.toolbar.button",
-        // The same glyph the mobile pill uses. The desktop strip renders tabs as icons since
-        // six spelled-out ones overflowed a laptop viewport; the label stays as the tab's
-        // accessible name, posted by the host.
-        icon: _ICON,
-        // Built on demand, and this is what makes the tab work at all: the panel is not
-        // constructed until something asks for it, and a click on the tab goes to the KERNEL,
-        // never to this plugin. Without this hook the tab opened on an empty pane — measured
-        // in a browser, not deduced. Idempotent: it fires on every open.
-        onOpen: () => {
-            ensurePanel();
-        },
-        // The panel mounts itself on `document.body`, hidden, and the host adopts it from
-        // there. Matching on the class rather than an id keeps the selector the same one the
-        // stylesheet uses, so the two cannot drift apart.
+        onOpen: () => void ensurePanel(),
+        // The itinerary survives its panel; a click awaited on the map does not.
+        onClose: stopPicking,
         selector: ".gl-routing-panel",
-        // The same verdict as the slot's: no tab and no sheet entry when routing is not offered.
+        // The same verdict as the slot's: no button when routing is not offered.
         isAvailable: isRoutingOffered,
     });
 }
 
 if (typeof document !== "undefined" && !declarePane()) {
-    // Said out loud rather than swallowed: without the pane there is no tab and no sheet entry,
-    // so the panel becomes unreachable — and every other part of the plugin still works, which
-    // is exactly the shape of failure that gets misread as a styling problem.
+    // Said out loud: without its panel, every other part of the plugin still seems to work.
     Log.warn(
-        "[routing] GeoLeaf.UI.registerPanelPane is missing — no tab for the panel. Load this bundle " +
+        "[routing] GeoLeaf.UI.registerPanelPane is missing — nowhere to show the panel. Load this bundle " +
             "AFTER @geoleaf/core."
     );
 }
@@ -233,7 +200,7 @@ onToolbarAction("routing", () => {
 // which follows it.
 if (typeof document !== "undefined") {
     wireEntryPoint((destination) => {
-        openPanel([destination], { asDestination: true });
+        void goTo(destination);
     });
     wireCircuitEntry((target) => void startCircuit(target));
 }

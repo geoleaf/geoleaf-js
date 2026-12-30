@@ -10,11 +10,6 @@
  * Single self-sufficient anchor (declaration + facade globals + module factory).
  */
 
-// ── Stylesheet ──────────────────────────────────────────────────────────────
-// The capability owns its CSS and pulls it into the module graph from HERE: skip the
-// installer and the stylesheet is never in the graph either.
-import "./css/language-switcher.css";
-
 import type { CapabilityInstaller } from "../../contracts/preset.contract.js";
 import { LANGUAGE_SWITCHER_CAPABILITY } from "./language-switcher-capability.js";
 import { LanguageSwitcherModule } from "./module.js";

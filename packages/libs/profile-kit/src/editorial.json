@@ -20,6 +20,7 @@
         "layers/<id>/<id>_config.json:attributes.fields[].edit.options*"
     ],
     "help": {
+        "config/core/menu.json:main[].function": "La fonction placée à côté des onglets, de la forme `module.fonction`.",
         "layers/<id>/<id>_config.json:join.fields[].column": "Colonne de la table où la valeur est lue.",
         "layers/<id>/<id>_config.json:join.fields[].type": "Type converti une fois, à la lecture de la table ; une cellule illisible devient vide et elle est comptée.",
         "layers/<id>/<id>_config.json:join.fields[].kind": "Ce que compte un nombre : un taux (`rate`) ou un effectif brut (`count`).",

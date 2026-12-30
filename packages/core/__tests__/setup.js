@@ -509,3 +509,16 @@ global.WorkerMock = function WorkerMock(url) {
     this.onmessage = null;
     this.onerror = null;
 };
+
+// ── The language files, already there ────────────────────────────────────────
+// The product downloads the one language it displays, and the boot waits for it. A unit suite that
+// draws a panel without a boot would read raw keys: every suite starts with the six languages in
+// the store, as a page does once its boot has passed that step. The download itself is proven on
+// the real store, by `i18n/lang-loading.test.ts`.
+vi.mock("../src/utils/i18n/lang-store.ts", async (importOriginal) => {
+    const store = await importOriginal();
+    const codes = ["fr", "en", "es", "pt", "it", "de"];
+    const files = await Promise.all(codes.map((c) => import(`../src/lang/lang-${c}.ts`)));
+    store.loadedLangs.set("core", new Map(codes.map((c, i) => [c, files[i].default])));
+    return store;
+});

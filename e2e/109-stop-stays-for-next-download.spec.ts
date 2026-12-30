@@ -62,7 +62,9 @@ test("[offline] « Arrêter » reste pendant un téléchargement lancé juste ap
     await downloadWithProfileZone(page, REFERENCE_PROFILE);
     // The END of the first download, read on what only a success writes: the button is also
     // enabled before the download greys it.
-    await expect(page.locator("#gl-cache-progress-text")).toContainText("✅", { timeout: 60000 });
+    await expect(page.locator("#gl-cache-progress-text")).toContainText("ressources téléchargées", {
+        timeout: 60000,
+    });
     await expect(page.locator("#gl-cache-download")).toBeEnabled();
     // A pull refused for its origin would leave the second download with nothing to hold.
     expect(witness.declared, "the source's origin was declared in the bundle").toBeGreaterThan(0);

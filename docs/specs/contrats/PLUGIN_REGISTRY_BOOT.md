@@ -144,6 +144,9 @@ PluginRegistry.register(name: string, metadata?: {
 // Enregistrement lazy (appelé par l'hôte, avant GeoLeaf.boot())
 PluginRegistry.registerLazy(name: string, resolver: () => Promise<void>): void;
 
+// Fonctions du menu offertes avant le bundle ; le premier clic sur l'une d'elles le charge
+PluginRegistry.registerLazyForAction(action: string, pluginName: string, ui?: PluginLazyUI): void;
+
 // Requête d'état
 PluginRegistry.isLoaded(name: string): boolean;
 PluginRegistry.canActivate(name: string): boolean;  // vérifie requires[]
@@ -210,7 +213,7 @@ GeoLeaf.registry.register(new MyCustomModule());
 const geojson = GeoLeaf.registry.get<GeoJSONModule>("geojson");
 GeoLeaf.registry.has("search"); // → boolean
 GeoLeaf.registry.getAll(); // → readonly ICoreModule[]
-GeoLeaf.registry.getUISlots(); // → IModuleUISlot[] (toolbar mobile + filtres desktop)
+GeoLeaf.registry.getUISlots(); // → IModuleUISlot[] : ce que les modules offrent au menu
 ```
 
 ---
@@ -269,7 +272,7 @@ GeoLeaf.createMap(targetId, options); // → IMapAdapter (multi-carte)
 1. **Toujours charger le core en premier** (`geoleaf.esm.js`).
 2. **Charger les plugins eager avant `GeoLeaf.boot()`, et déclarer les paresseux (`registerLazy`) avant lui** — un plugin qui s'abonne à un événement du boot à son import doit être chargé avant cet événement (`beforeBoot` est le dernier point pour le faire selon le profil).
 3. **Enregistrer les modules tiers avant `GeoLeaf.boot()`** via `GeoLeaf.registry.register()`.
-4. **Activer les options côté profil** (`modules.offline.enabled` et `modules.pwa.enabled` pour le hors-ligne, `modules.editor.showAddPoi` pour l'ajout de point).
+4. **Activer les options côté profil** (`modules.offline.enabled` et `modules.pwa.enabled` pour le hors-ligne, `modules.editor.enabled` pour la saisie).
 5. **Ne jamais supposer la présence d'un plugin** sans vérification runtime via `GeoLeaf.plugins.isLoaded()`.
 6. **Ne jamais importer `@geoleaf-plugins/*` depuis `packages/core/src/`** (règle no-plugin-in-core — frontière d'architecture ; vérifiée en CI, en pre-commit et dans `ci:local`).
 

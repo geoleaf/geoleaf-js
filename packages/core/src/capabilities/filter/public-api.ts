@@ -12,8 +12,8 @@
  * (`isEnabled`/`getConfig`) plus the S13 **serialisation contract** — the single,
  * DOM-free way to read (`getActiveFilter`) and restore (`applyFilter`) the active
  * filter, consumed by the `permalink` capability — and the imperative helpers
- * (`reset`/`applyNow`/`hasActiveFilters`/`proximity`) consumed by the mobile toolbar
- * and desktop control-builder. These replace the removed `_UIFilterPanel*` globals.
+ * (`reset`/`applyNow`/`hasActiveFilters`/`proximity`) consumed by the
+ * interface and by a host page.
  *
  * Glue only: every method delegates to a capability module (`state`/`apply`/
  * `serialize`/`panel/write`/`panel/proximity`). No business logic here.
@@ -25,11 +25,18 @@
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
 import { getFilterConfig } from "./config.js";
-import { readActiveFilter } from "./panel/state.js";
 import { applyActiveFilterToSources, applyFilterFromPanel } from "./apply.js";
+import { readActiveFilter, shownFieldIds } from "./panel/state.js";
+import { keepPending, readWholeFilter } from "./pending-state.js";
 import { expandActiveFilter } from "./taxonomy-options.js";
 import { serializeActiveFilter, deserializeActiveFilter } from "./serialize.js";
-import { writePanelControls, resetFilterControls, writePanelMatchStatus } from "./panel/write.js";
+import {
+    resetFilterControls,
+    writePanelClear,
+    writePanelControls,
+    writePanelMatchStatus,
+    writeProximity,
+} from "./panel/write.js";
 import { FilterPanelProximity } from "./panel/proximity/proximity.js";
 import { pickProximityPointWithKeyboard } from "./panel/proximity/proximity-keyboard.js";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
@@ -49,7 +56,7 @@ const _proximity: FilterProximityApi = {
     toggle: (
         map: IMapAdapter,
         radiusKm?: number,
-        options?: { onPointPlaced?: () => void }
+        options?: { onPointPlaced?: () => void; from?: "map" }
     ): boolean =>
         getFilterConfig().enabled === false
             ? false
@@ -65,15 +72,19 @@ export function buildPublicApi(): FilterPublicApi {
         getConfig: () => getFilterConfig(),
 
         getActiveFilter: (): SerializedFilterState =>
-            serializeActiveFilter(readActiveFilter(_panel(), getFilterConfig())),
+            serializeActiveFilter(readWholeFilter(_panel(), getFilterConfig())),
 
         applyFilter: (state: SerializedFilterState): void => {
             const config = getFilterConfig();
             const panel = _panel();
             writePanelControls(panel, state, config);
+            writeProximity(state, config);
+            const taken = serializeActiveFilter(readActiveFilter(panel, config));
+            keepPending(state, taken, shownFieldIds(panel));
             const active = expandActiveFilter(deserializeActiveFilter(state, config));
             const stats = applyActiveFilterToSources(active);
             writePanelMatchStatus(panel, active.length > 0 ? stats : null);
+            writePanelClear(panel, active.length > 0);
             dispatchGeoLeafEvent("geoleaf:filters:applied", { reason: "filter" });
         },
 
@@ -85,7 +96,7 @@ export function buildPublicApi(): FilterPublicApi {
             applyFilterFromPanel(panel, getFilterConfig());
         },
 
-        hasActiveFilters: (): boolean => readActiveFilter(_panel(), getFilterConfig()).length > 0,
+        hasActiveFilters: (): boolean => readWholeFilter(_panel(), getFilterConfig()).length > 0,
 
         proximity: _proximity,
     };

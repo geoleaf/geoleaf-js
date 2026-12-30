@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
@@ -47,7 +48,7 @@ test("[offline] « Exporter le journal » télécharge le journal du core, tel q
         (window as Win<Api>).GeoLeaf.Log.warn("[e2e-77] repère du journal exporté")
     );
 
-    await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
+    await openPane(page, "offline-ui.cache");
     const button = page.locator(".gl-cache-log-export__btn");
     await expect(button, "la fenêtre ne propose pas d'exporter le journal").toBeVisible({
         timeout: 15000,

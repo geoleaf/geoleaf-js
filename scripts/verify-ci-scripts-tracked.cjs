@@ -46,7 +46,7 @@
  * conclude.
  *
  * ⚠️ It proves itself from the working tree, NOT on a fresh clone: it queries
- * the INDEX (`git ls-files`), so it sees the defect before the push rather than
+ * the INDEX (`git ls-files`, and `git show :…/package.json` for the npm script names), so it sees the defect before the push rather than
  * after. Precisely what makes it useful — a check requiring a fresh clone would
  * never be launched at the right moment.
  *
@@ -161,11 +161,25 @@ function localRequires(relPath, seen) {
     return out;
 }
 
+/**
+ * The npm scripts of a `package.json` AS THE INDEX HOLDS IT, never as the disk does.
+ *
+ * A script defined on this disk only resolves here and dies on a clone in "Missing script":
+ * the file is tracked, so check 3 has nothing to say about it.
+ *
+ * @param {string} relDir - The package's directory, relative to the root; `""` for the root.
+ * @returns {Record<string, string>}
+ */
+function indexedNpmScripts(relDir) {
+    const rel = path.posix.join(relDir, "package.json");
+    const text = execFileSync("git", ["show", `:${rel}`], { cwd: ROOT, encoding: "utf8" });
+    return JSON.parse(text).scripts || {};
+}
+
 /** Resolves the step table into the set of repo scripts it ends up executing. */
 function resolveInvokedScripts() {
     const { STEPS, E2E_STEPS } = require("./ci-local.cjs");
-    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-    const npmScripts = pkg.scripts || {};
+    const npmScripts = indexedNpmScripts("");
 
     const found = new Set();
     const visitedNpm = new Set();
@@ -189,8 +203,7 @@ function resolveInvokedScripts() {
         if (!ws) return npmScripts[name];
         const entry = registry.byName(ws[1]);
         if (!entry) return undefined; // paquet inconnu — `check-versions` couvre ce cas
-        const wsPkg = JSON.parse(fs.readFileSync(path.join(entry.absDir, "package.json"), "utf8"));
-        return (wsPkg.scripts || {})[name];
+        return indexedNpmScripts(entry.dir)[name];
     };
 
     const walkNpm = (name, from, hostCmd) => {
@@ -275,7 +288,8 @@ for (const d of dangling) {
     errors.push(
         `npm run ${d.name} — AUCUNE définition (ni racine, ni workspace ciblé par -w).\n` +
             `    Origine : ${d.from}\n` +
-            `    ci:local échouera à cette étape avec « Missing script ».`
+            `    Cette étape échouera avec « Missing script » sur un clone. Les scripts se lisent dans\n` +
+            `    l'INDEX git : un script ajouté sur ce disque seulement demande « git add ».`
     );
 }
 

@@ -927,7 +927,7 @@ export default [
                         // on 8 perfectly legitimate imports — the 3 hubs and seams
                         // nested one level down (`config/geoleaf-config/config-types.js`,
                         // `geojson/loader/loader-types.js`,
-                        // `ui/desktop/desktop-tabs-seam.js`). A glob that does not
+                        // `ui/shell/shell-dom.js`). A glob that does not
                         // bite where believed is exactly the documented outage
                         // class: the rule looks laid, and it does not guard what it
                         // announces.
@@ -1131,16 +1131,9 @@ export default [
             pkgGlob("@geoleaf/field-renderer", "src/ui/responsive-modal.ts"),
             pkgGlob("@geoleaf-plugins/connector", "src/login-ui.ts"),
             pkgGlob("@geoleaf-plugins/geocoding", "src/control.ts"),
-            pkgGlob("@geoleaf-plugins/print", "src/emprise-selector.ts"),
-            // The isochrone window and its rows: one subtree each, its handlers closing over
-            // the controls they read — the focus and the Escape order live in those closures.
-            pkgGlob("@geoleaf-plugins/isochrone", "src/ui/floating-window.ts"),
+            pkgGlob("@geoleaf-plugins/print", "src/area-selector.ts"),
+            // The rows of the isochrone zones: one subtree, its handlers closing over the controls.
             pkgGlob("@geoleaf-plugins/isochrone", "src/ui/layer-list.ts"),
-            // `print/src/modal-renderer.ts` removed: the file is renamed
-            // `modal-open.ts`, but the exemption was ALREADY inert — `openModal`
-            // is 75 lines for a 100 ceiling. Re-targeting it would have frozen a
-            // glob that disarms nothing; a `files` glob that no longer matches
-            // reddens no gate anyway (ESLint does not warn on it).
         ],
         rules: {
             "max-lines-per-function": "off",

@@ -9,8 +9,8 @@
 
 ## Purpose
 
-This plugin is the **interface** of GeoLeaf's offline capability. It draws a window, opened from
-the map's toolbar, in which a user prepares a device before leaving the network and reads what
+This plugin is the **interface** of GeoLeaf's offline capability. It draws a panel, opened from
+the menu, in which a user prepares a device before leaving the network and reads what
 has not yet reached the server.
 
 The capability itself — the browser database, the cache, the download of a profile, the pull of a
@@ -18,7 +18,7 @@ layer's entities, the write queue and its replay, the connectivity detection —
 `@geoleaf/core`, behind the `GeoLeaf.Storage` facade. This plugin calls that facade and stores
 nothing of its own.
 
-What the window holds:
+What the panel holds:
 
 - **The layer picker** — which layers and basemaps of the profile to take offline, with the size
   each is estimated to weigh, and the zone to download for vector basemaps (current view, the
@@ -31,12 +31,12 @@ What the window holds:
   work, and a confirmed discard.
 - **"Can I leave?"** — the core's pre-departure check: storage persistence, each layer's offline
   state, what the preparation left out, the write session, and the verdict.
-- **An Export tab** — the captures still held on the device, as a JSON file or to the clipboard.
+- **An « Entered data » tab** — the captures still held on the device, as a JSON file or to the clipboard.
 - **« Export the log »** — the application's recent journal, as a JSON file.
 
-And, outside the window:
+And, outside the panel:
 
-- **« A new version is ready »** — a banner at the top of the page when an update of the
+- **« A new version is ready »** — a banner at the top of the map when an update of the
   application has been installed and waits (core ≥ 3.15.0). The core no longer replaces the
   running version under its user; the banner is where the user is asked. **Reload** applies the
   update and reloads the page; **Later** removes the banner and leaves the update waiting — it
@@ -51,14 +51,14 @@ goes.
 
 ```
 src/
-├── entry.ts       ← Entry point — registers the UI, the i18n and the toolbar
-├── cache/         ← The window's body: layer picker, download, and the status blocks
-├── sync/          ← The Export tab's synchronisation section
-├── ui/            ← Cache button, mounted into a core toolbar slot, and the modal
+├── entry.ts       ← Entry point — registers the UI, the i18n and the menu function
+├── cache/         ← The panel's body: layer picker, download, and the status blocks
+├── sync/          ← The synchronisation section of « Entered data »
+├── ui/            ← The panel, its tabs, and the menu function that opens it
 ├── core/          ← Seams to the core offline engine (availability, signals)
 ├── shared/        ← Plugin-side view of the `GeoLeaf.Storage` facade
 ├── lang/          ← i18n dictionaries, 6 locales
-└── css/           ← Stylesheets of the modal and of each block
+└── css/           ← Stylesheets of the panel and of each block
 ```
 
 ### Plugin registration
@@ -86,7 +86,7 @@ it must not make this plugin read as broken.
 
 ## Prerequisites
 
-- `@geoleaf/core` v3, declared as a **peer dependency** — install it yourself
+- `@geoleaf/core`, declared as a **peer dependency** — install it yourself
 - A profile that enables the capability: `modules.offline.enabled` **and** `modules.pwa.enabled`
   (see [CONFIGURATION.md](CONFIGURATION.md))
 - A browser with IndexedDB and the Cache API
@@ -97,13 +97,13 @@ it must not make this plugin read as broken.
 
 | What the plugin uses             | For                                                           |
 | -------------------------------- | ------------------------------------------------------------- |
-| `GeoLeaf.Storage`                | Everything the window reads and every gesture it makes        |
+| `GeoLeaf.Storage`                | Everything the panel reads and every gesture it makes         |
 | `GeoLeaf.plugins`                | Registration                                                  |
 | `GeoLeaf.I18n`                   | Its dictionaries, registered under the `offline-ui` namespace |
-| The core's toolbar slots         | The button that opens the window                              |
+| The core's menu and panes        | The button, and the panel it opens                            |
 | `GeoLeaf.Log.exportDiagnostic()` | « Export the log »                                            |
 | `GeoLeaf.PWA` (core ≥ 3.15.0)    | « A new version is ready »: the state, and the reload         |
-| The core's notifications         | Every notice the window raises                                |
+| The core's notifications         | Every notice the panel raises                                 |
 
 The plugin does **not** modify core modules, and deep-imports none of them: a deep import of the
 core would be bundled as a copy, whose state nothing initialises.
@@ -123,7 +123,7 @@ The queue of edits made offline belongs to the core's offline engine, not to thi
 layer declares for it, how `GeoLeaf.Storage.applyEdit()` records an edit and the queue drains, and
 what becomes of the entries set aside are the core's
 [offline write cycle](../../../core/docs/OFFLINE_WRITE_CYCLE.md). This plugin shows the queue's
-state in its window, and offers the two exits the core publishes for an entry set aside.
+state in its panel, and offers the two exits the core publishes for an entry set aside.
 
 ### Image lifecycle
 
@@ -147,5 +147,5 @@ library it embeds; this plugin shows nothing of them. What becomes of one, in th
 
 - [INSTALLATION.md](INSTALLATION.md) — Prerequisites and setup
 - [CONFIGURATION.md](CONFIGURATION.md) — Profile keys
-- [API_REFERENCE.md](API_REFERENCE.md) — What the window calls, and the events it follows
+- [API_REFERENCE.md](API_REFERENCE.md) — What the panel calls, and the events it follows
 - [EXAMPLES.md](EXAMPLES.md) — Practical recipes

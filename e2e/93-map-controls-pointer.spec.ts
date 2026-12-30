@@ -5,59 +5,52 @@
  *
  * MapLibre turns `pointer-events` off on its four control corners and back on for children
  * wearing `.maplibregl-ctrl`. GeoLeaf hands the adapter bare elements, which do not wear that
- * class: in a corner, a `.geoleaf-ctrl` (the theme toggle, the geolocation button) inherited
- * `pointer-events: none`, and a click or a tap fell through to the map. The keyboard still
- * worked, which is why no unit test saw it. In the bottom-left corner, `branding.css` itself set
- * `pointer-events: none` on every child, its own overlay included, so the propagation guard of
- * the branding overlay never received anything.
+ * class: in a corner, a `.geoleaf-ctrl` inherited `pointer-events: none`, and a click or a tap
+ * fell through to the map. The keyboard still worked, which is why no unit test saw it. The
+ * credit line refused the pointer the same way, its own links included.
  *
  * ## What the spec demands
  *
- * 1. A hit test at the centre of every GeoLeaf control on the map lands INSIDE that control —
- *    not on the canvas underneath.
- * 2. A real mouse click on the theme toggle switches the theme.
+ * 1. A hit test at the centre of every GeoLeaf control on the map, and of the credit line, lands
+ *    INSIDE it — not on the canvas underneath.
+ * 2. A real mouse click on a zoom button zooms the map; one on the switch of the light and dark
+ *    themes switches the theme.
  *
  * No delivered profile switches `theme-toggle` on: the spec turns it on by rewriting the served
  * profile bundle, and counts the rewrites — a route that stopped biting would test the default
  * profile while believing otherwise.
  */
-import type { BrowserContext } from "@playwright/test";
-
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
+import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import { rewriteBundle } from "./helpers/reference-profile.js";
+import { setting } from "./helpers/shell.js";
+import type { Locator, Page } from "@playwright/test";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-/**
- * Switches `theme-toggle` on in the served bundle.
- *
- * @returns the number of rewritten bundles
- */
-async function routeThemeToggleOn(context: BrowserContext): Promise<() => number> {
-    const witness = await rewriteBundle(context, (bundle) => {
-        bundle.modules = bundle.modules ?? {};
-        bundle.modules["theme-toggle"] = {
-            ...(bundle.modules["theme-toggle"] ?? {}),
-            enabled: true,
-        };
-    });
-    return () => witness.served;
+/** A real mouse click at the centre — what hit testing decides, not a dispatch. */
+async function mouseClick(page: Page, target: Locator): Promise<void> {
+    const box = await target.boundingBox();
+    if (!box) throw new Error("le contrôle n'a pas de boîte");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 test.describe("contrôles de carte — ils répondent au pointeur", () => {
-    test("chaque contrôle GeoLeaf reçoit le pointeur, et la bascule de thème répond à la souris", async ({
+    test("chaque contrôle GeoLeaf reçoit le pointeur, le zoom et la bascule de thème répondent à la souris", async ({
         page,
-        context,
     }) => {
-        const routed = await routeThemeToggleOn(context);
+        const witness = await rewriteBundle(page, (bundle) => {
+            bundle.modules = bundle.modules ?? {};
+            bundle.modules["theme-toggle"] = { ...bundle.modules["theme-toggle"], enabled: true };
+        });
         await installSignals(page);
         await bootPage(page);
-        expect(routed(), "la retouche du profil n'a pas mordu").toBeGreaterThan(0);
+        expect(witness.served, "la retouche du profil n'a pas mordu").toBeGreaterThan(0);
 
-        const toggle = page.locator(".geoleaf-ctrl-theme-toggle a");
-        await expect(toggle).toBeVisible({ timeout: 15_000 });
+        const zoomIn = page.locator('[data-gl-function="shell.zoom-in"]');
+        await expect(zoomIn).toBeVisible({ timeout: 15_000 });
         // The boot veil fades out after `app:ready`: until it is gone, every hit lands on it,
         // and the test would measure the veil instead of the controls (seen on the first run).
         await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
@@ -84,13 +77,17 @@ test.describe("contrôles de carte — ils répondent au pointeur", () => {
             .toBe(true);
 
         const hits = await page.evaluate(() =>
-            [...document.querySelectorAll(".geoleaf-ctrl, .gl-branding")]
+            [
+                ...document.querySelectorAll(
+                    ".geoleaf-ctrl, .gl-branding, .gl-shell__map-buttons button"
+                ),
+            ]
                 .map((el) => ({ el, r: el.getBoundingClientRect() }))
                 .filter(({ r }) => r.width > 0 && r.height > 0)
                 .map(({ el, r }) => {
                     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
                     return {
-                        control: String(el.className),
+                        control: (el as HTMLElement).dataset["glFunction"] ?? String(el.className),
                         hit: hit ? `${hit.tagName}.${String(hit.className)}` : null,
                         inside: !!hit && el.contains(hit),
                     };
@@ -98,18 +95,28 @@ test.describe("contrôles de carte — ils répondent au pointeur", () => {
         );
         expect(hits.map((h) => h.control)).toEqual(
             expect.arrayContaining([
-                expect.stringContaining("geoleaf-ctrl-theme-toggle"),
+                "shell.position",
+                "shell.zoom-in",
+                "shell.zoom-out",
                 expect.stringContaining("gl-branding"),
             ])
         );
         expect(hits.filter((h) => !h.inside)).toEqual([]);
 
+        const zoom = () =>
+            page.evaluate(() =>
+                (window as Win<CoreMapApi>).GeoLeaf.Core.getMap().getNativeMap().getZoom()
+            );
+        const start = await zoom();
+        await mouseClick(page, zoomIn);
+        await expect.poll(zoom, { timeout: 5_000 }).toBeGreaterThan(start + 0.9);
+
         const isDark = () => page.evaluate(() => document.body.classList.contains("gl-theme-dark"));
         const before = await isDark();
-        const box = await toggle.boundingBox();
-        if (!box) throw new Error("la bascule de thème n'a pas de boîte");
-        // A real mouse click at the button's centre — what hit testing decides, not a dispatch.
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const toggle = (await setting(page, "theme-toggle.switch")).getByRole("switch");
+        await expect(toggle).toHaveAttribute("aria-checked", String(before));
+        await mouseClick(page, toggle);
         await expect.poll(isDark, { timeout: 5_000 }).toBe(!before);
+        await expect(toggle).toHaveAttribute("aria-checked", String(!before));
     });
 });

@@ -8,9 +8,8 @@
 /**
  * Language-switcher capability — config reader.
  *
- * Opt-in: the button is inert unless the merged config sets
- * `modules.language-switcher.enabled: true` (real default OFF, enforced by the
- * lifecycle's late gate).
+ * Opt-in: no language is offered unless the merged config sets
+ * `modules.language-switcher.enabled: true`.
  */
 
 import { Config } from "../../kernel/config/config-primitives.js";
@@ -27,8 +26,6 @@ export interface LanguageEntry {
     code: string;
     /** Endonym — each language names itself, so a lost user can find their own. */
     label: string;
-    /** Regional-indicator emoji, used when `display: "flag"`. */
-    flag: string;
 }
 
 /**
@@ -41,20 +38,18 @@ export interface LanguageEntry {
  * read still recognises "Deutsch" or "Español" — "Allemand" would not help them.
  */
 const SUPPORTED_LANGUAGES: readonly LanguageEntry[] = [
-    { code: "fr", label: "Français", flag: "🇫🇷" },
-    { code: "en", label: "English", flag: "🇬🇧" },
-    { code: "es", label: "Español", flag: "🇪🇸" },
-    { code: "pt", label: "Português", flag: "🇵🇹" },
-    { code: "it", label: "Italiano", flag: "🇮🇹" },
-    { code: "de", label: "Deutsch", flag: "🇩🇪" },
+    { code: "fr", label: "Français" }, // i18n-neutral: an endonym
+    { code: "en", label: "English" }, // i18n-neutral: an endonym
+    { code: "es", label: "Español" }, // i18n-neutral: an endonym
+    { code: "pt", label: "Português" }, // i18n-neutral: an endonym
+    { code: "it", label: "Italiano" }, // i18n-neutral: an endonym
+    { code: "de", label: "Deutsch" }, // i18n-neutral: an endonym
 ];
 
 /** The `modules.language-switcher` capability config block. */
 export interface LanguageSwitcherCapabilityConfig {
-    /** Capability gate — the button is inert unless `true`. Opt-in (default OFF). */
+    /** Capability gate — the choice is absent unless `true`. Opt-in (default OFF). */
     enabled: boolean;
-    /** `"flag"` (regional emoji) or `"code"` (FR, EN…) for platforms without flag emoji. */
-    display: "flag" | "code";
     /** Restricts the offered languages; empty means "every compiled dictionary". */
     languages: string[];
 }
@@ -62,7 +57,6 @@ export interface LanguageSwitcherCapabilityConfig {
 /** Built-in defaults. `enabled` is `false` — the switcher is opt-in. */
 const DEFAULTS: LanguageSwitcherCapabilityConfig = {
     enabled: false,
-    display: "flag",
     languages: [],
 };
 
@@ -71,11 +65,7 @@ export function getLanguageSwitcherConfig(): LanguageSwitcherCapabilityConfig {
     const raw =
         _Config.get?.<Partial<LanguageSwitcherCapabilityConfig>>("modules.language-switcher", {}) ??
         {};
-    const merged = { ...DEFAULTS, ...raw };
-    // A typo in `display` must not render an empty button: anything but "code" reads as
-    // the default.
-    if (merged.display !== "code") merged.display = "flag";
-    return merged;
+    return { ...DEFAULTS, ...raw };
 }
 
 /**
@@ -92,6 +82,6 @@ export function getOfferedLanguages(): LanguageEntry[] {
     }
     const wanted = new Set(languages.map((c) => String(c).toLowerCase()));
     const kept = SUPPORTED_LANGUAGES.filter((l) => wanted.has(l.code));
-    // A filter that matches nothing would leave an empty popover — fall back to all.
+    // A filter that matches nothing would leave an empty list — fall back to all.
     return kept.length > 0 ? kept : [...SUPPORTED_LANGUAGES];
 }

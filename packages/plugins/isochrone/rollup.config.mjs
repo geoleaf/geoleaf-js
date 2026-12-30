@@ -10,10 +10,13 @@ const pkg = readPackageJson(import.meta.url);
 export default {
     input: "src/entry.ts",
     output: {
-        file: "dist/geoleaf-isochrone.plugin.js",
+        // One file per language next to the entry, of which the page downloads one: the host page
+        // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.
+        dir: "dist",
+        entryFileNames: "geoleaf-isochrone.plugin.js",
+        chunkFileNames: "geoleaf-isochrone.[name]-[hash].js",
         format: "es",
         sourcemap: true,
-        inlineDynamicImports: true,
     },
     // @geoleaf/core is always external (provided by the host page).
     external: [/^@geoleaf\/core/],

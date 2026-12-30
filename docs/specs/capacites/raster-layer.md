@@ -4,14 +4,16 @@ title: raster-layer — une image empilée entre les couches de données
 capability_id: raster-layer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 07172654e
-date: 23 décembre 2026
+verifie_contre: 3d4167b7e
+date: 27 décembre 2026
 ---
 
 # raster-layer — une image empilée entre les couches de données
 
 **Type :** capacité in-core (**de politique**) · **Code :** `packages/core/src/capabilities/raster-layer/` ·
 **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (b86634424).** Une couche qui porte un bloc `time` est demandée à sa première date (`atFirstDate`), et son entrée au registre garde l'adresse d'origine (`rasterTemplate`), que le greffon `timeline` relit pour les autres dates. Sans bloc `time`, l'adresse est inchangée.
 
 > ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
 

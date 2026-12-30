@@ -39,6 +39,8 @@ import type {
     CapabilityInstaller,
     SharedLifecycleContext,
 } from "../../contracts/preset.contract.js";
+import type { IUISlotModule } from "../../contracts/core-module.contract.ts";
+import { PWAManager } from "./pwa-manager.js";
 import { PWA_CAPABILITY } from "./pwa-capability.js";
 import { PWA } from "../../api/geoleaf.pwa.js";
 import { PwaLifecycle } from "./lifecycle.js";
@@ -54,6 +56,12 @@ function _activeProfileId(): string | null {
     return typeof id === "string" && id !== "" ? id : null;
 }
 
+/** Whether the merged profile switches the capability on: without it, nothing can be installed. */
+function _isOn(): boolean {
+    const config = getGeoLeaf()?.Config as { get?: (key: string) => unknown } | undefined;
+    return config?.get?.("modules.pwa.enabled") === true;
+}
+
 /** Self-sufficient installer for the PWA capability (service worker + install prompt). */
 export const PWA_INSTALLER: CapabilityInstaller = {
     declaration: PWA_CAPABILITY,
@@ -61,6 +69,34 @@ export const PWA_INSTALLER: CapabilityInstaller = {
     registerGlobals(gl: Record<string, unknown>): void {
         // Layer B — moved verbatim from globals.api.ts (assignApiFacades, B11).
         gl.PWA = PWA;
+    },
+
+    // A slot, not a lifecycle: the module only tells the menu what the capability offers. The
+    // worker and the banner stay driven by `sharedLifecycle` below.
+    createModule(): IUISlotModule {
+        return {
+            id: "pwa",
+            ui: {
+                isAvailable: _isOn,
+                functions: [
+                    {
+                        id: "pwa.install",
+                        labelKey: "pwa.install.button",
+                        icon: "install",
+                        kind: "field",
+                        zone: "settings",
+                        order: 60,
+                        profileKey: "modules.pwa.installPrompt.enabled",
+                        defaultVisible: false,
+                        control: {
+                            type: "button",
+                            isAvailable: () => PWAManager.isInstallable(),
+                            run: () => PWAManager.promptInstall(),
+                        },
+                    },
+                ],
+            },
+        };
     },
 
     // #7 — PWA capability (S14 Phase A): unified SW registration + install prompt, gated

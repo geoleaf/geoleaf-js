@@ -5,14 +5,7 @@
  * https://geoleaf.dev
  */
 
-/**
- * GeoLeaf UI – Shared helpers for building registry / lazy-plugin UI slot buttons.
- *
- * Lives in `ui/` root because both `ui/desktop/` and `ui/mobile/` consume it and
- * the ESLint `no-restricted-imports` boundary forbids them from importing each
- * other. Extracted in KERNEL S8 from the two byte-identical guard
- * blocks in `desktop-panel-slots.ts` and `mobile-toolbar-pill.ts`.
- */
+/** Which functions of a module or of a plugin loaded on demand may be offered, and their icons. */
 
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import type { IModuleUISlot } from "../../contracts/core-module.contract.ts";
@@ -21,8 +14,7 @@ import { isCapabilityOffered, isOwnerAvailable } from "./slot-availability.js";
 /**
  * SVG tags allowed in module-provided icon markup.
  *
- * Shared by the desktop tab strip and the mobile pill: both route
- * `IModuleUISlot` icons through `DOMSecurity.setSafeHTML` with this allowlist.
+ * The interface routes these icons through `DOMSecurity.setSafeHTML` with this allowlist.
  */
 export const UI_SLOT_SVG_TAGS: string[] = [
     "svg",
@@ -56,10 +48,7 @@ export function hideSlotIcons(control: Element): void {
 /**
  * Guard members read off an `IModuleUISlot` entry.
  *
- * Structural rather than a union of `mobileIcon` / `desktopTabButton` so it
- * accepts both — they declare the same three fields with the same semantics
- * (the contract says so explicitly), differing only in whether `profileKey`
- * is required.
+ * Structural, so that it accepts a menu function as well as the two older button declarations.
  */
 interface UISlotGuards {
     profileKey?: string;
@@ -128,7 +117,7 @@ interface UISlotVisibilityOptions {
 }
 
 /**
- * The capability and availability guards of a slot, as the two toolbar builders pass them on.
+ * The capability and availability guards of a slot, as the menu reads them.
  *
  * Conditional spreads, not `: undefined` — `exactOptionalPropertyTypes` refuses an explicit
  * `undefined` on an optional property.
@@ -152,7 +141,7 @@ export function slotAvailabilityOptions(
 
 /** A lazy-plugin UI slot — an `IModuleUISlot` paired with the action and the plugin it belongs to. */
 interface LazyUISlot extends IModuleUISlot {
-    /** The toolbar action, i.e. the 1st argument of `registerLazyForAction`. */
+    /** The action, i.e. the 1st argument of `registerLazyForAction`. */
     id: string;
     /**
      * Owning plugin, i.e. the 2nd argument of `registerLazyForAction`. Gates on
@@ -163,22 +152,41 @@ interface LazyUISlot extends IModuleUISlot {
     gateOnModuleEnabled?: boolean;
 }
 
+/**
+ * How the guards of a lazy slot are evaluated.
+ *
+ * The slot IS the plugin, so `requiresPlugin` is not asked and the button defaults to visible.
+ * `modules.<plugin>.enabled` gates it only when the slot opted in: for some plugins `enabled`
+ * does not mean « feature absent » (detailed motive on `PluginLazyUI.gateOnModuleEnabled`).
+ *
+ * @param slot - The slot, as `registerLazyForAction()` declared it.
+ * @returns The options to pass to {@link resolveUISlotVisibility}.
+ */
+export function lazySlotOptions(slot: LazyUISlot): UISlotVisibilityOptions {
+    return {
+        checkRequiresPlugin: false,
+        useDefaultVisible: false,
+        ...(slot.gateOnModuleEnabled ? { moduleGateId: slot.pluginName } : {}),
+        ...(slot.requiresCapability ? { requiresCapability: slot.requiresCapability } : {}),
+    };
+}
+
 /** Subset of `GeoLeaf.plugins` read when listing the lazy slots. */
 interface LazySlotPluginsLike {
     getLazyUISlots?: () => LazyUISlot[] | undefined;
 }
 
 /**
- * The lazy-plugin slots a toolbar draws, in the order they were declared.
+ * The lazy-plugin slots the menu reads, in the order they were declared.
  *
  * Every slot declared with `GeoLeaf.plugins.registerLazyForAction()`, its bundle loaded or
- * not — a toolbar is rebuilt at every boot, and a plugin loaded since the first one must find
+ * not — the interface is rebuilt at every boot, and a plugin loaded since the first one must find
  * its button again after `GeoLeaf.mount()` — **except** a slot the module registry declares
  * under the same id.
  *
  * 🛑 **That exception is what keeps the two paths from answering twice.** A plugin loaded
  * BEFORE the boot registers its own slot with the module registry, and the registry loop of
- * each toolbar judges it with the plugin's guards (`defaultVisible`, `requiresPlugin`). Offered
+ * the menu judges it with the plugin's guards (`defaultVisible`, `requiresPlugin`). Offered
  * here as well, the same button would be judged a second time with the lazy path's guards,
  * which default to visible: a button the first verdict hid would come back. A plugin loaded
  * AFTER the boot declares no slot there, and is drawn from this list — at the first boot and

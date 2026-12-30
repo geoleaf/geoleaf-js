@@ -6,7 +6,8 @@
 import type { MeasureConfig, MeasureType, DistanceUnit, AreaUnit } from "./types.js";
 import { coreConfigGet } from "@geoleaf/host-runtime";
 
-const ALL_TOOLS: MeasureType[] = [
+/** The kinds of measure the plugin brings. */
+export const ALL_TOOLS: readonly MeasureType[] = [
     "distance",
     "rect",
     "circle",
@@ -20,7 +21,6 @@ const MEASURE_CONFIG_DEFAULTS: MeasureConfig = {
     enabled: true,
     showButton: true,
     position: "left",
-    menuPosition: "top-left",
     // `auto`: the unit follows the magnitude. Metres and square metres by default printed a field's
     // area as « 311708308915 m² ».
     defaultDistanceUnit: "auto",
@@ -40,41 +40,6 @@ const MEASURE_CONFIG_DEFAULTS: MeasureConfig = {
     decimals: { distance: undefined, area: undefined },
     exportFileName: "mesures.geojson",
 };
-
-/** `menuPosition` values already reported. */
-const _warnedMenuPositions = new Set<string>();
-
-/**
- * Narrows `menuPosition` to the two shapes the CDC §1.7 documents: an explicit
- * `{top,left}` pixel pair, or the literal `"top-left"`.
- *
- * PLUGINS S5 — this validation did not exist, despite CDC §2.12 claiming it did: `raw`
- * was spread verbatim into the result, so any value reached `_applyPosition`, which
- * silently treated everything non-object as top-left. An unsupported corner now warns
- * instead of being applied wrong without a word.
- */
-function _normalizeMenuPosition(raw: unknown): MeasureConfig["menuPosition"] {
-    if (raw == null) return MEASURE_CONFIG_DEFAULTS.menuPosition;
-    if (typeof raw === "object") {
-        const pos = raw as { top?: unknown; left?: unknown };
-        if (typeof pos.top === "number" && typeof pos.left === "number") {
-            return { top: pos.top, left: pos.left };
-        }
-    } else if (raw === "top-left") {
-        return "top-left";
-    }
-    // Said ONCE per value: the config is read on every interaction, and the same warning
-    // came out three times for one opening.
-    const said = JSON.stringify(raw);
-    if (!_warnedMenuPositions.has(said)) {
-        _warnedMenuPositions.add(said);
-        console.warn(
-            `[GeoLeaf.Measure] menuPosition: unsupported value ${said} — ` +
-                `expected "top-left" or { top, left }. Falling back to the default.`
-        );
-    }
-    return MEASURE_CONFIG_DEFAULTS.menuPosition;
-}
 
 /** The decimals a profile fixes for one kind — 0 to 20, the engine's own range — else none. */
 function _decimals(n: number | undefined): number | undefined {
@@ -98,7 +63,7 @@ export function getMeasureConfig(): MeasureConfig {
 
     // Alias: `modules.measure.showButton` falls back to the core-level `ui.showMeasure`.
     //
-    // ⚠️ This comment read "— not migrated to modules". It IS migrated: the toolbar slot
+    // ⚠️ This comment read "— not migrated to modules". It IS migrated: the menu entry
     // declares `profileKey: "modules.measure.showButton"` and keeps `ui.showMeasure` as
     // its `legacyProfileKey`, i.e. as a fallback that only speaks when the canonical key
     // is silent (`ui-slot-builder.ts`, `_configuredVisibility`). The read below mirrors
@@ -146,7 +111,6 @@ export function getMeasureConfig(): MeasureConfig {
         ...MEASURE_CONFIG_DEFAULTS,
         ...raw,
         showButton,
-        menuPosition: _normalizeMenuPosition(raw.menuPosition),
         enabledTools,
         snapPx,
         circleSteps,

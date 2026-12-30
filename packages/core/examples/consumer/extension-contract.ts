@@ -83,12 +83,16 @@ class ThirdPartyModule implements ILifecycleModule {
     readonly dependencies = ["geojson"] as const;
 
     readonly ui: IModuleUISlot = {
-        mobileIcon: {
-            icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>',
-            labelKey: "third-party.toolbar.button",
-            profileKey: "modules.third-party.enabled",
-            action: "third-party-example",
-        },
+        functions: [
+            {
+                id: "third-party.panel",
+                labelKey: "third-party.toolbar.button",
+                icon: "layers",
+                kind: "panel",
+                zone: "explore",
+                opens: "third-party",
+            },
+        ],
     };
 
     async init(adapter: IMapAdapter, config: IGeoLeafConfig): Promise<void> {
@@ -105,8 +109,8 @@ class ThirdPartyModule implements ILifecycleModule {
 // ── 4. The UI-only shape — the union the runtime has always accepted ─────────────────────────
 
 /**
- * The literal 7 plugins and `_plugin-template` pass to `GeoLeaf.registry.register()`.
- * Typing it as `ICoreModule` is the assertion: before S3 this did not compile.
+ * The button of a module written before 4.0, still read. Typing it as `ICoreModule` is the
+ * assertion.
  */
 const UI_ONLY_SLOT: ICoreModule = {
     id: "third-party-lazy",
@@ -117,7 +121,6 @@ const UI_ONLY_SLOT: ICoreModule = {
             profileKey: "modules.third-party.enabled",
             requiresPlugin: "third-party-lazy",
             action: "third-party-lazy",
-            variant: "tab",
         },
     },
 };

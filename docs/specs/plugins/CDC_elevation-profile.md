@@ -4,8 +4,8 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6cb15dcee
-date: 24 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
@@ -13,25 +13,11 @@ date: 24 décembre 2026
 **Type :** plugin, publié sur npm · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
 **Code :** `packages/plugins/elevation-profile/` · **Vérifié contre :** voir `verifie_contre` en tête.
 
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le profil est un volet du bas que l'interface place, avec la fonction de menu `elevation-profile.panel` et un mode d'emploi quand aucune ligne n'est choisie (§Le panneau). Ce qui couvre la carte se mesure par `coveredInsets`. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 27/12/2026 couvre (880749176).** La punaise du panneau et l'effacement de son choix (§Le panneau, §Hors ligne). Non relu : le reste.
+
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (6cb15dcee).** `files[]` écarte `src/__tests__/` : le tarball n'emporte plus les tests, aucun fichier exécuté ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lecteurs qui vérifient).** `169b4d0de` : la préparation hors ligne lit un fichier dont la liste d'entités porte des trous (`features: [null]`). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (oubli de l'appareil, 1.0.2).** `d23cbd511` : le greffon inscrit une étape à l'oubli de l'appareil, qui vide les altitudes gardées (§Hors ligne). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (octets hostiles, elevation-profile 1.0.2).** `4bf1a64d9` : une tuile est jugée avant d'être décodée (§La lecture des tuiles). Le reste, relu, est inchangé.
-
-> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — elevation-profile 1.0.2. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
-
-> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — elevation-profile 1.0.2. `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans `src/entry.ts`, d'où la version. Le code ne change pas.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (elevation-profile 1.0.1).** `fcc73bada` : version et forme de
-> l'adresse du dépôt (`git+https://`) seulement ; le code ne change pas. La 1.0.1 est la première publiée par le
-> workflow, avec provenance.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, elevation-profile 1.0.0).** `f7cc3010f` et `89103ff66` : le code ne change pas, seul le README — la ligne recousue et le rôle de `payloadFields` viennent de `host-runtime`. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, elevation-profile 1.0.0).** `bee811ca0` : le panneau prend le focus même quand une popup le tenait, donc Échap le ferme.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -53,7 +39,7 @@ Une ligne en entrée, un profil en sortie : des points à pas régulier, leur al
 classe de cette pente, la montée, la descente et un temps de marche. Les altitudes que la ligne porte
 sont prises telles quelles ; les autres se lisent dans des tuiles d'altitude publiques.
 
-Un bouton de la fiche d'une ligne montre ce profil en bas de l'écran, avec un curseur qu'un point suit
+Un bouton de la fiche d'une ligne montre ce profil dans le volet du bas, avec un curseur qu'un point suit
 sur la carte (§Le panneau).
 
 ### Ce qu'il ne fait pas
@@ -90,8 +76,8 @@ Ce que `src/entry.ts` déclare réellement. **Table gatée** par
 
 **Chargé au démarrage, pour sa plus petite part.** Le bouton porte `requiresPlugin`, et le core teste si
 le greffon est **chargé** : paresseux, le bouton ne paraîtrait jamais. L'application le pose donc par une
-balise (`apps/geoleaf-app/index.html`). L'entrée ne porte que l'API, l'écoute du bouton et ses deux
-textes ; le calcul (`line-profile.ts`), le panneau (`profile-panel.ts`) et les profils gardés
+balise (`apps/geoleaf-app/index.html`). L'entrée ne porte que l'API, l'écoute du bouton, la fonction
+de menu et les mots de la langue affichée ; le calcul (`line-profile.ts`), le panneau (`profile-panel.ts`) et les profils gardés
 (`offline-preparation.ts`) sont des morceaux chargés au premier usage (`on-demand.ts`). Les deux parts ont chacune leur budget : `npm run size`.
 
 La façade `geoleaf-elevation-profile.plugin.js` ne fait que réexporter l'entrée hachée : sans elle, les
@@ -115,11 +101,18 @@ altitude, pas même vide : un appelant ne peut pas dessiner un plat à partir d'
 ## Le panneau
 
 L'action `elevation-profile.open` d'un widget `action` l'ouvre (`open-button.ts`) ; le bloc JSON est au
-README. `profile-panel.ts` en tient le cycle de vie, sur le panneau bas partagé de `host-runtime`.
+README. `entry.ts` déclare le volet par `registerPane` et `profile-panel.ts` le remplit ; le titre, la poignée, la
+fermeture et l'empilement sont ceux de l'interface.
+
+| Fonction                  | Genre        | Onglet sans fichier de menu | Proposée si                                            |
+| ------------------------- | ------------ | --------------------------- | ------------------------------------------------------ |
+| `elevation-profile.panel` | Volet du bas | Rangée du bas (`bottom`)    | `enabled`, et une couche dont la fiche porte le bouton |
+
+Ouvert par le menu, sans ligne, le volet dit d'où vient un profil : la fiche d'un itinéraire.
 
 | Module                               | Rôle                                                                              |
 | ------------------------------------ | --------------------------------------------------------------------------------- |
-| `panel-content.ts`                   | Titre, chiffres, légende des pentes, crédit, message d'un refus                   |
+| `panel-content.ts`                   | Nom de la ligne, chiffres, légende des pentes, crédit, message d'un refus         |
 | `profile-chart.ts`, `chart-scale.ts` | Courbe en SVG, une aire par suite de points de même classe ; échelles, calcul pur |
 | `profile-cursor.ts`                  | Curseur : souris, doigt, clavier ; glissière dont la valeur est parlée            |
 | `line-marker.ts`                     | Le point sur la carte, interpolé. Sans `globalThis.maplibregl`, la courbe seule   |
@@ -129,7 +122,7 @@ README. `profile-panel.ts` en tient le cycle de vie, sur le panneau bas partagé
 
 - **La fiche.** Une popup se ferme : elle désigne un lieu que la carte va quitter. Le panneau latéral
   reste sur ordinateur ; sur un téléphone, debout ou couché, il est rangé, puis rouvert quand
-  l'utilisateur ferme le profil — pas quand un autre panneau ou le guidage prend sa place.
+  le profil se ferme — pas quand un autre panneau ou un outil a pris sa place.
 - **La ligne** vient de `findLine` et `sewLine` (`host-runtime`) : des morceaux en désordre sont
   remis bout à bout ; un trou de plus de 50 m ou un embranchement n'a pas de profil, et le panneau le dit.
 - **Les couleurs** vont du vert au violet : la ligne porte celle de la pente, le sol une teinte pâle de la même.
@@ -144,18 +137,10 @@ coup d'après la projection ne suffit pas : elle n'est juste qu'une fois les tui
 carte bouge donc une fois, puis se corrige deux fois au plus quand le relief dessiné place le sol ailleurs.
 Tout autre mouvement y met fin : la carte reste où l'utilisateur la met.
 
-🛑 **Les crédits de la carte comptent comme couvrant.** Le panneau les soulève au-dessus de lui ; ils
-cachaient le départ de la ligne. Leur hauteur s'ajoute à celle du panneau, et ils sont tenus à l'écart de
-la mesure : sur un écran bas, ils passaient pour un obstacle du haut.
+Ce qui couvre la carte (volets, champs, boutons, crédits) est mesuré par `coveredInsets` de `host-runtime`.
 
-🛑 **Le panneau prend toujours le focus.** Une popup ouverte à la souris l'emporte en se fermant : il
-tombait sur le `body`, et Échap ne fermait pas le profil.
-
-🛑 **Le panneau se démonte avant son contenu** : il rend le focus s'il l'a encore. Le curseur retiré
-d'abord, le focus tombait sur la page.
-
-Sur un écran bas (500 px de haut ou moins), les barres de thèmes et de recherche sont masquées tant que le
-profil est ouvert : il n'y restait plus de carte.
+Le focus suit la règle de l'interface : il entre dans le volet ouvert par un bouton, et revient à ce bouton à la
+fermeture. « Réessayer » le garde dans le volet.
 
 ---
 
@@ -231,11 +216,11 @@ modèle.
 À la fin d'une préparation hors ligne du core (`geoleaf:cache:completed`), le greffon garde les altitudes des
 circuits préparés, puis une notification dit combien : « Profils altimétriques gardés : 12 », ou « 10 sur 12 ».
 
-| Module                   | Rôle                                                                |
-| ------------------------ | ------------------------------------------------------------------- |
-| `offline-preparation.ts` | Quelles couches, quelles lignes, jusqu'où ; le bilan                |
-| `kept-elevations.ts`     | La base IndexedDB du greffon, la clé d'une ligne, la validation     |
-| `open-action.ts`         | Le nom de l'action, que la préparation cherche dans le profil actif |
+| Module                   | Rôle                                                              |
+| ------------------------ | ----------------------------------------------------------------- |
+| `offline-preparation.ts` | Quelles couches, quelles lignes, jusqu'où ; le bilan              |
+| `kept-elevations.ts`     | La base IndexedDB du greffon, la clé d'une ligne, la validation   |
+| `open-action.ts`         | Le nom de l'action, et les couches du profil actif qui la portent |
 
 - **Quelles couches** : celles que la préparation vient de stocker, et dont la fiche porte le bouton
   « Profil ». Aucune clé de configuration. Une couche que la carte ne tient pas est lue dans son fichier.
@@ -252,7 +237,9 @@ circuits préparés, puis une notification dit combien : « Profils altimétriqu
   cours.
 - **Oubli de l'appareil** (1.0.2) : le greffon inscrit une étape auprès de
   `GeoLeaf.Storage.registerForgetStep` ; `forgetDevice()` vide alors la base, tous profils confondus
-  (`forgetAllKept`). Un core qui n'a pas ce membre n'inscrit rien.
+
+    (`forgetAllKept`). Un core qui n'a pas ce membre n'inscrit rien.
+
 - **Bornes**, en tête des deux modules : profils gardés (les plus anciens partent), tuiles lues par
   préparation, échecs de suite avant d'abandonner un hôte muet. Au-delà, les circuits restants sont comptés
   manquants.
@@ -313,6 +300,10 @@ Les bornes disent que la lecture est juste, pas que les modèles sont exacts.
 | `profile-panel.test.ts`      | Bouton, panneau, curseur, refus, fiche rangée et rouverte, focus, nom et crédit hostiles            |
 | `frame-line.test.ts`         | Ce qui couvre la carte, second mouvement, abandon                                                   |
 | `kept-profiles.test.ts`      | Clé, validation, bornes, vidage, base refusée ; choix des couches et bilan d'une préparation        |
+| `menu-function.test.ts`      | La fonction de menu, et quand elle est proposée                                                     |
+| `hostile-tiles.test.ts`      | Une tuile trop lourde ou trop grande n'est pas décodée                                              |
+| `forget-step.test.ts`        | L'étape inscrite à l'oubli de l'appareil                                                            |
+| `tilted-fit.test.ts`         | La caméra d'une ligne en relief                                                                     |
 
 Le décodage de l'image par le navigateur ne s'éprouve que dans un navigateur : happy-dom n'a ni
 `createImageBitmap` ni `OffscreenCanvas`. Les suites y substituent un décodeur (`createTileReader({ readPixels })`).

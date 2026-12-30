@@ -25,6 +25,18 @@ let panel: PanelModule | null = null;
 /** Counts the presses and the teardowns: only the last press may open anything. */
 let turn = 0;
 
+/** The interface shows the panel, asked from the menu or by a card. */
+export async function showPanel(): Promise<void> {
+    const mine = turn;
+    panel ??= await loadPanel();
+    if (mine === turn) panel?.showHint();
+}
+
+/** The interface no longer shows it. */
+export function leavePanel(): void {
+    panel?.onPanelClosed();
+}
+
 /** Opens the panel for a press, fetching it the first time. */
 async function open(request: OpenRequest): Promise<void> {
     const mine = ++turn;

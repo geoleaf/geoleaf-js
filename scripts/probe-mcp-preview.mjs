@@ -28,6 +28,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
 import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
+import { openPane } from "../e2e/helpers/shell.ts";
 
 // The package from the registry, never a hard-coded path: `byName` throws if it moved. The SDK's
 // client is a dev dependency of the server, so it is resolved there, at its owner — not through
@@ -165,12 +166,87 @@ async function run() {
     try {
         await scenario(client, browser, root);
         await checkLocalData(client, root);
+        await checkTable(client, browser);
     } finally {
         await browser.close();
         await client.close();
         await server.close();
         await rm(root, { recursive: true, force: true });
     }
+}
+
+/** A map composed by the tools alone — no file written by hand — whose table opens filled. */
+async function checkTable(client, browser) {
+    const P = { profile: "probe-table" };
+    /** @type {[string, Record<string, unknown>][]} */
+    const steps = [
+        [
+            "add_layer",
+            {
+                layer: "points",
+                label: "Points",
+                licence: "CC-BY-4.0",
+                attribution: "GeoLeaf probe",
+                source: { kind: "prepared", file: "points.geojson" },
+            },
+        ],
+        [
+            "set_fields",
+            {
+                layer: "points",
+                title: "name",
+                columns: [
+                    { name: "about", label: "About" },
+                    { name: "site", label: "Site" },
+                ],
+            },
+        ],
+        ["set_view", {}],
+        [
+            "set_menu",
+            { tabs: [{ name: "See", items: ["core.layers", "table.panel"] }], addPlugins: true },
+        ],
+    ];
+    for (const [tool, args] of steps) {
+        const out = await call(client, tool, { ...P, ...args });
+        check(
+            `${tool} composes the map with a table`,
+            out.isError !== true && out.json.table === undefined,
+            JSON.stringify(out.json)
+        );
+    }
+    const shown = await call(client, "show_profile", P);
+    const origin = new URL(shown.json.url).origin;
+    const context = await browser.newContext({
+        serviceWorkers: "block",
+        viewport: { width: 1280, height: 800 },
+    });
+    await context.route("**/*", (route) =>
+        route.request().url().startsWith(origin) ? route.continue() : route.abort()
+    );
+    const page = await context.newPage();
+    await page.goto(shown.json.url);
+    const cells = page.locator(".gl-table-panel__td");
+    let text = "";
+    try {
+        await page.locator(".gl-shell").waitFor({ timeout: 20000 });
+        await openPane(page, "table.panel", "table");
+        await page
+            .locator(".gl-table-panel__td", { hasText: "About 1" })
+            .first()
+            .waitFor({ timeout: 10000 });
+        text = (await cells.allTextContents()).join("|");
+    } catch (error) {
+        text = String(error).slice(0, 300);
+    }
+    if (SHOTS !== null) await page.screenshot({ path: join(SHOTS, "table.png") });
+    check(
+        "the table opens filled, its five rows under the columns asked for",
+        [1, 2, 3, 4].every((i) => text.includes(`About ${i}`) && text.includes(`example.org/${i}`)),
+        text
+    );
+    check("the table shows a hostile value as text", clean(await injected(page)), text);
+    await context.close();
 }
 
 /**
@@ -325,16 +401,21 @@ async function checkHiddenTab(client, browser, origin, linked) {
  * made hostile, which must show as text and run nothing.
  */
 async function checkCardsAndExport(client, page, root) {
-    const fields = await call(client, "set_fields", {
-        profile: "probe",
-        layer: "points",
-        title: "name",
-        fields: [
-            { name: "about", label: PLAIN_LABEL },
-            { name: "site", label: "Site", widget: "link" },
-        ],
-    });
-    check("set_fields writes the card", fields.isError !== true, JSON.stringify(fields.json));
+    // The FlatGeobuf twin lies over the points, and a click answers for the layer on top: both.
+    for (const layer of ["points", "binary"]) {
+        const fields = await call(client, "set_fields", {
+            profile: "probe",
+            layer,
+            title: "name",
+            fields: [
+                { name: "about", label: PLAIN_LABEL },
+                // In the side panel only: a popup that says it all offers no way to the panel.
+                { name: "site", label: "Site", widget: "link", surfaces: ["sidepanel"] },
+            ],
+        });
+        const isWritten = fields.isError !== true;
+        check(`set_fields writes the card of ${layer}`, isWritten, JSON.stringify(fields.json));
+    }
     const labels = await call(client, "set_style", {
         profile: "probe",
         layer: "points",
@@ -390,12 +471,13 @@ async function checkCard(page) {
         return { x: rect.left + p.x, y: rect.top + p.y };
     });
     await page.mouse.click(at.x, at.y);
-    const popup = page.locator(".gl-poi-popup").first();
+    const popup = page.locator(".gl-fi-popup-ml").first();
     const opened = await popup.waitFor({ state: "visible", timeout: 10000 }).then(
         () => true,
         () => false
     );
     const popupText = opened ? ((await popup.textContent()) ?? "") : "";
+    if (SHOTS !== null) await page.screenshot({ path: join(SHOTS, "card.png") });
     check("a click on a feature opens its card", opened);
     check(
         "the card shows the data's markup as text",
@@ -426,63 +508,31 @@ async function checkCard(page) {
     await page.keyboard.press("Escape");
 }
 
-/** The export button, its extent, its sheet titled with the hostile title, a PDF and a JPG. */
+/** The print panel from its function in the menu: its page titled with the hostile title, a PDF and a JPG. */
 async function checkExport(page) {
-    const button = page
-        .getByRole("button", { name: /Print \/ Export|Imprimer \/ Exporter/ })
-        .first();
-    const shown = await button.isVisible().catch(() => false);
-    check("the export button is on the map", shown);
-    if (!shown) return;
-    // An export closes the sheet: each format goes through the button again, as a user does.
-    for (const [kind, magic] of [
-        ["pdf", "%PDF"],
-        ["jpg", "\xff\xd8\xff"],
-    ]) {
-        if (!(await openSheet(page, button, kind === "pdf"))) return;
-        await download(page, kind, magic);
-    }
-}
-
-/** Opens the print sheet on an extent drawn across the map, its preview composed. */
-async function openSheet(page, button, first) {
-    await button.click();
-    const overlay = await page
-        .locator(".gl-emprise-overlay")
-        .waitFor({ state: "visible", timeout: 10000 })
-        .then(
-            () => true,
-            () => false
-        );
-    if (first) check("the export button opens the extent selector", overlay);
-    if (!overlay) return false;
     await page.evaluate(() => {
         Reflect.set(window, "__glPreviewReady", false);
-        document.addEventListener(
-            "geoleaf:print:preview:ready",
-            () => Reflect.set(window, "__glPreviewReady", true),
-            { once: true }
+        document.addEventListener("geoleaf:print:preview:ready", () =>
+            Reflect.set(window, "__glPreviewReady", true)
         );
     });
-    const canvas = await page.locator("canvas.maplibregl-canvas").first().boundingBox();
-    const pt = (fx, fy) => [canvas.x + fx * canvas.width, canvas.y + fy * canvas.height];
-    await page.mouse.move(...pt(0.3, 0.3));
-    await page.mouse.down();
-    await page.mouse.move(...pt(0.5, 0.5));
-    await page.mouse.move(...pt(0.7, 0.7));
-    await page.mouse.up();
-    await page.locator(".gl-emprise-ok").click({ timeout: 10000 });
-    await page.locator("#gl-print-modal").waitFor({ state: "visible", timeout: 10000 });
-    if (first) {
-        const title = await page.locator("#gl-print-title").inputValue();
-        check("the print sheet carries the map's title, as text", title === HOSTILE_LABEL, title);
-        const inSheet = await injected(page);
-        check("the print sheet runs nothing", clean(inSheet), JSON.stringify(inSheet));
-    }
+    const opened = await openPane(page, "print.panel").then(
+        () => "",
+        (e) => String(e).slice(0, 300)
+    );
+    check("the export is in the menu and opens its panel", opened === "", opened);
+    if (opened !== "") return;
+    const title = await page.locator("#gl-print-title").inputValue();
+    check("the print panel carries the map's title, as text", title === HOSTILE_LABEL, title);
+    const inPanel = await injected(page);
+    check("the print panel runs nothing", clean(inPanel), JSON.stringify(inPanel));
     await page.waitForFunction(() => Reflect.get(window, "__glPreviewReady") === true, null, {
-        timeout: 240000,
+        timeout: 60000,
     });
-    return true;
+    await download(page, "pdf", "%PDF");
+    // An export closes the panel: each format goes through the menu again, as a user does.
+    await openPane(page, "print.panel");
+    await download(page, "jpg", "\xff\xd8\xff");
 }
 
 /** Clicks an export format and reads the file the browser receives. */

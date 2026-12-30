@@ -22,7 +22,7 @@
  *
  * The types promise an UPPER BOUND: every file a schema accepts type-checks; the reverse is not
  * promised. Rendered raw, the generator breaks that promise, or empties it, in three ways — each
- * measured on the ten schemas and on every file of the repo's profiles:
+ * measured on the eleven schemas and on every file of the repo's profiles:
  *
  *   1. A sub-schema without any shape keyword (`styleCondition.value`, which takes any value)
  *      comes out as an OBJECT: 262 diagnostics on the repo's own profiles. It is marked

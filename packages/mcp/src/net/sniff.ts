@@ -21,11 +21,23 @@ import Papa from "papaparse";
 
 import { maskUrl } from "@geoleaf/profile-kit";
 
+import type { Cell } from "../data/data-table.js";
+import { datesIn } from "../data/dates.js";
 import type { ToolJson } from "../tool.js";
 
 /** The formats recognised. */
 export type SniffedFormat =
-    "pmtiles" | "flatgeobuf" | "zip" | "gzip" | "tiff" | "geojson" | "json" | "csv" | "unknown";
+    | "pmtiles"
+    | "flatgeobuf"
+    | "zip"
+    | "gzip"
+    | "tiff"
+    | "geojson"
+    | "json"
+    | "csv"
+    | "wms"
+    | "wmts"
+    | "unknown";
 
 /** The longest third-party text handed back, in code points. */
 export const MAX_TEXT = 64;
@@ -184,6 +196,9 @@ export function sniffFormat(head: Uint8Array): SniffedFormat {
     if (text.startsWith("{") || text.startsWith("[")) {
         return /"type"\s*:\s*"(FeatureCollection|Feature)"/.test(text) ? "geojson" : "json";
     }
+    if (/<(?:WMS_Capabilities|WMT_MS_Capabilities)[\s>]/.test(text)) return "wms";
+    // A WMTS names itself by its namespace, among the attributes of its root.
+    if (/<[\w:]*Capabilities\s/.test(text) && /opengis\.net\/wmts/.test(text)) return "wmts";
     const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
     return /[,;\t]/.test(firstLine) && text.includes("\n") ? "csv" : "unknown";
 }
@@ -298,6 +313,8 @@ type ColumnSample = {
 type CsvSample = {
     readonly delimiter: string;
     readonly columns: ColumnSample[];
+    /** The columns that hold dates, or are named after one. */
+    readonly timeline?: ToolJson;
     /** Present when the header names more columns than are handed back: how many it names. */
     readonly columnCount?: number;
     readonly truncated?: true;
@@ -329,9 +346,29 @@ export function sampleCsv(text: string): CsvSample | null {
         };
     });
     const delimiter = parsed.meta.delimiter;
-    return names.length > MAX_ITEMS
-        ? { delimiter, columns, columnCount: names.length, truncated: true }
-        : { delimiter, columns };
+    const found = datesFound(names.map((name, at) => [name, rows.map((row) => row[at] ?? "")]));
+    return {
+        delimiter,
+        columns,
+        ...found,
+        ...(names.length > MAX_ITEMS ? { columnCount: names.length, truncated: true } : {}),
+    };
+}
+
+/**
+ * What of a table a timeline can use, under the key an answer gives it.
+ *
+ * @param columns - Each column's name and a few of its values.
+ * @returns `timeline` — columns that hold dates, columns named after one —, or nothing.
+ */
+export function datesFound(
+    columns: ReadonlyArray<readonly [name: string, samples: readonly Cell[]]>
+): { readonly timeline?: ToolJson } {
+    const { dates, columnsPerDate } = datesIn(
+        columns.map(([name, samples]) => ({ name, samples }))
+    );
+    if (dates === undefined && columnsPerDate === undefined) return {};
+    return { timeline: boundedJson({ dates, columnsPerDate }) };
 }
 
 /** A decimal number, point or comma, exponent accepted; read without a backtracking regex. */

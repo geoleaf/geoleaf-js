@@ -2,7 +2,7 @@
  * @geoleaf-plugins/measure — Unit button cycle and labels
  * © 2026 Mattieu Pottier — MIT License
  *
- * What the two unit buttons of the floating menu cycle through, what they show, and what
+ * What the two unit buttons cycle through, what they show, and what
  * they are called for assistive technology. Pure functions: the menu keeps the state.
  * https://geoleaf.dev
  */

@@ -30,7 +30,7 @@ export const MAX_LAYER_CAP = 99;
 const DEFAULTS = {
     enabled: true,
 
-    // Read by the toolbar slot of `entry.ts` as `modules.isochrone.showButton` — the SAME
+    // Read by the menu entry of `entry.ts` as `modules.isochrone.showButton` — the SAME
     // branch this file reads (INV-CONFIG).
     showButton: true,
 
@@ -90,7 +90,7 @@ const DEFAULTS = {
 export interface PluginConfig {
     /** `false`: `open()` answers `false`. The button follows `showButton` alone. */
     enabled: boolean;
-    /** Shows the toolbar button. `false` hides it; the API stays usable. */
+    /** Shows the button. `false` hides it; the API stays usable. */
     showButton: boolean;
     /** Routing engine id, matched against the registered providers. Unknown: refused. */
     provider: string;

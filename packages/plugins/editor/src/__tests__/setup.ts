@@ -4,7 +4,7 @@
  * Provides:
  *  - A base GeoLeaf global installed at module load (for config.test.ts compatibility)
  *  - installMockGeoLeaf / uninstallMockGeoLeaf helpers for per-test map setup
- *  - makeMockMaplibreMap for floating-menu tests
+ *  - makeMockMaplibreMap for the tests that need a map
  */
 
 import { vi, beforeEach } from "vitest";
@@ -32,7 +32,7 @@ export function makeMockMaplibreMap(): any {
 }
 
 // ---------------------------------------------------------------------------
-// GeoLeaf dynamic helpers (used by floating-menu.test.ts)
+// GeoLeaf dynamic helpers (for the tests that need a map)
 // ---------------------------------------------------------------------------
 
 export function installMockGeoLeaf(overrides?: { nativeMap?: any }): void {
@@ -53,7 +53,7 @@ export function installMockGeoLeaf(overrides?: { nativeMap?: any }): void {
             register: vi.fn(),
         },
         I18n: {
-            registerDict: vi.fn(),
+            registerLang: vi.fn(),
             t: vi.fn((key: string) => key),
             getLabel: vi.fn((key: string) => key),
         },
@@ -74,7 +74,7 @@ export function uninstallMockGeoLeaf(): void {
 
 const _mockPlugins = { register: vi.fn(), isLoaded: vi.fn().mockReturnValue(false) };
 const _mockI18n = {
-    registerDict: vi.fn(),
+    registerLang: vi.fn(),
     t: vi.fn((key: string) => key),
     getLabel: vi.fn((key: string) => key),
 };
@@ -112,7 +112,7 @@ if (typeof (globalThis as any).ResizeObserver === "undefined") {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    // Restore base GeoLeaf if a floating-menu test called uninstallMockGeoLeaf()
+    // Restore base GeoLeaf if a test called uninstallMockGeoLeaf()
     if (!(globalThis as any).GeoLeaf) {
         (globalThis as any).GeoLeaf = {
             _version: "2.0.0",

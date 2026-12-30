@@ -65,16 +65,12 @@ function _installGeoLeafStorage(api: any) {
 function makeSelf(options: any = {}) {
     const self: any = {
         options: {
-            position: options.position || "topright",
-            collapsed: options.collapsed || false,
-            collapsible: options.collapsible !== false,
             mode: options.mode,
         },
         _eventCleanups: [],
         _map: null,
         _container: document.createElement("div"),
         _bodyEl: null,
-        _toggleBtn: null,
         _layersContent: null,
         _layersToggleBtn: null,
         _statusToggleBtn: null,
@@ -100,7 +96,6 @@ function makeSelf(options: any = {}) {
     self._handleLayersToggle = vi.fn();
     self._handleStatusToggle = vi.fn();
     self._handleCancelled = vi.fn();
-    self._toggleCollapsed = vi.fn();
     self._updateProgress = vi.fn();
     self._updatePullProgress = vi.fn();
     self._updateClearProgress = vi.fn();

@@ -27,6 +27,7 @@
         "basemapsFile": "config/core/basemaps.json",
         "uiFile": "config/core/ui.json",
         "featuresFile": "config/core/features.json",
+        "menuFile": "config/core/menu.json",
         "modules": {
             "theme-selector": "config/plugins/theme-selector.json",
             "legend": "config/plugins/legend.json",
@@ -45,7 +46,8 @@
             "editor": "config/plugins/editor.json",
             "measure": "config/plugins/measure.json",
             "position-share": "config/plugins/position-share.json",
-            "spatial-join": "config/plugins/spatial-join.json"
+            "spatial-join": "config/plugins/spatial-join.json",
+            "timeline": "config/plugins/timeline.json"
         },
         "mappingFile": "config/core/mapping.json"
     }

@@ -11,15 +11,12 @@
  * Each function initializes one feature domain after secondary modules are loaded.
  */
 
-import type {
-    DesktopPanelBuilderContext,
-    FeatureInitContext,
-    GeoJSONInitContext,
-    MobileToolbarBuilderContext,
-} from "./app-types.js";
+import type { FeatureInitContext, GeoJSONInitContext } from "./app-types.js";
 import { asFn, member } from "./app-types.js";
 import type { IMapAdapter } from "../contracts/map-adapter.contract.js";
 import { asObject } from "../utils/general/type-guards.js";
+import { readFunctionCatalog } from "../kernel/ui/menu/function-catalog.js";
+import { resolveMenu } from "../kernel/ui/menu/resolve-menu.js";
 import { isCapabilityServed } from "./capability-presence.js";
 import type { BasemapConfig, GeoLeafConfig } from "../kernel/config/geoleaf-config/config-types.js";
 
@@ -261,106 +258,62 @@ export function initGeoJSON({ GeoLeaf, map, AppLog, _app }: GeoJSONInitContext):
 }
 
 /**
- * Builds the mobile-toolbar sheet-title map (only present titles). Helper for
- * initUIPanels — keeps the conditional spreads out of the orchestrator.
+ * Whether the user may change the theme of the map. `theme-selector` registers when its key is
+ * absent, but offers its themes only on `enabled === true`: the interface reads that rule.
  */
-function _buildSheetTitles(cfg: GeoLeafConfig) {
-    const searchTitle = member(cfg.modules?.filter, "title");
-    const layersTitle = member(cfg.layerManagerConfig, "title");
-    const legendTitle = member(cfg.modules?.legend, "title");
-    return {
-        ...(searchTitle ? { filters: searchTitle } : {}),
-        ...(layersTitle ? { layers: layersTitle } : {}),
-        ...(legendTitle ? { legend: legendTitle } : {}),
-    };
+function _isThemeSelectorShown(cfg: GeoLeafConfig): boolean {
+    return (
+        isCapabilityServed("theme-selector", cfg) &&
+        cfg.modules?.["theme-selector"]?.enabled === true
+    );
+}
+
+/** The faults of one source named in the console; past them, their number is enough. */
+const MAX_MENU_FAULTS = 20;
+
+/** Names the first faults of one source in the console, and counts the others. */
+function _warnFaults(
+    faults: readonly string[],
+    source: string,
+    AppLog: FeatureInitContext["AppLog"]
+): void {
+    for (const fault of faults.slice(0, MAX_MENU_FAULTS)) AppLog.warn(`[Menu] ${fault}`);
+    const left = faults.length - MAX_MENU_FAULTS;
+    if (left > 0) AppLog.warn(`[Menu] ${left} more fault(s) in ${source}.`);
 }
 
 /**
- * Builds the option bag for GeoLeaf.UI.initMobileToolbar. Helper for initUIPanels:
- * the `ui` defaults are read once to keep complexity low.
+ * Names what is wrong in the profile's menu file, then in the functions the modules declare.
+ * Nothing here stops the boot: the map starts with the usable part of the menu, or with the
+ * default one.
  */
-function _buildMobileToolbarOptions({ GeoLeaf, cfg, map, glMain }: MobileToolbarBuilderContext) {
-    const ui = cfg?.ui ?? {};
-    return {
-        glMain,
-        map,
-        // `showAddPoi` and `poiAddDefaultPosition` left with the button. The
-        // second was a PLUGIN config key (`modules.addpoi.defaultPosition`) read
-        // by the kernel; both now live under `modules.editor`, with their reader.
-        // Each button follows the PRESENCE of the capability that serves it — embarked AND
-        // switched on (`capability-presence.ts`) —, never the configuration alone: a bundle
-        // without the capability would otherwise show a button that does nothing.
-        showGeolocation: isCapabilityServed("geolocation", cfg),
-        // `theme-selector` registers when its key is absent but builds its bar only on
-        // `enabled === true` (`theme-selector.ts`, `_createUI`): the button reads that rule.
-        showThemeSelector:
-            isCapabilityServed("theme-selector", cfg) &&
-            cfg.modules?.["theme-selector"]?.enabled === true,
-        showFilterPanel: isCapabilityServed("filter", cfg),
-        // Proximity is a filter: it goes with the filter capability.
-        showProximity: isCapabilityServed("filter", cfg),
-        showLayerManager: ui.showLayerManager !== false,
-        showLegend: isCapabilityServed("legend", cfg),
-        sheetTitles: _buildSheetTitles(cfg),
-        getFilterActiveState: () => GeoLeaf.Filter?.hasActiveFilters?.() ?? false,
-        onResetFilters: () => GeoLeaf.Filter?.reset?.(),
-    };
+function _reportMenuFaults(cfg: GeoLeafConfig, AppLog: FeatureInitContext["AppLog"]): void {
+    const catalog = readFunctionCatalog();
+    _warnFaults(resolveMenu(cfg.menu, catalog.functions).faults, "the menu file", AppLog);
+    _warnFaults(catalog.faults, "the declared functions", AppLog);
 }
 
 /**
- * Builds the option bag for GeoLeaf.UI.initDesktopPanel. Helper for initUIPanels.
- */
-function _buildDesktopPanelOptions({ GeoLeaf, cfg, glMain }: DesktopPanelBuilderContext) {
-    const ui = cfg?.ui ?? {};
-    return {
-        glMain,
-        titleFilters: member(cfg.modules?.filter, "title"),
-        titleLayers: member(cfg.layerManagerConfig, "title"),
-        titleLegend: member(cfg.modules?.legend, "title"),
-        showFilters: isCapabilityServed("filter", cfg),
-        showLayers: ui.showLayerManager !== false,
-        showLegend: isCapabilityServed("legend", cfg),
-        showThemeToggle: ui.showPanelThemeToggle !== false,
-        getFilterActiveState: () => GeoLeaf.Filter?.hasActiveFilters?.() ?? false,
-    };
-}
-
-/**
- * Initialize mobile toolbar pill bar and desktop right panel.
+ * Lays the interface around the map, at every width.
  * @param deps Shared boot dependencies passed by `initApp`.
  */
-export function initUIPanels({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext) {
-    // Mobile utilities pill bar + sheet (Phase 2 Mobile Friendly)
-    const initMobileToolbar = asFn(member(GeoLeaf.UI, "initMobileToolbar"));
-    if (initMobileToolbar) {
-        try {
-            const glMain = document.querySelector<HTMLElement>(".gl-main");
-            if (glMain) {
-                initMobileToolbar.call(
-                    GeoLeaf.UI,
-                    _buildMobileToolbarOptions({ GeoLeaf, cfg, map, glMain })
-                );
-                AppLog.log("Mobile pill bar and sheet initialized.");
-            }
-        } catch (e) {
-            AppLog.warn("Error initializing mobile pill bar:", e);
-        }
-    }
-
-    // Persistent right sidebar for desktop (>= 1440px) (Phase 9 Mobile Friendly)
-    const initDesktopPanel = asFn(member(GeoLeaf.UI, "initDesktopPanel"));
-    if (initDesktopPanel) {
-        try {
-            const glMainDesktop = document.querySelector<HTMLElement>(".gl-main");
-            if (glMainDesktop) {
-                initDesktopPanel.call(
-                    GeoLeaf.UI,
-                    _buildDesktopPanelOptions({ GeoLeaf, cfg, glMain: glMainDesktop })
-                );
-                AppLog.log("Right desktop sidebar initialized.");
-            }
-        } catch (e) {
-            AppLog.warn("Error initializing right desktop panel:", e);
-        }
+export function initUIPanels({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext): void {
+    _reportMenuFaults(cfg, AppLog);
+    const initShell = asFn(member(GeoLeaf.UI, "initShell"));
+    const glMain = document.querySelector<HTMLElement>(".gl-main");
+    if (!initShell || !glMain) return;
+    try {
+        initShell.call(GeoLeaf.UI, {
+            glMain,
+            map,
+            menu: cfg.menu,
+            hasThemes: _isThemeSelectorShown(cfg),
+            hasGeolocation: isCapabilityServed("geolocation", cfg),
+            hasQueue: isCapabilityServed("offline", cfg),
+            hasBars: cfg.ui?.showBars !== false,
+            ...(cfg.ui?.openPanel !== undefined && { openPanel: cfg.ui.openPanel }),
+        });
+    } catch (e) {
+        AppLog.warn("Error initializing the interface:", e);
     }
 }

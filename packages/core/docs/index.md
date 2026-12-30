@@ -31,23 +31,20 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.33.0 <Badge type="tip" text="2026-12-25" />
+## Release v3.33.1 <Badge type="tip" text="2026-12-25" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.5.0,
-`@geoleaf/field-renderer` 1.6.0 and nineteen plugins.
+A patch release of `@geoleaf/core`.
 
 **Highlights:**
 
-- **Added** — a shared link opens the very view it was made from, an entry being typed in the
-  editor survives a reload, and `GeoLeaf.Layers.readDeclared` reads a layer without showing it.
-- **Added** — the MCP server exports a map as a whole site.
-- **Changed** — every member of the ambient namespace facades is named: the
-  `[key: string]: unknown` tail of nineteen of them is gone, a change of types only.
-- **Fixed** — layers and basemaps that cannot be loaded are named on screen, a capture whose
-  sending was cut by a reload leaves by itself, and a printed sheet is drawn at the scale it states
-  on a basemap in relief too.
+- **Added** — when a write queued offline replaces a version changed elsewhere in the meantime, one
+  warning says so on screen, with the number of versions replaced.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.33.0 (2026-12-25) — a minor release of `@geoleaf/core`, published with `@geoleaf/mcp`
+0.5.0, `@geoleaf/field-renderer` 1.6.0 and nineteen plugins: a shared link opens the very view it was
+made from, an entry being typed survives a reload, and the MCP server exports a map as a whole site.
 
 Release v3.32.0 (2026-12-23) — a minor release of `@geoleaf/core`, published with `@geoleaf/mcp`
 0.4.0 and eighteen plugins: five demonstration profiles, proportional circles that follow the zoom,

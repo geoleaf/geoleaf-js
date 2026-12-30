@@ -11,7 +11,7 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 import { RouteModule } from "../../src/capabilities/route/module.js";
 import { LabelsModule } from "../../src/capabilities/labels/module.js";
 import { LegendModule } from "../../src/capabilities/legend/module.js";
-import type { ILifecycleModule, IModuleUISlot } from "../../src/contracts/core-module.contract.js";
+import type { ILifecycleModule } from "../../src/contracts/core-module.contract.js";
 
 // ── RouteModule ──────────────────────────────────────────────────────────────
 
@@ -85,20 +85,6 @@ describe("LegendModule", () => {
 
     it("depends on geojson", () => {
         expect([...mod.dependencies]).toEqual(["geojson"]);
-    });
-
-    it("declares a mobileIcon UI slot", () => {
-        expect(mod.ui).toBeDefined();
-        expect(mod.ui.mobileIcon).toBeDefined();
-        expect((mod.ui.mobileIcon as NonNullable<IModuleUISlot["mobileIcon"]>).profileKey).toBe(
-            "modules.legend.enabled"
-        );
-        expect((mod.ui.mobileIcon as NonNullable<IModuleUISlot["mobileIcon"]>).labelKey).toBe(
-            "aria.toolbar.legend"
-        );
-        expect((mod.ui.mobileIcon as NonNullable<IModuleUISlot["mobileIcon"]>).icon).toContain(
-            "<svg"
-        );
     });
 
     it("init() does not throw", () => {

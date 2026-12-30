@@ -55,6 +55,7 @@ export const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]>
     ],
     ["set_view", { profile: "kourou" }, [["profile"]]],
     ["set_map", { profile: "kourou", title: "Kourou" }, [["profile"]]],
+    ["set_menu", { profile: "kourou" }, [["profile"]]],
     [
         "set_basemap",
         {
@@ -67,6 +68,11 @@ export const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]>
     ],
     ["set_itinerary", { profile: "kourou" }, [["profile"]]],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }, [["profile"], ["layer"]]],
+    [
+        "set_timeline",
+        { profile: "kourou", dated: [{ by: "period", layer: "a", from: "2010" }] },
+        [["profile"], ["dated", "0", "layer"]],
+    ],
     [
         "set_fields",
         { profile: "kourou", layer: "a", title: "name" },

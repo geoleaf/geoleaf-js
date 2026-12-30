@@ -20,12 +20,12 @@
  * starts after it.
  */
 
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { readStore, seedStore, GEOLEAF_DB } from "./helpers/idb.js";
-import { armEditor } from "./helpers/editor.js";
+import { armEditor, projectMidVertex } from "./helpers/editor.js";
 import { awaitSettledCamera } from "./helpers/camera.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, EarlyWin, LayersApi, Win } from "./helpers/page-api.js";
@@ -167,45 +167,6 @@ async function armWritableLayer(context: BrowserContext): Promise<{ served: numb
     return witness;
 }
 
-/** Page coordinates of the loaded line's middle vertex — see spec 38 for the waits' motives. */
-async function projectMidVertex(page: Page): Promise<{ x: number; y: number }> {
-    await expect
-        .poll(
-            async () =>
-                page.evaluate((id) => {
-                    const G = (window as Win<Api>).GeoLeaf;
-                    const map = G.Core.getMap().getNativeMap();
-                    // A projection taken mid-animation is stale by the time the mouse acts on
-                    // it — spec 43 already carried this guard; see `helpers/camera.js`.
-                    if (map.isMoving()) return 0;
-                    const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-                        [number, number][] | undefined;
-                    const middle = coords?.[Math.floor(coords.length / 2)];
-                    if (!middle) return 0;
-                    if (map.getZoom() < 8) {
-                        map.jumpTo({ center: middle, zoom: 9 });
-                        return 0;
-                    }
-                    return map.queryRenderedFeatures().filter((f) => f.layer.id.includes(id))
-                        .length;
-                }, LAYER.id),
-            { timeout: 30000, intervals: [500], message: "la ligne n'est jamais rendue à l'écran" }
-        )
-        .toBeGreaterThan(0);
-
-    return page.evaluate((id) => {
-        const G = (window as Win<Api>).GeoLeaf;
-        const coords = G.Layers.getFeatures(id)[0]?.geometry.coordinates as
-            [number, number][] | undefined;
-        const c = coords?.[Math.floor(coords.length / 2)];
-        if (!c) throw new Error(`no line loaded in ${id}`);
-        const map = G.Core.getMap().getNativeMap();
-        const p = map.project(c);
-        const rect = map.getContainer().getBoundingClientRect();
-        return { x: p.x + rect.left, y: p.y + rect.top };
-    }, LAYER.id);
-}
-
 test("[offline] un conflit tranché conserve la version qu'il écrase", async ({ page, context }) => {
     const sent: { method: string; url: string }[] = [];
     // 🛑 ON THE CONTEXT, AND NOT ON THE PAGE — measured here on 17/09/2026, and it is the
@@ -314,7 +275,7 @@ test("[offline] un conflit tranché conserve la version qu'il écrase", async ({
     await awaitSettledCamera(page);
 
     // Select, move a vertex, commit — the gestures of spec 44, on a row that moved under us.
-    const mid = await projectMidVertex(page);
+    const mid = await projectMidVertex(page, LAYER.id);
     await page.mouse.click(mid.x, mid.y);
     await page.waitForFunction(
         () => {

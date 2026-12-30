@@ -55,12 +55,12 @@ import {
     getWorkerHeaders,
 } from "./fetch-interceptor.js";
 import { installMapLibreBridge } from "./maplibre-bridge.js";
-import { closeLoginModal, MODAL_CLOSED, showLoginModal } from "./login-ui.js";
+import { closeLoginModal, MODAL_CLOSED, openLogin } from "./login-ui.js";
 import { armSessionResume, concernsSession, disarmSessionResume } from "./session-resume.js";
 import { readSession, registerSessionReader } from "./session-reader.js";
 import type { ConnectorSession } from "./session-reader.js";
 import { armRenewalRetry, disarmRenewalRetry } from "./renewal-retry.js";
-import { installCredentialButton, uninstallCredentialButton } from "./credential-button.js";
+import { isAccountWanted, offerAccount, withdrawAccount } from "./account-pane.js";
 import { armSessionWarning, disarmSessionWarning } from "./session-warning.js";
 import { PairSessions } from "./pair-session.js";
 import { concludeStanding, startStanding } from "./session-aside.js";
@@ -167,6 +167,10 @@ function _unwireGuidedReconnect(): void {
     delete host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__;
 }
 
+/** The login window of a configuration, unless another one replaced it meanwhile. */
+const _showLogin = (config: ConnectorConfig): Promise<void> =>
+    openLogin(config, () => _currentConfig === config);
+
 /**
  * Shows the login window, and never throws: it runs from an event listener. A window the user
  * closes is an answer, not a fault; one that cannot open — the host's `mount()` threw — is said,
@@ -174,7 +178,7 @@ function _unwireGuidedReconnect(): void {
  */
 async function _reconnect(config: ConnectorConfig): Promise<void> {
     try {
-        await showLoginModal(config);
+        await _showLogin(config);
     } catch (error) {
         if ((error as Error | undefined)?.message === MODAL_CLOSED) return;
         console.warn("[GeoLeaf Connector] The login window could not be opened:", error);
@@ -392,7 +396,7 @@ function _armBeforeSessionRead(config: ConnectorConfig): void {
 
 /**
  * Installs what carries the token: the fetch interceptor, the worker hook, the MapLibre bridge —
- * and the credential button.
+ * and the account.
  */
 function _installTransports(config: ConnectorConfig): void {
     // Install fetch monkey-patch
@@ -415,9 +419,9 @@ function _installTransports(config: ConnectorConfig): void {
 
     // ⚠️ DECIDED AFTER INSTALLING. A login window the user closes rejects `configure()`;
     // installed after it, nothing would inject a token obtained later by `openLoginModal()`. The
-    // credential button is part of it: it is what reopens the window the user closed.
+    // account is part of it: it is what asks again after the user closed the window.
     // Idempotent, no-op if not enabled.
-    installCredentialButton(config);
+    offerAccount(config);
 }
 
 /** Ends, and says, a stored session the server refused at startup. */
@@ -442,8 +446,7 @@ async function _declareRefusedAtStartup(
  *
  * 🛑 It used to run only when that call had FINISHED. One that threw (no session, no window), or
  * whose window was dismissed, had installed everything and finished nothing: the next call made
- * its first renewal with the previous interceptor in place, and the « UI only » credential button
- * of the boot was never replaced by a first `configure()`.
+ * its first renewal with the previous interceptor in place.
  */
 function _teardown(): void {
     // A relaunch armed for the previous session must not renew this one.
@@ -451,7 +454,7 @@ function _teardown(): void {
     _unwireGuidedReconnect();
     disarmSessionResume();
     disarmSessionWarning();
-    uninstallCredentialButton();
+    withdrawAccount();
     uninstallFetchInterceptor();
     // Its window too: left on screen, the next call joined it and signed in to the wrong server.
     closeLoginModal();
@@ -482,7 +485,7 @@ async function _settleSession(config: ConnectorConfig, session: SessionState): P
     }
     if (config.auth?.requireSession === false) return;
     if (config.auth?.ui) {
-        await showLoginModal(config);
+        await _showLogin(config);
         return;
     }
     throw new ConfigError(
@@ -509,7 +512,7 @@ export async function openLoginModal(): Promise<void> {
                 "Call GeoLeaf.Connector.configure() with auth first."
         );
     }
-    return showLoginModal(_currentConfig);
+    return _showLogin(_currentConfig);
 }
 
 /** The configuration in force, with its `auth` — or the `ConfigError` a sign-in throws. */
@@ -655,19 +658,24 @@ function _registerForgetStep(): void {
 }
 
 /**
- * Puts the credential button of a configured connector back in the bars of the application
- * now starting — the one `configure()` installed left with the bars of the previous one.
+ * Offers the account of a configured connector to the application now starting: what `configure()`
+ * declared left with the previous one. Idempotent.
  *
- * Reads `_currentConfig` here, with its writer (see the header). Idempotent.
- *
- * @returns `true` when a configuration is in force — its button is then the one to show, if it
- *   asks for one. That includes a `configure()` that threw or whose window was dismissed: it
- *   installed everything, and the button is what reopens the window.
+ * That includes a `configure()` that threw or whose window was dismissed: it installed
+ * everything, and the account is what asks for the session again.
  */
-export function reinstallCredentialButton(): boolean {
-    if (!_currentConfig) return false;
-    installCredentialButton(_currentConfig);
-    return true;
+export function offerAccountAgain(): void {
+    if (_currentConfig) offerAccount(_currentConfig);
+}
+
+/**
+ * Whether the application offers the account: the host's configuration asks for it, or the
+ * profile does.
+ *
+ * @returns `true` when one of them does.
+ */
+export function isAccountOffered(): boolean {
+    return isAccountWanted(_currentConfig);
 }
 
 /**

@@ -11,8 +11,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 /**
  * ## 🛑 The defect this file exists for, and why nothing else could see it
  *
- * `tooltip`, `modal-shell` and `confirm-dialog` used to carry a module-scope side-effect import of its stylesheet at module
- * scope. The build turns that into an unconditional adoption into
+ * `modal-shell` and `confirm-dialog` used to carry a side-effect import of their stylesheet at
+ * module scope. The build turns that into an unconditional adoption into
  * `document.adoptedStyleSheets` — **a side effect rollup cannot remove**. The JS was shaken out
  * of every bundle that never called these functions; the stylesheet was not.
  *
@@ -61,16 +61,6 @@ describe("les feuilles `.lazy.css` n'entrent pas au chargement du module", () =>
         expect(adopted()).toBe(0);
     });
 
-    it("🛑 importer `tooltip` n'adopte RIEN", async () => {
-        await import("../ui/tooltip.js");
-        expect(adopted()).toBe(0);
-    });
-
-    it("🛑 importer `bottom-panel` n'adopte RIEN", async () => {
-        await import("../ui/bottom-panel.js");
-        expect(adopted()).toBe(0);
-    });
-
     it("🛑 importer le BARIL n'adopte rien non plus — c'est par lui que les plugins entrent", async () => {
         // The one that matters in practice: a plugin writes `import { getGeoLeaf } from
         // "@geoleaf/host-runtime"`, and it is the barrel that used to drag three stylesheets in
@@ -95,43 +85,5 @@ describe("elles entrent au premier APPEL, et une seule fois", () => {
         expect(adopted()).toBe(0);
         void confirmDialog({ message: "m", confirmLabel: "ok", cancelLabel: "non" });
         expect(adopted()).toBeGreaterThanOrEqual(1);
-    });
-
-    it("`createBottomPanel` adopte à la création, avant que le panneau soit dessiné", async () => {
-        const { createBottomPanel } = await import("../ui/bottom-panel.js");
-        const build = () =>
-            createBottomPanel(document.createElement("div"), {
-                label: "test",
-                onRequestClose: () => {},
-            });
-        expect(adopted()).toBe(0);
-        build();
-        expect(adopted()).toBe(1);
-        build();
-        expect(adopted()).toBe(1);
-    });
-
-    it("`wireTooltips` adopte AVANT de poser les écouteurs", async () => {
-        // Before, not inside: the sheet is then in place well ahead of the first hover, so
-        // nothing flashes unstyled on the way in.
-        const { wireTooltips } = await import("../ui/tooltip.js");
-        const root = document.createElement("div");
-        root.innerHTML = '<button data-tooltip="x"></button>';
-        expect(adopted()).toBe(0);
-        wireTooltips(
-            () => root,
-            () => null
-        );
-        expect(adopted()).toBe(1);
-    });
-
-    it("`showTooltip` adopte aussi — un hôte peut positionner sans câbler", async () => {
-        const { showTooltip } = await import("../ui/tooltip.js");
-        const el = document.createElement("div");
-        const btn = document.createElement("button");
-        btn.dataset.tooltip = "x";
-        expect(adopted()).toBe(0);
-        showTooltip(el, btn);
-        expect(adopted()).toBe(1);
     });
 });

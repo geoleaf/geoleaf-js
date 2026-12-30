@@ -7,23 +7,24 @@
  *    legend into its body with their own header: « Couches » then « COUCHES », « Légende » then
  *    « LÉGENDE ». The filter panel already hid its header there; the other two did not.
  * 2. **Legend folded in the sheet.** With `collapsedByDefault`, the legend arrived folded: a
- *    second tap to read anything. The side panel already forced it open on wide screens.
+ *    second tap to read anything.
  * 3. **Long name cut.** The side panel's title was held on one line with an ellipsis: on a phone
  *    a feature's full name was readable nowhere in the panel.
  *
  * ## What the spec demands
  *
- * At a phone's width: in the Layers and Legend sheets, the sheet's title shows and the moved
- * panel's own title does not; the legend's body shows. A side panel opened on a long name shows
- * it whole — no horizontal overflow of the title.
+ * At a phone's width: the Layers and Legend sheets carry their name once, as the sheet's heading;
+ * the legend shows what it holds. A card opened on a long name shows it whole — no horizontal
+ * overflow of the title.
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
 import type { Win } from "./helpers/page-api.js";
 import { positionInExtent } from "./helpers/reference-profile.js";
+import { openPane } from "./helpers/shell.js";
 
 /** The one member this spec calls on the page. */
 interface Api {
@@ -60,24 +61,35 @@ test.beforeEach(async ({ page }) => {
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
 });
 
-async function openSheet(page: Page, sheet: string): Promise<void> {
-    const button = page.locator(`[data-gl-sheet="${sheet}"]`).locator("visible=true").first();
-    await expect(button).toBeVisible({ timeout: 15_000 });
-    await button.click();
-    await expect(page.locator(".gl-sheet-panel__title")).toBeVisible();
+/** Opens the sheet of a function, and checks it says its name once: in its heading. */
+async function openSheet(page: Page, fn: string, paneId: string): Promise<Locator> {
+    await openPane(page, fn, paneId);
+    const sheet = page.locator(".gl-shell__pane--left");
+    const heading = sheet.locator(".gl-shell__pane-title");
+    await expect(heading).toBeVisible();
+    const name = ((await heading.textContent()) ?? "").trim();
+    expect(name, "la feuille n'a pas de titre").not.toBe("");
+    // Case aside: the second title was written in capitals.
+    const said = sheet.getByText(name, { exact: false }).filter({ visible: true });
+    const twins = (await said.allTextContents()).filter(
+        (text) => text.trim().toLowerCase() === name.toLowerCase()
+    );
+    expect(twins, "le titre de la feuille est répété").toHaveLength(1);
+    return sheet;
 }
 
 test("feuille Couches : un seul titre", async ({ page }) => {
-    await openSheet(page, "layers");
-    await expect(page.locator(".gl-sheet-panel__body .gl-layer-manager")).toBeVisible();
-    await expect(page.locator(".gl-sheet-panel__body .gl-layer-manager__title")).toBeHidden();
+    const sheet = await openSheet(page, "core.layers", "layers");
+    await expect(sheet.locator(".gl-layer-manager")).toBeVisible();
 });
 
 test("feuille Légende : un seul titre, et la légende dépliée", async ({ page }) => {
-    await openSheet(page, "legend");
-    await expect(page.locator(".gl-sheet-panel__body .gl-map-legend")).toBeVisible();
-    await expect(page.locator(".gl-sheet-panel__body .gl-map-legend__title")).toBeHidden();
-    await expect(page.locator(".gl-sheet-panel__body .gl-map-legend__body")).toBeVisible();
+    const sheet = await openSheet(page, "legend.panel", "legend");
+    await expect(sheet.locator(".gl-map-legend")).toBeVisible();
+    // One entry per layer, each folded on its own: the legend as a whole is not.
+    const body = sheet.locator(".gl-map-legend__body");
+    await expect(body).toBeVisible();
+    await expect(body.getByRole("button").first()).toBeVisible();
 });
 
 test("panneau latéral : un nom long se lit en entier", async ({ page }) => {

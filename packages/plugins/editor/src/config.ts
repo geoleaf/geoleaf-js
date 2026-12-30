@@ -35,23 +35,9 @@ const VALID_PERSIST_MODES = ["online", "offline", "auto"] as const;
 export const EDITOR_CONFIG_DEFAULTS: EditorConfig = {
     enabled: true,
     showButton: true,
-    // 25/07/2026 — `"top-left"` until then, and it was the only usable anchor of
-    // the four, so the collision was inevitable: the pill overlapped the core's
-    // toolbar there (`.gl-map-toolbar-wrapper`, same column, z-index 1000 vs
-    // 980), leaving the tool buttons visible but unreachable to clicks.
-    // ⚠️ Scope: only when the menu opens WITHOUT an anchor — the public API
-    // `GeoLeaf.Editor.toggleMenu()`. A click on the toolbar button passes an
-    // anchor and `positionEditorMenuNear` already moved the menu aside
-    // (verified). All four anchors now work; the default moves right.
-    menuPosition: "top-right",
     // Visible by default, as `addpoi`'s export button was; but this flag is
     // DECLARED, hence genuinely changeable.
     showExport: true,
-    // Replaces `ui.showAddPoi`. Visible by default, as `addpoi`'s button was;
-    // but this flag lives under `modules.editor`, DECLARED in the schema, where
-    // `ui.showAddPoi` made the core decide the display of a button only a
-    // plugin could serve.
-    showAddPoi: true,
     // Absorbed from `modules.addpoi.defaultPosition`, which the CORE read
     // (`init-features.ts`): a plugin config key resolved by the kernel.
     poiAddDefaultPosition: "placement-mode",

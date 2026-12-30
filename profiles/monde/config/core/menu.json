@@ -1,0 +1,116 @@
+{
+    "defaultTab": "observe",
+    "tabs": [
+        {
+            "id": "observe",
+            "icon": "map",
+            "items": [
+                {
+                    "function": "geocoding.search"
+                },
+                {
+                    "function": "core.layers"
+                },
+                {
+                    "function": "legend.panel"
+                },
+                {
+                    "function": "filter.panel"
+                },
+                {
+                    "function": "map-access.list"
+                }
+            ]
+        },
+        {
+            "id": "analyze",
+            "icon": "measure",
+            "items": [
+                {
+                    "function": "measure.tool"
+                },
+                {
+                    "function": "isochrone.tool"
+                }
+            ]
+        },
+        {
+            "id": "workshop",
+            "icon": "tools",
+            "items": [
+                {
+                    "function": "editor.draw"
+                }
+            ]
+        },
+        {
+            "id": "share",
+            "icon": "share",
+            "items": [
+                {
+                    "function": "permalink.share"
+                },
+                {
+                    "function": "print.panel"
+                },
+                {
+                    "function": "editor.export"
+                },
+                {
+                    "separator": true
+                },
+                {
+                    "function": "position-share.panel"
+                },
+                {
+                    "function": "offline-ui.cache"
+                },
+                {
+                    "separator": true
+                },
+                {
+                    "function": "studio.panel"
+                }
+            ]
+        }
+    ],
+    "main": [
+        {
+            "function": "routing.panel"
+        }
+    ],
+    "bottom": [
+        {
+            "function": "timeline.bar"
+        },
+        {
+            "function": "table.panel"
+        },
+        {
+            "function": "elevation-profile.panel"
+        }
+    ],
+    "settings": [
+        {
+            "function": "profile-switcher.choice"
+        },
+        {
+            "function": "language-switcher.choice"
+        },
+        {
+            "function": "theme-toggle.switch"
+        },
+        {
+            "function": "theme-palette.choice"
+        },
+        {
+            "separator": true
+        },
+        {
+            "function": "pwa.install"
+        },
+        {
+            "function": "connector.account"
+        }
+    ]
+}

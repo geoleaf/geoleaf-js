@@ -8,7 +8,7 @@
  * https://geoleaf.dev
  */
 import { loadOnce } from "../drawing/load-once.js";
-import { updatePendingQueueCount } from "./floating-menu.js";
+import { updatePendingQueueCount } from "./draw-tool.js";
 
 const _window = loadOnce(() => import("./queue-detail.js"));
 

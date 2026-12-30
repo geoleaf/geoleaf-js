@@ -135,14 +135,14 @@ Each contract is also reachable one by one, when you want to depend on exactly o
 import type { ILifecycleModule } from "@geoleaf/core/contracts/core-module.contract.js";
 ```
 
-| Subpath                               | Types                                                                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `./contracts/core-module.contract.js` | `ICoreModule`, `ILifecycleModule`, `IUISlotModule`, `IModuleRegistry`, `IModuleUISlot`                                  |
-| `./contracts/capability.contract.js`  | `ICapabilityDeclaration`, `ICapabilityRegistry`, `ICapabilitySchema`, `ICapabilityFieldSchema`, `ICapabilityConfigGate` |
-| `./contracts/config.contract.js`      | `IGeoLeafConfig`                                                                                                        |
-| `./contracts/map-adapter.contract.js` | `IMapAdapter` and the geometry types it uses                                                                            |
-| `./contracts/layer-data.contract.js`  | `LayerDataApi`, `LayerFeatureState`                                                                                     |
-| `./contracts/event-bus.contract.js`   | `GeoLeafEventMap`, `GeoLeafRawEventMap`, `IEventBus`                                                                    |
+| Subpath                               | Types                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `./contracts/core-module.contract.js` | `ICoreModule`, `ILifecycleModule`, `IUISlotModule`, `IModuleRegistry`, `IModuleUISlot`, `MenuFunctionDeclaration`, `MenuFunctionKind`, `MenuFunctionZone` |
+| `./contracts/capability.contract.js`  | `ICapabilityDeclaration`, `ICapabilityRegistry`, `ICapabilitySchema`, `ICapabilityFieldSchema`, `ICapabilityConfigGate`                                   |
+| `./contracts/config.contract.js`      | `IGeoLeafConfig`                                                                                                                                          |
+| `./contracts/map-adapter.contract.js` | `IMapAdapter` and the geometry types it uses                                                                                                              |
+| `./contracts/layer-data.contract.js`  | `LayerDataApi`, `LayerFeatureState`                                                                                                                       |
+| `./contracts/event-bus.contract.js`   | `GeoLeafEventMap`, `GeoLeafRawEventMap`, `IEventBus`                                                                                                      |
 
 `PluginMetadata` (the metadata argument of `GeoLeaf.plugins.register`) and `UtilsNamespace` are
 exported from the entry point only.
@@ -197,10 +197,10 @@ _Since v3.13.0._ The JSON Schemas that judge the files of a profile ship with th
 byte the schemas the repository validates its own profiles with — and so do TypeScript types
 generated from them at build time.
 
-| Subpath                        | Content                                                                           |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `./schemas/<name>.schema.json` | a JSON Schema (draft-07), one per profile file kind — ten, `$id` `geoleaf/<name>` |
-| `./schemas`                    | `type`-only: the ten root types, one per schema                                   |
+| Subpath                        | Content                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| `./schemas/<name>.schema.json` | a JSON Schema (draft-07), one per profile file kind — eleven, `$id` `geoleaf/<name>` |
+| `./schemas`                    | `type`-only: the eleven root types, one per schema                                   |
 
 ```ts
 import type { GeoLeafProfile, GeoLeafLayerConfig, GeoLeafLayerStyle } from "@geoleaf/core/schemas";
@@ -208,7 +208,7 @@ import type { GeoLeafProfile, GeoLeafLayerConfig, GeoLeafLayerStyle } from "@geo
 
 Each root type is named after its schema's `title` (`GeoLeafProfile`, `GeoLeafRootConfig`,
 `GeoLeafLayerConfig`, `GeoLeafLayerStyle`, `GeoLeafBasemaps`, `GeoLeafCoreFeatures`,
-`GeoLeafLayersIndex`, `GeoLeafDataMapping`, `GeoLeafThemes`, `GeoLeafUIConfig`). A schema's
+`GeoLeafLayersIndex`, `GeoLeafDataMapping`, `GeoLeafThemes`, `GeoLeafUIConfig`, `GeoLeafMenu`). A schema's
 `definitions` are reachable by indexed access, not by name:
 `NonNullable<GeoLeafLayerStyle["styleRules"]>[number]`.
 
@@ -414,12 +414,7 @@ if (Core && !Core.isAttached("main")) {
 - `hasMap()` says the **registry** holds an entry; `isAttached()` says that entry is still wired into the page. They diverge where it matters: a host that removes the map's subtree without calling `destroy()` leaves a registered map that renders nowhere, and `hasMap()` still returns `true`.
 - `reattach()` re-parents the **whole container**, never its children one by one. MapLibre memorises the element it was constructed with, so moving the children would leave `map.getContainer()` pointing at the old node. It calls the adapter's optional `resize()` afterwards, so the WebGL canvas picks up the new container size.
 
-> ⚠️ **The shell does not follow the map.** `#gl-right-panel` and the mobile pill live in the shell, not inside the map container, so `reattach()` leaves them where they are. Making them follow would tie this API to the shell's DOM — exactly the coupling it exists to remove. Rebuilding them at the new location is the host's call, and there are **two** recipes, one per surface:
->
-> - **side panel** — `GeoLeaf.UI.destroyDesktopPanel()` → `initDesktopPanel()` → `activateDesktopPanel()`;
-> - **mobile pill and sheet** — `GeoLeaf.UI.destroyMobileToolbar()` → `initMobileToolbar()`. When the shell itself survives, re-initialising alone is enough: the init is idempotent per shell and tears a stale toolbar down by itself.
->
-> 🛑 **Run the destroys BEFORE dropping the old shell.** Both give back nodes they had moved elsewhere — the mobile sheet holds the filter panel, the legend and the layer manager while it is open — and they can only give them back to a parent that still exists.
+> ⚠️ **The interface does not follow the map.** It is laid around the element of class `gl-main`, in its parent, not inside the map's container: `reattach()` leaves it where it is. To move both, move that parent.
 
 ---
 
@@ -775,6 +770,7 @@ A layer receives a taxonomy only if it is **bound** to one: `modules.taxonomy.la
 | `getIcons`           | `() => TaxonomyIconsConfig \| null`                                | The `modules.taxonomy.icons` block (`spriteUrl`, `symbolPrefix`, `defaultIcon`, `showOnMap`, `iconSize`).    |
 | `getCategories`      | `(ref: string) => Record<string, TaxonomyCategory>`                | Categories of a **named** taxonomy (e.g. `"poi-cat"`).                                                       |
 | `getLayerCategories` | `(layerId: string) => Record<string, TaxonomyCategory>`            | Categories bound to a **layer** — resolves `layers.<id>.use` for you. `{}` if unbound, unknown, or disabled. |
+| `getBindings`        | `() => TaxonomyBinding[]`                                          | Every taxonomy in use, with the layers it serves and the columns it reads there.                             |
 | `getFieldMappings`   | `(ref: string) => TaxonomyFieldMappings`                           | Declarative `field → value → categoryId` mapping (raw attributes, e.g. OSM `fclass`).                        |
 | `resolvePoiIcon`     | `(feature) => ResolvedIcon`                                        | Resolves a feature's map icon.                                                                               |
 | `getIconVariants`    | `() => TaxonomyIconVariant[]`                                      | The tinted icon variants to register as MapLibre images.                                                     |
@@ -806,22 +802,48 @@ import { UI } from "@geoleaf/core";
 
 UI manages controls, panels, content builder, and notification system.
 
-### `setPaneSize(size)` — the mobile sheet's height
+### Panels
 
-`GeoLeaf.UI.setPaneSize("peek" | "full")` sets the height of the open mobile sheet. In `"peek"` only
-its header stays on screen and the sheet stops being modal: the backdrop turns transparent and lets
-the map take gestures, focus is no longer trapped, `aria-modal` is dropped and the hidden body
-leaves the tab order. A tap on the header — or `setPaneSize("full")` — brings the full height back,
-and closing or reopening the sheet always gives `"full"`.
-
-It returns a promise of `true` once the panel has settled at that height, which is the moment to
-measure what it still covers, and of `false` when no mobile sheet is open — always the case at
-desktop widths, where panes live in the side panel.
+`GeoLeaf.UI.openPanel(id)` opens a panel — `"layers"`, `"legend"`, `"filters"`, or the id of a panel a
+plugin declares — and answers `false` when there is none. It never toggles. `closePanel(id?)` closes
+one, or all; `getOpenPanel()` names the open one. The interface decides where a panel stands: a side
+pane, the bottom pane, or a sheet on a phone.
 
 ```js
-GeoLeaf?.UI?.setPaneSize?.("peek").then((lowered) => {
-    if (lowered) console.log("only the sheet's header is on screen");
+if (GeoLeaf?.UI?.openPanel?.("layers")) console.info(GeoLeaf.UI.getOpenPanel?.());
+```
+
+### Tools of the map
+
+`GeoLeaf.UI.registerMapTool(tool)` declares a tool under the identifier of its menu function: the
+interface starts it from its button and draws its options in the panel beside the map, or in the sheet
+of a phone. An option is a button, a title (`heading`), a text or an `element` of yours. One tool runs
+at a time, and opening a panel in its place stops it:
+`openMapTool(id)` stops the running one first, `closeMapTool(id?)` stops it, and `getOpenMapTool()`
+names it. A tool whose `hasUnsavedInput()` returns `true` is not stopped without the user's agreement.
+
+```js
+GeoLeaf?.UI?.registerMapTool?.({
+    id: "my-plugin.tool",
+    start: (zone) => zone.show([{ text: "Click the map" }]),
+    stop: () => console.info("stopped"),
 });
+```
+
+### `setMenu(menu?)` — trying a menu
+
+Draws another menu than the profile's, without saving anything; called with nothing, it gives the
+profile's back. It returns `false` when the interface is not on the page. See
+[Compose the menu](MENU_GUIDE.md).
+
+### `setPaneSize(size)` — the height of the sheet
+
+On a phone, contents stand in a sheet. `GeoLeaf.UI.setPaneSize("peek" | "half" | "full")` sets its
+height: its title alone, half the screen, or the whole of it. The promise it returns gives `false`
+when no sheet is open, always the case on a wide screen.
+
+```js
+GeoLeaf?.UI?.setPaneSize?.("peek");
 ```
 
 ---
@@ -898,7 +920,7 @@ const { fields } = GeoLeaf.Filter.getActiveFilter();
 ```
 
 `applyFilter(state)` takes the same shape back. It sets the panel's controls to `state` — a panel
-field left out of it is cleared — and filters the map on `state` alone; the proximity toolbar is not
+field left out of it is cleared — and filters the map on `state` alone; the search around a point is not
 touched. With `subValues`, a sub-category id listed under several categories is checked only under
 those named; without it — a state saved by an earlier version, or a link written before 3.15.0 —
 the panel is restored from `values` alone, as before.
@@ -958,6 +980,7 @@ Legend is lazy-loaded.
 | `init`               | `(mapInstance: any, options?: object) => boolean`                 | Initialise the module with a map instance                                                                                                                                                                                                                                               |
 | `loadLayerLegend`    | `(layerId: string, styleId: string, layerConfig: object) => void` | Load and display the legend of a layer                                                                                                                                                                                                                                                  |
 | `setLayerVisibility` | `(layerId: string, visible: boolean) => void`                     | Show / hide a layer from the legend                                                                                                                                                                                                                                                     |
+| `setLayerMuted`      | `(layerId: string, isMuted: boolean) => void`                     | Keep a layer's block out of the legend while the layer draws nothing, its switch untouched                                                                                                                                                                                              |
 | `getAllLayers`       | `() => Map<string, object>`                                       | Return every layer known to the legend                                                                                                                                                                                                                                                  |
 | `hideLegend`         | `() => void`                                                      | Hide the legend panel                                                                                                                                                                                                                                                                   |
 | `removeLegend`       | `() => void`                                                      | Remove the legend panel from the DOM                                                                                                                                                                                                                                                    |
@@ -1200,6 +1223,10 @@ a string: `getIcon(name, size?)` for a built-in one, `createSVGIcon(width, heigh
 for a single path, and `createShapesIcon(width, height, shapes, options?)` (core 3.33.0) for a list of
 `[tag, attributes]` shapes, each with its own fill or stroke. Only drawing primitives and their
 geometry and paint attributes are written; anything else in the list is skipped.
+
+`Utils.dateFromNow(value, step?, now?)` (core 4.0.0) reads a date written from the present, such as
+`now-P7D` or `now+PT6H`, on the start of its step in UTC. Any other date comes back as it is, and one that
+starts with `now` without being readable gives `null`. `now` is the present by default.
 
 ::: warning
 **`PerformanceProfiler.analyzeMemoryLeaks()` will normally answer `unavailable`, and that is the
@@ -1605,7 +1632,7 @@ internal v2.x refactor had silently removed: the surface available at import wen
 | `GeoLeaf.Events`                         | DOM event bus (`on()` returns its unsubscribe)                                                                                                                               |
 | `GeoLeaf.Storage`                        | Offline storage and the write queue — inert until `modules.offline` loads the engine: see [Offline write cycle](OFFLINE_WRITE_CYCLE.md)                                      |
 | `GeoLeaf.Sync`                           | Seams of the offline write path: replay handler, steps before a drain, session reader, and the origins the page writes to — see [Sync](#sync--where-captures-may-be-written) |
-| `GeoLeaf.I18n`                           | `registerDict` / `getLabel` / `t`                                                                                                                                            |
+| `GeoLeaf.I18n`                           | `registerLang` / `registerDict` / `loadLang` / `getLabel` / `getActiveLang` / `t`                                                                                            |
 | `GeoLeaf.Utils` · `GeoLeaf.CONSTANTS`    | Utilities, constants                                                                                                                                                         |
 | `GeoLeaf.Log` · `GeoLeaf.Errors`         | Logging, typed error classes                                                                                                                                                 |
 | `GeoLeaf.Security`                       | XSS protection                                                                                                                                                               |

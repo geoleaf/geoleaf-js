@@ -22,10 +22,6 @@ import { makeButton } from "./make-button.js";
  * would fail them — rightly. The two move buttons are the primary mechanism; the pointer drag is
  * added on top for people who prefer it.
  *
- * ⚠️ `wireTouchDrag` from `host-runtime` looks like the tool for this. It cannot be:
- * that helper repositions a floating MENU within the map container by writing CSS custom
- * properties. Wiring it here would produce a panel that moves when the user tries to move a step.
- *
  * ## Why the rows are kept, and the number and the role read from the position
 
  * Rebuilding the list on every change dropped the focus to the page after « move up »: the
@@ -51,6 +47,8 @@ export interface StepListLabels {
     /** Said after a keyboard move: the stop, its new place from 1, and the number of stops. */
     moved(name: string, rank: number, count: number): string;
     readonly empty: string;
+    /** Stands for the start, while only the arrival is known. */
+    readonly missing: string;
     /** Formats a leg, e.g. `"12,3 km · 18 min"`. A `straight` one has no time to tell. */
     leg(distanceMetres: number, durationSeconds: number, straight: boolean): string;
 }
@@ -72,8 +70,14 @@ export interface StepList {
      *
      * @param waypoints The itinerary, in travel order.
      * @param route The computed route, when there is one — carries the per-leg distances.
+     * @param isOriginMissing The one stop there is, is the arrival: a row before it says that the
+     *   start is still to be given.
      */
-    render(waypoints: readonly Waypoint[], route: RouteResult | null): void;
+    render(
+        waypoints: readonly Waypoint[],
+        route: RouteResult | null,
+        isOriginMissing?: boolean
+    ): void;
 }
 
 /** One stop's row, kept across redraws. */
@@ -114,6 +118,8 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
     empty.className = "gl-routing-steps__empty";
     empty.textContent = labels.empty;
 
+    const missing = missingOriginRow(labels);
+
     const indexOf = (id: string): number => rows.findIndex((r) => r.id === id);
     const reorder = createReorderableList({
         list,
@@ -153,7 +159,7 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
         (next ? next.remove : list).focus();
     };
 
-    const render = (waypoints: readonly Waypoint[], route: RouteResult | null): void => {
+    const render: StepList["render"] = (waypoints, route, isOriginMissing = false) => {
         // Each stop takes back the first unused row of the same object — a stop listed twice has
         // two rows, matched in order.
         const unused = [...rows];
@@ -166,10 +172,13 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
 
         if (rows.length === 0) list.append(empty);
         else empty.remove();
+        if (isOriginMissing) list.prepend(missing);
+        else missing.remove();
+        const before = isOriginMissing ? 1 : 0;
 
         const legs = route ? legSummaries(route) : [];
         rows.forEach((row, i) => {
-            const role = roleAt(i, rows.length);
+            const role = roleAt(i + before, rows.length + before);
             row.item.className = `gl-routing-steps__item gl-routing-steps__item--${role}`;
             row.role.textContent = labels[role];
             // The leg ARRIVING at this step — so the figure sits beside the point it
@@ -190,6 +199,18 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
     };
 
     return { element: list, render };
+}
+
+/** The row of a start still to be given. */
+function missingOriginRow(labels: StepListLabels): HTMLLIElement {
+    const item = document.createElement("li");
+    item.className = "gl-routing-steps__item gl-routing-steps__item--missing";
+    const role = span("gl-routing-steps__role");
+    role.textContent = labels.origin;
+    const name = span("gl-routing-steps__name");
+    name.textContent = labels.missing;
+    item.append(role, name);
+    return item;
 }
 
 /** A stop's name, or its coordinates when it has none. */

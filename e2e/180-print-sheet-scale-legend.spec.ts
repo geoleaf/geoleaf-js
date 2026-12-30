@@ -14,6 +14,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { startTool } from "./helpers/shell.js";
 import { bootWithoutServiceWorker } from "./helpers/connector.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { CoreMapApi, PluginsApi, Win } from "./helpers/page-api.js";
@@ -395,10 +396,10 @@ test("[print] une annotation de mesure s'imprime par l'API, sauf demande contrai
     const NOTE = "Départ du sentier";
     await recordTexts(page);
     await bootWithMarks(page);
-    await page.locator('[data-gl-toolbar-action="measure"]:visible').first().click();
-    const tool = page.locator('.gl-measure-tool-btn[data-tool="annotation-tooltip"]');
+    const options = await startTool(page, "measure.tool");
+    const tool = options.getByRole("button", { name: /^(Étiquette|Label)$/ });
     await tool.click();
-    await expect(tool).toHaveClass(/gl-measure-tool-btn--active/);
+    await expect(tool).toHaveAttribute("aria-pressed", "true");
     // The map is centred on the printed extent.
     const canvas = await page.locator("#geoleaf-map canvas.maplibregl-canvas").boundingBox();
     if (!canvas) throw new Error("aucune carte");

@@ -68,7 +68,7 @@ function _clearance(container: HTMLElement): number {
  * Re-measures when the credit opens or folds (its `class` changes), when it or its corner
  * changes size — another notice stacked there —, when a side panel opens or closes, and on map
  * resize. A panel moves the credit towards the other corner without changing its size; the
- * stylesheet decides it from a class on the body or on the right panel, so both are watched.
+ * stylesheet decides it from a class on the body or on the panel, so both are watched.
  *
  * The credit is watched from this call when it is already in the map, and no later than the map's
  * `load`: `load` waits for every source, and until then a credit that folded or grew was not
@@ -84,9 +84,8 @@ function _clearance(container: HTMLElement): number {
  */
 export function watchAttributionClearance(map: MapLike): void {
     const container = map.getContainer();
-    // The map's HOST carries it too: the application lays controls BESIDE the map, not in it —
-    // the mobile toolbar is a sibling of the map container. Lifted with the corner it must clear,
-    // its bottom chevron stayed at a fixed 80 px and covered the scale bar the credit had pushed up.
+    // The map's HOST carries it too: a page may lay controls BESIDE the map, not in it, and they
+    // must rise with the corner they stand next to.
     const host = container.parentElement;
     const update = (): void => {
         const px = _clearance(container);
@@ -117,8 +116,7 @@ export function watchAttributionClearance(map: MapLike): void {
         arrivalObserver = null;
         if (typeof MutationObserver !== "undefined") {
             classObserver = new MutationObserver(update);
-            const movers = [attrib, document.body, document.getElementById("gl-right-panel")];
-            for (const el of movers) if (el) classObserver.observe(el, classes);
+            for (const el of [attrib, document.body]) classObserver.observe(el, classes);
         }
         if (typeof ResizeObserver !== "undefined") {
             sizeObserver = new ResizeObserver(update);

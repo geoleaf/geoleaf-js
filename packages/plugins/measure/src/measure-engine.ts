@@ -25,8 +25,8 @@ import {
     clearPreview,
     clearAll as clearAllLayers,
 } from "./draw-layers.js";
-import { getCurrentUnits } from "./floating-menu.js";
-import { renderRecapFromSession, clearRecap } from "./recap-box.js";
+import { getCurrentUnits } from "./tool-options.js";
+import { renderRecapFromSession, clearRecap } from "./recap.js";
 
 // ---------------------------------------------------------------------------
 // Module state
@@ -129,7 +129,7 @@ function _refreshLayers(units: Units, segLengths: number[]): void {
 
     updateLabels([..._buildLabels(units, segLengths), ..._finishedLabels(units)]);
 
-    // The recap box mirrors the ACTIVE session, so it is driven from the same funnel as
+    // The recap table mirrors the ACTIVE session, so it is driven from the same funnel as
     // the layers rather than through a callback seam: `setOnFeatureAdded` exists for
     // persistence, which is genuinely outside the engine, whereas the recap is a direct
     // view of session state — the same class of thing as `updateLabels` above.
@@ -375,7 +375,7 @@ export function finishSession(): MeasureFeature | null {
 /**
  * Directly inserts a completed surface feature (rect or circle) into the collection,
  * bypassing the step-based session workflow.
- * Updates draw layers and clears the preview and recap box.
+ * Updates draw layers and clears the preview and recap table.
  */
 export function addSurfaceFeature(feature: MeasureFeature): void {
     _collection.push(feature);
@@ -420,7 +420,7 @@ export function getEngineCollection(): GeoJSON.FeatureCollection {
 }
 
 /**
- * Empties the collection, clears all draw layers and recap box.
+ * Empties the collection, clears all draw layers and recap table.
  */
 export function clearEngineCollection(): void {
     _collection = [];

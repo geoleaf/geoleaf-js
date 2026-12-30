@@ -2,18 +2,16 @@
 //
 // Sprint S7 (plugin-validation). measure is registered LAZY in init.js
 // (`registerLazy('measure')` + `registerLazyForAction('measure','measure')`):
-// `GeoLeaf.Measure`, the floating menu and the lazy bundle only exist once the
-// plugin is loaded (toolbar action, or `GeoLeaf.plugins.load('measure')`).
+// `GeoLeaf.Measure`, the options of the tool and the lazy bundle only exist once the
+// plugin is loaded (its button in the menu, or `GeoLeaf.plugins.load('measure')`).
 // `armMeasure()` reproduces that load; the boot-state test asserts the real lazy
 // boundary (namespace + bundle absent before first use).
 //
-// DOM contract — packages/plugins/measure/src/floating-menu.ts:
-//   - menu root        .gl-measure-root           (appended to the map container)
-//   - menu dialog      .gl-measure-menu           (hidden: .gl-measure-menu--hidden)
-//   - tool buttons     button.gl-measure-tool-btn[data-tool="distance|gps|rect|circle|polygon|annotation-tooltip"]
-//   - active tool      .gl-measure-tool-btn--active
-//   - unit cyclers     button.gl-measure-unit-btn[data-unit-type="dist|area"]
-//   - clear / export   button.gl-measure-action-btn[data-action="clear|export"]
+// DOM contract — packages/plugins/measure/src/tool-options.ts:
+//   - the tool         the function `measure.tool` of the menu
+//   - its options      .gl-shell__options, in the left pane: the kinds of measure, the value, the
+//                      units, « Details », « Clear », « Export » — buttons found by their names
+//   - armed kind       aria-pressed="true"; starting the tool arms the first one, distance
 //
 // Tools capture pointer events on the map canvas:
 //   - distance / polygon: DOM-capture click/dblclick on the container (target === canvas)
@@ -30,8 +28,8 @@
 // drag via CDP `Input.dispatchTouchEvent`). Playwright's limit bears on its
 // synthetic mouse, not on its touch input.
 // The public API `startMeasure()` only sets the active-button state; the drawing
-// handlers are wired by the menu's onToolSelect (a tool-button click) — so this
-// spec drives tools through the menu buttons (see CDC §Validation S7, finding).
+// handlers are wired by the options' onToolSelect (a click on a kind) — so this
+// spec drives the kinds through the options' buttons (see CDC §Validation S7, finding).
 //
 // NOTE: deploy-core ships a PWA service worker → serviceWorkers:'block' for
 // deterministic chunk loading + fake-geolocation injection. Run after
@@ -42,10 +40,16 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { scanComponent } from "./helpers/axe-config.js";
+import { pressFunction, startTool, toolOptions } from "./helpers/shell.js";
 import type { EarlyCoreMapApi, EarlyWin, PluginsApi, Win } from "./helpers/page-api.js";
 
 const MEASURE_CHUNK = /geoleaf-measure\.plugin\.js/;
-const MENU_OPEN = ".gl-measure-menu:not(.gl-measure-menu--hidden)";
+/** The name of each kind's button among the options, in the languages the page may boot in. */
+const KINDS = {
+    distance: /^Distance$/,
+    gps: /^GPS$/,
+    polygon: /^Polygone?$/,
+} as const;
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
@@ -137,7 +141,10 @@ async function waitMapUsable(page: Page): Promise<void> {
         .catch(() => {});
 }
 
-/** Loads the lazy measure plugin (what the toolbar action does) and waits for its API. */
+/**
+ * Loads the lazy measure plugin without its tool, and waits for its API. Never before
+ * `openOptions`: the press of the function is what loads the plugin there.
+ */
 async function armMeasure(page: Page): Promise<void> {
     await page.evaluate(() => (window as Win<Api>).GeoLeaf.plugins.load("measure"));
     await page.waitForFunction(
@@ -147,33 +154,19 @@ async function armMeasure(page: Page): Promise<void> {
     );
 }
 
-/**
- * Opens the floating menu via the real toolbar button. Passing the button element
- * makes openMeasureMenu() reposition the menu to the RIGHT of the map toolbar,
- * clear of the zoom buttons (a bare action event leaves it at the top-left default,
- * overlapping the toolbar). Falls back to the action event if the button is hidden.
- */
-async function openMenu(page: Page): Promise<void> {
-    const tbtn = page.locator('[data-gl-toolbar-action="measure"]').first();
-    if (await tbtn.isVisible().catch(() => false)) {
-        await tbtn.click();
-    } else {
-        await page.evaluate(() =>
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:toolbar:action", { detail: { action: "measure" } })
-            )
-        );
-    }
-    await expect(page.locator(MENU_OPEN)).toBeVisible({ timeout: 8000 });
+/** Starts the tool from its function in the menu, and waits for its options and its API. */
+async function openOptions(page: Page): Promise<void> {
+    const options = await startTool(page, "measure.tool");
+    await expect(options.getByRole("button", { name: KINDS.distance })).toBeVisible();
 }
 
-/** Opens the menu and arms a tool via its menu button, returning once it is active. */
-async function activateTool(page: Page, tool: string): Promise<void> {
-    await openMenu(page);
-    const btn = page.locator(`button.gl-measure-tool-btn[data-tool="${tool}"]`);
-    await expect(btn).toBeVisible({ timeout: 5000 });
-    await btn.click();
-    await expect(btn).toHaveClass(/gl-measure-tool-btn--active/, { timeout: 5000 });
+/** Starts the tool and arms a kind with its button, returning once it is armed. */
+async function activateTool(page: Page, kind: keyof typeof KINDS): Promise<void> {
+    await openOptions(page);
+    const btn = toolOptions(page).getByRole("button", { name: KINDS[kind] });
+    // The start arms the first kind: pressed again, it would be put down.
+    if ((await btn.getAttribute("aria-pressed")) !== "true") await btn.click();
+    await expect(btn).toHaveAttribute("aria-pressed", "true", { timeout: 5000 });
     await page.waitForTimeout(300);
 }
 
@@ -199,7 +192,7 @@ function featureCount(page: Page): Promise<number> {
 
 // ---------------------------------------------------------------------------
 
-test.describe("[measure] lazy boundary & menu", () => {
+test.describe("[measure] lazy boundary & options", () => {
     test("the namespace and the lazy bundle are both absent at boot", async ({ page }) => {
         await boot(page);
         const state = await page.evaluate(
@@ -215,20 +208,29 @@ test.describe("[measure] lazy boundary & menu", () => {
         expect(state.chunk).toBe(false);
     });
 
-    test("the measure toolbar button is rendered at boot (lazy action)", async ({ page }) => {
-        await boot(page);
-        // registerLazyForAction shows the pill immediately; profileKey ui.showMeasure
-        // is absent from the reference profile → defaultVisible (true).
-        await expect(page.locator('[data-gl-toolbar-action="measure"]').first()).toBeVisible({
-            timeout: 10000,
-        });
-    });
-
-    test("loading the plugin fetches the bundle, mounts the API and renders the menu", async ({
+    test("the measure function is in the menu at boot, and its press loads the plugin", async ({
         page,
     }) => {
         await boot(page);
-        await armMeasure(page);
+        // Declared for the lazy action, the function is drawn before the bundle is there.
+        await pressFunction(page, "measure.tool");
+        await expect(page.locator('button[data-gl-function="measure.tool"]:visible')).toHaveCount(
+            1
+        );
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => typeof (window as EarlyWin<Partial<Api>>).GeoLeaf?.Measure === "object"
+                )
+            )
+            .toBe(true);
+    });
+
+    test("loading the plugin fetches the bundle, mounts the API and shows the options", async ({
+        page,
+    }) => {
+        await boot(page);
+        await openOptions(page);
 
         const chunkLoaded = await page.evaluate(
             (re) =>
@@ -237,11 +239,9 @@ test.describe("[measure] lazy boundary & menu", () => {
         );
         expect(chunkLoaded).toBe(true);
 
-        await openMenu(page);
-        await expect(page.locator(".gl-measure-root")).toBeAttached();
-        // At least the three tool groups (distance/gps, rect/circle/polygon, annotation).
-        const tools = await page.locator("button.gl-measure-tool-btn[data-tool]").count();
-        expect(tools).toBeGreaterThanOrEqual(4);
+        // At least the three groups of kinds (distance/gps, rect/circle/polygon, annotation).
+        const kinds = await toolOptions(page).locator("button[aria-pressed]:has(svg)").count();
+        expect(kinds).toBeGreaterThanOrEqual(4);
     });
 
     test("exposes the documented public API surface", async ({ page }) => {
@@ -271,7 +271,6 @@ test.describe("[measure] lazy boundary & menu", () => {
 test.describe("[measure] tools (real pointer)", () => {
     test("distance: canvas clicks + dblclick commit a LineString measure", async ({ page }) => {
         const errors = await boot(page);
-        await armMeasure(page);
         await activateTool(page, "distance");
 
         const box = await canvasBox(page);
@@ -325,7 +324,6 @@ test.describe("[measure] tools (real pointer)", () => {
 
         expect(await cursorWhileDragging()).toBe("grabbing");
 
-        await armMeasure(page);
         await activateTool(page, "distance");
         await page.evaluate(() => (window as Win<Api>).GeoLeaf.Measure.stopMeasure());
 
@@ -342,7 +340,6 @@ test.describe("[measure] tools (real pointer)", () => {
 
     test("polygon: canvas clicks + dblclick commit a Polygon surface measure", async ({ page }) => {
         await boot(page);
-        await armMeasure(page);
         await activateTool(page, "polygon");
 
         const box = await canvasBox(page);
@@ -402,7 +399,6 @@ test.describe("[measure] tools (real pointer)", () => {
         });
 
         await boot(page);
-        await armMeasure(page);
         await activateTool(page, "gps");
 
         // Three fixes ~80 m apart, 10 s spacing (~8 m/s < gpsMaxJumpMps 25).
@@ -461,7 +457,6 @@ test.describe("[measure] units, export, persistence, a11y", () => {
 
     test("persistence: a measure survives a page reload (localStorage)", async ({ page }) => {
         await boot(page);
-        await armMeasure(page);
         await activateTool(page, "polygon");
 
         const box = await canvasBox(page);
@@ -487,22 +482,17 @@ test.describe("[measure] units, export, persistence, a11y", () => {
         // `pagehide`; reloading at once is what proves it.
         await page.reload();
         await waitMapUsable(page);
-        await armMeasure(page);
-        // Restoration from localStorage runs in _ensureMenu() (on first menu open /
-        // tool use), not on plugin load — open the menu to trigger it.
-        await openMenu(page);
+        // Restoration from localStorage runs on the first start of the tool, not on plugin
+        // load — start it to trigger it.
+        await openOptions(page);
 
         await expect.poll(() => featureCount(page), { timeout: 8000 }).toBe(before);
     });
 
-    test("the open measure menu passes a WCAG 2.2 AA axe scan", async ({ page }) => {
+    test("the options of the measure tool pass a WCAG 2.2 AA axe scan", async ({ page }) => {
         const errors = await boot(page);
-        await armMeasure(page);
-        await openMenu(page);
-        // Scope to the measure plugin surface — the core map-toolbar hover tooltip
-        // (.gl-toolbar-tooltip, white-on-grey, aria-hidden) is a separate core issue,
-        // out of scope for validating the measure plugin (see CDC §Validation S7).
-        const results = await scanComponent(page, ".gl-measure-root");
+        await openOptions(page);
+        const results = await scanComponent(page, ".gl-shell__options");
         expect(results.violations).toEqual([]);
         expect(errors.filter((e) => !/favicon|chrome-extension/.test(e))).toHaveLength(0);
     });

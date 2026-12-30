@@ -8,11 +8,9 @@
  *    shape for the global `GeoLeaf` namespace assembled at boot by `@geoleaf/core`, so
  *    plugins stop doing `const _g = globalThis as any` with a drifting local shape.
  *  - **shared UI** (`ui/`) — chrome utilities that were forked across plugins:
- *    stylesheet adoption, pointer/touch drag, tooltips (consolidated at PLUGINS S1),
- *    floating sub-menu anchoring (PLUGINS S5), and the accessibility base every surface
- *    shares: named modal shell, focus trap, status announcer, busy buttons, reorderable
- *    list, floating tool panel. Three of those are deliberate copies of core modules, each
- *    held equal to its original by a `*.parity.test.ts`.
+ *    stylesheet adoption, and the accessibility base every surface shares: named modal
+ *    shell, focus trap, status announcer, busy buttons, reorderable list. Three
+ *    of those are deliberate copies of core modules, each held equal to its original by a `*.parity.test.ts`.
  *  - **HTTP wire primitives** (`http.ts`) — domain-neutral fetch/headers/parse helpers
  *    shared by the editor and connector plugins (absorbed from the former
  *    `@geoleaf/http-helpers` package at STRUCT S1).
@@ -74,7 +72,8 @@ export {
 // Guards that narrow an `unknown` without turning its content into `any`.
 export { errorMessage, isUnknownArray, isUnknownRecord } from "./unknown-guards.js";
 export { Log } from "./log-seam.js";
-export { tLabel, getActiveLang } from "./i18n-seam.js";
+export { tLabel, getActiveLang, registerLang, langReady } from "./i18n-seam.js";
+export type { LangLoaders } from "./i18n-seam.js";
 export {
     getNestedValue,
     createShapesIcon,
@@ -105,21 +104,30 @@ export {
 } from "./line-lookup.js";
 export { metresBetween, sewLine, type LinePosition } from "./line-chain.js";
 export { registerPluginModule, type PluginModule } from "./lifecycle-seam.js";
+// What a plugin shows: a panel or a tool of the map, wherever the interface puts it.
+export {
+    hidePane,
+    isPaneShown,
+    lowerSheet,
+    enlargeSheet,
+    raiseSheet,
+    parkElements,
+    isToolRunning,
+    registerPane,
+    registerTool,
+    showPane,
+    startTool,
+    stopTool,
+    type PluginPane,
+    type PluginTool,
+    type PluginToolOption,
+    type PluginToolZone,
+} from "./interface-seam.js";
 // The toolbar listener every plugin with a slot carried its own copy of.
 export { onToolbarAction, type ToolbarActionDetail } from "./toolbar-seam.js";
 export { createEl, applyStyleText } from "./dom-seam.js";
 export { parseXmlDocument, stripMarkup, type XmlType } from "./security-seam.js";
 export { adoptStylesheet } from "./ui/css-adopt.js";
-export { wireDrag } from "./ui/drag.js";
-export { wireTouchDrag } from "./ui/touch-drag.js";
-export {
-    wireTooltips,
-    showTooltip,
-    hideTooltip,
-    refreshTooltip,
-    followTooltip,
-} from "./ui/tooltip.js";
-export { positionMenuNear, type MenuPositionOptions } from "./ui/menu-position.js";
 // What covers the map — the visible part a framing must aim at, shared by routing and isochrone.
 export { coveredInsets, paddingClearOf, type Insets } from "./ui/map-occlusion.js";
 // ── The UI plumbing belongs to host-runtime ──────────────────────────────
@@ -148,26 +156,8 @@ export {
     type ReorderableListOptions,
     type ReorderableRow,
 } from "./ui/reorderable-list.js";
-// The keyboard half of a floating tool panel — toolbar role, roving focus, Escape, a handle the
-// arrows move — and the roving arithmetic it runs on, copied from the core.
-export {
-    wireFloatingPanel,
-    type FloatingPanel,
-    type FloatingPanelOptions,
-} from "./ui/floating-panel.js";
+// The arithmetic of a roving focus, copied from the core.
 export { resolveRovingIndex } from "./ui/roving.js";
-// The panel at the bottom of the screen — one open at a time, whichever plugin owns it.
-export {
-    createBottomPanel,
-    type BottomPanel,
-    type BottomPanelCloseReason,
-    type BottomPanelOptions,
-} from "./ui/bottom-panel.js";
-export {
-    createPanelResizeHandle,
-    type PanelResizeHandle,
-    type PanelResizeOptions,
-} from "./ui/bottom-panel-resize.js";
 export { confirmDialog, type ConfirmDialogOptions } from "./ui/confirm-dialog.js";
 // The N-action form of the same dialog. Two outcomes could not express "modify the
 // existing one / create anyway / neither", and folding the third onto a boolean would

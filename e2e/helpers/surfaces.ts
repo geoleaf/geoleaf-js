@@ -6,6 +6,7 @@
 import { expect, type Page } from "@playwright/test";
 import { installSignals, bootPage } from "./mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./boot.js";
+import { openPane, setting, startTool, toolOptions } from "./shell.js";
 import type { EarlyWin, PluginsApi, StoredFeature, Win } from "./page-api.js";
 import { positionInExtent } from "./reference-profile.js";
 
@@ -121,29 +122,6 @@ function geocoderAnswer(place: SurfaceBench["geocoder"]): unknown {
     };
 }
 
-/** Clicks a toolbar action through the DOM, whatever the layout hosts it. */
-export async function clickToolbar(page: Page, action: string): Promise<void> {
-    const found = await page.evaluate((a) => {
-        const b = document.querySelector<HTMLElement>(`[data-gl-toolbar-action="${a}"]`);
-        b?.click();
-        return b !== null;
-    }, action);
-    expect(found, `toolbar action "${action}"`).toBe(true);
-}
-
-/**
- * Opens a panel of the core where the layout hosts it: a tab of the desktop panel from 1440 px,
- * a sheet of the toolbar below.
- */
-export async function openPanel(page: Page, id: string): Promise<void> {
-    const tab = page.locator(`[data-gl-rp-tab="${id}"]:visible`).first();
-    if ((await tab.count()) > 0) {
-        if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
-        return;
-    }
-    await page.locator(`[data-gl-sheet="${id}"]`).filter({ visible: true }).first().click();
-}
-
 /**
  * Each surface: how to open it, and the root to scan. The gestures are those of the specs named
  * beside each one, where they were proven.
@@ -154,22 +132,16 @@ export const SURFACES: Surface[] = [
         name: "routing", // 75-remount-plugins
         root: ".gl-routing-panel",
         open: async (page) => {
-            await clickToolbar(page, "routing");
-            await expect(page.locator(".gl-routing-panel").first()).toBeVisible({
-                timeout: 20_000,
-            });
+            await openPane(page, "routing.panel", "routing");
+            await expect(page.locator(".gl-routing-panel")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
         name: "geocoding-results", // 20-geocoding
-        root: ".gl-geocoding-ctrl",
+        root: ".gl-geocoding-panel",
         open: async (page, bench) => {
-            const input = page.locator('.gl-geocoding-ctrl input[role="combobox"]').first();
-            if (!(await input.isVisible())) {
-                // Under 768 px the pill sits behind the toolbar's search action.
-                await clickToolbar(page, "geocoding");
-            }
-            await expect(input).toBeVisible({ timeout: 10_000 });
+            const input = page.locator('input[role="combobox"]:visible').first();
+            await expect(input).toBeVisible({ timeout: 20_000 });
             await input.fill(bench.geocoder.query);
             await expect(page.locator(".gl-geocoding-result-item").first()).toBeVisible({
                 timeout: 10_000,
@@ -177,13 +149,11 @@ export const SURFACES: Surface[] = [
         },
     },
     {
-        name: "isochrone", // 87-isochrone-layer-order
-        root: "section.gl-isochrone__panel",
+        name: "isochrone", // 87-isochrone-layer-order: the options of the tool
+        root: ".gl-shell__options",
         open: async (page) => {
-            await clickToolbar(page, "isochrone");
-            await expect(page.locator("section.gl-isochrone__panel")).toBeVisible({
-                timeout: 30_000,
-            });
+            await startTool(page, "isochrone.tool");
+            await expect(toolOptions(page).locator("button").first()).toBeVisible();
         },
     },
     {
@@ -297,10 +267,8 @@ export const SURFACES: Surface[] = [
         name: "table", // 75-remount-plugins, 115-form-plugins-keyboard
         root: ".gl-table-panel",
         open: async (page, bench) => {
-            await clickToolbar(page, "table");
-            await expect(page.locator(".gl-table-panel.gl-is-visible")).toHaveCount(1, {
-                timeout: 20_000,
-            });
+            await openPane(page, "table.panel", "table");
+            await expect(page.locator(".gl-table-panel")).toBeVisible({ timeout: 20_000 });
             // With a layer: an empty table has no header to sort and no row to name. The
             // layer the spec names is a local snapshot, the same rows on every run.
             await page.locator("#geoleaf-table-layer-selector").selectOption(bench.tableLayer);
@@ -310,17 +278,11 @@ export const SURFACES: Surface[] = [
         },
     },
     {
-        name: "print-modal", // 14-print, 115-form-plugins-keyboard
-        root: "#gl-print-modal",
+        name: "print-panel", // 14-print, 115-form-plugins-keyboard
+        root: ".gl-print-panel",
         open: async (page) => {
-            await clickToolbar(page, "print");
-            // The keyboard's way: the current view, without drawing an area.
-            await page.locator(".gl-emprise-keyboard").click({ timeout: 15_000 });
-            await page
-                .locator(".gl-map-pointer--chooser .gl-map-pointer__validate")
-                .first()
-                .click();
-            await expect(page.locator("#gl-print-modal")).toBeVisible({ timeout: 15_000 });
+            await openPane(page, "print.panel");
+            await expect(page.locator(".gl-print-panel")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
@@ -330,50 +292,39 @@ export const SURFACES: Surface[] = [
             await page.evaluate(async () => {
                 const G = (window as Win<SurfacesApi>).GeoLeaf;
                 await G.plugins.load("connector");
-                // Not awaited: with `auth.ui` and no token, configure() waits for the window.
+                // Not awaited: with `auth.ui` and no token, configure() waits for the form.
                 void G.Connector.configure({
                     baseUrl: "https://api.geoleaf-e2e.test",
                     auth: { endpoint: "https://api.geoleaf-e2e.test/auth", ui: true },
                 }).catch(() => {});
             });
-            await expect(page.locator(".gc-overlay")).toBeVisible({ timeout: 10_000 });
+            await expect(page.locator(".gc-overlay input").first()).toBeVisible({
+                timeout: 10_000,
+            });
         },
     },
     {
         name: "offline-ui", // 02-storage
-        root: "#gl-cache-modal",
+        root: "#gl-cache-panel",
         open: async (page) => {
-            await clickToolbar(page, "offline-ui");
-            await expect(page.locator("#gl-cache-modal")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "offline-ui.cache");
+            await expect(page.locator("#gl-cache-panel")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
-        name: "filter-panel", // 67-filter-says-no-match (sheet), 100-filter-reset-proximity (tab)
+        name: "filter-panel", // 67-filter-says-no-match
         root: "#gl-filter-panel",
         open: async (page) => {
-            await page.waitForFunction(
-                () =>
-                    !!document.querySelector("#gl-filter-panel") &&
-                    (window as EarlyWin<EarlySurfacesApi>).GeoLeaf?.Filter?.isEnabled?.(),
-                null,
-                { timeout: 20_000 }
-            );
-            // From 1440 px the panel is a tab of the desktop panel; below, the toggle opens it.
-            const tab = page.locator("[id^='gl-rp-tab-filter']:visible").first();
-            if ((await tab.count()) > 0) {
-                await tab.click();
-            } else {
-                await page.evaluate(() => document.getElementById("gl-filter-toggle")?.click());
-            }
+            await openPane(page, "filter.panel", "filters");
             await expect(page.locator("#gl-filter-panel")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
         name: "share", // 94-focus-trap
-        root: "#gl-share-modal",
+        root: ".gl-share",
         open: async (page) => {
-            await page.evaluate(() => (window as Win<SurfacesApi>).GeoLeaf.Share.openShareDialog());
-            await expect(page.locator("#gl-share-modal")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "permalink.share", "share");
+            await expect(page.locator(".gl-share")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
@@ -413,7 +364,7 @@ export const SURFACES: Surface[] = [
         open: async (page, bench) => {
             const layer = bench.popupLayer;
             // The layer loads on demand: shown from the layer manager, as a user shows it.
-            await openPanel(page, "layers");
+            await openPane(page, "core.layers", "layers");
             await page.getByRole("button", { name: bench.popupLayerButton }).first().click();
             await page.waitForFunction(
                 (id) => (window as Win<SurfacesApi>).GeoLeaf.Layers.getFeatureCount(id) > 0,
@@ -471,22 +422,19 @@ export const SURFACES: Surface[] = [
         },
     },
     {
-        name: "measure-menu", // 13-measure, 116-map-input-plugins-keyboard
-        root: ".gl-measure-menu",
+        name: "measure-options", // 13-measure, 116-map-input-plugins-keyboard
+        root: ".gl-shell__options",
         open: async (page) => {
-            await clickToolbar(page, "measure");
-            await expect(
-                page.locator(".gl-measure-menu:not(.gl-measure-menu--hidden)")
-            ).toBeVisible({ timeout: 15_000 });
+            await startTool(page, "measure.tool");
+            await expect(toolOptions(page).locator("button").first()).toBeVisible();
         },
     },
     {
         name: "measure-recap", // 116-map-input-plugins-keyboard: a polygon under way, two vertices
         root: ".gl-measure-recap",
         open: async (page, bench) => {
-            await clickToolbar(page, "measure");
-            const tool = page.locator('button.gl-measure-tool-btn[data-tool="polygon"]');
-            await expect(tool).toBeVisible({ timeout: 15_000 });
+            const options = await startTool(page, "measure.tool");
+            const tool = options.getByRole("button", { name: /^pol[iyí]gon/i });
             // A click with no pointer behind it (`detail` 0) runs the tool through the pointer.
             await tool.evaluate((b) => (b as HTMLElement).click());
             const dialog = page.locator(".gl-map-pointer");
@@ -502,35 +450,22 @@ export const SURFACES: Surface[] = [
                 await dialog.locator("input").press("Enter");
                 await dialog.locator(".gl-map-pointer__validate").click();
             }
-            await expect(
-                page.locator(".gl-measure-recap:not(.gl-measure-recap--hidden)")
-            ).toBeVisible({ timeout: 10_000 });
+            await expect(page.locator(".gl-measure-recap")).toBeVisible({ timeout: 10_000 });
         },
     },
     {
-        name: "editor-menu", // 09-editor, 116-map-input-plugins-keyboard
-        root: ".gl-editor-root",
+        name: "editor-options", // 09-editor, 116-map-input-plugins-keyboard
+        root: ".gl-shell__options",
         open: async (page) => {
-            await clickToolbar(page, "editor");
-            await expect(page.locator(".gl-editor-menu:not(.gl-editor-menu--hidden)")).toBeVisible({
-                timeout: 15_000,
-            });
+            await startTool(page, "editor.draw");
+            await expect(toolOptions(page).locator("button").first()).toBeVisible();
         },
     },
     {
-        name: "language-popover", // 95-choice-popovers
-        root: ".gl-lang-popover",
+        name: "settings", // 95-choice-popovers, 25-language-switcher
+        root: ".gl-shell__list",
         open: async (page) => {
-            await page.locator(".gl-rp-lang-btn:visible").first().click();
-            await expect(page.locator(".gl-lang-popover")).toBeVisible({ timeout: 5_000 });
-        },
-    },
-    {
-        name: "palette-popover", // 95-choice-popovers
-        root: ".gl-palette-popover",
-        open: async (page) => {
-            await page.locator(".gl-rp-palette-btn:visible").first().click();
-            await expect(page.locator(".gl-palette-popover")).toBeVisible({ timeout: 5_000 });
+            await setting(page, "language-switcher.choice");
         },
     },
     // ── The core's own surfaces ──────────────────────────────────────────────────────────────
@@ -538,48 +473,47 @@ export const SURFACES: Surface[] = [
         name: "layer-manager",
         root: ".gl-layer-manager",
         open: async (page) => {
-            await openPanel(page, "layers");
-            await expect(page.locator(".gl-layer-manager")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "core.layers", "layers");
+            await expect(page.locator(".gl-layer-manager")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
         name: "legend",
         root: ".gl-map-legend",
         open: async (page) => {
-            await openPanel(page, "legend");
-            await expect(page.locator(".gl-map-legend")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "legend.panel", "legend");
+            await expect(page.locator(".gl-map-legend")).toBeVisible({ timeout: 20_000 });
         },
     },
     {
-        name: "theme-selector",
-        root: "#gl-theme-primary-container",
+        name: "theme-selector", // the maps of the profile, under the title
+        root: ".gl-shell__title .gl-shell__list",
         open: async (page) => {
-            await expect(
-                page.locator("#gl-theme-primary-container .gl-theme-btn").first()
-            ).toBeVisible({ timeout: 10_000 });
+            await page.locator('[data-gl-function="shell.title"]').click();
+            await expect(page.locator("[data-gl-theme]").first()).toBeVisible();
         },
     },
     {
         name: "scale",
         root: ".gl-scale-control",
+        only: "desktop",
         open: async (page) => {
             await expect(page.locator(".gl-scale-control")).toBeVisible({ timeout: 10_000 });
         },
     },
     {
-        name: "map-toolbar",
-        root: ".gl-map-toolbar",
+        name: "shell", // the header, the ribbon, the status bar
+        root: ".gl-shell__header",
         open: async (page) => {
-            await expect(page.locator(".gl-map-toolbar")).toBeVisible({ timeout: 10_000 });
+            await expect(page.locator(".gl-shell__header")).toBeVisible({ timeout: 10_000 });
         },
     },
     {
         name: "mobile-sheet", // the shell of the phone's sheets: header, handle, close
-        root: ".gl-sheet-panel",
+        root: ".gl-shell__pane--left",
         only: "phone",
         open: async (page) => {
-            await openPanel(page, "layers");
-            await expect(page.locator(".gl-sheet-panel")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "core.layers", "layers");
         },
     },
     {
@@ -604,15 +538,13 @@ export const SURFACES: Surface[] = [
         },
     },
     {
-        name: "proximity-bar", // 113-map-access-keyboard
-        root: ".gl-proximity-bar",
+        name: "proximity", // 113-map-access-keyboard: the area under way, waiting for its point
+        root: ".gl-filter-panel__proximity-control",
         open: async (page) => {
-            await page
-                .locator('[data-gl-sheet="proximity"]')
-                .filter({ visible: true })
-                .first()
-                .click();
-            await expect(page.locator(".gl-proximity-bar")).toBeVisible({ timeout: 10_000 });
+            await openPane(page, "filter.panel", "filters");
+            const control = page.locator(".gl-filter-panel__proximity-control");
+            await control.getByRole("button").first().click();
+            await expect(control.locator(".gl-filter-panel__hint")).not.toBeEmpty();
         },
     },
 ];

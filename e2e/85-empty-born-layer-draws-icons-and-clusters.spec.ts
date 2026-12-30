@@ -92,7 +92,7 @@ const TOGETHER_PX: [number, number][] = [
 const ALONE_PX: [number, number] = [260, -120];
 
 /**
- * Boots, lays the four points out on the camera the profile boots on, and creates the layer —
+ * Boots, moves closer, lays the four points out on what the map shows, and creates the layer —
  * with them, or EMPTY and filled afterwards.
  *
  * @param page
@@ -107,6 +107,8 @@ async function bootWithLayer(page: Page, { filledBy }: { filledBy: FilledBy }): 
             const empty = how !== "create";
             const G = (window as Win<Api>).GeoLeaf;
             const map = G.Core.getMap().getNativeMap();
+            // Close enough for the world to be drawn once: repeated, it shows each point twice.
+            map.jumpTo({ zoom: 3 });
             const canvas = map.getCanvas();
             const mid: [number, number] = [canvas.clientWidth / 2, canvas.clientHeight / 2];
             const point = (px: [number, number], n: number) => ({

@@ -8,7 +8,7 @@
 ## Prerequisites
 
 1. Node.js ≥ 22
-2. `@geoleaf/core` v3 — a **peer dependency**: install it yourself, the plugin never brings a
+2. `@geoleaf/core` — a **peer dependency**: install it yourself, the plugin never brings a
    second copy of it
 
 No account, no token, no registry configuration: the package is public on npmjs.
@@ -111,5 +111,5 @@ Nothing specific to do — `npm install` works out of the box:
 
 - [OVERVIEW.md](OVERVIEW.md) — What the plugin is, and is not
 - [CONFIGURATION.md](CONFIGURATION.md) — Profile keys
-- [API_REFERENCE.md](API_REFERENCE.md) — What the window calls, and the events it follows
+- [API_REFERENCE.md](API_REFERENCE.md) — What the panel calls, and the events it follows
 - [EXAMPLES.md](EXAMPLES.md) — Practical recipes

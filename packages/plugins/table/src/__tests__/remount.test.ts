@@ -7,17 +7,19 @@
  * table was reached by none of it: its panel is a child of `<body>`, its listeners sit on
  * `document` and on the map adapter, and its entry declared a toolbar slot with no teardown —
  * and declared nothing at all once loaded on demand. Measured in a real browser: the panel
- * stayed OPEN in a page whose application was unmounted, `gl-table-open` stayed on `<body>`,
+ * stayed OPEN in a page whose application was unmounted,
  * and the next application found the table bound to the map that had gone.
  *
  * ## What is pinned
  *
- * - the teardown removes the panel, the body class, every listener, and forgets the map;
+ * - the teardown removes the panel, every listener, and forgets the map;
  * - the next activation builds the table again, on the map alive THEN;
  * - the entry registers that teardown on both loading paths — with its toolbar slot before the
  *   boot, without it after.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+import { createFakeInterface } from "@geoleaf/build-config/vitest/fake-interface.mjs";
 
 /** The global the plugin reads, as the tests install it. */
 const carrier = globalThis as Record<string, unknown>;
@@ -31,7 +33,8 @@ function makeMap() {
 function installHost(map: ReturnType<typeof makeMap>, initialized: boolean) {
     const register = vi.fn();
     carrier["GeoLeaf"] = {
-        I18n: { registerDict: vi.fn(), getLabel: (key: string) => key },
+        UI: createFakeInterface().UI,
+        I18n: { registerLang: vi.fn(), getLabel: (key: string) => key },
         plugins: { register: vi.fn() },
         registry: { register, isInitialized: () => initialized },
         mount: () => undefined,
@@ -69,7 +72,7 @@ afterEach(() => {
 });
 
 describe("the table is torn down with the application", () => {
-    it("🛑 the teardown removes the panel, the body class and the map it held", async () => {
+    it("🛑 the teardown removes the panel and the map it held", async () => {
         const map = makeMap();
         installHost(map, false);
         const { TableLifecycle, tableState, Table } = await loadPlugin();
@@ -77,13 +80,11 @@ describe("the table is torn down with the application", () => {
         expect(TableLifecycle.ensureInitialized()).toBe(true);
         Table.show();
         expect(document.querySelectorAll(".gl-table-panel")).toHaveLength(1);
-        expect(document.body.classList.contains("gl-table-open")).toBe(true);
         expect(Table.isOpen()).toBe(true);
 
         TableLifecycle.destroy();
 
         expect(document.querySelectorAll(".gl-table-panel")).toHaveLength(0);
-        expect(document.body.classList.contains("gl-table-open")).toBe(false);
         expect(Table.isOpen()).toBe(false);
         expect(tableState._map).toBeNull();
         expect(tableState._container).toBeNull();
@@ -92,9 +93,10 @@ describe("the table is torn down with the application", () => {
     it("🛑 every listener it attached is given back — the map's, and the document's", async () => {
         const map = makeMap();
         installHost(map, false);
+        const { TableLifecycle } = await loadPlugin();
+        // From here on: the entry's own wait for the boot stays for the life of the page.
         const added = vi.spyOn(document, "addEventListener");
         const removed = vi.spyOn(document, "removeEventListener");
-        const { TableLifecycle } = await loadPlugin();
         TableLifecycle.ensureInitialized();
 
         const onMap = map.on.mock.calls.map(([name, handler]) => ({ name, handler }));
@@ -174,11 +176,7 @@ describe("the entry registers that teardown on both loading paths", () => {
             destroy: () => void;
         };
         expect(module.id).toBe("table");
-        expect(Object.keys(module.ui ?? {}).sort()).toEqual([
-            "desktopTabButton",
-            "isAvailable",
-            "mobileIcon",
-        ]);
+        expect(Object.keys(module.ui ?? {}).sort()).toEqual(["functions", "isAvailable"]);
 
         TableLifecycle.ensureInitialized();
         module.destroy();

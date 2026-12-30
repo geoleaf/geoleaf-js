@@ -21,7 +21,6 @@ import {
     attachEventListeners,
     handleLayersToggle,
     handleStatusToggle,
-    toggleCollapsed,
     cleanup,
 } from "./cache-control-events.js";
 import {
@@ -45,16 +44,12 @@ interface IControl {
 function createCacheControl(options: CacheControlOptions = {}): IControl | null {
     const self: CacheControlState = {
         options: {
-            position: options.position || "topright",
-            collapsed: options.collapsed || false,
-            collapsible: options.collapsible !== false,
             mode: options.mode === "simple" ? "simple" : "full",
         },
         _eventCleanups: [],
         _map: null,
         _container: null,
         _bodyEl: null,
-        _toggleBtn: null,
         _layersContent: null,
         _layersToggleBtn: null,
         _statusToggleBtn: null,
@@ -82,7 +77,6 @@ function createCacheControl(options: CacheControlOptions = {}): IControl | null 
         _handleLayersToggle: () => handleLayersToggle(self),
         _handleStatusToggle: () => handleStatusToggle(self),
         _handleCancelled: () => handleCancelled(self),
-        _toggleCollapsed: () => toggleCollapsed(self),
     };
 
     const ctrl: IControl = {

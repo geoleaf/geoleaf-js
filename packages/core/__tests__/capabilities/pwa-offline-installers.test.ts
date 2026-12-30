@@ -67,8 +67,10 @@ describe.each(cases)("$id installer (capabilities/$id/install)", (c) => {
         expect(gl.existing).toBe(1);
     });
 
-    it("declares no createModule (lifecycle driven by shared.module, not the registry)", () => {
-        expect(c.installer.createModule).toBeUndefined();
+    it("gives the registry no lifecycle: shared.module drives it", () => {
+        const module = c.installer.createModule?.();
+        expect(module?.init).toBeUndefined();
+        expect(module?.destroy).toBeUndefined();
     });
 
     // Both are opt-in (enableWhenAbsent: false) — an absent key leaves them OFF.

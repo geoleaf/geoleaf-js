@@ -144,7 +144,11 @@ let _announcer: Promise<typeof import("./stale-announce.js")> | null = null;
 export function withAnnouncer(
     say: (announcer: typeof import("./stale-announce.js")) => void
 ): void {
-    void (_announcer ??= import("./stale-announce.js")).then(say).catch(() => {
+    _announcer ??= import("./stale-announce.js").then(async (announcer) => {
+        await announcer.wordsReady;
+        return announcer;
+    });
+    void _announcer.then(say).catch(() => {
         // Forgotten, so that the next check tries again.
         _announcer = null;
     });

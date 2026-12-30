@@ -1,8 +1,8 @@
 /**
- * 222 — THE COMPASS STAYS CLEAR OF THE THEME BARS, AND A LEGEND SYMBOL CAN BE SEEN
+ * 222 — THE COMPASS STAYS CLEAR OF WHAT STANDS ON THE MAP, AND A LEGEND SYMBOL CAN BE SEEN
  *
- * Two things only a drawn page can tell. The compass went under a long row of themes as soon as
- * the profile had no secondary bar: the rule that lowers it asked for that bar. And a stylesheet
+ * Two things only a drawn page can tell. The compass went under what the interface draws at the
+ * top of the map: the address search of a phone, and any pane that opens. And a stylesheet
  * took off the outline the legend gives a point, which left a white disc on a white panel.
  */
 import type { Page } from "@playwright/test";
@@ -13,6 +13,7 @@ import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import { REFERENCE_PROFILE } from "./helpers/reference-profile.js";
+import { openPane, pressFunction } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
@@ -42,34 +43,24 @@ function coveredPoints(page: Page): Promise<string[]> {
 }
 
 for (const width of [1920, 1440, 1280, 1024, 412]) {
-    for (const hasSecondary of [true, false]) {
-        test(`la boussole reste libre à ${width} px, ${hasSecondary ? "avec" : "sans"} barre secondaire`, async ({
-            page,
-        }) => {
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto("/");
-            await waitAppReadyWitness(page);
-            // Turned, the map shows its compass.
-            await page.evaluate(() =>
-                (window as Win<CoreMapApi>).GeoLeaf.Core.getMap()
-                    .getNativeMap()
-                    .jumpTo({ bearing: 30 })
-            );
-            await expect(page.locator(".gl-map-compass")).toBeVisible();
-            // A profile with many themes, and one that declares no secondary theme.
-            await page.evaluate((keep) => {
-                const first = document.querySelector("#gl-theme-primary-container .gl-theme-btn");
-                for (let i = 0; first && i < 9; i++) first.after(first.cloneNode(true));
-                if (!keep) document.querySelector("#gl-theme-secondary-container")?.remove();
-            }, hasSecondary);
-            await expect.poll(() => coveredPoints(page), { message: "panneau fermé" }).toEqual([]);
-            const tab = page.locator('[data-gl-rp-tab="legend"]:visible');
-            if ((await tab.count()) === 0) return;
-            await tab.first().click();
-            await expect(page.locator("#gl-right-panel.gl-has-active")).toBeVisible();
-            await expect.poll(() => coveredPoints(page), { message: "panneau ouvert" }).toEqual([]);
-        });
-    }
+    test(`la boussole reste libre à ${width} px, volet fermé puis ouvert`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/");
+        await waitAppReadyWitness(page);
+        // Turned, the map shows its compass.
+        await page.evaluate(() =>
+            (window as Win<CoreMapApi>).GeoLeaf.Core.getMap().getNativeMap().jumpTo({ bearing: 30 })
+        );
+        await expect(page.locator(".gl-map-compass")).toBeVisible();
+        await expect.poll(() => coveredPoints(page), { message: "volets fermés" }).toEqual([]);
+        await openPane(page, "legend.panel", "legend");
+        await expect(page.locator(".gl-shell__pane--left")).toBeVisible();
+        await expect.poll(() => coveredPoints(page), { message: "volet gauche" }).toEqual([]);
+        // Beside the legend, which stays open where the window has room for both.
+        await pressFunction(page, "table.panel");
+        await expect(page.locator(".gl-shell__pane--bottom")).toBeVisible();
+        await expect.poll(() => coveredPoints(page), { message: "volet du bas" }).toEqual([]);
+    });
 }
 
 test("un point garde son contour dans la légende, un trait sombre se lit sur le panneau sombre", async ({

@@ -22,8 +22,8 @@
  *
  * ## The derivation
  *
- * 1. The entries: every `import("./dist/<plugin>.plugin.js?v=…")` of the DEPLOYED `init.js`,
- *    comments out — query string kept, since the worker matches without `ignoreSearch` and the
+ * 1. The entries: every `import("./dist/<plugin>.plugin.js?v=…")` of the DEPLOYED `init.js`, and
+ *    the application's language files it declares, comments out — query string kept, since the worker matches without `ignoreSearch` and the
  *    browser will ask for exactly that key.
  * 2. The scripts the page loads at boot, read off the boot pre-cache — the core's entry and
  *    chunks, and the plugins loaded at boot. Each defers modules nothing else names: the core
@@ -42,7 +42,8 @@ const fs = require("fs");
 const path = require("path");
 
 /**
- * Plugin entries the deployed `init.js` loads on demand.
+ * What the deployed `init.js` loads on demand: the plugin entries, and the application's own
+ * language files.
  *
  * @param {string} initCode The deployed `init.js`.
  * @returns {string[]} Deploy-relative URLs, query string kept, in declaration order.
@@ -50,9 +51,7 @@ const path = require("path");
 function extractLazyPluginEntries(initCode) {
     const code = initCode.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     const entries = [];
-    for (const m of code.matchAll(
-        /\bimport\(\s*["']\.\/(dist\/[^"']+\.plugin\.js[^"']*)["']\s*\)/g
-    )) {
+    for (const m of code.matchAll(/\bimport\(\s*["']\.\/(dist\/[^"'?]+\.js[^"']*)["']\s*\)/g)) {
         if (!entries.includes(m[1])) entries.push(m[1]);
     }
     return entries;

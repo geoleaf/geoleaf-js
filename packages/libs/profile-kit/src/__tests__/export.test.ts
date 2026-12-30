@@ -89,6 +89,19 @@ describe("the Files manifest — derived from the files present", () => {
         expect(manifest["themesFile"]).toBe("config/core/themes.json");
     });
 
+    it("lists the menu file when the profile has one, and the bundle carries it", async () => {
+        const menu = { tabs: [{ id: "a", label: "A", items: [{ function: "core.layers" }] }] };
+        const path = "config/core/menu.json";
+        const draft = demo();
+        const files = new Map(draft.files).set(path, createFile(path, menu));
+        expect(manifestOf(draft)).not.toHaveProperty("menuFile");
+        expect(manifestOf({ ...draft, files })["menuFile"]).toBe(path);
+        const profile = await compiled({ ...draft, files });
+        expect(JSON.parse(profile.bundleText).menu).toEqual(menu);
+        const archive = await archiveFiles(profile, { ...draft, files }, memoryStore(), t);
+        expect([...archive.keys()].some((name) => name.endsWith(path))).toBe(true);
+    });
+
     it("keeps the declared order of the modules, new ones after", () => {
         const draft = addModule("table").apply(demo());
         const manifest = manifestOf(draft, { modules: { table: "", legend: "" } });

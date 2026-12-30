@@ -25,7 +25,7 @@ const _Config = Config as ConfigLike;
 /** The `modules.permalink.share` capability-level config block. */
 export interface ShareCapabilityConfig {
     /**
-     * Capability gate — the share button and modal are inert when `false`. Opt-out
+     * Capability gate — the share panel is not offered when `false`. Opt-out
      * (`enableWhenAbsent: true`): absent → active, preserving the pre-migration
      * default-on behaviour.
      */

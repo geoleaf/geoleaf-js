@@ -19,7 +19,6 @@
         {
             "id": "proximity",
             "kind": "proximity",
-            "label": "Recherche par proximité",
             "radiusMin": 1,
             "radiusMax": 100,
             "radiusStep": 1,
@@ -29,10 +28,7 @@
             "id": "categories",
             "kind": "taxonomy",
             "taxonomyRef": "sites-cat",
-            "label": "Catégories de sites",
-            "field": "categorie",
-            "subField": "nature",
-            "layers": ["sites"]
+            "label": "Catégories de sites"
         }
     ]
 }

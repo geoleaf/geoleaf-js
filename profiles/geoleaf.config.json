@@ -6,23 +6,17 @@
     },
     "modules": {
         "profile-switcher": {
-            "_comment": "Data-profile selector at the top of the layer manager (in-core capability). enabled = master gate (opt-in). The list itself is NOT configured here: build-deploy.cjs harvests data.availableProfiles from every profiles/<id>/profile.json. The selector only renders when at least 2 profiles were harvested.",
+            "_comment": "Data-profile choice, in the settings of the interface (in-core capability). enabled = master gate (opt-in). The list itself is NOT configured here: build-deploy.cjs harvests data.availableProfiles from every profiles/<id>/profile.json. The selector only renders when at least 2 profiles were harvested.",
             "enabled": true
         },
         "language-switcher": {
-            "_comment": "UI language selector in the desktop tab strip and the mobile toolbar (in-core capability). enabled = master gate (opt-in). display: 'flag' (regional emoji) or 'code' (FR, EN…) when the platform does not draw flag emoji. languages: optional allow-list; empty offers the 6 compiled dictionaries.",
-            "enabled": true,
-            "display": "flag"
+            "_comment": "Language of the interface, chosen in the settings (in-core capability). enabled = master gate (opt-in). languages: optional allow-list; empty offers the 6 languages.",
+            "enabled": true
         },
         "theme-palette": {
             "_comment": "Accent-colour palette (in-core capability). enabled = master gate for the SELECTOR BUTTON (opt-in); the `default` palette below applies either way — an integrator who fixes a brand colour sets enabled:false and keeps `default`. Do NOT confuse with modules.theme-selector (MAP themes) nor with the light/dark toggle.",
             "enabled": true,
-            "default": "default",
-            "palettes": [
-                { "id": "default", "label": "Orange", "swatch": "#f97316" },
-                { "id": "green", "label": "Vert", "swatch": "#16a34a" },
-                { "id": "blue", "label": "Bleu", "swatch": "#2563eb" }
-            ]
+            "default": "default"
         },
         "branding": {
             "_comment": "Branding capability. Migrated from the former app-global root `branding` key. enabled = master gate (opt-in).",

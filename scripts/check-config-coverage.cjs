@@ -15,7 +15,7 @@
  *
  * Scope grew family by family across Phase B (S3 → S9). ACTIVE: B1 + B2 + B3 + B4 + B5 + B6 + B7
  * (root: geoleaf.config.json + profile.json ; features: config/core/features.json ;
- * ui: config/core/ui.json ; B4: config/core/{basemaps,themes,taxonomy}.json ;
+ * ui + menu: config/core/{ui,menu}.json ; B4: config/core/{basemaps,themes,taxonomy}.json ;
  * B5: config/core/layers.json + layers/<id>/<id>_config.json ;
  * B6: layers/<id>/styles/<style>.json ;
  * B7: config/plugins/<id>.json → modules.<id> [derived from the code, see derivedModuleLeaves] +
@@ -88,9 +88,23 @@ const FAMILIES = {
         codeOnly: [],
     },
     B3: {
-        label: "B3 — ui (config/core/ui.json)",
+        label: "B3 — ui + menu (config/core/{ui,menu}.json)",
         sectionHeading: "## B3 —",
-        schemas: [{ file: "ui.schema.json", excludeTop: [] }],
+        schemas: [
+            { file: "ui.schema.json", excludeTop: [] },
+            { file: "menu.schema.json", excludeTop: ["tabs"] },
+        ],
+        // menu.json: a tab and its items are array items, which flattenLeaves cannot reach.
+        // `main`, `bottom` and `settings` hold the same items as a tab: one row each.
+        explicitLeaves: [
+            "tabs[].id",
+            "tabs[].label",
+            "tabs[].icon",
+            "tabs[].items[].function",
+            "tabs[].items[].label",
+            "tabs[].items[].icon",
+            "tabs[].items[].separator",
+        ],
         // RESOLVED — showSearch/interactiveShapes added to ui.schema.json (now schema
         // leaves). showShareButton migrated → modules.permalink.share.enabled (B7;
         // in-core capability). ui.scaleType: the `ui/scale-control` duplicate was
@@ -195,7 +209,6 @@ const FAMILIES = {
             "basemaps[].demUrl",
             "basemaps[].demEncoding",
             "basemaps[].demMaxZoom",
-            "config.primaryThemes.compactThreshold",
         ],
     },
     B5: {

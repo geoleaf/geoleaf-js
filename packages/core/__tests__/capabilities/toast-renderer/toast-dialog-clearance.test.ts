@@ -106,3 +106,91 @@ describe("toasts — hors des commandes d'un dialogue ouvert", () => {
         expect(stack.getAttribute("style") ?? "").toBe("");
     });
 });
+
+describe("toasts — hors de la fiche ouverte sur la carte", () => {
+    /** The popup of the map. */
+    function popup(x: number, y: number, width: number, height: number): HTMLElement {
+        const el = laid(document.createElement("div"), x, y, width, height);
+        el.className = "maplibregl-popup";
+        document.body.appendChild(el);
+        return el;
+    }
+
+    it("stays in the stylesheet's place while it does not cover the popup", () => {
+        viewport(1440, 900);
+        laid(stack, 520, 760, 400, 70);
+        popup(609, 170, 222, 280);
+        sys.error("Nothing was sent");
+        expect(stack.getAttribute("style") ?? "").toBe("");
+    });
+
+    it("goes beside the popup it would cover, and keeps its height", () => {
+        viewport(1440, 900);
+        laid(stack, 520, 400, 400, 70);
+        popup(609, 170, 222, 280);
+        sys.error("Nothing was sent");
+        expect(stack.style.left).toBe("847px");
+        expect(stack.style.width).toBe("360px");
+        expect(stack.style.transform).toBe("none");
+        expect(stack.style.bottom).toBe("");
+    });
+
+    it("goes to the other side when the popup is at the right edge", () => {
+        viewport(1440, 900);
+        laid(stack, 800, 400, 400, 70);
+        popup(1100, 170, 222, 280);
+        sys.error("Nothing was sent");
+        expect(stack.style.left).toBe("724px");
+    });
+
+    it("goes above it on a phone, and stays put when there is no room above", () => {
+        viewport(390, 844);
+        laid(stack, 10, 319, 370, 116);
+        const card = popup(87, 164, 216, 258);
+        sys.info("Saved");
+        expect(stack.style.top).toBe("8px");
+        expect(stack.style.bottom).toBe("auto");
+        laid(card, 87, 60, 216, 300);
+        window.dispatchEvent(new Event("resize"));
+        expect(stack.getAttribute("style") ?? "").toBe("");
+    });
+
+    it("follows the popup the map moves, the panel that lifts it, and the popup's closing", async () => {
+        viewport(1440, 900);
+        laid(stack, 520, 760, 400, 70);
+        const card = popup(609, 170, 222, 280);
+        sys.error("Nothing was sent");
+        // A panel opens at the bottom of the screen, and lifts the stack.
+        laid(stack, 520, 400, 400, 70);
+        document.body.style.setProperty("--gl-bottom-panel-height", "360px");
+        await settled();
+        expect(stack.style.left).toBe("847px");
+        laid(card, 640, 170, 222, 280);
+        card.style.transform = "translate(31px)";
+        await settled();
+        expect(stack.style.left).toBe("878px");
+        card.remove();
+        await settled();
+        expect(stack.getAttribute("style") ?? "").toBe("");
+        document.body.removeAttribute("style");
+    });
+
+    it("is judged again once the stack has finished sliding", () => {
+        viewport(1440, 900);
+        laid(stack, 520, 760, 400, 70);
+        popup(609, 170, 222, 280);
+        sys.error("Nothing was sent");
+        laid(stack, 520, 400, 400, 70);
+        stack.dispatchEvent(new Event("transitionend"));
+        expect(stack.style.left).toBe("847px");
+    });
+
+    it("an open dialog comes before the popup", () => {
+        viewport(1440, 900);
+        laid(stack, 520, 400, 400, 70);
+        popup(609, 170, 222, 280);
+        dialog(400, 44, 640, 812);
+        sys.error("Nothing was sent");
+        expect(stack.style.left).toBe("1056px");
+    });
+});

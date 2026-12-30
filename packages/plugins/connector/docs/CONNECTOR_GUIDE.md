@@ -264,7 +264,7 @@ await GeoLeaf.Connector.configure({
 
 **Démarrer sans session.** Par défaut, `configure()` exige une session : sans elle il ouvre la fenêtre
 (`ui`), ou rejette par un `ConfigError`. `requireSession: false` démarre déconnecté : il se résout,
-n'ouvre rien et ne rejette rien. Tout le reste est en place, bouton d'identification compris ;
+n'ouvre rien et ne rejette rien. Tout le reste est en place, compte des réglages compris ;
 `openLoginModal()` ouvre le formulaire quand l'hôte le demande, avec `mount`, `notice` et
 `reloadOnSuccess`. Une session qui finit **plus tard** ouvre la fenêtre comme d'habitude.
 
@@ -382,7 +382,7 @@ lue avant lui présente le jeton stocké à sa propre route.
 
 ### Le pré-vol hors ligne et la session d'écriture
 
-`GeoLeaf.Storage.preflight()` — le « puis-je partir ? » que la fenêtre hors ligne affiche — porte la
+`GeoLeaf.Storage.preflight()` — le « puis-je partir ? » que le volet hors ligne affiche — porte la
 session d'écriture (`@geoleaf/core` ≥ 3.11.0) : `valid` et son expiration, `expired` ou `absent`. Une
 session expirée ou absente rend le verdict `degraded` : les saisies faites hors réseau attendront une
 connexion.
@@ -423,7 +423,7 @@ et le jeton est attaché comme avant.
 | `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |
 | `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` a terminé la session, dans cet onglet ou dans un autre                          |
 | `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Un autre onglet a ouvert une session que celui-ci ne prend pas (`sharedSession: "notify"`) |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Clic sur le bouton d'identification                                                        |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Appui sur « Connexion » dans les réglages                                                  |
 | `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | Clic sur « Créer un compte » — annulable                                                   |
 | `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | Clic sur « Mot de passe oublié » — annulable                                               |
 

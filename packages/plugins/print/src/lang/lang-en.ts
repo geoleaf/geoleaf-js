@@ -3,34 +3,26 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { PrintLangDict } from "./lang-fr.js";
 
-const langPrintEn = {
-    "print.toolbar.button": "Print / Export",
-    "print.emprise.hint": "Click and drag to define the print area",
-    "print.emprise.hint.touch": "Drag your finger to set the print area",
-    "print.emprise.hint.adjust": "Adjust handles then click OK",
-    "print.emprise.cancel": "Cancel the area selection",
-    "print.emprise.ok": "OK",
-    "print.emprise.keyboard": "Choose the area with the keyboard",
+const langPrintEn: PrintLangDict = {
+    "print.toolbar.button": "Print",
+    "print.emprise.hint": "Draw the area to print",
+    "print.emprise.hint.touch": "Draw the area with your finger",
+    "print.emprise.keyboard": "Enter the area",
     "print.emprise.prompt": "Area to print",
-    "print.modal.title": "Print / Export",
     "print.modal.field.title": "Title",
     "print.modal.field.description": "Description",
-    "print.modal.check.legend": "Legend",
     "print.modal.check.scale": "Scale bar",
     "print.modal.check.northArrow": "North arrow",
     "print.modal.check.annotations": "Annotations",
     "print.modal.format": "Paper format",
     "print.modal.scaleLocked": "Locked scale",
-    "print.modal.redefineExtent": "Redefine extent",
-    "print.modal.close": "Close",
+    "print.modal.redefineExtent": "Choose the area on the map",
     "print.modal.options": "Page elements",
     "print.modal.previewAlt": "Preview of the {format} page, scale 1:{scale}",
     "print.btn.pdf": "PDF",
     "print.btn.jpg": "JPG",
-    "print.btn.export": "Export",
-    "print.btn.cancel": "Cancel",
-    "print.btn.ok": "OK",
     "print.error.tainted":
         "Cannot export: a tile source does not support CORS. Configure a server endpoint or use CORS-compatible sources.",
     // Printed on the sheet, not shown in the window.
@@ -39,12 +31,9 @@ const langPrintEn = {
     "print.error.render": "Error rendering the map.",
     "print.error.pdfWriter":
         "The PDF could not be created: the module that writes it is not on this device. Try again with a network, or export as JPG.",
-    "print.error.noMap": "No map available.",
-    "print.error.serverEndpoint": "The render server URL is invalid.",
     "print.error.serverFailed": "The render server returned an error.",
     "print.spinner.rendering": "Rendering…",
     "print.aria.scaleLocked": "Scale locked at",
-    "print.aria.toolbar.print": "Print / Export the map",
-} satisfies Record<string, string>;
+};
 
 export default langPrintEn;

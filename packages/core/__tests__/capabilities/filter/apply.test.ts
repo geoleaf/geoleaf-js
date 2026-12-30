@@ -7,6 +7,7 @@
  * is what gets settled: the dormant leaves, the live gets held.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { viewsOf } from "./views.js";
 import type {
     FilterConfig,
     FilterFieldDescriptor,
@@ -27,7 +28,6 @@ vi.mock("../../../src/capabilities/filter/panel/state.js", () => ({ readActiveFi
 import {
     applyActiveFilterToSources,
     applyFilterFromPanel,
-    resolveOptionsWithData,
 } from "../../../src/capabilities/filter/apply.js";
 import { renderFilterPanel } from "../../../src/capabilities/filter/panel/render.js";
 
@@ -183,7 +183,9 @@ describe("capabilities/filter/apply — le panneau dit quand le filtre ne garde 
                 values: ["hebergement"],
             },
         ]);
-        panel = renderFilterPanel({ fields: [] as FilterFieldDescriptor[] } as FilterConfig);
+        panel = renderFilterPanel(
+            viewsOf({ fields: [] as FilterFieldDescriptor[] } as FilterConfig)
+        );
     });
 
     // Decided 02/12/2026: after « Réinitialiser » the panel said « 7 302 entités sur 7 302
@@ -256,38 +258,5 @@ describe("capabilities/filter/apply — le panneau dit quand le filtre ne garde 
         expect(dispatchGeoLeafEvent).toHaveBeenCalledWith("geoleaf:filters:applied", {
             reason: "filter",
         });
-    });
-});
-
-describe("capabilities/filter/apply — resolveOptionsWithData", () => {
-    beforeEach(() => {
-        getFeatures.mockReset().mockReturnValue([]);
-    });
-
-    it("dérive les options d'un champ tag `auto` depuis les features réelles", () => {
-        getFeatures.mockReturnValue([
-            { type: "Feature", properties: { tags: "plage" } },
-            { type: "Feature", properties: { tags: "montagne" } },
-            { type: "Feature", properties: { tags: "plage" } },
-        ]);
-        const options = resolveOptionsWithData({
-            fields: [{ id: "t", kind: "tag", field: "tags", options: "auto" }],
-        } as FilterConfig);
-        expect(options.t?.values?.map((v) => v.value).sort()).toEqual(["montagne", "plage"]);
-    });
-
-    it("restreint la collecte aux couches visées par le champ", () => {
-        resolveOptionsWithData({
-            fields: [{ id: "t", kind: "tag", field: "tags", options: "auto", layers: ["lyr-a"] }],
-        } as FilterConfig);
-        expect(getFeatures).toHaveBeenCalledWith({ layerIds: ["lyr-a"] });
-    });
-
-    it("ne collecte rien pour un champ tag à options déclarées", () => {
-        const options = resolveOptionsWithData({
-            fields: [{ id: "t", kind: "tag", field: "tags", options: ["plage", "montagne"] }],
-        } as FilterConfig);
-        expect(getFeatures).not.toHaveBeenCalled();
-        expect(options.t?.values?.map((v) => v.value)).toEqual(["plage", "montagne"]);
     });
 });

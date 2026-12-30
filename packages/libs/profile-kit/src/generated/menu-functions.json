@@ -1,0 +1,218 @@
+[
+    {
+        "id": "routing.panel",
+        "name": "Route",
+        "labelKey": "routing.toolbar.button",
+        "zone": "main",
+        "kind": "panel",
+        "package": "@geoleaf-plugins/routing",
+        "shown": "Unless modules.routing.showButton is false"
+    },
+    {
+        "id": "geocoding.search",
+        "name": "Address search",
+        "labelKey": "geocoding.toolbar.button",
+        "zone": "explore",
+        "kind": "field",
+        "package": "@geoleaf-plugins/geocoding",
+        "shown": "Unless modules.geocoding.showButton is false"
+    },
+    {
+        "id": "core.layers",
+        "name": "Layers",
+        "labelKey": "aria.toolbar.layers",
+        "zone": "explore",
+        "kind": "panel",
+        "package": "@geoleaf/core",
+        "shown": "Unless ui.showLayerManager is false"
+    },
+    {
+        "id": "legend.panel",
+        "name": "Legend",
+        "labelKey": "aria.toolbar.legend",
+        "zone": "explore",
+        "kind": "panel",
+        "package": "@geoleaf/core",
+        "shown": "Unless modules.legend.enabled is false"
+    },
+    {
+        "id": "filter.panel",
+        "name": "Filters",
+        "labelKey": "aria.toolbar.filters",
+        "zone": "explore",
+        "kind": "panel",
+        "package": "@geoleaf/core",
+        "shown": "Unless modules.filter.enabled is false"
+    },
+    {
+        "id": "map-access.list",
+        "name": "Map entities",
+        "labelKey": "aria.toolbar.map_access",
+        "zone": "explore",
+        "kind": "panel",
+        "package": "@geoleaf/core",
+        "shown": "Unless modules.map-access.enabled is false"
+    },
+    {
+        "id": "measure.tool",
+        "name": "Measure",
+        "labelKey": "measure.toolbar.button",
+        "zone": "analyze",
+        "kind": "tool",
+        "package": "@geoleaf-plugins/measure",
+        "shown": "Unless modules.measure.showButton is false"
+    },
+    {
+        "id": "isochrone.tool",
+        "name": "Isochrones",
+        "labelKey": "isochrone.toolbar.button",
+        "zone": "analyze",
+        "kind": "tool",
+        "package": "@geoleaf-plugins/isochrone",
+        "shown": "Unless modules.isochrone.showButton is false"
+    },
+    {
+        "id": "editor.draw",
+        "name": "Draw",
+        "labelKey": "editor.menu.draw",
+        "zone": "edit",
+        "kind": "tool",
+        "package": "@geoleaf-plugins/editor",
+        "shown": "Unless modules.editor.showButton is false"
+    },
+    {
+        "id": "permalink.share",
+        "name": "Share view",
+        "labelKey": "share.toolbar.button",
+        "zone": "share",
+        "kind": "panel",
+        "package": "@geoleaf/core",
+        "shown": "Unless modules.permalink.share.enabled is false"
+    },
+    {
+        "id": "print.panel",
+        "name": "Print",
+        "labelKey": "print.toolbar.button",
+        "zone": "share",
+        "kind": "panel",
+        "package": "@geoleaf-plugins/print",
+        "shown": "Unless modules.print.showButton is false"
+    },
+    {
+        "id": "editor.export",
+        "name": "Export this session",
+        "labelKey": "editor.export.session",
+        "zone": "share",
+        "kind": "action",
+        "package": "@geoleaf-plugins/editor",
+        "shown": "Unless modules.editor.showExport is false"
+    },
+    {
+        "id": "position-share.panel",
+        "name": "Share my position",
+        "labelKey": "position-share.menu.panel",
+        "zone": "share",
+        "kind": "panel",
+        "package": "@geoleaf-plugins/position-share",
+        "shown": "Unless modules.position-share.showButton is false"
+    },
+    {
+        "id": "offline-ui.cache",
+        "name": "Offline cache",
+        "labelKey": "storage.toolbar.button",
+        "zone": "share",
+        "kind": "panel",
+        "package": "@geoleaf-plugins/offline-ui",
+        "shown": "modules.offline-ui.showButton is true"
+    },
+    {
+        "id": "studio.panel",
+        "name": "Studio",
+        "labelKey": "studio.toolbar.button",
+        "zone": "share",
+        "kind": "panel",
+        "package": "@geoleaf-plugins/studio",
+        "shown": "Unless modules.studio.showButton is false"
+    },
+    {
+        "id": "timeline.bar",
+        "name": "Timeline",
+        "labelKey": "timeline.bar",
+        "zone": "bottom",
+        "kind": "bottom",
+        "package": "@geoleaf-plugins/timeline",
+        "shown": "Unless modules.timeline.enabled is false"
+    },
+    {
+        "id": "table.panel",
+        "name": "Table",
+        "labelKey": "table.toolbar.button",
+        "zone": "bottom",
+        "kind": "bottom",
+        "package": "@geoleaf-plugins/table",
+        "shown": "Unless modules.table.showButton is false"
+    },
+    {
+        "id": "elevation-profile.panel",
+        "name": "Elevation profile",
+        "labelKey": "elevation-profile.menu.panel",
+        "zone": "bottom",
+        "kind": "bottom",
+        "package": "@geoleaf-plugins/elevation-profile",
+        "shown": "Unless modules.elevation-profile.enabled is false"
+    },
+    {
+        "id": "profile-switcher.choice",
+        "name": "Profile",
+        "labelKey": "ui.profile_switcher.label",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf/core",
+        "shown": "modules.profile-switcher.enabled is true"
+    },
+    {
+        "id": "language-switcher.choice",
+        "name": "Language",
+        "labelKey": "ui.language.button",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf/core",
+        "shown": "modules.language-switcher.enabled is true"
+    },
+    {
+        "id": "theme-palette.choice",
+        "name": "Accent colour",
+        "labelKey": "ui.palette.title",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf/core",
+        "shown": "modules.theme-palette.enabled is true"
+    },
+    {
+        "id": "theme-toggle.switch",
+        "name": "Light or dark theme",
+        "labelKey": "ui.theme_toggle.label",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf/core",
+        "shown": "modules.theme-toggle.enabled is true"
+    },
+    {
+        "id": "connector.account",
+        "name": "Sign in",
+        "labelKey": "connector.modal.title",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf-plugins/connector",
+        "shown": "Asked for by the host or the profile"
+    },
+    {
+        "id": "pwa.install",
+        "name": "Install",
+        "labelKey": "pwa.install.button",
+        "zone": "settings",
+        "kind": "field",
+        "package": "@geoleaf/core",
+        "shown": "modules.pwa.installPrompt.enabled is true"
+    }
+]

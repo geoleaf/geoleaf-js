@@ -16,6 +16,8 @@
  * shape the package types loosely on purpose; `any` is the honest form for the doubles here.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { buildStructure } from "../cache/cache-control-dom.js";
@@ -67,7 +69,7 @@ function installGeoLeaf() {
 
 function makeSelf(): any {
     const self: any = {
-        options: { position: "topright", collapsed: false, collapsible: false },
+        options: {},
         _eventCleanups: [],
         _map: null,
         _container: document.createElement("div"),
@@ -80,7 +82,6 @@ function makeSelf(): any {
     self._handleDownload = vi.fn(() => Promise.resolve());
     self._handleClear = vi.fn(() => Promise.resolve());
     self._handleStop = vi.fn();
-    self._toggleCollapsed = vi.fn();
     return self;
 }
 
@@ -155,11 +156,31 @@ describe("bloc de statut de synchronisation dans la modale du cache", () => {
     test("🛑 il est le PREMIER enfant du corps — au-dessus de l'accordéon STATUT", async () => {
         const self = await mount();
 
-        // Built inside `buildContent`, never inserted into `#gl-cache-modal-body` from the
+        // Built inside `buildContent`, never inserted into `#gl-cache-panel-body` from the
         // outside: both tab initialisers clear that node, and a round trip through Export
         // rebuilds this whole body.
         expect(self._bodyEl.firstElementChild).toBe(block());
         expect(self._bodyEl.querySelector(".gl-cache-status")).not.toBeNull();
+    });
+
+    test("🛑 un changement est annoncé, faits séparés ; la première lecture ne l'est pas", async () => {
+        document.querySelectorAll("[aria-live]").forEach((region) => region.remove());
+        const spoken = () => document.getElementById("gl-live-polite")?.textContent ?? "";
+        await mount();
+        // In a live region, NVDA reads the parts end to end, spaces or not.
+        expect(block().querySelector('[role="status"], [aria-live]')).toBeNull();
+        expect(spoken()).not.toContain("En ligne");
+        status = { ...status, owed: 2 };
+        document.dispatchEvent(new CustomEvent("geoleaf:offline:outbox-queued"));
+        await vi.waitFor(() => expect(spoken()).toContain("En ligne, 2 en attente"));
+    });
+
+    test("🛑 les faits se lisent séparés : du texte, pas une boîte flex", () => {
+        // A flex container does not render whitespace-only text, and what is not rendered is not
+        // read: NVDA said « En ligneRien en attentejamais synchronisé ».
+        const css = readFileSync(resolve(import.meta.dirname, "../css/cache-a11y.css"), "utf8");
+        const rule = /\.gl-cache-sync-status__text \{([^}]*)\}/.exec(css)?.[1];
+        expect(rule).toContain("display: block");
     });
 
     test("🛑 au repos il parle QUAND MÊME — c'est toute sa raison d'être", async () => {

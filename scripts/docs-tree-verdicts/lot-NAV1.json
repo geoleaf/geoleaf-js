@@ -94,6 +94,20 @@
             "confidence": "haute",
             "rationale": "146 LOC, 2 exports (computeProgress, RouteProgress), 2 importeurs internes. La remise à l'échelle n'est pas cosmétique : les longueurs de tronçon viennent du fournisseur, la distance parcourue est mesurée sur la polyligne décodée, et les deux divergent de quelques pour cent — sans mise à l'échelle le total restant cesse d'égaler la somme des tronçons."
         },
+        "packages/plugins/navigation/src/engine/guidance-session.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "État d'une session de guidage, ses options, et les transitions qui ne touchent que lui : adopter une route, oublier l'ancre, tenir une étape et la quitter",
+            "confidence": "haute",
+            "rationale": "1 importeur — engine/runtime.ts, dont il est sorti à l'approche de la limite de 700 lignes. Ne lit aucun capteur et ne demande aucune route : la dépendance ne va que du runtime vers lui."
+        },
         "packages/plugins/navigation/src/engine/runtime.ts": {
             "kind": "file",
             "name": "ok",
@@ -106,7 +120,7 @@
             "severity": null,
             "description": "Orchestration d'une session : relevés, projection, progression, sortie, recalcul et son backoff",
             "confidence": "haute",
-            "rationale": "499 LOC — le plus gros fichier des deux paquets, sous la limite de 700 et sous la recommandation de 500 (il était annoncé comme l'approchant : mesuré, c'est faux). 3 exports, 2 importeurs internes plus 6 hors src (tests, E2E). Session et Deps sont explicites plutôt qu'implicites — l'appelant fournit recompute et decodeGeometry en fermetures, ce qui garde le moteur ignorant du réseau ET du format de géométrie."
+            "rationale": "1 fabrique exportée et 1 type relayé, 2 importeurs internes plus 6 hors src (tests, E2E). L'état d'une session et ses transitions vivent dans guidance-session.ts depuis le 26/12/2026 ; restent ici le traitement d'un relevé et le recalcul. L'appelant fournit recompute et decodeGeometry en fermetures, ce qui garde le moteur ignorant du réseau ET du format de géométrie."
         },
         "packages/plugins/navigation/src/engine/snap.ts": {
             "kind": "file",
@@ -401,20 +415,6 @@
             "description": "Mémorise un itinéraire calculé pour qu'une demande identique ne coûte pas de quota",
             "confidence": "haute",
             "rationale": "126 LOC, 5 exports (routeKey, cachedRoute, rememberRoute, clearRouteCache, routeCacheSize), 1 importeur — itinerary.ts (E1 dit rester). E8 ne mord pas : racine de src/ comme model.ts, composition.ts, parse-point.ts, fit-route.ts. 🛑 Séparé du contrôleur parce que la CLÉ se teste seule : `routeKey` est pure, et c'est elle qui porte les trois décisions — la langue dans la clé (sinon un conducteur français reçoit l'anglais), l'ordre des étapes (un aller n'est pas un retour), et l'arrondi au mètre (sans lui le cache ne touche jamais, une étape choisie sur la carte portant toute la précision d'un flottant). `routeCacheSize` n'est pas une commodité de test : c'est ce qui rend « le cache marche » vérifiable, donc falsifiable."
-        },
-        "packages/plugins/routing/src/ui-seam.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Couture vers l'hote de panneau du coeur : les trois appels qui decident OU le panneau de ce plugin s'affiche, types en un seul endroit.",
-            "confidence": "haute",
-            "rationale": "80 LOC, 3 importeurs internes (entry.ts, itinerary.ts, ui/itinerary-panel.ts) : X2a non declenche. Suit le patron des coutures deja presentes dans ce paquet (geocode-seam.ts, labels-seam.ts). Motif : GeoLeafHost.UI est declare Record<string, unknown> cote host-runtime, donc chaque appel exigerait sa propre assertion — trois assertions de meme forme dans trois fichiers finissent par diverger."
         },
         "packages/plugins/routing/src/ui/attribution.ts": {
             "kind": "file",

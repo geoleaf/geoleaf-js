@@ -21,7 +21,7 @@
  * ```ts
  * document.addEventListener("geoleaf:app:ready", () => {
  *   const map = GeoLeaf.Core.getMap();
- *   GeoLeaf.Legend.init(map, { position: "bottomleft", collapsed: false });
+ *   GeoLeaf.Legend.init(map);
  * });
  * ```
  *
@@ -56,6 +56,7 @@
  * | `init(map, options?)` | Initialise the legend — must be called first |
  * | `loadLayerLegend(layerId, styleId, layerConfig)` | Load legend data for a specific layer |
  * | `setLayerVisibility(layerId, visible)` | Show / hide a layer entry in the legend |
+ * | `setLayerMuted(layerId, isMuted)` | Keep a layer's block out while the layer draws nothing |
  * | `getAllLayers()` | Return the internal layer registry (`Map<string, LayerInfo>`) |
  * | `hideLegend()` | Hide the legend panel without removing it |
  * | `removeLegend()` | Remove all legend data and destroy the panel |

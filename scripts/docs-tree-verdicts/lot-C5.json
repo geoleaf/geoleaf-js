@@ -441,20 +441,6 @@
             "confidence": "haute",
             "rationale": "52 LOC, 2 importeurs (public-api.ts, share-button-desktop.ts) ; homonyme du config.ts de la capacité parente mais dans un dossier qui qualifie le domaine — cas déclaré ok d'office par T5 §6 (basename du gabarit, 20 occurrences)"
         },
-        "packages/core/src/capabilities/permalink/share/lifecycle.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Câblage d'init de share : abonnement aux seams geoleaf:toolbar:action et geoleaf:desktop-panel:tabs-ready, injection de rattrapage du bouton desktop, démontage complet",
-            "confidence": "haute",
-            "rationale": "84 LOC, 1 importeur (module.ts) ; importe kernel/ui/desktop/desktop-tabs-seam.js, l'une des routes autorisées par la regex eslint 6ter ter (*-seam.js), ce qui est exactement le mécanisme évitant l'import statique kernel → capacité"
-        },
         "packages/core/src/capabilities/permalink/share/module.ts": {
             "kind": "file",
             "name": "ok",
@@ -483,20 +469,6 @@
             "confidence": "haute",
             "rationale": "70 LOC, 1 importeur (api/geoleaf.share.ts), six délégués d'une ligne — au-dessus du seuil X2a de 25 LOC et sans <x>-api.ts intermédiaire à résorber ; l'en-tête note son exclusion du build Lite"
         },
-        "packages/core/src/capabilities/permalink/share/share-button-desktop.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Construit et insère le bouton Share en bas du bandeau d'onglets desktop, et sait le retirer du document ; visibilité gouvernée par la config de share",
-            "confidence": "haute",
-            "rationale": "93 LOC, 2 exports, 1 importeur (lifecycle.ts) ; le préfixe share- redondant avec le dossier relève du cas explicitement non signalable de RUBRIC §2 (même statut que le préfixe maplibre-)"
-        },
         "packages/core/src/capabilities/permalink/share/share-link.ts": {
             "kind": "file",
             "name": "ok",
@@ -510,20 +482,6 @@
             "description": "Résout l'URL partageable courante en lisant window.location.href, que la synchronisation permalink tient à jour, avec repli sur une chaîne vide hors navigateur",
             "confidence": "haute",
             "rationale": "34 LOC, 1 export, 2 importeurs (public-api.ts, share-modal.ts) — X2a ne se déclenche pas, il exige moins de 25 LOC ET au plus 1 consommateur ; l'en-tête documente pourquoi aucune capture d'état n'est refaite ici"
-        },
-        "packages/core/src/capabilities/permalink/share/share-modal.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Modale de partage : affiche l'URL courante, copie dans le presse-papiers et injecte le QR à la demande, avec rôle dialog, piège de focus et fermeture par Échap",
-            "confidence": "haute",
-            "rationale": "205 LOC, 3 exports, 2 importeurs (lifecycle.ts, public-api.ts) ; passe par DOMSecurity et une liste blanche de balises pour l'injection du SVG, conforme à la contrainte de sanitisation du core"
         },
         "packages/core/src/capabilities/permalink/share/share-qr.ts": {
             "kind": "file",

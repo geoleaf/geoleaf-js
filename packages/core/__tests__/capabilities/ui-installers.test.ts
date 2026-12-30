@@ -50,7 +50,7 @@ const geolocationMod = await import("../../src/capabilities/geolocation/module.t
 const geolocationFacade = await import("../../src/api/geoleaf.geolocation.ts");
 
 // theme-selector, the last capability to migrate (its deterministic mount
-// coverage now lives in __tests__/capabilities/theme-selector/mount.test.ts).
+// coverage now lives in __tests__/capabilities/theme-selector/theme-selector.test.ts).
 const themeSelector = await import("../../src/capabilities/theme-selector/install.ts");
 const themeSelectorCap =
     await import("../../src/capabilities/theme-selector/theme-selector-capability.ts");
@@ -111,8 +111,8 @@ const cases = [
         declaration: themeSelectorCap.THEME_SELECTOR_CAPABILITY,
         Module: themeSelectorMod.ThemeSelectorModule,
         facade: themeSelectorFacade.ThemeSelector,
-        // No public-api.ts/config.ts on this capability: its facade IS the DOM bar, whose
-        // read surface (isInitialized/getThemes/…) is covered by mount.test.ts.
+        // No public-api.ts/config.ts on this capability: its facade IS its object, whose
+        // read surface (isInitialized/getThemes/…) is covered by theme-selector.test.ts.
         readApi: false,
     },
 ];

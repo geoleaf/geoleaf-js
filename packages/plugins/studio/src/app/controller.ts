@@ -27,13 +27,17 @@ import {
     execute,
     type Extent,
     ICONS_DIR,
+    type JsonObject,
     layerAssets,
     layerConfigPath,
     layerFieldNames,
     layerIds,
     layerStyles,
     loadDescriptor,
+    loadMenuFunctions,
     materialize,
+    MENU_FILE,
+    type MenuFunction,
     modifiedPaths,
     PROFILE_FILE,
     type ProfileDraft,
@@ -45,8 +49,10 @@ import {
     removeStyle,
     type Session,
     setDefaultStyle,
+    setMenu,
     setThemeStyle,
     setValue,
+    startMenu,
     startMissesData,
     startOn,
     startSession,
@@ -74,12 +80,14 @@ import {
     styleAssistView,
 } from "./style-actions.js";
 import { type QmlActions, createQmlActions, layerQmlFiles, qmlRoute } from "./qml-actions.js";
+import { clearMenuPreview, isMenuPreviewed, previewMenu } from "../adapters/menu-preview.js";
 import { canConvert } from "../adapters/files.js";
 import type { Notice } from "../services/import.js";
 import type { Autosave } from "../services/persistence.js";
 import type { BasemapWizardView } from "../ui/basemap-wizard.js";
 import type { DataTabView, IconsTabView, ImportReport } from "../ui/data-tab.js";
 import { type FilterState, initialFilters } from "../ui/param-filters.js";
+import type { MenuIntents, MenuTabView } from "../ui/menu-tab.js";
 import { renderPanel, type PanelIntents, type PanelView } from "../ui/tab-content.js";
 import type { ShellParts } from "../ui/shell.js";
 import type { StyleAssistView } from "../ui/style-assist.js";
@@ -111,6 +119,8 @@ interface Context {
     route: string[];
     /** The settings descriptor, once fetched. */
     descriptor: Descriptor | null;
+    /** The functions a menu can place, once fetched. */
+    functions: readonly MenuFunction[] | null;
     /** The filter bar's state, shared by every form. */
     readonly filters: FilterState;
     /** The last import's outcome, by the route of the tab that asked for it. */
@@ -151,6 +161,7 @@ export function createController(
         session: startSession(initial),
         route: [],
         descriptor: null,
+        functions: null,
         filters: initialFilters(),
         reports: new Map(),
         busy: new Set(),
@@ -189,6 +200,7 @@ export function createController(
     return {
         load(draft) {
             ctx.preview?.reset();
+            clearMenuPreview();
             ctx.output?.reset();
             ctx.session = startSession(draft);
             ctx.route = [];
@@ -234,6 +246,53 @@ function draw(ctx: Context, focusRoute?: readonly string[], focusId?: string): v
     else if (again && parts.panel.contains(again)) again.focus();
     else first?.focus();
     if (!ctx.descriptor && wantsDescriptor(ctx.route)) fetchDescriptor(ctx);
+    if (!ctx.functions && isMenuRoute(ctx.route)) fetchFunctions(ctx);
+}
+
+function isMenuRoute(route: readonly string[]): boolean {
+    return route[0] === "core" && route[1] === "menu";
+}
+
+function fetchFunctions(ctx: Context): void {
+    loadMenuFunctions().then(
+        (functions) => {
+            if (ctx.functions) return;
+            ctx.functions = functions;
+            draw(ctx);
+        },
+        (error: unknown) => Log.error("[Studio] menu functions unavailable", error)
+    );
+}
+
+/** The menu file as it will be written, or `null` when the profile has none. */
+function menuOf(draft: ProfileDraft): JsonObject | null {
+    const file = draft.files.get(MENU_FILE);
+    return file ? materialize(file, () => undefined) : null;
+}
+
+/** What the menu tab asks for. */
+function menuIntents(ctx: Context): MenuIntents {
+    return {
+        write: (menu, focusId) => run(ctx, setMenu(menu), focusId),
+        compose: () => {
+            const menu = startMenu(ctx.functions ?? []);
+            run(ctx, setMenu(menu), "gl-studio-menu-preview");
+        },
+        remove: () => run(ctx, setMenu(null), "gl-studio-menu-compose"),
+        preview: () => {
+            if (isMenuPreviewed()) clearMenuPreview();
+            else if (!previewMenu(menuOf(ctx.session.draft))) {
+                say(tLabel("studio.menu.noPreview"), ctx.parts);
+            }
+            draw(ctx);
+        },
+    };
+}
+
+/** The previews follow every change of the draft. */
+function syncPreviews(ctx: Context): void {
+    ctx.preview?.sync();
+    if (isMenuPreviewed()) previewMenu(menuOf(ctx.session.draft));
 }
 
 /** The tabs whose panel is a form, or offers the known modules. */
@@ -263,7 +322,7 @@ function run(ctx: Context, command: Command, focusId?: string): boolean {
     ctx.session = next;
     if (command.target) ctx.route = [...command.target];
     ctx.autosave.schedule(next.draft);
-    ctx.preview?.sync();
+    syncPreviews(ctx);
     say(commandLabel(command), ctx.parts);
     draw(ctx, undefined, focusId);
     return true;
@@ -275,7 +334,7 @@ function step(ctx: Context, result: ReturnType<typeof undo>, key: string, forwar
     ctx.session = result.session;
     if (forward && result.command.target) ctx.route = [...result.command.target];
     ctx.autosave.schedule(ctx.session.draft);
-    ctx.preview?.sync();
+    syncPreviews(ctx);
     say(tLabel(key).replace("{label}", commandLabel(result.command)), ctx.parts);
     draw(ctx);
 }
@@ -319,6 +378,7 @@ function intentsOf(ctx: Context): PanelIntents {
         source: (layerId, action) =>
             startImport(ctx, sourceRoute(layerId), () => ctx.data?.source(layerId, action)),
         basemap: (action) => startImport(ctx, BASEMAP_ROUTE, () => ctx.data?.basemap(action)),
+        menu: menuIntents(ctx),
         output: {
             validate: () => void ctx.output?.validate(),
             exportZip: () => void ctx.output?.exportZip(),
@@ -406,11 +466,17 @@ function panelView(ctx: Context): PanelView {
             ? { layers: drawOrder(draft, layerIds(draft)) }
             : {}),
         ...assistView(ctx, tab.path),
+        ...(isMenuRoute(route) ? { menu: menuView(ctx) } : {}),
         ...styleSetView(ctx, route, tab),
         ...dataViews(ctx),
         ...(tab.id === VALIDATION_TAB && ctx.output ? { validation: ctx.output.validation() } : {}),
         ...(tab.id === EXPORT_TAB && ctx.output ? { exportView: ctx.output.exportView() } : {}),
     };
+}
+
+function menuView(ctx: Context): MenuTabView {
+    const menu = menuOf(ctx.session.draft);
+    return { menu, functions: ctx.functions, isPreviewed: isMenuPreviewed() };
 }
 
 /** A layer's styles, on its « all styles » tab. */

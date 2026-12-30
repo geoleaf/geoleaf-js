@@ -4,14 +4,16 @@ title: taxonomy — le symbole du point, piloté par la donnée
 capability_id: taxonomy
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 449506409
-date: 25 décembre 2026
+verifie_contre: 44440c43d
+date: 29 décembre 2026
 ---
 
 # taxonomy — le symbole du point, piloté par la donnée
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/taxonomy/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `getBindings` rend les couches liées à une taxonomie, d'où viennent les filtres. Relu : la surface publique.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
 
@@ -212,18 +214,19 @@ leurs remplissages explicites : seul `currentColor` est teinté.
 `registerGlobals(gl)`, re-exporté par la façade ESM `src/api/geoleaf.taxonomy.ts` (sans logique —
 gate `scripts/check-facade-purity.cjs`).
 
-| Membre                                                | Rend / fait                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `isEnabled()`                                         | `true` sauf `modules.taxonomy.enabled === false`                                            |
-| `getIcons()`                                          | Le bloc `icons`, ou `null` — source de vérité du sprite, de la taille et du gate de légende |
-| `resolvePoiIcon(feature)`                             | L'icône de carte — identifiant d'**atlas**, teinté                                          |
-| `getIconVariants()`                                   | Les couples (icône × teinte) à rasteriser                                                   |
-| `getCategories(ref)` · `getFieldMappings(ref)`        | Les tables d'une taxonomie **nommée** — lues par la légende et le filtre                    |
-| `getLayerCategories(layerId)`                         | Les catégories liées à une **couche**, `use` résolu pour l'appelant                         |
-| `resolveMarkerPaint(layerId, existingPaint)`          | Les surcharges de peinture du disque, greffées dans l'existant                              |
-| `resolveTitleIcon(layerId, feature, surface)`         | Le glyphe de titre — identifiant **DOM**, brut                                              |
-| `resolveBadgeStyle(layerId, feature, surface, field)` | Fond, bordure et texte du badge, déjà validés                                               |
-| `ensureSprite()`                                      | Injecte les `<symbol>` du profil, idempotent                                                |
+| Membre                                                | Rend / fait                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `isEnabled()`                                         | `true` sauf `modules.taxonomy.enabled === false`                                                           |
+| `getIcons()`                                          | Le bloc `icons`, ou `null` — source de vérité du sprite, de la taille et du gate de légende                |
+| `resolvePoiIcon(feature)`                             | L'icône de carte — identifiant d'**atlas**, teinté                                                         |
+| `getIconVariants()`                                   | Les couples (icône × teinte) à rasteriser                                                                  |
+| `getCategories(ref)` · `getFieldMappings(ref)`        | Les tables d'une taxonomie **nommée** — lues par la légende et le filtre                                   |
+| `getLayerCategories(layerId)`                         | Les catégories liées à une **couche**, `use` résolu pour l'appelant                                        |
+| `getBindings()`                                       | Chaque taxonomie en usage, ses couches et les colonnes lues : ce qui donne au filtre son champ automatique |
+| `resolveMarkerPaint(layerId, existingPaint)`          | Les surcharges de peinture du disque, greffées dans l'existant                                             |
+| `resolveTitleIcon(layerId, feature, surface)`         | Le glyphe de titre — identifiant **DOM**, brut                                                             |
+| `resolveBadgeStyle(layerId, feature, surface, field)` | Fond, bordure et texte du badge, déjà validés                                                              |
+| `ensureSprite()`                                      | Injecte les `<symbol>` du profil, idempotent                                                               |
 
 ⚠️ **`getLayerCategories` existe pour empêcher une faute précise.** `getCategories` demande un
 **nom de taxonomie**, que seule la table `layers` connaît : lire cette table depuis l'extérieur

@@ -325,20 +325,6 @@
             "confidence": "haute",
             "rationale": "600 lignes, plus gros CSS du depot mais sous le plafond 700 ; importee par entry.ts, donc dans le graphe JS (T7 ensemble D, verdict conforme) et non dans la cascade @layer du core."
         },
-        "packages/plugins/offline-ui/src/css/cache-modal.css": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Styles de la modale de gestion du cache hors ligne, thèmes clair et sombre",
-            "confidence": "haute",
-            "rationale": "454 lignes, 1 importeur (entry.ts) ; colocalisee avec sa feature conformement a E6 et a l'ensemble D de T7."
-        },
         "packages/plugins/offline-ui/src/css/cache-sync.css": {
             "kind": "file",
             "name": "ok",
@@ -590,20 +576,6 @@
             "description": "Logique d'export POI, de synchronisation et de montage du contrôle de cache dans l'onglet Import de la modale",
             "confidence": "haute",
             "rationale": "412 LOC, 2 importeurs ; N7 satisfait (objet eponyme ExportLogic), sous le plafond PC-08 de 700 lignes."
-        },
-        "packages/plugins/offline-ui/src/ui/cache-button/modal-manager.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Création, ouverture, fermeture et navigation par onglets de la modale de cache, avec piège de focus",
-            "confidence": "haute",
-            "rationale": "246 LOC, 2 importeurs ; N7 satisfait (objet eponyme ModalManager) et le piege de focus vient de @geoleaf/field-renderer, pas d'une copie locale."
         },
         "packages/plugins/offline-ui/src/ui/cache-button/toolbar-registration.ts": {
             "kind": "file",

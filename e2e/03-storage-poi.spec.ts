@@ -1,10 +1,11 @@
 // E2E: 03-storage-poi — full variant (port 8768): storage + editor coexistence.
 // NOTE: deploy-full ships Editor in place of AddPOI (build-deploy.cjs supersede),
-// so this scenario validates the storage cache button alongside the editor toolbar
-// slot — not the legacy [data-gl-toolbar-action="poi-add"], which is absent here.
+// so this scenario validates that the menu offers the offline panel and the drawing tool, each
+// opened by its own button.
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane, startTool } from "./helpers/shell.js";
 import { scanPage } from "./helpers/axe-config.js";
 
 test.use({ baseURL: baseURL("full") });
@@ -15,16 +16,13 @@ test.describe("03-storage-poi", () => {
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
     });
 
-    test("full toolbar exposes the storage cache and editor buttons", async ({ page }) => {
+    test("the menu offers the offline panel and the editor", async ({ page }) => {
         await page.goto("/");
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
-        // Storage cache button (S2 toolbar slot) and Editor button (supersedes AddPOI on full).
-        await expect(page.locator('[data-gl-toolbar-action="offline-ui"]').first()).toBeVisible({
-            timeout: 10000,
-        });
-        await expect(page.locator('[data-gl-toolbar-action="editor"]').first()).toBeVisible({
-            timeout: 10000,
-        });
+        await openPane(page, "offline-ui.cache");
+        await expect(page.locator("#gl-cache-panel")).toBeVisible({ timeout: 10000 });
+        const options = await startTool(page, "editor.draw");
+        await expect(options.getByRole("button").first()).toBeVisible({ timeout: 10000 });
     });
 
     test("[a11y] storage-poi page passes WCAG 2.2 AA axe scan", async ({ page }) => {

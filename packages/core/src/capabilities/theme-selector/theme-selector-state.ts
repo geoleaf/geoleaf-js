@@ -7,12 +7,6 @@
 
 import type { NormalizedTheme, ValidatedThemesConfig } from "../../kernel/themes/index.js";
 
-/**
- * Primary theme threshold beyond which the bar switches to compact mode.
- * Configurable via config.primaryThemes.compactThreshold (Phase 4).
- */
-export const PRIMARY_COMPACT_THRESHOLD = 5;
-
 /** A single theme entry as consumed by the selector UI. */
 export type ThemeEntry = NormalizedTheme;
 
@@ -28,21 +22,9 @@ interface ThemeSelectorState {
     primaryThemes: ThemeEntry[];
     secondaryThemes: ThemeEntry[];
     currentTheme: string | null;
-    // UI references
-    primaryContainer: HTMLElement | null;
-    secondaryContainer: HTMLElement | null;
-    dropdown: HTMLSelectElement | null;
-    // Event listener cleanup tracking
-    _eventCleanups: Array<() => void>;
-    // Compact mode – DOM references (Phase 4)
-    primaryScrollEl: HTMLElement | null;
-    primaryScrollNavPrev: HTMLButtonElement | null;
-    primaryScrollNavNext: HTMLButtonElement | null;
 }
 
-/**
- * Shared state of the module ThemeSelector
- */
+/** The themes of the running application. */
 export const _state: ThemeSelectorState = {
     initialized: false,
     profileId: null,
@@ -51,14 +33,4 @@ export const _state: ThemeSelectorState = {
     primaryThemes: [],
     secondaryThemes: [],
     currentTheme: null,
-    // UI references
-    primaryContainer: null,
-    secondaryContainer: null,
-    dropdown: null,
-    // Event listener cleanup tracking
-    _eventCleanups: [],
-    // Compact mode – DOM references (Phase 4)
-    primaryScrollEl: null,
-    primaryScrollNavPrev: null,
-    primaryScrollNavNext: null,
 };

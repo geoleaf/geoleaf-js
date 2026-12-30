@@ -4,8 +4,8 @@
  * Five to fifteen minutes on foot is a few pixels at the scale the map opens at: « Zones ajoutées :
  * 3 », and the map showed only the marker. The zones are framed when they are not readable — out
  * of the view, or too small in it — and left alone otherwise, the rule routing applies to a route.
- * « The view » is the part of the map nothing covers: the plugin's own window, the side panel or
- * the sheet, the theme bar, the toolbar, the credit.
+ * « The view » is the part of the map nothing covers: a side panel, the sheet of a
+ * phone, a band, the credit.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -49,9 +49,6 @@ const MARGIN_PX = 48;
 /** The uniform margin — what the fit keeps when nothing is measured, or the covered edges leave no room. */
 const PADDING = { x: MARGIN_PX, y: MARGIN_PX };
 
-/** The plugin's own surface over the map: its floating window. */
-const OWN_SURFACES: readonly string[] = [".gl-isochrone__panel"];
-
 /** The box of every ring of `geometries`, or `null` when none carries a position. */
 function zonesBounds(geometries: readonly IsochroneGeometry[]): Bounds | null {
     let west = Infinity;
@@ -78,7 +75,7 @@ function zonesBounds(geometries: readonly IsochroneGeometry[]): Bounds | null {
  * Whether the zones are readable on the part of the map nothing covers — inside it, and not a
  * speck in it.
  *
- * Read on screen positions: a zone under the window is inside the geographic view and seen by
+ * Read on screen positions: a zone under a panel is inside the geographic view and seen by
  * nobody.
  *
  * @returns `null` when the map cannot project — the caller then reads the geographic view.
@@ -149,7 +146,7 @@ export function frameZonesIfUnreadable(
     const box = zonesBounds(geometries);
     if (!box) return false;
     const container = map.getContainer?.();
-    const insets = container ? coveredInsets(container, OWN_SURFACES) : null;
+    const insets = container ? coveredInsets(container) : null;
     const onScreen = container && insets ? readableInUncovered(map, box, container, insets) : null;
     if (onScreen ?? readableInView(map, box)) return false;
     const padding = container && insets ? paddingClearOf(container, insets, MARGIN_PX) : null;

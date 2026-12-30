@@ -118,7 +118,7 @@ function toReader(config: unknown): CapConfigReader {
  * Registering unconditionally is safe on the three surfaces that could have noticed:
  *   - **topo-sort** — the wrapper forwards `dependencies`, and the only ones capability
  *     modules declare are `geojson` / `config` / none, all kernel modules always present ;
- *   - **UI slots** — `ui` is forwarded, and a pill for a switched-off capability is already
+ *   - **UI slots** — `ui` is forwarded, and an entry for a switched-off capability is already
  *     rejected downstream by its own `profileKey` guard, which reads the post-merge config
  *     (`kernel/ui/ui-slot-builder.ts`) ;
  *   - **`destroy()`** — skipped when the gate said no, so nothing tears down what never ran.

@@ -389,7 +389,7 @@ export function forgetSharedPosition(): void {
 }
 
 /**
- * Flips emission on or off — what the toolbar button drives.
+ * Flips emission on or off — what the button drives.
  *
  * @returns The state after the call: `true` when emitting.
  */

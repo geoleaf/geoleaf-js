@@ -127,7 +127,7 @@
         font-size: 0.95rem;
         font-weight: 600;
         padding-bottom: 0.25rem;
-        border-bottom: 1px solid var(--gl-poi-title-border);
+        border-bottom: 1px solid var(--gl-color-text-main);
     }
 
     .gl-poi-popup__badges {
@@ -157,7 +157,7 @@
         letter-spacing: 0.04em;
         background: var(--gl-color-badge-subcategory-bg);
         border: 1px solid var(--gl-color-badge-subcategory-border);
-        color: var(--gl-color-text);
+        color: var(--gl-color-text-main);
     }
 
     /* Level variants, emitted by `renderBadge` from the field's `style`. The former
@@ -204,7 +204,7 @@
     .gl-rating__label {
         font-size: 0.85rem;
         font-weight: 500;
-        color: var(--gl-color-text-secondary, var(--gl-color-text-muted, #666));
+        color: var(--gl-color-text-muted, #666);
     }
 
     .gl-rating__stars {
@@ -214,12 +214,12 @@
 
     .gl-rating__star {
         font-size: 1.2rem;
-        color: #d1d5db;
+        color: var(--gl-color-border-strong);
         transition: color 0.2s;
     }
 
     .gl-rating__star--filled {
-        color: #fbbf24;
+        color: var(--gl-color-warning);
     }
 
     .gl-rating__value {
@@ -250,7 +250,7 @@
         font: inherit;
         font-size: 0.8rem;
         font-weight: 600;
-        color: var(--gl-color-on-accent, var(--gl-color-accent-contrast, #fff));
+        color: var(--gl-color-on-accent, var(--gl-color-accent-contrast, #ffffff));
         background: var(--gl-color-accent);
         border: 1px solid transparent;
         border-radius: 4px;
@@ -288,14 +288,14 @@
    the note above describes. `--secondary` and `--danger` are outlined, as they were before
    the extraction. */
     .gl-poi-popup__action--primary {
-        color: var(--gl-color-on-accent, var(--gl-color-accent-contrast, #fff));
+        color: var(--gl-color-on-accent, var(--gl-color-accent-contrast, #ffffff));
         background: var(--gl-color-accent);
     }
 
     .gl-poi-popup__action--secondary {
         color: var(--gl-color-text-main);
         background: transparent;
-        border-color: var(--gl-color-border);
+        border-color: var(--gl-color-border-soft);
     }
 
     .gl-poi-popup__action--secondary:hover:not(:disabled) {
@@ -303,13 +303,13 @@
     }
 
     .gl-poi-popup__action--danger {
-        color: var(--gl-color-danger, #c0392b);
+        color: var(--gl-color-danger, #b91c1c);
         background: transparent;
-        border-color: var(--gl-color-danger, #c0392b);
+        border-color: var(--gl-color-danger, #b91c1c);
     }
 
     .gl-poi-popup__action--danger:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--gl-color-danger, #c0392b) 12%, transparent);
+        background: color-mix(in srgb, var(--gl-color-danger, #b91c1c) 12%, transparent);
     }
 
     /* Pending state, set by `setBusy(true)` on the event detail. The three marks are
@@ -321,7 +321,7 @@
         opacity: 0.6;
     }
 
-    /* "See more" link colour, driven by the theme. */
+    /* "See more" colour, driven by the theme. */
     .gl-poi-popup__link {
         display: inline-flex;
         align-items: center;
@@ -334,12 +334,17 @@
         /* Colour driven by the theme. */
         color: var(--gl-color-accent-text);
 
-        text-decoration: none;
+        padding: 0;
+        font-family: inherit;
+        line-height: inherit;
+        background: none;
+        border: 0;
         border-bottom: 1px solid currentColor;
         text-align: right;
+        cursor: pointer;
     }
 
-    /* The link is a flex box: the space before the chevrons' span, at the end of the text
+    /* The button is a flex box: the space before the chevrons' span, at the end of the text
        node, is trimmed — the gap is drawn here. */
     .gl-poi-popup__link-chevrons {
         margin-inline-start: 0.3em;
@@ -350,9 +355,8 @@
     }
 
     /* More specific rule, so the colour keeps following the theme variable even when
-   inherited styles or global rules also target links. */
-    .maplibregl-popup-content .gl-poi-popup__body .gl-poi-popup__link,
-    .maplibregl-popup-content .gl-poi-popup__body .gl-poi-popup__link:visited {
+   inherited styles or global rules also target buttons. */
+    .maplibregl-popup-content .gl-poi-popup__body .gl-poi-popup__link {
         color: var(--gl-color-accent-text);
         border-bottom-color: currentColor;
     }

@@ -21,6 +21,7 @@
  * Needs no capability: the scale is a maximum, and the circles are drawn by the adapter.
  */
 
+import { datedFields } from "../../shared/index.js";
 import type {
     ProportionalDeclaration,
     ResolvedProportional,
@@ -98,8 +99,20 @@ function parseProportional(value: unknown): ProportionalDeclaration | null {
     return _optionalKeysValid(v) ? (v as ProportionalDeclaration) : null;
 }
 
-/** Largest finite positive value of `field` among the features, or `null` when none has one. */
-function _maxValue(features: readonly unknown[], field: string): number | null {
+/** What was loaded of a layer. */
+interface LoadedLayer {
+    readonly features: readonly unknown[];
+    /** The layer's definition: a value that changes with the date is scaled on every date. */
+    readonly def?: unknown;
+}
+
+/** Largest finite positive value among the features and `fields`, or `null` when none has one. */
+function _maxValue(features: readonly unknown[], fields: readonly string[]): number | null {
+    const each = fields.map((field) => _maxOf(features, field)).filter((max) => max !== null);
+    return each.length > 0 ? each.reduce((a, b) => Math.max(a, b)) : null;
+}
+
+function _maxOf(features: readonly unknown[], field: string): number | null {
     let max: number | null = null;
     for (const f of features) {
         const props = (f as { properties?: Record<string, unknown> } | null)?.properties;
@@ -118,14 +131,14 @@ function _maxValue(features: readonly unknown[], field: string): number | null {
  *
  * @param layerId - The layer's id, for the console.
  * @param block - The style's `proportional` block.
- * @param features - The layer's loaded features.
+ * @param loaded - What was loaded of the layer.
  * @returns The resolved block, or `null` when it is invalid or no feature has a positive value
  *   (both said in the console) — the layer is then drawn without circles.
  */
 function resolveProportional(
     layerId: string,
     block: unknown,
-    features: readonly unknown[]
+    loaded: LoadedLayer
 ): ResolvedProportional | null {
     const decl = parseProportional(block);
     if (!decl) {
@@ -135,7 +148,8 @@ function resolveProportional(
         );
         return null;
     }
-    const maxValue = decl.maxValue ?? _maxValue(features, decl.field);
+    const maxValue =
+        decl.maxValue ?? _maxValue(loaded.features, datedFields(decl.field, loaded.def));
     if (maxValue === null) {
         getLog().warn(
             `[GeoLeaf.GeoJSON] Layer "${layerId}": no feature has a positive number in ` +
@@ -153,19 +167,19 @@ function resolveProportional(
  *
  * @param layerId - The layer's id.
  * @param styleDoc - The style document, as read (or as the classes left it).
- * @param features - The layer's loaded features.
+ * @param loaded - What was loaded of the layer.
  * @returns The document to draw.
  * @example
- * const drawn = withStyleProportional("population", doc, features);
+ * const drawn = withStyleProportional("population", doc, { features });
  * drawn?.style; // → { …doc.style, proportional: { field, maxRadius, maxValue, … } }
  */
 export function withStyleProportional(
     layerId: string,
     styleDoc: StyleDoc | null,
-    features: readonly unknown[]
+    loaded: LoadedLayer
 ): StyleDoc | null {
     if (!styleDoc || styleDoc.proportional === undefined) return styleDoc;
-    const resolved = resolveProportional(layerId, styleDoc.proportional, features);
+    const resolved = resolveProportional(layerId, styleDoc.proportional, loaded);
     if (!resolved) return styleDoc;
     recordResolvedProportional(layerId, styleDoc.proportional, resolved);
     const style = styleDoc.style as Record<string, unknown> | undefined;

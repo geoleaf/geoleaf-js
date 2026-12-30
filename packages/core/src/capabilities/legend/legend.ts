@@ -31,7 +31,6 @@ import {
     isProfileSpriteReady,
 } from "../../utils/loaders/profile-sprite-loader.js";
 import { getLegendConfig } from "./config.js";
-import { getLabel } from "../../utils/i18n/i18n.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
 import { getTaxonomyConfig } from "../taxonomy/config.js";
 import { resolveFeatureEntry, resolveLayerBinding } from "../taxonomy/resolver.js";
@@ -67,13 +66,6 @@ import { asObject } from "../../utils/general/type-guards.js";
 // populated it), preserving the previous `_getGeoLeaf()` non-null contract.
 const _getGeoLeaf = ensureGeoLeaf;
 
-interface LegendInitOptions {
-    position?: string;
-    collapsible?: boolean;
-    collapsed?: boolean;
-    title?: string;
-}
-
 interface ProfileConfig {
     id?: string;
     /**
@@ -107,7 +99,6 @@ let _control: LegendControlLike | null = null;
  * Cleared by `_reset()` only.
  */
 let _readyEmitted = false;
-let _options: LegendInitOptions = {};
 let _profileConfig: ProfileConfig | null = null;
 /** What a layer without a binding of its own is drawn from — see {@link _layerTaxonomy}. */
 let _taxonomyData: Record<string, unknown> | null = null;
@@ -165,6 +156,8 @@ function _styleFetchSignal(): AbortSignal | undefined {
 }
 
 const _allLayers = new Map<string, LayerInfo>();
+/** The layers kept out of the legend while they draw nothing — see `setLayerMuted`. */
+const _muted = new Set<string>();
 
 /**
  * The legend symbol's family for a declared geometry, read from the kernel's family table.
@@ -311,7 +304,7 @@ function _ensureLegendControl(): void {
     if (_control) return;
     const ControlFactory = _getGeoLeaf()._LegendControl?.create;
     if (ControlFactory) {
-        _control = ControlFactory(_options) as LegendControlLike | null;
+        _control = ControlFactory({}) as LegendControlLike | null;
         // Use the control's own addTo(map) instead of map.addControl(ctrl)
         if (_control && typeof _control.addTo === "function") {
             _control.addTo(_map);
@@ -320,7 +313,6 @@ function _ensureLegendControl(): void {
             if (!_readyEmitted) {
                 _readyEmitted = true;
                 dispatchGeoLeafEvent("geoleaf:legend:ready", {
-                    ...(_options.position !== undefined && { position: _options.position }),
                     layerCount: _allLayers.size,
                 });
             }
@@ -353,7 +345,7 @@ function _updateLegendContent(
                 ? visibilityManager.getVisibilityState(layerId)
                 : null;
         const isVisible = visState?.current ?? data.visible;
-        if (!isVisible) return;
+        if (!isVisible || _muted.has(layerId)) return;
         legendsArray.push({
             layerId,
             label: data.label,
@@ -584,12 +576,7 @@ const LegendModule = {
     /**
      * Mounts the legend control on a map.
      *
-     * Options are layered: the defaults from `modules.legend` in the profile, then anything
-     * passed here — explicit options always win. Without a core `Config` on the namespace
-     * (a standalone or embedded boot) the defaults are used directly.
-     *
      * @param mapInstance - The MapLibre map; a falsy value logs an error and returns `false`.
-     * @param options - Position, title and collapsed state, overriding the profile config.
      * @returns `true` when the control was mounted.
      *
      * @example
@@ -597,16 +584,9 @@ const LegendModule = {
      * import * as maplibregl from "maplibre-gl";
      * const map = new maplibregl.Map({ container: "map", style: "..." });
      * GeoLeaf.Legend.init(map);
-     *
-     * // With options
-     * GeoLeaf.Legend.init(map, {
-     *     position: "bottomright",
-     *     collapsed: false,
-     *     title: "Légende des couches",
-     * });
      * ```
      */
-    init(mapInstance: unknown, options?: LegendInitOptions): boolean {
+    init(mapInstance: unknown): boolean {
         if (!mapInstance) {
             Log.error("[Legend] MapLibre map instance required to initialize Legend");
             return false;
@@ -621,35 +601,7 @@ const LegendModule = {
 
         const Config = _getGeoLeaf().Config;
         if (Config && typeof Config.get === "function") {
-            // S10 F2: options read from `modules.legend` (merged over defaults by the
-            // reader), replacing the former `legendConfig` block. `collapsible` stays a
-            // fixed control constant. Explicit `options` (if any) still win.
-            const legendCfg = getLegendConfig();
-            _options = Object.assign(
-                {
-                    position: legendCfg.position,
-                    collapsible: true,
-                    collapsed: legendCfg.collapsedByDefault,
-                    title: legendCfg.title,
-                },
-                options ?? {}
-            );
             _profileConfig = _resolveProfileConfig(Config);
-        } else {
-            // No core Config on the namespace — a standalone/embedded boot. The defaults
-            // are duplicated here on purpose (the reader lives behind Config), but the
-            // TITLE must not be: it was the English literal "Legend" while the interface
-            // is French, the same defect once fixed on the Config path. Both paths
-            // now ask the dictionary.
-            _options = Object.assign(
-                {
-                    position: "bottomleft",
-                    collapsible: true,
-                    collapsed: false,
-                    title: getLabel("ui.legend.title"),
-                },
-                options ?? {}
-            );
         }
 
         this._loadTaxonomy();
@@ -852,6 +804,28 @@ const LegendModule = {
         }
     },
 
+    /**
+     * Keeps a layer's block out of the legend, or lets it back in.
+     *
+     * For a layer that is switched on and draws nothing for now, such as one out of its period on a
+     * timeline: its switch does not move, and the block comes back when it is let go. It may be
+     * called before the layer is loaded.
+     *
+     * @param layerId - Layer whose block is kept out.
+     * @param isMuted - `true` to keep it out, `false` to let it back.
+     *
+     * @example
+     * ```js
+     * GeoLeaf.Legend.setLayerMuted("photos_1950", true);
+     * ```
+     */
+    setLayerMuted(layerId: string, isMuted: boolean): void {
+        if (_muted.has(layerId) === isMuted) return;
+        if (isMuted) _muted.add(layerId);
+        else _muted.delete(layerId);
+        if (_allLayers.has(layerId)) _scheduleRebuild();
+    },
+
     _rebuildDisplay(): void {
         if (!_map) return;
 
@@ -1007,6 +981,7 @@ const LegendModule = {
         _control = null;
         _readyEmitted = false;
         _allLayers.clear();
+        _muted.clear();
         followLayerDecorations(null);
         if (typeof document !== "undefined") {
             document.removeEventListener("geoleaf:layer:updated", _onLayerUpdated);
@@ -1014,7 +989,6 @@ const LegendModule = {
         forgetOpenLegendEntries();
         _detachZoomListener();
         _map = null;
-        _options = {};
         _profileConfig = null;
         _taxonomyData = null;
     },

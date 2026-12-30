@@ -15,7 +15,8 @@
  */
 
 import { Log } from "../../utils/log/index.js";
-import { LANG_STORAGE_KEY } from "../../utils/i18n/i18n.js";
+import { LANG_STORAGE_KEY, getLabel, prepareLang } from "../../utils/i18n/i18n.js";
+import { notifyPrimitive } from "../../utils/notify/notify.primitive.js";
 
 /** Language codes are ISO-ish and land in a URL — keep the accepted shape narrow. */
 const LANG_CODE_RE = /^[a-z]{2}$/;
@@ -27,12 +28,22 @@ const LANG_CODE_RE = /^[a-z]{2}$/;
  * parameter makes THIS load deterministic (and is what `initI18n` reads first), while
  * localStorage carries the preference to later visits.
  *
+ * The language is downloaded FIRST. Without a network, one this device never displayed cannot be:
+ * the page then stays as it is and says so, rather than lose the user's place for a reload in the
+ * same language — and the choice is not remembered, or each later start would ask for it again.
+ *
  * @param code - Target language code (validated).
  */
-export function switchToLanguage(code: string): void {
+export async function switchToLanguage(code: string): Promise<void> {
     const lang = String(code).toLowerCase();
     if (!LANG_CODE_RE.test(lang)) {
         Log.warn("[LanguageSwitcher] Refusing invalid language code:", code);
+        return;
+    }
+
+    if (!(await prepareLang(lang))) {
+        Log.warn("[LanguageSwitcher] The language could not be downloaded:", lang);
+        notifyPrimitive.notify(getLabel("toast.language.unavailable"), "error");
         return;
     }
 

@@ -39,6 +39,7 @@ function wrapInAccordion(field: RenderField, content: HTMLElement, isOpen: boole
 
     const arrow = document.createElement("span");
     arrow.className = "gl-accordion__arrow";
+    arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "▼";
     summary.appendChild(arrow);
 

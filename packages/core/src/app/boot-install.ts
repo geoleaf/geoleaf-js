@@ -167,7 +167,7 @@ export function installBoot(preset: PresetManifest): BootInstallation {
      * Starts the GeoLeaf application.
      * Loads the configuration, initializes the map and all modules.
      * Eagerly loaded optional plugins (e.g. Storage) must be loaded before this call.
-     * Lazy ones (editor, table, print…) declare their toolbar slot instead and load on
+     * Lazy ones (editor, table, print…) declare their menu entry instead and load on
      * first use — they must NOT be waited on here.
      *
      * From this call on, uncaught errors and unhandled promise rejections are recorded in the

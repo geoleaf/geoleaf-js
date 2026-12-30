@@ -56,13 +56,8 @@ export function buildPublicApi() {
          */
         selectResult: (result: GeocodingResult): void => GeocodingRegistry.selectResult(result),
 
-        /**
-         * Toggles the floating address pill on mobile and focuses the input.
-         * Invoked by the toolbar geocoding button (action `"geocoding"`).
-         *
-         * @param button - Optional toolbar button to sync active state with.
-         */
-        open: (button?: HTMLElement | null): void => GeocodingRegistry.open(button),
+        /** Puts the focus in the search field, wherever the interface shows it. */
+        open: (): void => GeocodingRegistry.open(),
 
         /**
          * Makes a search service available under `name`, for `modules.geocoding.provider`

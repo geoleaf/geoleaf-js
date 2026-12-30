@@ -4,8 +4,8 @@ title: scale — la barre d'échelle graphique, l'échelle numérique éditable 
 capability_id: scale
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 449506409
-date: 25 décembre 2026
+verifie_contre: 44440c43d
+date: 29 décembre 2026
 ---
 
 # scale — l'échelle graphique, l'échelle numérique éditable et le niveau de zoom
@@ -13,20 +13,13 @@ date: 25 décembre 2026
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/scale/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Entre 768 et 1 199 px, la position du pointeur cède la place au crédit de la carte dans la barre d'état. L'échelle ne change pas.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la barre d'état de l'interface adopte le bandeau, qui passe dans les réglages sur téléphone ; le code du sujet ne change pas. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 24/12/2026 couvre (d6fef117b).** Le niveau de zoom s'écrit dans la langue de l'interface ; le dénominateur éditable se touche sur 24 px. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 06/12/2026 couvre** — scale. `eb58bbd70` : le champ du dénominateur porte son nom en `title` autant qu'en `aria-label` (RGAA 11.1.3). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 05/12/2026 couvrait** — scale. `22f02aebd` : le champ de l'échelle éditable lit `--gl-color-border-field` (1,17:1 avant). Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 01/10/2026 couvrait.** `07a582e2b` touche `lifecycle.ts` : la
-> capacité inscrit un désarmement à la couture de cycle de vie, de sorte qu'un `Core.destroy()`
-> lancé avant `geoleaf:app:ready` ne laisse plus l'échelle se monter sur la carte détruite
-> (SC-19, écrite avec son commit). Relu et inchangé : le reste.
 
 > 🧭 **Contrat ici, mode d'emploi ailleurs.** Cette fiche dit ce que le sujet **doit**
 > faire : périmètre, table de configuration gatée, contrat exposé, frontières. Les recettes
@@ -83,7 +76,7 @@ Elle fournit aussi le conteneur auquel [`coordinates`](coordinates.md) vient s'a
 | ID    | Fonctionnalité                       | Entrée                                                                                               | Sortie observable                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Code                                                                               |
 | ----- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | SC-01 | Montage différé                      | Événement `geoleaf:app:ready`                                                                        | Le bandeau apparaît une fois l'application prête — abonnement par `whenAppReady()` : écouteur `{ once: true }` avant le dévoilement, montage immédiat si l'`init()` arrive après                                                                                                                                                                                                                                                                                       | `lifecycle.ts` → `init`, `_onAppReady`                                             |
-| SC-02 | Conteneur unique                     | Montage                                                                                              | `.gl-scale-main-wrapper` en mise en page horizontale, puis les blocs demandés ; au téléphone, le coin bas gauche remonte tant que le crédit du fond de carte est déplié et le chevauche (`maplibre-attribution-clearance.ts`, 3.20.6) ; placé en haut à droite, le conteneur passe sous le sélecteur secondaire et s'écarte du rail de droite                                                                                                                          | `scale-control.ts` → `_createMainContainer`                                        |
+| SC-02 | Conteneur unique                     | Montage                                                                                              | `.gl-scale-main-wrapper` en mise en page horizontale, puis les blocs demandés ; au téléphone, le coin bas gauche remonte tant que le crédit du fond de carte est déplié et le chevauche (`maplibre-attribution-clearance.ts`, 3.20.6) ; dans l'interface, la barre d'état le prend, et sur téléphone il est dans les réglages (`kernel/ui/shell/status-bar.ts`)                                                                                                        | `scale-control.ts` → `_createMainContainer`                                        |
 | SC-03 | Barre d'échelle graphique            | `scaleGraphic: true`                                                                                 | `.gl-scale-graphic` + `.gl-scale-graphic-line` dont la **largeur en pixels** et l'étiquette suivent une valeur ronde                                                                                                                                                                                                                                                                                                                                                   | `scale-control.ts` → `_addGraphicScaleToContainer`, `_updateScaleLine`             |
 | SC-04 | Arrondi à une valeur « propre »      | Distance mesurée quelconque                                                                          | Longueur choisie dans la progression 1 / 2 / 3 / 5 / 10 de la puissance de dix courante                                                                                                                                                                                                                                                                                                                                                                                | `scale-control.ts` → `_getRoundNum`                                                |
 | SC-05 | Unité adaptée                        | Distance mesurée                                                                                     | Kilomètres au-delà d'un kilomètre, mètres sinon                                                                                                                                                                                                                                                                                                                                                                                                                        | `scale-control.ts` → `_updateScaleLine`                                            |
@@ -111,14 +104,14 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/scale/
 Bloc `modules.scale` d'un profil. Conformité de cette table au code gardée par
 `__tests__/guards/doc-capability-config.guard.test.ts`.
 
-| Paramètre              | Type      | Défaut         | Où c'est lu                                                                                   |
-| ---------------------- | --------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `enabled`              | `boolean` | `true`         | `config.ts` → `getScaleConfig()` ; gate **opt-out**, revérifié tardivement par `lifecycle.ts` |
-| `scaleGraphic`         | `boolean` | `true`         | `lifecycle.ts` puis `scale-control.ts` → `_createMainContainer`                               |
-| `scaleNumeric`         | `boolean` | `true`         | `scale-control.ts` → `_createCustomScaleBlock`                                                |
-| `scaleNumericEditable` | `boolean` | `true`         | `scale-control.ts` → `_createCustomScaleBlock`, `_updateScale`                                |
-| `scaleNivel`           | `boolean` | `true`         | `scale-control.ts` → `_createZoomLevel`                                                       |
-| `position`             | `string`  | `"bottomleft"` | `scale-control.ts` → `_createMainContainer`                                                   |
+| Paramètre              | Type      | Défaut         | Où c'est lu                                                                                                     |
+| ---------------------- | --------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `enabled`              | `boolean` | `true`         | `config.ts` → `getScaleConfig()` ; gate **opt-out**, revérifié tardivement par `lifecycle.ts`                   |
+| `scaleGraphic`         | `boolean` | `true`         | `lifecycle.ts` puis `scale-control.ts` → `_createMainContainer`                                                 |
+| `scaleNumeric`         | `boolean` | `true`         | `scale-control.ts` → `_createCustomScaleBlock`                                                                  |
+| `scaleNumericEditable` | `boolean` | `true`         | `scale-control.ts` → `_createCustomScaleBlock`, `_updateScale`                                                  |
+| `scaleNivel`           | `boolean` | `true`         | `scale-control.ts` → `_createZoomLevel`                                                                         |
+| `position`             | `string`  | `"bottomleft"` | `scale-control.ts` → `_createMainContainer`. Sans effet dans l'interface, dont la barre d'état prend le bandeau |
 
 C'est la capacité de ce palier qui expose le **plus** de paramètres, et tous les relevés sont
 **actifs par défaut** : les défauts intégrés reproduisent le bloc `scaleConfig` uniforme des profils
@@ -306,5 +299,7 @@ bidirectionnel et **implicite** :
 `coordinates` écrit dans le DOM de `scale`, et dépend du CSS de `scale`. Aucune gate ne le vérifie ;
 retirer une règle de séparateur d'ici casse l'apparence d'une autre capacité.
 
-La feuille partage aussi le conteneur `.maplibregl-ctrl-bottom-left` avec `branding`, `legend` et
-`coordinates` — voir l'avertissement de `packages/core/src/capabilities/branding/css/branding.css`, qui en possède la mise en page.
+Sur une page sans l'interface, la feuille partage aussi le conteneur `.maplibregl-ctrl-bottom-left` avec
+`branding` et `coordinates` — voir l'avertissement de `packages/core/src/capabilities/branding/css/branding.css`,
+qui en possède la mise en page. Dans l'interface, la barre d'état adopte le bandeau et lui retire fond,
+bordure et ombre.

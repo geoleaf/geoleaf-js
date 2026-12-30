@@ -31,6 +31,7 @@ In an installed package they sit in `node_modules/@geoleaf/core/dist/schemas/`.
 | `features.schema.json`       | `GeoLeafCoreFeatures`               | `config/core/features.json`                     | Map options (`mapOptions`)                                                 |
 | `layers.schema.json`         | `GeoLeafLayersIndex`                | `config/core/layers.json`                       | The profile's layer references and layer templates                         |
 | `ui.schema.json`             | `GeoLeafUIConfig`                   | `config/core/ui.json`                           | UI controls, layer manager                                                 |
+| `menu.schema.json`           | `GeoLeafMenu`                       | `config/core/menu.json`                         | Tabs of the interface and the functions each one holds                     |
 | `themes.schema.json`         | `GeoLeafThemes`                     | `config/core/themes.json`                       | Layer visibility presets                                                   |
 | `mapping.schema.json`        | `GeoLeafDataMapping`                | `config/core/mapping.json`                      | Normalization of external POI data                                         |
 | `layer-config.schema.json`   | `GeoLeafLayerConfig`                | `layers/<id>/<id>_config.json`                  | Per-layer configuration (data, styles, popup, sidepanelConfig, clustering) |

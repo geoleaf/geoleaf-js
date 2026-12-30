@@ -48,6 +48,7 @@ import { chromium, webkit } from "@playwright/test";
 import { SOFTWARE_GL_ARGS } from "../e2e/helpers/launch-options.ts";
 import { baseURL } from "../e2e/helpers/base-url.ts";
 import { readStore, GEOLEAF_DB } from "../e2e/helpers/idb.ts";
+import { startTool } from "../e2e/helpers/shell.ts";
 import {
     REFERENCE_PROFILE,
     editedFields,
@@ -233,12 +234,9 @@ async function productPath(context) {
         null,
         { timeout: 30_000 }
     );
-    const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
-    for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
-        await page.evaluate(() => Reflect.get(window, "GeoLeaf").Editor.toggleMenu());
-        await page.waitForTimeout(300);
-    }
-    await pointBtn.click();
+    const options = await startTool(page, "editor.draw");
+    const pointBtn = options.getByRole("button", { name: /^Point$/ });
+    if ((await pointBtn.getAttribute("aria-pressed")) !== "true") await pointBtn.click();
     await page.waitForFunction(
         () => {
             try {

@@ -3,7 +3,7 @@
 > Licences et attributions des jeux de données du profil `profiles/metropole/`. Chaque fichier sous
 > `layers/*/data/` est un **instantané** daté des 21 et 22/12/2026, préparé par le serveur MCP de
 > GeoLeaf (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte et le
-> raster des argiles (section 10).
+> raster des argiles (section 10), les photographies aériennes (section 17).
 >
 > Emprise : France métropolitaine, Corse comprise ; les DROM et les collectivités d'outre-mer sont
 > écartés (codes `97…` et `98…`).
@@ -221,6 +221,17 @@ La Géoplateforme répond avec `Access-Control-Allow-Origin: *` (vérifié le 22
 ## 16. Icônes des hébergements
 
 `icons/sprite_metropole.svg` : sept pictogrammes dessinés pour ce profil, sans source tierce.
+
+## 17. IGN — photographies aériennes de 1950 à 2023 (en direct)
+
+| Champ           | Valeur                                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | WMTS `https://data.geopf.fr/wmts`, couches `ORTHOIMAGERY.ORTHOPHOTOS` des périodes 1950-1965, 1965-1980, 1980-1995, puis 2000-2005 à 2021-2023 |
+| **Licence**     | Licence Ouverte 2.0                                                                                                                            |
+| **Attribution** | IGN — photographies aériennes, Remonter le temps                                                                                               |
+
+Lu en direct par la carte ; aucun fichier dans le profil. La période 1980-1995 ne couvre que quelques
+régions : sondées le 27/12/2026, Nantes et Rennes y sont, Paris, Lyon, Marseille ou Toulouse non.
 
 ## Fond de carte
 

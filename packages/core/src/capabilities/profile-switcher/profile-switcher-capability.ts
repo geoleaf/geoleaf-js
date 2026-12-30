@@ -26,7 +26,7 @@ import type { ICapabilityDeclaration } from "../../contracts/capability.contract
 export const PROFILE_SWITCHER_CAPABILITY: ICapabilityDeclaration = {
     id: "profile-switcher",
     label: "Profile switcher",
-    description: "Data-profile selector at the top of the layer manager.",
+    description: "Data-profile choice, in the header; in the settings on a phone.",
     gate: {
         configPath: "modules.profile-switcher.enabled",
         // Registration-only. The selector defaults OFF — visibility is gated late on

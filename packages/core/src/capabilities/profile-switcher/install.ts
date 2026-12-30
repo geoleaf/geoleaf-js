@@ -10,12 +10,6 @@
  * Single self-sufficient anchor (declaration + facade globals + module factory).
  */
 
-// ── Stylesheet ──────────────────────────────────────────────────────────────
-// The capability owns its CSS and pulls it into the module graph from HERE — the one
-// module a consumer must import to get this capability at all. Skip the installer and
-// the stylesheet is never in the graph either: the CSS tree-shakes with the code.
-import "./css/profile-switcher.css";
-
 import type { CapabilityInstaller } from "../../contracts/preset.contract.js";
 import { PROFILE_SWITCHER_CAPABILITY } from "./profile-switcher-capability.js";
 import { ProfileSwitcherModule } from "./module.js";

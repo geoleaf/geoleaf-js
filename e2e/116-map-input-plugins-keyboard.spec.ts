@@ -21,6 +21,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { installSignals, bootPage } from "./helpers/mount.js";
 import { armAppReadyWitness, waitAppReadyWitness } from "./helpers/boot.js";
 import { tabTo, tabToTab } from "./helpers/keyboard.js";
+import { toolOptions } from "./helpers/shell.js";
 import { acceptEveryGeometry } from "./helpers/editor.js";
 import type { CoreMapApi, Win } from "./helpers/page-api.js";
 import {
@@ -93,29 +94,45 @@ async function boot(page: Page): Promise<void> {
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
 }
 
-/** The toolbar button of an action, the one drawn at this width. */
-function toolbarButton(page: Page, action: string): Locator {
-    return page.locator(`[data-gl-toolbar-action="${action}"]`).filter({ visible: true }).first();
-}
+/** The button of a function, once the menu shows it. */
+const functionButton = (page: Page, id: string): Locator =>
+    page.locator(`button[data-gl-function="${id}"]:visible`);
 
 /**
- * Reaches a button of a toolbar — the map's, or a plugin's tool menu: Tab into it, then the
- * arrows. Each is a toolbar with one tab stop, and Tab alone would never reach its other buttons.
+ * Reaches a function of the menu: the tabs with the arrows, opened with Enter until one shows it,
+ * then the ribbon — one tab stop, its other buttons by the arrows.
  */
-async function reachTool(page: Page, target: Locator): Promise<void> {
-    await expect(target).toBeVisible({ timeout: 15_000 });
-    const group = target.locator("xpath=ancestor::*[@role='toolbar'][1]");
+async function reachFunction(page: Page, id: string): Promise<Locator> {
+    const button = functionButton(page, id);
+    const tabs = page.locator("[data-gl-tab]:visible");
+    await expect(tabs.first()).toBeVisible({ timeout: 15_000 });
+    for (let i = 0; (await button.count()) === 0 && i < (await tabs.count()); i++) {
+        await tabToTab(page, tabs.nth(i));
+        await page.keyboard.press("Enter");
+    }
+    await expect(button, `the function "${id}" is in no tab`).toHaveCount(1);
+    const row = button.locator("xpath=ancestor::*[@role='toolbar'][1]");
+    // A field of the ribbon keeps its own stop and its own arrows: the buttons come after it.
+    const isOnButton = (el: Element): boolean =>
+        [...el.children].some((c) => c === document.activeElement && c.tagName === "BUTTON");
     for (let i = 0; i < 80; i++) {
-        if (await group.evaluate((el) => el.contains(document.activeElement))) break;
+        if (await row.evaluate(isOnButton)) break;
         await page.keyboard.press("Tab");
     }
-    for (const key of ["ArrowRight", "ArrowDown"]) {
-        for (let i = 0; i < 24; i++) {
-            if (await target.evaluate((el) => el === document.activeElement)) return;
-            await page.keyboard.press(key);
-        }
+    for (let i = 0; i < 24; i++) {
+        if (await button.evaluate((el) => el === document.activeElement)) break;
+        await page.keyboard.press("ArrowRight");
     }
-    await expect(target, "the tool is not reached with the arrows").toBeFocused();
+    await expect(button, "the function is not reached with the arrows").toBeFocused();
+    return button;
+}
+
+/** Starts a tool of the map from its function: a tab that opens on a tool has started it. */
+async function startWithKeys(page: Page, id: string): Promise<Locator> {
+    const button = await reachFunction(page, id);
+    if ((await button.getAttribute("aria-pressed")) !== "true") await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+    return toolOptions(page);
 }
 
 /**
@@ -179,15 +196,13 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         await acceptEveryGeometry(context);
         await boot(page);
 
-        // 1. The toolbar's button opens the editor's menu.
-        const open = toolbarButton(page, "editor");
-        await reachTool(page, open);
-        await page.keyboard.press("Enter");
-        const line = page.locator('button.gl-editor-tool-btn[data-tool="line"]');
-        await reachTool(page, line);
+        // 1. The function starts the editor, whose shapes are the options of the tool.
+        const options = await startWithKeys(page, "editor.draw");
+        const line = options.getByRole("button", { name: /^(Ligne|Line)$/ });
+        await tabTo(page, line);
         await expect(line).toBeEnabled();
 
-        // 2. Enter on the tool opens the core's pointer, as a session of points.
+        // 2. Enter on the shape opens the core's pointer, as a session of points.
         await page.keyboard.press("Enter");
         const dialog = page.locator(POINTER_DIALOG);
         await expect(dialog).toBeVisible({ timeout: 20_000 });
@@ -217,14 +232,12 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         test.setTimeout(120_000);
         await boot(page);
 
-        // 1. The toolbar's button opens the measure menu; the polygon tool is reached with arrows.
-        const open = toolbarButton(page, "measure");
-        await reachTool(page, open);
-        await page.keyboard.press("Enter");
-        const polygon = page.locator('button.gl-measure-tool-btn[data-tool="polygon"]');
-        await reachTool(page, polygon);
+        // 1. The function starts the measure, whose kinds are the options of the tool.
+        const options = await startWithKeys(page, "measure.tool");
+        const polygon = options.getByRole("button", { name: /^Polygone?$/ });
+        await tabTo(page, polygon);
 
-        // 2. Enter opens the pointer, named after the tool.
+        // 2. Enter opens the pointer, named after the kind.
         await page.keyboard.press("Enter");
         const dialog = page.locator(POINTER_DIALOG);
         await expect(dialog).toBeVisible({ timeout: 20_000 });
@@ -237,8 +250,9 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         await typePoint(page, dialog, THIRD.text, add);
         const recap = page.locator(".gl-measure-recap");
         await expect(recap.locator("caption, .gl-measure-recap__caption").first()).toBeAttached();
+        await expect(recap.locator("tbody tr")).toHaveCount(3);
 
-        // 4. « Finish »: the pointer goes, the focus is back on the tool, the area is said.
+        // 4. « Finish »: the pointer goes, the focus is back on the kind, the area is said.
         const finish = dialog.getByRole("button", { name: /Terminer|Finish/ });
         await tabTo(page, finish, 20);
         await page.keyboard.press("Enter");
@@ -247,7 +261,7 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         await expect.poll(() => announced(page, "measure:result")).toMatch(/Surface mesurée|area/i);
     });
 
-    test("isochrone: « Place the point » takes a typed origin, the zones are computed", async ({
+    test("isochrone: « Enter a point » takes a typed origin, the zones are computed", async ({
         page,
     }) => {
         test.setTimeout(120_000);
@@ -275,33 +289,33 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         await boot(page);
         expect(rewritten.served, "the bundle was not rewritten").toBeGreaterThan(0);
 
-        // 1. The toolbar's button opens the window.
-        const open = toolbarButton(page, "isochrone");
-        await reachTool(page, open);
-        await page.keyboard.press("Enter");
-        const panel = page.locator("section.gl-isochrone__panel");
-        await expect(panel).toBeVisible({ timeout: 30_000 });
+        // 1. The function starts the tool.
+        const options = await startWithKeys(page, "isochrone.tool");
 
-        // 2. « Place the point » opens the core's pointer — no click on the map needed, no GPS.
-        const pick = panel.getByRole("button", { name: /Placer le point|Place the point/ });
+        // 2. « Enter a point » opens the core's pointer — no click on the map needed, no GPS.
+        const pick = options.getByRole("button", { name: /^(Saisir un point|Enter a point)$/ });
         await tabTo(page, pick, 40);
         await page.keyboard.press("Enter");
         const dialog = page.getByRole("dialog", { name: /Origine des zones|Origin of the zones/ });
         await expect(dialog).toBeVisible({ timeout: 15_000 });
 
-        // 3. A typed origin: the engine is asked from there, and the zones are listed.
+        // 3. A typed origin: the engine is asked from there, and the zones are listed under the
+        // options of the tool.
         await typePoint(page, dialog, FIRST.text, /Valider ce point|Use this point/);
         await expect(dialog).toBeHidden();
-        await expect(panel.locator("li.gl-isochrone__row")).toHaveCount(
-            ISOCHRONE.body.features.length,
-            { timeout: 30_000 }
-        );
+        const count = ISOCHRONE.body.features.length;
+        const rows = options.locator("li.gl-isochrone__row");
+        await expect(rows).toHaveCount(count, { timeout: 30_000 });
         expect(askedFrom, "the engine was not asked from the typed origin").toMatchObject({
             lat: expect.closeTo(FIRST.lat, 4),
             lon: expect.closeTo(FIRST.lng, 4),
         });
-        // The focus came back to where the user asked from.
-        await expect(pick).toBeFocused();
+        // « Cancel » stood in for the gestures while the engine answered: the focus it held went
+        // back to the first of them, never to the page.
+        await expect(
+            options.getByRole("button", { name: /^(Placer le point|Place the point)$/ })
+        ).toBeFocused();
+        await tabTo(page, rows.first().getByRole("button").first(), 10);
     });
 
     test("routing: two typed steps, « Move down » keeps the focus and the new order", async ({
@@ -310,9 +324,8 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         test.setTimeout(120_000);
         await boot(page);
 
-        // 1. The desktop panel's tab opens the itinerary.
-        const tab = page.getByRole("tab", { name: /Itinéraire|Itinerary|Route/ });
-        await tabToTab(page, tab);
+        // 1. The function opens the itinerary.
+        await reachFunction(page, "routing.panel");
         await page.keyboard.press("Enter");
         const panel = page.locator(".gl-routing-panel").filter({ visible: true }).first();
         await expect(panel).toBeVisible({ timeout: 15_000 });
@@ -350,9 +363,9 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         page,
         context,
     }) => {
-        // Opened, the list steps down under the feature popup it would otherwise hide; it then
-        // went under the address search too, which covered its title and its close button — a
-        // focused control hidden (WCAG 2.4.11).
+        // Opened, the list once stepped down under the feature popup it would otherwise hide; it
+        // then went under the address search too, which covered its title and its close button — a
+        // focused control hidden (WCAG 2.4.11). In its pane, nothing may lie over either.
         // Preparation: the layer of points whose entries open a popup is shown by the theme the
         // page starts on.
         const rewritten = await rewriteBundle(context, (bundle) => {
@@ -369,9 +382,7 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
             POINTS_AT
         );
         await page.waitForTimeout(1500);
-        // At this width, a button of the side rail: a tab stop of its own.
-        const open = page.getByRole("button", { name: /Entités de la carte|Map features/ }).first();
-        await tabTo(page, open);
+        await reachFunction(page, "map-access.list");
         await page.keyboard.press("Enter");
         const list = page.locator(".gl-map-access");
         await expect(list).toBeVisible({ timeout: 10_000 });
@@ -380,15 +391,22 @@ test.describe("[a11y][keyboard] map input plugins — deploy-full", () => {
         await expect(page.locator(".gl-poi-popup, body.gl-poi-sidepanel-open")).not.toHaveCount(0, {
             timeout: 10_000,
         });
-        const close = list.locator(".gl-map-access__close");
-        await expect
-            .poll(() =>
-                close.evaluate((b) => {
-                    const r = b.getBoundingClientRect();
-                    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-                    return !!top && b.contains(top);
-                })
-            )
-            .toBe(true);
+        const pane = page.locator(".gl-shell__pane").filter({ has: list });
+        for (const part of ['[data-gl-function="shell.close"]', ".gl-shell__pane-title"]) {
+            await expect
+                .poll(
+                    () =>
+                        pane.locator(part).evaluate((b) => {
+                            const r = b.getBoundingClientRect();
+                            const top = document.elementFromPoint(
+                                r.x + r.width / 2,
+                                r.y + r.height / 2
+                            );
+                            return !!top && b.contains(top);
+                        }),
+                    { message: `${part} is covered` }
+                )
+                .toBe(true);
+        }
     });
 });

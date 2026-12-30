@@ -15,13 +15,6 @@
  *     leftovers, dead since v2.0.0 — also removed.
  *   - The kernel targets neither `.gl-scale-*` nor `.maplibregl-ctrl-bottom-left`.
  *   - `@layer` already settles the rest: `gl.kernel` < `gl.capabilities`.
- *
- * The three that REMAIN are real, and each is marked below: `branding.css` owns
- * the shared `.maplibregl-ctrl-bottom-left` container and applies
- * `> * { margin: 0 !important; flex-shrink: 0 !important }` to this wrapper,
- * which is a direct child of it. Same specificity (0,1,0), same layer — so
- * dropping `!important` here would hand those three properties to branding and
- * lose the mobile left margin.
  */
 
     /* Root container: one pill holding every scale element. */
@@ -30,26 +23,16 @@
         flex-direction: row;
         align-items: center;
         gap: 0;
-        margin: 0 !important; /* beats branding.css `> * { margin: 0 !important }` */
+        margin: 0;
         padding: 0;
         height: 22px;
-        flex-shrink: 0 !important; /* beats branding.css `> * { flex-shrink: 0 !important }` */
+        flex-shrink: 0;
         background: var(--gl-color-legend-bg);
         border: 1px solid var(--gl-color-legend-border);
         border-radius: 11px;
         box-shadow: var(--gl-shadow-soft);
         overflow: hidden;
         pointer-events: none;
-    }
-
-    /* Keep the pill off the screen edge on mobile. */
-    @media (max-width: 768px) {
-        .gl-scale-main-wrapper {
-            /* Same fight as `margin` above — branding.css resets the margin of every
-       direct child with `!important`, at equal specificity. Without this the
-       left margin silently disappears on mobile. */
-            margin-left: 0.5rem !important;
-        }
     }
 
     /* Graphic scale */
@@ -128,6 +111,12 @@
         height: 100%;
         flex-shrink: 0;
         pointer-events: auto;
+    }
+
+    /* Short of room, the position of the pointer gives way to the credit of the map, which the
+       licences of the data require to be seen. */
+    [data-gl-layout="medium"] .gl-shell__status :is(.gl-scale-separator, .gl-scale-coordinates) {
+        display: none;
     }
 
     /* Custom block (numeric scale + zoom). */
@@ -229,44 +218,26 @@
         font-weight: normal;
     }
 
-    /* ==========================================================================
-   Mobile: the pill wraps onto two rows
-   Row 1: GPS position (.gl-scale-coordinates)
-   Row 2: graphic + numeric scale + zoom
-   ========================================================================== */
-    @media (max-width: 768px) {
-        .gl-scale-main-wrapper {
-            flex-direction: row;
-            flex-wrap: wrap;
-            height: auto;
-            border-radius: 8px;
-        }
+    /* In the settings of a phone, on two rows: the position, then the scales and the zoom. */
+    .gl-shell__list .gl-scale-main-wrapper {
+        flex-flow: row wrap;
+        height: auto;
+        border-radius: 8px;
+    }
 
-        /* GPS — row 1, full width */
-        .gl-scale-main-wrapper .gl-scale-coordinates {
-            order: 0;
-            width: 100%;
-            height: 22px;
-            border-bottom: 1px solid var(--gl-color-legend-border);
-            padding: 0 10px;
-            display: flex;
-            align-items: center;
-        }
+    .gl-shell__list .gl-scale-coordinates {
+        width: 100%;
+        box-sizing: border-box;
+        height: 22px;
+        border-bottom: 1px solid var(--gl-color-legend-border);
+    }
 
-        /* Separator between GPS and scale: hidden, the border-bottom replaces it. */
-        .gl-scale-main-wrapper .gl-scale-separator {
-            display: none;
-        }
+    .gl-shell__list .gl-scale-separator {
+        display: none;
+    }
 
-        /* Scale elements — row 2 */
-        .gl-scale-main-wrapper .gl-scale-graphic-wrapper {
-            order: 1;
-            height: 22px;
-        }
-
-        .gl-scale-main-wrapper .gl-scale-control {
-            order: 2;
-            height: 22px;
-        }
+    .gl-shell__list :is(.gl-scale-graphic-wrapper, .gl-scale-control) {
+        order: 1;
+        height: 22px;
     }
 }

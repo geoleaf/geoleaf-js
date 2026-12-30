@@ -1,11 +1,12 @@
 /*!
- * @geoleaf-plugins/studio — the studio window
+ * @geoleaf-plugins/studio — the studio panel
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 /**
- * The fixed frame of the studio: a header (profile, modification state, actions), the banner
+ * The fixed frame of the studio, under the title the interface writes: a header (profile,
+ * modification state, actions), the banner
  * that offers a saved draft back, the tab bars, the panel and a status line. It draws what it is
  * given and reports what the user asks for; it holds no state of its own.
  */
@@ -20,15 +21,12 @@ interface ShellActions {
     readonly openProfile: () => void;
     readonly undo: () => void;
     readonly redo: () => void;
-    readonly close: () => void;
 }
 
 /** The elements the controller fills. */
 export interface ShellParts {
     /** The root, `.gl-studio`. */
     readonly root: HTMLElement;
-    /** The window title — the dialog's name. */
-    readonly title: HTMLElement;
     readonly profile: HTMLElement;
     readonly status: HTMLElement;
     /** The "Open…" button — marked busy while a profile is read. */
@@ -45,21 +43,17 @@ export interface ShellParts {
 const PANEL_ID = "gl-studio-panel";
 
 /**
- * Builds the window into the dialog panel.
+ * Builds the content of the panel.
  *
- * @param host - The dialog panel the window goes into.
  * @param actions - What the header buttons do.
  * @returns The parts the controller fills.
  */
-export function buildShell(host: HTMLElement, actions: ShellActions): ShellParts {
-    const root = createEl("div", "gl-studio");
-    const title = text("h1", "gl-studio-title", tLabel("studio.title"));
+export function buildShell(actions: ShellActions): ShellParts {
+    const root = createEl("div", "gl-studio", { tabindex: "-1" });
     const profile = createEl("span", "gl-studio-profile");
     const status = createEl("span", "gl-studio-status");
     const summary = createEl("p", "gl-studio-summary");
     summary.append(profile, " · ", status);
-    const heading = createEl("div", "gl-studio-header__title");
-    heading.append(title, summary);
 
     const undo = button("studio.action.undo", actions.undo, "Control+Z");
     const redo = button("studio.action.redo", actions.redo, "Control+Y");
@@ -68,9 +62,8 @@ export function buildShell(host: HTMLElement, actions: ShellActions): ShellParts
     });
     const open = button("studio.action.open", actions.openProfile);
     nav.append(button("studio.action.new", actions.newProfile), open, undo, redo);
-    nav.append(button("studio.action.close", actions.close));
     const header = createEl("header", "gl-studio-header");
-    header.append(heading, nav);
+    header.append(summary, nav);
 
     const resume = createEl("div", "gl-studio-banner", {
         role: "region",
@@ -86,9 +79,8 @@ export function buildShell(host: HTMLElement, actions: ShellActions): ShellParts
     const statusLine = createEl("p", "gl-studio-statusline");
 
     root.append(header, resume, tabs, panel, statusLine);
-    host.append(root);
     root.addEventListener("keydown", (event) => onShortcut(event, actions));
-    return { root, title, profile, status, open, undo, redo, resume, tabs, panel, statusLine };
+    return { root, profile, status, open, undo, redo, resume, tabs, panel, statusLine };
 }
 
 /**

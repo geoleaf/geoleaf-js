@@ -5,15 +5,15 @@
  * by `packages/core/__tests__/capabilities/offline/pull-converges.test.ts` and
  * `cache-manager-orchestration.test.ts`:
  *
- * 1. the zone drawn in the download window bounded the vector tiles and nothing else — the
+ * 1. the zone drawn in the offline panel bounded the vector tiles and nothing else — the
  *    entities left as the whole collection, with no `bbox`;
  * 2. every synchronised entity was rewritten on every pull, the freshness marker stored from the
  *    first one never read back;
  * 3. nothing removed an entity the server had stopped serving — it stayed on the device.
  *
- * WHAT THIS SPEC ADDS TO THE UNIT SUITES: the gesture. The zone is set by the window's own
+ * WHAT THIS SPEC ADDS TO THE UNIT SUITES: the gesture. The zone is set by the panel's own
  * "profile area" button — which offered the current view until it read the profile's declared
- * extent — and the download is the window's own button, on the shipped bundle.
+ * extent — and the download is the panel's own button, on the shipped bundle.
  *
  * ⚠️ MEASURED BEFORE THIS SPEC WAS WRITTEN, on the bundle it was first run against: the request
  * left as `…/items?f=json&limit=1000`; the window asks for `profile-bundle.json` again with `HEAD`
@@ -31,6 +31,7 @@ import type { GeoJSONSource } from "maplibre-gl";
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { openPane } from "./helpers/shell.js";
 import { readStore, readRecord, GEOLEAF_DB } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import type { EarlyCoreMapApi, EarlyWin, StoredFeature, Win } from "./helpers/page-api.js";
@@ -57,7 +58,7 @@ const OTHER_LAYER = layerWith(
 );
 /** Where the served entities start from: inside the profile's extent, on no feature of it. */
 const HEART = positionInExtent(0.5, 0.5);
-/** The key the download window stores its selection under. */
+/** The key the offline panel stores its selection under. */
 const SELECTION_KEY = `cache_layer_selection_${REFERENCE_PROFILE}`;
 
 /** An entity of the served collection. */
@@ -349,7 +350,7 @@ async function diagnose(page: Page): Promise<void> {
                     button: text("#gl-cache-download"),
                     disabled:
                         document.querySelector<HTMLButtonElement>("#gl-cache-download")?.disabled,
-                    modal: text("#gl-cache-modal"),
+                    modal: text("#gl-cache-panel"),
                     worker: sw ? sw.state : null,
                 };
             })
@@ -383,15 +384,15 @@ async function download(page: Page, askedCount: () => number): Promise<void> {
 }
 
 /**
- * Opens the download window, sets the zone with its "profile area" button, and downloads.
+ * Opens the offline panel, sets the zone with its "profile area" button, and downloads.
  *
  * @param askedCount - How many requests the source has received so far.
  */
 async function downloadWithProfileZone(page: Page, askedCount: () => number): Promise<void> {
     const before = askedCount();
-    const modal = page.locator("#gl-cache-modal");
+    const modal = page.locator("#gl-cache-panel");
     if ((await modal.count()) === 0 || !(await modal.isVisible())) {
-        await page.locator('[data-gl-toolbar-action="offline-ui"]').first().click();
+        await openPane(page, "offline-ui.cache");
         await expect(modal).toHaveCount(1, { timeout: 5000 });
     }
     await page.locator(".gl-cache-zone__buttons .gl-btn").nth(1).click();
@@ -665,7 +666,7 @@ test("[offline] la fenêtre de terrain dit une liste courte, et un geste la rend
     page,
     context,
 }) => {
-    // 🛑 THE DEFECT: the field window has no table. A short list saved beforehand applied there
+    // 🛑 THE DEFECT: the field panel has no table. A short list saved beforehand applied there
     // without a word and without a way back — every preparation left the same layers out.
     test.setTimeout(PULL_TEST_BUDGET_MS);
     await armPullSource(page);

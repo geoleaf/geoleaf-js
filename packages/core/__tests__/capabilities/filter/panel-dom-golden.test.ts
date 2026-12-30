@@ -36,6 +36,7 @@
  * covered by `panel.test.ts` ("text search — pill widget").
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { viewsOf } from "./views.js";
 import type { FilterConfig } from "../../../src/capabilities/filter/types.js";
 import type { OptionsByField } from "../../../src/capabilities/filter/panel/render.js";
 
@@ -43,12 +44,11 @@ const { renderFilterPanel } = await import("../../../src/capabilities/filter/pan
 
 /**
  * One config exercising every branch of `_control()`: the five rendered kinds, a
- * `taxonomy` with no options (empty-state `<p>`), and a `proximity` kind that must
- * render NO group at all (toolbar-driven — S5).
+ * `taxonomy` with no category (NO group at all), and a `proximity` kind, whose group is rendered
+ * empty: its control needs the map.
  */
 const CONFIG: FilterConfig = {
     enabled: true,
-    title: "Filtrer",
     fields: [
         { id: "searchText", kind: "text", label: "Recherche", placeholder: "Rechercher…" },
         { id: "categories", kind: "taxonomy", label: "Catégories", field: "fclass" },
@@ -66,7 +66,6 @@ const CONFIG: FilterConfig = {
         { id: "empty", kind: "taxonomy", label: "Vide", field: "none" },
         { id: "nope", kind: "proximity", label: "Autour", field: "geom" },
     ],
-    actions: { applyLabel: "Appliquer", resetLabel: "Réinitialiser" },
 };
 
 /**
@@ -129,10 +128,12 @@ function serialize(el: HTMLElement, depth: number, out: string[]): string[] {
 }
 
 const GOLDEN = [
-    'aside.gl-filter-panel id="gl-filter-panel" role="region" aria-label="Filtrer"',
-    "  div.gl-filter-panel__header",
-    '    h2.gl-filter-panel__title text="Filtrer"',
-    '    button.gl-filter-panel__toggle-btn type="button" aria-label="Fermer" data:glAction="filter-close"',
+    'aside.gl-filter-panel id="gl-filter-panel" role="region" aria-label="Filtres"',
+    "  div.gl-filter-panel__bar",
+    // Rendered EMPTY and always present: a live region only announces a text change, not its own
+    // insertion. Its text is written by `writePanelMatchStatus`, never at render time.
+    '    p.gl-filter-panel__status role="status" aria-live="polite"',
+    '    button.gl-filter-panel__clear type="button" data:glAction="filter-clear" text="Tout effacer"',
     "  div.gl-filter-panel__body",
     '    div.gl-filter-panel__group role="group" data:glFilterId="searchText" data:glFilterKind="text"',
     '      h3.gl-filter-panel__group-title id="gl-filter-searchText-title" text="Recherche"',
@@ -182,22 +183,9 @@ const GOLDEN = [
     "      label.gl-filter-panel__control.gl-filter-panel__control--boolean",
     '        input.gl-filter-panel__checkbox type="checkbox" value="on"',
     '        span text="PMR"',
-    '    div.gl-filter-panel__group role="group" data:glFilterId="empty" data:glFilterKind="taxonomy"',
-    '      h3.gl-filter-panel__group-title id="gl-filter-empty-title" text="Vide"',
-    "      div.gl-filter-panel__tree",
-    // B.38: was the literal "Aucune catégorie". The notice now comes from
-    // `ui.filter_panel.no_categories`, which already existed and was translated in all six
-    // dictionaries — the renderer just never asked for it. This line records the dictionary's
-    // own wording; it is the fr value because `getLabel` falls back to fr when i18n has not
-    // been initialised, which is the case in this suite.
-    '        p.gl-filter-panel__tree-empty text="Aucune catégorie disponible sur les couches visibles"',
-    // The status line that says when an application kept no feature. Rendered EMPTY and always
-    // present: a live region only announces a text change, not its own insertion. Its text is
-    // written by `writePanelMatchStatus`, never at render time.
-    '  p.gl-filter-panel__status role="status" aria-live="polite"',
-    "  div.gl-filter-panel__footer",
-    '    button.gl-filter-panel__action.gl-filter-panel__action--apply type="button" data:glAction="filter-apply" text="Appliquer"',
-    '    button.gl-filter-panel__action.gl-filter-panel__action--reset type="button" data:glAction="filter-reset" text="Réinitialiser"',
+    '    div.gl-filter-panel__group role="group" data:glFilterId="nope" data:glFilterKind="proximity"',
+    '      h3.gl-filter-panel__group-title id="gl-filter-nope-title" text="Autour"',
+    "      div.gl-filter-panel__proximity",
 ];
 
 describe("renderFilterPanel — golden DOM", () => {
@@ -206,20 +194,20 @@ describe("renderFilterPanel — golden DOM", () => {
     });
 
     it("emits exactly the frozen tree: tag, classes, attributes, dataset, text, order and depth", () => {
-        const lines = serialize(renderFilterPanel(CONFIG, OPTIONS), 0, []);
+        const lines = serialize(renderFilterPanel(viewsOf(CONFIG, OPTIONS)), 0, []);
         expect(lines).toEqual(GOLDEN);
     });
 
-    it("renders no group for a `proximity` field (toolbar-driven, S5)", () => {
+    it("renders no group for a taxonomy without a category", () => {
         // Guards the golden itself: the absence above must be an absence, not a
         // serializer that silently skipped the node.
-        const panel = renderFilterPanel(CONFIG, OPTIONS);
-        expect(panel.querySelector('[data-gl-filter-id="nope"]')).toBeNull();
+        const panel = renderFilterPanel(viewsOf(CONFIG, OPTIONS));
+        expect(panel.querySelector('[data-gl-filter-id="empty"]')).toBeNull();
         expect(panel.querySelectorAll(".gl-filter-panel__group")).toHaveLength(6);
     });
 
     it("renders no group for a `tag` field whose options resolved empty", () => {
-        const panel = renderFilterPanel(CONFIG, { ...OPTIONS, tags: { values: [] } });
+        const panel = renderFilterPanel(viewsOf(CONFIG, { ...OPTIONS, tags: { values: [] } }));
         expect(panel.querySelector('[data-gl-filter-id="tags"]')).toBeNull();
     });
 
@@ -239,12 +227,14 @@ describe("renderFilterPanel — golden DOM", () => {
         (globalThis as { GeoLeaf?: unknown }).GeoLeaf = { DOMSecurity: { setSafeHTML } };
 
         const payload = '<img src=x onerror="alert(1)">';
-        const panel = renderFilterPanel(CONFIG, {
-            categories: {
-                categories: { [payload]: { subcategories: { [payload]: {} } } },
-            },
-            tags: { values: [{ value: "v", label: payload }] },
-        });
+        const panel = renderFilterPanel(
+            viewsOf(CONFIG, {
+                categories: {
+                    categories: { [payload]: { subcategories: { [payload]: {} } } },
+                },
+                tags: { values: [{ value: "v", label: payload }] },
+            })
+        );
 
         const texts = [...panel.querySelectorAll(".gl-filter-tree__text")];
         expect(texts.map((t) => t.textContent)).toEqual([payload, payload]);

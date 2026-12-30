@@ -38,10 +38,6 @@ export const FILTER_CAPABILITY: ICapabilityDeclaration = {
             default: true,
             description: "Enable the filter panel globally (opt-out).",
         },
-        title: {
-            type: "string",
-            description: "Filter panel title.",
-        },
         fields: {
             type: "array",
             description: "Filterable-field descriptors — which fields are filterable and how.",
@@ -68,13 +64,11 @@ export const FILTER_CAPABILITY: ICapabilityDeclaration = {
                 },
             },
         },
-        actions: {
-            type: "object",
-            description: "Apply/reset action labels.",
-            properties: {
-                applyLabel: { type: "string", description: "Apply button label." },
-                resetLabel: { type: "string", description: "Reset button label." },
-            },
+        autoTaxonomies: {
+            type: "boolean",
+            default: true,
+            description:
+                "Give each taxonomy bound to a layer a filter of its own when no field names it (opt-out).",
         },
     },
     // No loader: the filter is inline (core UI, present in Full and Lite). Gated via config.

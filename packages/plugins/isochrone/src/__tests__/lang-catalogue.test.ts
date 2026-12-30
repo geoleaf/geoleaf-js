@@ -13,28 +13,18 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// ⚠️ Prefixed `L_`: the Italian dictionary would otherwise import as `it`, the test function.
-import L_de from "../lang/lang-de.js";
-import L_en from "../lang/lang-en.js";
-import L_es from "../lang/lang-es.js";
-import L_fr from "../lang/lang-fr.js";
-import L_it from "../lang/lang-it.js";
-import L_pt from "../lang/lang-pt.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
-const ALL: Record<string, Record<string, string>> = {
-    fr: L_fr,
-    en: L_en,
-    es: L_es,
-    pt: L_pt,
-    it: L_it,
-    de: L_de,
-};
+const ALL: Record<string, Record<string, string>> = Object.fromEntries(
+    ["fr", "en", "es", "pt", "it", "de"].map((code) => [code, langTable(import.meta.url, code)])
+);
 
 /** The package's `src/`, reached from this file — never by a path written from the root. */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** `"isochrone.<key>"` inside a string literal. */
-const KEY_RE = /["'`](isochrone\.[a-zA-Z0-9_.]+)["'`]/g;
+// The id of a menu function, of a tool or of a panel is written like a key and shown to nobody.
+const KEY_RE = /(?<!\bid: |\bTOOL = |_PANE = )["'`](isochrone\.[a-zA-Z0-9_.]+)["'`]/g;
 
 /** A `{name}` placeholder. */
 const PLACEHOLDER_RE = /\{(\w+)\}/g;
@@ -74,10 +64,10 @@ function placeholders(text: string): string[] {
 
 describe("the scanned corpus", () => {
     // A guard that reads nothing comes out green guarding nothing.
-    it("reads the window, the list and the entry", () => {
+    it("reads the tool, the list and the entry", () => {
         const names = files.map((f) => path.relative(SRC, f).replaceAll(path.sep, "/"));
         expect(names).toEqual(
-            expect.arrayContaining(["entry.ts", "ui/floating-window.ts", "ui/layer-list.ts"])
+            expect.arrayContaining(["entry.ts", "isochrone-tool.ts", "ui/layer-list.ts"])
         );
         expect(used.size).toBeGreaterThan(30);
     });
@@ -99,7 +89,7 @@ describe.each(Object.keys(ALL))("the %s dictionary", (lang) => {
     });
 
     it("keeps the French placeholders, no more, no fewer", () => {
-        const french: Record<string, string> = L_fr;
+        const french = ALL.fr ?? {};
         const drift = Object.keys(french).filter(
             (k) => placeholders(dict[k] ?? "").join() !== placeholders(french[k] ?? "").join()
         );

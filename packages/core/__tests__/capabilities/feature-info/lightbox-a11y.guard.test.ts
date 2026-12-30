@@ -9,9 +9,8 @@
  * accessible name. To a screen reader it was a `div`: the content behind
  * stayed announced as reachable, and nothing signalled the opening.
  *
- * ⚠️ **Not a regression: these attributes never existed.» The repo's three
- * other modals set them (`share-modal.ts`, `mobile-toolbar-sheet.ts`,
- * `field-renderer/responsive-modal.ts`); this one was the only one not to.
+ * ⚠️ **Not a regression: these attributes never existed.» The repo's
+ * other modals set them (`field-renderer/responsive-modal.ts`); this one was the only one not to.
  *
  * ── WHY NOTHING HAD SEEN IT ─────────────────────────────────────────────────────────────────
  *

@@ -47,13 +47,13 @@ let controller: Controller;
 
 function open(draft: ProfileDraft, route: readonly string[]): void {
     document.body.replaceChildren();
-    parts = buildShell(document.body, {
+    parts = buildShell({
         newProfile: noop,
         openProfile: noop,
         undo: noop,
         redo: noop,
-        close: noop,
     });
+    document.body.append(parts.root);
     controller = createController(parts, autosave, createMemoryAssetStore(), draft);
     for (const [depth, id] of route.entries()) {
         const select = parts.tabs.querySelector<HTMLSelectElement>(

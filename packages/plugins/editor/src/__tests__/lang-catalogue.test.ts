@@ -26,26 +26,11 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-// ⚠️ Prefixed `L_`: the Italian locale would import under the name `it`,
-// already vitest's test function — the collision breaks the parser, not the test.
-import L_fr from "../lang/lang-fr.js";
-import L_en from "../lang/lang-en.js";
-import L_es from "../lang/lang-es.js";
-import L_de from "../lang/lang-de.js";
-import L_it from "../lang/lang-it.js";
-import L_pt from "../lang/lang-pt.js";
-// The labels of the entry kept across a reload: registered by a chunk of their own, and part
-// of the catalogue all the same — a key read there and declared nowhere shows as a raw key too.
-import DRAFT from "../lang/draft-labels.js";
+import { langTable } from "@geoleaf/build-config/vitest/lang-table.mjs";
 
-const ALL: Record<string, Record<string, string>> = {
-    fr: { ...L_fr, ...DRAFT.fr },
-    en: { ...L_en, ...DRAFT.en },
-    es: { ...L_es, ...DRAFT.es },
-    de: { ...L_de, ...DRAFT.de },
-    it: { ...L_it, ...DRAFT.it },
-    pt: { ...L_pt, ...DRAFT.pt },
-};
+const ALL: Record<string, Record<string, string>> = Object.fromEntries(
+    ["fr", "en", "es", "de", "it", "pt"].map((code) => [code, langTable(import.meta.url, code)])
+);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../../../../..");
@@ -57,7 +42,8 @@ const SCANNED = [
 ];
 
 /** `"editor.<some.thing>"` inside a string literal. */
-const KEY_RE = /["'`](editor\.[a-zA-Z0-9_.]+)["'`]/g;
+// The id of a menu function or of a tool is written like a key and shown to nobody.
+const KEY_RE = /(?<!\bid: |\bTOOL = )["'`](editor\.[a-zA-Z0-9_.]+)["'`]/g;
 
 /**
  * Strips block and line comments before the sweep.

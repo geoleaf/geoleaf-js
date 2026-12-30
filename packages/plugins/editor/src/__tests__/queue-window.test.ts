@@ -6,9 +6,9 @@ vi.mock("../sub-menu/queue-detail.js", () => {
     probe.evaluated += 1;
     return { openQueueDetail: probe.open };
 });
-vi.mock("../sub-menu/floating-menu.js", () => ({ updatePendingQueueCount: vi.fn() }));
+vi.mock("../sub-menu/draw-tool.js", () => ({ updatePendingQueueCount: vi.fn() }));
 
-import { updatePendingQueueCount } from "../sub-menu/floating-menu.js";
+import { updatePendingQueueCount } from "../sub-menu/draw-tool.js";
 import { openQueueDetail, showQueueCount } from "../sub-menu/queue-window.js";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));

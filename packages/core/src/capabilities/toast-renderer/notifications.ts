@@ -29,7 +29,7 @@ import { TimerManager } from "../../utils/general/timer-manager.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { announce } from "../../kernel/shared/index.js";
 import { getToastRendererConfig } from "./config.js";
-import { keepClearOfDialogs } from "./toast-dialog-clearance.js";
+import { keepClearOfOpenSurfaces } from "./toast-dialog-clearance.js";
 import type {
     NotifyType,
     NotifyOptions,
@@ -550,7 +550,7 @@ class NotificationSystem {
         this.container!.appendChild(toast);
         // Off the buttons of the form that may be open — and of the one that may open under it.
         this._stopClearing?.();
-        this._stopClearing = keepClearOfDialogs(this.container!);
+        this._stopClearing = keepClearOfOpenSurfaces(this.container!);
 
         // Enter animation — double rAF so the browser paints the initial state first.
         if (this.config.animations) {

@@ -63,8 +63,7 @@ const SYNC_DEBOUNCE_MS = 400;
 /**
  * Grace period after `geoleaf:app:ready` before concluding `geoleaf:themes:ready` will never
  * fire. The selector mounts ON app:ready and emits in the same burst, so anything beyond a
- * couple of seconds is not lateness — it is absence (unregistered capability, or missing
- * theme containers). Kept well above one macrotask so a slow device never false-positives.
+ * couple of seconds is not lateness — it is absence (the capability is not registered). Kept well above one macrotask so a slow device never false-positives.
  */
 const THEMES_READY_GRACE_MS = 2000;
 
@@ -446,9 +445,8 @@ export function applyState(
         // Wait for ThemeSelector to finish its initial load, then switch theme if needed.
         // geoleaf:themes:ready fires once, after the default theme:applied.
         //
-        // ⚠️ WITH A FALLBACK, because that event has exactly ONE emitter and three conditions:
-        // `theme-selector` must be registered, a profile active, and both theme containers
-        // present in the page. A page that misses any of them never emits — and without the
+        // ⚠️ WITH A FALLBACK, because that event has exactly ONE emitter and two conditions:
+        // `theme-selector` must be registered, and a profile active. A page that misses any of them never emits — and without the
         // fallback below, everything deferred here (layer visibility, filter, shown-layers)
         // was silently LOST, not just the theme switch. `geoleaf:app:ready` always fires (the
         // reveal has its own safety timeout), and themes:ready normally follows it in the

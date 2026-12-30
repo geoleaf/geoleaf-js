@@ -5,6 +5,10 @@
  */
 import { vi, describe, test, expect, beforeEach } from "vitest";
 import { ProfileLoader } from "../../src/kernel/config/profile-loader.ts";
+import {
+    getProfileLoadReport,
+    resetProfileLoadReport,
+} from "../../src/kernel/config/profile-load-report.ts";
 
 const mockLog = vi.hoisted(() => ({
     info: vi.fn(),
@@ -69,6 +73,39 @@ describe("config/profile-loader — layout v2", () => {
             );
             expect(result._profileId).toBe("p1");
             expect(mockLog.warn).toHaveBeenCalled();
+        });
+    });
+
+    describe("Files.menuFile", () => {
+        const MENU = { tabs: [{ id: "a", label: "A", items: [] }] };
+        const profile = { id: "p1", Files: { menuFile: "config/core/menu.json" }, layers: [] };
+        const load = (over: object = {}) =>
+            ProfileLoader.loadModularProfile({ ...profile, ...over }, "data/profiles/p1", "p1");
+
+        test("is kept under its own key, never spread at the profile root", async () => {
+            fetchJsonMock.mockImplementation((url) =>
+                Promise.resolve(url.includes("menu.json") ? MENU : null)
+            );
+            const result = await load();
+            expect(result.menu).toEqual(MENU);
+            expect(result).not.toHaveProperty("tabs");
+        });
+
+        test("comes with the bundle, without a request of its own", async () => {
+            fetchJsonMock.mockResolvedValue({ _bundleVersion: "1.0", menu: MENU });
+            expect((await load({ bundleFile: "profile-bundle.json" })).menu).toEqual(MENU);
+            expect(fetchJsonMock).toHaveBeenCalledTimes(1);
+        });
+
+        test("missing, it leaves a profile without a menu, and is reported as optional", async () => {
+            resetProfileLoadReport();
+            fetchJsonMock.mockRejectedValue(new Error("404"));
+            const result = await load();
+            expect(result._profileId).toBe("p1");
+            expect(result).not.toHaveProperty("menu");
+            expect(getProfileLoadReport().failures).toEqual([
+                expect.objectContaining({ resource: "Files.menuFile", required: false }),
+            ]);
         });
     });
 

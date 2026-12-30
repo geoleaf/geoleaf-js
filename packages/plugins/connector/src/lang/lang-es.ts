@@ -3,10 +3,10 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import type { LangDict } from "./lang-fr.js";
 
-const langConnectorEs = {
+const langConnectorEs: LangDict = {
     "connector.modal.title": "Iniciar sesión",
-    "connector.modal.close": "Cerrar",
     "connector.modal.loginLabel": "Usuario",
     "connector.modal.passwordLabel": "Contraseña",
     "connector.modal.submit": "Iniciar sesión",
@@ -24,8 +24,6 @@ const langConnectorEs = {
     "connector.session.expiringText":
         "Termina a las {time}. Vuelva a iniciar sesión para prolongarla.",
     "connector.session.extend": "Prolongar la sesión",
-    "connector.session.later": "Más tarde",
-    "connector.button.signIn": "Iniciar sesión",
     "connector.button.signedIn": "Sesión abierta",
     "connector.error.generic": "Error: ",
     "connector.error.unexpected": "Se ha producido un error inesperado.",
@@ -40,6 +38,7 @@ const langConnectorEs = {
     "connector.secondFactor.emptyCode": "Introduzca el código.",
     "connector.secondFactor.wrongCode": "Código incorrecto. Inténtelo de nuevo.",
     "connector.secondFactor.expired": "El código ha caducado. Vuelva a iniciar sesión.",
-} satisfies Record<string, string>;
+    "connector.account.signOut": "Cerrar sesión",
+};
 
 export default langConnectorEs;

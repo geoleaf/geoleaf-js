@@ -15,7 +15,7 @@ const MINTED_KEY = "geoleaf.position-share.clientIdMintedAt";
 
 beforeAll(async () => {
     (globalThis as Record<string, unknown>).GeoLeaf = {
-        I18n: { registerDict: vi.fn() },
+        I18n: { registerLang: vi.fn() },
         plugins: { register: vi.fn() },
         registry: { register: vi.fn() },
         Config: { get: () => ({}) },

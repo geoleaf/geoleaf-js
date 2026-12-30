@@ -33,7 +33,7 @@
  * 3. `ModuleRegistry.destroy()`, WHILE THE MAP IS STILL ALIVE: the capabilities take their
  *    controls off it — a teardown run on a destroyed map throws before it resets its own state,
  *    and that capability then never mounts again;
- * 4. `Core.destroy(mapId)`: the map, then the lifecycle seam (panels, toolbar, GeoJSON, profile);
+ * 4. `Core.destroy(mapId)`: the map, then the lifecycle seam (panels, interface, GeoJSON, profile);
  * 5. what the boot owns: `_appStarted`, the callbacks, the failure state, the configuration;
  * 6. the handle's subscriptions.
  *

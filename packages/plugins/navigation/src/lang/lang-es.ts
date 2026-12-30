@@ -11,14 +11,14 @@
  * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
  * to the same key set and the same placeholders.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
-// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// and never splits on ".". `LangDict` makes a missing, extra or nested key a
 // compile error rather than a silent fallback to French; keep it.
-const langTemplateEs = {
+const langTemplateEs: LangDict = {
     "navigation.maneuver.depart": "Salida",
     "navigation.maneuver.arrive": "Llegada",
-    "navigation.maneuver.stop": "Parada",
     "navigation.maneuver.continue": "Siga recto",
     "navigation.maneuver.turn.left": "Gire a la izquierda",
     "navigation.maneuver.turn.right": "Gire a la derecha",
@@ -34,7 +34,6 @@ const langTemplateEs = {
     "navigation.session.stop": "Detener el guiado",
     "navigation.session.voice": "Avisos de voz",
     "navigation.session.finish": "Terminar",
-    "navigation.session.continue": "Continuar",
     "navigation.session.arrived": "Ha llegado.",
     "navigation.session.stopReached": "Parada alcanzada.",
     "navigation.notice.road":
@@ -44,12 +43,12 @@ const langTemplateEs = {
     "navigation.notice.background":
         "⚠️ El guiado se detiene si sale de la aplicación o bloquea la pantalla: mantenga esta página en primer plano.",
     "navigation.notice.dismiss": "Entendido",
-    "navigation.unit.metres": "m",
-    "navigation.unit.kilometres": "km",
     "navigation.voice.unit.metres": "metros",
     "navigation.voice.unit.kilometres": "kilómetros",
     "navigation.voice.ahead": "En {0}, {1}",
     "navigation.maneuver.unknown": "Continúe",
+    "navigation.position.far":
+        "No conseguimos localizarle cerca de la ruta. El guiado empezará cuando se acerque a ella.",
     "navigation.position.waiting": "Esperando su posición…",
     "navigation.position.unsupported":
         "Este dispositivo no da ninguna posición: el guiado no puede seguirle.",
@@ -77,6 +76,6 @@ const langTemplateEs = {
     "navigation.compass.sw": "suroeste",
     "navigation.compass.w": "oeste",
     "navigation.compass.nw": "noroeste",
-} satisfies Record<string, string>;
+};
 
 export default langTemplateEs;

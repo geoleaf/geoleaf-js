@@ -4,14 +4,16 @@ title: profile-bundle — l'assemblage du bundle d'un profil, partagé par le d�
 lib_id: profile-bundle
 package: "@geoleaf/profile-bundle"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2c0129097
-date: 09 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # profile-bundle — l'assemblage du bundle d'un profil, partagé par le déploiement et le studio
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-bundle` ·
 **Code :** `packages/libs/profile-bundle/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le bundle porte le fichier de menu, sous la clé `menu`. Un profil qui n'en déclare pas donne le même document qu'avant. Relu et inchangé : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -54,7 +56,7 @@ même document, à sources égales.
 Dans cet ordre de clés, chacune posée seulement si sa source a été lue :
 
 1. `_bundleVersion`, `_profileId` ;
-2. `themes`, `basemaps`, `ui`, `features`, `mapping` — les fichiers de `Files.*` ;
+2. `themes`, `basemaps`, `ui`, `menu`, `features`, `mapping` — les fichiers de `Files.*` ;
 3. `modules` — `{ id: config }` depuis `Files.modules` ;
 4. `layersFile` — le fichier des couches tel que lu ;
 5. `layerConfigs` — `{ id: config }` pour les couches qui ont un `configFile` ;

@@ -263,7 +263,9 @@ describe("loadViewportRasters", () => {
 
     it("reads rasters in non-interleaved (band-separated) mode", async () => {
         await loadViewportRasters("https://example.com/test.tif");
-        expect(mockReadRasters).toHaveBeenCalledWith({ interleave: false });
+        expect(mockReadRasters).toHaveBeenCalledWith(
+            expect.objectContaining({ interleave: false })
+        );
     });
 
     it("throws TypeError for invalid URL", async () => {

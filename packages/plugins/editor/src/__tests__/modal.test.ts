@@ -74,7 +74,7 @@ function installGeoLeafWithLayers(layers: ReturnType<typeof makeLayers>): void {
             getActiveProfile: vi.fn(() => ({ layers })),
         },
         I18n: {
-            registerDict: vi.fn(),
+            registerLang: vi.fn(),
             t: vi.fn((key: string) => key),
             lang: "fr",
         },

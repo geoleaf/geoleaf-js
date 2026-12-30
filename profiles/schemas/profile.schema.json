@@ -80,6 +80,11 @@
                     "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the UI config file (layout v2: config/core/ui.json)."
                 },
+                "menuFile": {
+                    "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
+                    "description": "Path to the menu file (layout v2: config/core/menu.json): the tabs of the interface and the functions each one holds."
+                },
                 "featuresFile": {
                     "type": "string",
                     "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
@@ -302,6 +307,11 @@
                     "type": "object",
                     "additionalProperties": true,
                     "description": "Read by @geoleaf-plugins/elevation-profile, whose README lists its keys. Elevation tiles it cannot use — an address that is not https, no attribution — are refused and reported, never replaced in silence; a misspelled key is silently ignored."
+                },
+                "timeline": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Read by @geoleaf-plugins/timeline, whose README lists its keys. The dates themselves are declared on the layers and basemaps, in their `time` block. A value out of range falls back on its default; a misspelled key is silently ignored."
                 },
                 "spatial-join": {
                     "type": "object",

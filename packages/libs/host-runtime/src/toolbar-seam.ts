@@ -2,7 +2,7 @@
  * @geoleaf/host-runtime — toolbar action seam
  * © 2026 Mattieu Pottier — MIT License
  *
- * Every plugin that declares a toolbar slot listens for the core's toolbar event and keeps
+ * Every plugin that declares a menu entry listens for the core's toolbar event and keeps
  * only its own action. That listener was copied, nearly verbatim, into each plugin entry
  * and into the plugin scaffold; this module is its one copy.
  * https://geoleaf.dev

@@ -2,77 +2,13 @@
  * @geoleaf-plugins/isochrone — Styles
  * © 2026 Mattieu Pottier — MIT License
  *
- * The floating window and its rows. Colours come from the theme's tokens, so the window
- * follows the light and dark themes; every rule lives under the root class.
+ * The rows of the zones, in a panel of the interface, and the marker of their origin. Colours
+ * come from the theme's tokens.
  */
-
-/* ---------------------------------------------------------------------------
-   Root — fixed over the map; the drag writes its offset
---------------------------------------------------------------------------- */
-.gl-isochrone {
-    position: fixed;
-    /* Under what holds the top of the map (`--gl-map-top-inset`, the synchronisation strip): it
-       may appear once the window is open, and covered its handle and its first controls. */
-    --gl-isochrone-top-shown: max(
-        var(--gl-isochrone-top, 10px),
-        calc(var(--gl-isochrone-map-top, 0px) + var(--gl-map-top-inset, 0px) + 4px)
-    );
-    top: var(--gl-isochrone-top-shown);
-    left: var(--gl-isochrone-left, 64px);
-    z-index: 980;
-    font-family: inherit;
-    font-size: var(--gl-font-size-sm, 0.78rem);
-    line-height: 1.4;
-}
-
-.gl-isochrone__panel {
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    width: min(22rem, calc(100vw - 32px));
-    /* Measured from where the window stands: it grows with its rows after being placed. */
-    max-height: calc(100dvh - var(--gl-isochrone-top-shown) - 16px);
-    background: var(--gl-color-bg-surface, #ffffff);
-    color: var(--gl-color-text-main, #1f2937);
-    border: 1px solid var(--gl-color-border-soft, #e5e7eb);
-    border-radius: var(--gl-border-radius, 8px);
-    box-shadow: var(--gl-shadow-panel, 0 4px 12px rgba(0, 0, 0, 0.12));
-    overflow: hidden;
-}
-
-/* ---------------------------------------------------------------------------
-   Title bar
---------------------------------------------------------------------------- */
-.gl-isochrone__header {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 4px 4px 8px;
-    border-bottom: 1px solid var(--gl-color-border-soft, #e5e7eb);
-    background: var(--gl-color-bg-surface-muted, #f9fafb);
-}
-
-.gl-isochrone__grip,
-.gl-isochrone__handle {
-    cursor: grab;
-    color: var(--gl-color-text-muted, #6b7280);
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-}
-
-.gl-isochrone__title {
-    flex: 1;
-    margin: 0;
-    font-size: var(--gl-font-size-base, 0.9rem);
-    font-weight: 600;
-}
 
 /* ---------------------------------------------------------------------------
    Buttons — every one is named; the glyph is drawn, the sentence is its label
 --------------------------------------------------------------------------- */
-.gl-isochrone__fold,
-.gl-isochrone__close,
 .gl-isochrone__visibility,
 .gl-isochrone__up,
 .gl-isochrone__down,
@@ -88,9 +24,6 @@
     cursor: pointer;
 }
 
-.gl-isochrone__pick,
-.gl-isochrone__locate,
-.gl-isochrone__cancel,
 .gl-isochrone__clear {
     min-height: 32px;
     padding: 4px 10px;
@@ -102,98 +35,39 @@
     cursor: pointer;
 }
 
-.gl-isochrone__pick[aria-pressed="true"] {
-    background: var(--gl-color-accent, #2563eb);
-    border-color: var(--gl-color-state-indicator, var(--gl-color-accent, #2563eb));
-    box-shadow: inset 0 0 0 1px var(--gl-color-state-indicator, var(--gl-color-accent, #2563eb));
-    color: var(--gl-color-accent-contrast, #ffffff);
-}
-
-.gl-isochrone__panel button:disabled {
+.gl-isochrone__layers button:disabled {
     opacity: 0.45;
     cursor: default;
 }
 
-.gl-isochrone__panel button:hover:not(:disabled) {
+.gl-isochrone__layers button:hover:not(:disabled) {
     border-color: var(--gl-color-border-strong, #9ca3af);
 }
 
-.gl-isochrone__panel button:focus-visible,
-.gl-isochrone__panel input:focus-visible {
+.gl-isochrone__layers button:focus-visible,
+.gl-isochrone__layers input:focus-visible {
     outline: 2px solid var(--gl-color-focus-ring, #2563eb);
     outline-offset: 1px;
 }
 
 /* ---------------------------------------------------------------------------
-   State and failures — outside the folded part
+   Rows
 --------------------------------------------------------------------------- */
-.gl-isochrone__status {
-    margin: 0;
-    padding: 4px 8px 0;
-    color: var(--gl-color-text-muted, #6b7280);
-}
-
-.gl-isochrone__status:empty {
-    display: none;
-}
-
-.gl-isochrone__error {
-    margin: 4px 8px 0;
-    padding: 4px 8px;
-    border-radius: var(--gl-border-radius, 6px);
-    background: var(--gl-color-danger-alpha, rgba(211, 47, 47, 0.1));
-    color: var(--gl-color-danger, #d32f2f);
-}
-
-/* ---------------------------------------------------------------------------
-   Form — its list scrolls, the window never outgrows the screen
---------------------------------------------------------------------------- */
-.gl-isochrone__body {
+.gl-isochrone__layers {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px;
-    overflow-y: auto;
-    min-height: 0;
+    color: var(--gl-color-text-main, #1f2937);
 }
 
-.gl-isochrone__body[hidden] {
-    display: none;
+.gl-isochrone__handle {
+    cursor: grab;
+    color: var(--gl-color-text-muted, #6b7280);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
 }
 
-.gl-isochrone__modes,
-.gl-isochrone__durations {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.gl-isochrone__legend {
-    width: 100%;
-    padding: 0;
-    font-weight: 600;
-}
-
-.gl-isochrone__option {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    gap: 4px;
-    cursor: pointer;
-}
-
-.gl-isochrone__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-/* ---------------------------------------------------------------------------
-   Rows
---------------------------------------------------------------------------- */
 .gl-isochrone__list {
     margin: 0;
     padding: 0;
@@ -247,7 +121,7 @@
     display: block;
     width: calc(100% - 40px);
     margin: 2px 0 0 40px;
-    accent-color: var(--gl-color-accent, #2563eb);
+    accent-color: var(--gl-color-accent, #c2410c);
 }
 
 .gl-isochrone__empty {
@@ -260,8 +134,6 @@
 }
 
 .gl-isochrone__clear[hidden],
-.gl-isochrone__cancel[hidden],
-.gl-isochrone__error[hidden],
 .gl-isochrone__empty[hidden] {
     display: none;
 }
@@ -270,18 +142,12 @@
    Finger — 44 px targets
 --------------------------------------------------------------------------- */
 @media (pointer: coarse) {
-    .gl-isochrone__fold,
-    .gl-isochrone__close,
     .gl-isochrone__visibility,
     .gl-isochrone__up,
     .gl-isochrone__down,
     .gl-isochrone__remove,
-    .gl-isochrone__pick,
-    .gl-isochrone__locate,
-    .gl-isochrone__cancel,
     .gl-isochrone__clear,
-    .gl-isochrone__swatch,
-    .gl-isochrone__option {
+    .gl-isochrone__swatch {
         min-width: 44px;
         min-height: 44px;
     }
@@ -309,41 +175,6 @@
     border-radius: 50%;
     background: var(--gl-color-text-main, #1f2937);
     border: 3px solid var(--gl-color-bg-surface, #ffffff);
-    box-shadow: var(--gl-shadow-panel, 0 4px 12px rgba(0, 0, 0, 0.12));
+    box-shadow: var(--gl-shadow-panel, -8px 0 30px rgba(2, 6, 23, 0.35));
     pointer-events: none;
-}
-
-/* ---------------------------------------------------------------------------
-   Small screen — the window stands BESIDE the toolbar, and above the bottom band
---------------------------------------------------------------------------- */
-@media (max-width: 480px) {
-    /* It went over the toolbar's column, and down to the bottom of the screen: the last button
-       cut, the toolbar hidden under it. It now starts right of the column (0.5rem + its 56 px +
-       a gap), and stops where the toolbar's own wrapper stops (80 px above the bottom). */
-    .gl-isochrone {
-        left: max(var(--gl-isochrone-left, 16px), 72px);
-    }
-
-    .gl-isochrone__panel {
-        width: calc(100vw - 72px - 12px);
-        max-height: calc(100dvh - var(--gl-isochrone-top-shown) - 96px);
-    }
-
-    /* « 10 min · À p… »: the zone's name wraps rather than being cut to a few letters. */
-    .gl-isochrone__name {
-        white-space: normal;
-    }
-}
-
-/* ---------------------------------------------------------------------------
-   Small screen — over the bars that hold the top of the map
----------------------------------------------------------------------------- */
-/* On a phone, the search and theme bars cover the full width: this surface opened under them,
-   its first controls out of reach. Held sideways, the screen has no room below them either, so
-   what the user has just opened passes over — the level of a menu, under the sheets. A panel
-   opened at the bottom of the screen (the table, the profile) takes its place back over it. */
-@media (max-width: 768px), (max-height: 500px) {
-    body:not([data-gl-bottom-panel-open]) .gl-isochrone {
-        z-index: var(--gl-z-panel-overlay, 1045);
-    }
 }

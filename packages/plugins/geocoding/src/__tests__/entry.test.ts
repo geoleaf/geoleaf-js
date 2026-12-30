@@ -27,7 +27,7 @@ describe("@geoleaf-plugins/geocoding entry — lifecycle", () => {
         host.GeoLeaf = {
             plugins: { register: vi.fn() },
             registry: { register, isInitialized: () => false },
-            I18n: { registerDict: vi.fn() },
+            I18n: { registerLang: vi.fn() },
         };
         try {
             await import("../entry.js");
@@ -57,7 +57,7 @@ describe("@geoleaf-plugins/geocoding entry — lifecycle", () => {
             plugins: { register: vi.fn() },
             registry: { register, isInitialized: () => true },
             mount: () => undefined,
-            I18n: { registerDict: vi.fn() },
+            I18n: { registerLang: vi.fn() },
         };
         try {
             await import("../entry.js");
@@ -72,7 +72,7 @@ describe("@geoleaf-plugins/geocoding entry — lifecycle", () => {
         }
     });
 
-    it("avant le boot, le module porte aussi le créneau de barre", async () => {
+    it("avant le boot, le module porte aussi sa fonction de menu", async () => {
         vi.resetModules();
         const register = vi.fn();
         const host = globalThis as { GeoLeaf?: unknown };
@@ -80,12 +80,12 @@ describe("@geoleaf-plugins/geocoding entry — lifecycle", () => {
         host.GeoLeaf = {
             plugins: { register: vi.fn() },
             registry: { register, isInitialized: () => false },
-            I18n: { registerDict: vi.fn() },
+            I18n: { registerLang: vi.fn() },
         };
         try {
             await import("../entry.js");
             const module = register.mock.calls[0]![0] as { ui?: Record<string, unknown> };
-            expect(Object.keys(module.ui ?? {}).sort()).toEqual(["isAvailable", "mobileIcon"]);
+            expect(Object.keys(module.ui ?? {}).sort()).toEqual(["functions", "isAvailable"]);
         } finally {
             host.GeoLeaf = previous;
         }

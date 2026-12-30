@@ -1,7 +1,7 @@
 /**
  * GeoLeaf Storage - Sync accordion styles
  *
- * The "ENTERED DATA" section of the offline cache modal (pending POI operations),
+ * The "ENTERED DATA" section of the offline panel (pending POI operations),
  * built by sync/sync-manager.ts. Split out of cache-control.css
  * at PLUGINS S7: adding this block pushed that file to 751 lines, over the 700
  * cap enforced by PC-08 (verify-plugin-contract.cjs).
@@ -34,7 +34,7 @@
     background: var(--gl-color-bg-surface-muted, #f9fafb);
     border: 1px solid var(--gl-color-border-soft, rgba(15, 23, 42, 0.08));
     border-radius: 6px;
-    /* The row never wraps; on a narrow modal the FACTS scroll sideways instead of becoming a
+    /* The row never wraps; on a narrow panel the FACTS scroll sideways instead of becoming a
        two-line status bar nobody reads. The action does not scroll with them. */
     white-space: nowrap;
     overflow-x: auto;
@@ -50,11 +50,11 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--gl-color-success, #16a34a);
+    background: var(--gl-color-success, #1b6b24);
 }
 
 .gl-cache-sync-status[data-network="offline"] .gl-cache-sync-status__dot {
-    background: var(--gl-color-danger, #dc2626);
+    background: var(--gl-color-danger, #b91c1c);
 }
 
 .gl-cache-sync-status__net {
@@ -70,7 +70,7 @@
 }
 
 .gl-cache-sync-status__quarantine {
-    color: var(--gl-color-danger, #dc2626);
+    color: var(--gl-color-danger, #b91c1c);
     font-weight: 600;
 }
 
@@ -87,8 +87,8 @@
     padding: 4px 12px;
     font: inherit;
     font-weight: 600;
-    color: var(--gl-color-accent-contrast, #020617);
-    background: var(--gl-color-accent, #f97316);
+    color: var(--gl-color-accent-contrast, #ffffff);
+    background: var(--gl-color-accent, #c2410c);
     border: 0;
     border-radius: 6px;
     cursor: pointer;
@@ -98,15 +98,21 @@
 .gl-cache-sync-status__action:disabled {
     color: color-mix(
         in srgb,
-        var(--gl-color-accent-contrast, #020617) 45%,
+        var(--gl-color-accent-contrast, #ffffff) 45%,
         var(--gl-color-bg-surface-muted, #f9fafb)
     );
     background: color-mix(
         in srgb,
-        var(--gl-color-accent, #f97316) 45%,
+        var(--gl-color-accent, #c2410c) 45%,
         var(--gl-color-bg-surface-muted, #f9fafb)
     );
     cursor: default;
+}
+
+@media (pointer: coarse) {
+    .gl-cache-sync-status__action {
+        min-height: 44px;
+    }
 }
 
 .gl-cache-sync-status__action:focus-visible {
@@ -151,32 +157,23 @@
 
 /* Pending-operations recap box. */
 .gl-cache-sync__summary {
-    background: rgba(14, 165, 233, 0.1);
-    border: 1px solid #0ea5e9;
+    background: var(--gl-color-bg-surface-muted, #f9fafb);
+    border: 1px solid var(--gl-color-border-soft, #e5e7eb);
     border-radius: 6px;
     padding: 12px;
     margin-bottom: 10px;
 }
 
-body.gl-theme-dark .gl-cache-sync__summary {
-    background: rgba(14, 165, 233, 0.15);
-}
-
 .gl-cache-sync__summary-title {
     margin: 0 0 8px 0;
     font-weight: 600;
-    color: #0c4a6e;
+    color: var(--gl-color-text-main, #1f2937);
 }
 
 .gl-cache-sync__summary-list {
     margin: 0;
     padding-left: 20px;
-    color: #0c4a6e;
-}
-
-body.gl-theme-dark .gl-cache-sync__summary-title,
-body.gl-theme-dark .gl-cache-sync__summary-list {
-    color: #bae6fd;
+    color: var(--gl-color-text-main, #1f2937);
 }
 
 /* "You are about to …" caution line above the sync button. */

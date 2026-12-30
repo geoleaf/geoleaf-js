@@ -214,7 +214,7 @@ function interiorPoint(ring: Ring): Target {
  *
  * 🛑 THE VIEW IS REPLAYED UNTIL THE FILL IS UNDER THE POINT, and the projection is taken in the
  * SAME evaluation that saw it: the application applies its own initial view asynchronously,
- * after the layers have loaded (measured in spec 38), so a view set once can be taken back
+ * after the layers have loaded (see `helpers/editor.ts`), so a view set once can be taken back
  * between a check and a click.
  */
 async function projectInteriorPoint(page: Page, target: Target): Promise<{ x: number; y: number }> {
@@ -239,7 +239,7 @@ async function projectInteriorPoint(page: Page, target: Target): Promise<{ x: nu
                 });
                 return null;
             }
-            // `project()` is in CONTAINER coordinates; the mouse wants PAGE ones (spec 38).
+            // `project()` is in CONTAINER coordinates; the mouse wants PAGE ones.
             const rect = map.getContainer().getBoundingClientRect();
             return { x: p.x + rect.left, y: p.y + rect.top };
         },
@@ -272,6 +272,11 @@ const HANDLE_CLEARANCE_PX = 12 + 16;
  * spec still presses clear of every handle, because its subject is the outbox, not the radius.
  * The handles exist only once the shape is selected, hence the order.
  *
+ * 🛑 NEAREST FIRST, AND ONLY ONCE THE SHAPE IS DRAWN. The search asked the engine about the whole
+ * screen, 6 px apart, and the handles are in their source before the shape is on screen. Measured
+ * on four cores: 25 runs out of 30 spent 4 to 6 s on 24,550 questions about a shape not drawn yet,
+ * with the page frozen, then 1.5 to 2.4 s more to find it — out of the 10 s allowed.
+ *
  * @param from - Page coordinates of the selection click.
  */
 async function pressPointClearOfHandles(
@@ -284,25 +289,26 @@ async function pressPointClearOfHandles(
             const src = map.getSource("td-point") as DrawnSource | undefined;
             const points = src?.serialize?.().data?.features ?? src?._data?.features ?? [];
             if (points.length === 0) return null;
+            // The engine holds the handles before it has DRAWN the shape.
+            if (!map.queryRenderedFeatures().some((f) => f.layer.id.includes(id))) return null;
             const handles = points.map((f) =>
                 map.project(f.geometry.coordinates as [number, number])
             );
             const rect = map.getContainer().getBoundingClientRect();
             const origin = { x: from.x - rect.left, y: from.y - rect.top };
-            const { width, height } = map.getContainer().getBoundingClientRect();
-            let best: { x: number; y: number; d: number } | null = null;
+            const { width, height } = rect;
+            const candidates: { x: number; y: number; d: number }[] = [];
             for (let x = 8; x < width - 8; x += 6) {
                 for (let y = 8; y < height - 8; y += 6) {
                     if (handles.some((h) => Math.hypot(h.x - x, h.y - y) < clearance)) continue;
-                    const d = Math.hypot(x - origin.x, y - origin.y);
-                    if (best && d >= best.d) continue;
-                    const onFill = map
-                        .queryRenderedFeatures([x, y])
-                        .some((f) => f.layer.id.includes(id));
-                    if (onFill) best = { x, y, d };
+                    candidates.push({ x, y, d: Math.hypot(x - origin.x, y - origin.y) });
                 }
             }
-            return best && { x: best.x + rect.left, y: best.y + rect.top };
+            candidates.sort((a, b) => a.d - b.d);
+            const best = candidates.find((c) =>
+                map.queryRenderedFeatures([c.x, c.y]).some((f) => f.layer.id.includes(id))
+            );
+            return best ? { x: best.x + rect.left, y: best.y + rect.top } : null;
         },
         { id: "td-polygon", from, clearance: HANDLE_CLEARANCE_PX },
         { timeout: 10000, polling: 250 }
@@ -354,6 +360,13 @@ test("[editor] éditer un polygone SANS `id` de premier niveau atteint bien l'ou
 
     // 🛑 No gesture before the camera is posed: a basemap applied late tilts it to `pitch: 60`
     // mid-drag, and the drag is lost in silence (see `helpers/camera.js`).
+    await awaitSettledCamera(page);
+    // At the zoom of the start, the handles of the shape leave no room between them.
+    await page.evaluate(
+        (center) =>
+            (window as Win<Api>).GeoLeaf.Core.getMap().getNativeMap().jumpTo({ center, zoom: 2 }),
+        target.point
+    );
     await awaitSettledCamera(page);
 
     const inside = await projectInteriorPoint(page, target);

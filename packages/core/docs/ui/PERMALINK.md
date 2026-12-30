@@ -13,7 +13,7 @@ Where the two pages disagree, the capability sheet wins.
 
 :::
 
-> **Applies to:** `@geoleaf/core` v2.0.0+
+> **Applies to:** `@geoleaf/core` v4.x
 
 ---
 
@@ -45,6 +45,9 @@ The **Permalink** module serialises the current map state (centre, zoom, layer v
 - **Share a link** pointing at a precise map view
 - **Reload the page** and land on exactly the same view
 - **Embed a specific view** in a marketing campaign (GA4 / Matomo)
+
+In the interface, the function `permalink.share` (“Share view”, in the tab “Share”) opens a panel with
+the link of the view. `modules.permalink.share.enabled: false` takes it away.
 
 Synchronisation uses `history.replaceState()` — no entry is added to the browser history, and the "Back" button is unaffected.
 

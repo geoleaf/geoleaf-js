@@ -27,7 +27,6 @@
  */
 
 import { Log } from "../../utils/log/index.js";
-import { getLabel } from "../../utils/i18n/i18n.js";
 import { FetchHelper } from "../../utils/general/fetch-helper.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
@@ -56,9 +55,7 @@ export interface NormalizedTheme {
 interface ThemeConfigSection {
     enabled: boolean;
     position: string;
-    placeholder?: string;
     showNavigationButtons?: boolean;
-    compactThreshold?: number;
     [key: string]: unknown;
 }
 
@@ -352,7 +349,6 @@ const _ThemeLoader = {
         };
         const secondaryThemes: ThemeConfigSection = {
             enabled: true,
-            placeholder: getLabel("ui.theme.select_placeholder"),
             showNavigationButtons: true,
             position: "top-layermanager",
             ...(rawConfig.config?.secondaryThemes || {}),

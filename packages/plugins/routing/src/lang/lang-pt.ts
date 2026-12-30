@@ -11,18 +11,17 @@
  * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
  * to the same key set and the same placeholders.
  */
+import type { LangDict } from "./lang-fr.js";
 
 // Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
-// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// and never splits on ".". `LangDict` makes a missing, extra or nested key a
 // compile error rather than a silent fallback to French; keep it.
-const langTemplatePt = {
+const langTemplatePt: LangDict = {
     "routing.toolbar.button": "Rota",
-    "routing.panel.title": "Rota",
-    "routing.panel.close": "Fechar",
     "routing.add.field": "Endereço ou coordenadas (lat, lon)",
-    "routing.add.submit": "Adicionar",
-    "routing.add.pick": "Escolher no mapa",
-    "routing.add.picking": "Clique no mapa…",
+    "routing.add.picking": "Terminar",
+    "routing.add.hint":
+        "Clique no mapa para adicionar etapas. A primeira é a partida, a última a chegada.",
     "routing.add.notCoordinates":
         "Introduza um endereço, ou coordenadas na forma «latitude, longitude».",
     "routing.add.outOfRange":
@@ -35,30 +34,24 @@ const langTemplatePt = {
     "routing.panel.startGuidance": "Iniciar a navegação",
     "routing.panel.empty": "Ainda sem paragens. Adicione uma partida e um destino.",
     "routing.step.origin": "Partida",
-    "routing.step.via": "Paragem",
     "routing.step.destination": "Destino",
     "routing.step.moveUp": "Subir «{name}»",
     "routing.step.moveDown": "Descer «{name}»",
     "routing.step.remove": "Remover «{name}»",
     "routing.steps.label": "Etapas do itinerário",
     "routing.step.moved": "«{name}», posição {rank} de {count}",
-    "routing.mode.label": "Modo de deslocação",
-    "routing.mode.car": "Carro",
-    "routing.mode.foot": "A pé",
-    "routing.mode.bike": "Bicicleta",
     "routing.mode.hike": "Caminhada",
     "routing.leg.straight": "em linha reta",
     "routing.straight.leg": "Nenhum caminho encontrado: os dois pontos foram ligados diretamente.",
     "routing.straight.gap":
         "A rede termina antes de uma etapa: o troço em falta é traçado em linha reta.",
+    "routing.origin.off":
+        "GPS não ativado: toque em «A sua posição» ou escolha um ponto de partida.",
+    "routing.step.missing": "Por definir",
     "routing.origin.you": "A sua posição",
-    "routing.error.timeout": "O serviço de rotas não respondeu a tempo. Tente novamente.",
-    "routing.error.network": "Não foi possível enviar o pedido. Verifique a sua ligação.",
-    "routing.error.http": "O serviço de rotas recusou o pedido.",
     "routing.error.malformed": "O serviço respondeu algo ilegível.",
     "routing.error.noRoute": "Não há rota entre estes pontos.",
     "routing.error.outOfReach": "Trajeto demasiado longo ou fora da zona coberta pelo serviço.",
-    "routing.error.refused": "A configuração do serviço de rotas foi recusada.",
     "routing.error.capReached": "Número máximo de paragens atingido.",
     "routing.error.noLayer": "O perfil não declara nenhuma camada onde desenhar a rota.",
     "routing.error.originDenied": "Posição recusada. Introduza um ponto de partida.",
@@ -73,6 +66,6 @@ const langTemplatePt = {
     "routing.circuit.inPieces":
         "Este circuito está em várias partes separadas: não pode ser seguido de ponta a ponta.",
     "routing.circuit.noGuidance": "A navegação não está disponível aqui.",
-} satisfies Record<string, string>;
+};
 
 export default langTemplatePt;

@@ -139,7 +139,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Fusionne les valeurs de profil avec les défauts de measureConfig et valide bornes numériques, unités et menuPosition",
+            "description": "Fusionne les valeurs de profil avec les défauts de measureConfig et valide bornes numériques, unités",
             "confidence": "haute",
             "rationale": "128 LOC, 6 importeurs internes. Forme config.ts imposée par T5 §7 (8 plugins depuis le STRUCT S4 — plus aucun config-schema.ts —, et 14/18 côté capacités). Lit le profil via coreConfigGet de host-runtime, symbole canonique ancré par PSF-01."
         },
@@ -185,20 +185,6 @@
             "confidence": "haute",
             "rationale": "437 LOC (sous les 700 de PC-08), 6 importeurs, 17 exports. Suffixe -engine hors de la liste N7 des rôles creux (T5 §3) et documenté par l'en-tête : « Singleton module — state held in module variables »."
         },
-        "packages/plugins/measure/src/floating-menu.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Sous-menu flottant déplaçable : boutons d'outils, cycles d'unités, info-bulles et hôte de la boîte récapitulative",
-            "confidence": "haute",
-            "rationale": "541 LOC, 2 importeurs. Homonyme d'editor/src/sub-menu/floating-menu.ts, mais T1 §2.10 mesure le clone résiduel à 8+8 lignes sur 541 (3 %) : « l'essentiel est déjà dans host-runtime » — le fichier importe wireDrag, wireTooltips, wireTouchDrag et positionMenuNear (l.12). Le chemin de package désambiguïse le basename (règle d'arbitrage T5 §6.2), donc pas de N5."
-        },
         "packages/plugins/measure/src/annotation-overlays.ts": {
             "kind": "file",
             "name": "ok",
@@ -212,20 +198,6 @@
             "description": "Gère les info-bulles DOM en position absolue ancrées à des coordonnées, repositionnées en rAF sur move et resize",
             "confidence": "haute",
             "rationale": "353 LOC, 2 importeurs (measure-api.ts, tools/tool-annotation.ts), 6 exports cohérents autour d'une seule Map d'overlays. Nom au pluriel sans homonyme au singulier — N8 non déclenché."
-        },
-        "packages/plugins/measure/src/recap-box.ts": {
-            "kind": "file",
-            "name": "ok",
-            "nameTarget": null,
-            "location": "ok",
-            "locationTarget": null,
-            "existence": "justifie",
-            "existenceTarget": null,
-            "rule": "N/A",
-            "severity": null,
-            "description": "Tableau récapitulatif de la mesure en cours : une ligne par sommet, pied de tableau périmètre et surface optionnelle",
-            "confidence": "haute",
-            "rationale": "217 LOC, 2 importeurs (floating-menu.ts, measure-engine.ts). X1a explicitement levé par l'en-tête : « wired to the engine. The module was long complete but nothing ever called it »."
         },
         "packages/plugins/measure/src/persistence.ts": {
             "kind": "file",

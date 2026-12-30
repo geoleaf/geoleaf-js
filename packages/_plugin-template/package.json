@@ -6,7 +6,7 @@
     "description": "GeoLeaf __PLUGIN_NAME__ plugin",
     "geoleaf": {
         "bundle": "geoleaf-__PLUGIN_NAME__.plugin.js",
-        "lazyChunks": false,
+        "lazyChunks": true,
         "includeFlag": null
     },
     "homepage": "https://geoleaf.dev",
@@ -47,11 +47,11 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "maplibre-gl": "^6.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "@geoleaf/build-config": "*",
         "@geoleaf/host-runtime": "*",
         "@vitest/coverage-istanbul": "^4.1.11",

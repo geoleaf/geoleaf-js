@@ -80,7 +80,9 @@ function renderSection(container: HTMLElement, section: LegendSection): HTMLElem
     }
 
     const itemsContainer = domCreate("div", "gl-legend__items", sectionEl);
-    if (Array.isArray(section.items)) {
+    if (Array.isArray(section.items) && section.items.length > 0) {
+        // A list, or a screen reader joins the classes: « 24,80 – 30,6030,60 – 35,00 ».
+        itemsContainer.setAttribute("role", "list");
         section.items.forEach((item) => renderItem(itemsContainer, item));
     }
 
@@ -92,6 +94,7 @@ function renderSection(container: HTMLElement, section: LegendSection): HTMLElem
  */
 function renderItem(container: HTMLElement, item: LegendItem): HTMLElement | undefined {
     const itemEl = domCreate("div", "gl-legend__item", container);
+    itemEl.setAttribute("role", "listitem");
 
     const symbolEl = domCreate("div", "gl-legend__symbol", itemEl);
     // The swatch illustrates the label beside it: read out, it was an unnamed graphic.

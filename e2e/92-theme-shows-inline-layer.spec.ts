@@ -34,6 +34,7 @@ import {
     titleProperty,
     visibleLayerIds,
 } from "./helpers/reference-profile.js";
+import { pickTheme } from "./helpers/shell.js";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
@@ -58,7 +59,7 @@ const BY_ADDRESS = layerWith(
     { localFile: true, atBoot: false, where: (layer) => layer.id !== INLINE },
     "une seconde couche à fichier hors du thème de départ"
 ).id;
-/** A theme of the bar, other than the default one, that shows the control layer. */
+/** A main theme, other than the default one, that shows the control layer. */
 const THEME_B = (() => {
     const found = themes().find(
         (t) =>
@@ -167,14 +168,15 @@ function engineFeatureCount(page: Page, id: string): Promise<number> {
     }, id);
 }
 
-/** Activates a theme by its button of the bar, and waits until the bar says so. */
+/** Shows a map of the profile, chosen under the title, and waits until the list says so. */
 async function applyTheme(page: Page, themeId: string): Promise<void> {
-    const button = page.locator(`.gl-theme-btn[data-theme-id="${themeId}"]`);
-    await expect(button).toBeVisible({ timeout: 15_000 });
-    await button.click();
-    await expect(page.locator(".gl-theme-btn--active")).toHaveAttribute("data-theme-id", themeId, {
-        timeout: 15_000,
-    });
+    await pickTheme(page, themeId);
+    await page.locator('[data-gl-function="shell.title"]').click();
+    await expect(page.locator('[data-gl-theme][aria-current="true"]')).toHaveAttribute(
+        "data-gl-theme",
+        themeId
+    );
+    await page.keyboard.press("Escape");
 }
 
 test("a theme creates the inline layer it shows, hides it on leaving, and displays its later data", async ({

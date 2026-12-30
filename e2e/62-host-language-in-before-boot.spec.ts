@@ -32,7 +32,7 @@ interface LangWrite {
 
 /** The three labels checked, in one language. */
 interface Labels {
-    toolbar: string;
+    ribbon: string;
     fullscreen: string;
     search: string;
 }
@@ -51,12 +51,24 @@ test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 const HOOK_ANCHOR = "beforeBoot: async ({ config }) => {";
 const WAIT_MS = 30_000;
 
+/** The row of the functions of the open tab, and the address search. */
+const RIBBON = '.gl-shell__ribbon [role="toolbar"]';
+const SEARCH = '.gl-geocoding-field input[role="combobox"]';
+
 /** Labels resolved when their controls are built, per language — core and geocoding plugin. */
 const LABELS: Record<"fr" | "en" | "es", Labels> = {
-    fr: { toolbar: "Outils carte", fullscreen: "Plein écran", search: "Rechercher une adresse…" },
-    en: { toolbar: "Map tools", fullscreen: "Fullscreen", search: "Search for an address…" },
+    fr: {
+        ribbon: "Fonctions de l'onglet",
+        fullscreen: "Plein écran",
+        search: "Rechercher une adresse…",
+    },
+    en: {
+        ribbon: "Functions of the tab",
+        fullscreen: "Fullscreen",
+        search: "Search for an address…",
+    },
     es: {
-        toolbar: "Herramientas del mapa",
+        ribbon: "Funciones de la pestaña",
         fullscreen: "Pantalla completa",
         search: "Buscar una dirección…",
     },
@@ -132,21 +144,17 @@ async function actAsHost(context: BrowserContext, lang: string): Promise<() => b
 async function loadMap(page: Page) {
     await page.addInitScript(trapPageWrites);
     await page.goto("/");
-    await expect(page.locator(".gl-map-toolbar")).toBeAttached({ timeout: WAIT_MS });
-    await expect(page.locator('.gl-geocoding-ctrl input[role="combobox"]')).toBeAttached({
-        timeout: WAIT_MS,
-    });
+    await expect(page.locator(RIBBON)).toBeAttached({ timeout: WAIT_MS });
+    await expect(page.locator(SEARCH)).toBeAttached({ timeout: WAIT_MS });
 }
 
 async function expectLabels(page: Page, labels: Labels) {
-    await expect(page.locator(".gl-map-toolbar")).toHaveAttribute("aria-label", labels.toolbar);
-    await expect(
-        page.locator('.gl-map-toolbar [data-gl-toolbar-action="fullscreen"]').first()
-    ).toHaveAttribute("aria-label", labels.fullscreen);
-    await expect(page.locator('.gl-geocoding-ctrl input[role="combobox"]')).toHaveAttribute(
-        "placeholder",
-        labels.search
+    await expect(page.locator(RIBBON)).toHaveAttribute("aria-label", labels.ribbon);
+    await expect(page.locator('[data-gl-function="shell.fullscreen"]')).toHaveAttribute(
+        "aria-label",
+        labels.fullscreen
     );
+    await expect(page.locator(SEARCH)).toHaveAttribute("placeholder", labels.search);
 }
 
 function pageWrites(page: Page) {

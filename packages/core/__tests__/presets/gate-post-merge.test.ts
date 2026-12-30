@@ -24,8 +24,8 @@
  *     on. The defect does not keep them from turning on, it keeps them from
  *     being turned OFF from a profile.
  *   - 3 are **opt-in**: `branding`, `offline`, `pwa`.
- *   - `offline` and `pwa` have **no** `createModule` — their TSDoc says so
- *     in full. They are app-global and already gate **post-merge**, in
+ *   - `offline` has **no** `createModule`, and the one of `pwa` returns a menu
+ *     slot without lifecycle. They are app-global and already gate **post-merge**, in
  *     `SharedModule.init()`.
  *
  * `branding` remains: the only opt-in capability owning an `ICoreModule`,

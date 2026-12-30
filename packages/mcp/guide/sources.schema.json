@@ -73,6 +73,10 @@
             "pattern": "^https://[^\\s\"'<>`|\\\\]+$",
             "maxLength": 300
         },
+        "fromNow": {
+            "type": "string",
+            "pattern": "^now([+-]P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM]))?$"
+        },
         "extent": {
             "enum": ["france", "europe", "world"]
         },
@@ -180,6 +184,7 @@
                         "pmtiles",
                         "xyz",
                         "wmts",
+                        "wms",
                         "style",
                         "raster-dem",
                         "csv",
@@ -230,6 +235,40 @@
                 },
                 "overseas": {
                     "$ref": "#/definitions/overseas"
+                },
+                "years": {
+                    "$ref": "#/definitions/years"
+                },
+                "timeline": {
+                    "description": "The way `set_timeline` dates it (its `by`).",
+                    "enum": ["field", "start_end", "period", "columns", "address"]
+                },
+                "layers": {
+                    "description": "The layer of a WMS, as `add_layer` takes it.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "dates": {
+                    "description": "The dates to give `set_timeline` for a source still fed, counted from now: `to` stops where the service does, as measured.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["from", "to", "step"],
+                    "properties": {
+                        "from": {
+                            "$ref": "#/definitions/fromNow"
+                        },
+                        "to": {
+                            "$ref": "#/definitions/fromNow"
+                        },
+                        "step": {
+                            "type": "string",
+                            "pattern": "^P([1-9]\\d{0,3}[YMWD]|T[1-9]\\d{0,3}[HM])$"
+                        }
+                    }
+                },
+                "series": {
+                    "$ref": "#/definitions/series"
                 }
             }
         },
@@ -291,6 +330,51 @@
                 },
                 "overseas": {
                     "$ref": "#/definitions/overseas"
+                }
+            }
+        },
+        "year": {
+            "type": "integer",
+            "minimum": -3000,
+            "maximum": 2100
+        },
+        "years": {
+            "description": "The first and last years the data covers, for a map on a timeline; `to` is left out when the source is still fed. Stated only once measured.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from"],
+            "properties": {
+                "from": {
+                    "$ref": "#/definitions/year"
+                },
+                "to": {
+                    "$ref": "#/definitions/year"
+                }
+            }
+        },
+        "series": {
+            "description": "One address per period, when the source publishes a layer or a file for each: each one becomes a layer or a basemap with a period of its own.",
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from", "url"],
+                "properties": {
+                    "from": {
+                        "$ref": "#/definitions/year"
+                    },
+                    "to": {
+                        "$ref": "#/definitions/year"
+                    },
+                    "url": {
+                        "$ref": "#/definitions/https"
+                    },
+                    "partial": {
+                        "description": "The period leaves some regions blank: a tile is to be checked where the map looks.",
+                        "type": "boolean"
+                    }
                 }
             }
         }

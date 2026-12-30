@@ -79,6 +79,9 @@ const RANGE = /^(\^|~|>=|=)?(\d+)\.(\d+)\.(\d+)$/;
 /** Ranges that resolve to the registry's `latest` once outside the monorepo. */
 const UNBOUNDED = new Set(["*", "x", "X", "", "latest", ">=0.0.0"]);
 
+/** How a refusal starts when the range was read, and excludes the version. */
+const NOT_SATISFIED = "la version cible";
+
 const errors = [];
 const notes = [];
 
@@ -93,10 +96,10 @@ function isInternal(name) {
 /**
  * Does `range` admit `version`? (Check 5 — internal runtime ranges only.)
  *
- * Deliberately implements only the four operators this monorepo declares — `^`, `~`, `>=`
- * and an exact pin — and reports anything else as UNSUPPORTED rather than guessing. The
- * repo has exactly three internal range shapes today (`*`, `^3.0.0`, `^1.0.0`), so a
- * hand-rolled comparison is both sufficient and auditable; pulling `semver` in would mean
+ * Deliberately implements only the operators this monorepo declares — `^`, `~`, `>=`, an exact
+ * pin, and `||` between them for a plugin that runs on two majors of the core — and reports
+ * anything else as UNSUPPORTED rather than guessing. A hand-rolled comparison is both
+ * sufficient and auditable; pulling `semver` in would mean
  * depending on a package no manifest here declares, resolved only by hoisting — the very
  * "a chance, not a contract" shape this repo refuses elsewhere.
  *
@@ -105,6 +108,11 @@ function isInternal(name) {
  * @returns {{ok: true} | {ok: false, why: string}} Verdict, with a reason when it fails.
  */
 function rangeAdmits(range, version) {
+    if (range.includes("||")) {
+        const verdicts = range.split("||").map((part) => rangeAdmits(part, version));
+        const unread = verdicts.find((v) => v.ok === false && !v.why.startsWith(NOT_SATISFIED));
+        return unread ?? verdicts.find((v) => v.ok) ?? verdicts[0];
+    }
     if (UNBOUNDED.has(range.trim())) {
         return {
             ok: false,
@@ -115,7 +123,7 @@ function rangeAdmits(range, version) {
     if (!m) {
         return {
             ok: false,
-            why: "forme de plage NON SUPPORTÉE par le check 5 (^, ~, >=, ou pin exact)",
+            why: "forme de plage NON SUPPORTÉE par le check 5 (^, ~, >=, pin exact, ou leur union par ||)",
         };
     }
     if (!/^\d+\.\d+\.\d+$/.test(version)) {
@@ -143,7 +151,7 @@ function rangeAdmits(range, version) {
 
     return ok
         ? { ok: true }
-        : { ok: false, why: `la version cible ${version} ne la satisfait pas` };
+        : { ok: false, why: `${NOT_SATISFIED} ${version} ne la satisfait pas` };
 }
 
 // ─── Collect workspaces (root + packages/*, excluding _templates) ───────────────

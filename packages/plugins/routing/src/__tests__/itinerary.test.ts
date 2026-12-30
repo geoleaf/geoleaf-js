@@ -15,9 +15,17 @@ let captured: {
     initial: readonly Waypoint[];
 } | null = null;
 let shown: string[] = [];
+let pickingShown: boolean[] = [];
+/** The messages of the application. */
+const _toasts = { error: vi.fn(), warning: vi.fn() };
+/** What the double of the map was asked to put on it. */
+const _pins = new Map<string, { className: string }>();
+/** The click listeners of the double of the map. */
+const _clicks = new Set<(e: unknown) => void>();
 let setTo: readonly Waypoint[] | null = null;
 
 vi.mock("../ui/itinerary-panel.js", () => ({
+    PANE_ID: "routing",
     openItineraryPanel: (labels: PanelLabels, handlers: PanelHandlers, initial: Waypoint[]) => {
         captured = { labels, handlers, initial };
         // The list this double holds, so `addWaypoint` can report a REAL one back.
@@ -28,6 +36,7 @@ vi.mock("../ui/itinerary-panel.js", () => ({
             setWaypoints: (w) => {
                 list = w;
                 setTo = w;
+                handlers.onChange(list, false);
             },
             // 🛑 It calls `onChange`, and that is not decoration. The controller keeps its own
             // copy of the itinerary and learns of every edit through this callback — the real
@@ -36,13 +45,13 @@ vi.mock("../ui/itinerary-panel.js", () => ({
             // failed accusing the controller of dropping it.
             addWaypoint: (wp) => {
                 list = [...list, wp];
-                handlers.onChange(list);
+                handlers.onChange(list, false);
             },
             setRoute: () => {},
             showFailure: (r) => shown.push(String(r)),
             // Required. ⚠️ The controller also calls it from `onClose`, so a
             // double omitting it throws during teardown — not during use.
-            setPicking: () => {},
+            setPicking: (on) => void pickingShown.push(on),
             destroy: () => {},
             // Required. ⚠️ Third member this double has had to track as the
             // panel widens — and each omission reads as a controller defect
@@ -71,6 +80,8 @@ const _fits: unknown[][] = [];
 let _origin: unknown = { ok: false, reason: "unavailable" };
 /** What the doubled capability accessor answers. */
 let _capabilityOn = true;
+/** Whether the core follows the position. */
+let _watching = false;
 /** The `modules.routing` branch the doubled configuration answers. */
 let _config: Record<string, unknown> = {};
 vi.mock("../origin.js", () => ({ originFromUserPosition: async () => _origin }));
@@ -88,6 +99,9 @@ let _plugins: Record<string, unknown> | undefined;
 let _navigation: unknown;
 
 vi.mock("@geoleaf/host-runtime", () => ({
+    showPane: () => true,
+    lowerSheet: async () => false,
+    raiseSheet: async () => undefined,
     // ⚠️ Required: `compute()` reaches `travelProfile()`, which reads the
     // configuration. Without this seam it throws BEFORE any decision, and four
     // tests fail accusing the controller of having stopped reporting its
@@ -95,22 +109,38 @@ vi.mock("@geoleaf/host-runtime", () => ({
     coreConfigGet: (path: string) => (path === "modules.routing" ? _config : {}),
     tLabel: (k: string) => k,
     getActiveLang: () => "fr",
-    getGeoLeaf: () => (_plugins ? { plugins: _plugins, Navigation: _navigation } : undefined),
-    // `itinerary.ts` owns the "pick on the map" mode — so it reaches
-    // `pick-on-map.ts`, which reads this seam. No map here: the mode comes out
-    // inert, which is exactly what this file must exercise of the rest.
+    getGeoLeaf: () => ({
+        ...(_plugins && { plugins: _plugins, Navigation: _navigation }),
+        Core: {
+            getMap: () => ({
+                createMarker: (id: string, _at: unknown, o: { className: string }) =>
+                    void _pins.set(id, o),
+                removeMarker: (id: string) => void _pins.delete(id),
+            }),
+        },
+    }),
+    getUINotifications: () => _toasts,
+    metresBetween: () => 1000,
+    enterExclusiveMode: () => {},
+    exitExclusiveMode: () => {},
     // ⚠️ A map MUTE about its bounds: `fit-route.ts` then fits, which is
     // exactly its intended behaviour on a freshly created map. That is what
     // makes the wiring observable here without reproducing view geometry.
-    getNativeMap: () => ({ fitBounds: (...a: unknown[]) => _fits.push(a) }),
+    getNativeMap: () => ({
+        fitBounds: (...a: unknown[]) => _fits.push(a),
+        on: (_type: string, fn: (e: unknown) => void) => void _clicks.add(fn),
+        off: (_type: string, fn: (e: unknown) => void) => void _clicks.delete(fn),
+    }),
     Log: { warn: () => {}, error: () => {}, info: () => {} },
     // The guidance entry point needs the geolocation capability; this file measures the
     // registry's side of the decision, so the capability answers present.
     isCapabilityOn: () => _capabilityOn,
+    isGeolocationEnabled: () => _capabilityOn,
+    isGeolocationWatching: () => _watching,
 }));
 
 const { clearRouteCache } = await import("../route-cache.js");
-const { openPanel, destroyPanel } = await import("../itinerary.js");
+const { openPanel, destroyPanel, goTo } = await import("../itinerary.js");
 
 beforeEach(() => {
     // ⚠️ The route cache is MODULE STATE, like the panel. Without this reset,
@@ -126,13 +156,16 @@ beforeEach(() => {
     destroyPanel();
     captured = null;
     shown = [];
+    pickingShown = [];
+    _toasts.error.mockClear();
+    _toasts.warning.mockClear();
     setTo = null;
     _provider = null;
     _config = {};
 });
 
 describe("the labels it resolves", () => {
-    it("names every refusal with its OWN key — onze causes, onze phrases", () => {
+    it("names every refusal with its OWN key — sauf « pas de serveur », dit d'une seule façon", () => {
         openPanel();
         const f = captured!.labels.failure;
         expect([
@@ -148,9 +181,10 @@ describe("the labels it resolves", () => {
             f("origin-no-fix"),
             f("origin-unavailable"),
         ]).toEqual([
-            "routing.error.timeout",
-            "routing.error.network",
-            "routing.error.http",
+            // No server to calculate, whatever the cause: the same sentence, the same thing to do.
+            "routing.error.noServer",
+            "routing.error.noServer",
+            "routing.error.noServer",
             "routing.error.malformed",
             "routing.error.noRoute",
             "routing.error.outOfReach",
@@ -339,7 +373,7 @@ describe("computing", () => {
         _provider = { id: "x", route: async () => ({ ok: true, route }) };
         openPanel();
         captured!.handlers.onCompute([]);
-        captured!.handlers.onChange([]);
+        captured!.handlers.onChange([], false);
         await new Promise((r) => setTimeout(r, 0));
         expect(_publishedRoutes).toEqual([]);
         _published = { ok: false, reason: "no-such-layer", layerId: "x" };
@@ -359,6 +393,117 @@ describe("computing", () => {
         captured!.handlers.onCompute([]);
         await new Promise((r) => setTimeout(r, 0));
         expect(shown).toEqual(["no-layer"]);
+    });
+});
+
+describe("the stops, on the map", () => {
+    const click = (lng: number, lat: number): void => {
+        for (const fn of [..._clicks]) fn({ lngLat: { lng, lat } });
+    };
+    const looks = (): string[] => [..._pins.values()].map((p) => p.className.split("--")[1]!);
+
+    it("🛑 stand there from the first click, told apart by their place in the itinerary", () => {
+        openPanel();
+        captured!.handlers.onPickOnMap();
+        click(1, 1);
+        expect(looks()).toEqual(["origin"]);
+        click(2, 2);
+        click(3, 3);
+        expect(looks()).toEqual(["origin", "via", "destination"]);
+        destroyPanel();
+        expect(looks()).toEqual([]);
+    });
+
+    it("are given one after the other, until the same button is pressed again", () => {
+        openPanel();
+        captured!.handlers.onPickOnMap();
+        click(1, 1);
+        click(2, 2);
+        expect(pickingShown).toEqual([true]);
+        captured!.handlers.onPickOnMap();
+        expect(pickingShown).toEqual([true, false]);
+        click(3, 3);
+        expect(looks()).toHaveLength(2);
+    });
+
+    it("stop being asked for at the last one the profile allows", () => {
+        _config = { maxWaypoints: 2 };
+        openPanel();
+        captured!.handlers.onPickOnMap();
+        click(1, 1);
+        click(2, 2);
+        expect(pickingShown).toEqual([true, false]);
+        expect(shown).toEqual(["cap-reached"]);
+    });
+});
+
+describe("a failure is said over the map too", () => {
+    it.each(["timeout", "network", "http"])("%s: no server to calculate", async (reason) => {
+        _provider = { id: "x", route: async () => ({ ok: false, reason }) };
+        openPanel();
+        captured!.handlers.onCompute([]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(_toasts.error).toHaveBeenCalledWith("routing.error.noServer");
+    });
+
+    it("no engine at all: the same words", () => {
+        openPanel();
+        captured!.handlers.onCompute([]);
+        expect(_toasts.error).toHaveBeenCalledWith("routing.error.noServer");
+    });
+
+    it("🛑 a route straight from end to end: the engine covers none of it", async () => {
+        _published = { ok: true, layerId: "x", features: 3 };
+        _provider = {
+            id: "x",
+            attribution: "",
+            route: async () => ({ ok: false, reason: "no-route" }),
+        };
+        openPanel();
+        captured!.handlers.onCompute([{ coordinates: [1, 2] }, { coordinates: [1, 3] }]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(_toasts.warning).toHaveBeenCalledWith("routing.error.notCovered");
+        _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+    });
+});
+
+describe("go there", () => {
+    const target = { coordinates: [3, 4] as [number, number], name: "Cible" };
+    const route = vi.fn(async (_request: { waypoints: readonly Waypoint[] }) => ({
+        ok: false,
+        reason: "network",
+    }));
+    beforeEach(() => {
+        route.mockClear();
+        _toasts.warning.mockClear();
+        _provider = { route };
+        setTo = null;
+        _origin = { ok: true, waypoint: { coordinates: [1, 2], name: "routing.origin.you" } };
+    });
+    afterEach(() => {
+        _watching = false;
+    });
+
+    it("🛑 GPS off: says so, asks for no position, and computes nothing", async () => {
+        await goTo(target);
+        expect(_toasts.warning).toHaveBeenCalledWith("routing.origin.off");
+        expect(setTo).toBeNull();
+        expect(route).not.toHaveBeenCalled();
+        // « Your position » then gives the start, and the route with it.
+        captured!.handlers.onUseMyPosition();
+        await vi.waitFor(() => expect(route).toHaveBeenCalledTimes(1));
+        expect(route.mock.calls[0]![0].waypoints.map((w) => w.name)).toEqual([
+            "routing.origin.you",
+            "Cible",
+        ]);
+    });
+
+    it("GPS on: leaves from the position, and computes at once", async () => {
+        _watching = true;
+        await goTo(target);
+        await vi.waitFor(() => expect(route).toHaveBeenCalledTimes(1));
+        expect(setTo?.map((w) => w.name)).toEqual(["routing.origin.you", "Cible"]);
+        expect(_toasts.warning).not.toHaveBeenCalledWith("routing.origin.off");
     });
 });
 
@@ -609,7 +754,7 @@ describe("le point d'entrée du guidage", () => {
 
             const flying = deps.recompute([1, 2], []);
             await new Promise((r) => setTimeout(r, 0));
-            captured!.handlers.onChange([]);
+            captured!.handlers.onChange([], false);
             release!();
             await flying;
 

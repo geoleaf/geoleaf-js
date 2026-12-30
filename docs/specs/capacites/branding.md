@@ -4,8 +4,8 @@ title: branding — la ligne de marque posée en surimpression sur la carte
 capability_id: branding
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: bd22fd0ba
-date: 25 décembre 2026
+verifie_contre: 294409235
+date: 28 décembre 2026
 ---
 
 # branding — la ligne de marque posée en surimpression sur la carte
@@ -13,13 +13,11 @@ date: 25 décembre 2026
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/branding/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la barre d'état de l'interface adopte la surimpression ; le décalage du coin quand le panneau de filtre s'ouvrait est retiré de la feuille. Relu et inchangé : le reste.
+
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (bd22fd0ba).** Sous 768 px, le crédit revient à la ligne quand le texte est agrandi, au lieu d'être coupé. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409).** Commentaires et documentation : aucun comportement ne change. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (lot mécanique).** `07172654e` : lot mécanique, sans changement de contrat — erreurs lues par `errorMessage`/`errorName` au lieu d'un cast vers `Error`, assertions que le compilateur savait vraies retirées, gardes sur un `Log` toujours présent retirées. Relu et inchangé : le reste.
-
-> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, core 3.31.0).** `f7cc3010f` : la mention est aussi large que ses mots et pleinement opaque (contraste). `ed4613303` : graisse 400, filiforme dans Safari à 300. Relu et inchangé : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -63,11 +61,11 @@ natif via l'adaptateur, et en expose le pilotage impératif (`show` / `hide` / `
 
 | ID    | Fonctionnalité                    | Entrée                                                     | Sortie observable                                                                                                                                                                                                                                                                                                               | Code                                         |
 | ----- | --------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| BR-01 | Surimpression montée sur la carte | `BrandingModule.init(adapter)`                             | Contrôle `.gl-branding` contenant `.gl-branding__content`, ajouté via `addControl` à `position`                                                                                                                                                                                                                                 | `branding.ts` → `init` puis `_createControl` |
+| BR-01 | Surimpression montée sur la carte | `BrandingModule.init(adapter)`                             | Contrôle `.gl-branding` contenant `.gl-branding__content`, ajouté via `addControl` à `position`, puis pris par la barre d'état de l'interface, à côté des crédits                                                                                                                                                               | `branding.ts` → `init` puis `_createControl` |
 | BR-02 | Texte configurable                | `modules.branding.text`                                    | Le texte remplace le libellé par défaut                                                                                                                                                                                                                                                                                         | `branding.ts` → `init`                       |
 | BR-03 | Texte par défaut traduit          | Aucun `text` configuré                                     | Libellé `ui.branding.default_text` de la langue active (fichiers `src/lang/lang-*.ts`) ; une seule langue par libellé (3.23.0 : « with » restait dans cinq dictionnaires), et la configuration livrée ne fixe plus de texte, qui écrasait la traduction                                                                         | `branding.ts` → `init`                       |
 | BR-04 | Texte vide = silence assumé       | `modules.branding.text` valant la chaîne vide              | **Aucun contrôle créé**, un `Log.info` le dit — ce n'est pas une erreur                                                                                                                                                                                                                                                         | `branding.ts` → `init`, sortie anticipée     |
-| BR-05 | Position configurable             | `modules.branding.position`                                | Le contrôle est ajouté à la position demandée ; en bas à gauche, au téléphone, il remonte avec le coin tant que le crédit du fond de carte est déplié (3.20.6 : jusque-là le crédit le couvrait au chargement)                                                                                                                  | `branding.ts` → `_createControl`             |
+| BR-05 | Position configurable             | `modules.branding.position`                                | Sans l'interface, le contrôle reste à la position demandée ; dans l'interface, il est dans la barre d'état quelle que soit la clé ; en bas à gauche, au téléphone, il remonte avec le coin tant que le crédit du fond de carte est déplié (3.20.6 : jusque-là le crédit le couvrait au chargement)                              | `branding.ts` → `_createControl`             |
 | BR-06 | Injection HTML impossible         | Texte contenant du balisage                                | Rendu littéral — `textContent` sur les deux chemins d'écriture (création et `setText`)                                                                                                                                                                                                                                          | `branding.ts` → `_createControl`, `setText`  |
 | BR-07 | Neutralisation de la propagation  | Interaction sur la surimpression                           | Ni pan ni zoom parasite de la carte dessous ; la surimpression reçoit le pointeur, coin bas gauche compris — la règle `> *` de `branding.css` l'éteignait pour tous les enfants du coin jusqu'en 3.20.5                                                                                                                         | `branding.ts` → `blockMapPropagation`        |
 | BR-08 | Affichage / masquage à chaud      | `GeoLeaf.Branding.show()` / `.hide()`                      | `style.display` du conteneur remis à sa valeur naturelle, ou `"none"`                                                                                                                                                                                                                                                           | `branding.ts` → `show`, `hide`               |
@@ -255,9 +253,11 @@ qu'elle partage avec `legend`, `scale` et `coordinates`. Toute déclaration ajou
 L'en-tête du fichier porte cet avertissement et **le mesure** : le nombre de `!important` y est
 passé de 34 à 2, après vérification qu'aucune autre capacité ne déclare sur ce conteneur, et
 que les contrôles GeoLeaf sont ajoutés sans enveloppe — donc sans la classe `.maplibregl-ctrl` sur
-laquelle MapLibre déclare. Les six cas vivants (panneau ouvert/fermé × desktop/mobile, plus le
-relevé de coordonnées) ont été repris un par un. **Ne pas rouvrir cette réduction sans refaire ces
-six vérifications.**
+laquelle MapLibre déclare. **Ne pas rouvrir cette réduction sans refaire la mesure.**
+
+Dans l'interface, la surimpression quitte ce conteneur : la barre d'état l'adopte
+(`kernel/ui/shell/status-bar.ts`), ainsi que l'échelle, les coordonnées et les crédits du moteur, et
+leur donne sa présentation. La mise en page du coin ne sert que sur une page sans l'interface.
 
 La feuille est portée par la couche `@layer gl.capabilities` ; les variables de thème viennent de
 `css/geoleaf-theme.css`, chargée plus tôt dans la cascade de `packages/core/src/css/geoleaf-main.css` — la feuille ne les

@@ -22,20 +22,11 @@
  * `entry-auto-bootstrap.test.ts`), `ui.showEditor` (`editor`, `config.test.ts`).
  */
 
-import { vi, describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import Ajv from "ajv";
-
-// ShareModule → capabilities/permalink/share/lifecycle → share-modal → share-qr
-// dynamically imports `qrcode-generator`, absent from this worktree's symlinked
-// node_modules (known ENV gap). ShareModule only needs ShareLifecycle — mock it.
-vi.mock("../../src/capabilities/permalink/share/lifecycle.js", () => ({
-    ShareLifecycle: { init: vi.fn(), _reset: vi.fn() },
-}));
-
-import { ShareModule } from "../../src/capabilities/permalink/share/module.js";
 
 // Compile the hardened ui schema (strip $id to avoid ref registration noise).
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -50,13 +41,6 @@ describe("config B3 — ui.* flags (live read + schema-accepted ; ANO-034/036 r�
 
     // ── ANO-035 ui.showShareButton → modules.permalink.share.enabled (share merged into permalink) ──
     describe("@anomaly ANO-035 — ui.showShareButton → modules.permalink.share.enabled (S13 F7)", () => {
-        it("live: ShareModule binds its mobile icon to profileKey 'modules.permalink.share.enabled' (default visible)", () => {
-            const icon = new ShareModule().ui.mobileIcon as NonNullable<
-                ShareModule["ui"]["mobileIcon"]
-            >;
-            expect(icon.profileKey).toBe("modules.permalink.share.enabled");
-            expect(icon.defaultVisible).toBe(true);
-        });
         it("schema: ui.showShareButton is now REJECTED (migré → modules.permalink.share, S13)", () => {
             expect(validateUi({ ui: { showShareButton: true } })).toBe(false);
         });

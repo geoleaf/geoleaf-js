@@ -59,19 +59,10 @@ afterEach(() => {
 });
 
 describe("CacheControl.create", () => {
-    test("options par défaut → topright, non replié, repliable", () => {
+    test("rend un contrôle MapLibre", () => {
         const ctrl = create();
         expect(typeof ctrl.onAdd).toBe("function");
         expect(typeof ctrl.onRemove).toBe("function");
-    });
-
-    test("options explicites → position, collapsed, collapsible pris en compte", () => {
-        const ctrl = create({
-            position: "topleft",
-            collapsed: true,
-            collapsible: false,
-        });
-        expect(ctrl).toBeTruthy();
     });
 });
 

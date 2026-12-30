@@ -8,12 +8,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const { FULL } = await import("../../../src/presets/manifest.full.ts");
 const { THEME_PALETTE_INSTALLER } =
     await import("../../../src/capabilities/theme-palette/install.ts");
+const { getPalettes } = await import("../../../src/capabilities/theme-palette/config.ts");
 const { ThemePaletteModule } = await import("../../../src/capabilities/theme-palette/module.ts");
 
 /** Narrow a value the test relies on; throws, like the untyped access it replaces. */
@@ -55,57 +56,25 @@ describe("preset manifest wiring", () => {
     });
 });
 
-describe("les feuilles de palette existent et ciblent le bon attribut", () => {
-    // Without this check, `applyPalette("green")` would set an attribute
-    // NOTHING styles: the button would work, the screen would not change, and
-    // no DOM test would see it.
-    for (const id of ["green", "blue"]) {
-        it(`palettes/${id}.css cible :root[data-gl-palette="${id}"] en clair ET en sombre`, () => {
-            const file = join(CAPABILITY_DIR, "css", "palettes", `${id}.css`);
-            expect(existsSync(file)).toBe(true);
+describe("the palettes' stylesheet", () => {
+    const css = readFileSync(join(CAPABILITY_DIR, "css", "theme-palette.css"), "utf-8");
+    const palettes = getPalettes().filter(({ id }) => id !== "default");
 
-            const css = readFileSync(file, "utf-8");
-            const root = `:root[data-gl-palette="${id}"]`;
-            expect(css).toContain(`${root} {`);
-            expect(css).toContain(`${root} .gl-theme-light`);
-            expect(css).toContain(`${root} .gl-theme-dark`);
+    // Without it, `applyPalette("green")` would set an attribute nothing styles: the choice would
+    // work, the screen would not change, and no DOM test would see it.
+    it.each(palettes)("gives $id its two colours, one for each theme", ({ id, swatch }) => {
+        const block = css.split(`:root[data-gl-palette="${id}"] {`)[1]?.split("}")[0] ?? "";
+        expect(block).toContain(`--gl-palette-light: ${swatch};`);
+        expect(block).toMatch(/--gl-palette-dark: #[0-9a-f]{6};/);
+        expect(block.match(/--/g)).toHaveLength(2);
+    });
 
-            // Wrapped in the capabilities layer: what makes the override win
-            // over gl.tokens WITHOUT !important.
-            expect(css.trimStart().startsWith("@layer gl.capabilities")).toBe(true);
-
-            // And above all: NO unscoped selector line. Otherwise the palette
-            // applies globally and the LAST imported wins for everyone.
-            //
-            // ⚠️ This guard's first version only looked for `.gl-theme-light {`
-            // — a brace on the same line. Yet the retrieved sheets carry
-            // MULTI-LINE selector lists (`body.gl-theme-light,\n.gl-theme-light {`),
-            // of which only the second line had been scoped. The guard came
-            // out green while the blue palette repainted every page: it
-            // carried exactly the blindness it claimed to measure.
-            //
-            // So EVERY selector line is checked (those ending in `,` or `{`),
-            // no longer one particular shape.
-            const selectorLines = css
-                .split("\n")
-                .map((l) => l.trim())
-                .filter((l) => /[,{]$/.test(l))
-                .filter((l) => !l.startsWith("/*") && !l.startsWith("*") && !l.startsWith("@"))
-                .filter((l) => /gl-theme-(?:light|dark)|:root/.test(l));
-
-            expect(selectorLines.length).toBeGreaterThan(0);
-            for (const line of selectorLines) {
-                expect(line, `sélecteur non scopé dans ${id}.css : « ${line} »`).toContain(
-                    `[data-gl-palette="${id}"]`
-                );
-            }
-        });
-    }
-
-    it("la feuille d'entrée importe les deux palettes", () => {
-        const css = readFileSync(join(CAPABILITY_DIR, "css", "theme-palette.css"), "utf-8");
-        expect(css).toContain("./palettes/green.css");
-        expect(css).toContain("./palettes/blue.css");
+    it("styles no page outside a palette, and wins over the theme by its layer", () => {
+        const rules = css.replace(/\/\*[^]*?\*\//g, "");
+        const selectors = rules.match(/^\s*[^\s/@}][^{;]*\{/gm) ?? [];
+        expect(selectors).toHaveLength(palettes.length);
+        for (const selector of selectors) expect(selector).toContain(":root[data-gl-palette=");
+        expect(css).toContain("@layer gl.capabilities {");
     });
 
     it("l'installer tire la feuille dans le graphe JS (tree-shaking)", () => {

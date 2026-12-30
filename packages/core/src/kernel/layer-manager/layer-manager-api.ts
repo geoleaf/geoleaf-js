@@ -70,64 +70,23 @@ const _g: LMHost = (typeof globalThis !== "undefined"
 
 _g.GeoLeaf = _g.GeoLeaf || {};
 
-/**
- * Builds the default LayerManager options (a fresh object on each call).
- *
- * ⚠️ No label here. This runs at IMPORT, to seed `_options`, and a label resolved at import is
- * frozen in whatever the configuration said at that instant — the default language, before
- * any profile or host has spoken. The default title is resolved in `init()`, when the control
- * is built (see {@link _resolveDefaultTitle}).
- */
+/** The default LayerManager options, a fresh object on each call. */
 function _defaultLayerManagerOptions(): LayerManagerOptions {
-    return {
-        position: "bottomright",
-        collapsible: true,
-        collapsed: false,
-        sections: [] as LMSection[],
-    };
-}
-
-/**
- * Gives `options` the translated default title, unless the caller or `layerManagerConfig`
- * already set one. `undefined` only: a value explicitly set, even empty, is not replaced.
- */
-function _resolveDefaultTitle(options: LayerManagerOptions): void {
-    if (options.title === undefined) options.title = getLabel("ui.layer_manager.title");
+    return { sections: [] };
 }
 
 /** Internal options object held by the LayerManager module. */
 interface LayerManagerOptions {
-    position: string;
-    /** Absent until `init()` resolves the default — see `_resolveDefaultTitle`. */
-    title?: string;
-    collapsible: boolean;
-    collapsed: boolean;
     sections: LMSection[];
     map?: unknown;
     [key: string]: unknown;
 }
 
 /**
- * Module GeoLeaf.LayerManager (REFACTORED v1.0)
+ * `GeoLeaf.LayerManager` — the layer panel: the basemap, then the layers by category.
  *
- * MODULAR ARCHITECTURE:
- * - layer-manager/control.js : Control
- * - layer-manager/renderer.js: renders sections and items
- * - layer-manager/basemap-selector.js : basemap selector
- * - layer-manager/theme-selector.js : theme selector
- * - geoleaf.layer-manager.js (this file): Public aggregator/facade
- *
- * REQUIRED DEPENDENCIES (loaded before this module):
- * - layer-manager/renderer.js → GeoLeaf._LayerManagerRenderer
- * - layer-manager/basemap-selector.js → GeoLeaf._LayerManagerBasemapSelector
- * - layer-manager/theme-selector.js → GeoLeaf._LayerManagerThemeSelector
- * - layer-manager/control.js → GeoLeaf._LayerManagerControl
- *
- * Role:
- * - Creates a layer manager control for GeoLeaf
- * - Displays structured sections (basemaps, layers, categories)
- * - Supports a collapsible mode
- * - Preparation for integration with the Legend module (Phase 6)
+ * `control.js` holds the panel, `renderer.js` draws its sections and `basemap-selector.js` the
+ * choice of the basemap; this file is the facade over them.
  */
 
 const LayerManagerModule = {
@@ -160,10 +119,6 @@ const LayerManagerModule = {
      *
      * @param {Object} options
      * @param {unknown} [options.map] - Map (falls back to GeoLeaf.Core.getMap() when absent)
-     * @param {string} [options.position]
-     * @param {string} [options.title]
-     * @param {boolean} [options.collapsible]
-     * @param {boolean} [options.collapsed]
      * @param {Array} [options.sections]
      * @returns {unknown} - The LayerManager control, or null
      */
@@ -173,7 +128,7 @@ const LayerManagerModule = {
      * Called without arguments, everything comes from the profile configuration — the
      * recommended path. Anything passed here overrides that, field by field.
      *
-     * @param options - Position, title, and collapsible/collapsed state.
+     * @param options - The map, when it is not the running one, and the sections.
      *
      * @example
      * ```js
@@ -182,10 +137,7 @@ const LayerManagerModule = {
      *
      * // Avec options personnalisées
      * GeoLeaf.LayerManager.init({
-     *     position: "bottomleft",
-     *     collapsible: true,
-     *     collapsed: false,
-     *     title: "Couches",
+     *     sections: [{ id: "reseaux", label: "Réseaux", order: 1, items: [] }],
      * });
      * ```
      */
@@ -206,8 +158,6 @@ const LayerManagerModule = {
         this._autoPopulateBasemap();
         // Minimal auto-fill when no section is declared
         this._autoPopulateSections();
-        // Default title, resolved now that the language is (see _defaultLayerManagerOptions)
-        _resolveDefaultTitle(this._options);
         // Create the control through the sub-module
         if (!_g.GeoLeaf._LayerManagerControl) {
             Log.error("[GeoLeaf.LayerManager] Module _LayerManagerControl not loaded");
@@ -231,8 +181,6 @@ const LayerManagerModule = {
         const layerManagerConfig = _g.GeoLeaf.Config.get("layerManagerConfig") as LMConfig | null;
         if (_g.GeoLeaf.Log)
             _g.GeoLeaf.Log.debug("[LayerManager] Configuration loaded:", {
-                title: layerManagerConfig?.title,
-                collapsed: layerManagerConfig?.collapsedByDefault,
                 sectionsCount: layerManagerConfig?.sections?.length || 0,
             });
         if (layerManagerConfig) _applyLayerManagerConfig(layerManagerConfig, this._options);

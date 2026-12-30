@@ -6,7 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { coveredInsets, getNativeMap, type Insets } from "@geoleaf/host-runtime";
+import { coveredInsets, getNativeMap } from "@geoleaf/host-runtime";
 import type { Position } from "./elevation-outcome.js";
 import { cameraFor, type HighVertex, type Place } from "./tilted-fit.js";
 
@@ -61,31 +61,10 @@ function unrolled(line: readonly Position[]): [number, number][] {
     return out;
 }
 
-/**
- * What covers the map once the panel has finished sliding in: the panel, the open card, and the
- * map's credits, which the panel pushes up.
- */
-function insetsWith(container: HTMLElement, panel: HTMLElement): Insets {
-    // Everywhere and not only in the container: an application may move them out of it.
-    const credits = document.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
-    // Left out of the measure, then counted with the panel: pushed up on a short screen, they come
-    // nearer to the top of the map than to its bottom, and would be taken for something up there.
-    const visibility = credits?.style.visibility ?? "";
-    credits?.style.setProperty("visibility", "hidden");
-    const covered = coveredInsets(container, [".gl-poi-sidepanel.open"]);
-    credits?.style.setProperty("visibility", visibility);
-    // ⚠️ From the heights and not the places: the panel is still below the screen, and the credits
-    // still at the bottom of the map.
-    const box = container.getBoundingClientRect();
-    const hidden = box.bottom - (window.innerHeight - panel.offsetHeight);
-    const bottom = Math.max(0, hidden) + (credits?.offsetHeight ?? 0);
-    return { ...covered, bottom: Math.max(covered.bottom, bottom) };
-}
-
 /** The part of the map left for the line, or `null` when nothing is. */
-function placeLeft(container: HTMLElement, panel: HTMLElement): Place | null {
+function placeLeft(container: HTMLElement): Place | null {
     const { width, height } = container.getBoundingClientRect();
-    const covered = insetsWith(container, panel);
+    const covered = coveredInsets(container);
     for (const margin of MARGINS) {
         const place = {
             left: covered.left + margin,
@@ -119,13 +98,9 @@ function asDrawn(map: FittableMap, { positions, elevations }: HighLine): HighVer
 }
 
 /** The camera that shows the line, or `null` when nothing is left of the map. */
-function wantedCamera(
-    map: FittableMap,
-    line: HighLine,
-    panel: HTMLElement
-): ReturnType<typeof cameraFor> {
+function wantedCamera(map: FittableMap, line: HighLine): ReturnType<typeof cameraFor> {
     const container = map.getContainer();
-    const place = placeLeft(container, panel);
+    const place = placeLeft(container);
     if (!place) return null;
     const { width, height } = container.getBoundingClientRect();
     const vertices = asDrawn(map, line);
@@ -163,17 +138,16 @@ function same(a: Camera, b: Camera): boolean {
  * map is then in someone's hands.
  *
  * @param line The line.
- * @param panel The panel, open.
  * @returns Gives up the corrections: to call when the panel closes.
  */
-export function frameLine(line: HighLine, panel: HTMLElement): () => void {
+export function frameLine(line: HighLine): () => void {
     const map = getNativeMap<FittableMap>();
     if (!map) return () => undefined;
     let shown: Camera | null = null;
     let corrections = 0;
 
     const move = (): boolean => {
-        const camera = wantedCamera(map, line, panel);
+        const camera = wantedCamera(map, line);
         if (!camera || (shown && same(shown, camera))) return false;
         shown = camera;
         // ⚠️ Not `essential`: the engine then spares whoever asked for less motion.

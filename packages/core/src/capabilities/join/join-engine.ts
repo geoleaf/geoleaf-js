@@ -149,9 +149,11 @@ function _write(
     for (let i = 0; i < fields.length; i++) {
         const name = fields[i];
         if (name === undefined) continue;
-        if (Object.hasOwn(props, name)) overwritten.add(name);
+        const value = values ? (values[i] ?? null) : null;
+        // The same value again replaces nothing: a layer written again is joined again.
+        if (Object.hasOwn(props, name) && props[name] !== value) overwritten.add(name);
         Object.defineProperty(props, name, {
-            value: values ? (values[i] ?? null) : null,
+            value,
             writable: true,
             enumerable: true,
             configurable: true,

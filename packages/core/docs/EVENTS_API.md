@@ -258,10 +258,9 @@ GeoLeaf.Events.off("geoleaf:poi:panel:open", handlePoiPanel);
 
 ## Security notes
 
-- Payloads contain primitives only (`string`, `number`, `boolean`) — **with three named
+- Payloads contain primitives only (`string`, `number`, `boolean`) — **with two named
   exceptions**, which carry live DOM nodes and are dispatched as raw `CustomEvent`s rather than
-  through the sanitising bus: `geoleaf:popup:action`, `geoleaf:toolbar:action` and
-  `geoleaf:layer-manager:panel`. A DOM reference in a `document` event widens what any script on
+  through the sanitising bus: `geoleaf:popup:action` and `geoleaf:toolbar:action`. A DOM reference in a `document` event widens what any script on
   the page can reach; for `geoleaf:popup:action` that trade is stated in its section above.
 - The error carried by `plugin:failed` is truncated to 200 characters to avoid leaking stack traces.
 - SSR-safe: calls are silent when `document` is undefined.

@@ -4,35 +4,12 @@ title: "GeoLeaf.LayerManager — Module documentation"
 
 # GeoLeaf.LayerManager — Module documentation
 
-Applies to: @geoleaf/core v3.x
-**Source file (monorepo)**: `packages/core/src/modules/built-in/layer-manager/layer-manager-api.ts`
-**Public facade**: `packages/core/src/modules/geoleaf.layer-manager.ts`
+`GeoLeaf.LayerManager` draws the **Layers** panel: the basemaps and the layers of the profile, in
+sections, with their switch, their style, their labels and, for an image layer, their opacity. The
+interface shows it in the left panel, or in the sheet of a phone, under the function `core.layers`.
 
----
-
-## Functional role
-
-The **GeoLeaf.LayerManager** module provides an **interactive MapLibre GL JS UI control** displayed in a corner of the map.
-It shows and manages configurable sections: basemaps, GeoJSON layers, themes, offline cache, and so on.
-
-**This module is distinct from `GeoLeaf.Legend`** (see the "Legend vs LayerManager" section at the bottom of the page).
-
----
-
-## Module architecture
-
-```
-packages/core/src/modules/geoleaf.layer-manager.ts  (public facade)
-        │
-        └─→ layer-manager/layer-manager-api.ts       (main logic)
-                │
-                ├─→ layer-manager/control.ts          (MapLibre GL JS control)
-                ├─→ layer-manager/renderer.ts         (section/item rendering)
-                ├─→ layer-manager/basemap-selector.ts (basemap selection)
-                ├─→ layer-manager/theme-selector.ts   (theme selection)
-                ├─→ layer-manager/layer-manager-helpers.ts (utilities)
-                └─→ layer-manager/shared.ts           (shared state)
-```
+The code is in `packages/core/src/kernel/layer-manager/`, the facade in
+`packages/core/src/api/geoleaf.layer-manager.ts`.
 
 ---
 
@@ -40,94 +17,65 @@ packages/core/src/modules/geoleaf.layer-manager.ts  (public facade)
 
 ### `GeoLeaf.LayerManager.init(options?)`
 
-Initialises the layer manager and adds it to the map.
+Builds the panel from the profile. The boot calls it.
 
-**Parameters**:
+- `options.map`: the map adapter; without it, `GeoLeaf.Core.getMap()`
+- `options.sections`: sections to start from
 
-- `options` (Object, optional):
-    - `map`: MapLibre Map instance (when absent, resolved through `GeoLeaf.Core.getMap()`)
-    - `position`: `"bottomright"` (default), `"bottomleft"`, `"topleft"`, `"topright"`
-    - `title`: panel title (default: `"Gestionnaire de layers"`)
-    - `collapsible`: `true` (default)
-    - `collapsed`: `false` (default)
-    - `sections`: array of initial sections
-
-**Returns**: `IControl | null`
+It returns the control, or `null` when there is no map.
 
 ```javascript
-// Initialisation from config (recommended)
 GeoLeaf.LayerManager.init();
-
-// With custom options
-GeoLeaf.LayerManager.init({
-    position: "bottomleft",
-    collapsible: true,
-    collapsed: false,
-    title: "Couches",
-});
 ```
-
-> The configuration is also read from `layerManagerConfig` in `geoleaf.config.json`:
->
-> ```json
-> {
->     "layerManagerConfig": {
->         "position": "bottomright",
->         "collapsible": true,
->         "collapsed": false
->     }
-> }
-> ```
-
----
 
 ### `GeoLeaf.LayerManager.refresh(immediate?)`
 
-Refreshes the manager display.
-Useful after a theme change or a change in layer visibility.
-
-**Parameters**:
-
-- `immediate` (boolean, optional): `false` (default, debounced) or `true` (immediate)
+Brings the panel in line with the state of the layers. Calls close to each other are grouped, unless
+`immediate` is `true`.
 
 ```javascript
-// Debounced refresh (batched by default)
 GeoLeaf.LayerManager.refresh();
-
-// Immediate refresh
 GeoLeaf.LayerManager.refresh(true);
+```
+
+### Opening the panel
+
+```javascript
+GeoLeaf.UI.openPanel("layers");
 ```
 
 ---
 
-## API summary
+## Configuration
 
-| Method                | Role                               |
-| --------------------- | ---------------------------------- |
-| `init(options?)`      | Initialises the control on the map |
-| `refresh(immediate?)` | Refreshes the panel display        |
+`ui.showLayerManager: false` takes the panel away. The name of the button and of the panel is the
+`label` of `core.layers` in the [menu file](../MENU_GUIDE.md).
 
----
+### The sections
 
-## Configuration through the JSON profile
-
-The manager reads its configuration from `geoleaf.config.json` at start-up:
+`layerManagerConfig.sections`, in `config/core/ui.json`, names and orders the sections:
 
 ```json
 {
     "layerManagerConfig": {
-        "position": "bottomright",
-        "title": "Couches",
-        "collapsible": true,
-        "collapsed": false,
         "sections": [
-            { "id": "basemap", "label": "Fonds de carte", "collapsedByDefault": false },
-            { "id": "geojson", "label": "Couches vectorielles", "collapsedByDefault": true },
-            { "id": "cache", "label": "Cache offline", "collapsedByDefault": true }
+            { "id": "basemap", "label": "Basemaps", "order": 1 },
+            { "id": "network", "label": "Network", "order": 2, "collapsedByDefault": true }
         ]
     }
 }
 ```
+
+| Key                  | Effect                                                                         |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `id`                 | The section; a layer joins it by its `layerManagerId`                          |
+| `label`              | Its title                                                                      |
+| `order`              | Its rank, lowest first                                                         |
+| `collapsedByDefault` | Makes the section fold: `true` starts it folded, `false` open. Absent: no fold |
+
+The section `basemap` fills itself with the basemaps of the profile: declare it, or the panel offers
+none once a layer has a section. Layers that name no section stand together in one of their own. In a
+section, the layer drawn on top comes first.
 
 ### Keeping a layer out of the panel
 
@@ -148,43 +96,34 @@ its title shows with no rows.
 
 ---
 
-## CSS — BEM classes
+## CSS classes
 
-```css
-.gl-layer-manager                      /* Main container */
-.gl-layer-manager__wrapper             /* Inner wrapper */
-.gl-layer-manager__header              /* Header (title + toggle) */
-.gl-layer-manager__title               /* Panel title */
-.gl-layer-manager__toggle              /* Collapse/expand button */
-.gl-layer-manager__body                /* Panel body */
-.gl-layer-manager__section             /* Individual section */
-.gl-layer-manager__section-title       /* Section title */
-.gl-layer-manager__section--collapsed  /* Collapsed section */
-.gl-layer-manager__item                /* Item inside a section */
-.gl-layer-manager--collapsed           /* Collapsed panel */
-```
+| Class                                                           | What it is               |
+| --------------------------------------------------------------- | ------------------------ |
+| `gl-layer-manager`, `gl-layer-manager__body`                    | The panel, its content   |
+| `gl-layer-manager__section`, `gl-layer-manager__section-title`  | A section, its title     |
+| `gl-layer-manager__section--accordion`, `…__section--collapsed` | A section that folds     |
+| `gl-layer-manager__item`, `gl-layer-manager__label`             | A row, its name          |
+| `gl-layer-manager__item-toggle`, `…__item-toggle--on`           | The switch of a layer    |
+| `gl-layer-manager__label-toggle`                                | The switch of its labels |
+| `gl-layer-manager__style-selector`, `gl-layer-manager__opacity` | Its style, its opacity   |
 
 ---
 
-## Legend vs LayerManager
+## Layers and legend
 
-GeoLeaf exposes **two distinct modules** in this area:
+| Aspect      | `GeoLeaf.LayerManager`                     | `GeoLeaf.Legend`                       |
+| ----------- | ------------------------------------------ | -------------------------------------- |
+| **Shows**   | What can be displayed, and switches it     | What is displayed, and how it is drawn |
+| **Made of** | The sections of the profile and its layers | The styles of the visible layers       |
+| **Panel**   | `"layers"`                                 | `"legend"`                             |
 
-| Aspect      | `GeoLeaf.Legend`                              | `GeoLeaf.LayerManager`                                       |
-| ----------- | --------------------------------------------- | ------------------------------------------------------------ |
-| **Facade**  | `packages/core/src/modules/geoleaf.legend.ts` | `packages/core/src/modules/geoleaf.layer-manager.ts`         |
-| **Source**  | `src/capabilities/legend/legend-api.ts`       | `src/modules/built-in/layer-manager/layer-manager-api.ts`    |
-| **Role**    | Automatic map legend (generated from styles)  | UI layer manager (interactive MapLibre GL JS IControl panel) |
-| **Handles** | GeoJSON layers and their legend rendering     | Configurable sections (basemaps, layers, themes)             |
-| **Loading** | Automatic, from the layer styles              | Manual, through JSON sections (profile)                      |
-| **Alias?**  | No — independent module                       | No — independent module                                      |
-
-The two modules are **independent and not aliased**.
+The two are independent.
 
 ---
 
 ## Related modules
 
-- **[GeoLeaf.Core](../core/GeoLeaf_core_README.md)**: provides the map instance
+- **[GeoLeaf.Core](../core/GeoLeaf_core_README.md)**: provides the map
 - **[GeoLeaf.Legend](../legend/GeoLeaf_Legend_README.md)**: automatic map legend
 - **[GeoLeaf.Baselayers](../baselayers/GeoLeaf_Baselayers_README.md)**: basemaps

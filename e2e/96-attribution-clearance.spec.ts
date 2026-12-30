@@ -1,31 +1,14 @@
 /**
- * On a phone, the expanded basemap credit no longer covers the bottom-left controls.
+ * On a phone, the credits of the map never cover its controls.
  *
- * ## The defect
- *
- * The credit is shown expanded at load — what the providers' terms ask for; below 640 px
- * MapLibre folds it at the first drag. Expanded on a 412-px phone, it spans the whole bottom edge
- * (x 10 → 402, y 785 → 829) and covered the scale bar (y 780 → 804) and the branding overlay
- * (y 806 → 835) until the user's first drag.
- *
- * ## What the spec demands
- *
- * At load, credit expanded, neither the scale bar nor the branding overlay intersects the
- * credit — the bottom-left corner has moved up by the credit's measured height. After a drag,
- * credit folded, the corner is back down.
- *
- * ## The premise: a credit short enough to start expanded
- *
- * A credit that would take more than 8 % of the map's height starts FOLDED, by the core's own
- * rule (`maplibre-attribution-control.ts`). A profile whose starting theme credits several data
- * sources is in that case on a phone, and the subject would be gone before the first assertion.
- * The page therefore starts with the layers of its starting theme hidden: the basemap's credit
- * alone is left, which is the one this spec is about.
+ * The providers' terms ask for a credit in sight. On a phone it has one line at the bottom of the
+ * map, cut when it is too long, and is read whole once touched: it then grows upwards. Neither
+ * state may reach the buttons of the map, the mention beside it, or the row of functions below.
  */
+import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { bootPage, installSignals } from "./helpers/mount.js";
-import { defaultTheme, rewriteBundle } from "./helpers/reference-profile.js";
 
 test.use({
     baseURL: baseURL("core"),
@@ -34,73 +17,45 @@ test.use({
     hasTouch: true,
 });
 
-/** A box in viewport pixels. */
-interface Box {
-    l: number;
-    t: number;
-    r: number;
-    b: number;
-}
+const CREDIT = ".maplibregl-ctrl-attrib";
+const AROUND = [".gl-shell__map-buttons button", ".gl-branding", ".gl-shell__ribbon"];
 
-/** Boxes of the credit and of the two bottom-left controls, in viewport pixels. */
-function boxes() {
-    const b = (s: string): Box | null => {
-        const e = document.querySelector(s);
-        if (!e) return null;
-        const r = e.getBoundingClientRect();
-        return r.width && r.height ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
-    };
-    return {
-        expanded: !!document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact-show"),
-        attrib: b(".maplibregl-ctrl-attrib"),
-        scale: b(".gl-scale-main-wrapper"),
-        branding: b(".gl-branding"),
-    };
-}
+/** What the credit covers, by selector; an element that is absent or empty is reported too. */
+const covered = (page: Page): Promise<string[]> =>
+    page.evaluate(
+        ([credit, around]) => {
+            const box = (el: Element | null) => el?.getBoundingClientRect();
+            const a = box(document.querySelector(credit));
+            if (!a?.width || !a.height) return [`${credit} absent`];
+            return around.flatMap((selector) => {
+                const all = [...document.querySelectorAll(selector)].map((el) => box(el));
+                const shown = all.filter((b) => !!b && b.width > 0 && b.height > 0) as DOMRect[];
+                if (shown.length === 0) return [`${selector} absent`];
+                const isCovered = shown.some(
+                    (b) =>
+                        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+                        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+                );
+                return isCovered ? [selector] : [];
+            });
+        },
+        [CREDIT, AROUND] as const
+    );
 
-/** Whether two boxes overlap; an absent box overlaps nothing. */
-function intersects(a: Box | null, c: Box | null): boolean {
-    return !!a && !!c && a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b;
-}
-
-test("au téléphone, le crédit déplié au chargement ne couvre ni l'échelle ni le bandeau", async ({
+test("au téléphone, le crédit ne couvre aucun bouton, ni coupé ni lu en entier", async ({
     page,
 }) => {
-    const START = defaultTheme().id;
-    const witness = await rewriteBundle(page, (bundle) => {
-        for (const theme of bundle.themes.themes) {
-            if (theme.id !== START) continue;
-            for (const layer of theme.layers) layer.visible = false;
-        }
-    });
     await installSignals(page);
     await bootPage(page);
-    expect(witness.served, "le bundle servi n'a pas été réécrit").toBeGreaterThan(0);
     await expect(page.locator("#gl-loader")).toBeHidden({ timeout: 15_000 });
-    await expect(page.locator(".gl-scale-main-wrapper")).toBeVisible({ timeout: 15_000 });
-    // Let the corner's transition settle before measuring.
-    await page.waitForTimeout(400);
+    const credit = page.locator(CREDIT);
+    await expect(credit).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => covered(page), { timeout: 10_000 }).toEqual([]);
 
-    const atLoad = await page.evaluate(boxes);
-    expect(atLoad.expanded, "le crédit n'est plus déplié au chargement : le sujet a changé").toBe(
-        true
-    );
-    expect(intersects(atLoad.attrib, atLoad.scale), JSON.stringify(atLoad)).toBe(false);
-    expect(intersects(atLoad.attrib, atLoad.branding), JSON.stringify(atLoad)).toBe(false);
-
-    // A drag folds the credit; the corner comes back down to the bottom edge.
-    await page.mouse.move(200, 400);
-    await page.mouse.down();
-    await page.mouse.move(240, 440, { steps: 5 });
-    await page.mouse.up();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    getComputedStyle(
-                        document.querySelector(".maplibregl-ctrl-bottom-left") as Element
-                    ).transform
-            )
-        )
-        .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+    const isCut = (): Promise<boolean> =>
+        page.locator(`${CREDIT}-inner`).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(await isCut(), "le crédit tient sur sa ligne : le sujet a changé").toBe(true);
+    await credit.click();
+    await expect.poll(isCut, "touché, le crédit reste coupé").toBe(false);
+    await expect.poll(() => covered(page)).toEqual([]);
 });

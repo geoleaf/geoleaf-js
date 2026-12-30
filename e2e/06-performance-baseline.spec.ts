@@ -966,6 +966,7 @@ test.describe("6.2.6 — Memory leak detection", () => {
         const mb = (b: number) => Math.round((b / (1024 * 1024)) * 100) / 100;
         const peakMb = mb(peakBytes - beforeBytes);
         const retainedMb = mb(afterBytes - beforeBytes);
+        const heldMb = mb(peakBytes - afterBytes);
 
         console.log(
             `[perf] Memory-leak analysis: ${JSON.stringify(analysis)}\n` +
@@ -1013,9 +1014,12 @@ test.describe("6.2.6 — Memory leak detection", () => {
         // GL: it does not speak of performance but of the instrument and the
         // gesture. If the held layer weighs nothing, the null retention measured
         // right after proves nothing.
+        // Its weight is read against its REMOVAL, not against the start: a start read 4 MB above
+        // the end (seen once, on a public runner, 19.96 MB for 15.64) made a layer of 1.25 MB
+        // weigh −3.07.
         expect(
-            peakMb,
-            `le churn est invisible à l'instrument : pic=${peakMb}MB < ${peakFloorMb}MB. ` +
+            heldMb,
+            `le churn est invisible à l'instrument : couche tenue=${heldMb}MB < ${peakFloorMb}MB. ` +
                 "Instrument creux ou ajout sans effet — ne PAS abaisser ce plancher pour faire verdir."
         ).toBeGreaterThanOrEqual(peakFloorMb);
 

@@ -4,89 +4,48 @@ title: "GeoLeaf.Legend — Legend module documentation"
 
 # GeoLeaf.Legend — Legend module documentation
 
-**Source file (monorepo)**: `packages/core/src/capabilities/legend/legend-api.ts`
-**Public facade**: `packages/core/src/modules/geoleaf.legend.ts`
+The legend is an in-core capability, in `packages/core/src/capabilities/legend/`; the facade is
+`packages/core/src/api/geoleaf.legend.ts`.
 
 ---
 
 ## Functional role
 
-The **GeoLeaf.Legend** module handles the display of the **map legend** in GeoLeaf.
-The legend is generated **automatically** from the style files of the layers declared in the JSON profile.
-It sits on the map (bottom left by default) and lists every visible layer with its style entries.
+`GeoLeaf.Legend` draws the **map legend**, built automatically from the style files of the layers
+declared in the profile. It lists each visible layer with the entries of its style. The interface shows
+it in the left panel, or in the sheet of a phone, under the function `legend.panel`.
 
-**This module is distinct from `GeoLeaf.LayerManager`** (see the Legend vs LayerManager section below).
+It is distinct from `GeoLeaf.LayerManager` (see the last section).
 
-### Internal architecture (in-core capability)
-
-The legend is an **in-core capability** located under `capabilities/legend/`
-(previously `modules/optional/legend/`). It is registered with the `CapabilityRegistry`
-and gated by the `modules.legend.enabled` config key (opt-out), like the `filter`,
-`labels` and `theme-selector` capabilities.
-
-```
-capabilities/legend/
-├── legend-api.ts        // Main module — state, initialisation, public API
-├── legend-control.ts    // MapLibre control (DOM rendering of the legend)
-├── legend-renderer.ts   // Item rendering (symbols, accordions)
-├── legend-generator.ts  // Generation of legend data from a JSON style
-├── legend-capability.ts // Capability declaration (modules.legend.enabled gate + configSchema)
-├── config.ts            // Reads modules.legend.* and merges it over the defaults
-└── lifecycle.ts         // LegendLifecycle — mounts the control (opt-out on the merged config)
-```
+| File                  | Role                                            |
+| --------------------- | ----------------------------------------------- |
+| `legend.ts`           | State, public API                               |
+| `legend-control.ts`   | The element the interface shows                 |
+| `legend-renderer.ts`  | Entries: symbols, accordions                    |
+| `legend-generator.ts` | From a style to its entries                     |
+| `lifecycle.ts`        | Starts the legend once the application is ready |
 
 ---
 
 ## Public API
 
-### `GeoLeaf.Legend.init(mapInstance, options?)`
+### `GeoLeaf.Legend.init(mapInstance)`
 
-Initialises the legend and attaches it to the MapLibre map.
+Starts the legend on a map. The boot calls it.
 
-**Parameters**:
-
-- `mapInstance` (maplibre.Map): MapLibre GL instance, **required**
-- `options` (Object, optional):
-    - `position`: `"bottomleft"` (default), `"bottomright"`, `"topleft"`, `"topright"`
-    - `collapsible`: `true` (default)
-    - `collapsed`: `false` (default)
-    - `title`: `"Legend"` (default)
+- `mapInstance`: the map, **required**
 
 **Returns**: `boolean` (success)
 
 ```javascript
-import * as maplibregl from "maplibre-gl";
-const map = new maplibregl.Map({ container: "map", style: "..." });
-GeoLeaf.Legend.init(map);
-
-// With options
-GeoLeaf.Legend.init(map, {
-    position: "bottomright",
-    collapsed: false,
-    title: "Layer legend",
-});
+GeoLeaf.Legend.init(GeoLeaf.Core.getMap());
 ```
 
-> The same parameters are also read from the **`modules.legend`** block (file
-> `config/plugins/legend.json`, referenced by `Files.modules.legend` in `profile.json`):
->
-> ```json
-> {
->     "modules": {
->         "legend": {
->             "enabled": true,
->             "position": "bottomleft",
->             "collapsedByDefault": false,
->             "title": "Layer legend"
->         }
->     }
-> }
-> ```
->
-> **Keys actually applied**: `title`, `position` and `collapsedByDefault` are read from this
-> block and applied to the control, including for a profile that carried them under the former
-> `legendConfig` block — such a profile gets its legend rendered with the configured title,
-> position and collapsed state.
+### Opening the panel
+
+```javascript
+GeoLeaf.UI.openPanel("legend");
+```
 
 ---
 
@@ -124,6 +83,18 @@ GeoLeaf.Legend.setLayerVisibility("parcs", false);
 
 // Show the "zones" layer in the legend
 GeoLeaf.Legend.setLayerVisibility("zones", true);
+```
+
+---
+
+### `GeoLeaf.Legend.setLayerMuted(layerId, isMuted)`
+
+Keeps a layer's block out of the legend while the layer draws nothing, for example out of its period on a
+timeline. The layer's switch does not move, and the block comes back when the layer is let go. It may be called
+before the layer is loaded.
+
+```javascript
+GeoLeaf.Legend.setLayerMuted("photos_1950", true);
 ```
 
 ---
@@ -191,17 +162,18 @@ GeoLeaf.Legend.hideLoadingOverlay();
 
 ## API summary
 
-| Method                                           | Role                                            |
-| ------------------------------------------------ | ----------------------------------------------- |
-| `init(mapInstance, options?)`                    | Initialises the legend on the map               |
-| `loadLayerLegend(layerId, styleId, layerConfig)` | Loads the legend of a GeoJSON layer             |
-| `setLayerVisibility(layerId, visible)`           | Shows/hides a layer inside the legend           |
-| `getAllLayers()`                                 | Returns every registered layer                  |
-| `hideLegend()`                                   | Hides the legend                                |
-| `removeLegend()`                                 | Removes the legend and clears its data          |
-| `isLegendVisible()`                              | Reports whether the legend is currently visible |
-| `showLoadingOverlay()`                           | Shows the loading spinner                       |
-| `hideLoadingOverlay()`                           | Hides the loading spinner                       |
+| Method                                           | Role                                                    |
+| ------------------------------------------------ | ------------------------------------------------------- |
+| `init(mapInstance)`                              | Starts the legend on a map                              |
+| `loadLayerLegend(layerId, styleId, layerConfig)` | Loads the legend of a GeoJSON layer                     |
+| `setLayerVisibility(layerId, visible)`           | Shows/hides a layer inside the legend                   |
+| `setLayerMuted(layerId, isMuted)`                | Keeps a layer's block out while the layer draws nothing |
+| `getAllLayers()`                                 | Returns every registered layer                          |
+| `hideLegend()`                                   | Hides the legend                                        |
+| `removeLegend()`                                 | Removes the legend and clears its data                  |
+| `isLegendVisible()`                              | Reports whether the legend is currently visible         |
+| `showLoadingOverlay()`                           | Shows the loading spinner                               |
+| `hideLoadingOverlay()`                           | Hides the loading spinner                               |
 
 ---
 
@@ -209,17 +181,16 @@ GeoLeaf.Legend.hideLoadingOverlay();
 
 ### `geoleaf:legend:ready`
 
-Emitted **once only**, when the legend control is first mounted on the map.
+Emitted **once only**, when the legend is first built.
 It lets an application or a plugin react as soon as the legend is in place.
 
 **Payload** (`event.detail`):
 
-- `position` (string): effective position of the control (`"bottomleft"`, `"bottomright"`, `"topleft"`, `"topright"`)
-- `layerCount` (number): number of layers registered in the legend at mount time
+- `layerCount` (number): number of layers registered in the legend at that moment
 
 ```javascript
 document.addEventListener("geoleaf:legend:ready", (event) => {
-    console.log("Légende prête :", event.detail.position, event.detail.layerCount);
+    console.log("Legend ready:", event.detail.layerCount);
 });
 ```
 
@@ -227,75 +198,45 @@ document.addEventListener("geoleaf:legend:ready", (event) => {
 
 ## Integration with the JSON profile
 
-The legend is generated automatically from the layers declared in the profile.
-Its configuration lives in the **`modules.legend`** block (file `config/plugins/legend.json`,
-referenced by `Files.modules.legend`):
+The legend is on unless the profile turns it off (`modules.legend.enabled`, usually written in the
+file `Files.modules.legend` names in `profile.json`):
 
 ```json
 {
     "modules": {
-        "legend": {
-            "enabled": true,
-            "position": "bottomleft",
-            "collapsedByDefault": false,
-            "title": "Légende"
-        }
-    },
-    "geojsonLayers": [
-        {
-            "id": "parcs",
-            "configFile": "layers/parcs.config.json",
-            "geometryType": "Polygon"
-        }
-    ]
+        "legend": { "enabled": false }
+    }
 }
 ```
 
-> **Migration**: the legend used to be enabled by `ui.showLegend` and configured through the
-> `legendConfig` block. It is now an **in-core capability** unified under `modules.legend`.
-> `modules.legend.enabled` (default `true`, **opt-out**) replaces `ui.showLegend`;
-> `title` / `position` / `collapsedByDefault` replace the same-named keys of `legendConfig`,
-> and are read and applied.
+Nothing else is configured here:
 
-Initialisation sequence:
+- its **name** is the `label` of `legend.panel` in the [menu file](../MENU_GUIDE.md);
+- its **place** is that function's tab;
+- **open at start-up** on a wide frame: `ui.openPanel: "legend"`.
 
-1. `GeoLeaf.Config.load()` reads the JSON profile (including `modules.legend`).
-2. `GeoLeaf.Core.init()` creates the MapLibre map.
-3. `GeoLeaf.Legend.init(map)` initialises itself from `modules.legend` (or the defaults) and emits `geoleaf:legend:ready`.
-4. The GeoJSON module loads the layers and calls `GeoLeaf.Legend.loadLayerLegend()` automatically.
-5. The legend loads the associated style file and generates the visual entries.
-6. The legend is displayed, with one accordion per visible layer.
+Once the application is ready, the legend starts, sends `geoleaf:legend:ready`, reads the style of
+each layer and shows one accordion per visible layer.
 
 ---
 
 ## Introspection
 
-The `legend` capability is registered with the `CapabilityRegistry`: its configuration schema
-(keys `enabled` / `title` / `position` / `collapsedByDefault`, with their types, defaults and
-enumerations) can be introspected through the public facade:
-
 ```javascript
 GeoLeaf.Introspection.getCapabilitySchema("legend");
 ```
 
-The public facade `GeoLeaf.Legend` and its methods are **unchanged** by this migration.
-
 ---
 
-## Legend vs LayerManager
+## Legend and layers
 
-GeoLeaf exposes **two distinct modules** for layer management:
+| Aspect      | `GeoLeaf.Legend`                       | `GeoLeaf.LayerManager`                     |
+| ----------- | -------------------------------------- | ------------------------------------------ |
+| **Shows**   | What is displayed, and how it is drawn | What can be displayed, and switches it     |
+| **Made of** | The styles of the visible layers       | The sections of the profile and its layers |
+| **Panel**   | `"legend"`                             | `"layers"`                                 |
 
-| Aspect      | `GeoLeaf.Legend`                              | `GeoLeaf.LayerManager`                                |
-| ----------- | --------------------------------------------- | ----------------------------------------------------- |
-| **Facade**  | `packages/core/src/modules/geoleaf.legend.ts` | `packages/core/src/modules/geoleaf.layer-manager.ts`  |
-| **Source**  | `src/capabilities/legend/legend-api.ts`       | `src/modules/built-in/layer-manager/index.ts`         |
-| **Role**    | Automatic map legend (generated from styles)  | UI layer manager (interactive MapLibre Control panel) |
-| **Scope**   | GeoJSON layers and their legend rendering     | Configurable sections (basemaps, layers, themes)      |
-| **Loading** | Automatic, from the layer styles              | Manual, through JSON sections or `addSection()`       |
-| **Alias?**  | No — independent module                       | No — independent module                               |
-
-These two modules are **independent and not aliased**.
+The two are independent.
 
 ---
 

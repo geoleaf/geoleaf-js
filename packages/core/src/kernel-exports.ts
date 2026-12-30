@@ -120,12 +120,17 @@ export { Config } from "./kernel/config/geoleaf-config/config-core.js";
 // (`@geoleaf/core/contracts/<file>.js`, types-only — the contracts emit no JS, cf. D1).
 // Re-exporting here is what makes the shorter `import type { ICoreModule } from "@geoleaf/core"`
 // work, which is the form the S3 exit criterion exercises.
+export type { MapTool, ToolOption, ToolOptionsZone } from "./kernel/ui/map-tools.js";
 export type {
     ICoreModule,
     ILifecycleModule,
     IUISlotModule,
     IModuleRegistry,
     IModuleUISlot,
+    MenuFieldControl,
+    MenuFunctionDeclaration,
+    MenuFunctionKind,
+    MenuFunctionZone,
     ModuleInitFailure,
     ModuleInitOptions,
 } from "./contracts/core-module.contract.js";

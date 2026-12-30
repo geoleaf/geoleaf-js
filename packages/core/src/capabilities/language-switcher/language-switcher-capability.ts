@@ -20,10 +20,10 @@ import type { ICapabilityDeclaration } from "../../contracts/capability.contract
 export const LANGUAGE_SWITCHER_CAPABILITY: ICapabilityDeclaration = {
     id: "language-switcher",
     label: "Language switcher",
-    description: "UI language selector in the desktop tab strip and the mobile toolbar.",
+    description: "The language of the interface, chosen in the settings.",
     gate: {
         configPath: "modules.language-switcher.enabled",
-        // Registration-only. The button defaults OFF — visibility is gated late.
+        // Registration-only. The choice defaults OFF — visibility is gated late.
         enableWhenAbsent: true,
     },
     configSchema: {
@@ -31,12 +31,6 @@ export const LANGUAGE_SWITCHER_CAPABILITY: ICapabilityDeclaration = {
             type: "boolean",
             default: false,
             description: "Show the UI language selector (opt-in).",
-        },
-        display: {
-            type: "string",
-            default: "flag",
-            description:
-                "How each language is rendered: 'flag' (regional emoji) or 'code' (FR, EN…) when the platform does not draw flag emoji.",
         },
         languages: {
             type: "array",

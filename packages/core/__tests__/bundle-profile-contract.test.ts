@@ -16,14 +16,14 @@
  *     byte for byte (a `dist/` restored from turbo's cache ships types of older schemas);
  *  2. the declarations are self-contained: a script that only validates profiles must not pull
  *     the global `GeoLeaf` namespace, nor `maplibre-gl`, into its program;
- *  3. the public entry exports the ten root types, and only them — the contract, pinned;
+ *  3. the public entry exports the eleven root types, and only them — the contract, pinned;
  *  4. each `@geoleaf/core/schemas/<name>.schema.json` resolves through the exports map, from a
  *     directory OUTSIDE the monorepo, as an integrator resolves it;
  *  5. every file of every profile of the repo validates against the SHIPPED schemas, with the
  *     options the documentation teaches — and a profile with an unknown key does not;
  *  6. every one of those files type-checks against the SHIPPED declarations (the upper-bound
  *     promise), under the repo's compiler settings and under a plain `strict` + `nodenext`
- *     program — and a typo is refused on each of the ten root types, and below the root in an
+ *     program — and a typo is refused on each of the eleven root types, and below the root in an
  *     attribute field, where a presence-only branch would reopen the object.
  *
  * Point 6 is the one a reading cannot replace: rendered raw, the generator typed
@@ -59,6 +59,7 @@ const ROOT_TYPES: Record<string, string> = {
     "layer-config": "GeoLeafLayerConfig",
     layers: "GeoLeafLayersIndex",
     mapping: "GeoLeafDataMapping",
+    menu: "GeoLeafMenu",
     profile: "GeoLeafProfile",
     style: "GeoLeafLayerStyle",
     themes: "GeoLeafThemes",
@@ -80,6 +81,10 @@ const MINIMAL: Record<string, { ok: string; ko: string }> = {
     mapping: {
         ok: `{ src: { mapping: { id: "id" } } }`,
         ko: `{ src: { mapping: { id: "id" }, mappin: {} } }`,
+    },
+    menu: {
+        ok: `{ tabs: [{ id: "a", label: "A", items: [] }] }`,
+        ko: `{ tabs: [{ id: "a", label: "A", items: [] }], tab: [] }`,
     },
     // The extent is required: the core creates no map without one.
     profile: {

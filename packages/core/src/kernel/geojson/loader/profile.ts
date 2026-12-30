@@ -11,6 +11,7 @@
  */
 
 import { GeoJSONShared } from "../shared.js";
+import { VisibilityManager } from "../visibility-manager.js";
 import { forgetLateLoads, settleWithin, type PendingLoad } from "./pending-loads.js";
 import { announceLayerFailures, noteLayerReader, recordLayerFailure } from "./load-failures.js";
 import { MAP_UNAVAILABLE_ERROR } from "./single-layer.js";
@@ -477,6 +478,21 @@ function _splitTasksByTheme(
     return { immediateTasks, deferredTasks, deferredIds };
 }
 
+/**
+ * Says that these layers are shown, now that they are drawn. A theme says it for the layers it
+ * governs; without one nobody did, and the layer panel, the legend and the table kept the state they
+ * had read before the load — a layer on the map, and its switch off. A layer that the user or a theme
+ * chosen in the meantime has decided on keeps that decision.
+ */
+function _announceShown(layerIds: readonly string[]): void {
+    const { SYSTEM } = VisibilityManager.VisibilitySource;
+    for (const id of layerIds) {
+        const now = VisibilityManager.getVisibilityState(id);
+        if (now?.logicalState && now.source === SYSTEM)
+            VisibilityManager.setVisibility(id, true, SYSTEM);
+    }
+}
+
 function _scheduleDeferredLayers(
     deferredTasks: LayerTask[],
     deferredIds: string[],
@@ -487,7 +503,10 @@ function _scheduleDeferredLayers(
     // A layer that lands after the others were announced has its own row, and its own message.
     const onLate = (layerId?: string): void => {
         if (layerId === undefined) return;
-        if (state.layers.has(layerId)) _registerLayerManager([layerId]);
+        if (state.layers.has(layerId)) {
+            _registerLayerManager([layerId]);
+            _announceShown([layerId]);
+        }
         announceLayerFailures([layerId]);
     };
     self._loadLayersInIdle(deferredTasks, undefined, onLate)
@@ -499,6 +518,7 @@ function _scheduleDeferredLayers(
                     " deferred layer(s) loaded in background"
             );
             _registerLayerManager(loadedDeferredFiltered);
+            _announceShown(loadedDeferredFiltered.map((l) => l.id));
             // No theme governs these layers: nobody else will say which are missing.
             announceLayerFailures(deferredIds);
             try {
