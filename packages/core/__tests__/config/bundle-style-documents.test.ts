@@ -36,7 +36,7 @@ const COMPILER = path.join(packages.byName("@geoleaf/profile-bundle").absDir, "s
 /** A reduced profile: two static layers (three style files) and two templates (twelve and two instances). */
 const FIXTURE = path.join(__dirname, "fixtures/templated-profile");
 /** A deployed profile: the application's default one. */
-const DEPLOYED = "reunion";
+const DEPLOYED = "monde";
 const DEPLOYED_SRC = path.join(ROOT, "profiles", DEPLOYED);
 const BUNDLE = path.join(
     ROOT,

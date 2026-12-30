@@ -30,6 +30,9 @@
         },
         "unesco": {
             "use": "unesco"
+        },
+        "unesco_inscription": {
+            "use": "unesco"
         }
     },
     "taxonomies": {

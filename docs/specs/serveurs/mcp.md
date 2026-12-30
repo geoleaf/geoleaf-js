@@ -4,14 +4,16 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 4728efeea
-date: 29 décembre 2026
+verifie_contre: 7a673be9f
+date: 30 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (7a673be9f).** mcp 0.6.1 : le contrôle embarqué trouve une donnée partagée entre couches (`data.directory` en `../`). Aucun outil ne change.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `set_menu` accepte les fonctions à côté des onglets et des onglets sans nom. Relu : le menu.
 

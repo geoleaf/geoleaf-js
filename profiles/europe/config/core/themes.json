@@ -39,10 +39,10 @@
             ]
         },
         {
-            "id": "energie-renouvelables-2005",
-            "label": "Renouvelables en 2005",
+            "id": "energie-renouvelables",
+            "label": "Évolution des renouvelables",
             "type": "secondary",
-            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2005 (Eurostat), mêmes seuils pour toutes les années",
+            "description": "La part des énergies renouvelables dans la consommation finale d'énergie, de 2005 à 2024 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -51,105 +51,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2005"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_renouvelables",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "energie-renouvelables-2010",
-            "label": "Renouvelables en 2010",
-            "type": "secondary",
-            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2010 (Eurostat), mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2010"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "energie-renouvelables-2015",
-            "label": "Renouvelables en 2015",
-            "type": "secondary",
-            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2015 (Eurostat), mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2015"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "energie-renouvelables-2020",
-            "label": "Renouvelables en 2020",
-            "type": "secondary",
-            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2020 (Eurostat), mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2020"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "energie-renouvelables-2024",
-            "label": "Renouvelables en 2024",
-            "type": "secondary",
-            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2024 (Eurostat), mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2024"
                 },
                 {
                     "id": "routing-route",
@@ -300,10 +204,10 @@
             ]
         },
         {
-            "id": "climat-chauffage-2005",
-            "label": "Chauffage en 2005",
+            "id": "climat-chauffage",
+            "label": "Évolution du chauffage",
             "type": "secondary",
-            "description": "Degrés-jours de chauffage en 2005 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "description": "Les degrés-jours de chauffage : plus l'hiver est froid et long, plus le nombre est grand. De 2000 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -312,9 +216,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
+                    "id": "pays_chauffage",
                     "visible": true,
-                    "style": "chauffage_2005"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -324,10 +228,10 @@
             ]
         },
         {
-            "id": "climat-chauffage-2015",
-            "label": "Chauffage en 2015",
+            "id": "climat-climatisation",
+            "label": "Évolution de la climatisation",
             "type": "secondary",
-            "description": "Degrés-jours de chauffage en 2015 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "description": "Les degrés-jours de climatisation : plus l'été est chaud, plus le nombre est grand. De 2000 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -336,105 +240,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "chauffage_2015"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_climatisation",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-chauffage-2024",
-            "label": "Chauffage en 2024",
-            "type": "secondary",
-            "description": "Degrés-jours de chauffage en 2024 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "chauffage_2024"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-climatisation-2005",
-            "label": "Climatisation en 2005",
-            "type": "secondary",
-            "description": "Degrés-jours de climatisation en 2005 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "climatisation_2005"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-climatisation-2015",
-            "label": "Climatisation en 2015",
-            "type": "secondary",
-            "description": "Degrés-jours de climatisation en 2015 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "climatisation_2015"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-climatisation-2024",
-            "label": "Climatisation en 2024",
-            "type": "secondary",
-            "description": "Degrés-jours de climatisation en 2024 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "climatisation_2024"
                 },
                 {
                     "id": "routing-route",
@@ -525,10 +333,10 @@
             ]
         },
         {
-            "id": "economie-pib-2005",
-            "label": "PIB par habitant en 2005",
+            "id": "economie-pib",
+            "label": "Évolution du PIB par habitant",
             "type": "secondary",
-            "description": "Le PIB par habitant en standard de pouvoir d'achat en 2005, indice 100 pour l'Union européenne (Eurostat) ; mêmes seuils qu'en 2024",
+            "description": "Le PIB par habitant en standard de pouvoir d'achat, l'Union européenne valant 100 chaque année, de 2000 à 2024 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -537,9 +345,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
+                    "id": "pays_pib",
                     "visible": true,
-                    "style": "pib_2005"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -549,10 +357,10 @@
             ]
         },
         {
-            "id": "economie-chomage-2013",
-            "label": "Chômage en 2013",
+            "id": "economie-chomage",
+            "label": "Évolution du chômage",
             "type": "secondary",
-            "description": "Le taux de chômage des 15 à 74 ans en 2013, au plus fort de la crise de la zone euro (Eurostat)",
+            "description": "Le taux de chômage des 15 à 74 ans, de 2009 à 2025 (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -561,9 +369,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
+                    "id": "pays_chomage",
                     "visible": true,
-                    "style": "chomage_2013"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -573,10 +381,10 @@
             ]
         },
         {
-            "id": "economie-chomage-2025",
-            "label": "Chômage en 2025",
+            "id": "economie-esperance",
+            "label": "Évolution de l'espérance de vie",
             "type": "secondary",
-            "description": "Le taux de chômage des 15 à 74 ans en 2025 (Eurostat) ; mêmes seuils qu'en 2013",
+            "description": "L'espérance de vie à la naissance, de 2005 à 2024 : le recul de 2020 et 2021 se voit (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -585,57 +393,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "chomage_2025"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_esperance",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "economie-esperance-2005",
-            "label": "Espérance de vie en 2005",
-            "type": "secondary",
-            "description": "L'espérance de vie à la naissance en 2005, femmes et hommes ensemble (Eurostat)",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "esperance_2005"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "economie-esperance-2024",
-            "label": "Espérance de vie en 2024",
-            "type": "secondary",
-            "description": "L'espérance de vie à la naissance en 2024, femmes et hommes ensemble (Eurostat) ; mêmes seuils qu'en 2005",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "esperance_2024"
                 },
                 {
                     "id": "routing-route",
@@ -675,10 +435,10 @@
             ]
         },
         {
-            "id": "tourisme-nuitees-2019",
-            "label": "Nuitées en 2019",
+            "id": "tourisme-nuitees",
+            "label": "Évolution des nuitées",
             "type": "secondary",
-            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2019, dernière année avant la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
+            "description": "Les nuitées passées en hébergement touristique, de 2005 à 2025 : la chute de 2020 se voit (Eurostat). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [34, -25],
@@ -687,57 +447,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "nuitees_2019"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_nuitees",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "tourisme-nuitees-2020",
-            "label": "Nuitées en 2020",
-            "type": "secondary",
-            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2020, l'année de la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "nuitees_2020"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "tourisme-nuitees-2025",
-            "label": "Nuitées en 2025",
-            "type": "secondary",
-            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2025 (Eurostat) ; cercles à la même échelle pour toutes les années",
-            "view": {
-                "bounds": [
-                    [34, -25],
-                    [71, 45]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "nuitees_2025"
                 },
                 {
                     "id": "routing-route",

@@ -1747,7 +1747,7 @@ CallSignature | @geoleaf-plugins/studio.config.getPluginConfig.getPluginConfig |
 CallSignature | @geoleaf-plugins/studio.domain/publish-plan.contentNamedPath.contentNamedPath | doc:a887a36f2466
 CallSignature | @geoleaf-plugins/studio.domain/publish-plan.isContentNamed.isContentNamed | doc:e46c16641a62
 CallSignature | @geoleaf-plugins/studio.domain/publish-plan.publishOrder.publishOrder | doc:21beb6af49c7
-CallSignature | @geoleaf-plugins/studio.domain/publish-plan.renameDataReferences.renameDataReferences | doc:c558198e8cf0
+CallSignature | @geoleaf-plugins/studio.domain/publish-plan.renameDataReferences.renameDataReferences | doc:fd2a6c356173
 CallSignature | @geoleaf-plugins/studio.domain/qml-read.XmlParse.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/studio.domain/qml-read.readQml.readQml | doc:41b9d0650347
 CallSignature | @geoleaf-plugins/studio.domain/qml-style.convertQml.convertQml | doc:d6bfc7d1ce18

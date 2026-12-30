@@ -58,6 +58,23 @@ describe("renameDataReferences", () => {
         ]);
     });
 
+    it("follows the file into a layer that shares it, and leaves a namesake alone", () => {
+        const sharing: JsonObject = { data: { directory: "../layers/b/data", file: "b.geojson" } };
+        const namesake: JsonObject = { data: { file: "b.geojson" } };
+        const out = renameDataReferences(
+            new Map([
+                ["layers/c/c_config.json", sharing],
+                ["layers/d/d_config.json", namesake],
+            ]),
+            oldPath,
+            newPath
+        );
+        expect(out.get("layers/c/c_config.json")).toEqual({
+            data: { directory: "../layers/b/data", file: "b-89abcdef.geojson" },
+        });
+        expect(out.get("layers/d/d_config.json")).toBe(namesake);
+    });
+
     it("rewrites the layer's configuration, by name and by profile path", () => {
         const config: JsonObject = {
             data: { file: "b.geojson" },

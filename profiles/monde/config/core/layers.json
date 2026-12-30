@@ -56,6 +56,11 @@
             "layerManagerId": "data-atelier"
         },
         {
+            "id": "traces",
+            "configFile": "layers/traces/traces_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
             "id": "sentiers",
             "configFile": "layers/sentiers/sentiers_config.json",
             "layerManagerId": "data-atelier"
@@ -108,6 +113,36 @@
         {
             "id": "pays_foret",
             "configFile": "layers/pays_foret/pays_foret_config.json",
+            "layerManagerId": "data-climat"
+        },
+        {
+            "id": "pays_temperature",
+            "configFile": "layers/pays_temperature/pays_temperature_config.json",
+            "layerManagerId": "data-climat"
+        },
+        {
+            "id": "pays_co2",
+            "configFile": "layers/pays_co2/pays_co2_config.json",
+            "layerManagerId": "data-climat"
+        },
+        {
+            "id": "pays_renouvelables",
+            "configFile": "layers/pays_renouvelables/pays_renouvelables_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_esperance",
+            "configFile": "layers/pays_esperance/pays_esperance_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "unesco_inscription",
+            "configFile": "layers/unesco_inscription/unesco_inscription_config.json",
+            "layerManagerId": "data-lieux"
+        },
+        {
+            "id": "cyclones_saisons",
+            "configFile": "layers/cyclones_saisons/cyclones_saisons_config.json",
             "layerManagerId": "data-climat"
         }
     ]

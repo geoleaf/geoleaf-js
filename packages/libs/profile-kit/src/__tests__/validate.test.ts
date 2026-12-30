@@ -286,6 +286,15 @@ describe("checkLayer", () => {
         expect(keys(found)).toContain("studio.check.two-sources");
     });
 
+    it("finds a data file shared from another layer, `../` read from the profile folder", () => {
+        const shared = config({ data: { directory: "../layers/b/data", file: "b.geojson" } });
+        const path = "layers/b/data/b.geojson";
+        expect(keys(checkLayer("a", shared, new Map([[path, asset(path)]])))).not.toContain(
+            "studio.check.missing"
+        );
+        expect(keys(checkLayer("a", shared, new Map()))).toContain("studio.check.missing");
+    });
+
     it("refuses a FlatGeobuf file the draft lacks, and leaves its address alone", () => {
         const fgb = (url: string) =>
             files({ "layers/a/a_config.json": { id: "a", plugin: "flatgeobuf", data: { url } } });

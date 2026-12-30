@@ -38,7 +38,7 @@ Valeurs arrondies à deux décimales le 22/12/2026, pour la fiche et le tableau 
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Source**      | `https://ourworldindata.org/grapher/co-emissions-per-capita.csv`, `…/annual-temperature-anomalies.csv`, `…/life-expectancy.csv`                                   |
 | **Licence**     | CC BY 4.0                                                                                                                                                         |
-| **Colonnes**    | `co2_1970`, `co2_1990`, `co2_2010`, `co2_2024` ; `temp_1950`, `temp_1970`, `temp_1990`, `temp_2010`, `temp_2025` ; `esperance_1950`, `esperance_2023`             |
+| **Colonnes**    | `co2_2024` ; `temp_2025` ; `esperance_2023`                                                                                                                       |
 | **Attribution** | Our World in Data — Global Carbon Budget (CO₂) ; Copernicus C3S, ERA5 (anomalie de température à la moyenne de 1991-2020) ; Nations unies, WPP (espérance de vie) |
 
 Étapes : `filter` sur les années repères, `keep`, `pivot` sur l'année. Le CO₂ s'arrête à 2024 : la
@@ -50,10 +50,10 @@ valeur de 2025 publiée est une projection.
 | --------------- | --------------------------------------------------------------------------------------------------------- |
 | **Source**      | `https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv` |
 | **Licence**     | CC BY 4.0                                                                                                 |
-| **Colonnes**    | `ren_2015`, `ren_2024`                                                                                    |
+| **Colonnes**    | `ren_2024`                                                                                                |
 | **Attribution** | Ember — Yearly Electricity Data                                                                           |
 
-Filtres : filière `Renewables`, aires de type « pays ou économie », années 2015 et 2024 (2025 ne couvre
+Filtres : filière `Renewables`, aires de type « pays ou économie », année 2024 (2025 ne couvre
 encore que 95 pays) ; `pivot` sur l'année. Instantané : le fichier ne sert pas d'en-tête CORS.
 
 ## 5. Banque mondiale — accès à l'électricité
@@ -235,13 +235,13 @@ relief du fond de carte. Une image Sentinel-2 en UTM a été écartée : le gref
 
 ## 19. Jeux de démonstration rédigés pour le profil
 
-| Champ        | Valeur                                                                             |
-| ------------ | ---------------------------------------------------------------------------------- |
-| **Source**   | rédigés pour le profil, le 22/12/2026                                              |
-| **Licence**  | celle du dépôt (MIT)                                                               |
-| **Fichiers** | `layers/carnet/data/carnet.geojson`, `layers/zones_etude/data/zones-etude.geojson` |
+| Champ        | Valeur                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Source**   | rédigés pour le profil, les 22 et 30/12/2026                                                                            |
+| **Licence**  | celle du dépôt (MIT)                                                                                                    |
+| **Fichiers** | `layers/carnet/data/carnet.geojson`, `layers/zones_etude/data/zones-etude.geojson`, `layers/traces/data/traces.geojson` |
 
-Huit lieux d'un carnet de voyage et trois rectangles : ils servent à montrer l'édition, et ne sont pas
+Huit lieux d'un carnet de voyage, trois rectangles et deux lignes : ils servent à montrer l'édition, et ne sont pas
 une source. Les statuts et les notes du carnet sont fictifs. Les liens mènent à Wikipédia ; les images
 sont des tuiles NASA Blue Marble (section 16).
 
@@ -294,6 +294,20 @@ une zone sans donnée, souvent des nuages.
 
 Lue en direct : le modèle mondial, cumul des six heures précédentes. La politique d'usage du service interdit la copie en
 masse des tuiles : cette couche ne se prépare pas pour le hors ligne.
+
+## 22. Séries annuelles — température, CO₂, électricité renouvelable, espérance de vie
+
+| Champ           | Valeur                                                                                                                                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | `https://ourworldindata.org/grapher/annual-temperature-anomalies.csv`, `…/co-emissions-per-capita.csv`, `…/life-expectancy.csv` ; Ember, le fichier de la section 4 ; extraction du 30/12/2026                                                             |
+| **Licence**     | CC BY 4.0                                                                                                                                                                                                                                                  |
+| **Fichiers**    | `layers/pays_temperature/data/pays_temperature.csv` (1950 à 2025), `layers/pays_co2/data/pays_co2.csv` (1950 à 2024), `layers/pays_renouvelables/data/pays_renouvelables.csv` (2000 à 2024), `layers/pays_esperance/data/pays_esperance.csv` (1950 à 2023) |
+| **Attribution** | Copernicus C3S, ERA5 ; Global Carbon Budget ; Nations unies, WPP — traitement Our World in Data ; Ember, Yearly Electricity Data                                                                                                                           |
+
+Préparé **hors du MCP** : une colonne par année, arrondie à deux décimales, `OWID_KOS` devenant `XKX`. Les
+contours sont ceux de la section 1, lus dans le dossier de la couche `pays` : un seul fichier pour toutes les
+cartes. Le CO₂ s'arrête à 2024, la valeur de 2025 étant une projection. Les couches `unesco_inscription` et
+`cyclones_saisons` lisent de même les fichiers des sections 10 et 8.
 
 ## Fond de carte
 

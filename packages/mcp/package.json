@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/mcp",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf MCP server — lets any MCP client (an AI assistant) describe, write, validate and export a GeoLeaf profile, inside one folder chosen at launch.",

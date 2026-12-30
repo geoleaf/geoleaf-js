@@ -31,16 +31,26 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.33.1 <Badge type="tip" text="2026-12-25" />
+## Release v4.0.0 <Badge type="tip" text="2026-12-30" />
 
-A patch release of `@geoleaf/core`.
+A major release of `@geoleaf/core`: the interface is new. The map, the layers, the styles, the data
+and the offline storage are unchanged. It is published with version 2.0.0 of every plugin that has an
+interface, `@geoleaf/mcp` 0.6.0 and `@geoleaf/field-renderer` 1.6.1.
 
 **Highlights:**
 
-- **Added** — when a write queued offline replaces a version changed elsewhere in the meantime, one
-  warning says so on screen, with the number of versions replaced.
+- **Added** — tabs, a ribbon and panels beside the map, a menu each profile composes
+  ([the menu guide](./MENU_GUIDE.md)), five palettes, and filters that follow the displayed layers.
+- **Added** — a new plugin, `@geoleaf-plugins/timeline`: a map that moves through time.
+- **Changed** — a page downloads one language, its own, and keeps it offline.
+- **Fixed** — what a screen reader said wrong, heard state by state with NVDA and Chrome.
+- **Removed** — the former interface, with its profile keys, classes and variables:
+  [Moving to version 4](./MIGRATION_V4.md) lists each one and what replaces it.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.33.1 (2026-12-25) — a patch release of `@geoleaf/core`: when a write queued offline
+replaces a version changed elsewhere in the meantime, one warning says so on screen.
 
 Release v3.33.0 (2026-12-25) — a minor release of `@geoleaf/core`, published with `@geoleaf/mcp`
 0.5.0, `@geoleaf/field-renderer` 1.6.0 and nineteen plugins: a shared link opens the very view it was

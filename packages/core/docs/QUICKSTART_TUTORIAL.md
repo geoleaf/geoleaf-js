@@ -67,7 +67,7 @@ Or from a CDN:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.22/dist/maplibre-gl.css" />
 <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf-main.min.css"
+    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf-main.min.css"
 />
 <script type="module">
     import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22/dist/maplibre-gl.mjs";
@@ -75,7 +75,7 @@ Or from a CDN:
 </script>
 <script
     type="module"
-    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf.esm.js"
+    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf.esm.js"
 ></script>
 ```
 
@@ -105,7 +105,7 @@ from another origin — so parsing runs on the main thread and a console warning
         />
         <link
             rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf-main.min.css"
+            href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf-main.min.css"
         />
     </head>
     <body>
@@ -122,7 +122,7 @@ from another origin — so parsing runs on the main thread and a console warning
         </script>
         <script
             type="module"
-            src="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf.esm.js"
+            src="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf.esm.js"
         ></script>
         <script type="module">
             // Full boot with a profile: the configuration file of step 3 names it

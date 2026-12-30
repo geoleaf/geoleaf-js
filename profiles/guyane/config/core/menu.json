@@ -82,6 +82,9 @@
     ],
     "bottom": [
         {
+            "function": "timeline.bar"
+        },
+        {
             "function": "table.panel"
         },
         {

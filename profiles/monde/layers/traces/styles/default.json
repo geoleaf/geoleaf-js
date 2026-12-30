@@ -1,0 +1,25 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#0f766e",
+        "opacity": 1,
+        "weight": 4
+    },
+    "label": {
+        "enabled": true,
+        "visibleByDefault": false,
+        "field": "nom",
+        "color": "#134e4a",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 8
+        }
+    },
+    "legend": {
+        "label": "Tracé (démonstration)"
+    }
+}

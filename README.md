@@ -127,11 +127,11 @@ advertised a version the registry had never seen.
 
 <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf-main.min.css"
+    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf-main.min.css"
 />
 <script
     type="module"
-    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf.esm.js"
+    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf.esm.js"
 ></script>
 ```
 
@@ -417,8 +417,8 @@ working without network: edits wait in a local queue and reach the server when i
 
 ### Demonstration profiles
 
-The repository ships five demonstration profiles — `reunion` (the default), `guyane`, `metropole`,
-`europe` and `monde` — to show the profile model at work on open public data: joined tables, time
+The repository ships five demonstration profiles — `monde` (the default), `reunion`, `guyane`,
+`metropole` and `europe` — to show the profile model at work on open public data: joined tables, time
 series, maps played date by date, live layers, relief, clusters, circuits, offline preparation. They are showcases, not the
 product's target; what each one shows is listed in [`profiles/README.md`](profiles/README.md).
 
@@ -436,7 +436,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 {
     "debug": false,
     "data": {
-        "activeProfile": "reunion",
+        "activeProfile": "monde",
         "profilesBasePath": "../profiles", // relative to THIS file
     },
     "modules": {
@@ -548,7 +548,7 @@ import "@geoleaf/core/style.css";
 > `@geoleaf/core/dist/…` throws `ERR_PACKAGE_PATH_NOT_EXPORTED` — the stylesheet is called
 > `@geoleaf/core/style.css`. A **CDN URL**, on the other hand, resolves nothing at all: jsDelivr and
 > unpkg serve the tarball **flat** and ignore the `exports` map, so
-> `…/@geoleaf/core@3/dist/geoleaf.esm.js` stays valid. Both forms below are therefore
+> `…/@geoleaf/core@4/dist/geoleaf.esm.js` stays valid. Both forms below are therefore
 > correct **each within its own regime**; aligning the CDN URLs on `./style.css` would break them.
 >
 > The list of subpaths that are actually open:
@@ -570,11 +570,11 @@ repository tests, and the minimum the core requires.
 
 <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf-main.min.css"
+    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf-main.min.css"
 />
 <script
     type="module"
-    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@3/dist/geoleaf.esm.js"
+    src="https://cdn.jsdelivr.net/npm/@geoleaf/core@4/dist/geoleaf.esm.js"
 ></script>
 ```
 

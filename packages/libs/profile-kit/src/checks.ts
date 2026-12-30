@@ -25,7 +25,13 @@ import {
     layerConfigPath,
     moduleFilePath,
 } from "./paths.js";
-import { armedVectorTiles, flatgeobufPath, pluginsRequiredBy } from "./source.js";
+import {
+    armedVectorTiles,
+    declaredDataPath,
+    flatgeobufPath,
+    isOutsideProfile,
+    pluginsRequiredBy,
+} from "./source.js";
 import { dataExtents, startMissesData } from "./start-view.js";
 import { carriesKey, maskUrl } from "./url-policy.js";
 
@@ -266,9 +272,9 @@ function sourceFamilies(config: JsonObject): number {
     return families.filter(Boolean).length;
 }
 
-/** A layer's file in one of its folders, unless the name is an address. */
-function layerFile(layerId: string, folder: JsonValue | undefined, file: string): string | null {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(file) || file.startsWith("/")) return null;
+/** A layer's style file in its folder, unless the name is an address. */
+function styleFile(layerId: string, folder: JsonValue | undefined, file: string): string | null {
+    if (isOutsideProfile(file)) return null;
     const dir = typeof folder === "string" && folder ? folder : null;
     return dir ? `${LAYERS_DIR}/${layerId}/${dir}/${file}` : `${LAYERS_DIR}/${layerId}/${file}`;
 }
@@ -295,7 +301,7 @@ export function checkLayer(
         out.push(find("error", "studio.check.two-sources", path, ["data"]));
     const data = asObject(config["data"]);
     const dataName = typeof data["file"] === "string" ? data["file"] : null;
-    const dataPath = dataName ? layerFile(layerId, data["directory"] ?? "data", dataName) : null;
+    const dataPath = declaredDataPath(layerId, data);
     if (dataName?.startsWith("/"))
         out.push(find("warning", "studio.check.root-path", path, ["data", "file"], dataName));
     const fgb = flatgeobufPath(config);
@@ -328,7 +334,7 @@ export function checkLayer(
     asArray(styles["available"]).forEach((entry, i) => {
         const file = asObject(entry)["file"];
         if (typeof file !== "string") return;
-        const stylePath = layerFile(layerId, styles["directory"] ?? "styles", file);
+        const stylePath = styleFile(layerId, styles["directory"] ?? "styles", file);
         const style = stylePath ? files.get(stylePath) : undefined;
         if (stylePath && !style) {
             out.push(

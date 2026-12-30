@@ -1,0 +1,279 @@
+{
+    "id": "pays_climatisation",
+    "label": "Besoins de climatisation : évolution depuis 2000",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Eurostat"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/europe/layers/pays_climatisation/data/pays_climatisation.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "geo",
+            "table": "geo"
+        },
+        "fields": {
+            "cdd_2000": {
+                "column": "cdd_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2001": {
+                "column": "cdd_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2002": {
+                "column": "cdd_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2003": {
+                "column": "cdd_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2004": {
+                "column": "cdd_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2005": {
+                "column": "cdd_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2006": {
+                "column": "cdd_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2007": {
+                "column": "cdd_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2008": {
+                "column": "cdd_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2009": {
+                "column": "cdd_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2010": {
+                "column": "cdd_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2011": {
+                "column": "cdd_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2012": {
+                "column": "cdd_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2013": {
+                "column": "cdd_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2014": {
+                "column": "cdd_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2015": {
+                "column": "cdd_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2016": {
+                "column": "cdd_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2017": {
+                "column": "cdd_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2018": {
+                "column": "cdd_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2019": {
+                "column": "cdd_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2020": {
+                "column": "cdd_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2021": {
+                "column": "cdd_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2022": {
+                "column": "cdd_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2023": {
+                "column": "cdd_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2024": {
+                "column": "cdd_2024",
+                "type": "number",
+                "kind": "rate"
+            },
+            "cdd_2025": {
+                "column": "cdd_2025",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "2000": "cdd_2000",
+            "2001": "cdd_2001",
+            "2002": "cdd_2002",
+            "2003": "cdd_2003",
+            "2004": "cdd_2004",
+            "2005": "cdd_2005",
+            "2006": "cdd_2006",
+            "2007": "cdd_2007",
+            "2008": "cdd_2008",
+            "2009": "cdd_2009",
+            "2010": "cdd_2010",
+            "2011": "cdd_2011",
+            "2012": "cdd_2012",
+            "2013": "cdd_2013",
+            "2014": "cdd_2014",
+            "2015": "cdd_2015",
+            "2016": "cdd_2016",
+            "2017": "cdd_2017",
+            "2018": "cdd_2018",
+            "2019": "cdd_2019",
+            "2020": "cdd_2020",
+            "2021": "cdd_2021",
+            "2022": "cdd_2022",
+            "2023": "cdd_2023",
+            "2024": "cdd_2024",
+            "2025": "cdd_2025"
+        },
+        "as": "cdd"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Degrés-jours de climatisation",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.cdd",
+                "label": "Degrés-jours de climatisation, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.cdd_2000",
+                "label": "Degrés-jours de climatisation en 2000",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.cdd_2025",
+                "label": "Degrés-jours de climatisation en 2025",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "sortable": true
+            },
+            {
+                "field": "properties.cdd_2000",
+                "label": "2000",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.cdd_2025",
+                "label": "2025",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.cdd_2025",
+            "order": "desc"
+        }
+    }
+}

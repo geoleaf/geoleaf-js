@@ -4,14 +4,16 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 722e6d852
-date: 29 décembre 2026
+verifie_contre: d0740aa80
+date: 30 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (d0740aa80).** Studio 2.0.1 : ouvre et exporte un profil dont plusieurs couches partagent un fichier ; à la publication, le fichier renommé l'est dans chaque couche qui le lit. Relu : la publication.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `2af5a8dca` : le studio est rangé dans Partager, après le cache hors ligne (`1268f4dbc`). `64e20e08c` : sur téléphone, l'aperçu cadre la donnée entre le champ d'adresse et la feuille, à découvert. La composition du menu a une place à côté des onglets, et un onglet connu du core se passe de nom. Relu : le menu.
 

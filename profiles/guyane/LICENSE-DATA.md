@@ -57,7 +57,7 @@ l'ensemble : Licence Ouverte 2.0, attribution « GeoLeaf, d'après IGN BD TOPO e
 | **Attribution** | Insee (Melodi)                                                                               |
 
 Transformation : millésimes 1968, 1975, 1982, 1990, 1999, 2010 et 2025 ; code commune extrait de
-`COM-…` ; table pivotée, une colonne par année.
+`COM-…` ; table pivotée, une colonne par année. La couche animée `communes_population` lit la même table et les mêmes contours.
 
 ## 5. EDF SEI — registre des installations de production (Guyane)
 

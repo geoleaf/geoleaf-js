@@ -1,0 +1,279 @@
+{
+    "id": "pays_chauffage",
+    "label": "Besoins de chauffage : évolution depuis 2000",
+    "zIndex": 40,
+    "geometry": "polygon",
+    "_comment": "Outlines shared with the `pays` layer: one file, one download.",
+    "data": {
+        "directory": "../layers/pays/data",
+        "file": "pays.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "Natural Earth · Eurostat"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/europe/layers/pays_chauffage/data/pays_chauffage.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "geo",
+            "table": "geo"
+        },
+        "fields": {
+            "hdd_2000": {
+                "column": "hdd_2000",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2001": {
+                "column": "hdd_2001",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2002": {
+                "column": "hdd_2002",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2003": {
+                "column": "hdd_2003",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2004": {
+                "column": "hdd_2004",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2005": {
+                "column": "hdd_2005",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2006": {
+                "column": "hdd_2006",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2007": {
+                "column": "hdd_2007",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2008": {
+                "column": "hdd_2008",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2009": {
+                "column": "hdd_2009",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2010": {
+                "column": "hdd_2010",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2011": {
+                "column": "hdd_2011",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2012": {
+                "column": "hdd_2012",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2013": {
+                "column": "hdd_2013",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2014": {
+                "column": "hdd_2014",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2015": {
+                "column": "hdd_2015",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2016": {
+                "column": "hdd_2016",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2017": {
+                "column": "hdd_2017",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2018": {
+                "column": "hdd_2018",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2019": {
+                "column": "hdd_2019",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2020": {
+                "column": "hdd_2020",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2021": {
+                "column": "hdd_2021",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2022": {
+                "column": "hdd_2022",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2023": {
+                "column": "hdd_2023",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2024": {
+                "column": "hdd_2024",
+                "type": "number",
+                "kind": "rate"
+            },
+            "hdd_2025": {
+                "column": "hdd_2025",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "time": {
+        "columns": {
+            "2000": "hdd_2000",
+            "2001": "hdd_2001",
+            "2002": "hdd_2002",
+            "2003": "hdd_2003",
+            "2004": "hdd_2004",
+            "2005": "hdd_2005",
+            "2006": "hdd_2006",
+            "2007": "hdd_2007",
+            "2008": "hdd_2008",
+            "2009": "hdd_2009",
+            "2010": "hdd_2010",
+            "2011": "hdd_2011",
+            "2012": "hdd_2012",
+            "2013": "hdd_2013",
+            "2014": "hdd_2014",
+            "2015": "hdd_2015",
+            "2016": "hdd_2016",
+            "2017": "hdd_2017",
+            "2018": "hdd_2018",
+            "2019": "hdd_2019",
+            "2020": "hdd_2020",
+            "2021": "hdd_2021",
+            "2022": "hdd_2022",
+            "2023": "hdd_2023",
+            "2024": "hdd_2024",
+            "2025": "hdd_2025"
+        },
+        "as": "hdd"
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Degrés-jours de chauffage",
+                "file": "default.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.hdd",
+                "label": "Degrés-jours de chauffage, à la date montrée",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.hdd_2000",
+                "label": "Degrés-jours de chauffage en 2000",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.hdd_2025",
+                "label": "Degrés-jours de chauffage en 2025",
+                "primitive": "number",
+                "widget": "metric",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "sortable": true
+            },
+            {
+                "field": "properties.hdd_2000",
+                "label": "2000",
+                "sortable": true,
+                "type": "number"
+            },
+            {
+                "field": "properties.hdd_2025",
+                "label": "2025",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.hdd_2025",
+            "order": "desc"
+        }
+    }
+}

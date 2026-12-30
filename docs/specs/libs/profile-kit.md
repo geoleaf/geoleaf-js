@@ -4,14 +4,16 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 4728efeea
-date: 29 décembre 2026
+verifie_contre: 7a673be9f
+date: 30 décembre 2026
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (7a673be9f).** Le fichier de données d'une couche se trouve par une seule règle, `declaredDataPath` : un `data.directory` qui commence par `../` se lit depuis le dossier du profil, comme dans le core. Relu : le contrôle des couches.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `a3bcf1dde` : descripteur et catalogue régénérés sans la fonction d'ajout de point de l'éditeur. Aucun contrat ne change.
 

@@ -1,0 +1,67 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "trace-001",
+      "properties": {
+        "id": "trace-001",
+        "nom": "Tracé A — traversée de l'Atlantique",
+        "categorie": "Océan",
+        "description": "Ligne de démonstration, des Canaries aux Antilles."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -16,
+            28
+          ],
+          [
+            -28,
+            22
+          ],
+          [
+            -44,
+            17
+          ],
+          [
+            -60.5,
+            14.5
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "trace-002",
+      "properties": {
+        "id": "trace-002",
+        "nom": "Tracé B — traversée du Sahara",
+        "categorie": "Terre",
+        "description": "Ligne de démonstration, de la Méditerranée au golfe de Guinée."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3,
+            36
+          ],
+          [
+            5,
+            27
+          ],
+          [
+            8,
+            17
+          ],
+          [
+            3.4,
+            6.6
+          ]
+        ]
+      }
+    }
+  ]
+}

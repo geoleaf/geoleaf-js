@@ -17,6 +17,7 @@
 
 import { type JsonObject, type JsonValue } from "./json.js";
 import { layerDataDir } from "./assets.js";
+import { layerDataPath } from "./paths.js";
 
 /** How a layer gets its data. */
 export type SourceDecl =
@@ -189,8 +190,7 @@ export function sourceEntries(layerId: string, decl: SourceDecl): Array<[string,
 export function flatgeobufPath(config: JsonObject): string | null {
     if (config.plugin !== "flatgeobuf" || !isObject(config.data)) return null;
     const url = config.data.url;
-    if (typeof url !== "string" || !url || url.startsWith("/")) return null;
-    return /^[a-z][a-z0-9+.-]*:/i.test(url) ? null : url;
+    return typeof url !== "string" || !url || isOutsideProfile(url) ? null : url;
 }
 
 /**
@@ -268,4 +268,26 @@ function compact(entries: Record<string, JsonValue | undefined>): JsonObject {
             (entry): entry is [string, JsonValue] => entry[1] !== undefined
         )
     );
+}
+
+/** Tells a name that is no file of the profile: an address, or a path from the server's root. */
+export function isOutsideProfile(file: string): boolean {
+    return /^[a-z][a-z0-9+.-]*:/i.test(file) || file.startsWith("/");
+}
+
+/**
+ * The profile-relative path of the GeoJSON file a layer's `data` block names.
+ *
+ * @param layerId - The layer.
+ * @param data - Its `data` block.
+ * @returns The path, by the rule of {@link layerDataPath}, `data.directory` defaulting to `data`;
+ *   `null` when the block names no file, or an address.
+ * @example
+ * declaredDataPath("sites", { file: "sites.geojson" }); // "layers/sites/data/sites.geojson"
+ */
+export function declaredDataPath(layerId: string, data: JsonObject): string | null {
+    const file = data["file"];
+    if (typeof file !== "string" || !file || isOutsideProfile(file)) return null;
+    const directory = data["directory"] ?? "data";
+    return layerDataPath(layerId, typeof directory === "string" ? directory : null, file);
 }

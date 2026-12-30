@@ -48,7 +48,8 @@
             "measure": "config/plugins/measure.json",
             "position-share": "config/plugins/position-share.json",
             "spatial-join": "config/plugins/spatial-join.json",
-            "route": "config/plugins/route.json"
+            "route": "config/plugins/route.json",
+            "timeline": "config/plugins/timeline.json"
         },
         "mappingFile": "config/core/mapping.json"
     }

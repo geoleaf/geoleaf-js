@@ -11,36 +11,6 @@
                 "file": "default.json"
             },
             {
-                "id": "pop_1968",
-                "label": "Population 1968",
-                "file": "pop_1968.json"
-            },
-            {
-                "id": "pop_1975",
-                "label": "Population 1975",
-                "file": "pop_1975.json"
-            },
-            {
-                "id": "pop_1982",
-                "label": "Population 1982",
-                "file": "pop_1982.json"
-            },
-            {
-                "id": "pop_1990",
-                "label": "Population 1990",
-                "file": "pop_1990.json"
-            },
-            {
-                "id": "pop_1999",
-                "label": "Population 1999",
-                "file": "pop_1999.json"
-            },
-            {
-                "id": "pop_2010",
-                "label": "Population 2010",
-                "file": "pop_2010.json"
-            },
-            {
                 "id": "pop_2025",
                 "label": "Population 2025",
                 "file": "pop_2025.json"
@@ -86,31 +56,6 @@
                 "type": "number",
                 "kind": "count"
             },
-            "pop_1975": {
-                "column": "pop_1975",
-                "type": "number",
-                "kind": "count"
-            },
-            "pop_1982": {
-                "column": "pop_1982",
-                "type": "number",
-                "kind": "count"
-            },
-            "pop_1990": {
-                "column": "pop_1990",
-                "type": "number",
-                "kind": "count"
-            },
-            "pop_1999": {
-                "column": "pop_1999",
-                "type": "number",
-                "kind": "count"
-            },
-            "pop_2010": {
-                "column": "pop_2010",
-                "type": "number",
-                "kind": "count"
-            },
             "pop_2025": {
                 "column": "pop_2025",
                 "type": "number",
@@ -118,11 +63,6 @@
             },
             "puissance_kw": {
                 "column": "puissance_kw",
-                "type": "number",
-                "kind": "count"
-            },
-            "installations": {
-                "column": "installations",
                 "type": "number",
                 "kind": "count"
             },
@@ -140,11 +80,6 @@
                 "column": "conso_menage_mwh",
                 "type": "number",
                 "kind": "rate"
-            },
-            "logements": {
-                "column": "logements",
-                "type": "number",
-                "kind": "count"
             }
         }
     },

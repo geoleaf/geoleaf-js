@@ -68,6 +68,11 @@
         {
             "id": "routing-route",
             "configFile": "layers/routing-route/routing-route_config.json"
+        },
+        {
+            "id": "communes_population",
+            "configFile": "layers/communes_population/communes_population_config.json",
+            "layerManagerId": "data-territoire"
         }
     ]
 }

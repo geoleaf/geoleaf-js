@@ -38,7 +38,7 @@ sont écartés). Licence de l'ensemble : CC BY 4.0.
 | --------------- | ------------------------------------------------------------------------------------------------------------------- |
 | **Source**      | API JSON-stat `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/` — `nrg_ind_ren` et `nrg_ti_eh` |
 | **Licence**     | CC BY 4.0                                                                                                           |
-| **Colonnes**    | `ren_2005`, `ren_2010`, `ren_2015`, `ren_2020`, `ren_2024` ; `import_2024`                                          |
+| **Colonnes**    | `ren_2024` ; `import_2024`                                                                                          |
 | **Attribution** | Eurostat                                                                                                            |
 
 `nrg_ind_ren?nrg_bal=REN&unit=PC&sinceTimePeriod=2005` : part des renouvelables dans la consommation
@@ -49,23 +49,23 @@ sans donnée.
 
 ## 4. Eurostat — degrés-jours de chauffage et de climatisation
 
-| Champ           | Valeur                                                                  |
-| --------------- | ----------------------------------------------------------------------- |
-| **Source**      | `nrg_chdd_a`, `indic_nrg=HDD` puis `indic_nrg=CDD`                      |
-| **Licence**     | CC BY 4.0                                                               |
-| **Colonnes**    | `hdd_2005`, `hdd_2015`, `hdd_2024` ; `cdd_2005`, `cdd_2015`, `cdd_2024` |
-| **Attribution** | Eurostat                                                                |
+| Champ           | Valeur                                             |
+| --------------- | -------------------------------------------------- |
+| **Source**      | `nrg_chdd_a`, `indic_nrg=HDD` puis `indic_nrg=CDD` |
+| **Licence**     | CC BY 4.0                                          |
+| **Colonnes**    | `hdd_2024`                                         |
+| **Attribution** | Eurostat                                           |
 
 Mêmes étapes (`keep`, `pivot`). 31 pays publiés.
 
 ## 5. Eurostat — économie et société
 
-| Champ           | Valeur                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| **Source**      | `nama_10_pc`, `une_rt_a`, `demo_mlexpec`                                                     |
-| **Licence**     | CC BY 4.0                                                                                    |
-| **Colonnes**    | `pib_2005`, `pib_2024` ; `chomage_2013`, `chomage_2025` ; `esperance_2005`, `esperance_2024` |
-| **Attribution** | Eurostat                                                                                     |
+| Champ           | Valeur                                         |
+| --------------- | ---------------------------------------------- |
+| **Source**      | `nama_10_pc`, `une_rt_a`, `demo_mlexpec`       |
+| **Licence**     | CC BY 4.0                                      |
+| **Colonnes**    | `pib_2024` ; `chomage_2025` ; `esperance_2024` |
+| **Attribution** | Eurostat                                       |
 
 `nama_10_pc?na_item=B1GQ&unit=PC_EU27_2020_HAB_MPPS_CP` : PIB par habitant en standard de pouvoir
 d'achat, indice UE = 100. `une_rt_a?age=Y15-74&sex=T&unit=PC_ACT` : taux de chômage, publié pour
@@ -78,7 +78,7 @@ de vie à la naissance. Mêmes étapes.
 | --------------- | -------------------------------------------------------- |
 | **Source**      | `tour_occ_ninat?c_resid=TOTAL&unit=NR&nace_r2=I551-I553` |
 | **Licence**     | CC BY 4.0                                                |
-| **Colonnes**    | `nuitees_2019`, `nuitees_2020`, `nuitees_2025`           |
+| **Colonnes**    | aucune ici : voir la section 15                          |
 | **Attribution** | Eurostat                                                 |
 
 Nuitées dans les hôtels, campings et autres hébergements de courte durée. Mêmes étapes.
@@ -219,6 +219,18 @@ partie, avec le jour de début, le pays, la province et la surface ; 3 467 incen
 détail : la source relevait 1 331 feux en 2016 et 23 188 en 2025, parce qu'elle voit des feux de plus en
 plus petits. Au-dessus de 500 ha, les années se comparent
 mieux (251 et 550), mais la carte montre des incendies : elle ne mesure pas une tendance.
+
+## 15. Eurostat — séries annuelles des cartes animées
+
+| Champ           | Valeur                                                                                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | les jeux des sections 3 à 6, avec les mêmes filtres ; extraction du 30/12/2026                                                                                                                                              |
+| **Licence**     | CC BY 4.0                                                                                                                                                                                                                   |
+| **Fichiers**    | `layers/pays_<série>/data/pays_<série>.csv` : `renouvelables` (2005 à 2024), `chauffage` et `climatisation` (2000 à 2025), `pib` (2000 à 2024), `chomage` (2009 à 2025), `esperance` (2005 à 2024), `nuitees` (2005 à 2025) |
+| **Attribution** | Eurostat                                                                                                                                                                                                                    |
+
+Préparé **hors du MCP** : une colonne par année, arrondie à une décimale. Les contours sont ceux de la section 1,
+lus dans le dossier de la couche `pays`. Un pays sans valeur pour une année reste gris cette année-là.
 
 ## Services appelés à la demande
 

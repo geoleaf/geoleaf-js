@@ -25,8 +25,8 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 77 |
-| Champs déclarés | 340 |
+| Couches portant un bloc `attributes` | 92 |
+| Champs déclarés | 401 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
 | Couches sans aucune déclaration de lecture | 24 |
 
@@ -86,6 +86,34 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | europe | pays | `properties.import_2024` | Électricité importée en 2024 (GWh) | `number` | `number` | `· · S` | rendered | — | — |
 | europe | pays | `properties.nb_centrales` | Centrales de 50 MW et plus | `number` | `number` | `· · S` | rendered | — | — |
 | europe | pays | `properties.puissance_installee_mw` | Puissance de ces centrales (MW) | `number` | `number` | `· · S` | rendered | — | — |
+| europe | pays_chauffage | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_chauffage | `properties.hdd` | Degrés-jours de chauffage, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_chauffage | `properties.hdd_2000` | Degrés-jours de chauffage en 2000 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_chauffage | `properties.hdd_2025` | Degrés-jours de chauffage en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_chomage | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_chomage | `properties.chomage` | Taux de chômage, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_chomage | `properties.chomage_2009` | Taux de chômage en 2009 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_chomage | `properties.chomage_2025` | Taux de chômage en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_climatisation | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_climatisation | `properties.cdd` | Degrés-jours de climatisation, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_climatisation | `properties.cdd_2000` | Degrés-jours de climatisation en 2000 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_climatisation | `properties.cdd_2025` | Degrés-jours de climatisation en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_esperance | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_esperance | `properties.esperance` | Espérance de vie, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_esperance | `properties.esperance_2005` | Espérance de vie en 2005 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_esperance | `properties.esperance_2024` | Espérance de vie en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_nuitees | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_nuitees | `properties.nuitees` | Nuitées, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_nuitees | `properties.nuitees_2005` | Nuitées en 2005 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_nuitees | `properties.nuitees_2025` | Nuitées en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_pib | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_pib | `properties.pib` | PIB par habitant, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_pib | `properties.pib_2000` | PIB par habitant en 2000 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_pib | `properties.pib_2024` | PIB par habitant en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_renouvelables | `properties.nom ★` | nom | `string` | `text` | `T P S` | rendered | title | — |
+| europe | pays_renouvelables | `properties.ren` | Part des renouvelables, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| europe | pays_renouvelables | `properties.ren_2005` | Part des renouvelables en 2005 | `number` | `metric` | `· · S` | rendered | — | — |
+| europe | pays_renouvelables | `properties.ren_2024` | Part des renouvelables en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
 | europe | seismes | `properties.place ★` | Lieu | `string` | `text` | `T P S` | rendered | title | — |
 | europe | seismes | `properties.mag` | Magnitude | `number` | `number` | `· P S` | rendered | — | — |
 | europe | seismes | `properties.time` | Date | `string` | `date` | `· P S` | rendered | — | — |
@@ -114,6 +142,10 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | guyane | communes | `properties.conso_menage_mwh` | Consommation moyenne d'un logement | `number` | `metric` | `· · S` | rendered | — | — |
 | guyane | communes | `properties.nb_sites` | Sites à visiter (jointure spatiale) | `number` | `number` | `· · S` | rendered | — | — |
 | guyane | communes | `properties.code` | Code Insee | `string` | `text` | `· · S` | rendered | — | — |
+| guyane | communes_population | `properties.nom ★` | Commune | `string` | `text` | `T P S` | rendered | title | — |
+| guyane | communes_population | `properties.pop` | Population, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| guyane | communes_population | `properties.pop_1968` | Population en 1968 | `number` | `metric` | `· · S` | rendered | — | — |
+| guyane | communes_population | `properties.pop_2025` | Population en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
 | guyane | espaces_proteges | `properties.toponyme ★` | Espace | `string` | `text` | `T P S` | rendered | title | — |
 | guyane | espaces_proteges | `properties.nature` | Nature | `string` | `text` | `· P S` | rendered | — | — |
 | guyane | espaces_proteges | `properties.nature_detaillee` | Précision | `string` | `text` | `· P S` | rendered | — | — |
@@ -242,6 +274,8 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | centrales | `properties.mise_en_service` | Mise en service | `string` | `text` | `· P S` | rendered | — | — |
 | monde | cyclones | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | cyclones | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
+| monde | cyclones_saisons | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| monde | cyclones_saisons | `properties.SEASON` | Saison | `string` | `text` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.periode ★` | Détection | `string` | `text` | `T P S` | rendered | title | — |
 | monde | feux_actifs | `properties.acq_date` | Date de détection | `string` | `date` | `· P S` | rendered | — | — |
 | monde | feux_actifs | `properties.heure_utc` | Heure (UTC) | `string` | `text` | `· P S` | rendered | — | — |
@@ -257,12 +291,28 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | pays | `properties.nb_aeroports` | Grands aéroports | `number` | `number` | `· · S` | rendered | — | — |
 | monde | pays | `properties.nb_centrales` | Centrales de 500 MW et plus | `number` | `number` | `· · S` | rendered | — | — |
 | monde | pays | `properties.puissance_centrales_mw` | Puissance de ces centrales | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_co2 | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| monde | pays_co2 | `properties.co2` | CO₂ par habitant, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| monde | pays_co2 | `properties.co2_1950` | CO₂ par habitant en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_co2 | `properties.co2_2024` | CO₂ par habitant en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_esperance | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| monde | pays_esperance | `properties.esperance` | Espérance de vie, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| monde | pays_esperance | `properties.esperance_1950` | Espérance de vie en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_esperance | `properties.esperance_2023` | Espérance de vie en 2023 | `number` | `metric` | `· · S` | rendered | — | — |
 | monde | pays_esperance_vie | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
 | monde | pays_esperance_vie | `properties.esperance_vie` | Espérance de vie (ans) | `number` | `number` | `T P S` | rendered | — | — |
 | monde | pays_foret | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
 | monde | pays_foret | `properties.evolution` | Évolution depuis 1990, à la date montrée (points) | `number` | `number` | `T P S` | rendered | — | — |
 | monde | pays_foret | `properties.foret_1990` | Part de forêt en 1990 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
 | monde | pays_foret | `properties.foret_2025` | Part de forêt en 2025 (% des terres) | `number` | `number` | `· P S` | rendered | — | — |
+| monde | pays_renouvelables | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| monde | pays_renouvelables | `properties.ren` | Part des renouvelables, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| monde | pays_renouvelables | `properties.ren_2000` | Part des renouvelables en 2000 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_renouvelables | `properties.ren_2024` | Part des renouvelables en 2024 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_temperature | `properties.nom ★` | Pays | `string` | `text` | `T P S` | rendered | title | — |
+| monde | pays_temperature | `properties.temp` | Écart de température, à la date montrée | `number` | `metric` | `T P S` | rendered | — | — |
+| monde | pays_temperature | `properties.temp_1950` | Écart de température en 1950 | `number` | `metric` | `· · S` | rendered | — | — |
+| monde | pays_temperature | `properties.temp_2025` | Écart de température en 2025 | `number` | `metric` | `· · S` | rendered | — | — |
 | monde | plaques | `properties.nom ★` | Limite | `string` | `text` | `T P S` | rendered | title | — |
 | monde | plaques | `properties.plaque_a` | Plaque A | `string` | `text` | `· P S` | rendered | — | — |
 | monde | plaques | `properties.plaque_b` | Plaque B | `string` | `text` | `· P S` | rendered | — | — |
@@ -277,6 +327,9 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | sentiers | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
 | monde | sentiers | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
 | monde | sentiers | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
+| monde | traces | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | requis |
+| monde | traces | `properties.categorie` | Milieu | `string` | `badge` | `· P S` | rendered | — | oui |
+| monde | traces | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | oui |
 | monde | unesco | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | monde | unesco | `properties.etats_fr` | États | `string` | `text` | `· P S` | rendered | — | — |
 | monde | unesco | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
@@ -285,6 +338,14 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | monde | unesco | `properties.surface_ha` | Surface (ha) | `number` | `number` | `· · S` | rendered | — | — |
 | monde | unesco | `properties.lien` | Fiche sur le site de l'UNESCO | `string` | `link` | `· · S` | rendered | — | — |
 | monde | unesco | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| monde | unesco_inscription | `properties.nom ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
+| monde | unesco_inscription | `properties.etats_fr` | États | `string` | `text` | `· P S` | rendered | — | — |
+| monde | unesco_inscription | `properties.categorie` | Catégorie | `string` | `text` | `· P S` | rendered | — | — |
+| monde | unesco_inscription | `properties.inscription` | Inscrit en | `string` | `text` | `· P S` | rendered | — | — |
+| monde | unesco_inscription | `properties.en_peril` | En péril | `string` | `text` | `· P S` | rendered | — | — |
+| monde | unesco_inscription | `properties.surface_ha` | Surface (ha) | `number` | `number` | `· · S` | rendered | — | — |
+| monde | unesco_inscription | `properties.lien` | Fiche sur le site de l'UNESCO | `string` | `link` | `· · S` | rendered | — | — |
+| monde | unesco_inscription | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
 | monde | villes | `properties.nom ★` | Ville | `string` | `text` | `T P S` | rendered | title | — |
 | monde | villes | `properties.categoryId` | Statut | `string` | `badge` | `· P S` | rendered | category | — |
 | monde | villes | `properties.pays` | Pays | `string` | `text` | `· P S` | rendered | — | — |

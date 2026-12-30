@@ -59,6 +59,41 @@
             "id": "lynx",
             "configFile": "layers/lynx/lynx_config.json",
             "layerManagerId": "data-direct"
+        },
+        {
+            "id": "pays_renouvelables",
+            "configFile": "layers/pays_renouvelables/pays_renouvelables_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_chauffage",
+            "configFile": "layers/pays_chauffage/pays_chauffage_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_climatisation",
+            "configFile": "layers/pays_climatisation/pays_climatisation_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_pib",
+            "configFile": "layers/pays_pib/pays_pib_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_chomage",
+            "configFile": "layers/pays_chomage/pays_chomage_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_esperance",
+            "configFile": "layers/pays_esperance/pays_esperance_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "pays_nuitees",
+            "configFile": "layers/pays_nuitees/pays_nuitees_config.json",
+            "layerManagerId": "data-pays"
         }
     ]
 }

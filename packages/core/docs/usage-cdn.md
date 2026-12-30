@@ -41,7 +41,7 @@ shim is a file.
 > ℹ️ **The versions below are exact, and they are checked.** This page is the CDN reference: its
 > snippets name the version npm actually serves, and `npm run docs:deploy` refuses to publish this
 > site while they name a version the registry does not have — a pin ahead of a publication returns
-> 404 on the CDN. Everywhere else, the tutorials pin `@3`.
+> 404 on the CDN. Everywhere else, the tutorials pin `@4`.
 
 ```html
 <!-- MapLibre GL JS (peer dependency — must be loaded before GeoLeaf) -->
@@ -52,11 +52,11 @@ shim is a file.
 </script>
 
 <!-- GeoLeaf styles -->
-<link rel="stylesheet" href="https://unpkg.com/@geoleaf/core@3.33.1/dist/geoleaf-main.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/@geoleaf/core@4.0.0/dist/geoleaf-main.min.css" />
 
 <!-- GeoLeaf ESM (via script type="module") -->
 <script type="module">
-    import { Core } from "https://unpkg.com/@geoleaf/core@3.33.1/dist/geoleaf.esm.js";
+    import { Core } from "https://unpkg.com/@geoleaf/core@4.0.0/dist/geoleaf.esm.js";
     // Optional — GeoJSON parsed off the main thread. A browser refuses a worker script from
     // another origin, so the CDN's copy cannot be used: serve your own copy of
     // dist/geojson-worker.js and point GeoLeaf at it before booting (see §7).
@@ -80,12 +80,12 @@ shim is a file.
 <!-- GeoLeaf styles -->
 <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3.33.1/dist/geoleaf-main.min.css"
+    href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4.0.0/dist/geoleaf-main.min.css"
 />
 
 <!-- GeoLeaf ESM -->
 <script type="module">
-    import { Core } from "https://cdn.jsdelivr.net/npm/@geoleaf/core@3.33.1/dist/geoleaf.esm.js";
+    import { Core } from "https://cdn.jsdelivr.net/npm/@geoleaf/core@4.0.0/dist/geoleaf.esm.js";
     // Optional — GeoJSON parsed off the main thread. A browser refuses a worker script from
     // another origin, so the CDN's copy cannot be used: serve your own copy of
     // dist/geojson-worker.js and point GeoLeaf at it before booting (see §7).
@@ -173,7 +173,7 @@ Core.init({
         <!-- GeoLeaf styles -->
         <link
             rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/@geoleaf/core@3.33.1/dist/geoleaf-main.min.css"
+            href="https://cdn.jsdelivr.net/npm/@geoleaf/core@4.0.0/dist/geoleaf-main.min.css"
         />
 
         <style>
@@ -193,7 +193,7 @@ Core.init({
         <div id="geoleaf-map"></div>
 
         <script type="module">
-            import { Core } from "https://cdn.jsdelivr.net/npm/@geoleaf/core@3.33.1/dist/geoleaf.esm.js";
+            import { Core } from "https://cdn.jsdelivr.net/npm/@geoleaf/core@4.0.0/dist/geoleaf.esm.js";
             // Optional — GeoJSON off the main thread: serve your own copy of
             // dist/geojson-worker.js (a browser refuses a cross-origin worker), then:
             // GeoLeaf.GeoJSON.setWorkerUrl("/assets/geoleaf/geojson-worker.js");
@@ -361,7 +361,7 @@ browser **refuses to execute it** and nothing boots.
 - Do not mix a CDN ESM build and a local bundle.
 - **Coordinates:** `Core.init({ center })` expects **`[lat, lng]`**. GeoJSON `coordinates` remain `[lng, lat]`.
 - **In production, pin a full version** — the one you tested — and never `@latest`: what you tested
-  is what you serve. The other pages of this documentation pin the **major** (`@3`) instead, so a
+  is what you serve. The other pages of this documentation pin the **major** (`@4`) instead, so a
   copy-pasted tutorial cannot go stale — that is the right trade for a first map, and the wrong one
   for a deployment.
 - **MapLibre is pinned to a minor** (`maplibre-gl@6.22`) on every page, not to its major: it is the

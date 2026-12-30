@@ -17,6 +17,7 @@
  */
 
 import {
+    declaredDataPath,
     isJsonObject,
     type JsonObject,
     type JsonValue,
@@ -76,12 +77,28 @@ function rewrite(value: JsonValue, from: readonly string[], to: readonly string[
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rewrite(v, from, to)]));
 }
 
+const asObject = (value: JsonValue | undefined): JsonObject => (isJsonObject(value) ? value : {});
+
+/** The configurations of the OTHER layers that read a layer's data file, by path. */
+function sharersOf(
+    sources: ReadonlyMap<string, JsonObject>,
+    ownerId: string,
+    dataPath: string
+): [string, JsonObject][] {
+    return [...sources].filter(([path, config]) => {
+        const id = path.split("/")[1] ?? "";
+        const isOther = id !== ownerId && path === layerConfigPath(id);
+        return isOther && declaredDataPath(id, asObject(config["data"])) === dataPath;
+    });
+}
+
 /**
  * Points the configuration of a layer at the new name of one of its data files: the layer's own
  * configuration, and its instance entry when the layer comes from a template.
  *
- * Every string equal to the file's name or to its profile-relative path is rewritten — a data
- * file is named by the layer that owns it and by nothing else.
+ * In the owner's configuration, every string equal to the file's name or to its profile-relative
+ * path is rewritten. Another layer that shares the file (`data.directory` beginning with `../`)
+ * has its `data.file` alone rewritten; a layer whose own file has the same name is left alone.
  *
  * @param sources - The documents as they will be written, by path.
  * @param oldPath - The file's path in the draft (`layers/<id>/data/<name>`).
@@ -97,10 +114,14 @@ export function renameDataReferences(
     const [top, layerId] = oldPath.split("/");
     if (top !== LAYERS_DIR || !layerId) return out;
     const from = [split(oldPath).stem + split(oldPath).ext, oldPath];
-    const to = [split(newPath).stem + split(newPath).ext, newPath];
+    const newName = split(newPath).stem + split(newPath).ext;
+    const to = [newName, newPath];
     const configPath = layerConfigPath(layerId);
     const config = out.get(configPath);
     if (config) out.set(configPath, rewrite(config, from, to) as JsonObject);
+    for (const [path, sharer] of sharersOf(sources, layerId, oldPath)) {
+        out.set(path, { ...sharer, data: { ...asObject(sharer["data"]), file: newName } });
+    }
     const layersPath = "config/core/layers.json";
     const layers = out.get(layersPath);
     if (layers && Array.isArray(layers["layerTemplates"])) {

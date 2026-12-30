@@ -13,6 +13,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **The studio and the assistant open a profile whose layers share a data file** (studio 2.0.1,
+  `@geoleaf/mcp` 0.6.1). A `data.directory` that begins with `../` is read from the profile folder, as the
+  application already did; they called the file missing and blocked the export. Publishing from the
+  studio now follows a renamed file into every layer that reads it.
+- **The time bar ships the type declaration of its stylesheet** (timeline 1.0.1). Version 1.0.0 left it out: a
+  project that compiles with `skipLibCheck: false` got an error on the import of the style.
+
 ---
 
 ## [4.0.0] - 2026-12-30

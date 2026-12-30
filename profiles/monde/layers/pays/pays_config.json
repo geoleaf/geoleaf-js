@@ -11,54 +11,9 @@
                 "file": "default.json"
             },
             {
-                "id": "co2_1970",
-                "label": "CO₂ 1970",
-                "file": "co2_1970.json"
-            },
-            {
-                "id": "co2_1990",
-                "label": "CO₂ 1990",
-                "file": "co2_1990.json"
-            },
-            {
-                "id": "co2_2010",
-                "label": "CO₂ 2010",
-                "file": "co2_2010.json"
-            },
-            {
-                "id": "co2_2024",
-                "label": "CO₂ 2024",
-                "file": "co2_2024.json"
-            },
-            {
-                "id": "temp_1950",
-                "label": "Température 1950",
-                "file": "temp_1950.json"
-            },
-            {
-                "id": "temp_1970",
-                "label": "Température 1970",
-                "file": "temp_1970.json"
-            },
-            {
-                "id": "temp_1990",
-                "label": "Température 1990",
-                "file": "temp_1990.json"
-            },
-            {
-                "id": "temp_2010",
-                "label": "Température 2010",
-                "file": "temp_2010.json"
-            },
-            {
                 "id": "temp_2025",
                 "label": "Température 2025",
                 "file": "temp_2025.json"
-            },
-            {
-                "id": "ren_2015",
-                "label": "Renouvelables 2015",
-                "file": "ren_2015.json"
             },
             {
                 "id": "ren_2024",
@@ -69,11 +24,6 @@
                 "id": "acces_elec",
                 "label": "Accès à l'électricité",
                 "file": "acces_elec.json"
-            },
-            {
-                "id": "esperance_1950",
-                "label": "Espérance de vie 1950",
-                "file": "esperance_1950.json"
             },
             {
                 "id": "aeroports",
@@ -245,53 +195,13 @@
             "table": "code"
         },
         "fields": {
-            "co2_1970": {
-                "column": "co2_1970",
-                "type": "number",
-                "kind": "rate"
-            },
-            "co2_1990": {
-                "column": "co2_1990",
-                "type": "number",
-                "kind": "rate"
-            },
-            "co2_2010": {
-                "column": "co2_2010",
-                "type": "number",
-                "kind": "rate"
-            },
             "co2_2024": {
                 "column": "co2_2024",
                 "type": "number",
                 "kind": "rate"
             },
-            "temp_1950": {
-                "column": "temp_1950",
-                "type": "number",
-                "kind": "rate"
-            },
-            "temp_1970": {
-                "column": "temp_1970",
-                "type": "number",
-                "kind": "rate"
-            },
-            "temp_1990": {
-                "column": "temp_1990",
-                "type": "number",
-                "kind": "rate"
-            },
-            "temp_2010": {
-                "column": "temp_2010",
-                "type": "number",
-                "kind": "rate"
-            },
             "temp_2025": {
                 "column": "temp_2025",
-                "type": "number",
-                "kind": "rate"
-            },
-            "ren_2015": {
-                "column": "ren_2015",
                 "type": "number",
                 "kind": "rate"
             },
@@ -302,11 +212,6 @@
             },
             "acces_elec": {
                 "column": "acces_elec",
-                "type": "number",
-                "kind": "rate"
-            },
-            "esperance_1950": {
-                "column": "esperance_1950",
                 "type": "number",
                 "kind": "rate"
             },

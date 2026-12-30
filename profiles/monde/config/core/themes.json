@@ -171,10 +171,10 @@
             ]
         },
         {
-            "id": "climat-temperature-1950",
-            "label": "Écart de température en 1950",
+            "id": "climat-temperature",
+            "label": "Évolution des températures",
             "type": "secondary",
-            "description": "L'écart de la température moyenne de 1950 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "description": "Écart de la température moyenne de chaque pays avec celle de 1991-2020, de 1950 à 2025 (Copernicus C3S, ERA5, traitement Our World in Data). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -183,9 +183,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
+                    "id": "pays_temperature",
                     "visible": true,
-                    "style": "temp_1950"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -195,10 +195,10 @@
             ]
         },
         {
-            "id": "climat-temperature-1970",
-            "label": "Écart de température en 1970",
+            "id": "climat-co2",
+            "label": "Évolution du CO₂ par habitant",
             "type": "secondary",
-            "description": "L'écart de la température moyenne de 1970 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
+            "description": "Les émissions de CO₂ de chaque pays rapportées à sa population, de 1950 à 2024 (Global Carbon Budget, traitement Our World in Data). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -207,153 +207,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "temp_1970"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_co2",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-temperature-1990",
-            "label": "Écart de température en 1990",
-            "type": "secondary",
-            "description": "L'écart de la température moyenne de 1990 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "temp_1990"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-temperature-2010",
-            "label": "Écart de température en 2010",
-            "type": "secondary",
-            "description": "L'écart de la température moyenne de 2010 à la moyenne de 1991-2020 (Copernicus ERA5, par Our World in Data) ; mêmes classes pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "temp_2010"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-co2-1970",
-            "label": "CO₂ par habitant en 1970",
-            "type": "secondary",
-            "description": "Les émissions de CO₂ d'origine fossile par habitant en 1970, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "co2_1970"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-co2-1990",
-            "label": "CO₂ par habitant en 1990",
-            "type": "secondary",
-            "description": "Les émissions de CO₂ d'origine fossile par habitant en 1990, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "co2_1990"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-co2-2010",
-            "label": "CO₂ par habitant en 2010",
-            "type": "secondary",
-            "description": "Les émissions de CO₂ d'origine fossile par habitant en 2010, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "co2_2010"
-                },
-                {
-                    "id": "routing-route",
-                    "visible": true,
-                    "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "climat-co2-2024",
-            "label": "CO₂ par habitant en 2024",
-            "type": "secondary",
-            "description": "Les émissions de CO₂ d'origine fossile par habitant en 2024, en tonnes (Global Carbon Budget, par Our World in Data) ; mêmes seuils pour toutes les années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "co2_2024"
                 },
                 {
                     "id": "routing-route",
@@ -446,9 +302,9 @@
         },
         {
             "id": "climat-cyclones",
-            "label": "Cyclones 2024 à 2026",
+            "label": "Cyclones de 2024 à 2026",
             "type": "secondary",
-            "description": "Les trajectoires des cyclones et tempêtes tropicales des saisons 2024 à 2026, selon la plus haute catégorie atteinte sur l'échelle de Saffir-Simpson (NOAA IBTrACS)",
+            "description": "Les trajectoires des cyclones, une saison à la fois (NOAA, IBTrACS). La frise en bas de la carte passe de 2024 à 2026",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -462,7 +318,7 @@
                     "style": "default"
                 },
                 {
-                    "id": "cyclones",
+                    "id": "cyclones_saisons",
                     "visible": true,
                     "style": "default"
                 },
@@ -562,10 +418,10 @@
             ]
         },
         {
-            "id": "energie-renouvelables-2015",
-            "label": "Électricité renouvelable en 2015",
+            "id": "energie-renouvelables",
+            "label": "Évolution de l'électricité renouvelable",
             "type": "secondary",
-            "description": "La part des renouvelables (hydraulique, éolien, solaire, bioénergie et autres) dans la production d'électricité en 2015 (Ember) ; mêmes seuils pour les deux années",
+            "description": "La part des énergies renouvelables dans l'électricité produite par chaque pays, de 2000 à 2024 (Ember). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -574,33 +430,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2015"
-                },
-                {
-                    "id": "routing-route",
+                    "id": "pays_renouvelables",
                     "visible": true,
                     "style": "default"
-                }
-            ]
-        },
-        {
-            "id": "energie-renouvelables-2024",
-            "label": "Électricité renouvelable en 2024",
-            "type": "secondary",
-            "description": "La part des renouvelables (hydraulique, éolien, solaire, bioénergie et autres) dans la production d'électricité en 2024 (Ember) ; mêmes seuils pour les deux années",
-            "view": {
-                "bounds": [
-                    [-56, -170],
-                    [75, 180]
-                ]
-            },
-            "layers": [
-                {
-                    "id": "pays",
-                    "visible": true,
-                    "style": "ren_2024"
                 },
                 {
                     "id": "routing-route",
@@ -699,9 +531,9 @@
         },
         {
             "id": "patrimoine-inscription",
-            "label": "Patrimoine par date d'inscription",
+            "label": "Patrimoine, inscription par inscription",
             "type": "secondary",
-            "description": "Les biens du patrimoine mondial selon la décennie de leur inscription, depuis la première liste de 1978 (UNESCO)",
+            "description": "La liste du patrimoine mondial se remplit depuis 1978 ; la couleur dit la décennie (UNESCO). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -715,9 +547,9 @@
                     "style": "default"
                 },
                 {
-                    "id": "unesco",
+                    "id": "unesco_inscription",
                     "visible": true,
-                    "style": "inscription"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -757,10 +589,10 @@
             ]
         },
         {
-            "id": "population-esperance-1950",
-            "label": "Espérance de vie en 1950",
+            "id": "population-esperance",
+            "label": "Évolution de l'espérance de vie",
             "type": "secondary",
-            "description": "L'espérance de vie à la naissance en 1950, à seuils fixes (Nations unies, par Our World in Data)",
+            "description": "L'espérance de vie à la naissance dans chaque pays, de 1950 à 2023 (Nations unies, traitement Our World in Data). La frise en bas de la carte la fait défiler, année par année",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -769,9 +601,9 @@
             },
             "layers": [
                 {
-                    "id": "pays",
+                    "id": "pays_esperance",
                     "visible": true,
-                    "style": "esperance_1950"
+                    "style": "default"
                 },
                 {
                     "id": "routing-route",
@@ -891,7 +723,7 @@
             "label": "Atelier",
             "type": "primary",
             "icon": "🧭",
-            "description": "Tous les outils sur une seule carte : un carnet de voyage et des zones d'étude à modifier, des sentiers célèbres avec leur profil altimétrique, les grandes villes regroupées, un itinéraire, des isochrones, la mesure, l'impression et le mode hors ligne",
+            "description": "Tous les outils sur une seule carte : un carnet de voyage, des zones d'étude et des tracés à modifier, des sentiers célèbres avec leur profil altimétrique, les grandes villes regroupées, un itinéraire, des isochrones, la mesure, l'impression et le mode hors ligne",
             "view": {
                 "bounds": [
                     [-56, -170],
@@ -911,6 +743,11 @@
                 },
                 {
                     "id": "zones_etude",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "traces",
                     "visible": true,
                     "style": "default"
                 },

@@ -14,11 +14,6 @@
                 "id": "peril",
                 "label": "En péril",
                 "file": "peril.json"
-            },
-            {
-                "id": "inscription",
-                "label": "Par date d'inscription",
-                "file": "inscription.json"
             }
         ]
     },

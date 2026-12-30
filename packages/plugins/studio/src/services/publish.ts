@@ -25,6 +25,7 @@ import {
     isJsonObject,
     isSafeProfilePath,
     type JsonObject,
+    layerDataPath,
     LAYERS_DIR,
     PROFILE_FILE,
     profileFileKind,
@@ -106,8 +107,7 @@ function bundleReads(bundle: JsonObject): Set<string> {
     const out = new Set<string>();
     const add = (id: unknown, dir: unknown, file: unknown): void => {
         if (typeof id !== "string" || typeof file !== "string") return;
-        const folder = typeof dir === "string" && dir ? `${dir}/` : "";
-        const path = `${LAYERS_DIR}/${id}/${folder}${file}`;
+        const path = layerDataPath(id, typeof dir === "string" ? dir : null, file);
         if (isSafeProfilePath(path)) out.add(path);
     };
     for (const [id, config] of Object.entries(obj(bundle["layerConfigs"]))) {

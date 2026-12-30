@@ -4,7 +4,7 @@ title: timeline — la frise temporelle
 plugin_id: timeline
 package: "@geoleaf-plugins/timeline"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
+verifie_contre: d0740aa80
 date: 28 décembre 2026
 ---
 

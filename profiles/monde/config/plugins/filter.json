@@ -7,7 +7,7 @@
             "label": "Bien ou État",
             "placeholder": "Nom d'un bien ou d'un pays…",
             "searchFields": ["properties.nom", "properties.etats_fr", "properties.etats"],
-            "layers": ["unesco"]
+            "layers": ["unesco", "unesco_inscription"]
         },
         {
             "id": "categorie",
@@ -21,7 +21,7 @@
             "label": "En péril",
             "field": "properties.en_peril",
             "options": ["oui", "non"],
-            "layers": ["unesco"]
+            "layers": ["unesco", "unesco_inscription"]
         },
         {
             "id": "inscription",
@@ -32,7 +32,7 @@
             "max": 2026,
             "step": 1,
             "bounds": "both",
-            "layers": ["unesco"]
+            "layers": ["unesco", "unesco_inscription"]
         },
         {
             "id": "proximite",

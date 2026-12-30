@@ -110,6 +110,28 @@ export function layerConfigPath(layerId: string): string {
     return `${LAYERS_DIR}/${layerId}/${layerId}_config.json`;
 }
 
+/**
+ * Where a layer's data file sits in its profile — the core's rule: under the layer's own folder,
+ * unless the folder begins with `../`, which is read once from the PROFILE folder. That is how
+ * several layers share the file of one.
+ *
+ * @param layerId - A checked layer identifier.
+ * @param directory - What `data.directory` says; empty or absent, the layer folder itself.
+ * @param file - What `data.file` says, not an address.
+ * @returns The profile-relative path, to be checked with {@link isSafeProfilePath} before use.
+ * @example
+ * layerDataPath("sites", "data", "sites.geojson"); // "layers/sites/data/sites.geojson"
+ * layerDataPath("sites_2020", "../layers/sites/data", "sites.geojson"); // the same file
+ */
+export function layerDataPath(
+    layerId: string,
+    directory: string | null | undefined,
+    file: string
+): string {
+    const path = directory ? `${directory}/${file}` : file;
+    return path.startsWith("../") ? path.slice(3) : `${LAYERS_DIR}/${layerId}/${path}`;
+}
+
 /** The folder of a layer's styles, relative to the layer folder — what `styles.directory` says. */
 export const STYLES_DIR = "styles";
 
