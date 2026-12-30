@@ -31,9 +31,13 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.0.0 <Badge type="tip" text="2026-12-30" />
+## Release v4.0.1 <Badge type="tip" text="2026-12-30" />
 
-A major release of `@geoleaf/core`: the interface is new. The map, the layers, the styles, the data
+A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 2.0.1,
+`@geoleaf-plugins/timeline` 1.0.1 and `@geoleaf/mcp` 0.6.1: on a phone, the credit of a route no longer
+runs under the credit of the map, and the studio opens a profile whose layers share a data file.
+
+Release v4.0.0 (2026-12-30) — a major release of `@geoleaf/core`: the interface is new. The map, the layers, the styles, the data
 and the offline storage are unchanged. It is published with version 2.0.0 of every plugin that has an
 interface, `@geoleaf/mcp` 0.6.0 and `@geoleaf/field-renderer` 1.6.1.
 

@@ -624,6 +624,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // containers, and reads the headers on the wire. Sole oracle of what the gate's model of
     // each server does not model: it needs Docker, so it is neither in `ci:local` nor on a runner.
     "probe-server-recipes.cjs",
+    // Serves a variant and the bench profile to the E2E suite, on the `ports` target of
+    // `playwright.config.js`; `bench-dir.cjs` names the folder of `deploy/` that holds the bench.
+    "e2e-serve-variant.cjs",
+    "bench-dir.cjs",
     // The same two recipes under a real Chromium: only a browser says that the page, its workers and
     // its service worker live under the headers they set. It needs Docker, so it is manual too.
     "probe-server-recipes-browser.mjs",
