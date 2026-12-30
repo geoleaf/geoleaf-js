@@ -25,6 +25,7 @@ export default {
         entryFileNames: "geoleaf-realtime-layer.plugin.js",
         chunkFileNames: "geoleaf-realtime-layer.[name]-[hash].js",
         // Consolidate the GTFS-RT decoder + its protobuf graph into one chunk.
+        /** @param {string} id */
         manualChunks(id) {
             if (
                 id.includes("gtfs-realtime-bindings") ||

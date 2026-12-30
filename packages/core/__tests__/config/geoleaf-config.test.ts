@@ -88,7 +88,7 @@ describe("GeoLeaf.Config", () => {
         // (replaces the former geoleaf.config.ts facade — removed in S2).
         // The helper is ESM but require() dragged it — and, transitively, the whole
         // built-in/config source subgraph — through Node's CJS loader, where coverage is
-        // attributed to the wrong lines. It was the last consumer of the setup.js shims.
+        // attributed to the wrong lines. It was the last consumer of the setup.ts shims.
         vi.resetModules();
         await import("../_helpers/load-wired-config.js");
         Config = GL().Config;

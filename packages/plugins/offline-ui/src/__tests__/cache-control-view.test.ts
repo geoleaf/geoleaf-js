@@ -29,7 +29,7 @@
  * hole was here.
  *
  * ⚠️ **We do NOT import `../cache/cache-control.js`**: `vitest.config.ts`
- * aliases it to `__mocks__/empty-module.js`
+ * aliases it to `__mocks__/empty-cache-control.ts`
  * (`^(\.\.\/)+sync\/cache-control\.(js|ts)$`), and an import from
  * `src/__tests__/` matches that pattern. The assembler is thus not testable from
  * here; its three sub-modules are, and they carry all the logic.

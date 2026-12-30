@@ -57,7 +57,7 @@ beforeEach(async () => {
         Log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     };
     ({ CacheManager } = await import("../../../src/capabilities/offline/cache/cache-manager.js"));
-    // The IndexedDB mock (setup.js redirect) provides a non-stub `_db` by
+    // The IndexedDB mock (setup.ts redirect) provides a non-stub `_db` by
     // default, so `_enforceCacheQuota` enters its eviction branch with no extra setup.
     CacheManager._config = {
         enableProfileCache: true,

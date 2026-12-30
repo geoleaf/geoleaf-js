@@ -512,20 +512,11 @@ export default [
     // declaring them ambient there would mask a real `no-undef` in e2e — which is
     // where the one genuine hit lives (`maplibregl`, 06-performance-baseline).
     //
-    // `jest` is not a Vitest global. It is ambient only because two setup files alias
-    // it (`packages/core/__tests__/setup.js` and
-    // `packages/plugins/offline-ui/__tests__/setup.js` do `globalThis.jest = vi`).
-    // The call sites and `__mocks__` depend on that shim, so the global is declared
-    // here to match reality. Removing the shim is a separate chantier (backlog).
-    // ⚠️ This comment used to cite a third site, `addpoi/__tests__/setup.js`, and
-    // the counter-example of a mock that gave the WRONG reason for the shim. Both
-    // left with the merged package — the rule's motive holds.
     {
         files: ["packages/**/__tests__/**/*.js", "packages/**/src/__tests__/**/*.js"],
         languageOptions: {
             globals: {
                 ...globals.vitest,
-                jest: "readonly",
             },
         },
     },

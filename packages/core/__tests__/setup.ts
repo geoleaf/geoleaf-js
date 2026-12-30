@@ -4,16 +4,28 @@
  */
 
 import Module from "node:module";
-import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TextEncoder as NodeTextEncoder, TextDecoder as NodeTextDecoder } from "node:util";
 import { performance as nodePerf } from "node:perf_hooks";
+import { afterEach, vi } from "vitest";
+
+import maplibreglMock from "./__mocks__/maplibre-gl.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-// Only `./__mocks__/maplibre-gl.cjs` below is a genuinely CommonJS target.
-const require = createRequire(import.meta.url);
+
+/** The global object, seen as what it is here: a place where names are written. */
+const globals = globalThis as unknown as Record<string, unknown>;
+
+type ResolveFilename = (
+    request: string,
+    parent: { filename?: string } | undefined,
+    isMain: boolean,
+    options?: unknown
+) => string;
+/** Node's CommonJS resolver: a documented hook, absent from the published types. */
+const commonJs = Module as unknown as { _resolveFilename: ResolveFilename };
 
 // ── jest → vi alias : REMOVED (2026-08-18) ────────────────────────────────────
 // The alias existed for Jest-era tests relocated from plugin-storage. Measured before
@@ -59,8 +71,8 @@ if (
 // its own Module._resolveFilename patch. This block is a belt-and-suspenders
 // fallback in case tsx's patch doesn't cover all edge cases.
 {
-    const _orig = Module._resolveFilename.bind(Module);
-    Module._resolveFilename = function (request, parent, isMain, options) {
+    const _orig = commonJs._resolveFilename.bind(Module);
+    commonJs._resolveFilename = function (request, parent, isMain, options) {
         // @geoleaf/field-renderer has no CJS "require" export in its package.json
         // exports map (ESM-only). Redirect to the TypeScript source so tsx can load it.
         if (request === "@geoleaf/field-renderer") {
@@ -87,12 +99,12 @@ if (
 // The relocated engine unit tests need the in-core IndexedDB layer stubbed (the
 // real layer opens a database — unavailable under happy-dom). Vite resolve.alias
 // is NOT applied to tsx require() resolution, so intercept here (mirrors the
-// former plugin-storage setup.js). Scoped to importers under capabilities/offline
+// former plugin-storage setup.ts). Scoped to importers under capabilities/offline
 // so no other core module is affected.
 {
-    const mockIdb = resolve(__dirname, "__mocks__/indexeddb.js");
-    const _origIdb = Module._resolveFilename.bind(Module);
-    Module._resolveFilename = function (request, parent, isMain, options) {
+    const mockIdb = resolve(__dirname, "__mocks__/indexeddb-double.ts");
+    const _origIdb = commonJs._resolveFilename.bind(Module);
+    commonJs._resolveFilename = function (request, parent, isMain, options) {
         if (
             parent?.filename &&
             parent.filename.replace(/\\/g, "/").includes("capabilities/offline") &&
@@ -114,8 +126,8 @@ if (
 
 // TextEncoder/TextDecoder for JSDOM (whatwg-url) — used by controls-integration and other tests via module-loader
 if (typeof globalThis.TextEncoder === "undefined") {
-    globalThis.TextEncoder = NodeTextEncoder;
-    globalThis.TextDecoder = NodeTextDecoder;
+    globals["TextEncoder"] = NodeTextEncoder;
+    globals["TextDecoder"] = NodeTextDecoder;
 }
 
 // ── performance.now — required by happy-dom Event constructor ─────────────────
@@ -125,7 +137,7 @@ if (typeof globalThis.TextEncoder === "undefined") {
 // "performance.now is not a function" and breaks every event-dispatching test.
 // Back it with Node's perf_hooks.performance, which is always available on Node 22.
 {
-    const hasNow = (obj) => {
+    const hasNow = (obj: { now?: unknown } | undefined) => {
         try {
             return obj && typeof obj.now === "function";
         } catch {
@@ -168,13 +180,13 @@ if (typeof globalThis.TextEncoder === "undefined") {
     // prototype; globalThis.CSS and window.CSS can also be distinct objects.
     // Patch the prototype AND every reachable instance via defineProperty so the
     // override holds regardless of which reference validateColor resolves.
-    const cssObjs = [];
+    const cssObjs: object[] = [];
     if (typeof CSS !== "undefined") cssObjs.push(CSS);
     if (typeof globalThis !== "undefined" && globalThis.CSS) cssObjs.push(globalThis.CSS);
     if (typeof window !== "undefined" && window.CSS) cssObjs.push(window.CSS);
     const cssProtos = cssObjs
-        .map((o) => Object.getPrototypeOf(o))
-        .filter((p) => p && typeof p.supports === "function");
+        .map((o) => Object.getPrototypeOf(o) as { supports?: unknown } | null)
+        .filter((p) => p !== null && typeof p.supports === "function") as object[];
     const targets = [...new Set([...cssObjs, ...cssProtos])];
     if (targets.length > 0) {
         const NAMED_COLORS = new Set([
@@ -330,13 +342,13 @@ if (typeof globalThis.TextEncoder === "undefined") {
         const RGB = /^rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(?:,\s*[\d.]+%?\s*)?\)$/i;
         const HSL =
             /^hsla?\(\s*[\d.]+(?:deg)?\s*,\s*[\d.]+%\s*,\s*[\d.]+%\s*(?:,\s*[\d.]+%?\s*)?\)$/i;
-        const isCssColor = (raw) => {
+        const isCssColor = (raw: unknown) => {
             if (typeof raw !== "string") return false;
             const v = raw.trim().toLowerCase();
             if (!v) return false;
             return NAMED_COLORS.has(v) || HEX.test(v) || RGB.test(v) || HSL.test(v);
         };
-        const supportsImpl = function (condition, value) {
+        const supportsImpl = function (condition: unknown, value?: unknown) {
             // Two-arg form: CSS.supports(property, value)
             if (typeof value !== "undefined") {
                 if (String(condition).toLowerCase() === "color") {
@@ -364,7 +376,7 @@ if (typeof globalThis.TextEncoder === "undefined") {
 // it on the instance as a writable+configurable data property so geolocation
 // tests can stub and restore it freely (the descriptor is configurable: true).
 if (typeof navigator !== "undefined") {
-    let _geo;
+    let _geo: Geolocation | undefined;
     try {
         _geo = navigator.geolocation;
     } catch {
@@ -383,14 +395,14 @@ if (typeof navigator !== "undefined") {
 }
 
 // Leaflet mock removed — MapLibre is the sole engine.
-global.maplibregl = require("./__mocks__/maplibre-gl.cjs");
+globals["maplibregl"] = maplibreglMock;
 
 // requestAnimationFrame / cancelAnimationFrame for jsdom
 if (typeof window !== "undefined") {
     window.requestAnimationFrame =
         window.requestAnimationFrame ||
         function (cb) {
-            return setTimeout(cb, 16);
+            return Number(setTimeout(cb, 16));
         };
     window.cancelAnimationFrame =
         window.cancelAnimationFrame ||
@@ -400,7 +412,7 @@ if (typeof window !== "undefined") {
 }
 
 // Mock window.fetch
-global.fetch = vi.fn(() =>
+globals["fetch"] = vi.fn(() =>
     Promise.resolve({
         ok: true,
         json: () => Promise.resolve({}),
@@ -410,7 +422,7 @@ global.fetch = vi.fn(() =>
 );
 
 // Mock console pour tests plus propres (optional)
-global.console = {
+globals["console"] = {
     ...console,
     // Masquer les logs pendant les tests (garder error et warn)
     log: vi.fn(),
@@ -440,13 +452,13 @@ afterEach(() => {
 //
 // The former vi.isolateModules shim (COUVERTURE S4) is GONE. Vitest has no such API;
 // this file defined one, and its "use Jest's native isolateModules" branch was dead code
-// (setup.js aliases globalThis.jest = vi above, so jest.isolateModules WAS this shim). A
+// (this file then aliased globalThis.jest = vi, so jest.isolateModules WAS this shim). A
 // probe over the full suite recorded ZERO calls — every call site moved to
 // vi.resetModules() + await import() in S4. Removing the definition means a stray
 // vi.isolateModules() now throws loudly instead of silently faking isolation.
 
 // Variables globales utiles pour tests
-global.testHelpers = {
+globals["testHelpers"] = {
     /**
      * Creates a DOM element for tests
      */
@@ -462,8 +474,8 @@ global.testHelpers = {
     /**
      * Simulate a delay
      */
-    async sleep(ms) {
-        return new Promise((resolve) => setTimeout(resolve, ms));
+    async sleep(ms: number) {
+        return new Promise<void>((resolve) => setTimeout(resolve, ms));
     },
 
     /**
@@ -502,12 +514,15 @@ global.testHelpers = {
 // (or use vi.stubGlobal("Worker", global.WorkerMock) before importing the module)
 // This class is NOT set as global.Worker by default to avoid breaking tests
 // that rely on Worker being undefined (main-thread fallback path).
-global.WorkerMock = function WorkerMock(url) {
-    this.url = url;
-    this.postMessage = function () {};
-    this.terminate = function () {};
-    this.onmessage = null;
-    this.onerror = null;
+globals["WorkerMock"] = class WorkerMock {
+    readonly url: unknown;
+    onmessage: unknown = null;
+    onerror: unknown = null;
+    postMessage = (): void => {};
+    terminate = (): void => {};
+    constructor(url: unknown) {
+        this.url = url;
+    }
 };
 
 // ── The language files, already there ────────────────────────────────────────
@@ -516,9 +531,9 @@ global.WorkerMock = function WorkerMock(url) {
 // the store, as a page does once its boot has passed that step. The download itself is proven on
 // the real store, by `i18n/lang-loading.test.ts`.
 vi.mock("../src/utils/i18n/lang-store.ts", async (importOriginal) => {
-    const store = await importOriginal();
+    const store = await importOriginal<typeof import("../src/utils/i18n/lang-store.ts")>();
     const codes = ["fr", "en", "es", "pt", "it", "de"];
     const files = await Promise.all(codes.map((c) => import(`../src/lang/lang-${c}.ts`)));
-    store.loadedLangs.set("core", new Map(codes.map((c, i) => [c, files[i].default])));
+    store.loadedLangs.set("core", new Map(codes.map((c, i) => [c, files[i]?.default])));
     return store;
 });

@@ -10,7 +10,7 @@
 
 import { describe, test, expect, beforeEach } from "vitest";
 import { CacheManager } from "../../../src/capabilities/offline/cache/cache-manager.js";
-import { IndexedDB } from "../../__mocks__/indexeddb.js";
+import { IndexedDB } from "../../__mocks__/indexeddb-double.js";
 
 // Captured at import time (vitest isolates modules per file) → the true module default.
 // The import is hoisted above these two consts, so the module is fully initialised here.

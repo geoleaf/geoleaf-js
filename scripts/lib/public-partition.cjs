@@ -161,6 +161,7 @@ const PUBLIC_TOP_LEVEL = [
     "scripts",
     "tsconfig.app-init.json",
     "tsconfig.app-guard.json",
+    "tsconfig.build-scripts.json",
     "tsconfig.e2e.json",
     "tsconfig.service-worker.json",
     "tsconfig.tooling.json",

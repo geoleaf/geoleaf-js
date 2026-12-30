@@ -21,16 +21,15 @@
  * `@geoleaf/host-runtime` specifier is intercepted by the alias, so importing
  * it here would create a loop. Only the two interface symbols are overridden.
  *
- * `vi` is a vitest global (`globals: true`). Tests can override the resolved value:
+ * Tests can override the resolved value:
  *   confirmDialog.mockResolvedValueOnce(false)
  */
+import { vi } from "vitest";
+
 export * from "../../../libs/host-runtime/src/index.ts";
 
-const _fn = typeof vi !== "undefined" ? () => vi.fn() : () => () => {};
-
 /** Resolves `true` by default (the user confirms). Override per test. */
-export const confirmDialog =
-    typeof vi !== "undefined" ? vi.fn(() => Promise.resolve(true)) : () => Promise.resolve(true);
+export const confirmDialog = vi.fn(() => Promise.resolve(true));
 
 /** Focus trap: `activate`/`deactivate` are no-ops in test. */
-export const createFocusTrap = () => ({ activate: _fn(), deactivate: _fn() });
+export const createFocusTrap = () => ({ activate: vi.fn(), deactivate: vi.fn() });

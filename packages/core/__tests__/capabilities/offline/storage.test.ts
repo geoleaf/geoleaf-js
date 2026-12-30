@@ -238,13 +238,13 @@ describe("plugin-storage", () => {
         let clearMockStore: () => void;
 
         beforeAll(async () => {
-            const idb = await import("../../__mocks__/indexeddb.js");
+            const idb = await import("../../__mocks__/indexeddb-double.js");
             clearMockStore = idb.clearMockStore;
             // Loaded via `import`, the Vite alias finally serves the
             // IndexedDB mock (under `require()`, tsx short-circuited Vite and
             // the REAL 591-line `core/indexeddb.ts` was loaded). The mock was
             // completed to cover what `storage.ts` expects of it — see
-            // `__tests__/__mocks__/indexeddb.js`.
+            // `__tests__/__mocks__/indexeddb-double.ts`.
             ({ CacheStorage } = await import("../../../src/capabilities/offline/cache/storage.js"));
         });
 

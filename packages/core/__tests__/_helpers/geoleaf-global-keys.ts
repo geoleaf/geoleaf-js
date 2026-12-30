@@ -1,5 +1,5 @@
 /**
- * @file geoleaf-global-keys.js
+ * @file geoleaf-global-keys.ts
  * @description SHARED reader of `interface GeoLeafGlobal` (`packages/core/src/global.d.ts`).
  *
  * ## Pourquoi ce helper existe
@@ -7,7 +7,7 @@
  * Two guards read the same interface, and for symmetric questions:
  * `plugin-namespace-declared.guard.test.ts` verifies that every namespace
  * WRITTEN by a plugin is declared there;
- * `namespace-local-views.guard.test.js` verifies that every member READ by
+ * `namespace-local-views.guard.test.ts` verifies that every member READ by
  * a local view is declared there. Two copies of a reader drift, and the
  * drift is invisible while both guards come out green — the rule already
  * written in `scripts/lib/ts-decl-read.cjs`, and it holds here for the same
@@ -33,20 +33,23 @@ import ts from "typescript";
 /**
  * Reads the first-level property names of `interface GeoLeafGlobal`.
  *
- * @param {string} globalDtsPath - Absolute path to `packages/core/src/global.d.ts`.
- * @returns {Set<string>} The declared member names — never empty.
- * @throws {Error} When the interface is missing, empty, or carries an `extends` clause.
+ * @param globalDtsPath - Absolute path to `packages/core/src/global.d.ts`.
+ * @returns The declared member names — never empty.
+ * @throws When the interface is missing, empty, or carries an `extends` clause.
  */
-export function readGeoLeafGlobalKeys(globalDtsPath) {
+export function readGeoLeafGlobalKeys(globalDtsPath: string): Set<string> {
     const text = fs.readFileSync(globalDtsPath, "utf8");
     const sf = ts.createSourceFile(globalDtsPath, text, ts.ScriptTarget.ES2022, true);
 
-    let found = null;
-    const visit = (node) => {
-        if (ts.isInterfaceDeclaration(node) && node.name.text === "GeoLeafGlobal") found = node;
+    const matches: ts.InterfaceDeclaration[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isInterfaceDeclaration(node) && node.name.text === "GeoLeafGlobal") {
+            matches.push(node);
+        }
         ts.forEachChild(node, visit);
     };
     visit(sf);
+    const found = matches.at(-1);
 
     if (!found) {
         throw new Error(
@@ -65,7 +68,7 @@ export function readGeoLeafGlobalKeys(globalDtsPath) {
         );
     }
 
-    const keys = new Set();
+    const keys = new Set<string>();
     for (const m of found.members) {
         // Index signatures name nothing: ignoring them is the wanted behaviour.
         if (!m.name) continue;

@@ -4,7 +4,7 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3574ebff9
+verifie_contre: 96225b673
 date: 30 décembre 2026
 ---
 

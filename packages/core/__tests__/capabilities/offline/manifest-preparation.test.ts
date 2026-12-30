@@ -17,7 +17,7 @@ import type { TilePreparationTrace } from "../../../src/contracts/sync.contract.
 const { CacheCalculator } = await import("../../../src/capabilities/offline/cache/calculator.js");
 const { CacheStorage } = await import("../../../src/capabilities/offline/cache/storage.js");
 const { CacheManager } = await import("../../../src/capabilities/offline/cache/cache-manager.js");
-const { clearMockStore } = await import("../../__mocks__/indexeddb.js");
+const { clearMockStore } = await import("../../__mocks__/indexeddb-double.js");
 
 const saved = { ...CacheCalculator.defaults };
 

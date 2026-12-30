@@ -32,7 +32,10 @@ const RESOURCES = {
     "SOURCES_GUIDE.md": "docs/SOURCES_GUIDE.md",
 };
 
-/** Emits every document of {@link RESOURCES} into `dist/resources/`; a missing one fails the build. */
+/**
+ * Emits every document of {@link RESOURCES} into `dist/resources/`; a missing one fails the build.
+ * @returns {import("rollup").Plugin}
+ */
 function copyResources() {
     return {
         name: "geoleaf-mcp-resources",
@@ -54,7 +57,10 @@ function copyResources() {
  */
 const PAGE_FILES = ["index.html", "page.css", "site.css"];
 
-/** Emits {@link PAGE_FILES} into `dist/preview/`; a missing one fails the build. */
+/**
+ * Emits {@link PAGE_FILES} into `dist/preview/`; a missing one fails the build.
+ * @returns {import("rollup").Plugin}
+ */
 function copyPageFiles() {
     return {
         name: "geoleaf-mcp-preview-page",
@@ -82,6 +88,7 @@ function copyPageFiles() {
 const pageConfig = {
     input: "src/preview/page/page.ts",
     output: { file: "dist/preview/page.js", format: "es", sourcemap: true },
+    /** @param {string} id */
     external: (id) => /^\/(?:engine|core|plugins)\//.test(id),
     plugins: [
         ...pluginStack({
@@ -124,6 +131,7 @@ const serverConfig = {
         entryFileNames: "[name].js",
         chunkFileNames: "mcp.[name]-[hash].js",
     },
+    /** @param {string} id */
     external: (id) =>
         NODE_BUILTINS.has(id) || RUNTIME_DEPS.some((dep) => id === dep || id.startsWith(`${dep}/`)),
     plugins: [

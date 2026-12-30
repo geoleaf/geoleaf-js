@@ -34,6 +34,14 @@
  * redden. They are new files: nothing justifies a debt there. Every `.ts` on disk must be in
  * the program, otherwise the zero would prove nothing.
  *
+ * ## The build scripts of the packages: strict too, and every JavaScript file is covered
+ *
+ * `tsconfig.build-scripts.json` compiles the Rollup configurations, the shared build
+ * configuration, the libraries' tools, the Claude plugin's start-up files and the fixture
+ * generators. No error is tolerated there. Then every JavaScript file of the repository must be
+ * in one of the checked programs, or in `UNCHECKED` with its reason: a file outside them all is
+ * typed by nothing, and nothing else says so.
+ *
  * Usage :
  *   node scripts/check-tooling-typecheck.cjs
  *   node scripts/check-tooling-typecheck.cjs --update-baseline
@@ -43,6 +51,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const ts = require("typescript");
+
+const { isInternal } = require("./lib/public-partition.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const BASELINE = path.join(ROOT, "scripts/.baselines/tooling-typecheck.json");
@@ -93,8 +104,96 @@ function checkE2eStrict() {
     return onDisk.length;
 }
 
+const BUILD_PROJECT = "tsconfig.build-scripts.json";
+
+/** Every program that judges JavaScript: the two of this gate, and those of SHIPPED-JS. */
+const JS_PROJECTS = [
+    PROJECT,
+    BUILD_PROJECT,
+    "tsconfig.app-init.json",
+    "tsconfig.app-guard.json",
+    "tsconfig.service-worker.json",
+];
+
+/** The JavaScript files no program checks, each with its reason. */
+const UNCHECKED = new Map([
+    [
+        "packages/mcp/bin/geoleaf-mcp.js",
+        "une ligne qui importe le `dist/` du paquet : la compiler jugerait le code produit",
+    ],
+]);
+
+/**
+ * The repository files a project names, by their path from the root. Read from its configuration:
+ * no program is built for it.
+ *
+ * @param {string} project
+ * @returns {string[]}
+ */
+function filesOf(project) {
+    const { config } = ts.readConfigFile(path.join(ROOT, project), ts.sys.readFile);
+    return ts
+        .parseJsonConfigFileContent(config, ts.sys, ROOT)
+        .fileNames.map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
+}
+
+/**
+ * Compiles the build scripts in strict mode and exits on the first defect.
+ *
+ * The scripts they import belong to the ratchet below: their errors are counted there.
+ */
+function checkBuildScriptsStrict() {
+    const run = spawnSync("npx", ["tsc", "-p", BUILD_PROJECT], { cwd: ROOT, encoding: "utf8" });
+    const errors = `${run.stdout || ""}${run.stderr || ""}`
+        .split("\n")
+        .filter((l) => /error TS\d+/.test(l) && !l.startsWith("scripts/"));
+    if (errors.length === 0) return;
+    console.error(
+        `\n❌ [TOOLING-TS] ${errors.length} erreur(s) de typage strict dans les scripts de ` +
+            `construction (${BUILD_PROJECT}) — aucune n'est tolérée :\n\n${errors.join("\n")}\n`
+    );
+    process.exit(1);
+}
+
+/**
+ * Refuses a JavaScript file that no program checks, and an exemption without an object.
+ *
+ * @returns {number} How many JavaScript files the repository holds.
+ */
+function checkEveryJsIsCovered() {
+    const listing = spawnSync(
+        "git",
+        ["ls-files", "-co", "--exclude-standard", "--", "*.js", "*.mjs", "*.cjs"],
+        { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+    );
+    const onDisk = [...new Set((listing.stdout || "").split("\n"))].filter(
+        (f) => f !== "" && !isInternal(f) && fs.existsSync(path.join(ROOT, f))
+    );
+    const checked = new Set(JS_PROJECTS.flatMap(filesOf));
+    const missed = onDisk.filter((f) => !checked.has(f) && !UNCHECKED.has(f));
+    const stale = [...UNCHECKED.keys()].filter((f) => checked.has(f) || !onDisk.includes(f));
+    if (onDisk.length === 0 || missed.length > 0 || stale.length > 0) {
+        console.error(
+            `\n❌ [TOOLING-TS] ${missed.length} fichier(s) JavaScript sans contrôle de type, ` +
+                `${stale.length} exemption(s) sans objet, sur ${onDisk.length} fichier(s) :\n` +
+                [...missed, ...stale].map((f) => `     ${f}`).join("\n") +
+                "\n\n   L'écrire en TypeScript, ou l'ajouter à l'`include` de " +
+                `${BUILD_PROJECT} et corriger ses types.\n`
+        );
+        process.exit(1);
+    }
+    return onDisk.length;
+}
+
 const e2eStrict = checkE2eStrict();
 console.log(`✅ [TOOLING-TS] ${e2eStrict} fichier(s) E2E en TypeScript, strict, 0 erreur.`);
+
+checkBuildScriptsStrict();
+const jsFiles = checkEveryJsIsCovered();
+console.log(
+    `✅ [TOOLING-TS] ${jsFiles} fichier(s) JavaScript, tous contrôlés ` +
+        `(${UNCHECKED.size} exempté) — scripts de construction : strict, 0 erreur.`
+);
 
 const res = spawnSync("npx", ["tsc", "-p", PROJECT], { cwd: ROOT, encoding: "utf8" });
 const out = `${res.stdout || ""}${res.stderr || ""}`;

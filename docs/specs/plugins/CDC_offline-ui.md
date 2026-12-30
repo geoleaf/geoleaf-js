@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8f7d32afa
+verifie_contre: 96225b673
 date: 30 décembre 2026
 ---
 
@@ -109,7 +109,7 @@ est **fermée par une gate** : tout identifiant cité doit désigner un plugin r
 **Il ne monte aucun namespace, et c'est une décision, pas un oubli.** Son `entry.ts` l'écrit ; le
 dépôt l'inscrit à deux endroits qui le lisent :
 
-- `packages/core/__tests__/_helpers/no-own-namespace.js` — l'entrée nommée, son motif, la surface
+- `packages/core/__tests__/_helpers/no-own-namespace.ts` — l'entrée nommée, son motif, la surface
   qu'il pilote (`GeoLeaf.Storage`) et qui la pose
   (`packages/core/src/kernel/storage/facade.ts`) ;
 - deux gardes lisent cette **même** entrée — celui des namespaces déclarés, et celui de cette fiche.

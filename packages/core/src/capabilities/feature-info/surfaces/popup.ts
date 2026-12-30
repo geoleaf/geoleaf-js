@@ -206,10 +206,13 @@ function _panelWouldShow(
     return body.childElementCount > 0;
 }
 
-/** What tells two readings of a field apart: a widget renders the same way on every surface. */
+/**
+ * What tells two readings of a field apart: a widget renders the same way on every surface. A
+ * button is told by its action: several may stand on one property, each doing something else.
+ */
 function _readingOf(field: RenderField): string {
-    const { field: path, type, variant, style, maxCount } = field;
-    return JSON.stringify([path, type, variant, style, maxCount]);
+    const { field: path, type, variant, style, maxCount, actionId } = field;
+    return JSON.stringify([path, type, variant, style, maxCount, actionId]);
 }
 
 /**

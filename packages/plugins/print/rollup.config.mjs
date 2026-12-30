@@ -27,6 +27,7 @@ export default {
         entryFileNames: "geoleaf-print.plugin.js",
         chunkFileNames: "geoleaf-print.[name]-[hash].js",
         // Consolidate jsPDF into a single named lazy chunk.
+        /** @param {string} id */
         manualChunks(id) {
             if (id.includes("jspdf")) return "jspdf";
         },

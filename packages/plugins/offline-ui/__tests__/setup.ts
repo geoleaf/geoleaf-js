@@ -41,28 +41,25 @@
  */
 
 // ── 1. jest → vi alias : REMOVED (2026-08-18) ─────────────────────────────────
-// The `__mocks__/*.js` spies that needed it were converted to `vi.fn()` long before this
+// The `__mocks__/` spies that needed it were converted to `vi.fn()` long before this
 // removal — measured: zero `jest.*` calls remain in the package. See the core setup for
 // why a caller-less global alias is a liability rather than a harmless leftover.
 
 // ── 2. GeoLeaf.Utils seam ─────────────────────────────────────────────────────
 // The implementations come from the same `__mocks__/` as the Vite aliases, so
 // the behaviour the tests observe is unchanged.
-import * as domSecurity from "../__mocks__/dom-security.js";
-import * as domHelpers from "../__mocks__/dom-helpers.js";
-import * as formatters from "../__mocks__/formatters.js";
-import * as elm from "../__mocks__/event-listener-manager.js";
+import { DOMSecurity } from "../__mocks__/dom-security-double.js";
+import { applyCssText, createElement } from "../__mocks__/dom-helpers-double.js";
+import { formatDateTime } from "../__mocks__/formatters-double.js";
+import { events } from "../__mocks__/event-listener-manager-double.js";
 
-globalThis.GeoLeaf = globalThis.GeoLeaf || {};
-globalThis.GeoLeaf.Utils = {
-    ...(globalThis.GeoLeaf.Utils || {}),
-    DOMSecurity: domSecurity.DOMSecurity ?? domSecurity,
-    applyCssText: domHelpers.applyCssText,
-    createElement: domHelpers.createElement ?? domHelpers.$create,
-    Formatters: {
-        formatDateTime: formatters.formatDateTime,
-        toMB: formatters.toMB,
-        toGB: formatters.toGB,
-    },
-    events: elm.events ?? elm.EventListenerManager,
+const host = globalThis as unknown as { GeoLeaf?: { Utils?: Record<string, unknown> } };
+host.GeoLeaf = host.GeoLeaf || {};
+host.GeoLeaf.Utils = {
+    ...host.GeoLeaf.Utils,
+    DOMSecurity,
+    applyCssText,
+    createElement,
+    Formatters: { formatDateTime },
+    events,
 };

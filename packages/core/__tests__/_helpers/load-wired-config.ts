@@ -27,8 +27,8 @@ import "../../src/kernel/config/geoleaf-config/config-validation.js";
 
 // Mirror the runtime namespace registration (globals.config.ts, B4) so tests
 // that read `global.GeoLeaf.Config` still see the wired singleton.
-const _gl = (globalThis.GeoLeaf ??= {});
-if (!_gl.Config) _gl.Config = Config;
-Object.assign(_gl.Config, Config);
+const _host = globalThis as unknown as { GeoLeaf?: { Config?: object } };
+const _gl = (_host.GeoLeaf ??= {});
+_gl.Config = Object.assign(_gl.Config ?? Config, Config);
 
 export { Config };

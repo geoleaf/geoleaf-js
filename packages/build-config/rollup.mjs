@@ -130,6 +130,7 @@ export function withStableChunkHash(plugin) {
             // Rebuild key by key rather than using the replacer-array form of
             // JSON.stringify: the replacer applies to NESTED objects too and would
             // silently drop keys of the per-entry values.
+            /** @type {Record<string, unknown>} */
             const sorted = {};
             for (const key of Object.keys(parsed).sort()) sorted[key] = parsed[key];
             return JSON.stringify(sorted);

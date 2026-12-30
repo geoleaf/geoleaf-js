@@ -8,7 +8,7 @@
  *
  * ── Structure ────────────────────────────────────────────────────────
  * Mirrors `leaflet.js` mock: factory pattern with exported helpers.
- * Uses `vi.fn()` throughout (shimmed to `jest.fn()` in setup.js).
+ * Uses `vi.fn()` throughout.
  * ─────────────────────────────────────────────────────────────────────
  *
  * ## 🛑 WHAT THIS MOCK CANNOT GUARD — read before relying on it
@@ -33,17 +33,37 @@
 
 /* eslint-disable max-lines-per-function, max-lines */
 
+import { vi } from "vitest";
+
+type Handler = (...args: unknown[]) => unknown;
+type HandlersByEvent = Record<string, Handler[]>;
+
+interface MockLngLat {
+    lng: number;
+    lat: number;
+}
+
+interface MockLayerDef extends Record<string, unknown> {
+    id: string;
+    layout?: Record<string, unknown>;
+}
+
+interface MockControl {
+    onAdd?: (map: unknown) => unknown;
+    onRemove?: (map: unknown) => unknown;
+}
+
 // ── Factory: mock map instance ──────────────────────────────────────────────
 
 function createMockMap() {
-    const _eventHandlers = {};
-    const _sources = {};
-    const _layers = {};
+    const _eventHandlers: HandlersByEvent = {};
+    const _sources: Record<string, Record<string, unknown>> = {};
+    const _layers: Record<string, MockLayerDef> = {};
     // The style's drawing order, bottom first — what `getLayersOrder()` answers. `addLayer`
     // inserts before `beforeId` when the style holds it, on top otherwise, as the engine does.
-    const _order = [];
-    const _controls = [];
-    const _images = {};
+    const _order: string[] = [];
+    const _controls: { control: MockControl; position?: string | undefined }[] = [];
+    const _images: Record<string, unknown> = {};
     /** The map's one and only canvas — see `getCanvas` below for why it must be stable. */
     const _canvas = { style: { cursor: "" } };
     const _canvasContainer = document.createElement("div");
@@ -61,7 +81,7 @@ function createMockMap() {
         setStyle: vi.fn().mockReturnThis(),
 
         // Sources
-        addSource: vi.fn((id, config) => {
+        addSource: vi.fn((id: string, config?: Record<string, unknown>) => {
             _sources[id] = {
                 id,
                 ...config,
@@ -75,56 +95,56 @@ function createMockMap() {
                 getClusterExpansionZoom: vi.fn().mockResolvedValue(15),
             };
         }),
-        removeSource: vi.fn((id) => {
+        removeSource: vi.fn((id: string) => {
             delete _sources[id];
         }),
-        getSource: vi.fn((id) => _sources[id] || null),
+        getSource: vi.fn((id: string) => _sources[id] || null),
 
         // Layers
-        addLayer: vi.fn((layerDef, beforeId) => {
+        addLayer: vi.fn((layerDef: MockLayerDef, beforeId?: string) => {
             _layers[layerDef.id] = layerDef;
             const at = beforeId === undefined ? -1 : _order.indexOf(beforeId);
             if (at === -1) _order.push(layerDef.id);
             else _order.splice(at, 0, layerDef.id);
         }),
-        removeLayer: vi.fn((id) => {
+        removeLayer: vi.fn((id: string) => {
             delete _layers[id];
             if (_order.includes(id)) _order.splice(_order.indexOf(id), 1);
         }),
-        getLayer: vi.fn((id) => _layers[id] || null),
+        getLayer: vi.fn((id: string) => _layers[id] || null),
         getLayersOrder: vi.fn(() => [..._order]),
-        getLayoutProperty: vi.fn((id, name) => _layers[id]?.layout?.[name]),
+        getLayoutProperty: vi.fn((id: string, name: string) => _layers[id]?.layout?.[name]),
         setFilter: vi.fn(),
         setLayoutProperty: vi.fn(),
         setPaintProperty: vi.fn(),
         moveLayer: vi.fn(),
 
         // Events
-        on: vi.fn((event, layerOrHandler, handler) => {
+        on: vi.fn((event: string, layerOrHandler: string | Handler, handler?: Handler): unknown => {
             // Support both map.on(event, handler) and map.on(event, layer, handler)
             const key = handler ? `${event}:${layerOrHandler}` : event;
-            const fn = handler || layerOrHandler;
-            if (!_eventHandlers[key]) _eventHandlers[key] = [];
-            _eventHandlers[key].push(fn);
+            const fn = (handler || layerOrHandler) as Handler;
+            (_eventHandlers[key] ??= []).push(fn);
             return map;
         }),
-        off: vi.fn((event, layerOrHandler, handler) => {
-            const key = handler ? `${event}:${layerOrHandler}` : event;
-            const fn = handler || layerOrHandler;
-            if (_eventHandlers[key]) {
-                _eventHandlers[key] = _eventHandlers[key].filter((h) => h !== fn);
+        off: vi.fn(
+            (event: string, layerOrHandler: string | Handler, handler?: Handler): unknown => {
+                const key = handler ? `${event}:${layerOrHandler}` : event;
+                const fn = handler || layerOrHandler;
+                const registered = _eventHandlers[key];
+                if (registered) _eventHandlers[key] = registered.filter((h) => h !== fn);
+                return map;
             }
-            return map;
-        }),
-        once: vi.fn((event, handler) => {
-            const onceHandler = (...args) => {
+        ),
+        once: vi.fn((event: string, handler: Handler): unknown => {
+            const onceHandler: Handler = (...args) => {
                 handler(...args);
                 map.off(event, onceHandler);
             };
             map.on(event, onceHandler);
             return map;
         }),
-        fire: vi.fn((event, data) => {
+        fire: vi.fn((event: string, data?: unknown): unknown => {
             const handlers = _eventHandlers[event];
             if (handlers) {
                 for (const h of handlers) h(data || {});
@@ -133,14 +153,14 @@ function createMockMap() {
         }),
 
         // Controls
-        addControl: vi.fn((control, position) => {
+        addControl: vi.fn((control: MockControl, position?: string): unknown => {
             _controls.push({ control, position });
             if (typeof control.onAdd === "function") {
                 control.onAdd(map);
             }
             return map;
         }),
-        removeControl: vi.fn((control) => {
+        removeControl: vi.fn((control: MockControl): unknown => {
             const idx = _controls.findIndex((c) => c.control === control);
             if (idx >= 0) _controls.splice(idx, 1);
             if (typeof control.onRemove === "function") {
@@ -150,8 +170,8 @@ function createMockMap() {
         }),
 
         // Projection
-        project: vi.fn((lngLat) => ({ x: 100, y: 200 })),
-        unproject: vi.fn((point) => ({ lat: 45, lng: -73 })),
+        project: vi.fn((_lngLat: unknown) => ({ x: 100, y: 200 })),
+        unproject: vi.fn((_point: unknown) => ({ lat: 45, lng: -73 })),
 
         // Container
         getContainer: vi.fn(() => document.createElement("div")),
@@ -164,13 +184,13 @@ function createMockMap() {
         getCanvas: vi.fn(() => _canvas),
 
         // Images (sprite icons)
-        addImage: vi.fn((name, image) => {
+        addImage: vi.fn((name: string, image: unknown) => {
             _images[name] = image;
         }),
-        removeImage: vi.fn((name) => {
+        removeImage: vi.fn((name: string) => {
             delete _images[name];
         }),
-        hasImage: vi.fn((name) => name in _images),
+        hasImage: vi.fn((name: string) => name in _images),
         // Public enumeration API. The adapter used to read the engine-private
         // `map.style._images`; it now goes through this, so the mock must carry it.
         listImages: vi.fn(() => Object.keys(_images)),
@@ -194,20 +214,20 @@ function createMockMap() {
 // ── Factory: mock Marker ────────────────────────────────────────────────────
 
 function createMockMarker() {
-    let _lngLat = { lng: -73, lat: 45 };
-    let _popup = null;
+    let _lngLat: MockLngLat = { lng: -73, lat: 45 };
+    let _popup: unknown = null;
     const _element = document.createElement("div");
 
     const marker = {
-        setLngLat: vi.fn((ll) => {
+        setLngLat: vi.fn((ll: MockLngLat): unknown => {
             _lngLat = ll;
             return marker;
         }),
         getLngLat: vi.fn(() => _lngLat),
         addTo: vi.fn().mockReturnThis(),
         remove: vi.fn().mockReturnThis(),
-        getElement: vi.fn(() => _element),
-        setPopup: vi.fn((p) => {
+        getElement: vi.fn((): HTMLElement => _element),
+        setPopup: vi.fn((p: unknown): unknown => {
             _popup = p;
             return marker;
         }),
@@ -224,51 +244,40 @@ function createMockMarker() {
 // ── Factory: mock Popup ─────────────────────────────────────────────────────
 
 function createMockPopup() {
-    let _html = "";
-    let _lngLat = { lng: -73, lat: 45 };
+    let _lngLat: MockLngLat = { lng: -73, lat: 45 };
     let _open = false;
     const _element = document.createElement("div");
-    const _eventHandlers = {};
+    const _eventHandlers: HandlersByEvent = {};
 
     const popup = {
-        setHTML: vi.fn((html) => {
-            _html = html;
-            return popup;
-        }),
-        setDOMContent: vi.fn((el) => {
-            return popup;
-        }),
-        setLngLat: vi.fn((ll) => {
+        setHTML: vi.fn((_html: string): unknown => popup),
+        setDOMContent: vi.fn((_el: Node): unknown => popup),
+        setLngLat: vi.fn((ll: MockLngLat): unknown => {
             _lngLat = ll;
             return popup;
         }),
         getLngLat: vi.fn(() => _lngLat),
-        addTo: vi.fn((map) => {
+        addTo: vi.fn((_map: unknown): unknown => {
             _open = true;
             return popup;
         }),
-        remove: vi.fn(() => {
+        remove: vi.fn((): unknown => {
             _open = false;
             // Trigger 'close' event handlers
-            if (_eventHandlers["close"]) {
-                for (const h of _eventHandlers["close"]) h();
-            }
+            for (const h of _eventHandlers["close"] ?? []) h();
             return popup;
         }),
-        on: vi.fn((event, handler) => {
-            if (!_eventHandlers[event]) _eventHandlers[event] = [];
-            _eventHandlers[event].push(handler);
+        on: vi.fn((event: string, handler: Handler): unknown => {
+            (_eventHandlers[event] ??= []).push(handler);
             return popup;
         }),
-        once: vi.fn((event, handler) => {
-            if (!_eventHandlers[event]) _eventHandlers[event] = [];
-            _eventHandlers[event].push(handler);
+        once: vi.fn((event: string, handler: Handler): unknown => {
+            (_eventHandlers[event] ??= []).push(handler);
             return popup;
         }),
-        off: vi.fn((event, handler) => {
-            if (_eventHandlers[event]) {
-                _eventHandlers[event] = _eventHandlers[event].filter((h) => h !== handler);
-            }
+        off: vi.fn((event: string, handler: Handler): unknown => {
+            const registered = _eventHandlers[event];
+            if (registered) _eventHandlers[event] = registered.filter((h) => h !== handler);
             return popup;
         }),
         isOpen: vi.fn(() => _open),
@@ -283,7 +292,7 @@ function createMockPopup() {
 
 // ── Factory: mock LngLatBounds ──────────────────────────────────────────────
 
-function createMockLngLatBounds(sw, ne) {
+function createMockLngLatBounds(sw?: MockLngLat, ne?: MockLngLat) {
     const _sw = sw || { lng: -74, lat: 44 };
     const _ne = ne || { lng: -72, lat: 46 };
 
@@ -309,10 +318,11 @@ const maplibregl = {
     // Core constructors
     Map: vi.fn(createMockMap),
 
-    Marker: vi.fn((opts) => {
+    Marker: vi.fn((opts?: { element?: HTMLElement }) => {
         const marker = createMockMarker();
         if (opts?.element) {
-            marker.getElement = vi.fn(() => opts.element);
+            const { element } = opts;
+            marker.getElement = vi.fn(() => element);
         }
         return marker;
     }),
@@ -347,9 +357,9 @@ const maplibregl = {
     })),
 
     // Geometry utilities
-    LngLat: vi.fn((lng, lat) => ({ lng, lat })),
+    LngLat: vi.fn((lng: number, lat: number) => ({ lng, lat })),
 
-    LngLatBounds: vi.fn((sw, ne) => createMockLngLatBounds(sw, ne)),
+    LngLatBounds: vi.fn((sw?: MockLngLat, ne?: MockLngLat) => createMockLngLatBounds(sw, ne)),
 
     // Expose factories for tests that need fresh instances
     __createMockMap: createMockMap,
@@ -358,4 +368,4 @@ const maplibregl = {
     __createMockLngLatBounds: createMockLngLatBounds,
 };
 
-module.exports = maplibregl;
+export default maplibregl;

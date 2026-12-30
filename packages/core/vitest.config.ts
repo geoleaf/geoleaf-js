@@ -35,7 +35,7 @@ export default defineConfig({
         name: "@geoleaf/core",
         environment: "happy-dom",
         globals: true,
-        setupFiles: [resolve(__dirname, "__tests__/setup.js")],
+        setupFiles: [resolve(__dirname, "__tests__/setup.ts")],
 
         // ⚠️ BOTH extensions, and the order of reasons counts. The shared factory
         // (`build-config/vitest/base.mjs`) declares `.test.ts`: that is the target.
@@ -203,7 +203,7 @@ export default defineConfig({
             // `bundle-esm-entry.ts` is a legitimate thing to write, and it costs a line.
             {
                 find: /^\.\/app\/.+\.js$/,
-                replacement: resolve(__dirname, "__tests__/__mocks__/empty-module.js"),
+                replacement: resolve(__dirname, "__tests__/__mocks__/empty-module.ts"),
             },
             // S14 Phase B (B3): stub the in-core offline engine's IndexedDB layer in unit
             // tests (the real IDB layer opens a database — not available under happy-dom).
@@ -223,11 +223,11 @@ export default defineConfig({
                 // available" from the REAL `indexeddb.ts`. The alias thus really
                 // guards something; it is not decorative.
                 find: /^\.\.\/db\/indexeddb\.(js|ts)$/,
-                replacement: resolve(__dirname, "__tests__/__mocks__/indexeddb.js"),
+                replacement: resolve(__dirname, "__tests__/__mocks__/indexeddb-double.ts"),
             },
             {
                 find: /^\.\/indexeddb\.(js|ts)$/,
-                replacement: resolve(__dirname, "__tests__/__mocks__/indexeddb.js"),
+                replacement: resolve(__dirname, "__tests__/__mocks__/indexeddb-double.ts"),
             },
         ],
     },

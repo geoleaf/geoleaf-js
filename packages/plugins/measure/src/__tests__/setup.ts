@@ -287,7 +287,7 @@ if (typeof (globalThis as any).ResizeObserver === "undefined") {
         unobserve() {}
         disconnect() {}
         /** Test helper: manually fire a resize notification. */
-        _fire(el: Element, width: number, height: number) {
+        _fire(_el: Element, width: number, height: number) {
             this._cb([{ contentRect: { width, height } } as ResizeObserverEntry], this);
         }
     };

@@ -4,7 +4,7 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a673be9f
+verifie_contre: 96225b673
 date: 30 décembre 2026
 ---
 

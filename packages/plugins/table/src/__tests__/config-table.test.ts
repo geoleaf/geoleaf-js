@@ -3,7 +3,7 @@
  *
  * Ported from the core suite (`__tests__/config/s11-table-config.test.js`).
  * Adaptation: the plugin reads its config from `GeoLeaf.Config.get("modules.table")`
- * (the core read `Config.get("tableConfig")`) — so the core `_helpers/config-harness.js`
+ * (the core read `Config.get("tableConfig")`) — so the core `_helpers/config-harness.ts`
  * is replaced by the local `setTableConfig` seam helper (no cross-package test dep,
  * Plugin Contract v1 / INV-CONFIG). The merge order is
  * defaults < `modules.table` < `options.config`.

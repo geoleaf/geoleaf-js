@@ -70,7 +70,7 @@ describe("Integration core ↔ storage — SyncManager", () => {
     describe("SyncManager ↔ core module dependencies", () => {
         test("SyncManager module loads without errors (core mocks resolve)", () => {
             // If this test passes, it means all @core/ imports in
-            // sync-manager.ts resolved correctly via vitest alias + setup.js
+            // sync-manager.ts resolved correctly via vitest alias + setup.ts
             expect(SyncManager).toBeDefined();
             expect(SyncManager.init).toBeDefined();
         });

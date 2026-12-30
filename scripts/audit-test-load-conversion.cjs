@@ -537,7 +537,7 @@ function moduleState(file, pkg) {
  * ⚠️ **This axis replaces the arbitration the plan announces.» It frames
  * the triage as "**load-bearing** `require()` (bypasses `vi.mock`'s
  * hoisting) vs **habit** `require()`" — yet in this repo `require()`
- * bypasses nothing: the core's `setup.js` intercepts `Module._load` and
+ * bypasses nothing: the core's `setup.ts` intercepts `Module._load` and
  * **serves** the factories to the `require()`s. Proven: on
  * `config/config-loaders.test.ts`, neutralising the `vi.mock()`s turns 6
  * tests out of 6 red **before** conversion. The mock was already in force.
@@ -881,9 +881,9 @@ function reloadSites(file, src) {
             ) {
                 // ⚠️ `vi.isolateModules` **does not exist in Vitest**
                 // (4.1.8: `grep` returns zero). The 5 files calling it only
-                // run because `packages/core/__tests__/setup.js`
+                // run because `packages/core/__tests__/setup.ts`
                 // DEFINES it — and its "use Jest's native isolateModules
-                // when available" is dead code, `setup.js` setting
+                // when available" is dead code, `setup.ts` setting
                 // `globalThis.jest = vi`. What the shim does fits in two
                 // lines: `clearCJSCache(); fn();`. The target announced by
                 // the plan and the ADR, `vi.isolateModulesAsync()`, does
@@ -1436,7 +1436,7 @@ function runAndCollect(files, pkg) {
  * it, and it would come out of the neutralisation intact — a probe letting
  * live what it claims to cut.
  *
- * ⚠️ Neither exists in Vitest 4.1.8: `packages/core/__tests__/setup.js` is
+ * ⚠️ Neither exists in Vitest 4.1.8: `packages/core/__tests__/setup.ts` is
  * what defines them. The shape is kept so the probe stays right **after**
  * that shim's dismantling, when only `resetModules` will remain.
  *
@@ -1471,7 +1471,7 @@ function neutraliseReload(src) {
  * ## What it catches, and no green suite distinguishes
  *
  * Converting a `require()` to `import` changes the implementation serving
- * the mocks (`packages/core/__tests__/setup.js`'s `Module._load` shim
+ * the mocks (`packages/core/__tests__/setup.ts`'s `Module._load` shim
  * yields to the native mocker) **and** the one reloading a module
  * (`vi.resetModules`'s CJS patch yields to the ESM registry). If either
  * stopped acting in the process, the test **would stay green testing

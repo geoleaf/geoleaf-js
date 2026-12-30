@@ -19,7 +19,7 @@ import {
     prefetchOptionLists,
     resolveOptionList,
 } from "../../../src/capabilities/offline/options/option-lists.js";
-import { IndexedDB, clearMockStore } from "../../__mocks__/indexeddb.js";
+import { IndexedDB, clearMockStore } from "../../__mocks__/indexeddb-double.js";
 
 const LIST = [
     { value: "open", label: "Ouvert" },

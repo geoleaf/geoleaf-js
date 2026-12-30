@@ -44,7 +44,7 @@
  * 373 sites, and 188/377 at the first pass's closing census). This gate finds fewer,
  * and it is deliberate: the prototype that produced those numbers counted ALL
  * relative `require()`s, including those loading no measured source —
- * `__mocks__/maplibre-gl.cjs`, `helpers/dom-create-double.js`,
+ * the engine mock, the DOM double,
  * `scripts/check-bundle-size.cjs`. Converting them would change nothing to coverage
  * attribution. Their count is shown separately, so the gap stays readable.
  *

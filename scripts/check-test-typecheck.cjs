@@ -14,7 +14,8 @@
  * ## What it does
  *
  * For each workspace package carrying `*.test.ts` / `*.spec.ts` files, build one ts.Program
- * over those files using the PACKAGE'S OWN compilerOptions plus the overrides below, collect
+ * over those files, and over the support files beside them (every `.ts` under `__tests__/` or
+ * `__mocks__/`: a setup file is imported by no suite, so nothing else would reach it), using the PACKAGE'S OWN compilerOptions plus the overrides below, collect
  * syntactic + semantic diagnostics, and compare `file:TScode` pairs against a frozen baseline.
  *
  *   TTC-00  non-vacuity floor: fewer than 100 test .ts files found → refuse to conclude
@@ -45,7 +46,12 @@ const BASELINE_PATH = path.join(__dirname, ".baselines", "test-ts-dormant.json")
 const UPDATE = process.argv.includes("--update-baseline");
 const FLOOR = 100;
 
-/** Test files of one package — worktree scan, build artefacts excluded. */
+/** A suite. */
+const SUITE = /\.(test|spec)\.ts$/;
+/** A support file: a double, a helper or a setup, under `__tests__/` or `__mocks__/`. */
+const SUPPORT = /(^|\/)(__tests__|__mocks__)\/.*(?<!\.d)\.ts$/;
+
+/** Suites and support files of one package — worktree scan, build artefacts excluded. */
 function testFilesOf(pkgAbsDir) {
     const out = [];
     const walk = (dir) => {
@@ -59,7 +65,7 @@ function testFilesOf(pkgAbsDir) {
             if (e.name === "node_modules" || e.name === "dist" || e.name === "coverage") continue;
             const p = path.join(dir, e.name);
             if (e.isDirectory()) walk(p);
-            else if (/\.(test|spec)\.ts$/.test(e.name)) out.push(p);
+            else if (SUITE.test(e.name) || SUPPORT.test(p.replace(/\\/g, "/"))) out.push(p);
         }
     };
     walk(pkgAbsDir);
@@ -82,6 +88,8 @@ function optionsOf(pkgAbsDir) {
         moduleResolution: ts.ModuleResolutionKind.Bundler,
         module: ts.ModuleKind.ESNext,
         allowImportingTsExtensions: true,
+        // Nothing is emitted: a setup file outside `src/` is not misplaced.
+        rootDir: ROOT,
         // `types` untouched: suites import vitest explicitly (repo convention) — a suite
         // relying on injected globals surfaces as TS2304 and lands in the baseline, visibly.
     };
@@ -89,10 +97,13 @@ function optionsOf(pkgAbsDir) {
 
 const perPkg = [];
 let totalFiles = 0;
+let totalSupport = 0;
 for (const pkg of all()) {
     const files = testFilesOf(pkg.absDir);
     if (files.length === 0) continue;
-    totalFiles += files.length;
+    const suites = files.filter((f) => SUITE.test(f)).length;
+    totalFiles += suites;
+    totalSupport += files.length - suites;
     perPkg.push({ name: pkg.name ?? path.basename(pkg.absDir), absDir: pkg.absDir, files });
 }
 
@@ -117,7 +128,7 @@ for (const { absDir, files } of perPkg) {
         const rel = path.relative(ROOT, d.file.fileName).replace(/\\/g, "/");
         // Only OUR suites decide the verdict — diagnostics reported inside imported source
         // files (the suite pulls the whole src graph) belong to the src gates, not here.
-        if (!/\.(test|spec)\.ts$/.test(rel)) continue;
+        if (!SUITE.test(rel) && !SUPPORT.test(rel)) continue;
         const key = `${rel}:TS${d.code}`;
         observed.set(key, (observed.get(key) ?? 0) + 1);
     }
@@ -125,7 +136,7 @@ for (const { absDir, files } of perPkg) {
 
 const observedKeys = [...observed.keys()].sort();
 console.log(
-    `  ${perPkg.length} paquet(s) · ${totalFiles} suite(s) .ts · ` +
+    `  ${perPkg.length} paquet(s) · ${totalFiles} suite(s) .ts · ${totalSupport} fichier(s) de support · ` +
         `${observedKeys.length} paire(s) fichier:code dormante(s)`
 );
 

@@ -933,12 +933,6 @@ const SCRIPTS_ALLOWLIST = new Set([
 const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // Filename imposed by nyc, read from the repo root for the e2e coverage run.
     "nyc.config.cjs",
-    // Vitest manual mock — `require()`d by __tests__/setup.js and 3 adapter tests,
-    // hence .cjs. Listed by PATH rather than exempting `__mocks__/` wholesale: a
-    // directory rule would turn it into a hiding place.
-    // (`setup-esm.js` dropped from this list — the file was deleted, it
-    // had no referent in any config, only this comment.)
-    "packages/core/__tests__/__mocks__/maplibre-gl.cjs",
     // Binary e2e fixture builders (GeoTIFF / KMZ), cited by 17-cog.spec.ts and
     // 15-file-import.spec.ts. They are the only way to regenerate two binary
     // fixtures — deleting them would leave files nobody can rebuild.
@@ -976,6 +970,11 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "packages/build-config/vitest/resolve-js-to-ts.mjs",
     "packages/build-config/vitest/test-report.mjs",
     "packages/build-config/vitest/worker-budget.mjs",
+    // Captures of the landing page of the workshop (`docs/landing/`, which never ships): their
+    // gestures, and the two maps written by the MCP server. Run by hand, from its README.
+    "docs/landing/outils/captures.mjs",
+    "docs/landing/outils/gestes.mjs",
+    "docs/landing/outils/mcp.mjs",
     // Acceptance tooling of the workshop (`docs/recette/`, which never ships): the isolation
     // cell builder and its Rollup config, the contribution probe, the coupling matrix, the
     // gesture runner, and each run's capture or gesture scripts. Run by hand, from the

@@ -3,8 +3,8 @@
  *
  * File at 58%: the cache's IndexedDB layer (manifest, layer selection, purge,
  * quota, profile loading). Under `capabilities/offline`, `../core/indexeddb.js`
- * is redirected by `__tests__/setup.js` to the in-memory mock
- * `__mocks__/indexeddb.js` ("metadata" store + preferences). We import the
+ * is redirected by `__tests__/setup.ts` to the in-memory mock
+ * `__mocks__/indexeddb-double.ts` ("metadata" store + preferences). We import the
  * SAME mock singleton to reset it between tests (`clearMockStore`) and drive
  * CacheStorage, which writes/reads through it.
  *
@@ -16,8 +16,8 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from "vitest";
 
 import { CacheStorage, readCachedBytes } from "../../../src/capabilities/offline/cache/storage.js";
-// Same instance storage.ts receives through the setup.js redirect.
-import { IndexedDB, clearMockStore } from "../../__mocks__/indexeddb.js";
+// Same instance storage.ts receives through the setup.ts redirect.
+import { IndexedDB, clearMockStore } from "../../__mocks__/indexeddb-double.js";
 
 function present<T>(v: T | null | undefined): T {
     if (v === null || v === undefined) throw new Error("expected a value");

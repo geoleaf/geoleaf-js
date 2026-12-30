@@ -5,9 +5,17 @@
  *
  * The real one is `packages/core/src/kernel/ui/shell/`: the contract is judged there, and in a
  * browser by the end-to-end suite.
+ *
+ * @typedef {import("./fake-interface.mjs").FakePane} FakePane
+ * @typedef {import("./fake-interface.mjs").FakeTool} FakeTool
+ * @typedef {import("./fake-interface.mjs").FakeOption} FakeOption
  */
+
+/** @returns {import("./fake-interface.mjs").FakeInterface} */
 export function createFakeInterface() {
+    /** @type {Map<string, FakePane>} */
     const panes = new Map();
+    /** @type {Map<string, FakeTool>} */
     const tools = new Map();
     const holder = document.createElement("div");
     holder.className = "fake-interface";
@@ -15,27 +23,38 @@ export function createFakeInterface() {
     const closed = document.createElement("div");
     closed.hidden = true;
     document.body.append(holder, closed);
+    /** @type {string | null} */
     let panel = null;
+    /** @type {string | null} */
     let band = null;
+    /** @type {string | null} */
     let tool = null;
+    /** @type {readonly FakeOption[]} */
     let options = [];
-    const isOffered = (item) => item !== undefined && item.isAvailable?.() !== false;
+    /** @param {FakePane} pane */
     const take = (pane) => {
         pane.onOpen?.();
         const el = document.querySelector(pane.selector);
         if (el) holder.append(el);
     };
+    /** @param {string | null} id */
     const settle = (id) => {
-        if (id === null) return;
-        const el = document.querySelector(panes.get(id).selector);
+        const pane = id === null ? undefined : panes.get(id);
+        if (!pane) return;
+        const el = document.querySelector(pane.selector);
         if (el?.parentElement === holder) closed.append(el);
-        panes.get(id).onClose?.();
+        pane.onClose?.();
     };
     const UI = {
-        registerPanelPane: (pane) => void panes.set(pane.id, pane),
+        /** @param {object} pane */
+        registerPanelPane(pane) {
+            const registered = /** @type {FakePane} */ (pane);
+            panes.set(registered.id, registered);
+        },
+        /** @param {string} id */
         openPane(id) {
             const pane = panes.get(id);
-            if (!isOffered(pane)) return false;
+            if (!pane || pane.isAvailable?.() === false) return false;
             const previous = pane.isBand ? band : panel;
             if (previous === id) return true;
             if (pane.isBand) band = id;
@@ -44,6 +63,7 @@ export function createFakeInterface() {
             take(pane);
             return true;
         },
+        /** @param {string} [id] */
         closePane(id) {
             if (id !== undefined && id === band) {
                 band = null;
@@ -55,13 +75,19 @@ export function createFakeInterface() {
             }
         },
         getOpenPanel: () => panel,
-        registerMapTool: (item) => void tools.set(item.id, item),
+        /** @param {object} item */
+        registerMapTool(item) {
+            const registered = /** @type {FakeTool} */ (item);
+            tools.set(registered.id, registered);
+        },
+        /** @param {string} id */
         openMapTool(id) {
-            if (!tools.has(id)) return false;
+            const opened = tools.get(id);
+            if (!opened) return false;
             if (tool === id) return true;
             UI.closeMapTool();
             tool = id;
-            tools.get(id).start({
+            opened.start({
                 show(next) {
                     options = next;
                     for (const { element } of next) if (element) holder.append(element);
@@ -69,12 +95,13 @@ export function createFakeInterface() {
             });
             return true;
         },
+        /** @param {string} [id] */
         closeMapTool(id) {
             if (tool === null || (id !== undefined && id !== tool)) return;
             const stopped = tool;
             tool = null;
             options = [];
-            tools.get(stopped).stop();
+            tools.get(stopped)?.stop();
         },
         getOpenMapTool: () => tool,
     };
@@ -90,8 +117,8 @@ export function createFakeInterface() {
             const found = options.find((option) => option.label === label);
             if (!found) throw new Error(`no option: ${label}`);
             if (found.isDisabled) throw new Error(`option of no use now: ${label}`);
-            found.run(isFromKeyboard);
+            found.run?.(isFromKeyboard);
         },
-        hasUnsavedInput: () => tools.get(tool)?.hasUnsavedInput?.() === true,
+        hasUnsavedInput: () => tool !== null && tools.get(tool)?.hasUnsavedInput?.() === true,
     };
 }

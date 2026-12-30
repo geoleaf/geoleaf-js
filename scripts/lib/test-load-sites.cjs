@@ -53,7 +53,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 /**
  * A test file, in the sense of the repo's Vitest configs.
  *
- * ⚠️ `setup.js` and the helpers are NOT: Vitest does not collect them as suites, and
+ * ⚠️ `setup.ts` and the helpers are NOT: Vitest does not collect them as suites, and
  * counting them would mix two distinct questions (coverage attribution, and the
  * "pure ESM" rule of the project instructions).
  */

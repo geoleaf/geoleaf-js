@@ -21,7 +21,7 @@ type LayerDef = {
 /** A map event handler as the cluster binder registers it. */
 type MapHandler = (e?: unknown) => unknown;
 
-/** The slice of the mock map (`__mocks__/maplibre-gl.cjs`) these tests drive and read. */
+/** The slice of the mock map (`__mocks__/maplibre-gl.ts`) these tests drive and read. */
 interface MockMap {
     addLayer: Mock<(spec: LayerDef, beforeId?: string) => void>;
     addSource: Mock<(id: string, config: Record<string, unknown>) => void>;
@@ -38,12 +38,10 @@ interface MockMap {
 
 type LngLatLike = { lng: number; lat: number };
 
-// The engine mock is genuinely CommonJS (`__mocks__/maplibre-gl.cjs`) and ships no
-// declaration: the factories this suite calls are named on the next lines rather than left
-// as `any` (same pattern as internal-member-migration.guard).
-// @ts-expect-error — untyped CommonJS test mock, shapes asserted on the next lines
-import maplibreglModule from "../__mocks__/maplibre-gl.cjs";
-const maplibregl = maplibreglModule as {
+// The factories this suite calls, narrowed to the shapes it reads: the double answers `unknown`
+// where the engine would answer itself.
+import maplibreglModule from "../__mocks__/maplibre-gl.js";
+const maplibregl = maplibreglModule as unknown as {
     __createMockMap: () => MockMap;
     __createMockLngLatBounds: (
         sw: LngLatLike,

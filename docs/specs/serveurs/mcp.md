@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a673be9f
+verifie_contre: 96225b673
 date: 30 décembre 2026
 ---
 

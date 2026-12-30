@@ -16,7 +16,7 @@
  *   (Its list included `"poi"`, an id long dissolved — without effect, but telling.)
  *
  * The reforge's principle: **the stub goes UNDER the object under test, never ABOVE.** MapLibre
- * is mocked globally (`__tests__/setup.js`), so `registry.init()` runs FOR REAL and the
+ * is mocked globally (`__tests__/setup.ts`), so `registry.init()` runs FOR REAL and the
  * real `XModule.init()`s call their setup. This boot declares no map extent, so `core-map`
  * fails the boot and the registry skips every module that depends on the map: the surface
  * observed is the one phase A posts at import — exactly what a SURFACE master must observe.

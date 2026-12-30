@@ -11,19 +11,19 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+import type { Map as MaplibreMap } from "maplibre-gl";
 import {
     trackMapCleanup,
     flushMapCleanups,
     trackedCleanupCount,
 } from "../../src/adapters/maplibre/maplibre-event-subscriptions.js";
 import { bindGeoJSONClusterEvents } from "../../src/adapters/maplibre/maplibre-cluster-builders.js";
-import { createRequire } from "node:module";
+import maplibregl from "../__mocks__/maplibre-gl.js";
 
-const require = createRequire(import.meta.url);
-const maplibregl = require("../__mocks__/maplibre-gl.cjs");
+type MockMap = MaplibreMap & Pick<ReturnType<typeof maplibregl.__createMockMap>, "__eventHandlers">;
 
-function freshMap() {
-    return maplibregl.__createMockMap();
+function freshMap(): MockMap {
+    return maplibregl.__createMockMap() as unknown as MockMap;
 }
 
 /** Number of handlers the mock map currently holds for `${event}:${layer}`. */

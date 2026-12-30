@@ -59,7 +59,7 @@ export default defineConfig({
             "**/__tests__/bundle.test.ts",
         ],
 
-        setupFiles: [resolve(__dirname, "__tests__/setup.js")],
+        setupFiles: [resolve(__dirname, "__tests__/setup.ts")],
 
         // Vitest 4 removed `poolOptions`; forks execArgv is now top-level.
         pool: "forks",
@@ -191,7 +191,7 @@ export default defineConfig({
     resolve: {
         alias: [
             // The specifier the sources really import was only routed to its mock
-            // by `__tests__/setup.js`, never by Vite. The mock resolves
+            // by `__tests__/setup.ts`, never by Vite. The mock resolves
             // `confirmDialog` to `true` by default and overrides per test; loading
             // the real package would open a real modal. ⚠️ `s1-fixes.test.ts`
             // already imports `export-logic.js` in ESM and passes: that proves the
@@ -208,17 +208,17 @@ export default defineConfig({
             // the real module and only overrides the two interface functions.
             {
                 find: /^@geoleaf\/host-runtime$/,
-                replacement: resolve(__dirname, "__mocks__/host-runtime.js"),
+                replacement: resolve(__dirname, "__mocks__/host-runtime-double.ts"),
             },
             // @core/log → mock
             {
                 find: /^@core\/log(\/index\.js)?$/,
-                replacement: resolve(__dirname, "__mocks__/log.js"),
+                replacement: resolve(__dirname, "__mocks__/log-double.ts"),
             },
             // @core/utils — specific mocks first, then core source fallback
             {
                 find: /^@core\/utils\/general\/dom-helpers(\.js)?$/,
-                replacement: resolve(__dirname, "__mocks__/dom-helpers.js"),
+                replacement: resolve(__dirname, "__mocks__/dom-helpers-double.ts"),
             },
             {
                 // Pattern realigned on the real specifier, which carries a `general/` segment.
@@ -226,11 +226,11 @@ export default defineConfig({
                 // files come in via `require()` + tsx, which resolves `@core/*` through
                 // tsconfig paths to the real core source, bypassing Vite's aliases entirely.
                 find: /^@core\/utils\/general\/event-listener-manager(\.js)?$/,
-                replacement: resolve(__dirname, "__mocks__/event-listener-manager.js"),
+                replacement: resolve(__dirname, "__mocks__/event-listener-manager-double.ts"),
             },
             {
                 find: /^@core\/utils\/general\/dom-security(\.js)?$/,
-                replacement: resolve(__dirname, "__mocks__/dom-security.js"),
+                replacement: resolve(__dirname, "__mocks__/dom-security-double.ts"),
             },
             // `profile-layers` left `capabilities/offline/` for the profile/config
             // domain. It needs an entry BEFORE the catch-all below, otherwise it
@@ -261,7 +261,10 @@ export default defineConfig({
                 replacement: `${coreRoot}/src/capabilities/$1.ts`,
             },
             // @core/config → mock
-            { find: /^@core\/config\/.*$/, replacement: resolve(__dirname, "__mocks__/config.js") },
+            {
+                find: /^@core\/config\/.*$/,
+                replacement: resolve(__dirname, "__mocks__/config-double.ts"),
+            },
             // @core/shared → core source (canonical built-in/shared, matching tsconfig paths)
             {
                 find: /^@core\/shared\/([^/]+)\.js$/,
@@ -293,7 +296,7 @@ export default defineConfig({
             // by caution costs less than one removed on an assumption.
             {
                 find: /^\.\/indexeddb\.js$/,
-                replacement: resolve(__dirname, "__mocks__/indexeddb.js"),
+                replacement: resolve(__dirname, "__mocks__/indexeddb-stub.ts"),
             },
             // Cross-plugin / cascade-heavy deps stubbed out. Regex must match the WHOLE
             // specifier (anchored ^…$): a regex find does string.replace, so an un-anchored
@@ -304,13 +307,16 @@ export default defineConfig({
             // instead of the stub. So it does guard something.
             {
                 find: /^(\.\.\/)+cache\/cache-control\.(js|ts)$/,
-                replacement: resolve(__dirname, "__mocks__/empty-module.js"),
+                replacement: resolve(__dirname, "__mocks__/empty-cache-control.ts"),
             },
-            { find: /^\.\/log\/index\.js$/, replacement: resolve(__dirname, "__mocks__/log.js") },
+            {
+                find: /^\.\/log\/index\.js$/,
+                replacement: resolve(__dirname, "__mocks__/log-double.ts"),
+            },
             // @core absolute aliases (used by plugin-storage src files)
             {
                 find: /^@core\/utils\/general\/formatters(\.js)?$/,
-                replacement: resolve(__dirname, "__mocks__/formatters.js"),
+                replacement: resolve(__dirname, "__mocks__/formatters-double.ts"),
             },
             // The `@core/ui/notifications` alias is removed: NO source in the repo
             // imports that specifier any more. It is the last remnant of the `ui/`

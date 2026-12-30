@@ -1,0 +1,38 @@
+{
+    "//": [
+        "Type-checks, in strict mode, the JavaScript that builds and tests the packages: the Rollup",
+        "configurations, the shared build configuration, the tools of the libraries, the Claude",
+        "plugin's start-up files and the E2E fixture generators.",
+        "They stay JavaScript because Node runs them as written, before anything is compiled.",
+        "Emits nothing, and no error is tolerated. Read by scripts/check-tooling-typecheck.cjs,",
+        "which also refuses a JavaScript file of the repository that no configuration covers.",
+        "Needs built packages: the Claude plugin reads the types @geoleaf/mcp publishes."
+    ],
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "types": ["node"]
+    },
+    "include": [
+        "packages/**/rollup.config.mjs",
+        "packages/core/rollup.consumer.mjs",
+        "packages/build-config/**/*.mjs",
+        "packages/libs/*/tools/*.mjs",
+        "integrations/**/*.mjs",
+        "e2e/fixtures/*.cjs",
+        "apps/geoleaf-app/connector.local.example.js",
+        "scripts/types/dev-connector.d.ts",
+        "scripts/types/untyped-build-modules.d.ts"
+    ],
+    "exclude": ["**/node_modules/**", "**/dist/**"]
+}

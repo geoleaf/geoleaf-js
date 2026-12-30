@@ -12,6 +12,24 @@ interface FakeOption {
     run?(isFromKeyboard: boolean): void;
 }
 
+/** A panel or a band, as a plugin registers it. */
+interface FakePane {
+    readonly id: string;
+    readonly selector: string;
+    readonly isBand?: boolean;
+    isAvailable?(): boolean;
+    onOpen?(): void;
+    onClose?(): void;
+}
+
+/** A map tool, as a plugin registers it. */
+interface FakeTool {
+    readonly id: string;
+    start(host: { show(options: readonly FakeOption[]): void }): void;
+    stop(): void;
+    hasUnsavedInput?(): boolean;
+}
+
 /** The interface, reduced to what a plugin asks of it. */
 interface FakeInterface {
     /** To be put in `GeoLeaf.UI`. */

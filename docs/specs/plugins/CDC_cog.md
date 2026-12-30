@@ -4,7 +4,7 @@ title: cog — l'affichage direct de Cloud Optimized GeoTIFF sur la carte
 plugin_id: cog
 package: "@geoleaf-plugins/cog"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: a585749fe
+verifie_contre: 96225b673
 date: 25 décembre 2026
 ---
 

@@ -15,6 +15,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [4.0.2] - 2026-12-30
+
+### Fixed
+
+- **“See more” is back in the popup when the panel holds another button** (core 4.0.2). Two buttons set on the same
+  property were taken for one, and the link to the panel went away: the button that follows a trail,
+  shown in the panel only, could no longer be reached.
+
+---
+
 ## [4.0.1] - 2026-12-30
 
 ### Fixed

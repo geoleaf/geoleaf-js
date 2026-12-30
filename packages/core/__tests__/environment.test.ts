@@ -2,7 +2,7 @@
  * Verification of the test environment itself.
  *
  * ⚠️ **Kept deliberately — imports no project module, and that is its
- * nature.** Its subject IS the harness: does `setup.js` mount
+ * nature.** Its subject IS the harness: does `setup.ts` mount
  * `global.testHelpers`, the DOM and the `fetch` mock? A file testing the
  * harness has no module under test — not the defect the no-import triage
  * chased. Do not re-flag it at the next triage.
@@ -10,7 +10,7 @@
 
 import { describe, test, expect } from "vitest";
 
-/** The harness globals `setup.js` mounts. */
+/** The harness globals `setup.ts` mounts. */
 const harness = global as typeof globalThis & { testHelpers: Record<string, unknown> };
 
 describe("Environment Setup", () => {

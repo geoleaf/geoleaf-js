@@ -24,9 +24,18 @@ import { fileURLToPath } from "node:url";
 import ajvModule from "ajv";
 import standaloneModule from "ajv/dist/standalone/index.js";
 
-// Both are CommonJS modules whose function is their `default` export.
-const Ajv = ajvModule.default ?? ajvModule;
-const standalone = standaloneModule.default ?? standaloneModule;
+/**
+ * The function of a CommonJS module, which Node gives as its `default` export and a bundler as the
+ * module itself.
+ *
+ * @template T
+ * @param {T} module
+ * @returns {T}
+ */
+const unwrap = (module) => /** @type {{ default?: T }} */ (module).default ?? module;
+
+const Ajv = unwrap(ajvModule);
+const standalone = unwrap(standaloneModule);
 
 /** The module id the editors import. */
 const VIRTUAL_ID = "virtual:profile-kit-validators";
@@ -56,13 +65,16 @@ const UCS2LENGTH_IMPORT =
  * A schema as text, without its descriptions: they judge nothing, and AJV carries a schema whole as
  * soon as an error names a part of it. The editors read them in the parameters' descriptor. A
  * PROPERTY named `description` is an object, and stays.
+ *
+ * @param {string} file
  */
 const readSchema = (file) =>
     JSON.parse(fs.readFileSync(file, "utf-8"), (key, value) =>
         key === "description" && typeof value === "string" ? undefined : value
     );
 
-const camel = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+/** @param {string} id */
+const camel = (id) => id.replace(/-([a-z])/g, (dashed) => dashed.slice(1).toUpperCase());
 
 /**
  * Compiles the profile schemas into the source of an ES module.
@@ -79,6 +91,7 @@ export function compileValidators(schemasDir = SCHEMAS_DIR) {
         strict: true,
         code: { source: true, esm: true },
     });
+    /** @type {Record<string, string>} */
     const exports = {};
     const files = [];
     for (const name of fs.readdirSync(schemasDir).sort()) {
@@ -103,7 +116,7 @@ export function compileValidators(schemasDir = SCHEMAS_DIR) {
 /**
  * The build plugin serving `virtual:profile-kit-validators`.
  *
- * @returns {object} A plugin Rollup and Vitest both accept.
+ * @returns {import("rollup").Plugin} A plugin Rollup and Vitest both accept.
  */
 export function profileValidators() {
     return {

@@ -302,14 +302,15 @@ test("should escape XSS in description", () => {
 
 ### MapLibre GL JS Mock
 
-Located in `__tests__/__mocks__/maplibre-gl.cjs`. Provides comprehensive MapLibre GL JS API mocking:
+Located in `__tests__/__mocks__/maplibre-gl.ts`. Provides comprehensive MapLibre GL JS API mocking:
 
-```javascript
+```typescript
 // Single source of truth for all maplibregl.* mocks.
 // Covers the full surface used by MaplibreAdapter, the layer builders it
 // delegates to, and all MapLibre-dependent test files.
 
-global.maplibregl = require("./__mocks__/maplibre-gl.cjs");
+import maplibreglMock from "./__mocks__/maplibre-gl.js";
+globals["maplibregl"] = maplibreglMock;
 ```
 
 The mock covers:
@@ -328,10 +329,7 @@ The mock covers:
 - `on()` / `off()` / `fire()` — event system with full handler registry
 - `addControl()` / `removeControl()` — control management
 
-The mock uses `vi.fn()` throughout. `setup.js` expose par ailleurs `vi` sous le nom
-`globalThis.jest`, afin que les suites moteur héritées de l'ère Jest (`jest.fn()`,
-`jest.spyOn()`) continuent de tourner sans réécriture — c'est un alias de compatibilité,
-pas une dépendance à Jest.
+The mock uses `vi.fn()` throughout, imported from `vitest`.
 
 ---
 
@@ -460,7 +458,7 @@ The test suite reflects key architectural decisions:
 **v2.0.0 (March 2026)**
 
 - Updated to GeoLeaf Platform V2 (MapLibre GL JS engine)
-- Replaced Leaflet mock with MapLibre GL JS mock (`__tests__/__mocks__/maplibre-gl.cjs`)
+- Replaced Leaflet mock with MapLibre GL JS mock (`__tests__/__mocks__/maplibre-gl.ts`)
 - Updated coverage metrics: 82.5% lines / 80.3% statements / ~85.7% branches
 - Centralized MapLibre mock (single source of truth)
 - Leaflet mock fully removed

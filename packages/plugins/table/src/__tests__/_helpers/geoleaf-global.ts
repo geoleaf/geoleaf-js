@@ -3,7 +3,7 @@
  *
  * Drives the `globalThis.GeoLeaf` runtime seams the table plugin reads at call
  * time (GeoJSON / visibility / Config / Core). Replaces the core suite's
- * `__tests__/config/_helpers/config-harness.js`: the plugin must not depend on
+ * `__tests__/config/_helpers/config-harness.ts`: the plugin must not depend on
  * core test fixtures (Plugin Contract v1 isolation, INV-CONFIG).
  *
  * The plugin reads its config exclusively under the `modules.table` namespace

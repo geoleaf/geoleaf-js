@@ -49,7 +49,14 @@ export function publicTypesOnly(entry) {
     };
 }
 
-/** The declarations a declaration file names by a relative specifier. */
+/**
+ * The declarations a declaration file names by a relative specifier.
+ *
+ * @param {string} from The declaration file.
+ * @param {string} text Its content.
+ * @param {string[]} declarations Every declaration file of the bundle.
+ * @returns {string[]}
+ */
 function relativeTargets(from, text, declarations) {
     const dir = from.slice(0, from.lastIndexOf("/") + 1);
     const specifiers = [
@@ -67,7 +74,12 @@ function relativeTargets(from, text, declarations) {
     return out;
 }
 
-/** Resolves the `.` and `..` segments of a relative path. */
+/**
+ * Resolves the `.` and `..` segments of a relative path.
+ *
+ * @param {string} file
+ * @returns {string}
+ */
 function normalize(file) {
     const parts = [];
     for (const part of file.split("/")) {

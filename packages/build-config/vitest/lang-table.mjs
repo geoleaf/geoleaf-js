@@ -8,7 +8,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import langFiles from "../../../scripts/lib/lang-files.cjs";
 
-/** The table of `code`, for the package whose `src/__tests__/` holds the test at `testUrl`. */
+/**
+ * The table of `code`, for the package whose `src/__tests__/` holds the test at `testUrl`.
+ *
+ * @param {string} testUrl
+ * @param {string} code
+ * @returns {Record<string, string>}
+ */
 export function langTable(testUrl, code) {
     const langDir = path.resolve(path.dirname(fileURLToPath(testUrl)), "../lang");
     return langFiles.langTable(langDir, code);

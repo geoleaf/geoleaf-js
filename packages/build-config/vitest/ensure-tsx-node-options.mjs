@@ -63,29 +63,10 @@
  *     It is `ReferenceError: module is not defined in ES module scope`, thrown by
  *     CJS `.js` files living in a `"type": "module"` package, which only tsx's
  *     transpilation accepts.
- *     (`__mocks__/maplibre-gl.cjs` is fine — it says `.cjs`.)
  *
- * ── STRUCT S7 (26/07/2026) — the list went from seven files to three ──
- * Four of the seven were deleted or relocated as a side effect of realigning the
- * test mirror, none of it aimed at tsx:
- *   • `__tests__/helpers/cjs-bridge.js`         — deleted (0 consumers, @deprecated
- *                                                 since Sprint 4B, said so itself)
- *   • `__tests__/app/__mocks__/globals-app.js`  — deleted (0 consumers)
- *   • `__tests__/entry/__mocks__/empty.js`      — deleted, byte-equivalent to
- *                                                 `__mocks__/empty-module.js`
- *   • `__tests__/entry/__mocks__/esm-exports.js`— deleted (stubbed POI and Route,
- *                                                 dissolved at S9 and S11)
- * The three that remain, all still CJS in an ESM package:
- *       `__tests__/_helpers/dom-create-double.js`  (moved from `helpers/`),
- *       `__tests__/__mocks__/empty-module.js`, `__tests__/__mocks__/indexeddb.js`.
- *
- * ⚠️ The "6 files / 48 tests FAIL" figure above was measured against SEVEN blockers.
- * It has NOT been re-measured against three, so that verdict — "no, tsx cannot be
- * removed" — is now standing on a premise that no longer holds. Do not read this
- * note as saying tsx can go: read it as saying the question is open again and the
- * measurement is cheap. Converting the last three to ESM (or renaming them `.cjs`)
- * remains the prerequisite, and it is the same rule CLAUDE.md enforces on the two
- * plugins. Until someone re-runs the neutralisation, this stays.
+ * ⚠️ The CommonJS files that verdict was measured against are gone: the last test helpers of
+ * the core are TypeScript modules. It has NOT been re-measured since, so do not read this note
+ * as saying tsx can go: the question is open, and the measurement is cheap.
  *
  * ## Measured 15/08/2026 — why the specifier is RESOLVED and no longer bare
  *

@@ -9,6 +9,8 @@ const pkg = readPackageJson(import.meta.url);
 /**
  * The library's own Zstandard decoder: 150 KB of WebAssembly, in two copies, that nothing reaches
  * once the plugin has put its decoders in place of the library's.
+ *
+ * @type {import("rollup").Plugin}
  */
 const withoutLibraryZstd = {
     name: "without-library-zstd",

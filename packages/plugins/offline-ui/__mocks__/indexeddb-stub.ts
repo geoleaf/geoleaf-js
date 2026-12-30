@@ -2,11 +2,24 @@
  * Mock IndexedDB for plugin-storage tests
  * In-memory store for getPreference/setPreference, metadata (manifest), init, cacheLayer, clearProfile
  */
-const store = new Map();
-const metadataStore = new Map();
+interface MockRequest {
+    result?: unknown;
+    error?: unknown;
+    onsuccess?: (event?: { target: MockRequest }) => void;
+    onerror?: () => void;
+}
 
-function makeRequest(callback) {
-    const req = {};
+interface MetadataItem {
+    key: string;
+    value: unknown;
+    timestamp: unknown;
+}
+
+const store = new Map<string, unknown>();
+const metadataStore = new Map<string, MetadataItem>();
+
+function makeRequest(callback: (req: MockRequest) => void): MockRequest {
+    const req: MockRequest = {};
     setTimeout(() => {
         try {
             callback(req);
@@ -21,13 +34,12 @@ function makeRequest(callback) {
 
 const IndexedDB = {
     _db: {
-        transaction(storeNames, mode) {
-            const readOnly = mode === "readonly";
+        transaction(_storeNames: unknown, _mode?: string) {
             return {
-                objectStore(name) {
+                objectStore(name: string) {
                     if (name === "metadata") {
                         return {
-                            put(item) {
+                            put(item: MetadataItem) {
                                 return makeRequest(() => {
                                     metadataStore.set(item.key, {
                                         key: item.key,
@@ -36,12 +48,12 @@ const IndexedDB = {
                                     });
                                 });
                             },
-                            get(key) {
+                            get(key: string) {
                                 return makeRequest((req) => {
                                     req.result = metadataStore.get(key) || null;
                                 });
                             },
-                            delete(key) {
+                            delete(key: string) {
                                 return makeRequest(() => {
                                     metadataStore.delete(key);
                                 });
@@ -59,23 +71,23 @@ const IndexedDB = {
         },
     },
 
-    async init() {
+    async init(): Promise<unknown> {
         return Promise.resolve(this._db);
     },
 
-    async getPreference(key, defaultValue = null) {
+    async getPreference(key: string, defaultValue: unknown = null): Promise<unknown> {
         return store.has(key) ? store.get(key) : defaultValue;
     },
 
-    async setPreference(key, value) {
+    async setPreference(key: string, value: unknown): Promise<void> {
         store.set(key, value);
     },
 
-    async cacheLayer(id, data, profileId, metadata = {}) {
+    async cacheLayer(..._args: unknown[]): Promise<void> {
         return Promise.resolve();
     },
 
-    async clearProfile(profileId) {
+    async clearProfile(profileId: string): Promise<number> {
         const prefix = `cache_layer_selection_${profileId}`;
         let deleted = 0;
         for (const k of store.keys()) {
@@ -92,16 +104,17 @@ const IndexedDB = {
         return deleted;
     },
 
-    async getLayer() {
+    async getLayer(..._args: unknown[]): Promise<unknown> {
         return null;
     },
 
-    async removeLayer() {
+    async removeLayer(..._args: unknown[]): Promise<void> {
         return Promise.resolve();
     },
 };
 
-function clearMockStore() {
+/** Empties every in-memory store the double holds. */
+function clearMockStore(): void {
     store.clear();
     metadataStore.clear();
 }

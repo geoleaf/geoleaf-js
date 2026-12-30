@@ -72,6 +72,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // `augmentChunkHash`, hence in the CSS modules' transformation order — which is
 // not stable. The core's 7 chunks changed name at EVERY build for byte-identical
 // content. Detail in build-config/rollup.mjs.
+/** @param {string} outFile The sheet to write, relative to this package. */
 const cssExtract = (outFile) =>
     withStableChunkHash(
         postcss({
@@ -102,6 +103,9 @@ const COVERAGE = process.env.COVERAGE === "true";
  * ownership of every specifier and `package.json#sideEffects` is actually read. Swapping it for
  * `@rollup/plugin-typescript` there would silently turn the published-package witness into a
  * green gate that proves nothing — see the warning at the top of rollup.consumer.mjs.
+ *
+ * @param {string} tsconfigPath
+ * @returns {import("rollup").Plugin}
  */
 function pluginTsLoad(tsconfigPath) {
     const configPath = path.resolve(__dirname, tsconfigPath);
@@ -227,6 +231,10 @@ const baseConfig = {
     //    the global this way — so it was re-exemplified rather than dropped.
     // Suppress TS5096: @rollup/plugin-typescript v12 fires this even when noEmit is set
     // because the check runs before compilerOptions overrides are applied.
+    /**
+     * @param {import("rollup").RollupLog} warning
+     * @param {(warning: import("rollup").RollupLog) => void} warn
+     */
     onwarn(warning, warn) {
         if (warning.plugin === "typescript" && warning.message.includes("TS5096")) return;
         // 🛑 A CIRCULAR CHUNK FAILS THE BUILD. It used to print and exit 0, and that cost a day.
@@ -329,6 +337,7 @@ const esmConfig = {
         // Without grouping, Rollup creates one chunk per unique dependency combination
         // between the ~12 dynamic imports → 300+ duplicated chunks.
         // With thematic grouping → ~15 stable reusable chunks.
+        /** @param {string} id */
         manualChunks(id) {
             const norm = id.replace(/\\/g, "/");
 
@@ -454,6 +463,9 @@ const esmConfig = {
  * Emits dist/sw-core.js for the open-source/free bundle.
  * Provides basic offline caching (Cache API only, no IndexedDB/sync).
  * Attached to the ESM build (core production).
+ *
+ * @param {string} version
+ * @returns {import("rollup").Plugin}
  */
 function swCoreVersionPlugin(version) {
     const SW_CORE_SOURCE = "src/kernel/storage/sw-core.js";
@@ -489,6 +501,8 @@ function swCoreVersionPlugin(version) {
 /**
  * Custom Rollup plugin — the Node tools of the package (`tools/`), copied as written to
  * `dist/tools/`: they run on the integrator's machine, not in a page, so nothing is bundled.
+ *
+ * @returns {import("rollup").Plugin}
  */
 function toolsPlugin() {
     const TOOLS = path.resolve(__dirname, "tools");
@@ -510,6 +524,9 @@ function toolsPlugin() {
  * Custom Rollup plugin — GeoJSON Web Worker asset emission.
  * Emits dist/geojson-worker.js for off-thread GeoJSON parsing.
  * Attached to the core build so it’s always available.
+ *
+ * @param {string} version
+ * @returns {import("rollup").Plugin}
  */
 function geojsonWorkerPlugin(version) {
     const WORKER_TS = path.resolve(__dirname, "src/kernel/geojson/geojson-worker.ts");

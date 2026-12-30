@@ -202,5 +202,5 @@ export function urlOf(outcome: Outcome): string {
     const data = outcome.data;
     if (data === null || typeof data !== "object" || Array.isArray(data))
         throw new Error("no data");
-    return String(data["url"]);
+    return String((data as Readonly<Record<string, unknown>>)["url"]);
 }

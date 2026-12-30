@@ -336,6 +336,31 @@ describe("handleClick()", () => {
         handleClick(DETAIL);
         expect(document.querySelector(".gl-poi-popup__link")).not.toBeNull();
     });
+    // 🛑 Two buttons on the same property read as one: the panel's own button (follow a trail) was
+    // taken for the popup's, the link went away, and nothing led to that button any more.
+    it.each([
+        ["another action than the popup's", "trail:start", true],
+        ["the action the popup already offers", "trail:profile", false],
+    ])('"Voir plus" follows the ACTION of a button: %s', (_case, panelAction, offered) => {
+        const button = (actionId: string, surfaces: string[]) => ({
+            field: "properties.name",
+            widget: "action",
+            options: { actionId },
+            display: { surfaces },
+        });
+        stubGeoLeaf(null);
+        GL().GeoJSON.getLayerConfig = () => ({
+            attributes: {
+                fields: [
+                    { field: "name", widget: "text", display: { surfaces: ["popup"] } },
+                    button("trail:profile", ["popup"]),
+                    button(panelAction, ["sidepanel"]),
+                ],
+            },
+        });
+        handleClick(DETAIL);
+        expect(document.querySelector(".gl-poi-popup__link") !== null).toBe(offered);
+    });
     it('"Voir plus" is absent when a layout override carries no field', () => {
         handleClick(DETAIL, { fields: [] } as never);
         expect(document.querySelector(".gl-poi-popup__link")).toBeNull();

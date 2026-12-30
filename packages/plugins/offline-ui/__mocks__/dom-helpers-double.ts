@@ -2,9 +2,23 @@
  * Shim mock for @core/utils/dom-helpers
  * Provides a functional $create (createElement) without loading core's full dependency chain.
  */
-"use strict";
+type Child = Node | string | number | null | undefined;
 
-function createElement(tag, props, ...children) {
+interface CreateElementProps extends Record<string, unknown> {
+    className?: string;
+    id?: string;
+    style?: Partial<CSSStyleDeclaration>;
+    dataset?: Record<string, string>;
+    attributes?: Record<string, unknown>;
+    textContent?: unknown;
+    innerHTML?: unknown;
+}
+
+function createElement(
+    tag: string,
+    props?: CreateElementProps | null,
+    ...children: Child[]
+): HTMLElement {
     if (!tag || typeof tag !== "string") throw new TypeError("createElement: tag must be a string");
     const el = document.createElement(tag);
     if (!props) return el;
@@ -34,11 +48,9 @@ function createElement(tag, props, ...children) {
 
     for (const [key, value] of Object.entries(rest)) {
         if (key.startsWith("on") && typeof value === "function") {
-            el.addEventListener(key.slice(2).toLowerCase(), value);
-        } else if (key === "type" || key === "href" || key === "title" || key === "src") {
-            el[key] = value;
-        } else if (key in el) {
-            el[key] = value;
+            el.addEventListener(key.slice(2).toLowerCase(), value as EventListener);
+        } else if (["type", "href", "title", "src"].includes(key) || key in el) {
+            Reflect.set(el, key, value);
         } else {
             el.setAttribute(key, String(value));
         }
@@ -60,7 +72,7 @@ function createElement(tag, props, ...children) {
 // CSSOM-faithful shim of core's applyCssText: writes each declaration through
 // style.setProperty (CSP-safe path) so callers like ExportLogic / SyncManager
 // behave as in production. Mirrors packages/core/.../general/dom-helpers.ts.
-function applyCssText(el, css) {
+function applyCssText(el: HTMLElement | null, css: string): void {
     if (!el || !css) return;
     for (const decl of css.split(";")) {
         const sep = decl.indexOf(":");
@@ -77,24 +89,23 @@ function applyCssText(el, css) {
     }
 }
 
-function applyDeferredStyles(root) {
+function applyDeferredStyles(root: ParentNode | null): void {
     if (!root || typeof root.querySelectorAll !== "function") return;
-    const nodes = root.querySelectorAll("[data-gl-style]");
-    for (let i = 0; i < nodes.length; i++) {
-        const el = nodes[i];
+    const nodes = root.querySelectorAll<HTMLElement>("[data-gl-style]");
+    for (const el of nodes) {
         applyCssText(el, el.getAttribute("data-gl-style") || "");
         el.removeAttribute("data-gl-style");
     }
 }
 
-const appendChild = (parent, ...children) => {
+const appendChild = (parent: Node, ...children: Child[]): void => {
     for (const child of children) {
         if (child instanceof Node) parent.appendChild(child);
         else if (child != null) parent.appendChild(document.createTextNode(String(child)));
     }
 };
 
-const clearElement = (el) => {
+const clearElement = (el: Element): void => {
     el.innerHTML = "";
 };
 

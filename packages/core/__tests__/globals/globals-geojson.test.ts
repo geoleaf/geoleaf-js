@@ -25,7 +25,7 @@ vi.mock("../../src/kernel/geojson/popup-tooltip.ts", () => ({
     setupPopupTooltipDeps: vi.fn(),
 }));
 // ⚠️ `LayerManagerStore` is imported by the module under test. The empty
-// mock returned `undefined` through `setup.js`'s `require()` shim; the
+// mock returned `undefined` through `setup.ts`'s `require()` shim; the
 // native mocker refuses an undeclared export. Declared with its de-facto
 // value: the empty mock's intent is to neutralise, not to provide a double.
 vi.mock("../../src/kernel/geojson/layers/store.ts", () => ({

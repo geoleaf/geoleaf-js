@@ -27,7 +27,7 @@ describe("offline engine — DOM event emission is guarded on `document`", () =>
     beforeAll(async () => {
         // Loaded via `import`: the Vite alias serves the IndexedDB mock,
         // completed to cover what `storage.ts` expects of it (see
-        // `__tests__/__mocks__/indexeddb.js`).
+        // `__tests__/__mocks__/indexeddb-double.ts`).
         ({ CacheStorage } = await import("../../../src/capabilities/offline/cache/storage.js"));
         realDocument = globalThis.document;
     });

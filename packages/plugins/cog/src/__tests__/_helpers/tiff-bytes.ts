@@ -95,7 +95,7 @@ export function tiffHost(file: Uint8Array): {
     let requests = 0;
     return {
         requests: () => requests,
-        fetch: async (url, init) => {
+        fetch: async (_url, init) => {
             requests += 1;
             const range = new Headers(init?.headers).get("Range") ?? "";
             const match = /^bytes=(\d+)-(\d+)?/.exec(range);

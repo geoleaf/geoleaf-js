@@ -24,7 +24,7 @@ const { CacheManager } = await import("../../../src/capabilities/offline/cache/c
 const { Downloader } = await import("../../../src/capabilities/offline/cache/downloader.js");
 const { resolveOptionList } =
     await import("../../../src/capabilities/offline/options/option-lists.js");
-const { clearMockStore } = await import("../../__mocks__/indexeddb.js");
+const { clearMockStore } = await import("../../__mocks__/indexeddb-double.js");
 
 type Res = { url: string; type: string; layerId?: string };
 /** The enumerator's two private adders, reached for the case each one owns. */

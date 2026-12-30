@@ -19,7 +19,7 @@ import { createElement } from "../utils/dom-helpers.js";
 // same core source file the `@core/config/profile-layers` alias did, and the compiler can type it.
 import { resolveProfileLayers } from "@geoleaf/core/kernel/config/profile-layers.js";
 // `export-logic.js` imports `CacheControl` from `../../cache/cache-control.js`,
-// which `vitest.config.ts` aliases to `__mocks__/empty-module.js` (an empty
+// which `vitest.config.ts` aliases to `__mocks__/empty-cache-control.ts` (an empty
 // stub). We need to inject a working CacheControl into what export-logic resolves.
 //
 // This used to be done by importing the stub as a namespace and assigning onto it.
@@ -44,7 +44,7 @@ function plantedCacheControl(): CacheControlDouble {
     if (!cc) throw new Error("no CacheControl double planted");
     return cc;
 }
-vi.mock("../../__mocks__/empty-module.js", () => cacheControlStub);
+vi.mock("../../__mocks__/empty-cache-control.ts", () => cacheControlStub);
 
 // ── Bug A — the built cache control is mounted into the modal body ─────────────
 

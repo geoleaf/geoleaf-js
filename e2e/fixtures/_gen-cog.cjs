@@ -26,7 +26,11 @@ const SOUTH = 3;
 const EAST = -53;
 const NORTH = 4;
 
-/** Builds one band as a H×W matrix using a per-pixel fill function. */
+/**
+ * Builds one band as a H×W matrix using a per-pixel fill function.
+ *
+ * @param {(x: number, y: number) => number} fill
+ */
 function band(fill) {
     return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => fill(x, y)));
 }
@@ -56,6 +60,8 @@ const outPath = path.join(__dirname, "sample-cog.tif");
  * The library's writer announces the strip's size in BITS (6144 for 768 bytes of pixels). A
  * reader that bounds what it fetches by what the pixels can take — the plugin does — rightly
  * refuses such a file. The fixture must be a file a careful reader accepts.
+ *
+ * @param {ArrayBuffer} arrayBuffer
  */
 function fixStripByteCounts(arrayBuffer) {
     const view = new DataView(arrayBuffer);
@@ -105,12 +111,13 @@ async function main() {
     const expected = { width: W, height: H, bandCount: 3, overviewCount: 0, epsg: 4326 };
     const bExp = [WEST, SOUTH, EAST, NORTH];
     // The pixels must survive the correction: read them back and compare.
-    const [r, g, b] = await image.readRasters();
-    const pixelsOk =
-        r.length === W * H &&
-        Array.from(r).every((v, i) => v === R[Math.floor(i / W)][i % W]) &&
-        Array.from(g).every((v, i) => v === G[Math.floor(i / W)][i % W]) &&
-        Array.from(b).every((v) => v === 128);
+    const rasters = await image.readRasters();
+    const pixelsOk = values.every((written, index) => {
+        const read = rasters[index];
+        if (read === undefined || typeof read === "number" || read.length !== W * H) return false;
+        const expectedPixels = written.flat();
+        return Array.from(read).every((v, i) => v === expectedPixels[i]);
+    });
     const ok =
         pixelsOk &&
         info.width === expected.width &&
@@ -118,7 +125,7 @@ async function main() {
         info.bandCount === expected.bandCount &&
         info.overviewCount === expected.overviewCount &&
         info.epsg === expected.epsg &&
-        bExp.every((v, i) => Math.abs(info.bounds[i] - v) < 1e-6);
+        bExp.every((v, i) => Math.abs((info.bounds[i] ?? NaN) - v) < 1e-6);
 
     console.log("Wrote", outPath);
     console.log(JSON.stringify(info, null, 2));

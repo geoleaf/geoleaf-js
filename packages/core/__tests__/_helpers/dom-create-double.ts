@@ -42,7 +42,13 @@
  * Notably it does NOT guard the tag: `document.createElement("")` throws, in the
  * double as in the original.
  */
-function domCreateDouble(tag, className, parent) {
+function domCreateDouble<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    parent?: HTMLElement
+): HTMLElementTagNameMap[K];
+function domCreateDouble(tag: string, className?: string, parent?: HTMLElement): HTMLElement;
+function domCreateDouble(tag: string, className?: string, parent?: HTMLElement): HTMLElement {
     const el = document.createElement(tag);
     if (className) el.className = className;
     if (parent) parent.appendChild(el);

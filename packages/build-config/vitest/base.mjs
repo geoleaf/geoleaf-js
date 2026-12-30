@@ -84,11 +84,11 @@ const DEFAULT_THRESHOLDS = { branches: 75, functions: 75, lines: 75, statements:
  * @param {string[]} [options.coverageExclude] Default `[]`.
  * @param {object} [options.thresholds] Coverage thresholds. Default 75 everywhere.
  * @param {string[]} [options.setupFiles] Setup files, as-is.
- * @param {unknown[]} [options.alias] The package's `resolve.alias` — **taken
+ * @param {import('vite').Alias[]} [options.alias] The package's `resolve.alias` — **taken
  *   verbatim**, never merged nor sorted (order is significant).
- * @param {unknown[]} [options.plugins] Extra plugins, added AFTER `resolveJsToTs`.
+ * @param {import('vite').PluginOption[]} [options.plugins] Extra plugins, added AFTER `resolveJsToTs`.
  * @param {object} [options.test] Extra `test` fields, merged last.
- * @returns {import('vitest/config').UserConfig}
+ * @returns {import('vitest/config').ViteUserConfig}
  */
 export function packageConfig({
     configUrl,

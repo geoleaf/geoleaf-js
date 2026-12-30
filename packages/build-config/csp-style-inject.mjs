@@ -61,7 +61,7 @@ export function cspStyleInject(cssVariableName, id) {
     // nothing about the file. An absent id falls through to injection — the safe direction,
     // since a sheet that injects twice is idempotent-by-key at worst, whereas one that never
     // injects is a silently unstyled component.
-    if (typeof id === "string" && id.split("?")[0].endsWith(".lazy.css")) return "";
+    if (typeof id === "string" && id.split("?")[0]?.endsWith(".lazy.css")) return "";
     return (
         `\ntry{` +
         `var __glSheet=new CSSStyleSheet();` +

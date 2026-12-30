@@ -34,6 +34,7 @@ export default {
         // from the first lazy-load commit on — while this comment and the plugin's spec both
         // said "on first tool activation". `size -- --plugins` now weighs the static closure
         // of the entry, which is what would have seen it.
+        /** @param {string} id */
         manualChunks(id) {
             if (/[\\/]node_modules[\\/]terra-draw/.test(id)) return "terra-draw";
             // The editor's words and the form library's: one file per language.

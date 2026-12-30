@@ -194,7 +194,7 @@ beforeEach(() => {
         addControl: vi.fn(),
         removeControl: vi.fn(),
         addSource: vi.fn((id: string, config: Record<string, unknown>) => {
-            // `updateData` present for the same reason as in `__mocks__/maplibre-gl.cjs`:
+            // `updateData` present for the same reason as in `__mocks__/maplibre-gl.ts`:
             // omitting it silently routes every write through the full re-feed.
             _sources[id] = {
                 id,

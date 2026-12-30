@@ -44,7 +44,7 @@ describe("APIController — le VRAI getter (l'oracle de S4)", () => {
     let health: ReturnType<APIController["getHealthStatus"]>;
 
     beforeAll(async () => {
-        // The real chain — NOT mocked. Heavy deps (MapLibre…) are mocked by __tests__/setup.js.
+        // The real chain — NOT mocked. Heavy deps (MapLibre…) are mocked by packages/core/__tests__/setup.ts.
         await import("../../src/globals/globals.js");
         const view = (globalThis as { GeoLeaf?: GeoLeafView }).GeoLeaf;
         if (!view) throw new Error("globalThis.GeoLeaf is missing after the globals import");

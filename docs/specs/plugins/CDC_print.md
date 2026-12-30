@@ -4,7 +4,7 @@ title: print — la carte à l'échelle, composée puis exportée
 plugin_id: print
 package: "@geoleaf-plugins/print"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 31f5d3d99
+verifie_contre: 96225b673
 date: 29 décembre 2026
 ---
 

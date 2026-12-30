@@ -1,5 +1,5 @@
 /**
- * @file no-own-namespace.js
+ * @file no-own-namespace.ts
  * @description The plugins mounting NO namespace of their own — the list,
  * each one's motive, and the surface they DRIVE instead.
  *
@@ -16,10 +16,10 @@
  * copying it.
  *
  * ⚠️ **This file is not a test suite.** `packages/core/vitest.config.ts`
- * only collects `.test.js` files: a helper under `__tests__/_helpers/` does
+ * only collects `.test.ts` files: a helper under `__tests__/_helpers/` does
  * not become an empty test file there, it stays an importable module. Two
- * neighbours already follow this pattern (`load-wired-config.js`,
- * `dom-create-double.js`).
+ * neighbours already follow this pattern (`load-wired-config.ts`,
+ * `dom-create-double.ts`).
  *
  * ## What makes an entry FALSIFIABLE — and why `motif` was not enough
  *
@@ -47,10 +47,10 @@
  * `src/public-api.ts`: that file must declare `PUBLIC_API_MOUNT` equal to `mountsOn`, whose
  * first segment must be a core façade key — `doc-plugin-manifest.guard.test.ts` verifies both.
  */
-"use strict";
-
-/** @type {Record<string, { motif: string, drives: string, owner: string, mountsOn?: string }>} */
-export const NO_OWN_NAMESPACE = {
+export const NO_OWN_NAMESPACE: Record<
+    string,
+    { motif: string; drives: string; owner: string; mountsOn?: string }
+> = {
     "offline-ui": {
         motif: "ne monte aucun namespace propre : il PILOTE `GeoLeaf.Storage`, une façade du CORE (capacité `offline`). Son `healthCheck` interroge donc volontairement une surface qu'il n'a pas posée, et son `entry.ts` l'écrit en toutes lettres",
         /** Core surface really driven — verified present in its `entry.ts`. */
