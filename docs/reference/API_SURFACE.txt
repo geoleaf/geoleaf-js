@@ -754,16 +754,16 @@ CallSignature | @geoleaf-plugins/isochrone.origin-markers.OriginMarkers.sync.syn
 CallSignature | @geoleaf-plugins/isochrone.pick-on-map.PickMode.stop.stop | doc:bd9038e45070
 CallSignature | @geoleaf-plugins/isochrone.pick-on-map.pickOriginOnMap.pickOriginOnMap | doc:c24b2f5a4679
 CallSignature | @geoleaf-plugins/isochrone.pick-on-map.pickOriginOnMap.pickOriginOnMap.onPick.__type.__type | doc:-
-CallSignature | @geoleaf-plugins/isochrone.provider.createProvider.createProvider | doc:e9bbb95fccd2
+CallSignature | @geoleaf-plugins/isochrone.provider.createProvider.createProvider | doc:8917015269a4
 CallSignature | @geoleaf-plugins/isochrone.provider.getProvider.getProvider | doc:e46d6539f7a2
 CallSignature | @geoleaf-plugins/isochrone.provider.registerProvider.registerProvider | doc:c476d4d884ef
-CallSignature | @geoleaf-plugins/isochrone.provider.resolveEndpoint.resolveEndpoint | doc:b967bc69366e
+CallSignature | @geoleaf-plugins/isochrone.provider.resolveEndpoint.resolveEndpoint | doc:db1a12b32d1e
 CallSignature | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson.fetchIsochroneJson | doc:837c1f088777
 CallSignature | @geoleaf-plugins/isochrone.providers/valhalla.createValhallaProvider.createValhallaProvider | doc:e7b48ff61af2
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.clear.clear | doc:e42c3458a956
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.close.close | doc:626f04150d91
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.compute.compute | doc:7360dd965a35
-CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.configure.configure | doc:d7296958a2bc
+CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.configure.configure | doc:f1d01b4f660d
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.getConfig.getConfig | doc:cf9a7fef1199
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.getLayers.getLayers | doc:ca11a6c58554
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.getProvider.getProvider | doc:abd21275a791
@@ -778,7 +778,7 @@ CallSignature | @geoleaf-plugins/isochrone.request-url.buildRequestUrl.buildRequ
 CallSignature | @geoleaf-plugins/isochrone.request-url.maskUrl.maskUrl | doc:706f5233ae5d
 CallSignature | @geoleaf-plugins/isochrone.request-url.parseEndpoint.parseEndpoint | doc:ed14641ac67b
 CallSignature | @geoleaf-plugins/isochrone.runtime-overrides.getOverrides.getOverrides | doc:d2f951fa7533
-CallSignature | @geoleaf-plugins/isochrone.runtime-overrides.setOverrides.setOverrides | doc:7c076e86580f
+CallSignature | @geoleaf-plugins/isochrone.runtime-overrides.setOverrides.setOverrides | doc:0750fd7b7328
 CallSignature | @geoleaf-plugins/isochrone.stack.LayerStack.addOnTop.addOnTop | doc:425d750d27a6
 CallSignature | @geoleaf-plugins/isochrone.stack.LayerStack.clear.clear | doc:4e5162c529eb
 CallSignature | @geoleaf-plugins/isochrone.stack.LayerStack.get.get | doc:bace1015357e
@@ -1502,7 +1502,7 @@ CallSignature | @geoleaf-plugins/routing.engine-answer.objectOr.objectOr | doc:b
 CallSignature | @geoleaf-plugins/routing.engine-answer.textOr.textOr | doc:c6d77bf2851f
 CallSignature | @geoleaf-plugins/routing.engine-answer.wholeList.wholeList | doc:f530f63df1b3
 CallSignature | @geoleaf-plugins/routing.engine-settings.getEngineSettings.getEngineSettings | doc:6f66d286722f
-CallSignature | @geoleaf-plugins/routing.engine-settings.setEngineSettings.setEngineSettings | doc:8cdeacab7389
+CallSignature | @geoleaf-plugins/routing.engine-settings.setEngineSettings.setEngineSettings | doc:c856631272c5
 CallSignature | @geoleaf-plugins/routing.engine-url.buildEngineUrl.buildEngineUrl | doc:afc918675309
 CallSignature | @geoleaf-plugins/routing.engine-url.parseEndpoint.parseEndpoint | doc:5d87421af713
 CallSignature | @geoleaf-plugins/routing.entry-point.ActionDetail.close.__type.__type | doc:-
@@ -1552,11 +1552,11 @@ CallSignature | @geoleaf-plugins/routing.polyline.decodePolyline.decodePolyline 
 CallSignature | @geoleaf-plugins/routing.polyline.encodePolyline.encodePolyline | doc:47ba00a992df
 CallSignature | @geoleaf-plugins/routing.polyline.reencodePolyline.reencodePolyline | doc:85c9c0d89898
 CallSignature | @geoleaf-plugins/routing.polyline.unrollLongitudes.unrollLongitudes | doc:455bf0713fa1
-CallSignature | @geoleaf-plugins/routing.provider.createProvider.createProvider | doc:346a3a9458fb
+CallSignature | @geoleaf-plugins/routing.provider.createProvider.createProvider | doc:5e63a160682e
 CallSignature | @geoleaf-plugins/routing.provider.getProvider.getProvider | doc:5dc752736c37
 CallSignature | @geoleaf-plugins/routing.provider.registerProvider.registerProvider | doc:dd077dde22e1
 CallSignature | @geoleaf-plugins/routing.provider.registeredProviders.registeredProviders | doc:a8f02aefd609
-CallSignature | @geoleaf-plugins/routing.provider.resolveEndpoint.resolveEndpoint | doc:b103a5c8e981
+CallSignature | @geoleaf-plugins/routing.provider.resolveEndpoint.resolveEndpoint | doc:1ff67b10e017
 CallSignature | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson | doc:5b9ded943f8e
 CallSignature | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider | doc:693873cfe93e
@@ -1566,7 +1566,7 @@ CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.addWaypoint
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.circuitActionId.circuitActionId | doc:fbbd25480565
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.clearRoute.clearRoute | doc:88afba83e460
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.clearWaypoints.clearWaypoints | doc:860d4591b567
-CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.configure.configure | doc:1c2dd438d201
+CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.configure.configure | doc:db8a45af2882
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.getConfig.getConfig | doc:f884e9a09f13
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.getProvider.getProvider | doc:7c1c2287b63e
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.isRoutable.isRoutable | doc:4bfb84c12fbe
@@ -2670,6 +2670,9 @@ CallSignature | @geoleaf/mcp.profile/open-profile.openOrCreate.openOrCreate | do
 CallSignature | @geoleaf/mcp.profile/open-profile.openProfile.openProfile | doc:fcb2f1a15d73
 CallSignature | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts | doc:9abd707651ee
 CallSignature | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf | doc:2045c643c604
+CallSignature | @geoleaf/mcp.profile/public-routing-engine.hasEngine.hasEngine | doc:75274daea8f8
+CallSignature | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine.isCarOnlyEngine | doc:17908f3cb674
+CallSignature | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit | doc:cb8c00c56783
 CallSignature | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored | doc:25d24e9465d8
 CallSignature | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime.isFilledAtRunTime | doc:436578674026
 CallSignature | @geoleaf/mcp.profile/run-time-layer.moduleConfig.moduleConfig | doc:4d3a88a9aaf8
@@ -7642,6 +7645,9 @@ Function | @geoleaf/mcp.profile/open-profile.openOrCreate | doc:-
 Function | @geoleaf/mcp.profile/open-profile.openProfile | doc:-
 Function | @geoleaf/mcp.profile/photo-fields.photoHosts | doc:-
 Function | @geoleaf/mcp.profile/photo-fields.photosOf | doc:-
+Function | @geoleaf/mcp.profile/public-routing-engine.hasEngine | doc:-
+Function | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine | doc:-
+Function | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit | doc:-
 Function | @geoleaf/mcp.profile/restored-note.saidRestored | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.moduleConfig | doc:-
@@ -12822,6 +12828,7 @@ Module | @geoleaf/mcp.profile/label-block | doc:-
 Module | @geoleaf/mcp.profile/layer-inventory | doc:-
 Module | @geoleaf/mcp.profile/open-profile | doc:-
 Module | @geoleaf/mcp.profile/photo-fields | doc:-
+Module | @geoleaf/mcp.profile/public-routing-engine | doc:-
 Module | @geoleaf/mcp.profile/restored-note | doc:-
 Module | @geoleaf/mcp.profile/run-time-layer | doc:-
 Module | @geoleaf/mcp.profile/save-profile | doc:-
@@ -16632,6 +16639,11 @@ Parameter | @geoleaf/mcp.profile/open-profile.openProfile.openProfile.root | doc
 Parameter | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts.layers | doc:160e177618d7
 Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.bytes | doc:72800f1d9e0c
 Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.draft | doc:8320223b3789
+Parameter | @geoleaf/mcp.profile/public-routing-engine.hasEngine.hasEngine.routing | doc:-
+Parameter | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine.isCarOnlyEngine.routing | doc:-
+Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.draft | doc:3bed3768b0c1
+Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.layer | doc:0df6a1fe9a7c
+Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.routing | doc:75a3fde1710a
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.folder | doc:9c863a515ea4
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.others | doc:860d0a912ab2
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.outcome | doc:e46227ec7a0a
@@ -21728,7 +21740,7 @@ Property | @geoleaf-plugins/geocoding.types.GeocodingResult.layerLabel | doc:578
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.lng | doc:5f7b2770387f
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.durations | doc:eaa0440e0987
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.enabled | doc:6302c4605b46
-Property | @geoleaf-plugins/isochrone.config.PluginConfig.endpoint | doc:045b22eb1640
+Property | @geoleaf-plugins/isochrone.config.PluginConfig.endpoint | doc:19cd79d6ba08
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.fillOpacity | doc:6b98f4fb9522
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.maxLayers | doc:b47f78285c93
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.mode | doc:1135b77db14a
@@ -22776,7 +22788,7 @@ Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.lastU
 Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.source | doc:4adb6f920f6d
 Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.staleCount | doc:6482196d9b5b
 Property | @geoleaf-plugins/routing.config.PluginConfig.enabled | doc:-
-Property | @geoleaf-plugins/routing.config.PluginConfig.endpoint | doc:045b22eb1640
+Property | @geoleaf-plugins/routing.config.PluginConfig.endpoint | doc:19cd79d6ba08
 Property | @geoleaf-plugins/routing.config.PluginConfig.labelField | doc:c028ab1d1e17
 Property | @geoleaf-plugins/routing.config.PluginConfig.layerId | doc:6a548e74d54a
 Property | @geoleaf-plugins/routing.config.PluginConfig.maxHikingDifficulty | doc:c3798f35b922
@@ -31905,6 +31917,7 @@ Variable | @geoleaf/mcp.profile/findings.MAX_FINDINGS | doc:7c3197b4dc2a
 Variable | @geoleaf/mcp.profile/label-block.labelSchema | doc:d94d248ac8b4
 Variable | @geoleaf/mcp.profile/open-profile.EXPORT_MODULE | doc:27e46ea7b1da
 Variable | @geoleaf/mcp.profile/photo-fields.CREDIT_SUFFIX | doc:f1e93187ccfc
+Variable | @geoleaf/mcp.profile/public-routing-engine.PUBLIC_ENGINE_TERMS | doc:664bfeaae610
 Variable | @geoleaf/mcp.resources.DOCUMENTS | doc:8035edfe66dc
 Variable | @geoleaf/mcp.server.MAX_RESULT_BYTES | doc:7f5661b02bde
 Variable | @geoleaf/mcp.server.SERVER_INSTRUCTIONS | doc:7a6fc9139986
