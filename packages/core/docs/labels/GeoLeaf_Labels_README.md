@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.Labels – Labels module documentation"
+description: "GeoLeaf.Labels: draw the value of a property as text on the map, layer by layer, with its size, colour, halo and placement."
 ---
 
 # GeoLeaf.Labels – Labels module documentation
@@ -208,7 +209,7 @@ meaning**, as a style file's `label`:
 ```json
 {
     "id": "poi_restaurants",
-    "styles": { "default": "defaut.json" },
+    "styles": { "directory": "styles", "default": "defaut.json" },
     "labels": {
         "enabled": true,
         "visibleByDefault": true,
@@ -384,7 +385,7 @@ before. It is not `map.maxPitch`, which bounds the camera itself.
 
 - Compatible with GeoJSON layers
 
-- Not compatible with direct POI markers (use the POI popup system instead)
+- Labels belong to a layer: a marker added by hand with the map adapter has none
 
 - Works with every geometry type (Point, LineString, Polygon)
 

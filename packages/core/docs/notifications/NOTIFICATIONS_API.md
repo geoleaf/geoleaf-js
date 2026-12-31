@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf Notifications — Public API"
+description: "Show a message on the map with GeoLeaf.notify() and the GeoLeaf.Notifications API: types, options and accessible announcements."
 ---
 
 # GeoLeaf Notifications — Public API
@@ -45,7 +46,7 @@ Since version 2.0.0 this system is publicly exposed to **integrators**:
 - Priority queue: errors > warnings > info/success
 - 3 temporary toasts + 2 persistent toasts visible at the same time
 - Smooth animations with automatic reordering by priority
-- Accessibility: `aria-live="assertive"` for errors
+- Accessibility: errors are announced at once, the others when the reader is idle
 - `prefers-reduced-motion` support
 
 The core itself announces each applied theme, with its number of layers. A profile turns that one notice
@@ -143,7 +144,11 @@ The shortcut takes neither a duration nor an options object: the toast uses the 
 
 #### `.notify(message, typeOrOptions?, duration?)`
 
-Generic method. Supports both the positional and the object signature.
+Generic method. Supports both the positional and the object signature. `.show()` is the same method.
+
+Every method that shows a toast returns its element, `null` when it waits or is refused, or
+`undefined` before the toast system is ready. `.success()`, `.error()`, `.warning()` and `.info()` take
+a duration in milliseconds or an options object as second argument.
 
 #### `.success(message, options?)`
 
@@ -151,7 +156,7 @@ Green toast — confirmation of a successful action. Default duration: **3,000 m
 
 #### `.error(message, options?)`
 
-Red toast — critical error. Default duration: **5,000 ms**. Highest priority in the queue.
+Red toast — critical error. It stays until it is closed, unless a duration is given or `dismissible` is `false` (5,000 ms then). Highest priority in the queue.
 
 #### `.warning(message, options?)`
 
@@ -167,7 +172,7 @@ Closes a specific toast from its DOM element.
 
 #### `.clearAll()`
 
-Immediately removes every visible toast and empties the queue.
+Removes every toast and empties the queue.
 
 #### `.getStatus()` → `NotifyStatus`
 
@@ -204,7 +209,7 @@ type NotifyType = "info" | "success" | "warning" | "error";
 interface NotifyOptions {
     type?: NotifyType; // type override (useful with notify())
     duration?: number; // display duration in ms (ignored if persistent: true)
-    persistent?: boolean; // true → no auto-dismiss (default: false)
+    persistent?: boolean; // true → no auto-dismiss (default: false; true for an error without a duration)
     dismissible?: boolean; // true → close button (default: true)
 }
 ```
@@ -231,7 +236,7 @@ interface NotifyStatus {
 
 ### `duration`
 
-Time before the toast closes automatically, in milliseconds.
+Time before the toast closes automatically, in milliseconds. It stops while the pointer or the focus is on the toast.
 
 ```js
 GeoLeaf.Notifications.info("Message", { duration: 8000 }); // 8 seconds
@@ -239,12 +244,12 @@ GeoLeaf.Notifications.info("Message", { duration: 8000 }); // 8 seconds
 
 Default durations:
 
-| Type      | Default duration |
-| --------- | ---------------- |
-| `info`    | 3,000 ms         |
-| `success` | 3,000 ms         |
-| `warning` | 4,000 ms         |
-| `error`   | 5,000 ms         |
+| Type      | Default duration                                     |
+| --------- | ---------------------------------------------------- |
+| `info`    | 3,000 ms                                             |
+| `success` | 3,000 ms                                             |
+| `warning` | 4,000 ms                                             |
+| `error`   | Until closed; 5,000 ms when `dismissible` is `false` |
 
 ### `persistent`
 
@@ -284,7 +289,7 @@ GeoLeaf.Notifications.warning("Update available", {
 ### Queue behaviour
 
 - **Limit**: 15 pending notifications at most
-- **Eviction**: the lowest-priority entries are dropped when the queue is full
+- **Eviction**: when the queue is full, a new notification takes the place of the weakest one if its priority is higher; otherwise it is refused
 - **Counters**: 3 temporary toasts and 2 persistent toasts visible at the same time, at most
 
 ### Display flow
@@ -292,8 +297,7 @@ GeoLeaf.Notifications.warning("Update available", {
 1. Toast added with a priority derived from its type
 2. Queue sorted by priority (desc) then timestamp (asc)
 3. Toasts displayed as slots become available
-4. **Reordering**: when an `error` arrives while the queue is full, an `info`/`success` toast is removed with a `slideUp` animation
-5. **Eviction**: when 15 toasts are pending, the lowest-priority one is dropped
+4. **Reordering**: when an `error` with a duration finds no free slot, a temporary toast is removed with a `slideUp` animation, an `info` or a `success` first
 
 ### Behaviour example
 
@@ -305,7 +309,7 @@ GeoLeaf.Notifications.info("Info 3");
 // ... 5 more queued
 
 // A priority error arrives
-GeoLeaf.Notifications.error("Critical error");
+GeoLeaf.Notifications.error("Critical error", { duration: 8000 });
 
 // Result:
 // - 1 info toast removed with slideUp animation
@@ -321,14 +325,16 @@ GeoLeaf.Notifications.error("Critical error");
 
 ```html
 <div id="gl-notifications" class="gl-notifications gl-notifications--bottom-center">
-    <div class="gl-toast gl-toast--success gl-toast--visible" role="alert" aria-live="polite">
+    <div class="gl-toast gl-toast--success gl-toast--visible">
         <span class="gl-toast__message">Success message</span>
         <button class="gl-toast__close" aria-label="Close">×</button>
     </div>
 </div>
 ```
 
-### Required HTML container
+### HTML container
+
+GeoLeaf creates it when the page has none. A page that wants to place it itself declares it:
 
 ```html
 <div id="gl-notifications" class="gl-notifications gl-notifications--bottom-center"></div>
@@ -406,26 +412,25 @@ document.addEventListener("geoleaf:layer:toggle", (e) => {
 });
 ```
 
-### Hook on a layer loading error
+### Hook on a resource the profile could not load
 
 ```js
-document.addEventListener("geoleaf:layer:error", (e) => {
-    GeoLeaf.Notifications.error(`Unable to load layer "${e.detail.layerId}"`, {
-        persistent: true,
-        dismissible: true,
-    });
+document.addEventListener("geoleaf:profile:failed", (e) => {
+    GeoLeaf.Notifications.error(
+        `${e.detail.failures.length} resource(s) of the profile are missing`
+    );
 });
 ```
 
-### Notification after adding a POI (AddPOI plugin)
+### Notification after adding a feature (`editor` plugin)
 
 ```js
-document.addEventListener("geoleaf:poi:added", (e) => {
-    GeoLeaf.Notifications.success(`POI "${e.detail.name}" added successfully`);
+document.addEventListener("geoleaf:editor:feature-created", () => {
+    GeoLeaf.Notifications.success("Feature added");
 });
 ```
 
-### Offline cache (Storage plugin)
+### Offline cache
 
 ```js
 // Download success
@@ -438,7 +443,7 @@ GeoLeaf.Notifications.error("Offline storage unavailable", 5000);
 GeoLeaf.Notifications.warning("Download stopped", 3000);
 ```
 
-### POI synchronisation
+### Synchronisation
 
 ```js
 // Start info (persistent)
@@ -474,10 +479,8 @@ if (status.initialized && status.enabled) {
 
 ## Accessibility
 
-- `role="alert"` on every toast
-- `aria-live="assertive"` for errors and priority toasts
-- `aria-live="polite"` for success/warning/info
-- `aria-label` on the close button
+- The message is read out through live regions of the page, not by the toast: assertive for an error, polite for the others
+- `aria-label` on the close button; closing by keyboard hands the focus to the next toast, or back to where it was
 - `prefers-reduced-motion` support (transitions disabled when requested)
 - Focus management (`:focus-within`)
 
@@ -518,7 +521,7 @@ console.log(GeoLeaf.Notifications.getStatus());
 for (let i = 0; i < 20; i++) {
     GeoLeaf.Notifications.info(`Test ${i}`);
 }
-// Expected: 3 visible, 12 queued, 5 dropped
+// Expected: 3 visible, 15 queued, 2 refused
 ```
 
 ---

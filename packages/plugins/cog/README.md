@@ -120,18 +120,20 @@ GeoLeaf.COG.removeLayer(map, handle.id);
 
 All optional — only the URL is required.
 
-| Option     | Type                                | Default                     | Description                                         |
-| ---------- | ----------------------------------- | --------------------------- | --------------------------------------------------- |
-| `id`       | `string`                            | `cog-layer-{timestamp}-{n}` | Explicit source/layer id                            |
-| `opacity`  | `number`                            | `1`                         | Raster opacity (0–1)                                |
-| `overview` | `"auto" \| number`                  | `"auto"`                    | Overview index, or auto-select from viewport width  |
-| `bands`    | `[n]` or `[r, g, b]` (**1-based**)  | first bands                 | Band selection (grayscale or RGB / false color)     |
-| `colorMap` | `Array<[r, g, b, a]>` (256 entries) | grayscale                   | LUT applied to single-band rendering                |
-| `nodata`   | `number`                            | value from file metadata    | Pixels equal to this value are rendered transparent |
-| `maxBytes` | `number`                            | `52428800` (50 MB)          | Memory guard before fetching rasters                |
-| `signal`   | `AbortSignal`                       | —                           | Cancels an in-flight load                           |
-| `zIndex`   | `number`                            | `0`                         | Rank among the layers, on the GeoLeaf map           |
-| `label`    | `string`                            | the layer id                | Name in the layer manager, on the GeoLeaf map       |
+| Option        | Type                                | Default                     | Description                                         |
+| ------------- | ----------------------------------- | --------------------------- | --------------------------------------------------- |
+| `id`          | `string`                            | `cog-layer-{timestamp}-{n}` | Explicit source/layer id                            |
+| `opacity`     | `number`                            | `1`                         | Raster opacity (0–1)                                |
+| `overview`    | `"auto" \| number`                  | `"auto"`                    | Overview index, or auto-select from viewport width  |
+| `bands`       | `[n]` or `[r, g, b]` (**1-based**)  | first bands                 | Band selection (grayscale or RGB / false color)     |
+| `colorMap`    | `Array<[r, g, b, a]>` (256 entries) | grayscale                   | LUT applied to single-band rendering                |
+| `nodata`      | `number`                            | value from file metadata    | Pixels equal to this value are rendered transparent |
+| `maxBytes`    | `number`                            | `52428800` (50 MB)          | Memory guard before fetching rasters                |
+| `signal`      | `AbortSignal`                       | —                           | Cancels an in-flight load                           |
+| `zIndex`      | `number`                            | `0`                         | Rank among the layers, on the GeoLeaf map           |
+| `label`       | `string`                            | the layer id                | Name in the layer manager, on the GeoLeaf map       |
+| `attribution` | `string`                            | —                           | Credit of the data, on the GeoLeaf map              |
+| `licence`     | `string`                            | —                           | Licence, shown after the credit, on the GeoLeaf map |
 
 ```typescript
 // False-color CIR (NIR/Red/Green) on a multi-spectral COG:

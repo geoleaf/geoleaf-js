@@ -1,5 +1,6 @@
 ---
 title: "Scale control configuration (modules.scale)"
+description: "Settings of the modules.scale block: scale bar, numeric scale and zoom level shown on a GeoLeaf map, with their defaults."
 ---
 
 # Scale control configuration (`modules.scale`)
@@ -158,7 +159,7 @@ Enables or disables the display of the MapLibre GL JS zoom level (for example "Z
 }
 ```
 
-**Rendering:** `Zoom: 12`
+**Rendering:** `Zoom: 12.00`
 
 ### position (string)
 
@@ -281,7 +282,7 @@ metersPerPixel = (targetScale * 0.0254) / 96;
 zoom = log2((78271.51696 * cos((lat * π) / 180)) / metersPerPixel);
 ```
 
-The zoom is rounded to the nearest integer and clamped between 0 and 22.
+The zoom is computed to reach the scale exactly: it may be fractional (four decimals), and stays between 0 and 22.
 
 ## CSS styling
 

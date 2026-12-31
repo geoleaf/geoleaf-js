@@ -1,8 +1,9 @@
-# LICENSE-DATA — profil de démonstration « Monde »
+# LICENSE-DATA — profil interne « Banc d'essai »
 
 > Licences et attributions des jeux de données du profil `profiles/_banc/`. Chaque fichier sous
 > `layers/*/data/` est un **instantané** daté du 22/12/2026 (section 21 : 27/12/2026), préparé par le serveur MCP de GeoLeaf
-> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie et les crues.
+> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie, les crues, la température de la mer, les tuiles de
+> démonstration de MapLibre et le relief de l'Annapurna.
 >
 > Emprise : le monde sans l'Antarctique. Les codes de pays sont ceux de l'ISO 3166 à trois lettres ;
 > le Kosovo porte `XKX`, le code de la Banque mondiale.
@@ -295,7 +296,7 @@ une zone sans donnée, souvent des nuages.
 Lue en direct : le modèle mondial, cumul des six heures précédentes. La politique d'usage du service interdit la copie en
 masse des tuiles : cette couche ne se prépare pas pour le hors ligne.
 
-## 22. Séries annuelles — température, CO₂, électricité renouvelable, espérance de vie
+## 24. Séries annuelles — température, CO₂, électricité renouvelable, espérance de vie
 
 | Champ           | Valeur                                                                                                                                                                                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -311,7 +312,7 @@ cartes. Le CO₂ s'arrête à 2024, la valeur de 2025 étant une projection. Les
 
 ## Fond de carte
 
-Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.
 
 ## Récapitulatif
 

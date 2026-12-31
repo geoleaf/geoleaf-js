@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf Notice and License Attribution"
+description: "Licence and attribution notices of GeoLeaf Core, released under the MIT licence, and of what it is distributed with."
 ---
 
 # GeoLeaf Notice and License Attribution

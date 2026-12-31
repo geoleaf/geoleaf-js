@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf Core — Security Guide"
+description: "Content Security Policy to serve with GeoLeaf, its security architecture, authentication, disclosure process and what a lost device keeps."
 ---
 
 # GeoLeaf Core — Security Guide
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 > Guide for consumers of `@geoleaf/core`. It covers the required CSP directives, the security architecture, the responsible disclosure process, authentication, and what a lost device keeps.
 

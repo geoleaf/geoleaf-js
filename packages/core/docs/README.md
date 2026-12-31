@@ -1,5 +1,6 @@
 ---
 title: "Documentation — @geoleaf/core"
+description: "Where to find what in the @geoleaf/core documentation: main guides, generated TypeDoc API and module pages."
 ---
 
 # Documentation — @geoleaf/core
@@ -20,7 +21,7 @@ title: "Documentation — @geoleaf/core"
 - **[USER_GUIDE.md](USER_GUIDE.md)** — complete user guide
 - **[QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md)** — a profile built step by step
 - **[PROFILE_JSON_REFERENCE.md](PROFILE_JSON_REFERENCE.md)** — reading guide of a profile's JSON files
-- **[API_REFERENCE.md](API_REFERENCE.md)** — API reference (80+ methods)
+- **[API_REFERENCE.md](API_REFERENCE.md)** — API reference
 - **[ARCHITECTURE_GUIDE.md](ARCHITECTURE_GUIDE.md)** — architecture, boot sequence, modules
 
 ## Advanced reference

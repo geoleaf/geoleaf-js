@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf Versioning Policy"
+description: "How GeoLeaf numbers its versions: the platform name, the semantic versions of the npm packages, and what each kind of release may change."
 ---
 
 # GeoLeaf Versioning Policy
@@ -134,7 +135,7 @@ reaches a different reader through a different channel.
 ::: warning
 
 **Only the first one travels inside the package.** The npm tarball carries `dist/`,
-`README.md` and `LICENSE`, nothing else — `CHANGELOG.md` and this page are published on the
+`README.md` and the licences, nothing else — `CHANGELOG.md` and this page are published on the
 repository and the documentation site, not in the tarball. The `@deprecated` tag reaches a
 consumer who never leaves `node_modules`, because it rides in the emitted `.d.ts` files.
 That is why it is required rather than recommended.
@@ -212,13 +213,13 @@ Plugins are versioned independently of the core: a plugin's own version says not
 about which core it targets. That relationship is carried by the range each plugin declares on
 the core — **as a peer dependency**.
 
-Every published plugin is MIT, and each lists `@geoleaf/core` under `peerDependencies` at range
-`^3.0.0` (and under `devDependencies`, so the workspace resolves it for the plugin's own build
+Every published plugin is MIT, and each lists `@geoleaf/core` under `peerDependencies`, at `^4.0.0`
+for most of them; a few that draw nothing on screen also accept a 3.x core (and under `devDependencies`, so the workspace resolves it for the plugin's own build
 and tests):
 
 ```jsonc
 // packages/plugins/<name>/package.json — the shape they share
-{ "peerDependencies": { "@geoleaf/core": "^3.0.0" } }
+{ "peerDependencies": { "@geoleaf/core": "^4.0.0" } }
 ```
 
 The list of published plugins and their versions is not restated here — it changes, and a

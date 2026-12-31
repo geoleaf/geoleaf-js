@@ -24,6 +24,9 @@ Le bloc `storage` de `profile.json` a été remplacé. Le schéma du profil le *
 contenu devient `modules.offline`. Le moteur ne se charge qu'avec `modules.offline.enabled: true` **et**
 `modules.pwa.enabled: true`.
 
+L'entrée de menu qui ouvre le volet (`offline-ui.cache`, onglet « Partager ») est **masquée par défaut** :
+`modules.offline-ui.showButton: true` l'affiche. Sans le moteur, elle n'est pas offerte.
+
 ---
 
 ## Exemple de configuration minimale

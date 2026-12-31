@@ -38,7 +38,7 @@ title: "GeoLeaf — Authentification HTTP avec @geoleaf-plugins/connector"
 npm install @geoleaf-plugins/connector
 ```
 
-> **Prérequis :** `@geoleaf/core` ≥ 3.0.0 (peer dependency) ; ≥ 3.4.0 pour qu'un `getToken` asynchrone atteigne l'ouvrier GeoJSON.
+> **Prérequis :** `@geoleaf/core` `^4.0.0` (peer dependency).
 
 ---
 
@@ -417,7 +417,7 @@ et le jeton est attaché comme avant.
 
 | Événement                                     | Détail                                                                      | Déclenché quand                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | Login modal réussi                                                                         |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | Connexion réussie, par la fenêtre ou par `signIn()` / `confirmSecondFactor()`              |
 | `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Renouvellement réussi, dans un autre onglet aussi sous `"pair"`                            |
 | `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | Session terminée (voir « Pourquoi une session finit »)                                     |
 | `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |

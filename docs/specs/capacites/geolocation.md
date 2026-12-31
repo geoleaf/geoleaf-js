@@ -31,9 +31,10 @@ date: 28 décembre 2026
 
 > ⚠️ **Son contrôle est invisible, et ce n'est pas un défaut.** `.geoleaf-ctrl-geolocation` est en
 > `display: none !important` : rien ne l'atteint au doigt. Son lien est cliqué **par programme**,
-> et par trois appelants — le bouton « position » de l'interface
+> et par quatre appelants — le bouton « position » de l'interface
 > (`kernel/ui/shell/map-buttons.ts`), l'outil GPS de `measure`
-> (`packages/plugins/measure/src/tools/tool-gps.ts`) et `position-share`
+> (`packages/plugins/measure/src/tools/tool-gps.ts`), `requestUserPosition()` de
+> `packages/libs/host-runtime/src/geolocation-seam.ts` (`isochrone`, `routing`) et `position-share`
 > (`packages/plugins/position-share/src/gps-watch.ts`), qui écrit le motif du détour là où il se
 > lit : un navigateur n'accorde la géolocalisation **qu'au geste de l'utilisateur**, et ce geste
 > est câblé ici. Le contrôle est donc un **mécanisme** — et le seul chemin de demande de
@@ -157,9 +158,9 @@ il cliquait toujours le contrôle, et éteignait le GPS d'un utilisateur qui l'a
 le 15/10/2026 par `isGeolocationActive()` de `@geoleaf/host-runtime`, puis par `isGeolocationWatching()`
 (décembre 2026), qui compte aussi une veille qui cherche encore sa première position (`watchId`). Les lecteurs du seam sont
 hors du core, et ils le rappellent à chaque usage plutôt que de retenir la référence :
-`packages/libs/host-runtime/src/geolocation-seam.ts` — lu par `isochrone`, `routing` et `measure`
-—, `packages/plugins/editor/src/add-form/placement-form.ts` et
-`packages/plugins/position-share/src/emitter.ts`. Ne pas le muter depuis l'extérieur.
+`packages/libs/host-runtime/src/geolocation-seam.ts` — lu par `isochrone`, `routing`, `measure` et
+`editor` — et, dans `packages/plugins/position-share/src/`, `position-source.ts` et `gps-watch.ts`.
+Ne pas le muter depuis l'extérieur.
 
 Typage publié : `src/global.d.ts`, section des capacités (`Geolocation?:` →
 `GeolocationPublicApi`). Ne pas citer de numéro de ligne pour ce fichier.
@@ -191,7 +192,8 @@ preuve de la cécité, pas son démenti. La classe est désormais fermée par **
 (`scripts/lib/event-gates.cjs`) : un littéral d'événement contenant un `:` doit commencer par
 `geoleaf:`.
 
-Deux consommateurs connus, et ils ne sont pas dans le core :
+Consommateurs connus : dans le core, l'interface (`kernel/ui/shell/shell-view.ts`), qui remet à jour le
+bouton « position » ; hors du core,
 `packages/libs/host-runtime/src/geolocation-seam.ts` (attendre la première position) et
 `packages/plugins/measure/src/tools/tool-gps.ts` — **il franchit donc la frontière core →
 plugin**, ce qui en fait un contrat public.
@@ -266,20 +268,10 @@ précisément quand elle ne sait pas »_ — une distinction que le seam n'aurai
 explicite, et il se motive sur place : deux contournements valent un besoin, trois valent une
 frontière mal placée.
 
-🛑 **Et un troisième cas ne contourne pas : il se trompe, sans que rien ne le dise.**
-`packages/plugins/routing/src/origin.ts` lit `permission`, `position` et `coordinates` sur ce que
-rend `getState()`. Le seam rend `active`, `watchId` et `userPosition` — **aucun de ces trois noms
-n'a jamais existé ici**. Le plugin déclare sa propre forme locale, tous les membres optionnels :
-rien ne rougit, ni au typage ni au test, et « partir de votre position » y répond `no-fix` quelle
-que soit la veille en cours. C'est le coût exact d'un seam décrit ailleurs que dans son type : un
-lecteur hors du core ne peut pas se tromper **contre** `GeolocationPublicApi`, il ne peut se
-tromper que contre une copie de mémoire. Un quatrième lecteur qui redéclare la forme à côté vaut
-donc moins un élargissement du seam qu'une **surface de type que les plugins puissent importer**.
-
-✅ **Elle existe depuis le 15/10/2026** : `packages/libs/host-runtime/src/geolocation-seam.ts`
-déclare la forme une fois, lit la position et allume la veille par le contrôle — sans le basculer
-quand elle tourne déjà. Le quatrième lecteur, `isochrone`, l'importe au lieu de redéclarer, et
-`routing` y est passé le même jour : son « partir de votre position » fonctionne depuis.
+**Un greffon ne redéclare pas la forme du seam** : `packages/libs/host-runtime/src/geolocation-seam.ts`
+la déclare une fois, lit la position et allume la veille par le contrôle — sans le basculer quand elle
+tourne déjà. `isochrone`, `routing`, `measure` et `editor` l'importent. Une copie locale aux membres
+optionnels se tromperait sans que rien ne rougisse, ni au typage ni au test.
 
 ### Frontière `capabilities/` → `kernel/` (règle ESLint R.8)
 
@@ -287,6 +279,7 @@ quand elle tourne déjà. Le quatrième lecteur, `isochrone`, l'importe au lieu 
 | ------------------------------------------ | --------------------------------- |
 | `kernel/config/config-primitives.js`       | **Exception** nommée par la règle |
 | `kernel/security/index.js` (`DOMSecurity`) | **Baril** — conforme              |
+| `kernel/shared/index.js`                   | **Baril** — conforme              |
 
 Le reste passe par `utils/` : `utils/log`, `utils/i18n`, `utils/general/dom-helpers`,
 `utils/controls/propagation-blocker`, et `utils/geo/haversine` pour la distance de dérive.
@@ -307,7 +300,7 @@ C'est un réglage **global d'interface**, pas un paramètre de cette capacité :
 
 Elle ne touche jamais MapLibre directement — une règle ESLint interdit à `capabilities/**`
 d'importer `adapters/maplibre/*`. **Aucune référence à un plugin** — règle `no-plugin-in-core`,
-même si deux plugins consomment son seam : la dépendance va dans l'autre sens.
+même si des plugins consomment son seam : la dépendance va dans l'autre sens.
 
 ### Frontière côté CSS
 

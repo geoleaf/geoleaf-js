@@ -1,13 +1,13 @@
 # FlatGeobuf data prep — spatial index (bbox / HTTP Range)
 
-The `plugin-flatgeobuf` bbox features (`loadBbox`, `loadBboxAsLayer`, declarative
+The `@geoleaf-plugins/flatgeobuf` bbox features (`loadBbox`, `loadBboxAsLayer`, declarative
 `data.bbox`, `autoRefresh`) read only the features intersecting the viewport via the
 file's **R-tree spatial index** and HTTP Range requests. A `.fgb` **without** an index
 throws _"No index found, cannot read features filtered by bbox"_.
 
 ## ⚠️ The `flatgeobuf` JS `serialize()` produces NO index
 
-`flatgeobuf@^4.4.0`'s `serialize()` writes the header with `indexNodeSize = 0`, i.e. **no
+The `flatgeobuf` library's `serialize()` writes the header with `indexNodeSize = 0`, i.e. **no
 spatial index**. Files produced that way support full-file `load()` only. To get an
 indexed `.fgb` you need external tooling — **GDAL** (its FlatGeobuf driver writes a
 packed Hilbert R-tree index by default).

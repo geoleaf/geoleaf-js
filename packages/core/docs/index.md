@@ -1,5 +1,6 @@
 ---
 layout: home
+description: "Documentation of GeoLeaf, the open-source JavaScript library for web maps configured by JSON profiles and built on MapLibre GL JS."
 
 hero:
     name: "GeoLeaf"

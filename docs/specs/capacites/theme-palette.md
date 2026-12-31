@@ -130,7 +130,7 @@ n'y a rien à choisir. Si le gate commandait aussi l'application, ce cas serait 
 
 C'est aussi pourquoi la déclaration ne porte **aucun gate** : le module **doit** être enregistré pour
 que la palette s'applique, quelle que soit la valeur de `enabled`. Embarquée, la capacité est donc
-toujours active — `Introspection.getCapabilityStatus("theme-palette").enabled` vaut `true` même avec
+toujours active — l'entrée `theme-palette` de `Introspection.getCapabilityStatus()` porte `enabled: true` même avec
 `enabled: false` : l'introspection dit « la capacité tourne », `ThemePalette.isEnabled()` dit
 « le choix est offert ». La garde d'activation (`capability-activation-doctrine.guard.test.ts`)
 la range parmi les exceptions sans gate, avec ce motif.

@@ -1,10 +1,11 @@
 ---
 title: "CSS Animation Optimization Guide — GeoLeaf"
+description: "Write CSS animations that stay smooth on every device: GPU-accelerated properties, what triggers layout and paint, and good practice."
 ---
 
 # CSS Animation Optimization Guide — GeoLeaf
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **Target**: 60 FPS on every device
 
 ---
@@ -232,31 +233,20 @@ Too many simultaneous `will-change` declarations consume GPU memory.
 ### Toast notifications
 
 - Double `requestAnimationFrame` for the toast entry
-- `transform: translateY()` instead of `top`
-- `will-change: transform, opacity` before the animation, `auto` afterwards
+- The toast moves through `transform`, and fades through `opacity`
 
-### POI side panel
+### Feature card
 
-- Slide through `transform: translateX()` (never `left`)
-- `300ms ease-out` transition on entry, `200ms ease-in` on exit
+- Slides through `transform: translateX()`, never `right`, in 280 ms, both ways
 
 ### Layer manager
 
-- Expand/collapse through `max-height` + `opacity` (avoids animating `height`)
-- Duration reduced to 200 ms for responsiveness
+- A group opens and closes through `grid-template-rows`, in 250 ms: no height is measured
+- Its arrow turns through `transform`, in 200 ms
 
-### MapLibre GL map resize
+### Size of the map
 
-- `map.resize()` is called after fullscreen with the `CONSTANTS.FULLSCREEN_TRANSITION_MS` delay (10 ms), to let the browser recompute the dimensions.
-
-### Measured results
-
-| Animation          | Before | After  | Gain  |
-| ------------------ | ------ | ------ | ----- |
-| Toast notification | 45 FPS | 60 FPS | +33 % |
-| Modal/backdrop     | 50 FPS | 60 FPS | +20 % |
-| Layer expand       | 40 FPS | 60 FPS | +50 % |
-| Panel scroll       | 48 FPS | 60 FPS | +25 % |
+- MapLibre follows the size of its container by itself: nothing to call after a panel or the full screen.
 
 ---
 
@@ -294,7 +284,7 @@ const visibleItems = allItems.slice(visibleStart, visibleEnd);
 ### Debounced scroll handlers
 
 ```js
-let scrollTimeout: ReturnType<typeof setTimeout>;
+let scrollTimeout;
 window.addEventListener(
     "scroll",
     () => {

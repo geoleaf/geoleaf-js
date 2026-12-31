@@ -14,7 +14,7 @@
 | ---------------- | ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------ |
 | **USAGE**        | `packages/core/docs/` → site `www.geoleaf.dev/docs/` | l'**intégrateur**         | démarrage, tutoriels, recettes, guides de configuration, README de module                              |
 | **CONTRAT**      | `docs/specs/`                                        | le **contributeur**       | périmètre, table de configuration, API exposée, décisions, frontières                                  |
-| **RÉFÉRENCE**    | **générée, jamais rédigée**                          | les deux                  | TypeDoc + les 6 artefacts de `docs/reference/` (voir §3)                                               |
+| **RÉFÉRENCE**    | **générée, jamais rédigée**                          | les deux                  | TypeDoc + les artefacts générés de `docs/reference/` (voir §3)                                         |
 | **PRÉSENTATION** | `docs/presentation/`                                 | le **décideur technique** | ce que le produit est, à quoi il sert, comment il fonctionne en une vue ; ses garanties et ses limites |
 | _(interne)_      | `_docs_projet/`                                      | l'atelier                 | journal, état, registres, roadmaps, rapports — **ne part pas dans le dépôt public**                    |
 | _(partagé)_      | `_docs_communs/`                                     | l'atelier                 | conventions et gabarits inter-projets — jonction NTFS, non versionnée ici                              |
@@ -44,14 +44,14 @@ violé la règle au lieu de l'étendre.
 
 ## 2. Où atteint-elle son lectorat — les trois canaux, et ce que chacun emporte
 
-| Canal        | Contenu                                                | Mécanisme                                                                             |
-| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **le site**  | `packages/core/docs/` rendu par VitePress + le TypeDoc | `npm run docs:deploy` — **manuel**, écrit hors du dépôt sous `GEOLEAF_DOCS_SITE_ROOT` |
-| **le dépôt** | `docs/` + `packages/core/docs/` + les 20 README        | GitHub, en clair                                                                      |
-| **npm**      | `README.md` + `dist/` **seulement**                    | `files[]` de chaque paquet ; le TSDoc voyage dans les `.d.ts`                         |
+| Canal        | Contenu                                                                 | Mécanisme                                                                             |
+| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **le site**  | `packages/core/docs/` rendu par VitePress + le TypeDoc                  | `npm run docs:deploy` — **manuel**, écrit hors du dépôt sous `GEOLEAF_DOCS_SITE_ROOT` |
+| **le dépôt** | `docs/` + `packages/core/docs/` + les README des paquets                | GitHub, en clair                                                                      |
+| **npm**      | `README.md` + `dist/`, plus `src/` pour les plugins et `field-renderer` | `files[]` de chaque paquet ; le TSDoc voyage dans les `.d.ts`                         |
 
 ⚠️ **`docs/` a quitté les `files[]` le 11/08/2026** (`@geoleaf/core`, `connector`, `offline-ui`).
-Un tarball n'emporte plus que sa vitrine et son `dist/`. **Conséquence à ne pas oublier en
+Un tarball n'emporte jamais `docs/`. **Conséquence à ne pas oublier en
 écrivant un README de paquet : ses liens relatifs vers `./docs/` seraient morts chez le
 consommateur npm — les écrire en URL absolue.** Aucune gate ne peut le voir : `check-dead-links`
 résout contre le disque du dépôt, où les fichiers sont toujours là.
@@ -202,14 +202,6 @@ pas, elle **se tait**.
 
 - **La véracité d'une phrase.** « Met en cache 5 minutes » sur une fonction qui en cache 10 est
   indiscernable, pour tous les outils ci-dessus, d'une phrase juste.
-- **Les chemins cités par `packages/core/docs/`** — c'est le corpus qui reste effectivement non
-  gardé, et il n'est celui d'AUCUNE des quatre sources de chemins. L'écart est documenté ici même.
-  ⚠️ La ligne d'origine affirmait que ce §5 le nommait déjà — c'était faux jusqu'au 17/08/2026, et c'est cette
-  ligne-ci qui le rend vrai.
-  📌 Cette puce a dit « les chemins cités par `docs/guides/` et `docs/reference/` » jusqu'au
-  17/08/2026 : **`GUIDES-PATHS` les couvre depuis le 11/08**. L'exemple qui l'illustrait — une
-  suite `poi.test.js` inexistante survivant dans le guide de test — reste vrai À SA DATE, et
-  c'est précisément le trou que `GUIDES-PATHS` a fermé.
 - **Les noms de classes et de modules cités en prose** — aucune gate ne les résout. C'est par là
   que huit modules noyau au lieu de six ont tenu dans quatre documents publics.
 - **Les arbres de fichiers recopiés dans la prose.** `docs:tree:check` garde

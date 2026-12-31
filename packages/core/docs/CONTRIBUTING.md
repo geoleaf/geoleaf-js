@@ -1,12 +1,13 @@
 ---
 title: "Contributing Guide — GeoLeaf.js"
+description: "How to contribute to GeoLeaf: working in the monorepo, code conventions, documentation comments and tests expected before a pull request."
 ---
 
 # Contributing Guide — GeoLeaf.js
 
 > Thank you for your interest in contributing to GeoLeaf.js. This guide covers what is needed to get started.
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 ---
 
@@ -17,7 +18,7 @@ title: "Contributing Guide — GeoLeaf.js"
 - [Development setup](#development-setup)
 - [Code standards](#code-standards)
 - [Pull request process](#pull-request-process)
-- [Architecture and modules](#modular-architecture-v20)
+- [Architecture and modules](#modular-architecture)
 - [Tests](#tests)
 - [Documentation](#documentation)
 - [Versioning](#versioning)
@@ -85,8 +86,8 @@ Several kinds of contribution are welcome.
 ### Prerequisites
 
 ```bash
-# Node.js >= 22.13.0 (see `engines` in the root package.json)
-node --version  # v22.13.0 or higher
+# Node.js: the minimum is `engines.node` of the root package.json
+node --version
 
 # npm >= 11.x (workspaces support required)
 npm --version
@@ -161,7 +162,7 @@ npm run lint
 npm run lint:fix
 
 # Format with Prettier
-npm run format
+npx prettier --write <files>
 
 # Type checking
 cd packages/core && npm run typecheck
@@ -191,7 +192,7 @@ const DEFAULT_CONFIG = {};
 
 ```typescript
 /**
- * Structure of a GeoLeaf v2 module.
+ * Structure of a GeoLeaf module.
  */
 
 // 1. Imports
@@ -251,7 +252,7 @@ export function createPoiMarker(mapId: string, poi: POIConfig, options: MarkerOp
 }
 ```
 
-### Modular architecture v2.0
+### Modular architecture
 
 #### Modularisation principles
 
@@ -265,7 +266,7 @@ export function createPoiMarker(mapId: string, poi: POIConfig, options: MarkerOp
 
 ```
 src/
-├── bundle-esm-entry.ts      ← ESM entry point (27 named exports)
+├── bundle-esm-entry.ts      ← ESM entry point (named exports)
 ├── kernel-exports.ts        ← Kernel surface, re-exported as a block by the entry
 ├── app/                     ← boot, module registry, helpers
 ├── adapters/maplibre/       ← The ONLY place that imports maplibre-gl
@@ -310,7 +311,7 @@ let _initialized = false;
  */
 export function init(config: ModuleConfig): boolean {
     try {
-        Validators.validateConfig(config);
+        Validators.validateRequiredFields(config, ["key"], { throwOnError: true });
         _initialized = true;
         return true;
     } catch (error) {
@@ -341,8 +342,8 @@ export function mainFeature(data: unknown): unknown {
 
 #### Code Quality & Style
 
-- [ ] **Code style** — lint and format pass (`npm run lint`, `npm run format`)
-- [ ] **TypeScript** — `npm run typecheck` reports no error
+- [ ] **Code style** — lint and format pass (`npm run lint`, `npx prettier --check <files>`)
+- [ ] **TypeScript** — `npm run typecheck` in the package reports no error
 - [ ] **Complexity** — no function over 80 LOC (100 LOC maximum, with justification)
 - [ ] **Duplication** — no duplicated code (use shared modules)
 - [ ] **Naming** — conventions respected (camelCase, PascalCase, UPPER_SNAKE_CASE)
@@ -361,7 +362,7 @@ export function mainFeature(data: unknown): unknown {
 #### Tests & Coverage
 
 - [ ] **Tests** — all tests pass (`npm test`)
-- [ ] **Coverage** — at least 75% on new code (`npm run test:coverage`)
+- [ ] **Coverage** — the package's thresholds hold (`npm run test:coverage`)
 - [ ] **Edge cases** — tests for null, undefined and empty values
 - [ ] **New tests** — added for new features
 
@@ -451,8 +452,8 @@ Pull requests are reviewed against these criteria:
 
 ### Test frameworks
 
-- **Vitest 3** — unit and integration tests (ESM, Istanbul provider)
-- **Playwright** — end-to-end tests (Chromium)
+- **Vitest** — unit and integration tests (ESM, Istanbul provider)
+- **Playwright** — end-to-end tests (Chromium, and WebKit for some specs)
 
 ### Test commands
 
@@ -523,7 +524,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("My Feature", () => {
     test.beforeEach(async ({ page }) => {
-        // Each spec targets its own deploy variant (ports 8766-8768)
+        // Each spec targets its own deploy variant (8766 deploy-core, 8768 deploy-full, 8769 deploy-coverage)
         await page.goto("http://localhost:8766");
         await page.waitForSelector("#geoleaf-map");
     });
@@ -537,7 +538,7 @@ test.describe("My Feature", () => {
 
 ### Test coverage
 
-**Target** — at least 75% overall coverage (reached in v2.0.0)
+**Target** — the thresholds each package declares in its `vitest.config.ts`, which only go up
 
 - **Critical functions** — 100% coverage recommended
 - **Utilities** — above 90% coverage
@@ -552,7 +553,7 @@ test.describe("My Feature", () => {
 1. **Inline TSDoc** — in the source code (mandatory for public APIs)
 2. **Guides** — documentation under `packages/core/docs/`
 3. **API reference** — generated from TSDoc by TypeDoc (`npm run docs:api`)
-4. **Examples** — JSON profiles under `profiles/` and demos under `packages/core/demo/`
+4. **Examples** — JSON profiles under `profiles/` and example entries under `packages/core/examples/`
 
 ### Updating the documentation
 

@@ -6,21 +6,21 @@ Utilitaires partagés pour les tests Playwright du monorepo GeoLeaf-JS.
 
 ## Fichiers disponibles
 
-### `axe-config.js`
+### `axe-config.ts`
 
 Configuration partagée de `@axe-core/playwright` pour les tests d'accessibilité RGAA/WCAG.
 
 **Usage :**
 
 ```javascript
-const { scanPage, scanComponent } = require("./helpers/axe-config");
+import { scanPage, scanComponent } from "./helpers/axe-config.js";
 
 // Scan WCAG 2.2 AA complet sur la page entière
 const results = await scanPage(page);
 expect(results.violations).toHaveLength(0);
 
 // Scan ciblé sur un composant (modal, panel, toolbar...)
-const results = await scanComponent(page, ".geoleaf-sidepanel");
+const results = await scanComponent(page, ".gl-poi-sidepanel");
 expect(results.violations).toHaveLength(0);
 ```
 
@@ -40,13 +40,17 @@ expect(results.violations).toHaveLength(0);
 - Exclusions MapLibre (faux positifs par design) : `.maplibregl-canvas`, `.maplibregl-canvas-container`
 - Règles désactivées globalement : `svg-img-alt` (sprites SVG MapLibre sans alternative textuelle, attendu)
 
-**Exemple complet (extrait de `05-accessibility.spec.ts`) :**
+**Exemple :**
 
-```javascript
-const { scanPage } = require("./helpers/axe-config");
+```ts
+import { test, expect } from "./helpers/test.js";
+import { baseURL } from "./helpers/base-url.js";
+import { scanPage } from "./helpers/axe-config.js";
+
+test.use({ baseURL: baseURL("core") });
 
 test("Map controls are accessible", async ({ page }) => {
-    await page.goto("http://localhost:8766");
+    await page.goto("/");
     await page.waitForSelector(".maplibregl-map");
     const results = await scanPage(page);
     expect(results.violations).toHaveLength(0);
@@ -59,7 +63,7 @@ Résout **quelle URL sert quelle variante de déploiement**. Les specs nomment l
 (`baseURL('core' | 'full' | 'coverage')`), jamais un port.
 
 ```js
-const { baseURL } = require("./helpers/base-url.js");
+import { baseURL } from "./helpers/base-url.js";
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 ```
 
@@ -78,12 +82,12 @@ regard. Le blocage tenait aux **URLs**, pas à l'infrastructure.
 Le helper exporte aussi `isNginxTarget` (qui vide le bloc `webServer`) et `hostResolverArgs`
 (un `--host-resolver-rules` qui évite d'avoir à éditer le fichier hosts Windows pour
 `demo.coverage.`). Un `E2E_TARGET` inconnu **jette** : un repli silencieux sur `ports`
-redémarrerait les quatre serveurs.
+redémarrerait les trois serveurs.
 
 ⚠️ Les deux cibles ne sont pas isomorphes (CORS, `X-Frame-Options`, CSP, HTTP/2, HTTPS) :
 un rouge vu seulement sous nginx se re-joue sur `ports` avant d'être qualifié.
 
-### `keyboard.js`
+### `keyboard.ts`
 
 Parcourir une page au clavier seul, comme un utilisateur du clavier : jamais de clic ni
 d'`element.focus()`, sinon le parcours ne prouve rien du clavier. Partagé par les specs de
@@ -190,21 +194,13 @@ npm run perf:gate
 
 Prérequis identiques à la recapture (`build:deploy:all` + `build:deploy-coverage`, sinon timeout 8769).
 
-**Activation CI (différée au dégel 2026-07-01).** La CI GitHub est gelée et aucun workflow n'existe encore. Quand elle rouvre, ajouter une étape qui exécute le gate en mode vérification, après le build des variantes deploy :
+**En CI.** Le gate tourne avec la suite E2E : chaque nuit sur le dépôt public, et sur lancement manuel de
+`ci.yml`. Il s'exécute sous GL logiciel (runners sans GPU) et n'échoue que sur les métriques GL-indépendantes — les
+FPS y restent informatifs. Le baseline n'est jamais réécrit en CI (garde `E2E_HW_GL`).
 
-```yaml
-# .github/workflows/<ci>.yml — étape à ajouter au dégel
-- name: Runtime regression gate
-  run: |
-      npm run build:deploy:all && npm run build:deploy-coverage
-      npm run perf:gate
-```
+### `web-vitals.ts` — Web Vitals e2e
 
-Le gate s'exécute sous GL logiciel (runners sans GPU) et n'échoue que sur les métriques GL-indépendantes — les FPS y restent informatifs. Le baseline n'est jamais réécrit en CI (garde `E2E_HW_GL`).
-
-### `web-vitals.js` — Web Vitals e2e
-
-Mesure **LCP / INP / CLS** dans la spec 06 via la librairie [`web-vitals`](https://github.com/GoogleChrome/web-vitals) — une **devDependency injectée au runtime du test, jamais bundlée** dans le produit (preuve : `npm run size` reste à ~70 KB gz). Helper exposant deux fonctions :
+Mesure **LCP / INP / CLS** dans la spec 06 via la librairie [`web-vitals`](https://github.com/GoogleChrome/web-vitals) — une **devDependency injectée au runtime du test, jamais bundlée** dans le produit (`npm run size` n'en change pas). Helper exposant deux fonctions :
 
 | Fonction                | Rôle                                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -217,7 +213,7 @@ Mesure **LCP / INP / CLS** dans la spec 06 via la librairie [`web-vitals`](https
 
 > **Budget sourcemaps (`npm run size`, hors e2e).** En parallèle, `scripts/check-bundle-size.cjs` suit désormais la taille des `.map` du core (entry + `dist/chunks/*.map`) — **warn soft uniquement** (publiées npm mais non chargées au boot), jamais de hard-fail. Détail dans l'en-tête du script.
 
-### `touch.js` — gestes tactiles (14/08/2026)
+### `touch.ts` — gestes tactiles (14/08/2026)
 
 Réservé au projet **`chromium-touch`** de `playwright.config.js` : le renderer n'accepte l'entrée
 tactile qu'après le `Emulation.setTouchEmulationEnabled` que Playwright émet sous `hasTouch: true`.
@@ -249,11 +245,11 @@ principal qui est déjà le goulot de cette suite.
 
 ### Coût de rebuild au changement de fond (bloc 6.2.8, F-RENDER-1) — RETIRÉ
 
-Bloc supprimé par **RM-P1b(c)** : le rebuild instrumenté qu'il mesurait n'existe plus. Le switch de fond passe désormais par `transformStyle` (MapLibre v5), qui préserve nativement les sources/couches GeoLeaf — plus de teardown `map.setStyle()`, plus de mesure `geoleaf:basemap-rebuild`. La décision GO/NO-GO F-RENDER-1 (gain perf marginal) est close ; le levier retenu est la **correction / anti-fuite**, pas la perf.
+Bloc supprimé par **RM-P1b(c)** : le rebuild instrumenté qu'il mesurait n'existe plus. Le switch de fond passe désormais par `transformStyle` (MapLibre), qui préserve nativement les sources/couches GeoLeaf — plus de teardown `map.setStyle()`, plus de mesure `geoleaf:basemap-rebuild`. La décision GO/NO-GO F-RENDER-1 (gain perf marginal) est close ; le levier retenu est la **correction / anti-fuite**, pas la perf.
 
 ---
 
-### `offline.js` · `idb.ts` · `db-seed.js` — le harnais hors-ligne
+### `offline.ts` · `idb.ts` · `db-seed.ts` — le harnais hors-ligne
 
 Les trois primitives sans lesquelles **cinq des six critères de preuve** hors-ligne n'ont pas
 d'instrument. Elles existent parce que les défauts hors-ligne ont tous survécu de la même
@@ -262,9 +258,9 @@ jamais que les bons octets avaient **atterri**.
 
 | Fichier      | Rôle                                                  | Ne fait délibérément PAS                                     |
 | ------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
-| `offline.js` | couper le réseau, et **prouver** que rien n'est sorti | n'ouvre aucune base                                          |
+| `offline.ts` | couper le réseau, et **prouver** que rien n'est sorti | n'ouvre aucune base                                          |
 | `idb.ts`     | **lire** ce qui est stocké                            | **ne crée jamais** de store (aucune version passée à `open`) |
-| `db-seed.js` | **créer** une base et la remplir                      | seul fichier autorisé à déclencher un `onupgradeneeded`      |
+| `db-seed.ts` | **créer** une base et la remplir                      | seul fichier autorisé à déclencher un `onupgradeneeded`      |
 
 **Trois pièges mesurés, à connaître avant d'écrire un scénario :**
 
@@ -295,7 +291,7 @@ await seedLegacyDump(page, baseURL("core"), dump); // pose une v3 réelle, app n
 await page.goto(`${baseURL("core")}/`); // ← l'app démarre SUR cette base
 ```
 
-> 🛑 **Le schéma vit dans la fixture, pas dans `db-seed.js`.** Un mirroir en code dérive en
+> 🛑 **Le schéma vit dans la fixture, pas dans `db-seed.ts`.** Un mirroir en code dérive en
 > silence le jour où la production change — et le passage en v4 va justement réécrire ce schéma en
 > v4. Ajouter la v4 = ajouter `db-v4-dump.json`, pas éditer le helper.
 
@@ -310,16 +306,9 @@ qu'il sert à prouver ; le seeder les retire avant écriture.
 
 ## Ajouter un helper
 
-Créer un nouveau fichier `helpers/{nom}.js` en **ESM**, avec `// @ts-check` en tête et un
-`export { … }` **en fin de fichier** — c'est la forme des 10 helpers existants, sans exception.
-
-> ⚠️ **Cette section affirmait le contraire jusqu'au 02/08/2026** (« exports CommonJS
-> (`module.exports`) … Playwright s'exécute en contexte Node.js sans transformation ESM »).
-> C'était faux, et vérifiable en une commande : `grep -L '^export ' e2e/helpers/*.js` ne rend
-> rien. C'est exactement la classe de défaut que le compteur **C5** de la roadmap nomme —
-> une prose démentie par le code, dans le document qui sert d'instruction. Corrigé en
-> ajoutant `offline.js` et `idb.js`, c'est-à-dire en suivant l'instruction et en la voyant
-> fausse.
+Créer un nouveau fichier `helpers/{nom}.ts`, typé en strict et sans `any`, avec un `export { … }` : un `.js` sous
+`e2e/` est refusé (`npm run check:js-test-debt`). Les imports gardent l'extension `.js` du fichier visé
+(`./helpers/test.js`). Les règles d'écriture sont dans [`e2e/README.md`](../README.md).
 
 **Deux contraintes que la gate fait respecter, à connaître avant d'écrire :**
 

@@ -96,8 +96,8 @@ aussi, en lecture, la légende et le filtre.
 | TX-26 | Déclaration introspectable **complète**           | `getCapabilitySchema("taxonomy")`                             | Les **cinq** sous-arbres que le runtime lit, pas la seule clé `enabled`                                                                                                                                                                                                                                                                                                                                                                                                 | `taxonomy-capability.ts`                                                    |
 | TX-27 | Colonnes déclarées confrontées à la donnée        | Couche liée, au chargement                                    | `categoryField` et `subCategoryField`, clés par l'endroit qui les déclare (surcharge de couche ou taxonomie), jugés par `hasField` — la jumelle de `readField` en présence de CLÉ — sur la forme `{ layerId, properties }` que l'injecteur passe au résolveur. Le kernel nomme en `Log.warn` celle qu'aucune entité échantillonnée ne porte                                                                                                                             | `declared-fields.ts` → `taxonomyDeclaredFields`, `resolver.ts` → `hasField` |
 
-Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/taxonomy/` (huit
-fichiers, dont un de **parité** contre le profil de référence).
+Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/taxonomy/`, dont un
+fichier de **parité** contre le profil de référence.
 
 ---
 
@@ -253,7 +253,7 @@ Aucun.
 | Décision                                                               | Pourquoi                                                                                                                                                                                                                                                                                                                      | Alternative écartée                                                          |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | **Purement en lecture tirée, aucun cycle de vie**                      | La cible n'exige rien de plus : il suffit que la taxonomie **fournisse une expression** et que l'adaptateur la consomme à la construction de la peinture. Le « peintre » qui existait avant était **mort** — son gate opt-in lisait une clé de ressource de profil avant la fusion, donc son module n'était jamais enregistré | Un module avec cycle de vie qui applique la peinture, comme avant la refonte |
-| **Gate opt-out, et TOTAL**                                             | Le même piège de calendrier : la clé vit dans une **ressource de profil**, chargée après la lecture du gate de boot. Un gate opt-in lirait `undefined` et éteindrait la capacité pour **tous** les profils                                                                                                                    | Opt-in — c'est ce qui gardait l'ancien peintre mort                          |
+| **Gate opt-out, et TOTAL**                                             | La capacité n'a pas de module : chaque lecteur relit `modules.taxonomy` sur la configuration fusionnée et n'obéit qu'à un `false` explicite. Un profil qui déclare une taxonomie l'obtient sans autre réglage                                                                                                                 | Opt-in — c'est ce qui gardait l'ancien peintre mort                          |
 | **Seul `enabled === false` éteint**                                    | Sémantique stricte : `0`, `""` et `null` ne comptent pas pour faux. Une valeur ambiguë ne doit pas éteindre silencieusement toute la symbologie                                                                                                                                                                               | Un test de véracité JavaScript                                               |
 | **La taxonomie remplace le défaut, jamais les règles de style**        | Une couche qui colore par un attribut métier a une raison de le faire. Surclasser ses règles ferait disparaître une intention explicite au profit d'une convention                                                                                                                                                            | Écraser la peinture de la couche                                             |
 | **Abstention devant une expression étrangère**                         | On ne démonte pas une expression qu'on n'a pas construite. Le faire produirait une peinture syntaxiquement valide et sémantiquement fausse                                                                                                                                                                                    | Tenter de réécrire quand même                                                |
@@ -282,8 +282,7 @@ déclarer la capacité et monter le namespace, puis remplir l'emplacement des ch
 (`kernel/shared/declared-fields-slot.ts`) — une fonction que le diagnostic de chargement du kernel
 appelle, qui relit `modules.taxonomy` à chaque appel (l'installateur tourne avant la fusion du
 profil), jamais un abonnement. Elle n'apparaît donc **pas** dans le tri
-topologique du registre, et la question de rang que pose
-que pose la question des dépendances aux quatorze capacités qui déclarent `["geojson"]`
+topologique du registre, et la question de rang que posent les capacités qui déclarent `["geojson"]`
 **ne se pose pas ici**.
 
 Position dans `presets/manifest.full.ts` : dans le lot des capacités d'API simple, **avant
@@ -293,25 +292,23 @@ capacité sans module.
 
 ### Six familles de consommateurs, par le namespace
 
-La configuration de la capacité se lit tardivement sur `GeoLeaf.Taxonomy`. Une seule exception
-d'import, sans état : la légende importe deux correspondances pures du résolveur,
-`resolveCategoryKey` et `resolveCategoryEntry` (`legend-generator.ts` → `taxonomy/resolver.js`),
-qui reçoivent les catégories en argument.
+La configuration de la capacité se lit tardivement sur `GeoLeaf.Taxonomy`, sauf par la légende, qui
+importe les fonctions pures de la capacité : `legend-generator.ts` prend `resolveCategoryKey` et
+`resolveCategoryEntry`, `legend.ts` prend `getTaxonomyConfig`, `resolveLayerBinding` et
+`resolveFeatureEntry`, `legend-drawn.ts` prend `resolveMarker`.
 
-| Consommateur                                                                                                                      | Ce qu'il demande                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `packages/core/src/globals/globals.geojson.ts` — le résolveur du chargeur                                                         | `resolvePoiIcon` → `symbolId`, écrit sur la copie donnée au moteur (`kernel/geojson/engine-collection.ts`) |
-| `adapters/maplibre/maplibre-poi-icons.ts`                                                                                         | `getIconVariants`, `getIcons`                                                                              |
-| `adapters/maplibre/maplibre-taxonomy-paint.ts`                                                                                    | `getIcons().iconSize`, `resolveMarkerPaint`                                                                |
-| `legend` — `packages/core/src/capabilities/legend/legend.ts`, `packages/core/src/capabilities/legend/legend-generator.ts`         | `getCategories`, `getFieldMappings`, `getIcons`                                                            |
-| `filter` — `packages/core/src/capabilities/filter/engine/options.ts`, `packages/core/src/capabilities/filter/taxonomy-options.ts` | `getCategories`                                                                                            |
-| `feature-info` — `packages/core/src/capabilities/feature-info/render/dom.ts`                                                      | `resolveTitleIcon`, `resolveBadgeStyle`                                                                    |
-| ⚠️ **Un septième consommateur a existé hors du core, et il a disparu.** Le plugin `addpoi` lisait                                 |
-| ici les catégories d'une couche pour bâtir son formulaire (`add-form/fields-manager.ts`) ; il a                                   |
-| fusionné dans `editor`, ce fichier n'existe plus, et **plus aucun paquet de `packages/plugins/` ne                                |
-| nomme `GeoLeaf.Taxonomy`**. Le sens de lecture qu'il illustrait reste la règle, et c'est elle qui                                 |
-| compte : un plugin lit le namespace du core, jamais l'inverse — `no-plugin-in-core` l'impose, et                                  |
-| `scripts/verify-core-standalone.cjs` la garde.                                                                                    |
+| Consommateur                                                                                                                                                                                  | Ce qu'il demande                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/globals/globals.geojson.ts` — le résolveur du chargeur                                                                                                                     | `resolvePoiIcon` → `symbolId`, écrit sur la copie donnée au moteur (`kernel/geojson/engine-collection.ts`) |
+| `adapters/maplibre/maplibre-poi-icons.ts`                                                                                                                                                     | `getIconVariants`, `getIcons`                                                                              |
+| `adapters/maplibre/maplibre-taxonomy-paint.ts`                                                                                                                                                | `getIcons().iconSize`, `resolveMarkerPaint`                                                                |
+| `legend` — `packages/core/src/capabilities/legend/legend.ts`, `packages/core/src/capabilities/legend/legend-generator.ts`                                                                     | `getCategories`, `getFieldMappings`, `getIcons`                                                            |
+| `filter` — `packages/core/src/capabilities/filter/engine/options.ts`, `packages/core/src/capabilities/filter/taxonomy-options.ts`, `packages/core/src/capabilities/filter/taxonomy-fields.ts` | `isEnabled`, `getCategories`, `getBindings`                                                                |
+| `feature-info` — `packages/core/src/capabilities/feature-info/render/dom.ts`                                                                                                                  | `resolveTitleIcon`, `resolveBadgeStyle`, `ensureSprite`                                                    |
+
+Aucun paquet de `packages/plugins/` ne lit `GeoLeaf.Taxonomy`. Un plugin peut lire le namespace du
+core, jamais l'inverse : `no-plugin-in-core` l'impose, et `scripts/verify-core-standalone.cjs` la
+garde.
 
 ### Frontière `capabilities/` → `kernel/` (règle ESLint R.8)
 
@@ -351,16 +348,9 @@ nombreux et tous du même type : des ajouts que le code a faits après.
 | §12 D5 — « `forceConfig` et `baseConfig` supprimés » | ✅ **Vérifié exact** — zéro occurrence dans tout le dépôt                                                                                                                    |
 | §12 D4 — « le peintre disparaît, 100 % pull-based »  | ✅ **Vérifié exact** — ni `module.ts`, ni `lifecycle.ts`, ni `createModule`                                                                                                  |
 
-⚠️ **En revanche, la façade publiée porte DEUX énoncés faux**, et ce n'est pas le CDC qui les
-introduit — c'est le TSDoc de `src/api/geoleaf.taxonomy.ts`, **publié sur npm** via TypeDoc :
-
-| Énoncé de la façade                                                                           | Mesure                                                                                                 |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| « La capacité est inerte tant que `modules.taxonomy.enabled` n'est pas posé »                 | **Faux** : le gate est **opt-out**, défaut `true`. Seul un `false` explicite l'éteint                  |
-| « La peinture de catégorie est appliquée automatiquement via le cycle de vie de la capacité » | **Faux** : il n'y a **aucun cycle de vie**. `install.ts` l'écrit noir sur blanc au-dessus du même code |
-
-Même classe que les citations mortes, et le corollaire est le même : **relire le
-fichier plutôt que son commentaire**.
+⚠️ **Relire le fichier plutôt que son commentaire** : le TSDoc de la façade
+`src/api/geoleaf.taxonomy.ts`, publié sur npm, a longtemps dit la capacité inerte par défaut et
+appliquée par un cycle de vie. Il dit aujourd'hui le gate opt-out et la lecture à la demande.
 
 Ce qui a été **retenu** du CDC et ne se lit pas dans le code : le motif de la refonte (le
 « peintre » était mort depuis toujours, tué par un gate opt-in lu avant la fusion des ressources de

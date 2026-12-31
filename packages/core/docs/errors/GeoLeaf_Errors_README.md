@@ -1,12 +1,13 @@
 ---
 title: "GeoLeaf.Errors — Errors module documentation"
+description: "GeoLeaf.Errors: the typed error classes of the library, their context and how to catch each kind in your code."
 ---
 
 # GeoLeaf.Errors — Errors module documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
-**Source**: `src/modules/utils/errors/index.ts`
+**Source**: `src/utils/errors/errors.ts`
 
 ---
 
@@ -450,12 +451,6 @@ try {
     if (error instanceof GeoLeaf.Errors.NetworkError) {
         console.error("Network problem, offline mode enabled");
         activateOfflineMode();
-    } else if (error instanceof GeoLeaf.Errors.ConfigError) {
-        console.error("Invalid configuration");
-        showConfigHelp();
-    } else if (error instanceof GeoLeaf.Errors.SecurityError) {
-        console.error("Security problem detected");
-        reportSecurityIssue(error);
     } else {
         console.error("Unknown error:", error);
     }
@@ -515,23 +510,8 @@ async function safeLoad(url) {
 npm test -- errors
 
 # Test files
-# packages/core/__tests__/core/errors.test.js
-# packages/core/__tests__/core/errors-extended.test.js
+# packages/core/__tests__/errors/
 ```
-
-**Coverage**: 95%+ (150+ passing tests)
-
----
-
-## Error statistics
-
-| Error type        | Frequency | Criticality |
-| ----------------- | --------- | ----------- |
-| `ValidationError` | 45%       | Medium      |
-| `ConfigError`     | 25%       | High        |
-| `NetworkError`    | 15%       | Medium      |
-| `SecurityError`   | 5%        | High        |
-| Others            | 10%       | Variable    |
 
 ---
 
@@ -548,7 +528,6 @@ npm test -- errors
 
 ## See also
 
-- `GeoLeaf.Validators` — uses `ValidationError` and `SecurityError`
-- `GeoLeaf.Security` — uses `SecurityError`
-- `GeoLeaf.Config` — uses `ConfigError` and `NetworkError`
+- `GeoLeaf.Validators` — throws `ValidationError`, `SecurityError` and `ConfigError`
+- `GeoLeaf.Config` — throws `NetworkError` when a file cannot be fetched
 - `GeoLeaf.Log` — error logging

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf-JS — Getting Started"
+description: "Install @geoleaf/core and MapLibre GL JS, start the map and display a first interactive map from a JSON profile."
 ---
 
 # GeoLeaf-JS — Getting Started
@@ -47,7 +48,7 @@ import { Core, UI, LayerManager } from "@geoleaf/core";
 import "@geoleaf/core/style.css";
 ```
 
-Or import everything at once (triggers full boot):
+Or import the whole namespace (importing starts nothing: call `GeoLeaf.boot()`):
 
 ```ts
 import GeoLeaf from "@geoleaf/core";
@@ -365,7 +366,7 @@ resolved via `exports` in package.json).
 To build and preview the demo locally:
 
 ```bash
-# Build all three variants in one go
+# Build both variants, deploy-core and deploy-full
 npm run build:deploy
 
 # … or a single one:
@@ -374,7 +375,7 @@ npm run build:deploy
 npm run build:deploy:full
 ```
 
-The demo is served automatically by the Playwright E2E tests (ports 8766–8768). For a manual preview, open `deploy/index.html` through a local static server (for example the VS Code Live Server extension, or `python -m http.server`).
+The demo is served automatically by the Playwright E2E tests (8766 for deploy-core, 8768 for deploy-full). For a manual preview, open `deploy/deploy-full/index.html` through a local static server (for example the VS Code Live Server extension, or `python -m http.server`).
 
 See [ARCHITECTURE_GUIDE.md](ARCHITECTURE_GUIDE.md) for the detailed architecture of the build system and of the deployment variants.
 

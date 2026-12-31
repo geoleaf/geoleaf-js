@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf — JSON Schema Documentation"
+description: "The JSON schemas shipped with @geoleaf/core: which one validates each file of a profile, and the TypeScript types that go with them."
 ---
 
 # GeoLeaf — JSON Schema Documentation
@@ -23,19 +24,19 @@ In an installed package they sit in `node_modules/@geoleaf/core/dist/schemas/`.
 
 ## Available schemas
 
-| Schema                       | Root type (`@geoleaf/core/schemas`) | File it judges, relative to a profile directory | Content                                                                    |
-| ---------------------------- | ----------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------- |
-| `profile.schema.json`        | `GeoLeafProfile`                    | `profile.json`                                  | Profile manifest (id, label, version, map, Files, modules)                 |
-| `geoleaf-config.schema.json` | `GeoLeafRootConfig`                 | `../geoleaf.config.json`, beside the profiles   | Root configuration (debug, data, logging, modules)                         |
-| `basemaps.schema.json`       | `GeoLeafBasemaps`                   | `config/core/basemaps.json`                     | Raster and vector tile sources                                             |
-| `features.schema.json`       | `GeoLeafCoreFeatures`               | `config/core/features.json`                     | Map options (`mapOptions`)                                                 |
-| `layers.schema.json`         | `GeoLeafLayersIndex`                | `config/core/layers.json`                       | The profile's layer references and layer templates                         |
-| `ui.schema.json`             | `GeoLeafUIConfig`                   | `config/core/ui.json`                           | UI controls, layer manager                                                 |
-| `menu.schema.json`           | `GeoLeafMenu`                       | `config/core/menu.json`                         | Tabs of the interface and the functions each one holds                     |
-| `themes.schema.json`         | `GeoLeafThemes`                     | `config/core/themes.json`                       | Layer visibility presets                                                   |
-| `mapping.schema.json`        | `GeoLeafDataMapping`                | `config/core/mapping.json`                      | Normalization of external POI data                                         |
-| `layer-config.schema.json`   | `GeoLeafLayerConfig`                | `layers/<id>/<id>_config.json`                  | Per-layer configuration (data, styles, popup, sidepanelConfig, clustering) |
-| `style.schema.json`          | `GeoLeafLayerStyle`                 | `layers/<id>/styles/*.json`                     | Rendering styles (flat format, styleRules, expressionPaint)                |
+| Schema                       | Root type (`@geoleaf/core/schemas`) | File it judges, relative to a profile directory | Content                                                               |
+| ---------------------------- | ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
+| `profile.schema.json`        | `GeoLeafProfile`                    | `profile.json`                                  | Profile manifest (id, label, version, map, Files, modules)            |
+| `geoleaf-config.schema.json` | `GeoLeafRootConfig`                 | `../geoleaf.config.json`, beside the profiles   | Root configuration (debug, data, logging, modules)                    |
+| `basemaps.schema.json`       | `GeoLeafBasemaps`                   | `config/core/basemaps.json`                     | Raster and vector tile sources                                        |
+| `features.schema.json`       | `GeoLeafCoreFeatures`               | `config/core/features.json`                     | Map options (`mapOptions`)                                            |
+| `layers.schema.json`         | `GeoLeafLayersIndex`                | `config/core/layers.json`                       | The profile's layer references and layer templates                    |
+| `ui.schema.json`             | `GeoLeafUIConfig`                   | `config/core/ui.json`                           | UI controls, layer manager                                            |
+| `menu.schema.json`           | `GeoLeafMenu`                       | `config/core/menu.json`                         | Tabs of the interface and the functions each one holds                |
+| `themes.schema.json`         | `GeoLeafThemes`                     | `config/core/themes.json`                       | Layer visibility presets                                              |
+| `mapping.schema.json`        | `GeoLeafDataMapping`                | `config/core/mapping.json`                      | Normalization of external POI data                                    |
+| `layer-config.schema.json`   | `GeoLeafLayerConfig`                | `layers/<id>/<id>_config.json`                  | Per-layer configuration (data, styles, attributes, table, clustering) |
+| `style.schema.json`          | `GeoLeafLayerStyle`                 | `layers/<id>/styles/*.json`                     | Rendering styles (flat format, styleRules, expressionPaint)           |
 
 `config/plugins/*.json` has no schema: a module's configuration belongs to its capability or plugin,
 and the schemas keep every `modules.<id>` block open.
@@ -138,7 +139,7 @@ GeoLeaf styles use the **flat format** — every property sits at the root of th
 | `lineCap`         | `"butt"` \| `"round"` \| `"square"` | Line cap                                                                    |
 | `lineJoin`        | `"bevel"` \| `"miter"` \| `"round"` | Line join                                                                   |
 | `radius`          | `number` ≥ 0                        | Circle radius (point layers)                                                |
-| `shape`           | `string`                            | Point shape: `"circle"`, `"square"`, etc.                                   |
+| `shape`           | `string`                            | Point shape: only `"circle"` is accepted                                    |
 | `hatch`           | `object`                            | Canvas hatching (enabled, type, spacingPx, renderMode)                      |
 | `casing`          | `object`                            | Double outline (enabled, color, opacity, widthPx)                           |
 | `expressionPaint` | `object`                            | MapLibre GL properties passed through as-is (zoom, match expressions, etc.) |

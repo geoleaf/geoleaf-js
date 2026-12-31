@@ -1,155 +1,103 @@
 ---
-title: "GeoLeaf — Data normalisation & unified POI format"
+title: "GeoLeaf — Mapping an external source"
+description: "Turn the answer of an API that is not GeoJSON into a layer: the mapping file, its paths, what is kept and what is dropped."
 ---
 
-# GeoLeaf — Data normalisation & unified POI format
+# GeoLeaf — Mapping an external source
+
+A layer reads GeoJSON. When a source answers a plain list of objects instead, a **mapping** says which of its fields gives the
+identifier, the title and the position of each point.
+
+GeoLeaf does not guess field names: without a mapping, only a list that already has the expected shape becomes points.
 
 ---
 
-> **Architecture note:** data normalisation is an **automatic internal process**. The `DataNormalizer`, `Normalization` and `DataConverter` modules (`src/modules/utils/data/`) are not part of the public GeoLeaf API and are not exposed on the `GeoLeaf.*` namespace. Integrators interact with this system only through the **profile configuration** (`dataMapping` in the layers, `mapping.json`).
+## What an item needs
+
+| Field                                      | Required | Description                                                            |
+| ------------------------------------------ | -------- | ---------------------------------------------------------------------- |
+| `id`                                       | Yes      | Not empty. A number is converted to text                               |
+| `title`                                    | Yes      | The name of the point. `label` alone is accepted, but does not name it |
+| `location`, as `{ lat, lng }`, or `latlng` | Yes      | The position, in decimal degrees                                       |
+| `attributes`                               | No       | Every other property: what the fields of the layer and its table read  |
+
+An item without an identifier or a title is dropped, with a warning in the console. So is one whose coordinates are `null` or text: they must be numbers.
+
+⚠️ Once mapped, an item whose coordinates are absent is not dropped: it is placed at 0, 0. Filter those out at the source.
+
+A GeoJSON source needs none of this: it is passed on as it is.
 
 ---
 
-## Unified POI format (reference)
+## 1. Declare the mapping
 
-Every data source (JSON, GeoJSON, routes) is converted automatically into this internal format before being displayed on the map.
+`Files.mappingFile` of `profile.json` names the file:
 
 ```json
 {
-    "id": "poi_123",
-    "title": "Restaurant La Bonne Table",
+    "Files": {
+        "mappingFile": "config/core/mapping.json"
+    }
+}
+```
 
-    "lat": 48.8566,
-    "lng": 2.3522,
+The file holds **one block per source**. The left side is the field GeoLeaf expects, the right side the path in the source:
 
-    "categoryId": "restaurant",
-    "subCategoryId": "gastronomique",
-    "description": "Restaurant gastronomique au cœur de Paris",
-
-    "attributes": {
-        "address": "123 rue de Paris",
-        "phone": "+33 1 23 45 67 89",
-        "website": "https://example.com",
-        "opening_hours": "9h-18h",
-        "reviews": {
-            "rating": 4.5,
-            "count": 127,
-            "summary": "Excellent restaurant",
-            "recent": [{ "author": "Jean", "rating": 5, "comment": "Parfait !" }]
+```json
+{
+    "gbif": {
+        "description": "Occurrences of the GBIF API, as points",
+        "source": "https://api.gbif.org/v1/occurrence/search",
+        "mapping": {
+            "id": "key",
+            "title": "vernacularName",
+            "location.lat": "decimalLatitude",
+            "location.lng": "decimalLongitude",
+            "attributes.species": "species",
+            "attributes.country": "country"
         }
     }
 }
 ```
 
-**Key fields**:
-
-| Field           | Type   | Description                                               |
-| --------------- | ------ | --------------------------------------------------------- |
-| `id`            | string | Unique identifier (generated when absent from the source) |
-| `title`         | string | Displayed name (mapped from `name`, `nom`, `label`, etc.) |
-| `lat` / `lng`   | number | Geographic coordinates                                    |
-| `categoryId`    | string | Main category (taxonomy)                                  |
-| `subCategoryId` | string | Sub-category                                              |
-| `attributes`    | object | All the business properties coming from the source        |
+`description` and `source` are notes for the reader.
 
 ---
 
-## Supported sources
+## 2. Name it in the layer
 
-| Type      | Source format                              | Automatic detection                             |
-| --------- | ------------------------------------------ | ----------------------------------------------- |
-| `json`    | Raw JSON object with flat fields           | `data.lat` + `data.lng`, or fallbacks           |
-| `geojson` | GeoJSON Feature (Point/LineString/Polygon) | `type: "Feature"` + `geometry`                  |
-| `route`   | Object with `latLng` or waypoints          | `data.latLng` or `data.order`                   |
-| `gpx`     | GPX waypoint                               | `data.lat` + `data.lon` + `data.name` (partial) |
-
----
-
-## Configuration: `dataMapping` in the profile
-
-The `dataMapping` entry in a layer configuration maps non-standard fields onto the GeoLeaf format, without an external `mapping.json`.
-
-```jsonc
-{
-    "layers": [
-        {
-            "id": "restaurants",
-            "type": "poi",
-            "url": "data/restaurants.json",
-            "dataMapping": {
-                "title": "nom", // source.nom → POI.title
-                "lat": "latitude", // source.latitude → POI.lat
-                "lng": "longitude", // source.longitude → POI.lng
-                "categoryId": "type", // source.type → POI.categoryId
-            },
-        },
-    ],
-}
-```
-
----
-
-## Configuration: `mapping.json`
-
-For more complex transformations, or for transformations shared between several layers, a `mapping.json` file can be placed in the profile directory.
-
-### Structure
+<!-- geoleaf:docs:schema layer-config -->
 
 ```json
 {
-    "version": "1.0",
-    "description": "Mapping pour API externe XYZ",
-    "mapping": {
-        "id": "uid",
-        "title": "name",
-        "description": "short_description",
-        "location.lat": "coordinates.latitude",
-        "location.lng": "coordinates.longitude",
-        "categoryId": "type",
-        "attributes.address": "full_address",
-        "attributes.phone": "contact.telephone",
-        "attributes.website": "links.web",
-        "attributes.opening_hours": "horaires"
+    "id": "lynx",
+    "label": "Lynx",
+    "geometry": "point",
+    "data": {
+        "directory": "data",
+        "file": "occurrences.json",
+        "mapping": "gbif",
+        "itemsPath": "results"
     }
 }
 ```
 
-### Path syntax
-
-- **Simple path**: `"title": "nom"` — maps `source.nom` onto `target.title`
-- **Nested path**: `"location.lat": "coords.latitude"` — maps `source.coords.latitude` onto `target.location.lat`
-- **Array**: `"attributes.tags": "categories[0]"` — first element of the array
-
-### Placement
-
-```
-profiles/
-└── mon-profil/
-    ├── geoleaf.config.json
-    └── mapping.json          ← mapping file
-```
-
-### Activation in the profile
-
-```jsonc
-{
-    "layers": [
-        {
-            "id": "pois-externes",
-            "type": "poi",
-            "url": "https://api.example.com/pois",
-            "normalized": false, // triggers the mapping
-            "mappingFile": "mapping.json",
-        },
-    ],
-}
-```
+- `data.mapping` names the block. It is required: without it the answer is not mapped, even when the file holds a single block.
+- `data.itemsPath` gives the path of the list when the answer wraps it, as `{ "results": [ … ] }` does.
 
 ---
 
-## Example: integrating an external API
+## Paths
 
-**Raw data returned by the API**:
+- Dots go down into objects: `"location.lat": "coords.latitude"` reads `coords.latitude`.
+- An element of a list is a segment too: `categories.0` is its first element. `categories[0]` is not read.
+- A mapping copies values. It neither joins nor computes.
+
+---
+
+## Example
+
+The API answers:
 
 ```json
 [
@@ -157,69 +105,36 @@ profiles/
         "restaurant_id": "rest_123",
         "restaurant_name": "Le Petit Bistrot",
         "geo": { "lat": 48.8566, "lon": 2.3522 },
-        "contact_info": { "tel": "0123456789", "web": "https://petitbistrot.fr" },
-        "rating": { "average": 4.5, "total_reviews": 127 }
+        "contact_info": { "tel": "0123456789" }
     }
 ]
 ```
 
-**mapping.json**:
+The mapping:
 
 ```json
 {
-    "mapping": {
-        "id": "restaurant_id",
-        "title": "restaurant_name",
-        "location.lat": "geo.lat",
-        "location.lng": "geo.lon",
-        "attributes.phone": "contact_info.tel",
-        "attributes.website": "contact_info.web",
-        "attributes.reviews.rating": "rating.average",
-        "attributes.reviews.count": "rating.total_reviews"
+    "restaurants": {
+        "mapping": {
+            "id": "restaurant_id",
+            "title": "restaurant_name",
+            "location.lat": "geo.lat",
+            "location.lng": "geo.lon",
+            "attributes.phone": "contact_info.tel"
+        }
     }
 }
 ```
 
-**Layer configuration in the profile**:
-
-```jsonc
-{
-    "layers": [
-        {
-            "id": "restaurants",
-            "type": "poi",
-            "url": "https://api.example.com/restaurants",
-            "normalized": false,
-            "mappingFile": "mapping.json",
-        },
-    ],
-}
-```
-
-GeoLeaf applies the mapping automatically at load time, with no additional code.
-
 ---
 
-## Default behaviour (no mapping)
+## Other formats
 
-When neither `dataMapping` nor `mappingFile` is configured:
-
-- **JSON**: GeoLeaf looks for `title`/`name`/`nom`/`label` for the title, and `lat`/`latitude`/`y` and `lng`/`longitude`/`x` for the coordinates
-- **GeoJSON**: standard properties (`name`, `title`, `nom`) are mapped automatically; coordinates are extracted from `geometry.coordinates`
-- POIs already matching the unified format pass through unchanged
-
----
-
-## Limitations
-
-- **GPX**: partial support (simple waypoints only; native .gpx import is not implemented)
-- **Computed transformations**: concatenations and calculations are not supported in mapping.json
-- **Strict validation**: a POI without an `id` or without coordinates after normalisation is ignored (console warning)
+GPX, KML, KMZ, CSV and TopoJSON files are read by the plugin `@geoleaf-plugins/file-import`.
 
 ---
 
 ## See also
 
-- [GeoJSON layer configuration](../geojson/GEOJSON_LAYERS_GUIDE.md) — full layer configuration format
-- [PROFILE_JSON_REFERENCE.md](../PROFILE_JSON_REFERENCE.md) — structure of the profile files
-- [GeoLeaf_Config_README.md](GeoLeaf_Config_README.md) — loading the profile and its companion files
+- [GeoJSON layers](../geojson/GEOJSON_LAYERS_GUIDE.md) — declaring a layer
+- [PROFILE_JSON_REFERENCE.md](../PROFILE_JSON_REFERENCE.md) — the files of a profile

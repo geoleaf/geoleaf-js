@@ -50,7 +50,7 @@ autonome posé sur la carte.
   épingler.
 - **Elle n'appartient pas à la barre d'échelle**, même quand elle s'y greffe. Voir §Dépendances —
   c'est la particularité de cette capacité, et elle a deux conséquences mesurées.
-- **Entre 768 et 1 199 px, la barre d'état ne la montre pas** : elle cède la place au crédit de la carte.
+- **Entre 768 et 1 099 px, la barre d'état ne la montre pas** : elle cède la place au crédit de la carte.
 - **Son étiquette vient du dictionnaire** (`coordinates.display`, six langues) : « Lat : …,
   Long : … » en français. Voir §Décisions.
 
@@ -113,9 +113,9 @@ c'est à lire littéralement.
 `enableWhenAbsent: true` — la capacité est **active par défaut**, ce qui préserve le comportement
 d'avant la migration de l'ancien drapeau `ui.showCoordinates`. Contrairement à
 [`theme-toggle`](theme-toggle.md), les deux étages **disent la même chose** ici : le gate de
-déclaration enregistre le module, et le gate tardif du cycle de vie revérifie `enabled !== false`
-sur la configuration fusionnée et résolue selon le pointeur (ci-dessous). Le second n'est pas redondant : il attrape un profil qui désactive
-la capacité dans une couche fusionnée après le gate pré-fusion.
+déclaration et le gate du cycle de vie lisent tous deux la configuration fusionnée. Le second n'est
+pas redondant : il revérifie `enabled !== false` sur la configuration résolue selon le pointeur
+(ci-dessous), que le gate de déclaration ne résout pas.
 
 ### Au doigt, un `enabled` absent ne monte rien
 

@@ -166,10 +166,10 @@ de la capacité ([`docs/specs/capacites/geolocation.md`](../capacites/geolocatio
   tourne (`active`, ou `getState().watchId` non nul) — les deux champs que le contrôle du cœur
   teste avant de basculer.
 
-Lecteurs : `isochrone` ; `routing` et `measure`, dont les copies fautives sont ainsi corrigées —
+Lecteurs : `isochrone` et `editor` ; `routing` et `measure`, dont les copies fautives sont ainsi corrigées —
 `measure` lisait `UI._geolocationActive`, un champ inexistant, et éteignait un GPS allumé.
-`position-share` et `editor` gardent la leur, juste ; les migrer ne change rien pour l'utilisateur
-et coûterait une publication chacun.
+`position-share` garde la sienne, juste ; la migrer ne change rien pour l'utilisateur et coûterait
+une publication.
 
 ### Le seam de l'accès clavier à la carte — `map-access` vue d'un greffon (05/12/2026)
 
@@ -218,7 +218,7 @@ différence. Ces deux replis portent les seules exemptions de la garde de lint
 `no-restricted-syntax` (`new DOMParser()` interdit dans les sources des greffons et des libs).
 
 Tenu par `src/__tests__/security-seam.test.ts`, vu rougir. Lecteurs : `print` (crédit du fond),
-`file-import` (GPX, KML et descriptions KML) et `studio` (styles QGIS, documents GetCapabilities).
+`file-import` (GPX, KML et descriptions KML), `elevation-profile` (textes de son panneau) et `studio` (styles QGIS, documents GetCapabilities).
 
 ### `registerPluginModule` — le démontage d'un greffon, sur ses deux chemins de chargement (04/10/2026)
 
@@ -275,7 +275,7 @@ tient déjà l'adaptateur par `Core.getMap()`.
 `geoleaf:toolbar:action` sur `document`, avec cette action. La garde d'absence de `document`, la
 lecture du détail et le tri sur `detail.action` sont écrits ici, pas dans chaque greffon.
 
-- `onToolbarAction(actions, handler)` accepte **une action ou une liste** : l'éditeur sert trois
+- `onToolbarAction(actions, handler)` accepte **une action ou une liste** : l'éditeur sert deux
   actions dans un seul écouteur, et `detail.action` dit laquelle a été déclenchée.
 - Le gestionnaire ne reçoit que les évènements de **ses** actions ; un détail absent, ou sans
   `action` en chaîne, est ignoré.
@@ -310,12 +310,12 @@ ne touchent pas au curseur. L'adaptateur se trouve comme pour `declareOwnedStyle
 carte pilotée ou avec un cœur plus ancien, et la lecture rend `false` : un drapeau resté sur le
 moteur n'est pas une réponse, le seam interroge l'adaptateur ou personne. Le repli d'un greffon est
 l'outil sans mode exclusif — tranché par Mattieu le 18/10/2026. Appelants : les outils de `measure`
-(entrée sans curseur, l'outil garde le sien), l'éditeur et son sélecteur de couche. `isochrone`
+(entrée sans curseur, l'outil garde le sien), l'éditeur et son sélecteur de couche, le choix d'étapes sur la carte de `routing`. `isochrone`
 n'en a pas besoin : il tient l'adaptateur et appelle ses membres directement.
 
 ### `declareOwnedStyleIds` — l'adaptateur se TROUVE, il ne se suppose pas (24/09/2026)
 
-Un plugin qui pose ses propres sources et couches sur le moteur — `measure`, `cog`, le Terra Draw
+Un plugin qui pose ses propres sources et couches sur le moteur — `measure`, `cog`, `timeline`, le Terra Draw
 de `editor` — les perd à tout basculement de fond qui remplace le style : la transformation n'y
 porte que ce que l'adaptateur possède. Le core 3.10.0 lui laisse les **déclarer**
 (`IMapAdapter.declareOwnedStyleIds`) ; ce seam est le chemin des plugins jusqu'à ce membre.
@@ -466,8 +466,7 @@ couvrirait pas le core.
 
 ## Les trois raisons d'être — chacune est une consolidation
 
-L'en-tête du paquet annonce **« deux parties »** et en liste **trois**. Petite scorie interne, mais
-elle masque le fait le plus utile : les trois blocs ne viennent pas du même sprint ni du même
+L'en-tête du paquet annonce trois parties. Les trois blocs ne viennent pas du même sprint ni du même
 problème.
 
 ### 1. Un seul accesseur, une seule forme
@@ -575,7 +574,7 @@ l'import de portée module laisse la suite **verte**. Éprouvé par mutation, da
 
 **Aucune dépendance de production. Aucune dépendance pair. Aucun import de `@geoleaf/core`.**
 
-### Trois gardes surveillent ce paquet, et il faut savoir laquelle fait quoi
+### Les gardes qui surveillent ce paquet, et ce que fait chacune
 
 | Garde                                            | Ce qu'elle tient                                                                                                                                                                                                                                                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -619,8 +618,8 @@ paquet.
 **Aucun CDC source n'existe pour ce paquet** — il n'y a donc pas de §Écarts. Il n'est pas né d'une
 spécification mais de trois consolidations successives, et sa documentation d'origine est **l'en-tête
 de son propre `index.ts`, qui est riche et à jour**. Cette fiche en est la mise au propre, augmentée
-de ce que seule la mesure donne : les trois gardes qui le surveillent et la façon dont elles se
-complètent, et le fait qu'un consommateur le déclare sans l'utiliser.
+de ce que seule la mesure donne : les gardes qui le surveillent et la façon dont elles se
+complètent.
 
 L'en-tête de `index.ts` annonçait « deux parties » et en listait **trois** : corrigé le 03/12/2026.
 C'est le genre de compte qui dérive — et ce paquet est précisément celui qui n'a pas de gate pour le

@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf.Utils — Utils module documentation"
+description: "GeoLeaf.Utils: the shared functions of the library for data, HTTP requests, safe DOM, map helpers, debounce and throttle."
 ---
 
 # GeoLeaf.Utils — Utils module documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
 **Source file**: `packages/core/src/utils/general/utils-namespace.ts`
 
@@ -19,6 +20,7 @@ The `GeoLeaf.Utils` namespace gathers the shared utility functions used across e
 - DOM and security utilities (DOMSecurity)
 - map helpers (ensureMap, fireMapEvent, getDistance)
 - flow controllers (debounce, throttle)
+- conversions and formats (wktToGeoJSON, poiToFeature, Formatters, dateFromNow)
 
 The object is published on `window.GeoLeaf.Utils` (or `globalThis.GeoLeaf.Utils`) after initialisation.
 
@@ -35,9 +37,9 @@ The object is published on `window.GeoLeaf.Utils` (or `globalThis.GeoLeaf.Utils`
 ## Module structure
 
 ```
-packages/core/src/modules/utils/
+packages/core/src/utils/
 ├── general/
-│   ├── utils-base.ts             // Core utility functions (the 12 base helpers)
+│   ├── utils-base.ts             // Core utility functions (the base helpers)
 │   ├── utils-namespace.ts        // Composition — the single GeoLeaf.Utils shape
 │   ├── dom-helpers.ts            // DOM factory (domCreate / createElement)
 │   ├── helpers-namespace.ts      // GeoLeaf.Helpers facade object
@@ -52,7 +54,7 @@ packages/core/src/modules/utils/
 │   ├── baseline-storage.ts
 │   └── devtools-export.ts
 ├── constants/
-│   └── index.ts                  // Frozen constants (CONSTANTS)
+│   └── constants.ts              // Frozen constants (CONSTANTS)
 └── log/
     └── index.ts                  // Log module
 ```
@@ -147,7 +149,7 @@ const km = GeoLeaf.Utils.getDistance?.(48.85, 2.35, 43.29, 5.38);
 
 ### `ensureMap(explicitMap?)`
 
-Resolves the MapLibre GL map instance from `GeoLeaf.Core.getMap()` or from an explicit argument.
+Returns the map given, or the map adapter of `GeoLeaf.Core.getMap()`.
 
 ```ts
 // `ensureMap` returns `unknown`: the caller says what it expects of the map.
@@ -171,10 +173,13 @@ the example above therefore remains the right way to call it.
 
 ### `fireMapEvent(map, eventName, payload?)`
 
-Emits an event on the MapLibre GL map instance (through `map.fire()`).
+Emits an event on the MapLibre GL map instance (through `map.fire()`). The map adapter has no `fire()`:
+pass the engine's own map, `GeoLeaf.Core.getMap()?.getNativeMap()`.
 
 ```ts
-GeoLeaf.Utils.fireMapEvent(map, "geoleaf:layer:loaded", { layerId: "poi" });
+function announce(nativeMap: { fire?: (name: string, payload: unknown) => void }) {
+    GeoLeaf.Utils.fireMapEvent(nativeMap, "my-app:layer-ready", { layerId: "poi" });
+}
 ```
 
 ---
@@ -205,17 +210,9 @@ const data = await GeoLeaf.Utils.FetchHelper.fetch("/api/data.json", {
 
 ---
 
-### `escapeHtml(str)` — **does not exist**
+### Escaping HTML
 
-::: warning
-
-`GeoLeaf.Utils.escapeHtml()` is not installed on the runtime namespace. It only ever lived on
-the object assembled by `utils-api.ts`, whose single entry point disappeared along with the
-UMD builds in v2.0.0. Calling it throws a `TypeError`.
-
-**Use `GeoLeaf.Security.escapeHtml()`**, which is mounted, tested and documented.
-
-:::
+It is not here: use `GeoLeaf.Security.escapeHtml()`.
 
 ---
 
@@ -227,9 +224,6 @@ Converts a WKT geometry into a GeoJSON geometry.
 const geom = GeoLeaf.Utils.wktToGeoJSON("POINT(2.35 48.85)");
 // → { type: "Point", coordinates: [2.35, 48.85] }
 ```
-
-> Announced in the changelog as of v2 but missing from the runtime for the same reason as
-> `escapeHtml` above — **actually available since v3**.
 
 ---
 
@@ -259,7 +253,6 @@ const distKm = Utils.getDistance(48.85, 2.35, 45.76, 4.83);
 
 ## Related modules
 
-- `packages/core/src/modules/utils/constants/index.ts` — global constants (`CONSTANTS`)
-- `packages/core/src/modules/utils/renderers/abstract-renderer.ts` — base class for renderers
-- `packages/core/src/modules/built-in/security/` — XSS sanitisation, URL validation
-- `packages/core/src/modules/built-in/config/` — access to the active configuration
+- `packages/core/src/utils/constants/constants.ts` — global constants (`CONSTANTS`)
+- `packages/core/src/kernel/security/` — XSS sanitisation, URL validation
+- `packages/core/src/kernel/config/` — access to the active configuration

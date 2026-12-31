@@ -4,14 +4,16 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 44440c43d
-date: 29 décembre 2026
+verifie_contre: e2983f2a6
+date: 30 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Les options et les zones sont dans le volet gauche ; un calcul impossible se dit à l'écran, serveur injoignable ou zone non couverte. Relu : l'interface et les erreurs.
 
@@ -46,8 +48,8 @@ durées —, lit la réponse et crédite la donnée.
 - **Il ne calcule rien.** Ni tampon, ni union, ni simplification : une zone est dessinée telle que
   le moteur la rend. Une isochrone se calcule sur un graphe de voies, et c'est le travail d'un
   moteur, pas d'une bibliothèque cartographique.
-- **Il ne juge pas une géométrie.** Une zone minuscule rendue pour un point loin de toute voie
-  est une réponse du moteur, pas une erreur à deviner côté client.
+- **Il ne juge d'une géométrie que son étendue.** Une réponse dont la plus longue zone ne mène nulle part
+  est refusée, `not-covered` (§Le calcul) ; toute autre est dessinée telle quelle.
 - **Il ne filtre aucune couche du profil.** Une zone s'affiche, elle ne sélectionne pas.
 - **Il ne lit pas le GPS de l'appareil lui-même** : « Ma position » passe par la veille du cœur, qu'il
   allume au besoin. Et il ne garde rien d'une page à l'autre.
@@ -338,8 +340,8 @@ ce que le code en fait :
   position**.
 - Chaque entité porte des **propriétés de style** du moteur. Aucune n'est gardée : le
   normaliseur recopie des nombres et des coordonnées, rien d'autre.
-- Un point loin de toute voie reçoit des polygones de la taille d'une maille. Ils sont gardés
-  comme les autres : le normaliseur lit une forme, il ne juge pas une surface.
+- Un point loin de toute voie reçoit des polygones de la taille d'une maille. Le normaliseur
+  les garde comme les autres : c'est `src/coverage.ts` qui les refuse ensuite (§Le calcul).
 
 Un contour manquant, ou une géométrie qui n'est ni un polygone ni un multi-polygone, rend
 `null`, que l'adaptateur rapporte `malformed`. Une réponse partielle dessinée comme si elle
@@ -358,11 +360,11 @@ documentation. Le corpus (`fixtures/`, capturé par `scripts/capture-isochrone-f
 **lancé à la main**) est versionné ; aucun test n'appelle un moteur, et le script est absent de
 la validation locale comme de la CI.
 
-| Capture                                             | Ce que le moteur a répondu                                                                         | Ce qu'elle tient                                                                  |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `fixtures/valhalla-isochrone-nominal.json`          | Une réussite : un polygone par durée, servis du plus grand au plus petit, chacun avec son style    | La forme que le normaliseur lit                                                   |
-| `fixtures/valhalla-isochrone-off-network.json`      | Une réussite aussi : un point en mer reçoit un polygone par durée, de la taille d'une maille       | Un point hors réseau n'est **pas** un échec — le plugin ne juge pas une géométrie |
-| `fixtures/valhalla-isochrone-refused-duration.json` | Un refus : une durée au-delà de ce que l'instance accepte, avec le code numérique propre au moteur | Le seul corps de refus du corpus                                                  |
+| Capture                                             | Ce que le moteur a répondu                                                                         | Ce qu'elle tient                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `fixtures/valhalla-isochrone-nominal.json`          | Une réussite : un polygone par durée, servis du plus grand au plus petit, chacun avec son style    | La forme que le normaliseur lit                                                              |
+| `fixtures/valhalla-isochrone-off-network.json`      | Une réussite aussi : un point en mer reçoit un polygone par durée, de la taille d'une maille       | Le moteur ne refuse **pas** un point hors réseau : c'est le plugin qui le dit, `not-covered` |
+| `fixtures/valhalla-isochrone-refused-duration.json` | Un refus : une durée au-delà de ce que l'instance accepte, avec le code numérique propre au moteur | Le seul corps de refus du corpus                                                             |
 
 Chaque fichier est une enveloppe `{ request, status, body }` : le statut y est gardé parce qu'un
 refus se définit par lui, et la question telle qu'elle est partie rend la capture rejouable depuis
@@ -376,7 +378,7 @@ le paquet par `scripts/lib/packages.cjs` — le moteur est simulé, sa réponse 
 autrement — un refus pour le point en mer, une réussite pour la durée —, le script n'écrit rien
 et sort en erreur : le jeu d'essai cesserait de tenir ce que son nom annonce.
 
-🛑 **Il n'existe aucun motif d'échec « aucune voie à proximité », et c'est décidé.** Aucun moteur
+🛑 **Aucun motif d'échec ne lit un refus « aucune voie à proximité » venu du moteur, et c'est décidé** : `not-covered` se déduit de la taille des zones. Aucun moteur
 n'a été vu refusant un tel point : rien ne s'écrit contre une réponse jamais capturée. Re-capturer
 le point en mer est le seul geste qui montrerait un moteur se mettant à refuser — c'est ce jour-là
 que le motif se rouvre.
@@ -660,13 +662,13 @@ aucune clé de ce bloc.
 
 ## Limites de la v1
 
-| Limite                                                                    | Ce qu'elle coûte                                                                                                              | Pourquoi elle reste                                                                                   |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Les zones ne survivent pas à un rechargement                              | Un rechargement repart d'une carte nue                                                                                        | La règle de péremption n'est pas décidée                                                              |
-| Au-delà de trois zones, la couleur seule n'identifie plus                 | Le libellé de la ligne fait foi                                                                                               | Une propriété des fonds translucides emboîtés ; le contour, opaque, et la pastille portent la couleur |
-| Une clé refusée peut se lire comme une panne réseau                       | Le message `network` couvre les deux                                                                                          | Hors de portée du navigateur quand le refus ne porte pas d'en-tête CORS                               |
-| Un premier clic hors ligne n'ouvre rien                                   | Le bundle n'est pas dans le pré-cache du service worker, que la seule clôture de démarrage alimente : il ne se télécharge pas | Le plugin n'a pas d'usage sans réseau                                                                 |
-| Le rang affiché par le gestionnaire de couches n'est pas celui d'une zone | Sans objet aujourd'hui : les zones n'y figurent pas                                                                           | La primitive ne réécrit pas le rang déclaré — voir la fiche du noyau                                  |
+| Limite                                                                    | Ce qu'elle coûte                                                                                                                                          | Pourquoi elle reste                                                                                   |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Les zones ne survivent pas à un rechargement                              | Un rechargement repart d'une carte nue                                                                                                                    | La règle de péremption n'est pas décidée                                                              |
+| Au-delà de trois zones, la couleur seule n'identifie plus                 | Le libellé de la ligne fait foi                                                                                                                           | Une propriété des fonds translucides emboîtés ; le contour, opaque, et la pastille portent la couleur |
+| Une clé refusée peut se lire comme une panne réseau                       | Le message `network` couvre les deux                                                                                                                      | Hors de portée du navigateur quand le refus ne porte pas d'en-tête CORS                               |
+| Un premier clic hors ligne n'ouvre rien                                   | Le bundle n'est pas dans le pré-cache du service worker, que la seule clôture de démarrage alimente ; seule la préparation d'une zone hors ligne le garde | Le plugin n'a pas d'usage sans réseau                                                                 |
+| Le rang affiché par le gestionnaire de couches n'est pas celui d'une zone | Sans objet aujourd'hui : les zones n'y figurent pas                                                                                                       | La primitive ne réécrit pas le rang déclaré — voir la fiche du noyau                                  |
 
 La palette par défaut a été contrôlée le 10/10/2026, en écart de couleur OKLab et sous daltonisme
 simulé : ses trois premières couleurs se distinguent deux à deux, pas au-delà, et l'ocre passe sous

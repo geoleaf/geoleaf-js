@@ -21,31 +21,40 @@ en-tête, et comment le pont MapLibre se raccroche à une carte qui n'existe pas
 
 Rôle seulement — les exports se lisent dans le fichier.
 
-| Fichier                | Rôle                                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `entry.ts`             | Point d'entrée — boot, le compte dans les réglages, ré-exports ESM                                                                      |
-| `connector-api.ts`     | **L'orchestrateur** — `configure()`, le singleton global, la fabrique                                                                   |
-| `public-api.ts`        | Construction du namespace `GeoLeaf.Connector`                                                                                           |
-| `config.ts`            | Types et validation de `ConnectorConfig`                                                                                                |
-| `auth-client.ts`       | Échanges du contrat `"token"` — connexion et renouvellement, qui rend un verdict (renouvelé, refusé, indisponible) ; lecture d'un refus |
-| `auth-pair-client.ts`  | Échanges du contrat `"pair"` — connexion, renouvellement, révocation, sonde                                                             |
-| `pair-session.ts`      | Cycle de vie d'une session `"pair"` — verrou par appareil, marque avant l'envoi, canal entre onglets, déconnexion                       |
-| `token-store.ts`       | Cache RAM et verdicts de session — déduplication, pause après une panne, suspension, refus retenu, comparer-et-échanger                 |
-| `token-db.ts`          | Tout accès à la base IndexedDB `geoleaf-connector`, et rien de la mémoire                                                               |
-| `session-aside.ts`     | `sharedSession: "notify"` — un onglet déconnecté tenu à l'écart de la session ouverte ailleurs                                          |
-| `session-end.ts`       | La fin d'une session et son motif — l'événement `auth-error`                                                                            |
-| `session-reader.ts`    | Ce que vaut la session, dit au pré-vol du cœur et à `getSession()`                                                                      |
-| `session-resume.ts`    | Reprise de la file d'écriture quand une session revient                                                                                 |
-| `renewal-retry.ts`     | Relance du renouvellement après une panne : réseau, premier plan, saisie en file                                                        |
-| `request-mark.ts`      | La marque d'une requête qui ne prend aucun jeton — écritures `write.auth: "none"`, échanges du plugin                                   |
-| `fetch-interceptor.ts` | Monkey-patch `window.fetch` — injection de l'en-tête `Authorization`, archives PMTiles comprises                                        |
-| `maplibre-bridge.ts`   | `map.setTransformRequest()` pour les tuiles vectorielles (MVT)                                                                          |
-| `host-token.ts`        | Le jeton de l'hôte (`getToken`) tiré pour l'ouvrier et les tuiles, sans jamais jeter                                                    |
-| `account-pane.ts`      | Volet « Connexion » des réglages : formulaire, état de la session, déconnexion                                                          |
-| `login-ui.ts`          | La fenêtre de connexion — modale, ou formulaire monté chez l'hôte ; une seule à la fois                                                 |
-| `login-form.ts`        | Le formulaire que partagent les deux présentations — champs, liens, envoi, refus                                                        |
-| `login-styles.ts`      | La feuille de style de la fenêtre, adoptée une fois                                                                                     |
-| `lang/`                | Dictionnaires i18n de la fenêtre                                                                                                        |
+| Fichier                 | Rôle                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `entry.ts`              | Point d'entrée — boot, le compte dans les réglages, ré-exports ESM                                                                      |
+| `connector-api.ts`      | **L'orchestrateur** — `configure()`, le singleton global, la fabrique                                                                   |
+| `public-api.ts`         | Construction du namespace `GeoLeaf.Connector`                                                                                           |
+| `config.ts`             | Types et validation de `ConnectorConfig`                                                                                                |
+| `auth-client.ts`        | Échanges du contrat `"token"` — connexion et renouvellement, qui rend un verdict (renouvelé, refusé, indisponible) ; lecture d'un refus |
+| `auth-pair-client.ts`   | Échanges du contrat `"pair"` — connexion, renouvellement, révocation, sonde                                                             |
+| `pair-session.ts`       | Cycle de vie d'une session `"pair"` — verrou par appareil, marque avant l'envoi, canal entre onglets, déconnexion                       |
+| `token-store.ts`        | Cache RAM et verdicts de session — déduplication, pause après une panne, suspension, refus retenu, comparer-et-échanger                 |
+| `token-db.ts`           | Tout accès à la base IndexedDB `geoleaf-connector`, et rien de la mémoire                                                               |
+| `session-aside.ts`      | `sharedSession: "notify"` — un onglet déconnecté tenu à l'écart de la session ouverte ailleurs                                          |
+| `session-end.ts`        | La fin d'une session et son motif — l'événement `auth-error`                                                                            |
+| `sign-in.ts`            | Étapes d'une connexion, partagées par la fenêtre et par `signIn()` / `confirmSecondFactor()`                                            |
+| `second-factor.ts`      | Lecture du défi d'un second facteur et de ses réglages (`auth.secondFactor`)                                                            |
+| `second-factor-step.ts` | L'étape du code dans le formulaire de connexion                                                                                         |
+| `session-warning.ts`    | Le dialogue qui annonce la fin d'une session `"pair"`, cinq minutes avant                                                               |
+| `session-sign-out.ts`   | La déconnexion, faite ici ou annoncée par un autre onglet                                                                               |
+| `sign-out-channel.ts`   | L'annonce d'une déconnexion aux autres onglets sous le contrat `"token"`                                                                |
+| `session-subject.ts`    | L'empreinte de qui tient la session, jamais l'identifiant                                                                               |
+| `token-renewal.ts`      | Le renouvellement sous le contrat `"token"`                                                                                             |
+| `token-shapes.ts`       | Types partagés de la session et du renouvellement                                                                                       |
+| `session-reader.ts`     | Ce que vaut la session, dit au pré-vol du cœur et à `getSession()`                                                                      |
+| `session-resume.ts`     | Reprise de la file d'écriture quand une session revient                                                                                 |
+| `renewal-retry.ts`      | Relance du renouvellement après une panne : réseau, premier plan, saisie en file                                                        |
+| `request-mark.ts`       | La marque d'une requête qui ne prend aucun jeton — écritures `write.auth: "none"`, échanges du plugin                                   |
+| `fetch-interceptor.ts`  | Monkey-patch `window.fetch` — injection de l'en-tête `Authorization`, archives PMTiles comprises                                        |
+| `maplibre-bridge.ts`    | `map.setTransformRequest()` pour les tuiles vectorielles (MVT)                                                                          |
+| `host-token.ts`         | Le jeton de l'hôte (`getToken`) tiré pour l'ouvrier et les tuiles, sans jamais jeter                                                    |
+| `account-pane.ts`       | Volet « Connexion » des réglages : formulaire, état de la session, déconnexion                                                          |
+| `login-ui.ts`           | La fenêtre de connexion — modale, ou formulaire monté chez l'hôte ; une seule à la fois                                                 |
+| `login-form.ts`         | Le formulaire que partagent les deux présentations — champs, liens, envoi, refus                                                        |
+| `login-styles.ts`       | La feuille de style de la fenêtre, adoptée une fois                                                                                     |
+| `lang/`                 | Dictionnaires i18n de la fenêtre                                                                                                        |
 
 ⚠️ **L'orchestrateur est `connector-api.ts`, pas `entry.ts`.** C'est l'erreur que l'ancien arbre des
 dépendances portait, et elle induit en erreur sur le point qui compte : `entry.ts` délègue ; c'est

@@ -1,10 +1,11 @@
 ---
 title: "Guide: MVT / PBF Vector Tiles"
+description: "When to use MVT/PBF vector tiles instead of GeoJSON in GeoLeaf, and how to declare a vector-tile layer in a profile."
 ---
 
 # Guide: MVT / PBF Vector Tiles
 
-Applies to: @geoleaf/core v3.x
+Applies to: @geoleaf/core v4.x
 
 ---
 
@@ -65,7 +66,7 @@ Add a `data.vectorTiles` block to the layer configuration file
         "file": "reseau_ferroviaire.geojson",
         "vectorTiles": {
             "enabled": true,
-            "tilesDirectory": "tiles",
+            "tilesUrl": "/profiles/my-profile/layers/reseau_ferroviaire/tiles/{z}/{x}/{y}.pbf",
             "layerName": "reseau_ferroviaire",
             "minZoom": 0,
             "maxNativeZoom": 14,
@@ -78,31 +79,33 @@ Add a `data.vectorTiles` block to the layer configuration file
 
 ### `data.vectorTiles` parameters
 
-| #   | Parameter        | Type      | Default   | Required | Description                                                                                                                                         |
-| --- | ---------------- | --------- | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `enabled`        | `boolean` | `false`   | Yes      | Enables MVT mode for this layer. When `false` or absent, GeoLeaf loads the plain GeoJSON file.                                                      |
-| 2   | `tilesDirectory` | `string`  | `"tiles"` |          | Sub-folder, relative to the layer directory, holding the generated PBF tiles.                                                                       |
-| 3   | `layerName`      | `string`  | `{id}`    |          | Name of the layer inside the PBF file. One file may contain several layers — this parameter selects which one to extract. Defaults to the layer id. |
-| 4   | `minZoom`        | `number`  | `0`       |          | Lowest zoom level at which tiles exist. Below it, the layer is not displayed.                                                                       |
-| 5   | `maxNativeZoom`  | `number`  | `14`      |          | Highest zoom level for which native tiles exist. Beyond it, the last level is stretched (over-zoom).                                                |
-| 6   | `maxZoom`        | `number`  | `18`      |          | Highest zoom level at which the layer is displayed at all, over-zoom included. Beyond it, the layer disappears.                                     |
-| 7   | `interactive`    | `boolean` | `true`    |          | Enables interactions (click → popup, hover → tooltip) on tile features. Turning it off improves performance for purely visual layers.               |
+| #   | Parameter       | Type      | Default | Required | Description                                                                                                                                                              |
+| --- | --------------- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `enabled`       | `boolean` | `false` | Yes      | Enables MVT mode for this layer. When `false` or absent, GeoLeaf loads the plain GeoJSON file.                                                                           |
+| 2   | `tilesUrl`      | `string`  | —       | Yes      | Address of the tiles: a `{z}/{x}/{y}` template or a `.pmtiles` file. It starts with `http`, `//`, `/` or `pmtiles://`. Without it, GeoLeaf loads the plain GeoJSON file. |
+| 3   | `layerName`     | `string`  | `{id}`  |          | Name of the layer inside the PBF file. One file may contain several layers — this parameter selects which one to extract. Defaults to the layer id.                      |
+| 4   | `minZoom`       | `number`  | `0`     |          | Lowest zoom level at which tiles exist. Below it, the layer is not displayed.                                                                                            |
+| 5   | `maxNativeZoom` | `number`  | `14`    |          | Highest zoom level for which native tiles exist. Beyond it, the last level is stretched (over-zoom).                                                                     |
+| 6   | `maxZoom`       | `number`  | —       |          | Highest zoom level at which the layer is displayed at all, over-zoom included. Without it, the layer is shown up to the highest zoom of the map.                         |
+| 7   | `interactive`   | `boolean` | `true`  |          | Enables interactions (click → popup, hover → tooltip) on tile features. Turning it off improves performance for purely visual layers.                                    |
+| 8   | `scheme`        | `string`  | `"xyz"` |          | Numbering of the rows of tiles: `"xyz"` or `"tms"`.                                                                                                                      |
 
-### Custom URL
+### Address of the tiles
 
-By default, GeoLeaf builds the tile URL from the profile path:
+`tilesUrl` is what turns the vector tiles on. For the tiles generated beside the layer, it is their
+path on your server:
 
 ```
-{profilesBasePath}/{profileId}/{layerDirectory}/{tilesDirectory}/{z}/{x}/{y}.pbf
+/{profilesBasePath}/{profileId}/{layerDirectory}/tiles/{z}/{x}/{y}.pbf
 ```
 
-To point at an external tile server, add a `url` field:
+For an external tile server:
 
 ```json
 "vectorTiles": {
   "enabled": true,
   "layerName": "my_layer",
-  "url": "https://tiles.example.com/my_layer/{z}/{x}/{y}.pbf"
+  "tilesUrl": "https://tiles.example.com/my_layer/{z}/{x}/{y}.pbf"
 }
 ```
 
@@ -193,11 +196,11 @@ layers/{id}/tiles/{z}/{x}/{y}.pbf
      v
 {layerId}_config.json
   data.vectorTiles.enabled: true
-  data.vectorTiles.tilesDirectory: "tiles"
+  data.vectorTiles.tilesUrl: "/…/tiles/{z}/{x}/{y}.pbf"
   data.vectorTiles.layerName: "{id}"
      |
      v
-GeoLeaf.loadConfig() at boot
+GeoLeaf.boot()
   -> VectorTiles.shouldUseVectorTiles(def) -> true
   -> VectorTiles.loadVectorTileLayer()
   -> map.addSource(id, { type: 'vector', tiles: [url] })
@@ -214,7 +217,7 @@ MapLibre GL JS map — WebGL rendering, tile by tile, on demand
 ### Layer style
 
 GeoLeaf converts the GeoLeaf style (`styles/default.json`) into MapLibre style properties
-(paint/layout) through `VectorTiles.convertStyleToMapLibre()`.
+(paint/layout), in `adapters/maplibre/maplibre-style-converter.ts`.
 
 **Style properties supported in MVT mode (MapLibre Style Spec):**
 
@@ -226,19 +229,20 @@ GeoLeaf converts the GeoLeaf style (`styles/default.json`) into MapLibre style p
 | `weight`         | `line-width`            | `line`     |
 | `opacity`        | `line-opacity`          | `line`     |
 
-**`styleRules` are supported** — GeoLeaf converts them into MapLibre expressions
-(`match`, `case`) for native GPU rendering. Example of a style with thematic rules:
+**`styleRules` are supported** — GeoLeaf converts them into MapLibre `case`
+expressions for native GPU rendering; the first rule that matches wins. Example of a style with thematic rules:
 
 ```json
 {
-    "defaultStyle": { "color": "#3388ff", "weight": 2, "fillColor": "#3388ff", "fillOpacity": 0.4 },
+    "id": "default",
+    "style": { "color": "#3388ff", "weight": 2, "fillColor": "#3388ff", "fillOpacity": 0.4 },
     "styleRules": [
         {
-            "condition": { "field": "type", "value": "TGV" },
+            "when": { "field": "type", "operator": "==", "value": "TGV" },
             "style": { "color": "#e63946", "weight": 3 }
         },
         {
-            "condition": { "field": "type", "value": "TER" },
+            "when": { "field": "type", "operator": "==", "value": "TER" },
             "style": { "color": "#457b9d", "weight": 2 }
         }
     ]
@@ -263,20 +267,18 @@ map.addLayer({
     "source-layer": "reseau_ferroviaire",
     paint: {
         "line-color": [
-            "match",
-            ["get", "type"],
-            "TGV",
+            "case",
+            ["==", ["get", "type"], "TGV"],
             "#e63946",
-            "TER",
+            ["==", ["get", "type"], "TER"],
             "#457b9d",
             "#3388ff", // default
         ],
         "line-width": [
-            "match",
-            ["get", "type"],
-            "TGV",
+            "case",
+            ["==", ["get", "type"], "TGV"],
             3,
-            "TER",
+            ["==", ["get", "type"], "TER"],
             2,
             2, // default
         ],
@@ -289,8 +291,8 @@ map.addLayer({
 Enabled by default (`interactive: true`) — GeoLeaf listens for `click` and
 `mouseenter`/`mouseleave` on tile features through `map.on('click', layerId, ...)`:
 
-- **Click** -> popup built by `PopupTooltip._buildPopupContent()` (same template as GeoJSON)
-- **Hover** -> tooltip when `def.tooltip.enabled === true`, with a cursor change
+- **Click** -> `geoleaf:feature:click`: the `feature-info` capability opens the same popup or card as for GeoJSON
+- **Hover** -> `geoleaf:feature:hover`: its tooltip, with a cursor change
 
 For purely visual layers (basemaps, dense networks), turning interactions off improves
 performance:
@@ -353,6 +355,6 @@ feature through `map.queryRenderedFeatures()`. The following capabilities are av
 ## See also
 
 - [GEOJSON_LAYERS_GUIDE.md](GEOJSON_LAYERS_GUIDE.md) — plain GeoJSON layers guide
-- GUIDE_CONFIGURATIONS_CORE.md — full reference of every parameter
+- [PROFILE_JSON_REFERENCE.md](../PROFILE_JSON_REFERENCE.md) — full reference of every parameter
 - `generate-vector-tiles.cjs` — generation script
 - `vector-tiles.ts` — implementation

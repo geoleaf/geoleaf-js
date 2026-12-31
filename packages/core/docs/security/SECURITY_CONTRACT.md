@@ -1,10 +1,11 @@
 ---
-title: "GeoLeaf Security Contract v3.0.0"
+title: "GeoLeaf Security Contract"
+description: "Inventory of the injection vectors identified in GeoLeaf, the sanitisation applied to each one and the test that covers it."
 ---
 
-# GeoLeaf Security Contract v3.0.0
+# GeoLeaf Security Contract
 
-**Applies to:** `@geoleaf/core` v3.x — MapLibre GL JS security audit
+**Applies to:** `@geoleaf/core` v4.x — MapLibre GL JS security audit
 
 This document is the security reference. Every identified injection vector, the sanitisation method
 applied to it and the matching test file are listed below. **After each sprint, verify that every
@@ -110,19 +111,17 @@ The "styles" row above covers the only path where they are copied.
 | `validateNumber(val, min, max)` | Any value                                   | A finite number within [min, max], or `null`                                                                                           | Numeric parameters       |
 
 🛑 **`escapeHtml` does not make a value safe in an attribute.** `title="${escapeHtml(x)}"` lets a
-`"` in `x` close the attribute and open another one: use `escapeAttribute` there. This table said
-until 24/12/2026 that `escapeHtml` escaped both quotes; the function never did, and says so in its
-own documentation (`kernel/security/escaping.ts`).
+`"` in `x` close the attribute and open another one: use `escapeAttribute` there.
 
 ### Safe DOM functions
 
-| Function                                          | Input                             | Guarantee                                                             | Usage              |
-| ------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ------------------ |
-| `DOMSecurity.setTextContent(el, text)`            | Element plus text                 | Assignment through `textContent` (never `innerHTML`)                  | Any non-HTML text  |
-| `DOMSecurity.setSafeHTML(el, html, tags?)`        | Element, HTML, optional allowlist | Routed through `Security.sanitizeHTML()`, falls back to `textContent` | Controlled HTML    |
-| `DOMSecurity.clearElement(el)`                    | Element                           | Children removed through a `removeChild` loop                         | DOM cleanup        |
-| `DOMSecurity.createElement(tag, attrs, children)` | Tag, attributes, children         | Element created through the safe DOM API                              | Element creation   |
-| `DOMSecurity.createSVGIcon(w, h, path, opts)`     | Dimensions plus path data         | An SVGElement built with `createElementNS` (not `innerHTML`)          | Internal SVG icons |
+| Function                                      | Input                             | Guarantee                                                             | Usage              |
+| --------------------------------------------- | --------------------------------- | --------------------------------------------------------------------- | ------------------ |
+| `DOMSecurity.setTextContent(el, text)`        | Element plus text                 | Assignment through `textContent` (never `innerHTML`)                  | Any non-HTML text  |
+| `DOMSecurity.setSafeHTML(el, html, tags?)`    | Element, HTML, optional allowlist | Routed through `Security.sanitizeHTML()`, falls back to `textContent` | Controlled HTML    |
+| `DOMSecurity.clearElement(el)`                | Element                           | Children removed through a `removeChild` loop                         | DOM cleanup        |
+| `Security.createSafeElement(tag, options)`    | Tag, attributes, children         | Element created through the safe DOM API                              | Element creation   |
+| `DOMSecurity.createSVGIcon(w, h, path, opts)` | Dimensions plus path data         | An SVGElement built with `createElementNS` (not `innerHTML`)          | Internal SVG icons |
 
 ### No CSRF module
 
@@ -269,11 +268,11 @@ listing does not.
 These vectors are **genuinely protected** (see 1.1), but no test verifies it at the sink. The
 protection rests on review, not on a safety net.
 
-| Vector                                   | Sanitisation in place                             |
-| ---------------------------------------- | ------------------------------------------------- |
-| **Mobile** and **desktop** toolbar icons | `DOMSecurity.setSafeHTML` plus `UI_SLOT_SVG_TAGS` |
-| Marker icons (profile SVG)               | `DOMSecurity.setSafeHTML` plus `SVG_ALLOWED_TAGS` |
-| Share QR code SVG                        | `DOMSecurity.setSafeHTML` plus `QR_ALLOWED_TAGS`  |
-| Feature side panel                       | `textContent`                                     |
-| Taxonomy badge colours (CSSOM)           | Values pre-validated by the taxonomy seam         |
-| SVG sprite reference                     | An allowlisted id, written by `setAttribute`      |
+| Vector                         | Sanitisation in place                             |
+| ------------------------------ | ------------------------------------------------- |
+| Icons of the menu functions    | `DOMSecurity.setSafeHTML` plus `UI_SLOT_SVG_TAGS` |
+| Marker icons (profile SVG)     | `DOMSecurity.setSafeHTML` plus `SVG_ALLOWED_TAGS` |
+| Share QR code SVG              | `DOMSecurity.setSafeHTML` plus `QR_ALLOWED_TAGS`  |
+| Feature side panel             | `textContent`                                     |
+| Taxonomy badge colours (CSSOM) | Values pre-validated by the taxonomy seam         |
+| SVG sprite reference           | An allowlisted id, written by `setAttribute`      |

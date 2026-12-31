@@ -19,18 +19,18 @@ source de vérité ci-dessus. Un chemin qui commence par `packages/`, `scripts/`
 
 Quatre variantes, dont **deux seulement sont livrables** :
 
-| Variante          | Livrable | `offline-ui` | `cog` | `editor` | bootstrap de poste |
-| ----------------- | -------- | ------------ | ----- | -------- | ------------------ |
-| `deploy-core`     | ✅       | ✗            | ✗     | ✗        | ✗                  |
-| `deploy-full`     | ✅       | ✓            | ✓     | ✓        | ✗                  |
-| `deploy-local`    | ✗        | ✓            | ✓     | ✓        | ✓                  |
-| `deploy-coverage` | ✗        | ✗            | ✗     | ✗        | ✗                  |
+| Variante          | Livrable | `offline-ui` | `cog` | `editor` | `studio` | bootstrap de poste |
+| ----------------- | -------- | ------------ | ----- | -------- | -------- | ------------------ |
+| `deploy-core`     | ✅       | ✗            | ✗     | ✗        | ✗        | ✗                  |
+| `deploy-full`     | ✅       | ✓            | ✓     | ✓        | ✗        | ✗                  |
+| `deploy-local`    | ✗        | ✓            | ✓     | ✓        | ✓        | ✓                  |
+| `deploy-coverage` | ✗        | ✗            | ✗     | ✗        | ✗        | ✗                  |
 
-Les colonnes ne nomment que les trois greffons de la matrice : ceux dont le descripteur
+Les colonnes ne nomment que les greffons de la matrice : ceux dont le descripteur
 `package.json#geoleaf` porte un `includeFlag`. Tous les autres partent dans **chaque** variante —
 la flotte est découverte, jamais listée, et un greffon neuf la rejoint sans retouche du script.
-`deploy-local` porte par construction l'ensemble de `deploy-full` : seul le bootstrap l'en
-distingue. Le nombre de greffons ne s'écrit pas, il se mesure sur l'arbre bâti :
+`deploy-local` porte par construction l'ensemble de `deploy-full` : le bootstrap et `studio` l'en
+distinguent. Le nombre de greffons ne s'écrit pas, il se mesure sur l'arbre bâti :
 `ls deploy/<variante>/dist/ | grep -c '\.plugin\.js$'`.
 
 `deploy-coverage` est produite par `scripts/build-deploy-coverage.cjs`, copie de `deploy-core` que
@@ -163,6 +163,7 @@ empêcher.
 | `index.html` | balise `<script src="connector.local.js">`       | APP-11                         | **sur UNE ligne**                                           |
 | `init.js`    | `GEOLEAF-DEPLOY:GATED-BLOCK editor` START/END    | APP-07 + `stripGatedInitBlock` | la **paire** présente                                       |
 | `init.js`    | `GEOLEAF-DEPLOY:GATED-BLOCK cog` START/END       | APP-07 + `stripGatedInitBlock` | la **paire** présente                                       |
+| `init.js`    | `GEOLEAF-DEPLOY:GATED-BLOCK studio` START/END    | APP-07 + `stripGatedInitBlock` | la **paire** présente                                       |
 | `init.js`    | `// __GEOLEAF_WORKER_URL__`                      | APP-13 + `stampInitScript`     | **une fois**, seule sur sa ligne, **avant** `GeoLeaf.boot(` |
 | `init.js`    | `// __GEOLEAF_APP_LANGS__`                       | APP-14 + `stampAppLangs`       | **une fois**, seule sur sa ligne, **avant** `GeoLeaf.boot(` |
 
@@ -242,7 +243,7 @@ peerDep.
 casserait à chaque montée de version.
 
 `vendor/maplibre-gl/global.mjs` est un **shim de deux lignes** émis par le build : la v6 est
-ESM-only et ne publie plus le global `maplibregl`, que l'adaptateur et trois plugins lisent
+ESM-only et ne publie plus le global `maplibregl`, que l'adaptateur et plusieurs plugins lisent
 pourtant. Il l'importe et le repose.
 
 ⚠️ **L'ordre ne tient plus à `defer` mais à la spécification HTML** : deux `<script
@@ -376,7 +377,7 @@ absente » : la table ci-dessous dit, plugin par plugin, ce que la clé gouverne
 | ---------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `print`          | le créneau est masqué                                                 | `gateOnModuleEnabled` (`init.js`) · condition de l'`entry.ts`                                                         |
 | `measure`        | le créneau est masqué                                                 | `gateOnModuleEnabled` · condition de l'`entry.ts`                                                                     |
-| `editor`         | ses trois créneaux sont masqués                                       | `gateOnModuleEnabled` · condition de l'`entry.ts`                                                                     |
+| `editor`         | ses deux créneaux sont masqués                                        | `gateOnModuleEnabled` · condition de l'`entry.ts`                                                                     |
 | `table`          | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
 | `isochrone`      | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
 | `studio`         | le créneau est masqué                                                 | `gateOnModuleEnabled` · `isAvailable()` du créneau eager                                                              |
@@ -430,8 +431,8 @@ indiscernables « aucun bootstrap » et « un bootstrap qu'on n'a pas su lire »
 variantes livrables à chaque run et jamais celle-ci — le mode `local` se tape à la main, par
 décision — et la gate des secrets l'écarte par nom, par décision aussi. Son URL de dev répond
 alors pour le bundle précédent, sans rien signaler. Sa fraîcheur est donc **jugée, pas
-supposée** : `scripts/verify-deploy-local-fresh.cjs` (DLF-00…06) exige qu'elle soit **le même
-build que `deploy-full`**, aux seules différences que ce bootstrap entraîne — la balise, le
+supposée** : `scripts/verify-deploy-local-fresh.cjs` (DLF-00…07) exige qu'elle soit **le même
+build que `deploy-full`**, aux seules différences que ce bootstrap et le greffon `studio` entraînent — la balise, le
 fichier, les liaisons au backend de preuve, le contrat serveur. Chacune est re-dérivée par la
 fonction de `scripts/build-deploy.cjs` qui la produit. Un rouge se solde par
 `npm run build:deploy:local`, à lancer avant `ci:local`.

@@ -245,4 +245,4 @@ Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du vi
 
 ## Fond de carte
 
-Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.

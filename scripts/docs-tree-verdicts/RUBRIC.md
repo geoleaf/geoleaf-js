@@ -18,8 +18,8 @@ entièrement sur le verdict non trivial. Un dossier de 219 fichiers bien rangés
 actionnables sur un périmètre sain n'a pas été perspicace : il a produit du bruit, et ce bruit
 coûtera plus cher à trier que la dette qu'il prétend révéler.
 
-**Cadre décisionnel.** Breaking change déjà engagé, aucun client, aucune API à préserver. Aucun
-verdict ne doit être adouci au nom de la compatibilité. Si la bonne réponse est « déplacer 40
+**Cadre décisionnel.** Les paquets sont publiés sur npm : un verdict qui touche un export public le dit, et
+attend une version majeure. Pour tout le reste, aucun verdict n'est adouci au nom de la compatibilité. Si la bonne réponse est « déplacer 40
 fichiers », c'est la réponse.
 
 ---
@@ -64,17 +64,16 @@ plausible.
 | Défaut              | `kebab-case.ts`                                                                                      |        ~740 | **Canonique**                         |
 | Contrats de type    | `<nom>.contract.ts`                                                                                  |          15 | Canonique, gaté type-only             |
 | Wrappers de boot    | `<id>.module.ts`                                                                                     |           6 | Canonique                             |
-| Façades publiques   | `geoleaf.<Namespace>.ts`                                                                             |          28 | Canonique, gaté `check-facade-purity` |
+| Façades publiques   | `geoleaf.<Namespace>.ts`                                                                             |          32 | Canonique, gaté `check-facade-purity` |
 | Bridges globaux     | `globals.<domaine>.ts`                                                                               |           7 | Canonique                             |
 | Gabarit de capacité | `install.ts` (18) · `lifecycle.ts` (17) · `public-api.ts` (25) · `config.ts` (20) · `module.ts` (13) |           — | Canonique                             |
 | Seams runtime       | `<nom>-seam.ts`                                                                                      |           3 | Canonique, **sous-appliqué**          |
-| i18n                | `lang_xx.ts` (**snake_case**)                                                                        |          37 | **Violation isolée**                  |
 
 ### Règles
 
 | #       | Règle                            | Déclencheur mesurable                                                                                                                                                  | Verdict                                                                 |
 | ------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **N1**  | Casse et séparateur              | Basename hors `^[a-z0-9]+(-[a-z0-9]+)*(\.(contract\|module\|types\|transport\|primitive))?$`, hors familles `geoleaf.*` / `globals.*`                                  | `renommer`, mineur. Cas connu : 37 `lang_xx.ts` → `lang-xx.ts`          |
+| **N1**  | Casse et séparateur              | Basename hors `^[a-z0-9]+(-[a-z0-9]+)*(\.(contract\|module\|types\|transport\|primitive))?$`, hors familles `geoleaf.*` / `globals.*`                                  | `renommer`, mineur.                                                     |
 | **N2**  | **Le nom ment sur le contenu**   | L'en-tête `@module`/`@description` ou les exports réels contredisent le nom                                                                                            | `renommer`, **bloquant**                                                |
 | **N3**  | Fourre-tout                      | Nom ∈ {`general`, `helpers`, `misc`, `utils`, `common`, `shared`, `core`, `internal`} **et** ≥ 3 responsabilités sans lien                                             | `renommer` + `déplacer`                                                 |
 | **N4**  | `index.ts` non-barrel            | `index.ts` > 40 LOC contenant des déclarations exportées, pas uniquement des `export … from`                                                                           | `renommer`, majeur                                                      |
@@ -179,7 +178,6 @@ en passe de cohérence.
 - **Renommer `capabilities/` en `features/`** — le terme est porté par un contrat
   (`ICapabilityDeclaration`), un registre (`CapabilityRegistry`), une API publique
   (`getAllCapabilities()`) et le manifeste. Churn pur.
-- **Layout `apps/` + `packages/`** — il n'y a pas d'app dans ce dépôt.
 - **Outillage de release (changesets…)** — hors périmètre « structure de dossiers ».
 
 ---

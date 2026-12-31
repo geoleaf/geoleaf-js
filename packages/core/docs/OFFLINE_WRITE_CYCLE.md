@@ -1,10 +1,11 @@
 ---
 title: "Offline write cycle — the application's side"
+description: "How an edit made offline is written to the device, queued and sent to the server, and what an application can watch and act on."
 ---
 
 # Offline write cycle — the application's side
 
-**Applies to:** `@geoleaf/core` v3.x · `@geoleaf-plugins/editor` · `@geoleaf-plugins/connector`
+**Applies to:** `@geoleaf/core` v4.x · `@geoleaf-plugins/editor` · `@geoleaf-plugins/connector`
 
 ::: info
 **This page is for whoever builds the application.** An edit is written to the device first,
@@ -481,6 +482,6 @@ connector (1.8.0) names a subject in `auth.endpoint` mode — a SHA-256 digest o
 typed at sign-in and of the API's address, never the identifier itself. A host that registers its
 own reader names one by returning `subject` beside `state` and `expiresAt`.
 
-⚠️ The sync strip does not say that captures wait for another session: read `heldForOwner` in
-`geoleaf:offline:outbox-drained`. To hand the device over for good, see
+The sync strip and the offline window say how many captures wait for another session; the number is
+`heldForOwner` of `geoleaf:offline:outbox-drained`. To hand the device over for good, see
 `GeoLeaf.Storage.forgetDevice()` in the [API reference](API_REFERENCE.md).

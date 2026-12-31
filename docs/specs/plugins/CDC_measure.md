@@ -4,7 +4,7 @@ title: measure — la mesure éphémère, et ses annotations
 plugin_id: measure
 package: "@geoleaf-plugins/measure"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/measure` ·
 **Code :** `packages/plugins/measure/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Les options et le récapitulatif sont dans le volet gauche. Relu : l'interface.
 
@@ -51,7 +53,7 @@ vers [`print`](CDC_print.md) pour porter les annotations sur une planche imprim�
 - **Il ne touche pas aux données du profil.** Rien de ce qu'il produit ne rejoint une couche
   déclarée.
 - **Il n'a aucun cycle de vie.** Comme [`print`](CDC_print.md), il ne s'abonne à rien au démarrage.
-- **Il ne place rien.** Il déclare un outil et un volet ; l'interface du core décide où ils se montrent.
+- **Il ne place rien.** Il déclare un outil et ses options ; l'interface du core décide où ils se montrent.
 - **Il ne synchronise rien.** La persistance est un stockage navigateur, pas une file de
   synchronisation.
 
@@ -116,7 +118,7 @@ Seule la fonction de menu dépend du chemin ; **tout le reste, démontage compri
 
 ### Le démontage — tout ce que le premier usage bâtit tient UNE carte (1.0.9)
 
-Le premier usage (`_ensureReady()`) bâtit le moteur, les couches, les overlays d'annotation, le volet
+Le premier usage (`_ensureReady()`) bâtit le moteur, les couches, les overlays d'annotation, le tableau
 des sommets et les options, et tout cela ferme sur la carte du moment. `GeoLeaf.mount()` démonte
 l'application et la reboote sur une carte neuve : sans démontage, une mesure commencée n'y créerait
 **aucune** couche.
@@ -130,7 +132,7 @@ chargement, carte encore vivante :
    différée qui courrait après enregistrerait une collection vide par-dessus les mesures ;
 3. les overlays d'annotation quittent la page et rendent leurs deux écouteurs de carte ; aucun
    rappel ne court, la collection n'est pas touchée par ce chemin ;
-4. la collection en mémoire est vidée, puis — dans un `finally` — les options sont oubliées, le volet
+4. la collection en mémoire est vidée, puis — dans un `finally` — les options sont oubliées, le tableau
    des sommets retiré, les couches rendues et le verrou `_isReady` relâché.
 
 **Les mesures ne sont pas perdues quand le profil les persiste** (`persist`, vrai par défaut) :
@@ -228,7 +230,7 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 - **Langue.** Chaque libellé, nom accessible compris, vient du dictionnaire du paquet
   (`src/lang/`, six langues, égalité des clés gardée par `src/__tests__/lang.test.ts`) et suit la
   langue de la carte.
-- **Ce que le socle porte.** La zone d'options, le volet et leur place sont à l'interface du core ;
+- **Ce que le socle porte.** La zone d'options et sa place sont à l'interface du core ;
   l'annonceur vient de `@geoleaf/host-runtime`, le pointeur clavier de la capacité `map-access` du
   core. Sans cette capacité dans le bundle, les outils de pointage n'ont que leurs gestes de souris
   et de doigt.
@@ -242,8 +244,8 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 
 ## Configuration
 
-Bloc `modules.measure` d'un profil. ⚠️ **Cette table n'est PAS gatée** — le garde de cette fiche ne
-lit que le manifeste.
+Bloc `modules.measure` d'un profil. La colonne « Défaut » de cette table est confrontée aux défauts de
+`config.ts` par `packages/core/__tests__/guards/doc-capability-config.guard.test.ts` ; le reste se relit.
 
 | Clé                   | Type      | Défaut                                                                   | Rôle                                                                                                                                                                                                                |
 | --------------------- | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -260,7 +262,7 @@ lit que le manifeste.
 | `persist`             | `boolean` | `true`                                                                   | Persistance locale                                                                                                                                                                                                  |
 | `storageKey`          | `string`  | `"geoleaf.measure.fc"`                                                   | Clé de stockage navigateur                                                                                                                                                                                          |
 | `maxFeatures`         | `number`  | `500`                                                                    | Plafond de la collection, borné par le bas                                                                                                                                                                          |
-| `gpsCloseThresholdM`  | `number`  | `15`                                                                     | Seuil de fermeture automatique d'une boucle GPS                                                                                                                                                                     |
+| `gpsCloseThresholdM`  | `number`  | `15`                                                                     | Distance au départ sous laquelle la fermeture d'une boucle GPS est proposée                                                                                                                                         |
 | `gpsMaxJumpMps`       | `number`  | `25`                                                                     | Vitesse au-delà de laquelle un point GPS est écarté                                                                                                                                                                 |
 | `decimals`            | `object`  | `{}`                                                                     | Fixe les décimales, **séparément** pour distance et surface (entier de 0 à 20). Absent, la précision suit la grandeur : trois chiffres significatifs (`4,31 km`, `43,1 km`, `431 km`)                               |
 | `exportFileName`      | `string`  | `"mesures.geojson"`                                                      | Nom du fichier exporté                                                                                                                                                                                              |
@@ -354,7 +356,7 @@ grep -rn 'geoleaf:' packages/plugins/measure/src --include=*.ts | grep -v __test
 | **Les types de mesure sont extensibles PAR CODE**                                           | Les mesures métier (dénivelé, emprise réglementaire) ne peuvent pas être livrées ; un registre les rend possibles sans modifier le paquet. ⚠️ **Cette ligne a annoncé l'extensibilité du 10/06 au 14/08/2026 alors que `registerMeasureType()` écrivait dans un registre qu'AUCUN code ne lisait** — le dispatch était une chaîne de `else if` sur les six types codés en dur. L'intégrateur appelait une fonction sans effet, sans le moindre avertissement                                                                                                                                                                                                                                                                  | Un jeu figé                                                                |
 | **L'enveloppe d'un outil tiers est posée par le PLUGIN**                                    | Trois invariants font qu'un outil se comporte en outil GeoLeaf — le mode exclusif, entré sur l'adaptateur, le curseur, et sa garde — et **aucun des trois n'est atteignable depuis `onActivate(map: unknown)`** : `setCursor` et `startCursorGuard` ne sont pas exportés sur le namespace. Un tiers qui les ignorerait se ferait voler son curseur par les gestionnaires de survol du cœur. Le reste — écouteurs, état de dessin, production d'entités — lui appartient (`tools/tool-custom.ts`)                                                                                                                                                                                                                              | Laisser le tiers tout faire                                                |
 | **Un outil enregistré n'a PAS de bouton parmi les options**                                 | Les boutons viennent d'une table statique portant icône et clés i18n, que `MeasureTypeDef` ne fournit pas ; `enabledTools` **filtre** cette table et ne peut rien y ajouter. Plutôt qu'élargir `MeasureTypeDef` à de l'iconographie — une fonctionnalité, pas une correction —, l'outil tiers s'arme depuis l'interface de l'intégrateur                                                                                                                                                                                                                                                                                                                                                                                      | Élargir `MeasureTypeDef` à l'icône                                         |
-| **Rien au démarrage, un démontage**                                                         | Rien à faire tant que l'utilisateur ne demande rien : les couches, le volet et la relecture du stockage attendent la première activation (`_ensureReady`). Seul le démontage est inscrit au registre du core, `destroyMeasure()` (§Le démontage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Un abonnement au démarrage                                                 |
+| **Rien au démarrage, un démontage**                                                         | Rien à faire tant que l'utilisateur ne demande rien : les couches, le tableau des sommets et la relecture du stockage attendent la première activation (`_ensureReady`). Seul le démontage est inscrit au registre du core, `destroyMeasure()` (§Le démontage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Un abonnement au démarrage                                                 |
 | **Tout outil armé porte un garde-fou de curseur**                                           | **Cinq** des six outils posent `crosshair` sur le canvas — distance, polygone, annotation, cercle et rectangle. ⚠️ **L'outil GPS n'écrit AUCUN curseur** : `tools/tool-gps.ts` ne contient pas un seul `setCursor`, et n'a donc pas de garde-fou non plus — il ne se pilote pas au pointeur, la trace vient de `watchPosition`. La règle porte sur les outils qui dessinent au pointeur, pas sur « les six ». D'autres gestionnaires écrivent le même style au survol des entités. Les outils au clic avaient un `MutationObserver` depuis le S5 ; `createDragTool` — donc **cercle et rectangle** — n'en avait aucun, et perdait sa croix au premier `mouseleave` de POI, définitivement. Mesuré au navigateur le 14/08/2026 | Compter sur le seul `setCursor` initial                                    |
 | **Le déplacement de la carte reste ACTIF outil armé**                                       | Une distance qui dépasse l'écran, ou un sommet hors cadre, exigent de recadrer entre deux clics. C'est le curseur en croix qui porte l'information « outil engagé », pas le blocage du geste. Arbitré avec Mattieu le 14/08/2026                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `dragPan.disable()` à l'armement                                           |
 | **Sans contrôle de géolocalisation du cœur, l'outil GPS centre la carte lui-même** (1.0.15) | Le contrôle du cœur centre la carte au premier relevé et dessine le point de position. Sans lui (capacité absente ou éteinte), l'outil mesurait sur sa propre veille et traçait hors de vue, la carte restée ailleurs. Il centre désormais sur son premier sommet accepté, au zoom 16 du premier relevé du cœur (jamais en dézoomant une carte déjà plus proche), et l'absence de la capacité est dite en console                                                                                                                                                                                                                                                                                                             | Refuser l'outil : il fonctionne sans la capacité, seul le cadrage manquait |
@@ -382,7 +384,7 @@ nom du paquet dans `dist/types/internal.d.ts` — or `host-runtime` est `private
 sur npm pour toujours**. Vert ici par le lien de workspace, `TS2307` chez **tout** intégrateur.
 ⚠️ Dériver les signatures par `typeof createEl` ré-introduit la même fuite avec **moins** de
 visibilité. Gardé par `scripts/check-shipped-specifiers.cjs` (SHIP-SPEC). Les autres imports de
-`host-runtime` — `getGeoLeaf`, `registerTool` et `registerPane`, `downloadBlob`, `coreConfigGet` et, depuis la
+`host-runtime` — `getGeoLeaf`, `registerTool`, `downloadBlob`, `coreConfigGet` et, depuis la
 1.0.6, `declareOwnedStyleIds` dans `draw-layers.ts` (ME-22) — sont DIRECTS : consommés dans le
 corps, jamais ré-exportés, ils ne nomment pas le paquet dans les `.d.ts` émis.
 

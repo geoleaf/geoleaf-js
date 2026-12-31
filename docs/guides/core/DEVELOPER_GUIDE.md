@@ -1,9 +1,9 @@
 # GeoLeaf-JS — Developer Guide
 
 **Package:** `@geoleaf/core` + MIT plugins
-**Version:** 3.0.0 — relu contre le code le 27/07/2026
+**Version:** celle que rend `npm run versions:check`
 **Build system:** Turborepo + Rollup + TypeScript strict
-**Moteur cartographique:** MapLibre GL JS ^6.0.0 (WebGL, ESM-only)
+**Moteur cartographique:** MapLibre GL JS ^6.22 (WebGL, ESM-only)
 
 ---
 
@@ -24,12 +24,12 @@
 
 ## Prerequisites
 
-- **Node.js** ≥ 22.13.0 (`package.json` → `engines`, `.nvmrc`). ⚠️ _Ce guide disait « ≥ 18 » jusqu'au 27/07/2026._
+- **Node.js** ≥ 22.22.3 (`package.json` → `engines`)
 - **npm** ≥ 11 (npm workspaces support required)
 - **Turborepo** — installed automatically as a dev dependency
 
 ```bash
-node --version   # must be ≥ 18
+node --version   # must be ≥ 22.22.3
 npm --version    # must be ≥ 11
 ```
 
@@ -46,7 +46,8 @@ GeoLeaf-JS/
 ├── packages/
 │   ├── core/            ← @geoleaf/core (MIT — npm public)
 │   ├── plugins/         ← les plugins publiés (@geoleaf-plugins/*)
-│   ├── libs/            ← field-renderer, host-runtime
+│   ├── libs/            ← field-renderer, host-runtime, profile-bundle, profile-kit
+│   ├── mcp/             ← @geoleaf/mcp, le serveur MCP (npm public)
 │   └── build-config/    ← configuration de build partagée (private)
 ├── profiles/            ← profils métier (JSON)
 ├── deploy/              ← variantes de déploiement générées
@@ -55,11 +56,8 @@ GeoLeaf-JS/
 └── turbo.json           ← graphe de tâches Turborepo
 ```
 
-⚠️ **Cet arbre s'arrête volontairement au premier niveau, et ne nomme AUCUN plugin.** Il en listait
-deux — dont un sous son ancien nom `plugin-addpoi`, et un autre dont l'indentation le plaçait
-directement sous `packages/` alors qu'il vit sous `packages/plugins/`. Un arbre écrit à la
-main qui descend au fichier ne suit pas les sprints de structure : celui-ci ne descend plus assez
-bas pour se périmer.
+⚠️ **Cet arbre s'arrête volontairement au premier niveau, et ne nomme AUCUN plugin** : un arbre écrit
+à la main qui descend au fichier ne suit pas les changements de structure.
 
 **L'arbre complet est généré et gaté** : `npm run docs:tree` écrit
 [`ARBORESCENCE_QUALIFIEE.md`](../../reference/ARBORESCENCE_QUALIFIEE.md), et `ci:local` rougit
@@ -77,11 +75,8 @@ cd GeoLeaf-JS
 # Install all workspace dependencies
 npm install
 
-# This installs dependencies for:
-# - packages/core
-# - packages/plugins/offline-ui
-# - packages/plugins/addpoi
-# - root dev dependencies (Turborepo, Playwright, ESLint, Prettier…)
+# This installs every workspace (apps, core, plugins, libs, mcp, build-config)
+# and the root dev dependencies (Turborepo, Playwright, ESLint, Prettier…)
 ```
 
 > All packages are MIT and published on npmjs.org — no registry configuration needed.
@@ -109,9 +104,9 @@ npm run build:plugins
 npm run build:all        # runs build:all in @geoleaf/core
 
 # Build deploy variants (for deploy/ directory)
-npm run build:deploy
-npm run build:deploy:addpoi
-npm run build:deploy:all
+npm run build:deploy          # deploy-core and deploy-full
+npm run build:deploy:full     # deploy-full only
+npm run build:deploy-coverage # deploy-coverage, after build:deploy
 
 # Watch mode (core only)
 cd packages/core && npm run build:watch
@@ -135,7 +130,6 @@ Le package core produit les artefacts suivants via Rollup. MapLibre GL JS est un
 ```bash
 # In packages/core:
 npm run build        # Rollup + TypeScript declarations + CSS
-npm run build:css    # PostCSS only
 npm run clean        # Remove dist/
 ```
 
@@ -158,12 +152,8 @@ The **boot payload** — the entry plus the transitive closure of its static imp
 
 ### Unit tests (Vitest)
 
-> Jest a été remplacé par Vitest en mars 2026. `npm run test:jest`, `jest.config.cjs` et
-> `jest.esm.config.cjs` n'existent plus — ni comme script, ni comme fichier, ni comme
-> dépendance. Cette section les documentait encore ; corrigé le 22/07/2026.
-
 ```bash
-# Tous les tests, les 17 paquets (borné : cf. scripts/run-tests.cjs)
+# Tous les tests, tous les paquets (borné : cf. scripts/run-tests.cjs, qui affiche leur compte)
 npm test
 
 # Cœur uniquement
@@ -172,7 +162,7 @@ npm run test:core
 # Avec couverture — cœur
 npm run test:coverage
 
-# Le gate de couverture complet, seuils par paquet (17 paquets)
+# Le gate de couverture complet, seuils par paquet
 npm run test:coverage:all
 
 # Directement dans packages/core (son script `test` inclut déjà --coverage)
@@ -180,22 +170,16 @@ cd packages/core
 npm test
 ```
 
-Une seule configuration par paquet, `vitest.config.ts`. Les champs communs aux 18 viennent
-de la fabrique `@geoleaf/build-config/vitest/base.mjs` ; `core`, `plugin-addpoi` et
-`offline-ui` gardent une configuration sur mesure (pool `forks`, alias, setup).
+Une seule configuration par paquet, `vitest.config.ts`. Les champs communs viennent de la fabrique
+`@geoleaf/build-config/vitest/base.mjs` ; `core` et `offline-ui` gardent une configuration sur mesure
+(pool `forks`, alias, setup).
 
 Les suites de tests sont organisées dans `packages/core/__tests__/` par domaine
-(core, geojson, poi, ui, filters, route, table, errors, validators, etc.).
+(adapters, api, app, capabilities, geojson, security, ui, validators, etc.).
 
-**Seuils de couverture du cœur** (`packages/core/vitest.config.ts`) : branches ≥ 55,
-functions ≥ 65, lines ≥ 66, statements ≥ 66. Ils ont été recalibrés le 15/06/2026 pour le
-provider V8 ; l'ancien « ≥ 75 % » était un chiffre istanbul d'avant `tsx`.
-
-⚠️ **La couverture réelle du cœur n'est pas connue à ce jour.** Les chiffres qui
-circulaient ici (82,5 % lignes / 80,3 % statements / ~85,7 % branches) proviennent d'une
-mesure dont l'attribution est fausse à 49 % — mesuré et archivé le 24/07/2026. Ils sont
-retirés plutôt que remplacés : les rechiffrer aujourd'hui reviendrait à substituer un
-chiffre faux à un autre. Ils seront rétablis sur une mesure vraie.
+**Seuils de couverture** : ils sont dans `packages/*/vitest.config.ts`, un jeu par paquet, mesurés par
+Istanbul et relevés au fil des mesures, jamais abaissés. La couverture du moment est celle qu'affiche
+`npm run test:coverage`.
 
 ### E2E tests (Playwright)
 
@@ -209,11 +193,13 @@ npm run test:e2e:ui
 
 La suite E2E utilise Chromium — et WebKit sur les specs de l'éditeur et du formulaire, nommées une à une dans `playwright.config.js` — et teste trois variantes de déploiement :
 
-| Spec file                    | Variant                 | Port |
-| ---------------------------- | ----------------------- | ---- |
-| `e2e/01-core-only.spec.ts`   | Core only               | 8766 |
-| `e2e/02-storage.spec.ts`     | Core + Storage          | 8767 |
-| `e2e/03-storage-poi.spec.ts` | Core + Storage + AddPOI | 8768 |
+| Variante   | Contenu                                             | Port |
+| ---------- | --------------------------------------------------- | ---- |
+| `core`     | le core et les greffons sans drapeau de variante    | 8766 |
+| `full`     | la même chose, plus `offline-ui`, `cog` et `editor` | 8768 |
+| `coverage` | copie instrumentée de `core`                        | 8769 |
+
+Quelle spec vise quelle variante : [`e2e/README.md`](../../../e2e/README.md).
 
 ### Smoke test
 
@@ -230,7 +216,7 @@ npm run smoke-test   # Post-build smoke test
 npm run lint
 
 # Lint with auto-fix
-cd packages/core && npm run lint:fix
+npm run lint:fix
 
 # Format (Prettier)
 cd packages/core && npm run format
@@ -245,7 +231,7 @@ The codebase uses:
 ### Dead code detection
 
 ```bash
-npm run dead-code   # Runs Knip across the whole monorepo (all 18 workspaces)
+npm run dead-code   # Runs Knip across the whole monorepo
 ```
 
 Knip is configured via `knip.js` at the monorepo root — a JS module, not JSON, because the
@@ -279,7 +265,6 @@ cd packages/core && npm run typecheck
 
 # Type-check a plugin
 cd packages/plugins/offline-ui && npm run typecheck
-cd packages/plugins/addpoi && npm run typecheck
 ```
 
 ### TypeDoc (API documentation)
@@ -289,7 +274,7 @@ cd packages/core
 npm run docs:api   # Generates docs/api/ from TSDoc comments
 ```
 
-Config: `packages/core/typedoc.json` — entry point: `src/bundle-esm-entry.ts`.
+Config: `packages/core/typedoc.json` — entry point: every module of `src/` (`entryPointStrategy: "expand"`).
 
 ---
 
@@ -310,19 +295,19 @@ GeoLeaf-JS follows **Semantic Versioning** (SemVer).
 ```bash
 # From monorepo root:
 npm run publish:core
-# Equivalent to: npm publish -w packages/core --access public
+# Runs scripts/publish-one.cjs: `npm publish --access public --ignore-scripts`, on an already built dist/.
+# The normal path is the `publish.yml` workflow, which signs the provenance.
 ```
 
 ### Publish plugins (npmjs.org)
 
 ```bash
 npm run publish:storage    # Publishes @geoleaf-plugins/offline-ui
-npm run publish:addpoi     # Publishes @geoleaf-plugins/addpoi
-npm run publish:plugins    # Publishes both via scripts/publish-plugins.cjs
+npm run publish:connector  # Publishes @geoleaf-plugins/connector
+npm run publish:plugins    # Publishes the plugins listed in scripts/publish-plugins.cjs
 ```
 
-> Plugins are published to npmjs.org with `--access public`,
-> not to the public npm registry.
+> Plugins are published on the public npm registry (npmjs.org), with `--access public`.
 
 ---
 
@@ -343,7 +328,7 @@ Plugins communicate with core via the **PluginRegistry** pattern
 
 ### Plugin ESM requirement
 
-Both `offline-ui` and `plugin-addpoi` are **pure ESM** packages
+Every plugin is a **pure ESM** package
 (`"type": "module"` in package.json). No `require()` or CommonJS syntax is
 allowed in plugin source files.
 
@@ -352,8 +337,6 @@ allowed in plugin source files.
 To add a new **internal module** to `@geoleaf/core` (requires a fork of the MIT repository), read the kernel specification, which describes the code as it is:
 
 → [CDC_kernel.md](../../specs/CDC_kernel.md) — boot sequence, module registry, placement doctrine (§Dépendances et frontières).
-
-The former core extension guide was removed on 2026-09-17: it described a `src/modules/` tree that no longer exists.
 
 ---
 
@@ -370,8 +353,8 @@ The former core extension guide was removed on 2026-09-17: it described a `src/m
 | No-plugin-in-core        | Zero references to `@geoleaf-plugins/*` in `packages/core/`   |
 | Plugins ESM              | Pure ESM — no `require()` in plugin source                    |
 | Boot order               | Never modify `globals.*.ts` without verifying B1→B11 sequence |
-| Shared state             | Identify all consumers before modifying `built-in/shared/`    |
-| MapLibre GL JS           | Peer dependency ^5.0.0 — WebGL rendering, ESM-only            |
+| Shared state             | Identify all consumers before modifying `kernel/shared/`      |
+| MapLibre GL JS           | Peer dependency ^6.22 — WebGL rendering, ESM-only             |
 
 ### Turborepo filtering
 
@@ -390,7 +373,7 @@ turbo run lint --filter=@geoleaf-plugins/*
 
 ```bash
 # Build @geoleaf/core with watch (recompiles on every change)
-turbo run build --filter=@geoleaf/core -- --watch
+npm run build:watch -w @geoleaf/core
 ```
 
 ### Source maps
@@ -404,26 +387,22 @@ Development builds include source maps (`.js.map`). In browser DevTools:
 ### Serving the demo locally
 
 ```bash
-# Build the deploy/ folder (core-only variant)
+# Build the two shipped variants, deploy-core and deploy-full
 npm run build:deploy
 
-# Build with Storage plugin
-npm run build:deploy:addpoi
-
-# Build all variants (core, storage, storage+addpoi)
-npm run build:deploy:all
+# Then serve them on the local virtual hosts
+npm run demo:up
 ```
 
-The demo is served automatically by Playwright at `http://localhost:8766` (core), `8767` (storage), `8768` (storage+addpoi) when running `npm run test:e2e`. For manual inspection, open `deploy/index.html` via a static server (e.g. VS Code Live Server, `python -m http.server`).
-See DEMO*SYSTEM_GUIDE.md — ⚠️ *`DEMO_SYSTEM_GUIDE.md` est **archivé** (`DEMO_SYSTEM_GUIDE_perime.md`) : la couche demo qu'il décrivait est supprimée\_ for variant configuration details.
+Playwright serves the variants by itself when running `npm run test:e2e`: `http://localhost:8766` (core),
+`8768` (full), `8769` (coverage). For manual inspection, serve `deploy/deploy-core/` or `deploy/deploy-full/`
+with a server that knows the MIME type of `.mjs`; the `SERVEUR.md` written in each says how.
 
 ### VS Code debugger
 
 Attach to Vitest via `--inspect-brk`. ⚠️ `--no-file-parallelism` est nécessaire : sans lui,
 les fichiers de test tournent dans des workers forkés et le point d'arrêt n'est jamais
-atteint dans le processus auquel on s'attache (c'est l'équivalent Vitest de l'ancien
-`--runInBand` de Jest, dont ce paragraphe donnait la commande jusqu'au 22/07/2026 — Jest
-n'existe plus dans ce dépôt depuis mars 2026).
+atteint dans le processus auquel on s'attache.
 
 ```bash
 node --inspect-brk node_modules/.bin/vitest run --no-file-parallelism

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.Config – Config module documentation (JSON loading)"
+description: "GeoLeaf.Config: how GeoLeaf loads and validates its external JSON configuration, handles several profiles and signals that it is ready."
 ---
 
 # GeoLeaf.Config – Config module documentation (JSON loading)
@@ -10,7 +11,7 @@ It provides:
 
 - loading of an external JSON file (by URL) or of an inline object;
 
-- validation and normalisation of the schema (`map`, `data`, `ui`, `basemaps`, `layers`, `poi` blocks…);
+- validation and normalisation of the schema (`map` and `basemaps` blocks);
 
 - exposure of the data to the other modules through typed accessors;
 
@@ -38,7 +39,7 @@ This module drives the **complete initialisation sequence** of GeoLeaf.
     - `ui` (theme, language, controls),
     - `basemaps` (raster or vector background layers),
     - `layers` (referenced GeoJSON/vector layers),
-    - `poi`, `poiConfig`, `categories`.
+    - `modules` (capabilities and plugins, one block per id).
 
 3. Expose the configuration to the other modules through:
     - `Config.getAll()` — full configuration,
@@ -60,7 +61,6 @@ This module is the **entry point** of the whole GeoLeaf logic.
 
 - `GeoLeaf.Config.init(options)` — loads the configuration and initialises the sub-modules
 - `GeoLeaf.Config.loadUrl(url, options?)` — loads an external JSON file
-- `GeoLeaf.Config.loadTaxonomy(url, options?)` — loads a category mapping
 - `GeoLeaf.Config.loadActiveProfileResources(options?)` — loads the resources of the active profile
 - `GeoLeaf.Config.getAll()` — returns the full configuration
 - `GeoLeaf.Config.get(path, default?)` — reads a field by dotted path
@@ -92,30 +92,26 @@ GeoLeaf.Config.init({
 
 ### 3.1 Parameters (`ConfigInitOptions`)
 
-| Parameter                  | Type                              | Description                                                          |
-| -------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| `config`                   | `GeoLeafConfig`                   | Inline configuration (takes precedence over `url`)                   |
-| `url`                      | `string`                          | URL of the JSON file to load through `fetch`                         |
-| `headers`                  | `Record<string, string>`          | Custom HTTP headers for the `fetch`                                  |
-| `strictContentType`        | `boolean`                         | Rejects non-`application/json` responses (default: `true`)           |
-| `autoEvent`                | `boolean`                         | Dispatches `"geoleaf:config:loaded"` after loading (default: `true`) |
-| `onLoaded`                 | `(config: GeoLeafConfig) => void` | Callback invoked after a successful load                             |
-| `onError`                  | `(err: Error) => void`            | Callback invoked when loading fails                                  |
-| `profileId`                | `string`                          | Identifier of the profile to activate                                |
-| `mappingUrl`               | `string`                          | URL of the category mapping file (taxonomy)                          |
-| `mappingHeaders`           | `Record<string, string>`          | HTTP headers for the taxonomy fetch                                  |
-| `mappingStrictContentType` | `boolean`                         | Content-type validation for the taxonomy                             |
+| Parameter           | Type                              | Description                                                          |
+| ------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| `config`            | `GeoLeafConfig`                   | Inline configuration (takes precedence over `url`)                   |
+| `url`               | `string`                          | URL of the JSON file to load through `fetch`                         |
+| `headers`           | `Record<string, string>`          | Custom HTTP headers for the `fetch`                                  |
+| `strictContentType` | `boolean`                         | Rejects non-`application/json` responses (default: `true`)           |
+| `autoEvent`         | `boolean`                         | Dispatches `"geoleaf:config:loaded"` after loading (default: `true`) |
+| `onLoaded`          | `(config: GeoLeafConfig) => void` | Callback invoked after a successful load                             |
+| `onError`           | `(err: Error) => void`            | Callback invoked when loading fails                                  |
+| `profileId`         | `string`                          | Identifier of the profile to activate                                |
 
 ### 3.2 Behaviour
 
 - When `config` is supplied → the configuration is used immediately (synchronous path).
 - When `url` is supplied → an asynchronous `fetch` call is made.
-- When `mappingUrl` is supplied → the taxonomy is loaded in parallel.
 - After loading:
     - the configuration is normalised and stored internally,
-    - `StorageHelper` and `ProfileManager` are initialised,
-    - the `onLoaded` callback is invoked,
-    - the DOM event is dispatched (when `autoEvent = true`).
+    - `ConfigStore` and `ProfileManager` are initialised,
+    - the DOM event is dispatched (when `autoEvent = true`),
+    - the `onLoaded` callback is invoked.
 - Returns a `Promise<GeoLeafConfig>`.
 
 ---
@@ -139,8 +135,8 @@ await GeoLeaf.Config.loadUrl("../data/config.json", {
 
 ### 4.2 Error handling
 
-- Invalid JSON → controlled log, returns the existing configuration
-- Unreachable URL → error log and clean return (no unhandled exception)
+- Invalid JSON or unreachable URL → the error is logged and the promise is **rejected**
+- `Config.init({ url })` calls `onError`, then rejects too: catch it, the boot stops there
 
 ---
 
@@ -170,16 +166,14 @@ Returns the active profile object (loaded by `ProfileManager`).
 
 ```js
 const profile = GeoLeaf.Config.getActiveProfile();
-if (profile?.panels?.detail?.layout) {
-    // Use the detail panel layout
-}
+console.log(profile?.id, profile?.map?.bounds);
 ```
 
 ---
 
 ## 6. Supported JSON structure
 
-The full structure is shown below (every block is optional except `map`):
+The merged configuration, once the active profile is loaded, has this shape. It is spread over several files: `geoleaf.config.json` accepts only `debug`, `data`, `logging` and `modules`, and the profile files hold the rest (see the [schemas](../schema/README.md)).
 
 ```json
 {
@@ -200,12 +194,11 @@ The full structure is shown below (every block is optional except `map`):
     "ui": {
         "theme": "auto",
         "language": "en",
-        "showLayerManager": true,
-        "showFilterPanel": true,
-        "permalink": {
-            "enabled": true,
-            "mode": "hash"
-        }
+        "showLayerManager": true
+    },
+    "modules": {
+        "filter": { "enabled": true },
+        "permalink": { "enabled": true, "mode": "hash" }
     },
     "basemaps": {
         "osm": {
@@ -229,11 +222,11 @@ The full structure is shown below (every block is optional except `map`):
 1. `GeoLeaf.Config.init({ url })`
 2. `fetch()` of the JSON file
 3. Validation and normalisation of the JSON
-4. `StorageHelper.init(config)` — read/write access to the configuration
-5. `ProfileManager.init(config)` — loading of the active profile
-6. Call to the `onLoaded(config)` callback
-7. Dispatch of `geoleaf:config:loaded` (when `autoEvent = true`)
-8. The `geoleaf.boot.ts` facade then chains:
+4. `ConfigStore.init(config)` — read/write access to the configuration
+5. `ProfileManager.init(config)` — makes the profile manager ready
+6. Dispatch of `geoleaf:config:loaded` (when `autoEvent = true`)
+7. Call to the `onLoaded(config)` callback
+8. The boot (`GeoLeaf.boot()` or `GeoLeaf.mount()`, `app/boot-core.ts`) loads the active profile with `Config.loadActiveProfileResources()`, then chains:
     - `GeoLeaf.init({ map: { target, center, zoom, mapOptions }, ui })` — `target` read from
       `map.target`, then `map.id`, default `"geoleaf-map"` — normalised into
       `GeoLeaf.Core.init({ mapId, … })`, which creates the MapLibre GL map
@@ -247,7 +240,6 @@ The full structure is shown below (every block is optional except `map`):
 | ------------------------------ | ----------------------------------------------- |
 | `init(options)`                | Starts loading the JSON file or the inline data |
 | `loadUrl(url, options?)`       | Loads an external JSON file                     |
-| `loadTaxonomy(url, options?)`  | Loads a category mapping                        |
 | `loadActiveProfileResources()` | Loads the resources of the active profile       |
 | `getAll()`                     | Returns the full configuration                  |
 | `get(path, default?)`          | Reads a field by dotted path                    |
@@ -269,12 +261,11 @@ The types are declared in `config-types.ts`:
 - `GeoLeafConfig` — root object (map, data, ui, basemaps, layers…)
 - `MapConfig` — `map` section (target, bounds, center, zoom, mapOptions…)
 - `DataConfig` — `data` section (activeProfile, profilesBasePath)
-- `UIConfig` — `ui` section (theme, language, controls, permalink)
+- `UIConfig` — `ui` section (theme, language, controls)
 - `ConfigInitOptions` — options of `Config.init()`
 - `BasemapConfig` — definition of a basemap
 - `LayerConfig` — reference to a GeoJSON layer
-- `LayerFileConfig` — structure of a layer configuration file
-- `PermalinkConfig` — URL deep-linking
+- `PermalinkConfig` — URL deep-linking (`modules.permalink`)
 
 ---
 

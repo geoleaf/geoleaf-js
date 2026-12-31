@@ -158,7 +158,7 @@ ensemble de points égaux, quand toute sa forme est que l'un d'eux est là où l
 **pas** dans le `configSchema` : ce sont des défauts de **rendu**, pas des paramètres de
 configuration.
 
-### Le double gate, et pourquoi l'inversion est ici obligatoire
+### Le double gate
 
 C'est la capacité où ce mécanisme est le plus contre-intuitif, et le code l'explique longuement sur
 place :
@@ -173,8 +173,7 @@ place :
 valait `undefined`, et un gate opt-in n'aurait **jamais** enregistré le module — piège découvert au
 smoke runtime, partagé avec `legend`, `filter` et `theme-selector`. Depuis, chaque module de
 capacité est enregistré, et son gate évalué à son `init()`, sur la configuration **fusionnée**
-(`presets/apply-preset.ts` → `gatedModule`). L'opt-out de déclaration demeure, et le commentaire de
-`route-capability.ts` le dit encore obligatoire : son effet est un module monté — et déclaré allumé
+(`presets/apply-preset.ts` → `gatedModule`). L'opt-out de déclaration demeure : son effet est un module monté — et déclaré allumé
 par `getCapabilityStatus()` — sur un profil qui ne dit rien, sans rien décorer.
 
 Le comportement visible reste donc **opt-in** : pas de désignation, ou `enabled` absent ⇒ aucune
@@ -218,12 +217,14 @@ appelant atteignable — voir §Écarts au CDC.
 
 ### Ce que la capacité consomme
 
-| Surface                                                          | Usage                                                                 |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `Core.getMap()` (façade `packages/core/src/api/geoleaf.core.ts`) | Obtenir l'adaptateur actif — chemin canonique, jamais un accès direct |
-| `Layers.getFeatures(layerId)` (façade)                           | Lire les entités de la couche : **la différence clé avec `taxonomy`** |
-| `adapter.addGeoJSONLayer` / `removeLayer`                        | Rendre et retirer la sous-couche d'extrémités                         |
-| `adapter.getLayerRegistry()`                                     | Énumérer les couches lors du balayage et du démontage                 |
+| Surface                                                          | Usage                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Core.getMap()` (façade `packages/core/src/api/geoleaf.core.ts`) | Obtenir l'adaptateur actif — chemin canonique, jamais un accès direct    |
+| `Layers.getFeatures(layerId)` (façade)                           | Lire les entités de la couche : **la différence clé avec `taxonomy`**    |
+| `Layers.getVisibleSubset` / `Layers.isVisible` (façade)          | Ne marquer que les lignes montrées, et suivre la visibilité de la couche |
+| `adapter.updateLayerData`, `showLayer` / `hideLayer`             | Mettre à jour la sous-couche, la montrer ou la masquer avec sa ligne     |
+| `adapter.addGeoJSONLayer` / `removeLayer`                        | Rendre et retirer la sous-couche d'extrémités                            |
+| `adapter.getLayerRegistry()`                                     | Énumérer les couches lors du balayage et du démontage                    |
 
 ⚠️ **C'est ce qui distingue `route` de `taxonomy`**, dont elle reprend par ailleurs le patron :
 `taxonomy` n'applique que du style, `route` a besoin des **coordonnées** pour calculer les
@@ -231,10 +232,12 @@ extrémités — d'où la lecture des entités par le seam générique.
 
 ### Événements
 
-| Événement             | Sens       | Rôle                                                                        |
-| --------------------- | ---------- | --------------------------------------------------------------------------- |
-| `geoleaf:layer:added` | **écouté** | Une couche vient d'être construite : `{ layerId, sourceId, geometryTypes }` |
-| `geoleaf:map:ready`   | **écouté** | Déclenche le balayage unique des couches déjà présentes                     |
+| Événement                                | Sens       | Rôle                                                                                         |
+| ---------------------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `geoleaf:layer:added`                    | **écouté** | Une couche vient d'être construite : `{ layerId, sourceId, geometryTypes }`                  |
+| `geoleaf:map:ready`, `geoleaf:app:ready` | **écouté** | Déclenchent le balayage des couches déjà présentes ; celles du boot sont toutes là au second |
+| `geoleaf:layer:toggle`                   | **écouté** | Les extrémités suivent la visibilité de leur ligne                                           |
+| `geoleaf:filters:applied`                | **écouté** | Une ligne masquée par le filtre emporte ses extrémités                                       |
 
 La capacité **n'émet aucun événement**.
 
@@ -252,8 +255,8 @@ extrémités, et pas seulement celles que le balayage attrape.
 | Décision                                                       | Pourquoi                                                                                                                                                                              | Alternative écartée                                                                     |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | **Capacité de surcouche, sans données propres**                | La ligne est déjà rendue par le moteur GeoJSON. N'ajouter que les extrémités évite un second pipeline de rendu — le défaut exact de l'ancien module `route` et de l'ancien POI        | Un pipeline `routes[]` de premier niveau — c'est la dette que cette capacité a dissoute |
-| **Piloté par les événements, sur le patron `taxonomy`**        | Une couche peut apparaître au boot ou bien après ; deux écouteurs couvrent les deux cas sans câblage impératif                                                                        | Une initialisation impérative au boot — elle raterait tout ajout ultérieur              |
-| **Gate de boot opt-out, gate réel tardif**                     | Le gate de boot lit une configuration **pré-fusion** où la clé n'existe pas encore : un opt-in n'enregistrerait jamais le module et la capacité serait morte en silence               | Un gate opt-in au boot — le défaut a existé, il a été trouvé au smoke runtime           |
+| **Piloté par les événements, sur le patron `taxonomy`**        | Une couche peut apparaître au boot ou bien après ; les écouteurs couvrent les deux cas sans câblage impératif                                                                         | Une initialisation impérative au boot — elle raterait tout ajout ultérieur              |
+| **Gate de déclaration opt-out, gate réel tardif**              | Le module est monté, et le gate tardif, relu à chaque événement sur la configuration fusionnée, décide seul de décorer : un profil qui ne dit rien n'affiche rien                     | Un gate opt-in dès la déclaration                                                       |
 | **Désignation par couche**                                     | Sans elle, toute couche ligne recevrait des marqueurs — sur une couche « réseau » cela produirait une explosion de marqueurs illisible                                                | Décorer toute couche ligne                                                              |
 | **Une seule sous-couche, deux rôles distingués par la donnée** | Deux sous-couches signifiaient deux sources MapLibre par itinéraire là où une suffit. Le fusionnement est possible parce que la dérivation étiquette déjà chaque point avec son rôle  | Deux couches `-start` / `-end` — c'est l'état d'avant, et il doublait les sources       |
 | **Règles pilotées par la donnée, pas seulement une couleur**   | La composition de style rend un rendu complet par règle, **rayon compris** : départ et arrivée peuvent différer en taille, pas seulement en teinte                                    | Ne faire varier que la couleur                                                          |
@@ -298,7 +301,7 @@ directs aux données lors de la dissolution de l'ancien POI.
 `contracts/map-adapter.contract.js` et `contracts/core-module.contract.js` pour les signatures.
 Comme [`branding`](branding.md) et [`coordinates`](coordinates.md), la capacité se donne une vue
 **structurelle** locale de l'adaptateur (`types.ts` → `RouteMapAdapter` : `addGeoJSONLayer`,
-`removeLayer`, `getLayerRegistry`), délibérément permissive et resserrée à la frontière. Elle ne
+`updateLayerData`, `removeLayer`, `showLayer`, `hideLayer`, `getLayerRegistry`), délibérément permissive et resserrée à la frontière. Elle ne
 touche jamais MapLibre directement.
 
 ### Aucune feuille de style

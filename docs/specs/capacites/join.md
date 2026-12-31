@@ -103,13 +103,13 @@ d'information, filtre, greffon `table`. Démonstration : les profils `profiles/m
 
 ## Le patron absent, et le motif de chaque absence
 
-| Fichier du patron           | Présent ? | Motif                                                                                                                        |
-| --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `install.ts`                | ✅        | Ancre unique. Monte `GeoLeaf.Join` et remplit deux emplacements du noyau ; n'importe **jamais** statiquement les deux chunks |
-| `join-capability.ts`        | ✅        | La déclaration, avec un `loader` (capacité chunk), sans `gate` ni `configSchema`                                             |
-| `public-api.ts`             | ✅        | L'objet monté sur `GeoLeaf.Join` ; lire un rapport ne charge pas le moteur                                                   |
-| `config.ts`                 | ❌        | La configuration est par couche (`join`) et par style (`classes`) : aucun bloc `modules.*` à lire                            |
-| `module.ts`, `lifecycle.ts` | ❌        | Aucun cycle de vie `ICoreModule` : la capacité agit quand le chargeur ou un style l'appelle, par les emplacements            |
+| Fichier du patron           | Présent ? | Motif                                                                                                                 |
+| --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `install.ts`                | ✅        | Ancre unique. Monte `GeoLeaf.Join` et remplit deux emplacements du noyau ; n'importe **jamais** statiquement un chunk |
+| `join-capability.ts`        | ✅        | La déclaration, avec un `loader` (capacité chunk), sans `gate` ni `configSchema`                                      |
+| `public-api.ts`             | ✅        | L'objet monté sur `GeoLeaf.Join` ; lire un rapport ne charge pas le moteur                                            |
+| `config.ts`                 | ❌        | La configuration est par couche (`join`) et par style (`classes`) : aucun bloc `modules.*` à lire                     |
+| `module.ts`, `lifecycle.ts` | ❌        | Aucun cycle de vie `ICoreModule` : la capacité agit quand le chargeur ou un style l'appelle, par les emplacements     |
 
 ---
 
@@ -366,11 +366,12 @@ code. Les fichiers de test sont sous `packages/core/__tests__/capabilities/join/
 ## Dépendances et frontières
 
 - **Coût au boot** : seuls la déclaration, l'installateur, la façade et les emplacements entrent
-  dans la clôture de boot ; tout le reste vit dans les deux chunks. Mesure et budgets :
+  dans la clôture de boot ; tout le reste vit dans des chunks chargés à la demande. Mesure et budgets :
   `npm run size` (`LAZY_CHUNK_BUDGETS_GZ_KB` de `scripts/check-bundle-size.cjs`).
 - **Dépendance tierce** : `papaparse`, dans le seul chunk de jointure.
-- **Frontière `capabilities/` → `kernel/` (règle ESLint R.8)** : la capacité passe par le baril de
-  médiation `kernel/shared/index.ts` pour remplir les emplacements et ranger la table.
+- **Frontière `capabilities/` → `kernel/` (règle ESLint R.8)** : la capacité ne passe que par des barils —
+  `kernel/shared/index.ts` pour remplir les emplacements et ranger la table, `kernel/api/index.ts`,
+  `kernel/events/index.ts` et `kernel/security/index.ts` (`validateUrl`).
 - **Aucune dépendance à un greffon** : le greffon `table`, la fiche et le filtre lisent les champs
   joints comme des propriétés natives, sans connaître la capacité.
 - **Agnostique** : aucune source, aucun fournisseur, aucun domaine n'est nommé dans la logique ;

@@ -95,6 +95,7 @@ interface ImportLayerOptions {
     layerName?: string; // defaults to the file name
     visible?: boolean; // default true
     cluster?: boolean; // default false
+    style?: Record<string, unknown>; // flat style keys (color, fillColor, weight…), over a readable default
 }
 
 function importAsLayer(file: File, options?: ImportLayerOptions): Promise<string>;
@@ -129,7 +130,7 @@ function registerConverter(ext: string, converter: IFileConverter): void;
 
 ## Limitations
 
-- **`importAsLayer()` renders on the map but is not added to the layer-manager panel.** It draws the converted GeoJSON via the core map adapter (`GeoLeaf.Core.getMap().addGeoJSONLayer`) — a source plus fill/line/circle sub-layers — but does not register the layer in the layer-manager UI (that registration is core-internal). Use `convert()` if you need the layer listed/toggleable there and add it through your own pipeline.
+- **`importAsLayer()` renders on the map but is not added to the layer-manager panel.** It draws the converted GeoJSON via the core map adapter (`GeoLeaf.Core.getMap().addGeoJSONLayer`) — a source plus fill/line/circle sub-layers — but does not register the layer in the layer-manager UI. For a layer listed and toggleable there, use `convert()`, then `GeoLeaf.Layers.create({ id, label, inlineData })` with the collection it returns.
 - **CSV/TSV** produce **Point** geometries only — from `lat`/`lng` (or `x`/`y`) columns, or a WKT column restricted to `POINT(...)`.
 - **KMZ** reads the first `.kml` entry of the archive; embedded raster overlays (`GroundOverlay`) are not vectorised (a warning is emitted).
 
@@ -137,11 +138,11 @@ function registerConverter(ext: string, converter: IFileConverter): void;
 
 ## Bundle budget
 
-| Part          | Size (gzip)           |
-| ------------- | --------------------- |
-| Plugin bundle | ~26 KB (budget 55 KB) |
+| Part          | Size (gzip) |
+| ------------- | ----------- |
+| Plugin bundle | ~20 KB      |
 
-`@tmcw/togeojson`, `papaparse`, `topojson-client` and `fflate` are bundled inline. `maplibre-gl` is a peer dependency provided by the host page.
+`@tmcw/togeojson`, `papaparse`, `topojson-client` and `fflate` are bundled inline. The only peer dependency is `@geoleaf/core`.
 
 ---
 

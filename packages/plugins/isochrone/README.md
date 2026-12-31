@@ -100,7 +100,8 @@ the profile ranked `zIndex` or lower, and below every layer ranked higher.
 - **Nothing is drawn unless every duration came back.** Refused before any request: `invalid`,
   `no-map`, `no-engine`, `busy`, `too-long` (a duration beyond what the engine accepts, carried as
   `limit`), `cap-reached` (beyond `maxLayers`, carried as `limit`). Then the engine's own reasons:
-  `http` with its `status` and `code`, `timeout`, `network`, `malformed`.
+  `http` with its `status` and `code`, `timeout`, `network`, `malformed`; and `not-covered`, when the
+  longest zone reaches nowhere.
 - **Unmounting the application removes the zones**; the settings given to `configure()` stay.
 
 ### The tool and its options
@@ -180,8 +181,8 @@ and the server may change them:
   `http`, status 400, code 151 — late, but named. A duration beyond 120 is refused before any
   request, as `too-long`. The default durations stay far below both.
 - **A point far from any road is not refused.** The server answers it with a success: one zone
-  per duration, a mesh less than 200 m wide around the point. The plugin draws it, without
-  a message — it does not judge a geometry. Another instance that does refuse such a point is
+  per duration, a mesh less than 200 m wide around the point. The plugin draws nothing
+  then, and answers `not-covered`: no road near the point, or a place the server does not cover. Another instance that does refuse such a point is
   read as any refusal: `http`, with its status and its code.
 
 ### Plugging another engine

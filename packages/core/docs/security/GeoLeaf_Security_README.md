@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf.Security — Security module documentation"
+description: "GeoLeaf.Security: escape HTML, check the protocol of an address and clean the properties of features against script injection."
 ---
 
 # GeoLeaf.Security — Security module documentation
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **Source file (monorepo)**: `packages/core/src/kernel/security/index.ts`
 
 ---
@@ -53,8 +54,7 @@ element.innerHTML = GeoLeaf.Security.escapeHtml(userInput);
 `"` unchanged.
 
 🛑 **Never inside an attribute.** `title="${escapeHtml(x)}"` lets a `"` in `x` close the
-attribute and open another one. Use `escapeAttribute(x)` there. This page said until 24/12/2026
-that both quotes were escaped; the function never did.
+attribute and open another one. Use `escapeAttribute(x)` there.
 
 **Note**: `null` and `undefined` return `""`.
 
@@ -67,7 +67,7 @@ Escapes `&`, `<`, `>`, `"` and `'` for safe use inside an HTML attribute value.
 **Signature**:
 
 ```ts
-escapeAttribute(str: string | null | undefined): string
+escapeAttribute(str: string | null | undefined): SafeHtml
 ```
 
 **Example**:
@@ -95,7 +95,7 @@ validateUrl(url: string, baseUrl?: string, options?: ValidateUrlOptions): string
 **Parameters**:
 
 - `url`: URL to validate (required)
-- `baseUrl`: base URL for relative resolution (default: `location.origin`)
+- `baseUrl`: base URL for relative resolution (default: `document.baseURI`, then the address of the page)
 - `options.httpsOnly`: `true` = rejects `http:`, allows only `https:` and `data:image/`
 
 **Allowed protocols** (normal mode):
@@ -264,7 +264,7 @@ if (zoom === null) {
 
 ### `parseHtmlSafely(html, allowedTags?)`
 
-Parses HTML against a tag allowlist. Converts disallowed elements into text nodes. Validates link `href` values through `validateUrl`.
+Parses HTML against a tag allowlist. Converts disallowed elements into text nodes. A link keeps its `href` only in `http:` or `https:`, and opens in a new tab with `rel="noopener noreferrer"`.
 
 **Signature**:
 
@@ -314,6 +314,19 @@ GeoLeaf.Security.sanitizeHTML(container, htmlContent, {
 
 ---
 
+### `parseXml(text, type?)`
+
+Parses XML — a GPX or a KML file — under the Trusted Types policy of the core, `geoleaf-core`, when the
+page enforces one.
+
+```ts
+parseXml(text: string, type?: "application/xml" | "text/xml"): Document
+```
+
+Any other type throws a `TypeError`.
+
+---
+
 ## No CSRF module
 
 `GeoLeaf.Security.CSRFToken` was removed in 3.4.0. It minted its token in the browser and checked it in the same context, so no server could verify it: it protected nothing while reading like a protection. GeoLeaf authenticates writes with the bearer token of `@geoleaf-plugins/connector`, which adds it to the requests it intercepts — and a browser never attaches a bearer token on its own, which is the condition a CSRF attack relies on.
@@ -350,8 +363,7 @@ This convention guarantees a single DOM-clearing entry point. See `src/kernel/se
 ### Where security is applied
 
 The map of every place where data meets the DOM — the sink, what holds it, and the test that
-reaches it — is §1.1 of the [security contract](SECURITY_CONTRACT.md). It is written once, there:
-this page used to carry a second table, which named an architecture the code no longer has.
+reaches it — is §1.1 of the [security contract](SECURITY_CONTRACT.md). It is written once, there.
 
 In short: feature popups and the side panel are built as **DOM nodes** (`textContent`), the hover
 tooltip writes text escaped by `escapeHtml()` through a sink that accepts nothing else, icons and

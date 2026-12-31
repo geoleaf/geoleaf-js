@@ -111,7 +111,7 @@ either one breaks that guarantee.
 
 Usable, but add subresource integrity (`integrity` + `crossorigin`) where the tag accepts it.
 
-The URLs below pin GeoLeaf's **major** (`@3`): jsDelivr resolves it to the latest 3.x, so the
+The URLs below pin GeoLeaf's **major** (`@4`): jsDelivr resolves it to the latest 4.x, so the
 recipe stays copy-pasteable and cannot go stale. MapLibre is pinned to the **minor** this
 repository tests and the core requires (`maplibre-gl@6.22`); since 6.13 MapLibre publishes its code twice, in the entry and
 in the worker, about half again its former weight — see `packages/core/docs/usage-cdn.md` §8. Pin a full version only if
@@ -262,7 +262,7 @@ Switch between business contexts, each defined by its own profile — configurat
 
 ### Offline Cache
 
-_(through the [`@geoleaf-plugins/offline-ui`](packages/plugins/offline-ui/README.md) plugin)_
+_(the engine is an in-core capability; the [`@geoleaf-plugins/offline-ui`](packages/plugins/offline-ui/README.md) plugin adds the panel)_
 
 - IndexedDB storage for profiles and data
 - Basemap tile caching for offline usage
@@ -287,15 +287,14 @@ _(through the [`@geoleaf-plugins/offline-ui`](packages/plugins/offline-ui/README
 
 - Tabular view of layer features
 - Sortable columns
-- Export to CSV/Excel
-- Synchronized with map selection
+- Export to GeoJSON, CSV, KML, GPX or Excel (XLSX)
+- Ticked rows highlighted on the map, or zoomed to
 
 ### Security
 
-- XSS protection via Content Security Policy
+- XSS protection: escaping and allow-list sanitizing, under a strict Content Security Policy
 - Input sanitization
 - Safe HTML rendering
-- CORS headers support
 
 ---
 
@@ -336,7 +335,7 @@ Usage documentation lives in `packages/core/docs/`; the technical contracts live
 - [GeoJSON Layers](packages/core/docs/geojson/GEOJSON_LAYERS_GUIDE.md) - Vector layers
 - [Labels System](packages/core/docs/labels/GeoLeaf_Labels_README.md) - Map labels
 - [Themes](packages/core/docs/PROFILE_JSON_REFERENCE.md) - Theme system (`config/core/themes.json` + `modules.theme-selector`)
-- [Storage plugin docs](packages/plugins/offline-ui/docs/OVERVIEW.md) - Offline storage
+- [Offline UI](packages/plugins/offline-ui/docs/OVERVIEW.md) - Panel that prepares a device before going offline
 - [Interface](packages/core/docs/ui/GeoLeaf_UI_README.md) - Panels, tools, menu, light and dark
 - [View all modules](packages/core/docs/)
 
@@ -456,13 +455,13 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 ```jsonc
 {
     "id": "reunion",
-    "label": "La Réunion — l'île intense",
-    "displayLabel": "La Réunion",
+    "label": "La Réunion — une île verticale",
+    "displayLabel": "Réunion",
     "icon": "🌋",
     "version": "1.0.0",
     "map": {
         "bounds": [/* … */],
-        "initialMaxZoom": 10,
+        "initialMaxZoom": 14,
     },
     "Files": {
         "themesFile": "config/core/themes.json",
@@ -491,7 +490,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 
 ### Prerequisites
 
-- Node.js 22+ and npm
+- Node.js 22.22.3 or later, and npm (workspaces are required)
 - Modern browser with ES2022+ support
 
 ### Setup
@@ -499,7 +498,7 @@ Which profile to load, and the app-wide capabilities (`modules.*`):
 ```bash
 # Clone repository
 git clone https://github.com/geoleaf/geoleaf-js.git
-cd GeoLeaf-Js
+cd geoleaf-js
 
 # Install dependencies
 npm install
@@ -556,7 +555,7 @@ import "@geoleaf/core/style.css";
 
 ### CDN (jsDelivr)
 
-`@3` pins the major and resolves to the latest 3.x; `maplibre-gl@6.22` beside it is the minor this
+`@4` pins the major and resolves to the latest 4.x; `maplibre-gl@6.22` beside it is the minor this
 repository tests, and the minimum the core requires.
 `npm view @geoleaf/core version` prints what the registry currently serves.
 

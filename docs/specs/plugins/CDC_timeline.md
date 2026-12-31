@@ -291,25 +291,28 @@ classDiagram
     }
     class Declaration {
         <<une seule forme>>
-        cumulative
-        hold
     }
     class Entites {
         field
         start
         end
+        cumulative
+        dates
     }
     class Periode {
         from
         to
+        cumulative
     }
     class Colonnes {
         columns
         as
+        hold
     }
     class Adresse {
         dates
         param
+        hold
     }
     class Axe {
         crans
@@ -338,7 +341,7 @@ sequenceDiagram
     T->>C: passer à la date D
     C-->>T: prête
     T->>C: opacité rendue
-    T->>S: opacité nulle
+    T->>S: retiré
     T-->>U: événement, date affichée
 ```
 

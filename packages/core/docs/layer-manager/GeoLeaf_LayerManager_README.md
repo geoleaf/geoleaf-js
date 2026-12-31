@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.LayerManager — Module documentation"
+description: "GeoLeaf.LayerManager: the Layers panel, with basemaps and layers in sections, their switch, style, labels and opacity."
 ---
 
 # GeoLeaf.LayerManager — Module documentation

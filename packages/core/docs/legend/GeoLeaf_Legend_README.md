@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.Legend — Legend module documentation"
+description: "GeoLeaf.Legend: the map legend, built from the style files of the layers declared in the profile, and how it follows what is visible."
 ---
 
 # GeoLeaf.Legend — Legend module documentation

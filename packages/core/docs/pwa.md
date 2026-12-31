@@ -1,5 +1,6 @@
 ---
 title: "PWA — Configuration and deployment"
+description: "Make a GeoLeaf map installable on Android and iOS as a progressive web app: prerequisites, icons, branding, install prompt and checks."
 ---
 
 # PWA — Configuration and deployment
@@ -16,14 +17,14 @@ GeoLeaf supports installation as a **progressive web app (PWA)** on Android and 
 
 ## Deployment prerequisites
 
-| Requirement                                     | Needed for                                            |
-| ----------------------------------------------- | ----------------------------------------------------- |
-| **HTTPS**                                       | Lighthouse PWA, Service Worker, `beforeinstallprompt` |
-| **Active Service Worker**                       | Offline support, Lighthouse PWA                       |
-| **Valid `manifest.json`**                       | Installability, Lighthouse PWA                        |
-| **192 and 512 px icons** (including `maskable`) | Lighthouse PWA score of 100                           |
-| **`<link rel="manifest">`** in the HTML         | Browser detection                                     |
-| **`theme-color` meta tag**                      | Browser chrome colour                                 |
+| Requirement                                     | Needed for                              |
+| ----------------------------------------------- | --------------------------------------- |
+| **HTTPS**                                       | Service Worker, `beforeinstallprompt`   |
+| **Active Service Worker**                       | Offline support                         |
+| **Valid `manifest.json`**                       | Installability                          |
+| **192 and 512 px icons** (including `maskable`) | Installability, icon on the home screen |
+| **`<link rel="manifest">`** in the HTML         | Browser detection                       |
+| **`theme-color` meta tag**                      | Browser chrome colour                   |
 
 > The Service Worker (`sw-core.js`) and the manifest (`manifest.json`) are included automatically in the variants built by `build-deploy.cjs`. An application built elsewhere copies the worker from the package and fills its pre-cache list — [see below](#an-application-built-outside-this-repository).
 
@@ -110,7 +111,7 @@ This produces 4 files in `apps/geoleaf-app/src/assets/icons/`:
 | `icon-192-maskable.png` | 192×192 | Maskable — Android adaptive icons |
 | `icon-512-maskable.png` | 512×512 | Maskable — maskable splash screen |
 
-> Prerequisite: `sharp` installed in `packages/core` (`npm install --prefix packages/core`).
+> Prerequisite: `sharp`, which the repository does not declare: `npm i -D sharp --no-save`.
 
 ---
 
@@ -145,13 +146,15 @@ The `modules.pwa.*` fields of the configuration override the template values:
 
 ## Enabling the install prompt
 
-The prompt is **disabled by default** (`enabled: false`). To enable it:
+The prompt is **disabled by default** (`enabled: false`), and so is the capability it belongs to. To
+enable both:
 
 ```json
 // profiles/geoleaf.config.json
 {
     "modules": {
         "pwa": {
+            "enabled": true,
             "installPrompt": {
                 "enabled": true
             }
@@ -205,7 +208,7 @@ the window.
 ```typescript
 import { PWA } from "@geoleaf/core";
 
-// Manual initialisation (normally called by boot.ts)
+// Manual initialisation (normally done by the PWA capability at boot)
 PWA.init({
     installPrompt: { enabled: true },
 });
@@ -308,13 +311,11 @@ Running `npm run build:deploy` on its own rebuilds only part of what it copies, 
 
 ---
 
-## Lighthouse validation
+## Checking that the application is installable
 
-To reach a PWA score of 90 or more (ideally 100):
-
-```bash
-npx lighthouse https://your-domain.com --preset=pwa --output=html --output-path=./lighthouse-report.html
-```
+In the browser's developer tools, **Application > Manifest** names what prevents the installation, and
+**Application > Service workers** shows the active worker. Lighthouse no longer has a PWA category since its
+version 12.
 
 Checklist:
 

@@ -1,5 +1,6 @@
 ---
 title: "PWA — see /pwa"
+description: "This address is kept for existing links: the page on the GeoLeaf progressive web app has moved."
 ---
 
 # PWA — this page has moved

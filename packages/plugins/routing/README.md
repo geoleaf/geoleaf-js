@@ -5,7 +5,7 @@ external routing provider for an itinerary between two or more points, and norma
 into a single model whatever the provider.
 
 Routes are computed by the plugin's **itinerary panel**. Two ways open it: the function
-`routing.panel` of the menu, in the tab “Explore”, once `modules.routing.showButton` is on, and the
+`routing.panel` of the menu, beside the tabs, once `modules.routing.showButton` is on, and the
 profile's "Route to here" action (see _Load it eagerly_ below). The interface shows the panel beside
 the map, or in the sheet of a phone. `GeoLeaf.Routing` exposes the rest: the providers
 (`registerProvider`, `getProvider`, `listProviders`), the composition of waypoints (`addWaypoint`,

@@ -38,7 +38,7 @@ Cette défense protège le **rendu navigateur**. Elle ne remplace pas les contr�
 
 L'application (`apps/geoleaf-app/index.html`) expose une CSP de référence en `<meta http-equiv>`. En production, **servez-la en en-tête HTTP** (prioritaire sur la balise meta, et seule forme prise en compte pour `frame-ancestors`).
 
-⚠️ **Ce document a recommandé jusqu'au 08/08/2026 une politique PLUS PERMISSIVE que celle qui est livrée**, et il portait deux énoncés faux : une origine `https://unpkg.com` que le document ne charge plus (MapLibre est auto-hébergé), deux domaines Google que rien ne consomme (Google Fonts supprimé), et un `'sha256-…'` présenté comme « le hash du bootstrap inline » **alors qu'`index.html` n'a aucun script inline** — ses quatre `<script>` sont tous externes, et le document le dit lui-même en commentaire. Un guide de durcissement plus laxiste que le produit qu'il durcit se fait suivre à la lettre, et élargit la surface au lieu de la réduire.
+⚠️ **Ce document a recommandé jusqu'au 08/08/2026 une politique PLUS PERMISSIVE que celle qui est livrée**, et il portait deux énoncés faux : une origine `https://unpkg.com` que le document ne charge plus (MapLibre est auto-hébergé), deux domaines Google que rien ne consomme (Google Fonts supprimé), et un `'sha256-…'` présenté comme « le hash du bootstrap inline » **alors qu'`index.html` n'a aucun script inline** — ses `<script>` sont tous externes, et le document le dit lui-même en commentaire. Un guide de durcissement plus laxiste que le produit qu'il durcit se fait suivre à la lettre, et élargit la surface au lieu de la réduire.
 
 Politique recommandée (durcie — `style-src` **sans** `unsafe-inline` : GeoLeaf applique ses styles dynamiques via le CSSOM, non soumis à `style-src`) :
 

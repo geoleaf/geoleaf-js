@@ -1,9 +1,8 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois de `_docs_projet/vision/`, figés par `audit-report-freshness.cjs --source vision --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (VISION-PATHS-01) ET sur une entrée d'ici qui n'existe plus (VISION-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 4,
+    "generatedCount": 3,
     "paths": [
         "_docs_projet/vision/CDC_plugin-form-builder.md→dist/geoleaf-form-builder.plugin.js",
-        "_docs_projet/vision/CDC_plugin-form-builder.md→travail/roadmaps/roadmap_collecte-terrain-offline.md",
         "_docs_projet/vision/websocket-transports.md→CDC_plugin-websocket.md",
         "_docs_projet/vision/websocket-transports.md→_docs_projet/travail/cdc/CDC_plugin-websocket.md"
     ]

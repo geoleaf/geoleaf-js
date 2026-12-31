@@ -4,14 +4,16 @@ title: cog — l'affichage direct de Cloud Optimized GeoTIFF sur la carte
 plugin_id: cog
 package: "@geoleaf-plugins/cog"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
-date: 25 décembre 2026
+verifie_contre: e2983f2a6
+date: 30 décembre 2026
 ---
 
 # cog — l'affichage direct de Cloud Optimized GeoTIFF sur la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/cog` ·
 **Code :** `packages/plugins/cog/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (f36265004).** Commentaires, README et intitulés de tests : aucun comportement ne change. Relu et inchangé : le reste.
 
@@ -89,7 +91,7 @@ d'infrastructure et complexité opérationnelle en plus.
   dessiner l'image au mauvais endroit (CG-21). ⚠️ Jusqu'en 2.0.0, l'emprise rendue par
   `getBoundingBox()` partait **telle quelle** dans les `coordinates` : sur un fichier en 3857
   c'étaient des mètres, et l'image se posait hors du monde. Le même énoncé vit dans
-  `packages/plugins/cog/README.md` §Limitations : les deux se corrigent ensemble.
+  `packages/plugins/cog/README.md` §Constraints : les deux se corrigent ensemble.
 - **Il ne re-rend pas au zoom.** La couche est une image **statique** : zoomer après le chargement
   pixelise. Un rendu tuilé dynamique demande une solution serveur.
 - **Il ne gère pas un TIFF non géoréférencé** : sans clés géographiques ni échelle de pixel, il n'y
@@ -125,7 +127,7 @@ même défaut d'un cran plus loin.
 ### La forme de `entry.ts`, et ce que `cog` en utilise
 
 Le squelette figé du contrat (§4) a **trois** étapes : i18n, montage du namespace,
-auto-enregistrement. `cog` n'en exerce que **deux** :
+auto-enregistrement. `cog` en exerce **deux**, et y ajoute un chargeur de couche (`registerLayerLoader`) :
 
 | Étape du squelette       | `cog` ?                                                       |
 | ------------------------ | ------------------------------------------------------------- |
@@ -148,9 +150,9 @@ plupart des pages n'appellent jamais. L'appel vit entre une paire de marqueurs
 `GEOLEAF-DEPLOY:GATED-BLOCK cog` que `build-deploy.cjs` retire des variantes qui n'embarquent pas
 le bundle — sans ce retrait `isLazyAvailable("cog")` rendrait vrai et le premier
 `plugins.load("cog")` partirait sur un 404 (gardé par APP-07). **Le plugin ne s'enregistre pas
-paresseusement ; c'est l'hôte qui le charge paresseusement**, et rien ne le déclenche de lui-même —
-ni écouteur, ni créneau de barre d'outils, ni couche déclarative : le consommateur appelle
-`plugins.load("cog")`.
+paresseusement ; c'est l'hôte qui le charge paresseusement**, et deux gestes le déclenchent :
+une couche du profil qui porte `"plugin": "cog"`, que le core charge avec son greffon, ou un appel à
+`plugins.load("cog")`. Il n'a ni écouteur, ni fonction de menu.
 
 ---
 
@@ -196,7 +198,7 @@ chemin `getGeoKeys()` de CG-03 — celui qu'aucune doublure de test ne prend.
 ## Configuration
 
 **Le plugin n'a aucune configuration de module.** Aucun bloc `modules.cog`, aucune lecture de
-`GeoLeaf.Config`, aucun gate. Vérifiable : `grep -rn "Config" packages/plugins/cog/src/` ne rend
+`GeoLeaf.Config`, aucun gate. Vérifiable : `grep -rnE "GeoLeaf\.Config|coreConfigGet" packages/plugins/cog/src/` ne rend
 rien.
 
 **Une couche, en revanche, peut le nommer (2.0.0).** Une configuration de couche portant
@@ -210,7 +212,7 @@ profil.
 
 Ce n'est pas un manque — c'est la conséquence de sa nature. Le contrat (§5) prévoit qu'un plugin
 qui a une configuration la place sous `modules.<id>`, mais rien n'oblige un plugin **impératif** à
-en avoir : `cog` n'agit que lorsque l'intégrateur l'appelle, avec les options passées à l'appel.
+en avoir : `cog` n'agit que pour un appel de l'intégrateur, avec les options de l'appel, ou pour une couche du profil, avec celles que la couche déclare.
 Il n'y a donc rien à décider avant que la carte existe.
 
 Toutes ses options sont des **options d'appel**, documentées dans le contrat exposé ci-dessous.
@@ -262,7 +264,7 @@ La poignée rendue porte `id`, `remove()` et `update(opts)`.
 | `licence`     | Licence de la donnée, affichée après le crédit (« crédit · licence »), sur la carte du core (CG-14). Ignorée sur toute autre carte                                                                                                                              |
 
 Les types correspondants sont **ré-exportés depuis `entry.ts`** — `CogInfo`, `CogLayerHandle`,
-`CogLayerOptions`, `CogLoadOptions`, `CogRasterData` —, donc utilisables par un consommateur typé
+`CogLayerOptions`, `CogLoadOptions`, `CogRasterData`, et l'erreur `CogRefusedError` avec ses codes `CogRefusalCode` —, donc utilisables par un consommateur typé
 sans importer un chemin interne.
 
 ### Événements et i18n
@@ -293,7 +295,7 @@ par `GeoLeaf.plugins.getLoadedPlugins()`.
 | **Indices de bandes numérotés à partir de 1**                                | C'est la convention du domaine géospatial (GDAL, QGIS) ; l'intégrateur lit son fichier avec ces outils                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Compter à partir de 0, comme le tableau interne                                                                                                                                                                               |
 | **Pixels sans donnée laissés transparents**                                  | Le tampon de pixels est créé à zéro : ne rien écrire **est** la transparence. C'est plus sûr que de peindre puis d'effacer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Peindre une couleur de fond                                                                                                                                                                                                   |
 | **La façade a été vidée de sa logique**                                      | `public-api.ts` **était** l'implémentation, ce que le contrat interdit (INV-FACADE) : une façade doit pouvoir être lue en dix secondes pour savoir ce qui est public                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Laisser le pipeline dans la façade                                                                                                                                                                                            |
-| **Enregistrement immédiat dans `entry.ts`, chargement PARESSEUX par l'hôte** | Le plugin n'a ni action de barre d'outils ni écouteur à attendre : une fois son bundle évalué, son API doit être là. Mais le bundle, lui, n'a pas à être sur le chemin critique — c'était le plus lourd de la flotte —, d'où le `registerLazy` d'`init.js` depuis le 07/08/2026, déclenché par un `plugins.load("cog")` explicite                                                                                                                                                                                                                                                                                                           | Une balise `<script>` eager dans `index.html` : c'était la forme d'origine, et elle a été retirée pour ce motif                                                                                                               |
+| **Enregistrement immédiat dans `entry.ts`, chargement PARESSEUX par l'hôte** | Le plugin n'a ni action de barre d'outils ni écouteur à attendre : une fois son bundle évalué, son API doit être là. Mais le bundle, lui, n'a pas à être sur le chemin critique — c'était le plus lourd de la flotte —, d'où le `registerLazy` d'`init.js` depuis le 07/08/2026, déclenché par une couche qui nomme le greffon ou par un `plugins.load("cog")` explicite                                                                                                                                                                                                                                                                    | Une balise `<script>` eager dans `index.html` : c'était la forme d'origine, et elle a été retirée pour ce motif                                                                                                               |
 
 ---
 

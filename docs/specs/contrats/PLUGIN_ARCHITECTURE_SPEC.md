@@ -1,6 +1,6 @@
 # Spécification d'architecture des plugins GeoLeaf — Plugin Contract v1
 
-**Version produit :** GeoLeaf Platform V3
+**Version produit :** GeoLeaf Platform V4
 **Version du document :** 1.5.1
 **Numéro de contrat :** Plugin Contract v1
 **Date :** 8 juin 2026 (clôture S14 : 12 juin 2026)
@@ -47,7 +47,7 @@ autres chemins sans racine se lisent depuis `packages/core/src/` ; ceux qui comm
 
 **Partie II — RÉFÉRENCE / VIVANT (renvois, édition sans RFC)**
 
-- [Annexe A — Séquence de boot B1→B11](#annexe-a--séquence-de-boot-b1b11)
+- [Annexe A — Séquence de boot](#annexe-a--séquence-de-boot)
 - [Annexe B — API détaillée du registry](#annexe-b--api-détaillée-du-registry)
 - [Annexe C — Contrats TypeScript](#annexe-c--contrats-typescript)
 - [Annexe D — Helpers de sécurité et événements](#annexe-d--helpers-de-sécurité-et-événements)
@@ -78,6 +78,9 @@ Une **bibliothèque partagée interne** est un module ESM publié sur npm, impor
 **Invariants non applicables :** `INV-REG`, `INV-NS`, `INV-EXT` (une telle bibliothèque ne s'enregistre pas, n'accède pas au core par namespace et n'a pas de budget de bundle propre au sens plugin). Les invariants `INV-ESM` (ESM pur), `INV-SEC` (helpers de sécurité), `INV-CSS` (injection CSS via le CSSOM) et `INV-FILE` (≤ 700 lignes) **restent de bonnes pratiques recommandées** mais ne sont **pas audités** par le contrat pour ces bibliothèques.
 
 **Liste actuelle :** `@geoleaf/field-renderer` (catalogue de composants de formulaire, modal responsive, bridge, validateurs ; consommée par `editor`). ⚠️ Cette ligne nommait **deux** consommateurs, `editor` et `addpoi`, jusqu'au 08/08/2026 (RFC-003) — `addpoi` a fusionné dans `editor` et n'existe plus.
+
+> _Annoté le 30/12/2026_ : `field-renderer` est consommée par `editor` et `studio`. La liste des bibliothèques est
+> `packages/libs/`.
 
 > ⚠️ **Annotation du 27/07/2026 — le paquet cité plus haut n'a jamais porté ce nom.** La
 > Portée nomme `@geoleaf-plugins/form-renderer`, qui **n'existe pas** : le paquet s'appelle
@@ -148,8 +151,11 @@ Les mots-clés **DOIT**, **NE DOIT PAS**, **DEVRAIT**, **NE DEVRAIT PAS**, **PEU
 | **Façade**         | Fichier `geoleaf.*.ts` exposant l'API publique d'un plugin, **sans** logique métier.                                                                               |
 | **Namespace**      | Surface publique d'un plugin sur `globalThis.GeoLeaf` (ex. `GeoLeaf.Print`, `GeoLeaf.Storage`).                                                                    |
 | **Licence**        | Tout plugin est MIT et publié sur npmjs.org en accès public (`publishConfig.access: "public"`). Le contrat ne connaît qu'une seule classe de plugin — voir §7.     |
-| **PluginRegistry** | Registre runtime des plugins (`GeoLeaf.plugins.*`). Source : `built-in/api/plugin-registry.ts`.                                                                    |
+| **PluginRegistry** | Registre runtime des plugins (`GeoLeaf.plugins.*`). Source : `kernel/api/plugin-registry.ts`.                                                                      |
 | **ModuleRegistry** | Orchestrateur du cycle de vie des modules core (`GeoLeaf.registry`). Source : `app/module-registry.ts`.                                                            |
+
+> _Annoté le 30/12/2026_ : `GeoLeaf._loadModule()` n'existe plus ; un chunk se charge par `import()`, et un plugin par
+> `GeoLeaf.plugins.load()`.
 
 ---
 
@@ -523,21 +529,21 @@ Les **annexes A–D**, les **CDC par plugin**, les documents de référence (boo
 
 > Les annexes **renvoient** aux documents descriptifs maintenus à jour avec le code. Elles ne sont **pas** gelées.
 
-## Annexe A — Séquence de boot B1→B11
+## Annexe A — Séquence de boot
 
-Diagramme de séquence complet, phases 1→11, points de synchronisation (promises + événements DOM), modes d'initialisation profil :
+Diagramme de séquence complet, points de synchronisation (promises et événements DOM), délais, échecs :
 → [`INITIALIZATION_FLOW.md`](INITIALIZATION_FLOW.md).
 
-Repères utiles aux plugins : un plugin s'enregistre en **phase 1.5** (avant `boot()`) ; le storage s'initialise en **phase 7.5** ; `geoleaf:map:ready` puis `geoleaf:app:ready` sont émis en **phase 11**.
+Repères utiles aux plugins : un plugin eager s'enregistre **avant** `GeoLeaf.boot()`, un plugin paresseux se déclare avant lui (`registerLazy`) et peut être chargé dans `beforeBoot` ; le hors-ligne démarre dans le module `shared`, sans être attendu ; `geoleaf:map:ready` est émis au `load` du moteur, **avant** l'application du thème ; `geoleaf:app:ready` l'est à la révélation.
 
 ## Annexe B — API détaillée du registry
 
-`PluginRegistry` (`GeoLeaf.plugins.*`) — structure `PluginEntry`, méthodes (`register`, `registerLazy`, `isLoaded`, `canActivate`, `load`, `getLoadedPlugins`, `getInfo`…), événements, et table des chunks lazy :
+`PluginRegistry` (`GeoLeaf.plugins.*`) — structure `PluginEntry`, méthodes (`register`, `registerLazy`, `isLoaded`, `canActivate`, `load`, `getLoadedPlugins`, `getInfo`…), événements :
 → [`PLUGIN_REGISTRY_BOOT.md`](PLUGIN_REGISTRY_BOOT.md).
 
 ## Annexe C — Contrats TypeScript
 
-Interfaces `ICoreModule`, `IModuleRegistry`, `IModuleUISlot`, `IMapAdapter`, `IGeoLeafConfig`, `IConnector`, règles de dépendances Core → Extension → Plugin, et implémentation d'un `ICoreModule` :
+Interfaces `ICoreModule`, `IModuleRegistry`, `IModuleUISlot`, `IMapAdapter`, `IGeoLeafConfig`, `IConnector`, règles de dépendances kernel, capacités, plugins, et implémentation d'un `ICoreModule` :
 → [`MODULE_CONTRACT.md`](MODULE_CONTRACT.md) (source de vérité : `packages/core/src/contracts/`).
 
 ## Annexe D — Helpers de sécurité et événements
@@ -548,4 +554,4 @@ Interfaces `ICoreModule`, `IModuleRegistry`, `IModuleUISlot`, `IMapAdapter`, `IG
 ---
 
 **Dernière mise à jour :** 12 juin 2026 (doc v1.1.0 — §0 : sous-section « Bibliothèques partagées internes » clarifiant le statut hors-contrat de `form-renderer` ; Sprint S13. Clarification de portée, aucun invariant modifié — pas de RFC.)
-**Version GeoLeaf :** 2.0.0 — Platform V2 · **Plugin Contract v1 (figé)**
+**Version GeoLeaf :** celle de `packages/core/package.json` · **Plugin Contract v1 (figé)**

@@ -1,82 +1,80 @@
 # GeoLeaf-Js — Structure du monorepo
 
-> **Version :** 1.3.0 | **Dernière mise à jour :** 31 mars 2026
-
-**Rôles des répertoires** et conventions (packages, apps, test-deploy, scripts, profils). Pour le workflow quotidien et la release, voir [MONOREPO_WORKFLOW.md](MONOREPO_WORKFLOW.md). Pour l’arborescence détaillée, voir [ARBORESCENCE_QUALIFIEE.md](ARBORESCENCE_QUALIFIEE.md).
+**Rôles des répertoires** et conventions. Pour le workflow quotidien et la release, voir [MONOREPO_WORKFLOW.md](MONOREPO_WORKFLOW.md). Pour l’arborescence détaillée, voir [ARBORESCENCE_QUALIFIEE.md](ARBORESCENCE_QUALIFIEE.md).
 
 ---
 
 ## Vue d’ensemble
 
-| Répertoire          | Rôle principal                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **packages/**       | Packages npm, tous MIT — source du code publié. Le compte se mesure (`npm run versions:check`), il n'est pas recopié |
-| **deploy/**         | Variantes de déploiement prêtes à servir (deploy-core, deploy-full), générées par `npm run build:deploy`             |
-| **scripts/**        | Scripts build, déploiement, audit, sync doc — pas publiés comme packages                                             |
-| **profiles/**       | Profils métier à la racine (référence) ; copies possibles dans package / deploy                                      |
-| **\_docs_projet/**  | Documentation interne (guides, CDC, RFC, roadmaps, audits, docs de travail)                                          |
-| **\_docs_communs/** | Conventions, gabarits et méthodologie partagés (jonction NTFS)                                                       |
+| Répertoire        | Rôle principal                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| **apps/**         | L’application déployable (`apps/geoleaf-app/`), privée, jamais publiée sur npm       |
+| **packages/**     | Le core, les plugins, les bibliothèques, le serveur MCP et la configuration de build |
+| **deploy/**       | Les variantes de l’application prêtes à servir, générées par `npm run build:deploy`  |
+| **docs/**         | Spécifications, références, guides de développement et présentation                  |
+| **e2e/**          | Les tests Playwright                                                                 |
+| **integrations/** | L’extension Claude et ses skills                                                     |
+| **profiles/**     | Les profils de démonstration et les schémas JSON, source unique                      |
+| **scripts/**      | Build, déploiement, contrôles, publication                                           |
 
 ---
 
 ## packages/
 
-Contient les **packages npm** du monorepo.
+| Paquet                           | Rôle                                                                          | npm    |
+| -------------------------------- | ----------------------------------------------------------------------------- | ------ |
+| **packages/core**                | `@geoleaf/core`, la bibliothèque                                              | publié |
+| **packages/mcp**                 | `@geoleaf/mcp`, le serveur MCP qui écrit et valide un profil                  | publié |
+| **packages/plugins/\***          | Les plugins `@geoleaf-plugins/*`                                              | publié |
+| **packages/libs/field-renderer** | `@geoleaf/field-renderer`, l’affichage et la saisie des champs                | publié |
+| **packages/libs/host-runtime**   | Accès typé à l’espace `GeoLeaf`, partagé par les plugins                      | privé  |
+| **packages/libs/profile-kit**    | La logique d’édition d’un profil, partagée par `studio` et `mcp`              | privé  |
+| **packages/libs/profile-bundle** | L’assemblage du bundle d’un profil                                            | privé  |
+| **packages/build-config**        | La configuration de build partagée                                            | privé  |
+| **packages/\_plugin-template**   | Le modèle d’un plugin neuf (`scripts/create-plugin.cjs`), hors des workspaces | privé  |
 
-| Package                             | Rôle                                                                                                      | Licence | Publication      |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- | ---------------- |
-| **packages/core**                   | Bibliothèque GeoLeaf (core)                                                                               | MIT     | npm public       |
-| **packages/plugins/connector**      | Connecteur HTTP REST générique                                                                            | MIT     | npm public       |
-| **packages/plugins/websocket**      | Transport WebSocket temps réel                                                                            | MIT     | npm public       |
-| **packages/plugins/realtime-layer** | Couche temps réel (WebSocket+polling)                                                                     | MIT     | npm public       |
-| **packages/plugins/file-import**    | Import fichiers géospatiaux                                                                               | MIT     | npm public       |
-| **packages/plugins/flatgeobuf**     | Chargement FlatGeobuf + bbox spatial                                                                      | MIT     | npm public       |
-| **packages/plugins/print**          | Plugin impression/export carte (PDF, JPG, 300 DPI, A4/A3)                                                 | MIT     | npmjs.org public |
-| **packages/plugins/measure**        | Mesure et annotation cartographique                                                                       | MIT     | npmjs.org public |
-| **packages/plugins/offline-ui**     | UI offline (sélecteur couches / cache / sync) — moteur in-core (`modules.offline`)                        | MIT     | npmjs (public)   |
-| **packages/plugins/geocoding**      | Recherche d'adresse                                                                                       | MIT     | npm public       |
-| **packages/plugins/table**          | Tableau attributaire des entités d'une couche                                                             | MIT     | npm public       |
-| **packages/plugins/routing**        | Calcul d'itinéraire                                                                                       | MIT     | npm public       |
-| **packages/plugins/navigation**     | Guidage sur un itinéraire                                                                                 | MIT     | npm public       |
-| **packages/plugins/position-share** | Partage de la position des utilisateurs, sur un transport enfichable                                      | MIT     | npm public       |
-| **packages/plugins/isochrone**      | Zones atteignables depuis un point en un temps donné                                                      | MIT     | npm public       |
-| **packages/plugins/editor**         | Édition géométries (Point/Ligne/Polygone) + catalogue form + persistance online/offline (Terra Draw lazy) | MIT     | npmjs.org        |
-| **packages/plugins/cog**            | Rendu Cloud Optimized GeoTIFF                                                                             | MIT     | npmjs.org        |
+Les plugins :
 
-> **Licence — MIT, sans exception.** Tous les paquets du dépôt déclarent `license: MIT`, et c'est désormais gaté (`LIC-05`, `scripts/check-license-headers.cjs`). Le nombre de paquets, ceux qui portent un fichier `LICENSE` et ceux qui portent un `publishConfig` ne sont **pas** recopiés ici : ils se mesurent, `npm run versions:check`.
->
-> ⚠️ Cette ligne a écrit « Les 18 packages déclarent `license: MIT` **et** un `publishConfig` npmjs/public » — trois assertions dont une seule était vraie. Mesuré le 05/08/2026 : **17** paquets, **17/17** en MIT, mais **14/17** portent un `publishConfig`, l'écart étant exactement les 3 paquets privés. Un chiffre recopié en prose diverge sans que rien ne le voie ; une commande, non.
+| Plugin              | Rôle                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `cog`               | Images Cloud Optimized GeoTIFF                                                     |
+| `connector`         | Requêtes authentifiées vers une source de données                                  |
+| `editor`            | Création et modification d’entités, formulaire, envoi en ligne ou différé          |
+| `elevation-profile` | Profil d’altitude d’une ligne                                                      |
+| `file-import`       | Import de fichiers GPX, KML, KMZ, CSV et TopoJSON                                  |
+| `flatgeobuf`        | Couches FlatGeobuf, lues par emprise                                               |
+| `geocoding`         | Recherche d’adresse                                                                |
+| `isochrone`         | Zones atteignables depuis un point en un temps donné                               |
+| `measure`           | Mesures et annotations                                                             |
+| `navigation`        | Guidage sur un itinéraire                                                          |
+| `offline-ui`        | Interface du mode hors ligne ; le moteur est dans le core (`modules.offline`)      |
+| `position-share`    | Partage de la position des utilisateurs                                            |
+| `print`             | Impression et export PDF ou JPG à l’échelle                                        |
+| `realtime-layer`    | Couche mise à jour en continu                                                      |
+| `routing`           | Calcul d’itinéraire                                                                |
+| `spatial-join`      | Comptes, sommes et moyennes des points d’une couche dans les polygones d’une autre |
+| `studio`            | Éditeur de profil dans l’application                                               |
+| `table`             | Tableau des entités d’une couche                                                   |
+| `timeline`          | Couches et fonds datés, joués date par date                                        |
+| `websocket`         | Transport WebSocket                                                                |
 
-- Les **sources** du core sont dans `packages/core/src/` (TypeScript).
-- Les **plugins** dépendent de `@geoleaf/core` et ont leur propre `src/`.
-- Les **artefacts** de build sont dans chaque `packages/<name>/dist/`.
+- **Licence MIT, sans exception**, contrôlée par `scripts/check-license-headers.cjs`. Les versions : `npm run versions:check`.
+- Les **sources** sont dans le `src/` de chaque paquet, les **artefacts** dans son `dist/`.
 
 ---
 
-## Flux vers les dépôts publics — ⚠️ supprimé (20/07/2026)
+## Distribution
 
-Les 3 workflows de miroir (`sync-core-public.yml`, `sync-demo-public.yml`, `sync-plugins-mit-public.yml`) **n'existent plus**. Ils alimentaient `GeoLeaf-Core`, `GeoLeaf-Demo` et `GeoLeaf-Plugins-MIT` ; ces 3 dépôts subsistent, **figés** sur leur dernier état synchronisé.
+Le dépôt public est [`geoleaf/geoleaf-js`](https://github.com/geoleaf/geoleaf-js). Il est alimenté à la main depuis le dépôt de
+travail, par `scripts/port-to-public.cjs`. **Les paquets se distribuent par npm** :
+[MONOREPO_WORKFLOW.md](MONOREPO_WORKFLOW.md) §3.
 
-Motif de la suppression : leur justification (« seul canal par lequel le code MIT est publiquement lisible ») était devenue fausse — `GeoLeaf-Core` est passé privé, donc ils synchronisaient du privé vers du privé — et ils bloquaient la mise en déclaratif des configs de build (ils copiaient `tsconfig.json` et `rollup.config.mjs` verbatim, et échouaient en silence sur source absente).
-
-**La distribution passe exclusivement par npm** : `@geoleaf/core` et `@geoleaf-plugins/*`, tous MIT/public.
-
-Le sort des 3 dépôts satellites — suppression ou passage public du monorepo lui-même — s'est tranché au passage public. Le dossier de préparation est `rapport_passage-public.md` : il vit à l'atelier, **il n'est pas publié**, et le lien qui y menait a été retiré plutôt que repointé — un renvoi qui 404 chez le lecteur public est pire qu'une mention sans lien.
-
-> ⚠️ **Ce lien pointait un document d'atelier** — un texte et une cible
-> qui désignaient deux documents différents. `check-dead-links` ne voit pas cette classe : la
-> cible existait, donc le lien était vert **en menant ailleurs que là où il disait**. Repointé le
-> 01/08/2026, à l'archivage de la roadmap qui l'aurait rendu franchement mort.
-
-> `verify-core-standalone.cjs` reste en vigueur. Il n'a jamais dépendu des miroirs : c'est une frontière d'**architecture** (le core ne référence aucun plugin), câblée dans `ci:local`, `ci.yml` et `.husky/pre-commit` depuis ARCHI S0.
+`scripts/verify-core-standalone.cjs` tient la frontière d’architecture : le core ne référence aucun plugin.
 
 ## Templates démo et deploy/
 
-- **`packages/core/index.html`** + **`packages/core/init.js`** : point d’entrée de la démo officielle, co-localisés avec le package core. Servent de **templates source** pour `build-deploy.cjs` : les chemins relatifs sont réécrits vers la structure plate du deploy.
-- **`packages/core/demo/`** : fichiers support démo uniquement — `demo-header.html` (barre header avec sélecteurs) et `demo.extensions.js` (log verbeux, sélecteur de thème CSS, sélecteur de profil). Les deux blocs à retirer pour tout projet réel sont balisés `DEMO ONLY` dans `index.html`.
+- **`apps/geoleaf-app/`** : l'application déployable (`@geoleaf/app`, privée) — `index.html`, `init.js`, `boot-guard.js`, `manifest.json`, icônes. C'est la **source unique** que `build-deploy.cjs` assemble ; son contrat est [`docs/specs/contrats/APP_SHELL.md`](../specs/contrats/APP_SHELL.md).
 - **`deploy/`** : application prête à copier sur un serveur (chemins plats, bundles minifiés). **`npm run build:deploy`** produit les variantes livrables ; `scripts/build-deploy-coverage.cjs` produit en plus **`deploy-coverage/`**, une copie instrumentée qui n'est **pas** un livrable. La liste ne se recopie pas ici — elle se lit sur le disque (`ls deploy/`) ou dans `scripts/build-deploy.cjs`.
-
-    > 🛑 **Cette ligne a décrit TROIS variantes dont `deploy-addpoi` jusqu'au 08/08/2026, et les trois assertions qu'elle portait étaient fausses ensemble.** `addpoi` a fusionné dans `editor` le 05/08/2026 : le plugin, la variante et le port **8770** ont disparu le même jour. Le motif écrit ici — « AddPOI et Editor sont mutuellement exclusifs, d'où trois variantes et non deux » — est **éteint**, pas seulement périmé : c'est le mode d'échec où la cible est correctement décrite et où la contrainte qui la motivait est tombée. Les ports E2E réels sont dérivés par `e2e/helpers/base-url.ts` et déclarés dans `playwright.config.js` — ne pas les recopier non plus.
 
 ---
 
@@ -84,12 +82,12 @@ Le sort des 3 dépôts satellites — suppression ou passage public du monorepo 
 
 Variantes de déploiement **prêtes à servir**, générées en une fois par **`npm run build:deploy`** (script `scripts/build-deploy.cjs`).
 
-| Dossier                | Contenu                                    |
-| ---------------------- | ------------------------------------------ |
-| **deploy/deploy-core** | Core seul (minifié + profils de démo)      |
-| **deploy/deploy-full** | + Storage + Cog + Editor (édition unifiée) |
+| Dossier                | Contenu                                                               |
+| ---------------------- | --------------------------------------------------------------------- |
+| **deploy/deploy-core** | Core et greffons sans drapeau de variante (minifiés), profils de démo |
+| **deploy/deploy-full** | + Offline UI + COG + Editor                                           |
 
-Chaque variante contient index.html, dist/, css/, icons/, profiles/. Utilisé pour tests manuels, E2E Playwright et validation avant release. Servir par n'importe quel serveur statique qui connaît le type MIME de `.mjs` — le contrat serveur voyage dans chaque variante livrable, écrit par `scripts/build-deploy.cjs`. La suite E2E sert elle-même `deploy-core` et `deploy-full` par `http-server` (`playwright.config.js`).
+Chaque variante contient index.html, dist/, css/, icons/, profiles/, vendor/. Utilisé pour tests manuels, E2E Playwright et validation avant release. Servir par n'importe quel serveur statique qui connaît le type MIME de `.mjs` — le contrat serveur voyage dans chaque variante livrable, écrit par `scripts/build-deploy.cjs`. La suite E2E sert elle-même `deploy-core` et `deploy-full` par `http-server` (`playwright.config.js`).
 
 ---
 
@@ -107,7 +105,7 @@ Ces scripts ne sont **pas publiés** sur npm ; ils font partie du dépôt GeoLea
 
 ## Profils
 
-- **`profiles/`** à la **racine** : **source unique** des profils métier (ex. `profiles/monde/`). Structure : `profile.json`, `taxonomy.json`, `layers.json`, `mapping.json`, `themes.json`, `basemaps.json`, `layers/<layerId>/`, etc. C’est la source utilisée en développement, par `build-deploy.cjs`, et synchronisée vers le repo public MIT par le CI.
+- **`profiles/`** à la **racine** : **source unique** des profils métier (ex. `profiles/monde/`). Structure : `profile.json`, `config/core/` (thèmes, couches, fonds, interface, menu…), `config/plugins/<module>.json`, `layers/<layerId>/`, `icons/`. C’est la source utilisée en développement et par `build-deploy.cjs`.
 - **`deploy/*/profiles/`** : **copie** du ou des profils injectée par `build-deploy.cjs` pour chaque variante produite.
 
 En résumé : **source = `profiles/` à la racine uniquement** — ne pas dupliquer dans `packages/core/`.
@@ -116,27 +114,20 @@ En résumé : **source = `profiles/` à la racine uniquement** — ne pas dupliq
 
 ## Documentation
 
-La documentation est répartie en trois zones distinctes :
+| Emplacement                                  | Contenu                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **`packages/core/docs/`**                    | L’usage : démarrage, tutoriels, recettes, configuration. Source de `www.geoleaf.dev/docs/` |
+| **`docs/specs/`**                            | Les contrats : noyau, capacités, plugins, bibliothèques, RFC (`docs/specs/rfc/`)           |
+| **`docs/reference/`**                        | La référence, en partie générée                                                            |
+| **`docs/guides/`**, **`docs/presentation/`** | Guides de développement, présentation d’ensemble                                           |
+| **`packages/*/README.md`**                   | La vitrine de chaque paquet, sur npm                                                       |
 
-- **`packages/core/docs/`** : la documentation d’**USAGE** — démarrage, tutoriels, recettes, guides de configuration, README de module. C’est la source du site VitePress rendu sur `www.geoleaf.dev/docs/`. ⚠️ **`docs/api/` et `docs/public/` n’en font PAS partie** : ce sont deux arbres GÉNÉRÉS et gitignorés. `docs-dist/` (à la racine) est l’artefact du build VitePress : **jamais commité**. ⚠️ La chaîne « synchronisée vers GeoLeaf-Core par la CI, puis publiée via GitHub Pages » est **caduque** — les 3 workflows de miroir ont été supprimés. Le seul canal restant est `npm run docs:deploy`, manuel.
-    - ⚠️ **Cette ligne a dit « documentation publique complète » et « 62 `.md` » jusqu’au 11/08/2026, et les deux sont faux** : il y en a **60**, et surtout elle n’est pas la doc publique _complète_ mais **un tiers de celle-ci** — `docs/specs/` porte le contrat, `docs/reference/` la référence dérivée. Le partage fait règle : [`DOCS_SOURCE_AND_SYNC.md`](DOCS_SOURCE_AND_SYNC.md).
-    - ⚠️ **Elle disait aussi ce répertoire « exclu du tarball npm par une négation dans `files[]` »** — c’est le répertoire **entier** qui a quitté `files[]` le 11/08/2026 : un tarball n’emporte plus que `README.md` + `dist/`.
-- **`_docs_projet/`** : documentation interne — CDC, guides opérationnels, RFC, roadmaps, audits, docs de travail. Non synchronisée vers le repo public.
-- **`_docs_communs/`** : conventions de code, gabarits de documents, méthodologie de travail (jonction NTFS partagée). Non synchronisée.
-
-Voir [DOCS_SOURCE_AND_SYNC.md](DOCS_SOURCE_AND_SYNC.md) pour la gouvernance documentaire complète.
+`packages/core/docs/api/`, `packages/core/docs/public/` et `docs-dist/` sont générés et ne sont pas versionnés. Aucun `docs/` ne
+part dans un paquet npm. Le partage fait règle : [DOCS_SOURCE_AND_SYNC.md](DOCS_SOURCE_AND_SYNC.md).
 
 ---
 
 ## Documentation associée
 
-- [MONOREPO_WORKFLOW.md](MONOREPO_WORKFLOW.md) — workflow quotidien, release, CI, sécurité.
-- [ARBORESCENCE_QUALIFIEE.md](ARBORESCENCE_QUALIFIEE.md) — arborescence détaillée du dépôt, **générée**.
-- Le guide de distribution — build, artefacts, test-deploy, publication npm — est **interne et non publié** : c'est une procédure d'exploitation, pas de la doc d'usage. Il vit dans le dépôt de travail et n'est donc pas atteignable depuis ici ; c'est délibéré, et le nommer par son chemin donnerait un renvoi qui ne résout pas.
-
-> ⚠️ Les deux premières entrées portaient un **texte et une cible qui désignaient deux
-> documents différents** — `PROJECT_TREE.md` pour `ARBORESCENCE_QUALIFIEE.md`, et le guide de
-> distribution interne pour cette même arborescence. `check-dead-links` ne
-> voit pas cette classe : la cible résolvait, donc la gate se taisait. C'est la troisième
-> occurrence du même défaut dans ce seul fichier — voir l'avertissement du §Flux vers les
-> dépôts publics, qui en consigne une autre.
+- [MONOREPO_WORKFLOW.md](MONOREPO_WORKFLOW.md) — construire, tester, publier.
+- [ARBORESCENCE_QUALIFIEE.md](ARBORESCENCE_QUALIFIEE.md) — l’arbre détaillé du dépôt, **généré**.

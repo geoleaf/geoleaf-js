@@ -1,10 +1,11 @@
 ---
 title: "Label Button Manager"
+description: "The internal manager of the button that shows or hides the labels of a layer: purpose, architecture and behaviour."
 ---
 
 # Label Button Manager
 
-**Module:** `packages/core/src/modules/optional/labels/label-button-manager.ts`
+**Module:** `packages/core/src/capabilities/labels/label-button-manager.ts`
 
 ## Table of Contents
 
@@ -39,7 +40,7 @@ The **Label Button Manager** is a centralized controller for label toggle button
 ### Source file structure
 
 ```
-optional/labels/
+packages/core/src/capabilities/labels/
 ├── label-button-manager.ts       // Centralized button manager (this module)
 ├── labels.ts                     // Label rendering engine
 └── label-renderer.ts             // Low-level label rendering
@@ -69,7 +70,7 @@ Creates a label button for a layer during first render.
 
 - Checks if button already exists (prevents duplicates)
 - Creates button with label icon
-- Uses i18n key `aria.labels.toggle` for `aria-label` and `title`
+- Names the layer in `aria-label` (`aria.labels.toggle_named`), or uses `aria.labels.toggle` when its name is unknown; `title` is `aria.labels.toggle`
 - Attaches click handler for label toggle
 - Inserts button before visibility toggle in controls
 - Initially disabled until first sync
@@ -88,54 +89,20 @@ const button = GeoLeaf._LabelButtonManager.createButton("poi-restaurants", contr
     class="gl-layer-manager__label-toggle gl-layer-manager__label-toggle--disabled"
     type="button"
     disabled
-    aria-label="Afficher/masquer les étiquettes"
-    aria-pressed="false"
+    aria-label="…"
+    title="…"
 >
-    <span class="gl-layer-manager__label-toggle-icon">🏷️</span>
+    <span class="gl-layer-manager__label-toggle-icon" aria-hidden="true">🏷️</span>
 </button>
 ```
 
 ---
 
-#### `sync(layerId)` — does not exist
-
-::: danger
-`sync()` is not part of the surface. `_LabelButtonManager` exposes `createButton`,
-`syncImmediate` and `removeButtons`, plus the private `_doSync` / `_getState` / `_applyState`.
-There is no `sync`. Inside the core, `kernel/themes/theme-applier/visibility.ts` calls
-`syncImmediate`.
-:::
-
-::: danger NO DEBOUNCE EXISTS — corrected 04/09/2026
-This page described, in three places, a debounced path with a 300 ms timer and a
-`_syncTimeouts` map. **None of it is in the code, and none of it ever was measured to be.**
-`label-button-manager.ts` is 168 lines and contains no `setTimeout`, no `clearTimeout` and no
-timer state at all; `_doSync` finds the button and repaints it, synchronously. Whoever read
-this page and staggered their calls to avoid "bursts of DOM updates" was pacing around a
-mechanism that does not exist.
-:::
-
-**Use Cases:**
-
-- Style file loaded
-- Configuration updated
-- Theme changed
-- Non-critical state changes
-
----
-
 #### `syncImmediate(layerId)`
 
-::: tip USE THE PUBLIC ROUTE — `GeoLeaf.Labels.syncLayerControl(layerId)`
-Since 04/09/2026 this repaint has a **public** name. `_LabelButtonManager` is internal: it
-exists on the mounted object, so the type contract has to declare it, but nothing promises it
-survives a refactor. This page taught the internal key by name for a long time, which is how
-integrators came to depend on it; the repository's migration table
-(`docs/reference/consumers/INTERNAL_MEMBER_MIGRATION.md`) records the route for each
-internal member. It is cited rather than linked on purpose: this page is built as part
-of the documentation site, whose root stops at `packages/core/docs/`, so a link
-climbing out of it resolves on disk and is dead in the published site.
-The description below documents the internal method; the public route delegates to it.
+::: tip Use the public route — `GeoLeaf.Labels.syncLayerControl(layerId)`
+`_LabelButtonManager` is internal and may change without notice. The public route delegates to the
+method described here.
 :::
 
 Synchronizes button state immediately.
@@ -149,7 +116,7 @@ Synchronizes button state immediately.
 **Behavior:**
 
 - Re-reads the layer's state and repaints the button, synchronously
-- No-op on an empty `layerId`, or when the layer has no row on screen
+- No-op on an empty `layerId`, when the layer has no row on screen, or when `modules.labels.enabled` is `false`
 
 **Example:**
 
@@ -207,13 +174,13 @@ Collects current state from all relevant components.
 - `layerId` - Layer identifier
 - `layerExists` - Layer found in `GeoJSONCore.getLayerById()`
 - `layerVisible` - Layer visibility from `_visibility.current`
-- `labelEnabled` - Style has `label.enabled: true`
+- `labelEnabled` - The labels of the layer are enabled: the `label` object of its style, or the `labels` block of its configuration when the style has none
 - `areLabelsActive` - Labels currently displayed for this layer
 
 **Dependencies:**
 
-- `GeoJSONCore.getLayerById()` - Layer data access (internal module `built-in/geojson/core.ts`)
-- `Labels.areLabelsEnabled()` - Label visibility status (internal module `optional/labels/labels.ts`)
+- `GeoJSONCore.getLayerById()` - Layer data access (internal module `kernel/geojson/core.ts`)
+- `Labels.areLabelsEnabled()` - Label visibility status (internal module `capabilities/labels/labels.ts`)
 
 ---
 
@@ -259,19 +226,8 @@ ELSE:
 
 ### The module holds NO state
 
-This section described a `_syncTimeouts: Map<layerId, timeoutId>` with a create / cancel /
-delete lifecycle. **That map does not exist** (corrected 04/09/2026), and neither does the
-debounce it served.
-
-The module is stateless by design, which the [Key Design Principles](#key-design-principles)
-above already said and this section contradicted: the button's appearance is derived, on each
-call, from state read live elsewhere — see [State Sources](#state-sources) just below. Nothing
-is cached, so nothing can go stale, and there is no pending work to cancel.
-
-::: warning
-`sync()` does not exist either. An external caller uses `GeoLeaf.Labels.syncLayerControl()`,
-which repaints synchronously.
-:::
+The appearance of the button is derived, on each call, from state read live elsewhere — see
+[State Sources](#state-sources) just below. Nothing is cached, so nothing can go stale.
 
 ---
 
@@ -279,11 +235,11 @@ which repaints synchronously.
 
 The module does NOT store layer state. It queries live state from:
 
-1. **`GeoJSONCore.getLayerById()`** (imported from `built-in/geojson/core.ts`)
+1. **`GeoJSONCore.getLayerById()`** (imported from `kernel/geojson/core.ts`)
     - `_visibility.current` - Layer visibility
-    - `currentStyle.label.enabled` - Label configuration
+    - `currentStyle.label`, else the `labels` block of the configuration - Label configuration
 
-2. **`Labels.areLabelsEnabled()`** (imported from `optional/labels/labels.ts`)
+2. **`Labels.areLabelsEnabled()`** (imported from `capabilities/labels/labels.ts`)
     - Current label visibility for layer
 
 **Benefits:**
@@ -303,10 +259,10 @@ The button follows these **simple rules**:
 1. **Button is ALWAYS visible** for all layers
 2. **Button is clickable** IF:
     - Layer is visible (`_visibility.current = true`)
-    - AND style has `label.enabled: true`
+    - AND the labels of the layer are enabled, by its style or by its configuration
 3. **Button is disabled (grayed)** IF:
     - Layer is hidden
-    - OR style has `label.enabled: false`
+    - OR its labels are not enabled
 4. **Button shows active state** IF:
     - Button is clickable
     - AND labels are currently displayed
@@ -366,37 +322,16 @@ The button follows these **simple rules**:
 
 ### Example 1: Layer Manager Initial Render
 
-**File:** `built-in/layer-manager/renderer.ts`
+The layer manager does not call this module. It announces that the controls of a row are drawn, and
+the `labels` capability answers by creating the button, in `capabilities/labels/lifecycle.ts`:
 
 ```javascript
-// During first render of layer in Layer Manager
-function _renderLayerItem(layerId) {
-    const layerItem = document.createElement("div");
-    layerItem.classList.add("gl-layer-manager__item");
-    layerItem.setAttribute("data-layer-id", layerId);
-
-    const controls = document.createElement("div");
-    controls.classList.add("gl-layer-manager__item-controls");
-
-    // Create label button
-    if (GeoLeaf._LabelButtonManager) {
-        GeoLeaf._LabelButtonManager.createButton(layerId, controls);
-    }
-
-    // Create visibility toggle
-    const visibilityToggle = _createVisibilityToggle(layerId);
-    controls.appendChild(visibilityToggle);
-
-    layerItem.appendChild(controls);
-    return layerItem;
-}
+LabelButtonManager.createButton(detail.layerId, detail.controlsContainer);
 ```
 
 ---
 
 ### Example 2: Style Loader Sync
-
-**File:** `optional/labels/labels.ts`
 
 ```javascript
 // After loading new style file
@@ -415,28 +350,11 @@ async function loadStyle(layerId, styleId) {
 
 ### Example 3: Layer Visibility Toggle
 
-**File:** `built-in/layer-manager/visibility-checker.ts`
+Showing or hiding a layer repaints its button without any call of yours
+(`kernel/geojson/layers/visibility.ts`):
 
 ```javascript
-// User toggles layer visibility
-function toggleLayerVisibility(layerId) {
-    const layerData = GeoJSONCore.getLayerById(layerId);
-
-    if (layerData._visibility.current) {
-        // Hide MapLibre layer
-        map.setLayoutProperty(layerId, "visibility", "none");
-        layerData._visibility.current = false;
-    } else {
-        // Show MapLibre layer
-        map.setLayoutProperty(layerId, "visibility", "visible");
-        layerData._visibility.current = true;
-    }
-
-    // Sync label button IMMEDIATELY (urgent update)
-    if (GeoLeaf._LabelButtonManager) {
-        GeoLeaf._LabelButtonManager.syncImmediate(layerId);
-    }
-}
+GeoLeaf.Layers.setVisibility("poi-restaurants", false, "user");
 ```
 
 ---
@@ -451,9 +369,9 @@ const onLabelToggle = function (ev) {
     ev.preventDefault();
     if (button.disabled) return;
 
-    // Verify label.enabled in current style
+    // The labels of the style, else those of the layer's configuration
     const layerData = GeoJSONCore.getLayerById(layerId);
-    const labelEnabled = layerData?.currentStyle?.label?.enabled === true;
+    const labelEnabled = resolveLayerLabelConfig(layerData)?.enabled === true;
 
     if (!labelEnabled) return;
 
@@ -477,7 +395,7 @@ const onLabelToggle = function (ev) {
 
 ### Test File
 
-**Location:** `packages/core/__tests__/labels/label-button-visibility.test.ts`
+**Location:** `packages/core/__tests__/capabilities/labels/` (`label-button-manager.test.ts`, `label-button-visibility.test.ts`)
 
 ### Test Coverage
 
@@ -551,11 +469,7 @@ describe("LabelButtonManager", () => {
 
 ### Which method to call
 
-::: warning
-There is **one** synchronisation path, and every row below names the same one. This table used
-to separate "urgent" from "debounced" scenarios; since the debounce does not exist, the
-distinction it drew was between two intents, not two entry points — and it read as a choice.
-:::
+There is one synchronisation path, and every row below names it.
 
 | Scenario                   | Path                        | Reason                                  |
 | -------------------------- | --------------------------- | --------------------------------------- |

@@ -1,5 +1,6 @@
 ---
 title: "Offline cache panel"
+description: "Turn on the offline cache panel of the offline-ui plugin, where a user downloads a zone and follows what waits to be sent."
 ---
 
 # Offline cache panel

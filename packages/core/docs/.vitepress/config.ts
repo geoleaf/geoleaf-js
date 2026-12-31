@@ -22,7 +22,8 @@ export default defineConfig({
 
     lang: "en-US",
     title: "GeoLeaf",
-    description: "GeoLeaf documentation — @geoleaf/core v3",
+    description:
+        "Documentation of GeoLeaf, the open-source web mapping library built on MapLibre GL JS",
 
     // Set to `false` once the 26 dead links were repaired. While it was `true`,
     // VitePress MASKED dead links at build: combined with a `check:links` wired

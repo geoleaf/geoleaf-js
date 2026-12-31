@@ -1,6 +1,6 @@
 # GeoLeaf-JS — Module Contract (v3.2.0)
 
-**Version produit :** GeoLeaf Platform V3
+**Produit :** GeoLeaf Platform V4
 **Source de vérité :** `packages/core/src/contracts/`
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
@@ -12,16 +12,6 @@ fichier : ils valent pour `packages/plugins/<nom>/src/`, quel que soit le plugin
 > **descriptif et vivant** — il suit le code. Les règles **normatives figées** vivent dans
 > [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) ; en cas de divergence, la
 > spec prévaut.
-
-> ⚠️ **Réécrit le 27/07/2026 — la version 2.0.0 décrivait une couche d'architecture
-> supprimée.** Elle était bâtie sur trois niveaux « Core / **Extensions lazy** / Plugins »,
-> avec une table de 12 clés `_loadModule()` pointant des fichiers `src/lazy/*.ts`. Or
-> `packages/core/src/bundle-esm-entry.ts:20` acte que **`GeoLeaf._loadModule` et
-> `GeoLeaf._loadAllSecondaryModules` sont supprimés (BREAKING, S5)**, et le répertoire
-> `src/lazy/` n'existe pas. Un tiers du document enseignait donc une API absente — dont une
-> procédure « Ajout d'un nouveau module lazy » en quatre étapes, inexécutable. Le reste
-> citait `src/modules/built-in/*`, racine éclatée depuis, et ne connaissait que **2 plugins**
-> sur les 13 publiés.
 
 ---
 
@@ -95,26 +85,20 @@ node -p "Object.keys(require('./packages/core/package.json').exports).filter(k =
 
 On en ajoute quand on veut ; **on n'en retire jamais**.
 
-> ⚠️ **Cette phrase a annoncé « Six contrats » et les a énumérés jusqu'au 11/08/2026 ; il y en
-> avait huit.** `preset.contract.js` et `sync.contract.js` ont été ajoutés depuis, sans que la
-> liste bouge. 🛑 **Le défaut est instructif : le paragraphe énonçait la règle qui prédisait sa
-> propre dérive** — « on en ajoute quand on veut » — et recopiait quand même le compte. Une liste
-> qui grandit par conception ne se fige pas en prose ; elle se dérive.
-
 ---
 
 ## Règles de dépendances
 
-| Règle                                                                            | Statut                                                                                          | Gate                                                              |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `packages/core/src/` → `@geoleaf-plugins/*`                                      | **INTERDIT**                                                                                    | `scripts/verify-core-standalone.cjs` — CI, pre-commit, `ci:local` |
-| `capabilities/**` → import profond sous `kernel/**`                              | **INTERDIT**                                                                                    | règle ESLint **R.8**                                              |
-| `capabilities/**` → baril `kernel/<domaine>/index.ts`, hub `*-types.ts`, ou seam | autorisé                                                                                        | —                                                                 |
-| `capabilities/**` → `adapters/maplibre/*`, `app/`                                | **INTERDIT**                                                                                    | ESLint                                                            |
-| kernel → `capabilities/**`                                                       | **INTERDIT** — le kernel est le substrat                                                        | —                                                                 |
-| plugin → core                                                                    | via le **namespace global** ou les 6 sous-chemins `types`, jamais par un alias vers les sources | `verify-plugin-core-boundary`                                     |
-| plugin → plugin                                                                  | autorisé **via dépendance npm déclarée**, jamais par réécriture de chemins au build             | [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) §7   |
-| core → `@geoleaf/host-runtime`                                                   | **INTERDIT** — la dépendance est à sens unique                                                  | ADR-11                                                            |
+| Règle                                                                            | Statut                                                                                        | Gate                                                              |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `packages/core/src/` → `@geoleaf-plugins/*`                                      | **INTERDIT**                                                                                  | `scripts/verify-core-standalone.cjs` — CI, pre-commit, `ci:local` |
+| `capabilities/**` → import profond sous `kernel/**`                              | **INTERDIT**                                                                                  | règle ESLint **R.8**                                              |
+| `capabilities/**` → baril `kernel/<domaine>/index.ts`, hub `*-types.ts`, ou seam | autorisé                                                                                      | —                                                                 |
+| `capabilities/**` → `adapters/maplibre/*`, `app/`                                | **INTERDIT**                                                                                  | ESLint                                                            |
+| kernel → `capabilities/**`                                                       | **INTERDIT** — le kernel est le substrat                                                      | —                                                                 |
+| plugin → core                                                                    | via le **namespace global** ou les sous-chemins `types`, jamais par un alias vers les sources | `verify-plugin-core-boundary`                                     |
+| plugin → plugin                                                                  | autorisé **via dépendance npm déclarée**, jamais par réécriture de chemins au build           | [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) §7   |
+| core → `@geoleaf/host-runtime`                                                   | **INTERDIT** — la dépendance est à sens unique                                                | ADR-11                                                            |
 
 ⚠️ **`no-plugin-in-core` est une frontière d'ARCHITECTURE.** Elle garantit que le core reste
 **autonome et tree-shakeable**, et ne dépend d'aucune propriété des plugins autre que le fait
@@ -185,10 +169,10 @@ _g.GeoLeaf.plugins.register("cog", {
 n'est pas cassé — le champ est simplement ignoré.
 
 `src/entry.ts` est **le** fichier à lire en premier pour comprendre un plugin : il porte
-6 étapes numérotées qui donnent d'un coup l'i18n, le namespace monté, le cycle de vie, le
+les étapes qui donnent d'un coup l'i18n, le namespace monté, le cycle de vie, le
 manifeste `plugins.register`, les fonctions du menu et l'action.
 
-Conformité vérifiée par `scripts/verify-plugin-contract.cjs` (PC-01…PC-13), en CI et en
+Conformité vérifiée par `scripts/verify-plugin-contract.cjs` (règles `PC-*`, listées en tête du script), en CI et en
 pre-commit. Le compte de plugins conformes est ce que le gate imprime — il n'est pas recopié ici.
 
 ---
@@ -250,9 +234,9 @@ Le core traite le contenu d'un bloc `modules.<id>` comme **opaque** : les clés 
 appartiennent au module (INV-CONFIG / INV-FRONT). La lecture passe par
 `GeoLeaf.Config.getModuleConfig("<id>", "<chemin>", <défaut>)`.
 
-⚠️ **La posture est OPT-OUT**, et c'est une conséquence de l'ordre du boot : la gate de la
-Pass 2 lit la config **pré-fusion**, les ressources de profil se chargeant après elle. Détail
-et conséquence dans `specs/CDC_kernel.md` §Séquence de boot.
+⚠️ **Le gate est évalué dans `init()`, sur la configuration effective** : un `enabled: false` posé
+dans le profil est honoré. La plupart des capacités sont opt-out ; chacune le déclare dans son
+`<id>-capability.ts`. Détail dans `specs/CDC_kernel.md` §Séquence de boot.
 
 L'inventaire exhaustif des paramètres est dans
 [`docs/reference/inventaire_config_parametres.md`](../../reference/inventaire_config_parametres.md), gaté dans les deux sens contre
@@ -312,7 +296,7 @@ celui-ci tombe, et le lit à moitié initialisé.
 
 - [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) — le contrat **figé** (invariants `INV-*`, gouvernance RFC)
 - [`PROFILE_CONTRACT_SPEC.md`](PROFILE_CONTRACT_SPEC.md) — le contrat **figé** côté données de profil
-- [`docs/specs/CDC_kernel.md`](../CDC_kernel.md) — séquence de boot, 13 sous-systèmes, les 14 ADR
+- [`docs/specs/CDC_kernel.md`](../CDC_kernel.md) — séquence de boot, sous-systèmes, décisions de conception (ADR)
 
 ---
 

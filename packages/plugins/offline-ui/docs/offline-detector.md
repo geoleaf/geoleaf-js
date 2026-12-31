@@ -1,7 +1,7 @@
 # GeoLeaf — Détecteur de connectivité
 
 > **Ce module appartient au core** (`@geoleaf/core`), pas à ce greffon : il est décrit ici parce
-> que la fenêtre hors-ligne vit à côté de lui. `@geoleaf-plugins/offline-ui` ne l'initialise pas
+> que le volet hors-ligne vit à côté de lui. `@geoleaf-plugins/offline-ui` ne l'initialise pas
 > et ne dépend pas de ses événements.
 
 ---
@@ -120,8 +120,8 @@ vidage de la file d'écriture, sur les événements `online` du navigateur : un 
 détecteur — donc le badge — garde l'envoi automatique. Une version précédente de cette page
 décrivait un `SyncManager` déclenché par `geoleaf:online` ; ce n'est pas le chemin.
 
-De même, la fenêtre hors-ligne de ce greffon écoute `online` et `offline` du navigateur, pas
-`geoleaf:online` / `geoleaf:offline` : elle ne devient pas aveugle parce qu'un profil a coupé un
+De même, le volet hors-ligne de ce greffon écoute `online` et `offline` du navigateur, pas
+`geoleaf:online` / `geoleaf:offline` : il ne devient pas aveugle parce qu'un profil a coupé un
 badge.
 
 Le cycle d'écriture — ce qu'une couche déclare, comment une saisie est enregistrée, quand la file
@@ -163,6 +163,6 @@ document.addEventListener("geoleaf:online", () => setReachable(true));
 ## 8. Voir aussi
 
 - [README.md](../README.md) — le greffon de l'interface hors-ligne
-- [API_REFERENCE.md](API_REFERENCE.md) — ce que la fenêtre appelle, et les événements qu'elle suit
+- [API_REFERENCE.md](API_REFERENCE.md) — ce que le volet appelle, et les événements qu'il suit
 - [CONFIGURATION.md](CONFIGURATION.md) — les clés de profil
 - [EXAMPLES.md](EXAMPLES.md) — recettes

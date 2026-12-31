@@ -101,7 +101,7 @@ absente ou vide → toutes ; codes inconnus → écartés ; filtre qui ne corres
 
 ⚠️ **Double gate, comme [`theme-toggle`](theme-toggle.md) et
 [`profile-switcher`](profile-switcher.md)** : `enableWhenAbsent: true` ne concerne que
-l'enregistrement du module avant fusion ; le **défaut destiné à l'intégrateur est OFF**, décidé quand
+le démarrage du module ; le **défaut destiné à l'intégrateur est OFF**, décidé quand
 le menu est dessiné (`profileKey` + `defaultVisible: false`). Le CDC source annonçait `false` — voir
 §Écarts au CDC.
 

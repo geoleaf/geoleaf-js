@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf-JS — Architecture Guide"
+description: "How GeoLeaf is built: boot sequence, map adapter over MapLibre GL JS, in-core capabilities, interface and menu, plugin registry."
 ---
 
 # GeoLeaf-JS — Architecture Guide
@@ -58,14 +59,13 @@ bundle-esm-entry.ts
             ├── B1+B2  globals.core.ts
             │     ├── B1: Log, Errors, CONSTANTS, Security
             │     └── B2: Utils (DOMSecurity, ErrorLogger,
-            │               EventListenerManager, EventBus,
-            │               FetchHelper, MapHelpers,
+            │               EventListenerManager, FetchHelper,
             │               PerformanceProfiler, TimerManager,
             │               ObjectUtils, ScaleUtils)
             │
             ├── B3+B4  globals.config.ts
             │     ├── B3: Helpers, Validators
-            │     └── B4: Renderers, Data, Loaders, Map, Config
+            │     └── B4: Config, its loader, data converter
             │
             ├── B5     globals.geojson.ts
             │     └── B5: GeoJSON (INTERNAL)
@@ -74,7 +74,7 @@ bundle-esm-entry.ts
             │     └── LayerManager, the theme engine, UI
             │
             ├── B8     globals.storage.ts
-            │     └── B8: Storage namespace (populated by the plugin at runtime)
+            │     └── B8: Storage facade and offline detector (kernel)
             │
             └── B11    globals.api.ts  ← MUST COME LAST
                   └── B11: the kernel facades, PluginRegistry and BootInfo
@@ -124,7 +124,7 @@ The topological sort (Kahn BFS) guarantees the initialisation order while honour
 
 - `globals.api.ts` (B11) **must come last** — it reads the facades registered by B1–B10.
 - `globals.core.ts` (B1+B2) **must come first** — every module depends on `Log` and `Errors`.
-- `globals.storage.ts` (B8) sets up the `GeoLeaf.Storage` namespace — the plugin populates it at runtime.
+- `globals.storage.ts` (B8) mounts the `GeoLeaf.Storage` facade. The engine behind it is the in-core `offline` capability, started when `modules.offline.enabled` and `modules.pwa.enabled` are both true; the `offline-ui` plugin only adds its interface.
 - **Never** change the load order without reading every consuming file.
 
 ---
@@ -185,7 +185,11 @@ interface IMapAdapter {
     destroy(): void;
 
     // View / navigation
-    setView(center: GeoLeafLatLng, zoom: number): void;
+    setView(
+        center: GeoLeafLatLng,
+        zoom: number,
+        angle?: { bearing?: number; pitch?: number }
+    ): void;
     getCenter(): GeoLeafLatLng;
     getZoom(): number;
     setZoom(zoom: number): void;
@@ -204,6 +208,7 @@ interface IMapAdapter {
 
     // GeoJSON layers
     addGeoJSONLayer(id: string, data: unknown, options?: GeoLeafLayerOptions): void;
+    getLayerLabel?(id: string): string | null;
     removeLayer(id: string): void;
     hasLayer(id: string): boolean;
     showLayer(id: string): void;
@@ -216,6 +221,11 @@ interface IMapAdapter {
     followLayerFilter?(id: string, subLayerId: string): void;
     setLayerZoomRange(id: string, minZoom: number | null, maxZoom: number | null): void;
     setLayerZIndex?(id: string, zIndex: number): boolean;
+    setLayerMuted?(layerId: string, isMuted: boolean, owner: string): void;
+
+    // Raster layers
+    addRasterLayer?(layerId: string, spec: RasterLayerSpec): string[];
+    setRasterOpacity?(layerId: string, opacity: number): boolean;
 
     // Markers
     createMarker(id: string, position: GeoLeafLatLng, options?: GeoLeafMarkerOptions): void;
@@ -258,6 +268,14 @@ interface IMapAdapter {
         subLayerIds: string[],
         style: VectorTileStyleInput
     ): void;
+
+    // Keyboard access to the map
+    queryRenderedEntities?(layerIds?: readonly string[]): GeoLeafRenderedEntity[];
+    getClusterExpansionZoom?(layerId: string, clusterId: number): Promise<number>;
+    getBearing?(): number;
+    getPitch?(): number;
+    resetNorthPitch?(): void;
+    panBy?(dx: number, dy: number): void;
 }
 ```
 
@@ -387,34 +405,39 @@ The public API is exposed through the facade files of `src/api/`. Each facade re
 
 After boot, `window.GeoLeaf` contains:
 
-| Property                               | Type   | Description                                            |
-| -------------------------------------- | ------ | ------------------------------------------------------ |
-| `GeoLeaf.Core`                         | Object | Map init, light and dark, lifecycle                    |
-| ~~`GeoLeaf.POI`~~                      | —      | **No longer exists** — subsystem dissolved             |
-| `GeoLeaf.UI`                           | Object | Interface: panels, map tools, menu, light and dark     |
-| `GeoLeaf.Legend`                       | Object | Legend panel                                           |
-| `GeoLeaf.LayerManager`                 | Object | GeoJSON layer management                               |
-| `GeoLeaf.Baselayers`                   | Object | Basemaps (raster + MapLibre vector)                    |
-| `GeoLeaf.Helpers`                      | Object | Utility helpers                                        |
-| `GeoLeaf.Validators`                   | Object | Input validators                                       |
-| `GeoLeaf.Labels`                       | Object | Label system                                           |
-| `GeoLeaf.Notifications`                | Object | Toast notification system                              |
-| `GeoLeaf.Permalink`                    | Object | URL permalink                                          |
-| `GeoLeaf.Events`                       | Object | Event bus                                              |
-| ~~`GeoLeaf.Search`~~                   | —      | **No longer exists** — engine purged with `flexsearch` |
-| `GeoLeaf.PWA`                          | Object | Progressive Web App (install prompt)                   |
-| `GeoLeaf.Config`                       | Object | Configuration access (get/set)                         |
-| `GeoLeaf.Utils`                        | Object | Same shape as the ESM `Utils` export                   |
-| `GeoLeaf.CONSTANTS`                    | Object | Application constants                                  |
-| `GeoLeaf.Log`                          | Object | Logging system                                         |
-| `GeoLeaf.Errors`                       | Object | Typed error classes                                    |
-| `GeoLeaf.Security`                     | Object | XSS helpers                                            |
-| `GeoLeaf.Storage`                      | Object | Storage namespace (populated by the plugin at runtime) |
-| `GeoLeaf.plugins`                      | Object | Plugin query/registration (PluginRegistry)             |
-| `GeoLeaf.registry`                     | Object | Public ModuleRegistry (third-party self-registration)  |
-| ~~`GeoLeaf._loadModule`~~              | —      | **No longer exists** — see the note below              |
-| ~~`GeoLeaf._loadAllSecondaryModules`~~ | —      | **No longer exists** — see the note below              |
-| `GeoLeaf._version`                     | string | Current version (for example `"3.0.0"`)                |
+| Property                               | Type   | Description                                             |
+| -------------------------------------- | ------ | ------------------------------------------------------- |
+| `GeoLeaf.Core`                         | Object | Map init, light and dark, lifecycle                     |
+| ~~`GeoLeaf.POI`~~                      | —      | **No longer exists** — subsystem dissolved              |
+| `GeoLeaf.UI`                           | Object | Interface: panels, map tools, menu, light and dark      |
+| `GeoLeaf.Legend`                       | Object | Legend panel                                            |
+| `GeoLeaf.Layers`                       | Object | Data, style and visibility of the layers                |
+| `GeoLeaf.Filter`                       | Object | Filters of the application                              |
+| `GeoLeaf.FeatureInfo`                  | Object | Tooltip, popup and card of a feature                    |
+| `GeoLeaf.Capabilities`                 | Object | The capabilities of this build, and whether they are on |
+| `GeoLeaf.Introspection`                | Object | What the application can say about itself               |
+| `GeoLeaf.LayerManager`                 | Object | GeoJSON layer management                                |
+| `GeoLeaf.Baselayers`                   | Object | Basemaps (raster + MapLibre vector)                     |
+| `GeoLeaf.Helpers`                      | Object | Utility helpers                                         |
+| `GeoLeaf.Validators`                   | Object | Input validators                                        |
+| `GeoLeaf.Labels`                       | Object | Label system                                            |
+| `GeoLeaf.Notifications`                | Object | Toast notification system                               |
+| `GeoLeaf.Permalink`                    | Object | URL permalink                                           |
+| `GeoLeaf.Events`                       | Object | Event bus                                               |
+| ~~`GeoLeaf.Search`~~                   | —      | **No longer exists** — engine purged with `flexsearch`  |
+| `GeoLeaf.PWA`                          | Object | Progressive Web App (install prompt)                    |
+| `GeoLeaf.Config`                       | Object | Configuration access (get/set)                          |
+| `GeoLeaf.Utils`                        | Object | Same shape as the ESM `Utils` export                    |
+| `GeoLeaf.CONSTANTS`                    | Object | Application constants                                   |
+| `GeoLeaf.Log`                          | Object | Logging system                                          |
+| `GeoLeaf.Errors`                       | Object | Typed error classes                                     |
+| `GeoLeaf.Security`                     | Object | XSS helpers                                             |
+| `GeoLeaf.Storage`                      | Object | Offline storage facade (engine: `offline` capability)   |
+| `GeoLeaf.plugins`                      | Object | Plugin query/registration (PluginRegistry)              |
+| `GeoLeaf.registry`                     | Object | Public ModuleRegistry (third-party self-registration)   |
+| ~~`GeoLeaf._loadModule`~~              | —      | **No longer exists** — see the note below               |
+| ~~`GeoLeaf._loadAllSecondaryModules`~~ | —      | **No longer exists** — see the note below               |
+| `GeoLeaf._version`                     | string | Current version (for example `"4.0.2"`)                 |
 
 ::: info
 The struck-through members above no longer exist. `getModule("POI")` returns `null` — not
@@ -422,9 +445,8 @@ The struck-through members above no longer exist. `getModule("POI")` returns `nu
 :::
 
 ::: info
-`GeoLeaf.GeoJSON` is **not** a public facade. GeoJSON layers are managed internally and reached
-through `GeoLeaf.LayerManager` and the JSON profiles. `GeoJSON.addData` does not exist at
-runtime; the public replacement is `Layers.setData`.
+`GeoLeaf.GeoJSON` reads the loaded layers. To change the data, the style or the visibility of a layer, use `GeoLeaf.Layers`:
+`Layers.setData` replaces the data of a layer.
 :::
 
 ### Named ESM exports
@@ -436,7 +458,7 @@ From `bundle-esm-entry.ts` — list **measured from the source**:
 export { Core, GeoLeafAPI, UI, LayerManager, Baselayers, Helpers, Validators, Events };
 export { APIController, APIFactoryManager, APIInitializationManager, APIModuleManager };
 export { PluginRegistry, BootInfo, showBootInfo };
-export { Log, Errors, CONSTANTS, Utils, Config, applyCssText };
+export { Log, Errors, CONSTANTS, Utils, Config, applyCssText, ensureGeoLeaf };
 export { CapabilityRegistry };
 
 // Capability facades — embedded by this entry
@@ -505,7 +527,7 @@ GeoLeaf.Security.sanitizeHTML(element, htmlString); // writes sanitised HTML int
 
 **Key utilities:**
 
-- `Security.sanitize()` — XSS sanitisation (strips dangerous HTML)
+- `Security.sanitizeHTML()` — writes sanitised HTML into an element; `Security.sanitizeSvgContent()` for SVG
 - `DOMSecurity` — Safe DOM helpers
 - `src/kernel/security/dom-security.ts` — Safe DOM operations; the XSS surface is gathered in a single directory
 
@@ -520,8 +542,8 @@ Key files:
 - `geojson-state.ts` — Registry of loaded GeoJSON layers
 - `layer-visibility-state.ts` — Layer visibility state
 - `lifecycle.ts` — IoC seam create → destroy → recreate
-- `storage-contract.ts` — Decoupling boundary with the Storage plugin
-- `sync-handler-contract.ts` — Synchronisation handler contract
+- `storage-contract.ts` — Seam between the kernel and the in-core `offline` engine
+- `sync-handler-seam.ts` — Synchronisation handler contract
 
 ::: info
 This directory was previously `src/modules/shared/`, which has been removed.

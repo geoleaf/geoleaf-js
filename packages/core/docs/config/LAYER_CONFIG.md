@@ -1,5 +1,6 @@
 ---
 title: "Layer Configuration Schema"
+description: "Structure of a GeoLeaf layer configuration file: naming, directory layout, data source, styles, attributes and interactions."
 ---
 
 # Layer Configuration Schema
@@ -32,42 +33,40 @@ profiles/
 
 ## Configuration Properties
 
-### Required Properties
+### Properties
 
-| Property           | Type   | Description                                                           | Example                                                                                         |
-| ------------------ | ------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `id`               | string | Unique identifier for the layer, must be lowercase with underscores   | `"villes_principales"`                                                                          |
-| `label`            | string | Display name shown in layer manager and UI (should be human-readable) | `"Villes principales"`                                                                          |
-| `geometry`         | string | Type of geometry features in this layer                               | `"point"` \| `"polygon"` \| `"polyline"` \| `"multipolygon"` \| `"multiline"` \| `"multipoint"` |
-| `data.file`        | string | Name of the GeoJSON file containing features                          | `"villes_principales.geojson"`                                                                  |
-| `styles.default`   | string | Filename of the default style                                         | `"defaut.json"`                                                                                 |
-| `styles.available` | array  | Array of available style objects (see below)                          | See table below                                                                                 |
+Only `id` is required. When `styles` is present, its `directory` and `default` are required too.
 
-### Optional Properties
+| Property                                    | Type    | Description                                                                                                                      |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                        | string  | Unique identifier of the layer, the one the themes and the API use                                                               |
+| `label`                                     | string  | Name shown in the layer manager                                                                                                  |
+| `geometry`                                  | string  | `"point"`, `"polygon"`, `"polyline"`, `"line"`, `"multipoint"`, `"multipolygon"`, `"multiline"`, `"fill-extrusion"` or `"mixed"` |
+| `type`                                      | string  | Free tag                                                                                                                         |
+| `zIndex`                                    | number  | Stacking order: a higher value is drawn above                                                                                    |
+| `data`                                      | object  | The source: `directory` and `file` for a GeoJSON file of the profile, or one of the other sources of the schema                  |
+| `styles`                                    | object  | `directory`, `default` (file name) and `available[]` (table below)                                                               |
+| `attributes`                                | object  | What the tooltip, the popup and the card show (`titleField`, `fields[]`)                                                         |
+| `labels`                                    | object  | Labels drawn on the map                                                                                                          |
+| `showIconsOnMap`                            | boolean | Draws the icons of the taxonomy on a point layer (default: `false`)                                                              |
+| `interactiveShape`                          | boolean | Click and hover on the shape (default: `true`)                                                                                   |
+| `interaction`                               | object  | How a click and a hover are handled                                                                                              |
+| `clustering`                                | object  | Clustering (`enabled`, `maxClusterRadius`, `disableClusteringAtZoom`, `style`)                                                   |
+| `table`                                     | object  | Data table (`enabled`, `columns[]`, `defaultSort`)                                                                               |
+| `legends`                                   | object  | Legend files (`directory`, `default`)                                                                                            |
+| `showInLayerManager`                        | boolean | `false` keeps the layer out of the layer manager                                                                                 |
+| `themeable`                                 | boolean | `false` keeps the themes from changing its visibility or its style (default: `true`)                                             |
+| `searchable`                                | object  | What the text search reads in this layer                                                                                         |
+| `edition`, `editableGeometryTypes`, `write` | —       | Editing and sending, with the plugin `@geoleaf-plugins/editor`                                                                   |
+| `offline`                                   | object  | What the layer keeps on the device                                                                                               |
+| `time`, `join`                              | object  | Dates of the layer (plugin `@geoleaf-plugins/timeline`); join with a table                                                       |
+| `plugin`                                    | string  | The plugin that loads the layer                                                                                                  |
 
-| Property           | Type    | Default    | Description                                        | Example    |
-| ------------------ | ------- | ---------- | -------------------------------------------------- | ---------- |
-| `zIndex`           | integer | N/A        | Stacking order (0-99), higher values appear on top | `94`       |
-| `data.directory`   | string  | `"data"`   | Subdirectory containing GeoJSON files              | `"data"`   |
-| `styles.directory` | string  | `"styles"` | Subdirectory containing style files                | `"styles"` |
-
-### Complete Optional Properties
-
-| Property           | Type    | Default     | Description                                                                    |
-| ------------------ | ------- | ----------- | ------------------------------------------------------------------------------ |
-| `type`             | string  | `"geojson"` | Layer type — always `"geojson"` for GeoJSON layers                             |
-| `interactiveShape` | boolean | `false`     | Enable click/hover interaction on the geometric shape                          |
-| `showIconsOnMap`   | boolean | `true`      | Show POI icons on the map (point layers)                                       |
-| `attributes`       | object  | —           | What the tooltip, the popup and the side panel show (`fields[]`)               |
-| `table`            | object  | —           | Data table (`enabled`, `columns[]`, `defaultSort`)                             |
-| `clustering`       | object  | —           | Clustering (`enabled`, `maxClusterRadius`, `disableClusteringAtZoom`, `style`) |
-| `legends`          | object  | —           | Legend file references (`directory`, `default`)                                |
-
-> See [schema/README.md](../schema/README.md) and `profiles/schemas/layer-config.schema.json` for the full JSON Schema definition.
+> The type and the values of each key are in the published schema `layer-config.schema.json`: [schema/README.md](../schema/README.md).
 
 ### Style Item Properties
 
-Each item in `styles.available` must have:
+Each item in `styles.available` has these properties (`id` and `file` are required, `label` is not):
 
 | Property | Type   | Description                      | Example         |
 | -------- | ------ | -------------------------------- | --------------- |
@@ -168,7 +167,7 @@ The layer configuration is loaded and used throughout GeoLeaf:
 ### Loading
 
 - Loaded from: `profiles/<profile-id>/layers/<layer-id>/<layer-id>_config.json`
-- Parsed as JSON and validated against the schema
+- Parsed as JSON; the schema is checked beforehand, by `npm run validate:profiles` or by your own CI with `@geoleaf/core/schemas`
 
 ### Display
 

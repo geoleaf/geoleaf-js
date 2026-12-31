@@ -4,14 +4,16 @@ title: file-import — la conversion de fichiers géographiques vers GeoJSON
 plugin_id: file-import
 package: "@geoleaf-plugins/file-import"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 25 décembre 2026
+verifie_contre: e2983f2a6
+date: 30 décembre 2026
 ---
 
 # file-import — la conversion de fichiers géographiques vers GeoJSON
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/file-import` ·
 **Code :** `packages/plugins/file-import/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 25/12/2026 couvre (449506409, cff12675d).** Commentaires et documentation : aucun comportement ne change. Corrigé ici aussi : l’exemple de convertisseur. Relu et inchangé : le reste.
 
@@ -70,10 +72,9 @@ supplémentaires** enregistrés par l'intégrateur.
 - **Il ne fournit aucune interface.** Ni bouton, ni zone de dépôt, ni sélecteur de fichier :
   l'intégrateur passe un objet fichier obtenu comme il l'entend. C'est ce qui le distingue d'un
   plugin d'interface.
-- **Il n'enregistre pas la couche dans le gestionnaire de couches** — même limite que
-  [`flatgeobuf`](CDC_flatgeobuf.md), et pour la même raison : cet enregistrement est interne au
-  core. Le code le dit sur place et **oriente vers `convert()`** quand on veut garder la main sur
-  l'affichage.
+- **Il n'enregistre pas la couche dans le gestionnaire de couches** — même limite que les fonctions
+  impératives de [`flatgeobuf`](CDC_flatgeobuf.md) : `importAsLayer()` dessine par l'adaptateur. Pour une
+  couche du core, `convert()` puis `GeoLeaf.Layers.create({ id, label, inlineData })`.
 - **Il ne lit pas de fichier distant** : il consomme un objet fichier local, jamais une URL.
 - **Il ne reprojette pas** et **ne valide pas la topologie** : il convertit ce qu'on lui donne.
 - **Il ne lit aucun bloc `modules.file-import`** — voir §Configuration.
@@ -287,7 +288,7 @@ convertisseur GPX est le plus gros fichier du paquet.
 | Dépendance                      | Nature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@geoleaf/core`                 | Dépendance pair (`peerDependencies`) ; chargé **après** le core — et, dans l'intégration de référence, à la demande, donc **après** `boot()` (voir l'API publique)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `@geoleaf/host-runtime`         | En **type seulement** (`GeoLeafHost`) — même forme que `cog` et `flatgeobuf`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `@geoleaf/host-runtime`         | Le type `GeoLeafHost`, et trois fonctions inlinées dans le bundle : `parseXmlDocument`, `stripMarkup`, `errorMessage`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Quatre lecteurs de format tiers | Les seules dépendances de production porteuses de code, **empaquetées** dans le bundle du plugin : analyse KML (`@tmcw/togeojson`), décompression ZIP du KMZ (`fflate`), analyse CSV/TSV (`papaparse`), conversion TopoJSON (`topojson-client`). Le GPX n'en a aucune — il passe par `GeoLeaf.Security.parseXml` du cœur (`DOMParser` sous sa policy Trusted Types, via `parseXmlDocument` de host-runtime — 1.1.2 ; le `DOMParser` du navigateur sur un cœur plus ancien), comme le document KML avant `@tmcw/togeojson`. (`@types/geojson` figure aussi en `dependencies`, mais ne porte que des types.) Les bornes se lisent dans le `package.json` du paquet |
 
 **Aucune dépendance sur MapLibre** : la carte est atteinte par l'adaptateur du core, dont une vue

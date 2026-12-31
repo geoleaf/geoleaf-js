@@ -11,13 +11,8 @@
 > hors de ce dépôt, contre les schémas que `@geoleaf/core` livre (§6.2) ; ce guide n'enseignait que
 > la commande du monorepo.
 >
-> ⚠️ **Relu contre le code le 27/07/2026 — refonte majeure.** Plusieurs exemples enseignaient des
-> erreurs qui ne se produisent plus : `clusteringConfig`, `performance` et `poiAddConfig` ont été
-> **purgés** de `profile.schema.json`, et `geocodingConfig` n'est plus contrôlé au boot (le géocodage
-> est passé au plugin `@geoleaf-plugins/geocoding`). Le schéma étant en `additionalProperties: false`,
-> un profil portant l'une de ces clés est aujourd'hui rejeté **avec un autre message** que celui
-> documenté. Sources de vérité relues : `profiles/schemas/profile.schema.json` et
-> `packages/core/src/kernel/config/profile.ts:22`.
+> Le schéma est fermé (`additionalProperties: false`) : une clé inconnue est refusée. Source de vérité :
+> `profiles/schemas/profile.schema.json`.
 
 ---
 
@@ -28,13 +23,13 @@ lui, avec les schémas que le paquet livre. Un quatrième niveau confronte le pr
 
 | Niveau          | Quand                                          | Outil                                                                   | Champs contrôlés                                                                |
 | --------------- | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Boot léger**  | Au chargement de l'application                 | `kernel/config/profile.ts:22`                                           | Structure, types critiques : `id`, `version`, `map`, `map.zoom/minZoom/maxZoom` |
+| **Boot léger**  | Au chargement de l'application                 | `kernel/config/profile.ts`                                              | Structure, types critiques : `id`, `version`, `map`, `map.zoom/minZoom/maxZoom` |
 | **AJV complet** | **Gate bloquante**                             | `npm run validate:profiles`                                             | Tous les champs du schéma `profiles/schemas/profile.schema.json`                |
 | **Intégrateur** | Dans son propre dépôt, sa CI                   | ajv + `@geoleaf/core/schemas`                                           | Les mêmes schémas, livrés par le paquet, octet pour octet (§6.2)                |
 | **Données**     | Au chargement de chaque couche ; gate du dépôt | `Log.warn` du cœur ; garde `profile-field-reconciliation.guard.test.ts` | Chaque champ que le profil nomme existe dans la donnée de la couche (§9)        |
 
 Le validateur boot est embarqué dans `@geoleaf/core` (`_validateProfileStructure`,
-`packages/core/src/kernel/config/profile.ts:22`). AJV reste **hors bundle** — outillage seulement.
+`packages/core/src/kernel/config/profile.ts`). AJV reste **hors bundle** — outillage seulement.
 
 **Une règle de style jamais atteinte est refusée aussi.** La première règle qui convient l'emporte :
 « 10 à 20 » placée après « 5 et plus » ne peint rien, et son entrée de légende nomme une couleur que la
@@ -44,7 +39,7 @@ texte, des négations, ni d'une règle que plusieurs autres couvrent ensemble.
 
 ⚠️ **AJV n'est plus « opt-in ».** `validate-profiles.cjs` est une gate **bloquante**, câblée dans
 `ci:local` et dans le hook `pre-commit` (il sort 1 à la moindre violation) — les deux se retrouvent
-par `grep -n "validate:profiles" scripts/ci-local.cjs.husky/pre-commit`.
+par `grep -n "validate:profiles" scripts/ci-local.cjs .husky/pre-commit`.
 Aucun commit ne passe sur un profil invalide. Ne pas recopier ici le nombre de profils validés —
 `npm run validate:profiles` l'imprime.
 
@@ -52,11 +47,12 @@ Aucun commit ne passe sur un profil invalide. Ne pas recopier ici le nombre de p
 
 ## 2. Profil minimal valide
 
-Le seul champ obligatoire est `id`.
+Deux champs sont obligatoires : `id`, et `map` avec l'étendue de départ (`bounds`, ou `center` et `zoom`).
 
 ```json
 {
-    "id": "mon-profil"
+    "id": "mon-profil",
+    "map": { "center": [48.8566, 2.3522], "zoom": 12 }
 }
 ```
 
@@ -78,13 +74,13 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
     "version": "1.0.0",
 
     "map": {
-        "center": [-65.0, -35.0],
+        "center": [-35.0, -65.0],
         "zoom": 5,
         "minZoom": 3,
         "maxZoom": 18,
         "bounds": [
-            [-75, -57],
-            [-52, -20]
+            [-57, -75],
+            [-20, -52]
         ],
         "padding": [60, 20]
     },
@@ -130,7 +126,7 @@ Depuis le layout profil v2 (2026-06), `profile.json` ne contient que l'identité
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `geocodingConfig`        | `modules.geocoding` → `config/plugins/geocoding.json` (plugin `@geoleaf-plugins/geocoding`)                                                                               |
 | `clusteringConfig`       | `modules.cluster` → `config/plugins/cluster.json` (capacité in-core `cluster`) — la clé racine n'était **jamais lue au runtime**, purgée avec ses verrous ANO-027/ANO-031 |
-| `performance`            | retiré du contrat de profil                                                                                                                                               |
+| `performance`            | `performance` à la racine de `profile.json` ; seule clé : `themeBatchSize`                                                                                                |
 
 C'est le défaut le plus coûteux de ce guide : un intégrateur qui recopiait « l'exemple de
 référence » obtenait un profil **rejeté par la gate**.
@@ -146,8 +142,8 @@ référence » obtenait un profil **rejeté par la gate**.
 
 ⚠️ **`enableServiceWorker` figurait dans cet exemple jusqu'au 03/08/2026 — la clé n'existe
 plus.** Elle n'était posée par aucun profil et sa seule lecture était un avertissement qui ne
-s'est jamais déclenché. Le Service Worker est enregistré **inconditionnellement** au démarrage
-par la capacité `pwa` : il n'y a rien à activer. ⚠️ Et `enableOfflineDetector` ne vit pas ici
+s'est jamais déclenché. Le Service Worker est enregistré au démarrage par la
+capacité `pwa`, quand `modules.pwa.enabled` vaut `true`. ⚠️ Et `enableOfflineDetector` ne vit pas ici
 non plus — c'est `modules.pwa.offlineDetector.enabled`.
 
 ---
@@ -305,7 +301,8 @@ Ces erreurs ne bloquent **pas** le boot (champs hors périmètre du validateur l
 ```json
 {
     "id": "mon-profil",
-    "version": "v1"
+    "version": "v1",
+    "map": { "center": [48.8566, 2.3522], "zoom": 12 }
 }
 ```
 
@@ -328,6 +325,7 @@ fréquent après une migration, parce que les clés retirées du contrat tombent
 ```json
 {
     "id": "mon-profil",
+    "map": { "center": [48.8566, 2.3522], "zoom": 12 },
     "clusteringConfig": {
         "strategy": "auto"
     }
@@ -343,14 +341,11 @@ fréquent après une migration, parce que les clés retirées du contrat tombent
 ✗ Validation échouée — corriger les erreurs ci-dessus.
 ```
 
-⚠️ **Cet exemple documentait auparavant une erreur d'énumération sur `clusteringConfig.strategy`
-(« valeurs acceptées : `by-layer` ou `unified` »).** La clé a été **purgée** : le clustering est une
-capacité in-core configurée par `modules.cluster` (`config/plugins/cluster.json`), et
-`features.schema.json` note que la clé racine n'était **jamais lue au runtime**. Le message d'erreur
-réel n'est donc plus celui-là. Même chose pour `performance.*` et `poiAddConfig.*`.
+Le regroupement de points se règle par `modules.cluster` (`config/plugins/cluster.json`), jamais à la racine du profil.
 
 **Clés racine acceptées** (mesurées sur le schéma) : `$schema`, `id`, `label`, `displayLabel`,
-`icon`, `description`, `version`, `Files`, `map`, `modules`. Seul `id` est **requis**.
+`icon`, `listed`, `listOrder`, `description`, `bundleFile`, `version`, `Files`, `map`, `performance`,
+`modules`. `id` et `map` sont **requis**.
 
 ---
 
@@ -360,6 +355,8 @@ réel n'est donc plus celui-là. Même chose pour `performance.*` et `poiAddConf
 {
     "id": "mon-profil",
     "map": {
+        "center": [48.8566, 2.3522],
+        "zoom": 12,
         "padding": { "top": 60, "invalid-key": 10 }
     }
 }
@@ -369,6 +366,8 @@ réel n'est donc plus celui-là. Même chose pour `performance.*` et `poiAddConf
 
 ```
   ✗  mon-profil/profile.json
+       /map/padding: must be array
+       /map/padding: must NOT have additional properties
        /map/padding: must match exactly one schema in oneOf
 
 ✗ Validation échouée — corriger les erreurs ci-dessus.
@@ -376,7 +375,7 @@ réel n'est donc plus celui-là. Même chose pour `performance.*` et `poiAddConf
 
 Formats acceptés :
 
-- Array : `[vertical, horizontal]` ou `[top, right, bottom, left]` — entre 2 et 4 nombres
+- Array : `[horizontal, vertical]` — le schéma accepte 2 à 4 nombres, les deux premiers seuls sont lus
 - Object : `{ "top": N, "right": N, "bottom": N, "left": N }` — clés exactes
 
 ---
@@ -390,7 +389,8 @@ par AJV — d'où l'intérêt de la gate.
 {
     "id": "mon-profil",
     "map": {
-        "center": "48.8, 2.3"
+        "center": "48.8, 2.3",
+        "zoom": 12
     }
 }
 ```
@@ -404,9 +404,7 @@ par AJV — d'où l'intérêt de la gate.
 ✗ Validation échouée — corriger les erreurs ci-dessus.
 ```
 
-⚠️ **Cet exemple utilisait `performance.maxConcurrentLayers`**, clé retirée du contrat : elle ne
-produirait plus une erreur de type mais un `must NOT have additional properties`. Remplacée par
-`map.center`, qui est réellement au schéma (`map` est fermé, ses 9 clés sont listées au §7).
+`map` est fermé : ses clés sont listées au §7. `performance` l'est aussi, et n'accepte que `themeBatchSize`.
 
 ---
 
@@ -419,10 +417,7 @@ produirait plus une erreur de type mais un `must NOT have additional properties`
 npm run validate:profiles
 ```
 
-**Sortie si tout est valide** — forme réelle du script. ⚠️ La liste des profils et les décomptes
-suivent le **disque** : ceux ci-dessous illustrent la forme, ils ne sont pas une cible. Ce bloc a
-nommé cinq profils dont quatre étaient retirés depuis le 27/07/2026, et un cinquième l'a été au
-Un exemple recopié vieillit sans que rien ne le dise.
+**Sortie si tout est valide.** La liste des profils et les décomptes suivent le disque : ceux ci-dessous illustrent la forme.
 
 ```
 GeoLeaf — validation des profils (profile.json + compagnons)
@@ -461,7 +456,7 @@ s'expriment pas). Le verdict reste aux schémas.
 
 ## 7. Champs contrôlés par chaque validateur
 
-### Validateur boot — `packages/core/src/kernel/config/profile.ts:22`
+### Validateur boot — `packages/core/src/kernel/config/profile.ts`
 
 Relu ligne à ligne le 27/07/2026. Il ne contrôle **que** ceci :
 
@@ -484,15 +479,15 @@ vers `@geoleaf-plugins/geocoding` (`modules.geocoding`). L'exemple §4.5 est con
 Le schéma est **fermé** (`additionalProperties: false`) à la racine **et** sous `map`. Clés racine
 acceptées, mesurées sur le schéma :
 
-| Champ                                          | Règle                                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                           | **Requis** — seul champ obligatoire                                                                                          |
-| `version`                                      | Pattern `^\d+\.\d+\.\d+$` (SemVer strict)                                                                                    |
-| `label`, `displayLabel`, `icon`, `description` | métadonnées de profil                                                                                                        |
-| `$schema`                                      | référence de schéma                                                                                                          |
-| `Files`                                        | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `menuFile`, `featuresFile`, `mappingFile`, `modules`     |
-| `map`                                          | objet fermé : `bounds`, `center`, `zoom`, `maxZoom`, `minZoom`, `initialMaxZoom`, `padding`, `positionFixed`, `boundsMargin` |
-| `modules`                                      | dictionnaire `id → config` ; **les clés internes appartiennent au plugin** (Plugin Contract v1, INV-CONFIG)                  |
+| Champ                                                                                              | Règle                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                                                               | **Requis**, avec `map`                                                                                                                                          |
+| `version`                                                                                          | Pattern `^\d+\.\d+\.\d+$` (SemVer strict)                                                                                                                       |
+| `label`, `displayLabel`, `icon`, `listed`, `listOrder`, `description`, `bundleFile`, `performance` | métadonnées de profil                                                                                                                                           |
+| `$schema`                                                                                          | référence de schéma                                                                                                                                             |
+| `Files`                                                                                            | objet fermé : `themesFile`, `layersFile`, `basemapsFile`, `uiFile`, `menuFile`, `featuresFile`, `mappingFile`, `modules`                                        |
+| `map`                                                                                              | objet fermé : `bounds`, `center`, `zoom`, `maxZoom`, `minZoom`, `initialMaxZoom`, `padding`, `positionFixed`, `boundsMargin`, `maxPitch`, `sky`, `target`, `id` |
+| `modules`                                                                                          | dictionnaire `id → config` ; **les clés internes appartiennent au plugin** (Plugin Contract v1, INV-CONFIG)                                                     |
 
 ⚠️ **Cinq lignes ont été retirées de ce tableau** — elles décrivaient des clés **absentes du schéma**
 depuis leur purge : `clusteringConfig.strategy`, `clusteringConfig.maxClusterRadius`,
@@ -508,7 +503,7 @@ Un intégrateur qui suivait ce tableau écrivait un profil **rejeté**.
 ## 8. Ajouter un nouveau champ au schéma
 
 1. Ajouter la définition dans `profiles/schemas/profile.schema.json` (section `properties` du bloc parent)
-2. Si le champ est critique au boot, ajouter la vérification dans `packages/core/src/kernel/config/profile.ts` (`_validateProfileStructure`, l. 22)
+2. Si le champ est critique au boot, ajouter la vérification dans `packages/core/src/kernel/config/profile.ts` (`_validateProfileStructure`)
 3. Relancer `npm run validate:profiles` — vérifier 0 régression sur les profils existants
 4. Documenter dans `docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md` et vérifier `node scripts/check-config-coverage.cjs` (il échoue si une clé de schéma n'a pas de ligne d'inventaire)
 

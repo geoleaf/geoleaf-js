@@ -1,11 +1,12 @@
 ---
 title: "GeoLeaf.Baselayers — Baselayers module documentation"
+description: "GeoLeaf.Baselayers: declare the basemaps of a map, choose the default one and switch between them from the interface or by code."
 ---
 
 # GeoLeaf.Baselayers — Baselayers module documentation
 
-Applies to: @geoleaf/core v3.x
-**File (monorepo)**: `src/modules/built-in/basemaps/`
+Applies to: @geoleaf/core v4.x
+**File (monorepo)**: `src/kernel/basemaps/`
 
 ---
 
@@ -52,7 +53,8 @@ The module exposes:
 - `GeoLeaf.Baselayers.getActiveLayer()` — returns the configuration object of the active basemap
 - `GeoLeaf.Baselayers.getBaseLayers()` — returns the whole registry
 - `GeoLeaf.Baselayers.refreshBasemap()` — puts the active raster basemap back when its source was lost from the style without a basemap switch; its hillshade overlay and its terrain are checked along with it. No effect on a vector basemap or when the source is still there; a WMTS basemap comes back asynchronously. The camera is not moved, and `geoleaf:basemap:change` is not emitted
-- `GeoLeaf.Baselayers.destroy()` — removes the UI and releases the resources
+- `GeoLeaf.Baselayers.resolveSource(key)` — gives the source a registered basemap is drawn from
+- `GeoLeaf.Baselayers.destroy()` — detaches the listeners of the basemap switches
 
 ---
 
@@ -63,21 +65,25 @@ Initialises the module and activates a basemap.
 ```js
 GeoLeaf.Baselayers.init({
     map: map, // MapLibre GL instance
-    activeKey: "street-vector",
+    baselayers: {
+        street: { label: "Street", url: "https://tiles.example.com/street/{z}/{x}/{y}.png" },
+    },
+    activeKey: "street",
 });
 ```
 
 ### 3.1 Parameters
 
-| Parameter   | Type     | Required | Description                         |
-| ----------- | -------- | -------- | ----------------------------------- |
-| `map`       | `Map`    | Yes      | Existing MapLibre GL instance       |
-| `activeKey` | `string` | No       | Identifier of the initial baselayer |
+| Parameter    | Type     | Required | Description                                                              |
+| ------------ | -------- | -------- | ------------------------------------------------------------------------ |
+| `map`        | `Map`    | No       | MapLibre GL instance or map adapter. Without it, the current map is used |
+| `baselayers` | `object` | No       | Basemaps to register, by key. Without it, the built-in ones              |
+| `activeKey`  | `string` | No       | Identifier of the initial baselayer                                      |
 
 ### 3.2 Behaviour
 
-- Checks that `map` is a valid instance.
-- Loads the basemap registry from `basemaps.json`.
+- Takes the map given, or the current one when none is given.
+- Registers the basemaps of `baselayers`; without it, the built-in ones: `street`, `topo` and `satellite`. At boot, GeoLeaf passes those of the profile's `basemaps.json`.
 - Determines the initial baselayer:
     - the one given through `activeKey`, or
     - the first registered basemap. At boot, GeoLeaf passes as `activeKey` the basemap the
@@ -88,7 +94,7 @@ GeoLeaf.Baselayers.init({
 
 ## 4. Basemap configuration (`basemaps.json`)
 
-Basemaps are defined in `profiles/{id}/basemaps.json`:
+Basemaps are defined in the file `Files.basemapsFile` names in `profile.json`, usually `profiles/{id}/config/core/basemaps.json`:
 
 ```json
 {
@@ -128,25 +134,25 @@ Basemaps are defined in `profiles/{id}/basemaps.json`:
 
 ### 4.1 Basemap properties
 
-| Property         | Type    | Required | Description                                         |
-| ---------------- | ------- | -------- | --------------------------------------------------- |
-| `id`             | string  | Yes      | Unique identifier                                   |
-| `label`          | string  | Yes      | Name shown in the UI                                |
-| `type`           | string  | No       | `"raster"` (default) or `"maplibre"` (vector)       |
-| `url`            | string  | No       | Raster tile URL template `{z}/{x}/{y}`              |
-| `style`          | string  | No       | MapLibre GL JSON style URL (maplibre type)          |
-| `fallbackUrl`    | string  | No       | Raster fallback URL for the maplibre type           |
-| `tiles`          | array   | No       | List of alternative tile URLs                       |
-| `attribution`    | string  | No       | Attribution text                                    |
-| `minZoom`        | number  | No       | Minimum zoom                                        |
-| `maxZoom`        | number  | No       | Maximum zoom                                        |
-| `defaultBasemap` | boolean | No       | Default basemap                                     |
-| `offline`        | boolean | No       | Downloadable by the offline preparation (see below) |
-| `offlineBounds`  | object  | No       | Geographic area to cache (`north/south/east/west`)  |
-| `cacheMinZoom`   | number  | No       | Minimum zoom of the offline cache                   |
-| `cacheMaxZoom`   | number  | No       | Maximum zoom of the offline cache                   |
+| Property         | Type    | Required | Description                                                                                                            |
+| ---------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string  | Yes      | Unique identifier                                                                                                      |
+| `label`          | string  | No       | Name shown in the UI. Without it, the key of the basemap                                                               |
+| `type`           | string  | No       | `"tile"` (default; `"raster"` is an alias), `"maplibre"` (vector style), `"image"`, `"hillshade"`, `"wmts"` or `"wms"` |
+| `url`            | string  | No       | Raster tile URL template `{z}/{x}/{y}`                                                                                 |
+| `style`          | string  | No       | MapLibre GL JSON style URL (maplibre type)                                                                             |
+| `fallbackUrl`    | string  | No       | Tile URL read in place of `url` when `url` is absent                                                                   |
+| `tiles`          | array   | No       | List of alternative tile URLs                                                                                          |
+| `attribution`    | string  | No       | Attribution text                                                                                                       |
+| `minZoom`        | number  | No       | Minimum zoom                                                                                                           |
+| `maxZoom`        | number  | No       | Maximum zoom                                                                                                           |
+| `defaultBasemap` | boolean | No       | Default basemap                                                                                                        |
+| `offline`        | boolean | No       | Downloadable by the offline preparation (see below)                                                                    |
+| `offlineBounds`  | object  | No       | Geographic area to cache (`north/south/east/west`)                                                                     |
+| `cacheMinZoom`   | number  | No       | Minimum zoom of the offline cache                                                                                      |
+| `cacheMaxZoom`   | number  | No       | Maximum zoom of the offline cache                                                                                      |
 
-> **maplibre type**: when `type: "maplibre"`, the `style` property points to a MapLibre GL JSON style file. The `url` property (or `fallbackUrl`) is used as a raster fallback when the MapLibre style cannot be loaded.
+> **maplibre type**: when `type: "maplibre"`, the `style` property points to a MapLibre GL JSON style file. No raster takes its place when it cannot be loaded: a refused style is asked for again after 1 second, then after 3, and the previous basemap stays the active one when it does not come.
 
 ### 4.2 Relief: terrain and shading
 
@@ -254,8 +260,9 @@ GeoLeaf.Baselayers.registerBaseLayer("mytiles", {
 
 ### 5.2 Rules
 
-- When the key already exists, it is overwritten.
-- The definition must contain at least `url` or `style`.
+- When the key already exists, the new definition is merged over the previous one, property by property.
+- The `id` of the definition, when it has one, is the key under which the basemap is registered.
+- The definition must contain `url`, `tiles` or `style`, or name one of the types `image`, `hillshade`, `wmts` or `wms`.
 
 ---
 
@@ -277,8 +284,8 @@ GeoLeaf.Baselayers.setBaseLayer("street");
 ### 6.2 Error handling
 
 - When the key does not exist:
-    - logs `[GeoLeaf.Baselayers] baselayer introuvable : {key}`
-    - no change is applied.
+    - logs `[GeoLeaf.Baselayers] Unknown layer: {key}`
+    - no change is applied; when no basemap is active yet, the first registered one is activated.
 
 ---
 

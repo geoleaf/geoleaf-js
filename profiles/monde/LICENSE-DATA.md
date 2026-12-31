@@ -2,7 +2,7 @@
 
 > Licences et attributions des jeux de données du profil `profiles/monde/`. Chaque fichier sous
 > `layers/*/data/` est un **instantané** daté du 22/12/2026 (section 17 : 27/12/2026), préparé par le serveur MCP de GeoLeaf
-> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie et les crues.
+> (`prepare_data`) sauf mention contraire. Se lisent en direct : le fond de carte, les séismes, la pluie, les crues et la température de la mer.
 >
 > Emprise : le monde sans l'Antarctique. Les codes de pays sont ceux de l'ISO 3166 à trois lettres ;
 > le Kosovo porte `XKX`, le code de la Banque mondiale.
@@ -252,9 +252,20 @@ contours sont ceux de la section 1, lus dans le dossier de la couche `pays` : un
 cartes. Le CO₂ s'arrête à 2024, la valeur de 2025 étant une projection. Les couches `unesco_inscription` et
 `cyclones_saisons` lisent de même les fichiers des sections 10 et 8.
 
+## Services appelés à la demande
+
+Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
+
+- **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS (`valhalla1.openstreetmap.de`,
+  adresse par défaut des greffons), données © OpenStreetMap contributors, ODbL.
+- **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en repli,
+  Mapterhorn — adresses par défaut du greffon.
+- **Recherche d'adresse** : Nominatim (OpenStreetMap), ODbL.
+
 ## Fond de carte
 
-Esri, OpenStreetMap et IGN — Géoportail, lus en direct, chacun sous son attribution affichée.
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail, lus en direct, chacun sous son attribution affichée. Le relief des fonds 3D
+vient de Terrain Tiles (AWS Open Data).
 
 ## Récapitulatif
 

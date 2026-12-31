@@ -233,6 +233,17 @@ La Géoplateforme répond avec `Access-Control-Allow-Origin: *` (vérifié le 22
 Lu en direct par la carte ; aucun fichier dans le profil. La période 1980-1995 ne couvre que quelques
 régions : sondées le 27/12/2026, Nantes et Rennes y sont, Paris, Lyon, Marseille ou Toulouse non.
 
+## Services appelés à la demande
+
+Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
+
+- **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS (`valhalla1.openstreetmap.de`,
+  adresse par défaut des greffons), données © OpenStreetMap contributors, ODbL.
+- **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en repli,
+  Mapterhorn — adresses par défaut du greffon.
+- **Recherche d'adresse** : Nominatim (OpenStreetMap), ODbL.
+
 ## Fond de carte
 
-IGN — Géoportail, Plan IGN et orthophotographies, lus en direct (Licence Ouverte 2.0).
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail (Licence Ouverte 2.0), lus en direct, chacun sous son attribution affichée. Le relief des fonds 3D
+vient de Terrain Tiles (AWS Open Data).

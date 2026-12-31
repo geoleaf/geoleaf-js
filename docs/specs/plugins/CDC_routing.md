@@ -4,7 +4,7 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6b9049b12
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d, b0916f48d).** `160c874a7` : « Y aller » pose l'arrivée et part de la position suivie (§La destination ouverte depuis une fiche). `35e2bbc95` : la carte qui reçoit les épingles est vérifiée membre par membre ; aucun comportement ne change. `b0916f48d` : deux libellés écrits deux fois n'ont plus qu'un texte, sans changer à l'écran. Itinéraire à côté des onglets ; saisie continue, une épingle par étape ; un calcul impossible se dit à l'écran. Relu : l'interface et les erreurs.
 
@@ -186,7 +188,7 @@ différences :
 | ②   | Valhalla encode sa polyline en **1e6**, OSRM en **1e5** | décodé au mauvais facteur, l'itinéraire lit **latitude −208** — pas un mauvais lieu, un lieu impossible |
 | ③   | L'instance publique d'OSRM n'émet **aucun narratif**    | un runtime de guidage **muet** sur un des deux moteurs, découvert dans un navigateur                    |
 
-### Ce qu'un fournisseur répond quand il ne répond pas — six raisons, jamais une
+### Ce qu'un fournisseur répond quand il ne répond pas — des raisons nommées, jamais une seule
 
 `IRouteProvider.route()` rend un **`RouteOutcome`**, pas un `RouteResult | null`.
 
@@ -234,7 +236,7 @@ Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 | Clé                   | Type                 | Défaut            | Rôle                                                                                                                                                             |
 | --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même         |
-| `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (onglet « Explorer » par défaut)                                                                                     |
+| `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (à côté des onglets par défaut)                                                                                      |
 | `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                                     |
 | `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                                |
 | `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                          |
@@ -709,7 +711,7 @@ compris entre backticks, qui ne protègent de rien. Le défaut est déjà arriv�
 ## `NavProgress.rerouteFailure` — le motif que le guidage rapporte
 
 Ajouté le 22/08/2026. Le champ est **optionnel** et porte l'une
-des six causes de `RouteFailure`.
+des causes de `RouteFailure`.
 
 ⚠️ Il vit ici, dans le modèle de ce paquet, pour la même raison que `NavProgress` lui-même :
 `navigation` dépend de `routing` et jamais l'inverse, donc un type que les deux côtés nomment doit

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf — Compose the menu"
+description: "Compose the menu of a GeoLeaf map from one file of the profile: tabs, functions, order and names, by hand, in the studio or with an AI assistant."
 ---
 
 # GeoLeaf — Compose the menu

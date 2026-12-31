@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf.Log — Logging module documentation"
+description: "GeoLeaf.Log: the logging system of the library, its levels, its message format and how to set the verbosity from the configuration."
 ---
 
 # GeoLeaf.Log — Logging module documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
 **Source**: `src/utils/log/` (logger.ts, log-record.ts, redact.ts, index.ts)
 
@@ -230,10 +231,8 @@ GeoLeaf.Log.showSummary();
 
 Available numeric levels:
 
-```js
-import { LEVELS } from "@geoleaf/core";
-// { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 }
-```
+`DEBUG` 0, `INFO` 1, `WARN` 2, `ERROR` 3 — what `getLevel()` returns. The table is internal: it is not
+exported by the package.
 
 ---
 
@@ -243,11 +242,6 @@ import { LEVELS } from "@geoleaf/core";
 
 ```json
 {
-    "map": {
-        "target": "geoleaf-map",
-        "center": [-32.95, -60.65],
-        "zoom": 12
-    },
     "logging": {
         "level": "warn"
     }
@@ -256,8 +250,8 @@ import { LEVELS } from "@geoleaf/core";
 
 ### How it works
 
-1. `GeoLeaf.Config.load()` loads the JSON.
-2. The module detects the `logging.level` key.
+1. `GeoLeaf.boot()` loads `geoleaf.config.json`.
+2. The configuration module reads `logging.level`; without it, `"debug"` when `debug` is `true`, `"info"` otherwise.
 3. `GeoLeaf.Log.setLevel("warn")` is called automatically.
 4. Every log below that level is filtered out.
 
@@ -377,21 +371,25 @@ This keeps debugging immediate and structured in the browser console.
 
 ---
 
-## 17. Internal architecture
+## 18. Internal architecture
 
 ```
 utils/log/
-├── index.ts      ← Barrel export: Log, LEVELS, configureLogging
-├── logger.ts     ← Implementation: Log (Proxy), _LogImpl, LEVELS, quietMode, grouping
-└── log-config.ts ← configureLogging() (integration with the JSON config)
+├── index.ts        ← Barrel export: Log
+├── logger.ts       ← Implementation: Log (Proxy), levels, quiet mode, grouping
+├── log-record.ts   ← The recent entries
+├── redact.ts       ← Redaction of the secrets
+└── error-logger.ts ← GeoLeaf.Utils.ErrorLogger
 ```
+
+The level of the configuration is applied by `kernel/config/geoleaf-config/config-core.ts`.
 
 The exported `Log` is a **Proxy** over `_LogImpl`. That indirection lets tests override
 `global.GeoLeaf.Log` with a mock without touching the imports of the source modules.
 
 ---
 
-## 18. Tests
+## 19. Tests
 
 ```bash
 npm test -- log

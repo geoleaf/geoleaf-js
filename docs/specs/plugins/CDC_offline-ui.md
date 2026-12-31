@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/offline-ui` ·
 **Code :** `packages/plugins/offline-ui/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** Guides du paquet remis d'accord avec le code ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `8aa1fbff5` et `e1cf7aec8` (test) : sur tablette aussi, la bannière de mise à jour se tient sous la recherche. Aucun comportement ne change.
 
@@ -179,17 +181,17 @@ dynamique : capturer `Storage.DB` à l'import du plugin donnerait `undefined` po
 1. le moteur est-il déjà là → **oui**, on continue ;
 2. sinon, la configuration active-t-elle `offline` **et** `pwa` → **non**, on rend `false`
    **immédiatement** ;
-3. sinon, on attend le signal de disponibilité.
+3. sinon, on attend le signal de disponibilité, cinq secondes au plus.
 
 ⚠️ **La deuxième marche est ce qui empêche l'attente infinie.** Sans elle, une interface sur un
 profil qui n'active pas le hors-ligne attendrait un signal qui ne viendra jamais. La condition est le
 **miroir exact** du gate du cycle de vie de la capacité ; elle lit d'abord le statut des capacités
 (`isCapabilityOn("offline")`, qui vaut faux aussi quand `pwa` manque) et le dit en console.
 
-⚠️ **Une limite, que la troisième marche ne couvre pas** : une configuration qui active les deux,
-mais une base qui n'ouvre pas — le navigateur refuse le stockage. Le cycle de vie journalise
-l'échec et ne pose jamais le signal (`packages/core/src/capabilities/offline/lifecycle.ts`) :
-l'attente ne finit pas.
+⚠️ **La troisième marche est bornée** : une configuration active les deux, mais la base n'ouvre pas
+— le navigateur refuse le stockage. Le cycle de vie journalise l'échec et ne pose jamais le signal
+(`packages/core/src/capabilities/offline/lifecycle.ts`) : passé cinq secondes (`ENGINE_WAIT_MS`),
+`ensureEngineReady()` rend `false`.
 
 ---
 
@@ -646,13 +648,13 @@ Le CDC `CDC_plugin-offline-ui.md` a été **consommé** en écrivant cette fiche
 dossier de tri — ligne au §Journal des décisions de
 la refonte documentaire V3.
 
-| Énoncé du CDC                                    | Ce que dit le code                                                                                                                                                                                 |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Le paquet s'appelle `storage`                    | **Renommé `offline-ui`.** Le nom d'origine survit dans quatre manifestes de plugins qui le déclarent en dépendance optionnelle — et dans le préfixe de ses propres clés i18n, lui **délibérément** |
-| Le build Lite                                    | **Caduc** — ce build n'existe plus, et la documentation le décrit encore par endroits                                                                                                              |
-| Le plugin monte un namespace                     | **Il n'en monte aucun.** L'exemption est nommée, motivée, et **vérifiée** par deux gardes                                                                                                          |
-| Le contrat de stockage est importé du core       | **Remplacé par un adaptateur** — l'import créait une seconde copie jamais initialisée, qui rendait l'interface morte dans le paquet livré                                                          |
-| Les surfaces (bouton, volet, sélecteur, synchro) | ✅ **Vérifiées exactes**                                                                                                                                                                           |
+| Énoncé du CDC                                    | Ce que dit le code                                                                                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Le paquet s'appelle `storage`                    | **Renommé `offline-ui`.** Le nom d'origine ne survit que dans le préfixe de ses propres clés i18n, **délibérément**                       |
+| Le build Lite                                    | **Caduc** — ce build n'existe plus, et la documentation le décrit encore par endroits                                                     |
+| Le plugin monte un namespace                     | **Il n'en monte aucun.** L'exemption est nommée, motivée, et **vérifiée** par deux gardes                                                 |
+| Le contrat de stockage est importé du core       | **Remplacé par un adaptateur** — l'import créait une seconde copie jamais initialisée, qui rendait l'interface morte dans le paquet livré |
+| Les surfaces (bouton, volet, sélecteur, synchro) | ✅ **Vérifiées exactes**                                                                                                                  |
 
 Ce qui a été **retenu** du CDC et ne se lit pas dans le code : le motif du découpage moteur / interface
 en deux paquets, l'historique du renommage, et les alternatives écartées de la table §Décisions.

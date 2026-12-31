@@ -1,10 +1,11 @@
 ---
 title: "profile.json - Reading Guide"
+description: "Reading guide of profile.json and the files it names: map extent, layers, basemaps, themes, interface and modules, with examples."
 ---
 
 # profile.json — reading guide
 
-The authoritative parameter reference is [`PROFILE_SCHEMA_REFERENCE.md`](https://github.com/geoleaf/geoleaf-js/blob/main/docs/reference/PROFILE_SCHEMA_REFERENCE.md), generated from the ten JSON schemas in `profiles/schemas/`; where the two pages disagree, that one is right.
+The authoritative parameter reference is [`PROFILE_SCHEMA_REFERENCE.md`](https://github.com/geoleaf/geoleaf-js/blob/main/docs/reference/PROFILE_SCHEMA_REFERENCE.md), generated from the JSON schemas in `profiles/schemas/`; where the two pages disagree, that one is right.
 
 ---
 
@@ -50,47 +51,31 @@ The authoritative parameter reference is [`PROFILE_SCHEMA_REFERENCE.md`](https:/
 
 20. [Summary table — **REMOVED**](#summary-table--removed)
 
-21. [Final notes](#final-notes)
-
 ---
 
 ## Overview
 
-The `profile.json` file is the **main configuration file** of a GeoLeaf profile. It declares:
-
-- The user interface (visible components)
-
-- The available base maps
-
-- The performance settings
-
-- The filter and search configuration
-
-- The component settings (table, legend, layer manager)
+`profile.json` is the entry point of a profile. It holds the identity of the profile, the opening view of the map (`map`),
+`performance`, and the address of the other files (`Files`). The interface, the basemaps, the themes and the layers each live in
+their own file. This page describes the keys of `profile.json`, of `ui.json` and of `basemaps.json`; the table
+[Which file holds what](#which-file-holds-what) gives the whole list.
 
 ### Location
 
 ```
-
-profiles/{profile-name}/profile.json
-
+profiles/<profile-id>/profile.json
 ```
 
 ### Loading
 
-The file is loaded by:
-
-- **Source file:** `profile.ts`
-
-- **Main function:** `loadActiveProfileResources()`
-
-- **Emitted event:** `geoleaf:profile:loaded`
+The core reads the file at start-up, then the files it names, and emits `geoleaf:profile:loaded`.
 
 ---
 
 ## Full structure
 
-Here is the full structure, with every available parameter:
+The structure below is the one the core works on once the files are merged: `ui` comes from `config/core/ui.json`, `basemaps` from
+`config/core/basemaps.json`, and each `modules.<id>` from its own file.
 
 ```jsonc
 
@@ -103,6 +88,16 @@ Here is the full structure, with every available parameter:
   "description": "string",
 
   "version": "string",
+
+  "displayLabel": "string",
+
+  "icon": "string",
+
+  "listed": boolean,
+
+  "listOrder": number,
+
+  "performance": { "themeBatchSize": number },
 
 
 
@@ -118,7 +113,19 @@ Here is the full structure, with every available parameter:
 
     "boundsMargin": number,
 
-    "minZoom": number
+    "minZoom": number,
+
+    "maxZoom": number,
+
+    "center": [number, number],
+
+    "zoom": number,
+
+    "maxPitch": number,
+
+    "sky": { },
+
+    "target": "string"
 
   },
 
@@ -135,6 +142,10 @@ Here is the full structure, with every available parameter:
     "uiFile": "string",
 
     "featuresFile": "string",
+
+    "menuFile": "string",
+
+    "mappingFile": "string",
 
     "modules": { "<moduleId>": "string" }
 
@@ -166,7 +177,15 @@ Here is the full structure, with every available parameter:
 
     "showGeocoding": boolean,
 
-    "interactiveShapes": boolean
+    "interactiveShapes": boolean,
+
+    "showBars": boolean,
+
+    "openPanel": "string",
+
+    "lineHitTolerance": number,
+
+    "syncDocumentLang": boolean
 
   },
 
@@ -189,9 +208,9 @@ Here is the full structure, with every available parameter:
 
       "label": "string",
 
-      "type": "string (\"raster\" | \"maplibre\")",
+      "type": "string (\"tile\" | \"raster\" | \"maplibre\" | \"image\" | \"hillshade\" | \"wmts\" | \"wms\")",
 
-      "url": "string (tile URL template, also used as raster fallback for maplibre)",
+      "url": "string (tile URL template)",
 
       "style": "string (URL style JSON MapLibre)",
 
@@ -228,10 +247,6 @@ Here is the full structure, with every available parameter:
 
 
   "layerManagerConfig": {
-
-    "title": "string",
-
-    "collapsedByDefault": boolean,
 
     "sections": [
 
@@ -275,7 +290,7 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 **What "required" means here.**
 
 - `profile.schema.json` requires two keys at the root: **`id`**, and **`map`** with the extent the map starts on (`bounds`, or `center` with `zoom`) — since 3.26.1; earlier schemas required `id` alone.
-- `kernel/config/profile-loader.ts:555` (`_validateProfile`) is non-blocking: it only logs. A missing `id` produces a warning, never an exception. The only `throw` statements in the loader concern an unavailable `ConfigLoader`, never a profile field.
+- At start-up, `_validateProfileStructure` (`kernel/config/profile.ts`) stops the load when the profile is not an object, when `id` or `version` is not a string, when `map` is not an object, or when `map.zoom`, `map.minZoom` or `map.maxZoom` is not a number. `_validateProfile` (`kernel/config/profile-loader.ts`) only logs: a missing `id` produces a warning.
 - Every other read is guarded: `if (themesFile)`, `if (files)`.
 - The extent is the exception: without `map.bounds`, or `map.center` with `map.zoom`, the core logs an error and creates no map — the boot fails (`core-map-lifecycle.ts`).
 
@@ -354,23 +369,20 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 
 ### `version` (string, optional)
 
-**Description:** Profile version, following semantic versioning.
+**Description:** Version of the profile, as `x.y.z`.
 
-**Code usage:**
+**Default:** None
 
-- Used for version detection (legacy vs 1.0.0)
+---
 
-- `isModularProfile()` function in ProfileLoader
+### `displayLabel`, `icon`, `listed`, `listOrder` (optional)
 
-**Source files:**
+**Description:** What the profile switcher reads.
 
-- `profile-loader.ts`
-
-**Possible values:** `"X.Y.Z"` format (e.g. `"1.0.0"`, `"1.2.5"`)
-
-**Default:** `"1.0.0"`
-
-**Status:** Active and functional
+- `displayLabel` (string): short name shown in the list; `label` when absent
+- `icon` (string): an emoji returned by `GeoLeaf.ProfileSwitcher.list()`; the list does not draw it
+- `listed` (boolean): `false` keeps the profile usable but out of the list
+- `listOrder` (integer): position in the list; a profile without it comes after the others
 
 ---
 
@@ -464,6 +476,24 @@ Minimum zoom of the map. Prevents the user from zooming out far enough to see th
 
 ---
 
+#### `map.center` and `map.zoom` (optional)
+
+**Description:** Opening view as a point, `[latitude, longitude]`, and its zoom. Used when `bounds` is absent.
+
+---
+
+#### `map.maxZoom` (number, optional)
+
+**Description:** Closest zoom the user can reach.
+
+---
+
+#### `map.sky` (object, optional)
+
+**Description:** Sky, horizon and fog of the tilted map, for every basemap. Its keys are in the schema.
+
+---
+
 #### `map.maxPitch` (number, optional)
 
 **Description:** Maximum camera pitch, in degrees. MapLibre GL JS caps it at 60° by default; this parameter lifts that restriction to allow steeper 3D views.
@@ -550,14 +580,14 @@ Minimum zoom of the map. Prevents the user from zooming out far enough to see th
 **Code usage:**
 
 ```javascript
-// profile-loader.js line 68
+// kernel/config/profile-loader.ts, _loadThemes
 
 const themesUrl = `${baseUrl}/${profile.Files.themesFile}?t=${timestamp}`;
 ```
 
 **Source files:**
 
-- `profile-loader.ts` line 68
+- `kernel/config/profile-loader.ts`, `_loadThemes`
 
 **Possible values:** Relative path (layout v2: `"config/core/themes.json"`)
 
@@ -574,20 +604,28 @@ const themesUrl = `${baseUrl}/${profile.Files.themesFile}?t=${timestamp}`;
 **Code usage:**
 
 ```javascript
-// profile-loader.js line 69
+// kernel/config/profile-loader.ts, _loadLayersFile
 
 const layersUrl = `${baseUrl}/${profile.Files.layersFile}?t=${timestamp}`;
 ```
 
 **Source files:**
 
-- `profile-loader.ts` line 69
+- `kernel/config/profile-loader.ts`, `_loadLayersFile`
 
 **Possible values:** Relative path (layout v2: `"config/core/layers.json"`)
 
 **Default:** none (the path is declared explicitly; layout v2: `"config/core/layers.json"`)
 
 **Status:** Active and functional
+
+---
+
+#### `Files.basemapsFile`, `Files.uiFile`, `Files.menuFile`, `Files.mappingFile` (string, optional)
+
+**Description:** Path to the basemaps, to the interface settings, to the menu and to the mapping of external sources.
+
+**Possible values:** Relative path (layout v2: `"config/core/basemaps.json"`, `"config/core/ui.json"`, `"config/core/menu.json"`, `"config/core/mapping.json"`)
 
 ---
 
@@ -622,8 +660,8 @@ loaded in parallel with the core sections; a `modules.<id>` block declared inlin
 
 ```json
 "modules": {
-    "storage": "config/plugins/storage.json",
-    "addpoi": "config/plugins/addpoi.json"
+    "offline": "config/plugins/offline.json",
+    "editor": "config/plugins/editor.json"
 }
 ```
 
@@ -634,7 +672,7 @@ loaded in parallel with the core sections; a `modules.<id>` block declared inlin
 ## ui section
 
 ::: warning
-**Deprecated in v2.0.0.** The inline `ui` section of `profile.json` is deprecated. Since v2.0.0, the UI configuration belongs in `ui.json` (referenced by `Files.uiFile`). Inline declarations are still accepted for backwards compatibility, but `ui.json` is the recommended form for any new project.
+**Deprecated in v2.0.0.** The inline `ui` section of `profile.json` is deprecated. Since v2.0.0, the UI configuration belongs in `ui.json` (referenced by `Files.uiFile`). Declare them in `ui.json`: `profile.schema.json` is closed at the root, so an inline block makes `npm run validate:profiles` fail.
 :::
 
 ### `ui` (object, optional)
@@ -647,83 +685,33 @@ loaded in parallel with the core sections; a `modules.<id>` block declared inlin
 
 #### `ui.theme` (string, optional)
 
-**Description:** Visual theme of the application.
-
-**Code usage:**
-
-```javascript
-// geoleaf.core.ts line 132
-
-const uiConfig = global.GeoLeaf.Config.get("ui") || {};
-
-const theme = uiConfig.theme || "light";
-```
-
-**Source files:**
-
-- `geoleaf.core.ts` line 132
-
-- `theme.ts`
+**Description:** Light or dark appearance of the interface when the map opens. The choice a visitor has made in this browser wins over it.
 
 **Possible values:**
 
+- `"auto"` - Follows the setting of the device
 - `"light"` - Light theme
-
 - `"dark"` - Dark theme
 
-**Default:** `"light"`
-
-**Status:** Active and functional
+**Default:** `"auto"`
 
 ---
 
 #### `ui.language` (string, optional)
 
-**Description:** Language of the user interface.
+**Description:** Language of the interface. `?lang=` in the address and the choice stored in the browser win over it.
 
-**Code usage:**
-
-- Stored in the configuration
-
-- May influence labels and texts
-
-**Source files:**
-
-- No direct read detected in the current code
-
-**Possible values:** ISO 639-1 codes (e.g. `"fr"`, `"en"`, `"es"`)
+**Possible values:** `"fr"`, `"en"`, `"es"`, `"de"`, `"it"`, `"pt"`
 
 **Default:** `"fr"`
-
-**Status:** Declared but rarely read directly (i18n groundwork)
 
 ---
 
 #### `ui.showBaseLayerControls` (boolean, optional)
 
-**Description:** Shows the base map selection controls.
+**Description:** Offers the choice of the basemap. Only `false` takes it away.
 
-**Code usage:**
-
-```javascript
-// geoleaf.baselayers.ts line 217
-
-const showControls = config && config.ui && config.ui.showBaseLayerControls !== false;
-```
-
-**Source files:**
-
-- `geoleaf.baselayers.ts` line 217
-
-**Possible values:** `true` | `false`
-
-**Default:** `false`
-
-**Status:** Active and functional
-
-**Tests:**
-
-- \_\_tests\_\_/baselayers/baselayers.test.js line 307
+**Default:** `true`
 
 ---
 
@@ -797,19 +785,19 @@ makes `npm run validate:profiles` fail.
 
 #### `ui.showCacheButton` (boolean, optional)
 
-**Description:** Shows the offline cache management button.
+**Description:** Former name of `modules.offline-ui.showButton`, still read when that key is absent. Offers the offline panel in the menu.
 
 **Code usage:**
 
 ```javascript
-// ui/cache-button.test.js line 154
+// packages/plugins/offline-ui/src/ui/cache-button/toolbar-registration.ts
 
-const showCacheButton = cfg?.ui?.showCacheButton !== false;
+profileKey: "modules.offline-ui.showButton", legacyProfileKey: "ui.showCacheButton"
 ```
 
 **Source files:**
 
-- `packages/plugins/offline-ui/src/ui/cache-button/button-control.ts` — the control lives in **`@geoleaf-plugins/offline-ui`**, not in the core.
+- `packages/plugins/offline-ui/src/ui/cache-button/toolbar-registration.ts` — the menu function lives in **`@geoleaf-plugins/offline-ui`**, not in the core.
 
 **Possible values:** `true` | `false`
 
@@ -819,7 +807,7 @@ const showCacheButton = cfg?.ui?.showCacheButton !== false;
 
 **Tests:**
 
-- `packages/plugins/offline-ui/src/__tests__/cache-button.test.ts` — `ButtonControl.init()` returns `null` when `showCacheButton` is `false`, and the real control otherwise.
+- `packages/plugins/offline-ui/src/__tests__/cache-button.test.ts` — `ButtonControl.init()` captures the map whatever the value of `showCacheButton`; the key only decides whether the menu offers the panel.
 
 ---
 
@@ -833,25 +821,19 @@ makes `npm run validate:profiles` fail.
 
 #### `ui.interactiveShapes` (boolean, optional)
 
-**Description:** Makes geometric shapes (polygons, lines) interactive, hence clickable.
+**Description:** Makes the accuracy circle of the user's position clickable. The lines and polygons of a layer follow the layer's own `interactiveShape` key, and are clickable unless it is `false`.
 
 **Code usage:**
 
 ```javascript
-// ui/filter-panel/proximity.js line 212
+// capabilities/geolocation/geolocation.ts
 
 const interactiveShapes = GeoLeaf.Config.get("ui.interactiveShapes", false);
 ```
 
 **Source files:**
 
-- `proximity.ts` line 212
-
-- `controls.ts` line 348
-
-- `layer-config-manager.ts` line 115
-
-- `geoleaf.route.ts` line 144
+- `capabilities/geolocation/geolocation.ts`
 
 **Possible values:** `true` | `false`
 
@@ -861,13 +843,22 @@ const interactiveShapes = GeoLeaf.Config.get("ui.interactiveShapes", false);
 
 ---
 
+#### `ui.showBars`, `ui.openPanel`, `ui.lineHitTolerance`, `ui.syncDocumentLang` (optional)
+
+- `showBars` (boolean): `false` shows the map alone, for a page that has its own controls
+- `openPanel` (string): the panel open at start-up on a wide screen, `"filters"`, `"layers"`, `"legend"` or the id of a plugin panel
+- `lineHitTolerance`: pixels on each side of a line where a click still lands on it; `0` or `false` keeps the drawn stroke only
+- `syncDocumentLang` (boolean): `false` leaves the `lang` attribute of the page alone
+
+---
+
 ## basemaps section
 
 ::: warning
-**Migration to v2.0.0.** Declaring base maps inline in `profile.json` is still supported, but moving them to a dedicated `basemaps.json` file (referenced by `Files.basemapsFile`) is recommended, so they can be reused across profiles.
+**Migration to v2.0.0.** Base maps are declared in a dedicated `basemaps.json` file, referenced by `Files.basemapsFile`. `profile.schema.json` is closed at the root: an inline block in `profile.json` makes `npm run validate:profiles` fail.
 :::
 
-### `basemaps` (object, required)
+### `basemaps` (object, optional)
 
 **Description:** Declaration of the available base maps.
 
@@ -876,16 +867,16 @@ const interactiveShapes = GeoLeaf.Config.get("ui.interactiveShapes", false);
 **Code usage:**
 
 ```javascript
-// geoleaf.baselayers.ts line 218
+// kernel/basemaps/ui.ts
 
-basemaps: global.GeoLeaf.Config.get("basemaps") || {};
+basemaps: geoleafConfig.get("basemaps") || {};
 ```
 
 **Source files:**
 
-- `geoleaf.baselayers.ts`
+- `kernel/basemaps/`
 
-- src/modules/storage/cache/resource-enumerator.js line 211
+- `packages/core/src/capabilities/offline/cache/resource-enumerator.ts`
 
 **Status:** Active and functional
 
@@ -903,19 +894,19 @@ basemaps: global.GeoLeaf.Config.get("basemaps") || {};
 
 ---
 
-#### `basemaps.{id}.label` (string, required)
+#### `basemaps.{id}.label` (string, optional)
 
 **Description:** Display name of the base map in the interface.
 
 **Possible values:** Free text (e.g. `"Street"`, `"Satellite"`, `"Topographic"`)
 
-**Default:** None (required)
+**Default:** the key of the base map
 
 **Status:** Active and functional
 
 ---
 
-#### `basemaps.{id}.url` (string, required)
+#### `basemaps.{id}.url` (string, required unless `tiles`, `style` or a typed block gives the source)
 
 **Description:** Tile URL template of the base map.
 
@@ -931,13 +922,13 @@ https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
 
 **Possible values:** A valid URL with MapLibre placeholders (`{z}`, `{x}`, `{y}`)
 
-**Default:** None (required)
+**Default:** none
 
 **Status:** Active and functional
 
 ---
 
-#### `basemaps.{id}.attribution` (string, required)
+#### `basemaps.{id}.attribution` (string, optional)
 
 **Description:** Attribution/copyright text of the base map (HTML allowed). Since 3.16.3 it is cleaned before reaching the map's attribution control: inline formatting (`a`, `span`, `strong`, `em`, `b`, `i`, `br`) and links with a safe URL are kept — a link opens in a new tab —, any other markup becomes text.
 
@@ -951,7 +942,7 @@ https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
 
 **Possible values:** HTML string
 
-**Default:** None (required)
+**Default:** none
 
 **Status:** Active and functional
 
@@ -964,16 +955,14 @@ https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
 **Code usage:**
 
 ```javascript
-// geoleaf.baselayers.ts line 103
+// app/init-features.ts
 
-if (typeof definition.minZoom === "number") {
-    opts.minZoom = definition.minZoom;
-}
+minZoom: def.minZoom || 0,
 ```
 
 **Source files:**
 
-- `geoleaf.baselayers.ts` lines 100-107
+- `kernel/basemaps/`
 
 **Possible values:** Integer between 0 and 20 (usually 0-5 for base maps)
 
@@ -990,14 +979,14 @@ if (typeof definition.minZoom === "number") {
 **Code usage:**
 
 ```javascript
-// geoleaf.baselayers.ts line 108
+// app/init-features.ts
 
-opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
+maxZoom: def.maxZoom || 19,
 ```
 
 **Source files:**
 
-- `geoleaf.baselayers.ts` line 108
+- `kernel/basemaps/`
 
 **Possible values:** Integer between 1 and 20 (usually 17-19 for OSM)
 
@@ -1017,7 +1006,7 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 **Source files:**
 
-- `geoleaf.baselayers.ts`
+- `kernel/basemaps/`
 
 **Possible values:** `true` | `false`
 
@@ -1037,7 +1026,7 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 **Source files:**
 
-- src/modules/storage/cache/resource-enumerator.js
+- `packages/core/src/capabilities/offline/cache/resource-enumerator.ts`
 
 **Possible values:** `true` | `false`
 
@@ -1101,7 +1090,7 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 **Possible values:** Integer between 0 and `cacheMaxZoom`
 
-**Default:** `4`
+**Default:** `minZoom`, else `1`
 
 **Status:** Active and functional
 
@@ -1115,7 +1104,7 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 **Possible values:** Integer between `cacheMinZoom` and 20
 
-**Default:** `12`
+**Default:** `maxZoom`, else `15`
 
 **Status:** Active and functional
 
@@ -1127,13 +1116,19 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 **Possible values:**
 
-- `"tile"` — Classic raster base map, served through a MapLibre GL JS source of type `"raster"` (implicit default)
+- `"tile"` — Raster tiles (`"raster"` is an alias)
 
-- `"maplibre"` — WebGL vector base map, served through a MapLibre GL JS style (style JSON file)
+- `"maplibre"` — Vector base map, described by a style JSON file
+
+- `"image"` — One image placed on the map
+
+- `"hillshade"` — Shaded relief
+
+- `"wmts"`, `"wms"` — OGC services
 
 **Default:** `"tile"` (implicit when absent)
 
-**Behaviour:** With `type: "maplibre"` (or as soon as `style` is present), the Baselayers module creates a MapLibre GL vector source. If the style fails to load, it falls back to the raster source.
+**Behaviour:** With `type: "maplibre"` (or as soon as `style` is present), the Baselayers module creates a MapLibre GL vector source. If the style fails to load, a message names the base map; no other source replaces it.
 
 **Added in:** v2.0.0
 
@@ -1143,7 +1138,7 @@ opts.maxZoom = typeof definition.maxZoom === "number" ? definition.maxZoom : 19;
 
 #### `basemaps.{id}.style` (string, required when type is "maplibre")
 
-**Description:** URL of the MapLibre GL style JSON (or an inline style object). It declares the vector tile sources and the render layers.
+**Description:** URL of the MapLibre GL style JSON. It declares the vector tile sources and the render layers.
 
 **Requires:** `type: "maplibre"` (implicit when `style` is provided)
 
@@ -1173,9 +1168,9 @@ https://tiles.openfreemap.org/styles/liberty
 
 #### `basemaps.{id}.fallbackUrl` (string, optional)
 
-**Description:** Raster tile URL used as a fallback when the MapLibre style is unavailable.
+**Description:** Tile URL used when the entry declares no `url`.
 
-**Requires:** `type: "maplibre"` (ignored for raster base maps)
+**Requires:** no `url` on the entry (ignored otherwise)
 
 **Example:**
 
@@ -1185,9 +1180,9 @@ https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
 
 ```
 
-**Behaviour:** If MapLibre GL JS is not loaded (missing CDN, network error), the base map falls back to this raster URL. Without `fallbackUrl`, the fallback is the default `street` base map (OSM).
+**Behaviour:** It takes the place of `url`, at start-up and when the offline cache lists the tiles. It is not a rescue for a style that fails to load.
 
-**Default:** the URL of the default `street` base map
+**Default:** None
 
 **Added in:** v2.0.0
 
@@ -1480,7 +1475,7 @@ The keys that describe the other way are **refused by the schema**, not ignored:
 }
 ```
 
-> **Note:** on `type: "hillshade"`, if a `terrain-dem` DEM source (3D terrain) is already present with the same `demUrl`, GeoLeaf reuses it instead of creating a second one. An overlay never does — see `overlay`.
+> **Note:** the shading always has its own DEM source, even beside a 3D terrain that uses the same `demUrl`.
 
 **Example — the shading as an overlay of a vector basemap that also has 3D terrain:**
 
@@ -1736,7 +1731,7 @@ Absent, or naming a layer the style does not have (a warning is then logged), th
 
 **Possible values:** An identifier declared in the GetCapabilities document (e.g. `"PM"`, `"GoogleMapsCompatible"`, `"EPSG:3857"`)
 
-**Default:** `"GoogleMapsCompatible"`
+**Default:** the first set the layer offers, in document order. It must be Web Mercator with 256 px tiles: any other is refused, and the base map is not displayed
 
 **Status:** Active and functional
 
@@ -1855,7 +1850,7 @@ Absent, or naming a layer the style does not have (a warning is then logged), th
 
 **Possible values:** `true` | `false`
 
-**Default:** `false`
+**Default:** `true`
 
 **Status:** Active and functional
 
@@ -1913,65 +1908,23 @@ Up-to-date reference, derived from the schemas: [`PROFILE_SCHEMA_REFERENCE.md`](
 
 ## layerManagerConfig section
 
-> **Note for v2.0.0:** these parameters now belong in `ui.json`. They are still accepted inline in `profile.json` for backwards compatibility.
+> These parameters belong in `ui.json`. `profile.schema.json` is closed at the root: an inline block in `profile.json` makes `npm run validate:profiles` fail.
 
 ### `layerManagerConfig` (object, optional)
 
-**Description:** Configuration of the layer manager.
+**Description:** Sections of the layer manager. The name of the panel is the `label` of the `core.layers` function in the [menu file](MENU_GUIDE.md); `ui.openPanel: "layers"` opens it at start-up on a wide screen.
 
 **Code usage:**
 
 ```javascript
-// geoleaf.layer-manager.ts line 149
+// kernel/layer-manager/layer-manager-api.ts
 
 const layerManagerConfig = GeoLeaf.Config.get("layerManagerConfig");
 ```
 
 **Source files:**
 
-- `geoleaf.layer-manager.ts` line 149
-
-**Status:** Active and functional
-
----
-
-#### `layerManagerConfig.title` (string, optional)
-
-**Description:** Title of the layer manager. It also names the layers sheet on mobile and the
-layers tab of the desktop side panel (≥ 1440 px). A title set here is in one language and fixes
-all three.
-
-**Possible values:** Free text
-
-**Default:** translated labels that follow `ui.language` — `ui.layer_manager.title` on the panel
-header (« Gestionnaire de couches » in French), `sheet.title.layers` on the sheet and the tab
-(« Couches »).
-
-**Status:** Active and functional
-
----
-
-#### `layerManagerConfig.collapsedByDefault` (boolean, optional)
-
-**Description:** Initial collapsed state of the layer manager.
-
-**Code usage:**
-
-```javascript
-// geoleaf.layer-manager.ts line 152
-
-collapsed: layerManagerConfig?.collapsedByDefault;
-```
-
-**Source files:**
-
-- `geoleaf.layer-manager.ts` line 152
-
-- `control.ts` line 111
-
-**Possible values:** `true` | `false`
-
-**Default:** `true`
+- `kernel/layer-manager/layer-manager-api.ts`
 
 **Status:** Active and functional
 
@@ -2002,16 +1955,16 @@ collapsed: layerManagerConfig?.collapsedByDefault;
 **Code usage:**
 
 ```javascript
-// geoleaf.layer-manager.ts line 173
+// kernel/layer-manager/layer-manager-helpers.ts
 
 collapsedByDefault: s.collapsedByDefault;
 ```
 
 **Source files:**
 
-- `geoleaf.layer-manager.ts` lines 162-176
+- `kernel/layer-manager/layer-manager-helpers.ts`
 
-- `renderer.ts` lines 61-62
+- `kernel/layer-manager/render-sections.ts`
 
 **Status:** Active and functional
 
@@ -2024,10 +1977,12 @@ collapsedByDefault: s.collapsedByDefault;
 :::
 
 ::: info
-**Configuration now honoured.** `title`, `position` and `collapsedByDefault` used to be dead: they were ignored, overwritten by the control's internal defaults. Under `modules.legend` they are read and applied, so a profile carrying these keys (former `legendConfig`) gets the configured title, position and collapsed state.
+
+The legend has one setting, `enabled`. Its place and its title belong to the interface: the panel is the menu function `legend.panel`, named by its `label` in the [menu file](MENU_GUIDE.md), and `ui.openPanel: "legend"` opens it at start-up on a wide screen.
+
 :::
 
-> **Event:** on the first mount of the control, the legend emits `geoleaf:legend:ready` once (payload `{ position, layerCount }`).
+> **Event:** on the first mount of the control, the legend emits `geoleaf:legend:ready` once (payload `{ layerCount }`).
 
 ### `modules.legend` (object, optional)
 
@@ -2058,53 +2013,6 @@ const raw = Config.get("modules.legend", {});
 **Possible values:** `true` | `false`
 
 **Default:** `true`
-
-**Status:** Active and functional
-
----
-
-#### `modules.legend.title` (string, optional)
-
-**Description:** Title of the legend (former `legendConfig.title`). It also names the legend
-sheet on mobile and the legend tab of the desktop side panel (≥ 1440 px). A title set here is in
-one language and fixes all three.
-
-**Possible values:** Free text
-
-**Default:** translated labels that follow `ui.language` — `ui.legend.title` on the panel header,
-`sheet.title.legend` on the sheet and the tab (« Légende » in French for both).
-
-**Status:** Active and functional
-
----
-
-#### `modules.legend.collapsedByDefault` (boolean, optional)
-
-**Description:** Initial collapsed state of the legend (former `legendConfig.collapsedByDefault`).
-
-**Possible values:** `true` | `false`
-
-**Default:** `false`
-
-**Status:** Active and functional
-
----
-
-#### `modules.legend.position` (string, optional)
-
-**Description:** Position of the legend on the map (former `legendConfig.position`).
-
-**Possible values:**
-
-- `"topleft"`
-
-- `"topright"`
-
-- `"bottomleft"`
-
-- `"bottomright"`
-
-**Default:** `"bottomleft"`
 
 **Status:** Active and functional
 
@@ -2201,12 +2109,13 @@ profiles/{profile-name}/                      (layout v2)
 ├── profile.json                              ← Identity + map + Files manifest (THIS FILE)
 ├── config/
 │   ├── core/
-│   │   ├── taxonomy.json                     ← Categories, tags, metadata
 │   │   ├── themes.json                       ← Layer visibility presets
 │   │   ├── layers.json                       ← GeoJSON layer definitions
 │   │   ├── basemaps.json                     ← Base maps
-│   │   ├── ui.json                           ← UI controls, search, scale
-│   │   └── features.json                     ← Clustering, geocoding, performance, POI
+│   │   ├── ui.json                           ← UI controls, layer manager sections
+│   │   ├── menu.json                         ← Tabs and functions of the interface (optional)
+│   │   ├── mapping.json                      ← Mapping of external data (optional)
+│   │   └── features.json                     ← Map options (`mapOptions`)
 │   └── plugins/
 │       └── {module-id}.json                  ← Per-plugin config (modules.<id> block)
 └── [layers/, icons/, data/]
@@ -2214,83 +2123,24 @@ profiles/{profile-name}/                      (layout v2)
 geoleaf.config.json                           ← Global application configuration (ROOT)
 ```
 
-### Responsibilities of each file
+### Which file holds what
 
-#### **profile.json** (this file)
+| File                             | What it holds                                                                    | Schema                       |
+| -------------------------------- | -------------------------------------------------------------------------------- | ---------------------------- |
+| `profiles/geoleaf.config.json`   | What every profile shares: `data`, `debug`, `logging`, `modules`                 | `geoleaf-config.schema.json` |
+| `profile.json`                   | Identity, `map`, `performance`, and the address of the other files (`Files`)     | `profile.schema.json`        |
+| `config/core/ui.json`            | `ui` and `layerManagerConfig`                                                    | `ui.schema.json`             |
+| `config/core/basemaps.json`      | The basemaps                                                                     | `basemaps.schema.json`       |
+| `config/core/themes.json`        | The themes                                                                       | `themes.schema.json`         |
+| `config/core/layers.json`        | The list of the layers                                                           | `layers.schema.json`         |
+| `config/core/features.json`      | `mapOptions`                                                                     | `features.schema.json`       |
+| `config/core/menu.json`          | The tabs and functions of the interface: see the [menu guide](./MENU_GUIDE.md)   | `menu.schema.json`           |
+| `config/core/mapping.json`       | The mapping of an external source: see [its page](./config/data-normalizer.md)   | `mapping.schema.json`        |
+| `config/plugins/<module>.json`   | `modules.<module>`: a capability of the core, the taxonomy included, or a plugin | —                            |
+| `layers/<id>/<id>_config.json`   | One layer: see [LAYER_CONFIG.md](./config/LAYER_CONFIG.md)                       | `layer-config.schema.json`   |
+| `layers/<id>/styles/<name>.json` | One style of a layer                                                             | `style.schema.json`          |
 
-- **UI** configuration: component visibility, themes, languages
-
-- **Performance** configuration: loading limits, delays
-
-- **Base map** configuration: available base maps
-
-- **Component** configuration: tables, legend, layer manager
-
-- **Filter/search** configuration: search and filtering parameters
-
-- **References** to taxonomy/themes/layers (through `Files`)
-
-- `defaultSettings.routeConfig`: routing configuration (deprecated)
-
-#### **taxonomy.json**
-
-- Categories and hierarchy
-
-- **Icon metadata** (sprites, formats)
-
-- Tags and classifications
-
-- Non-spatial layer properties
-
-#### **themes.json**
-
-- Visibility presets (layer groups)
-
-- Map themes
-
-- Alternative style configurations (per theme)
-
-- The view each theme frames the map on (`view`)
-
-#### **layers.json**
-
-- GeoJSON layer definitions
-
-- **Metadata of each layer**: styles, icons, attributes
-
-- Per-layer configuration
-
-- Paths to the data files
-
-### Where each parameter lives
-
-| Parameter | File | Usage |
-
-| ----------------------------- | ----------------- | -------------------------------------------- |
-
-| `icons` | **taxonomy.json** | Sprite/icon metadata |
-
-| `stylesConfig` | **profile.json** | Global configuration of alternative styles |
-
-| `Directory` | **layers.json** | Path templates (declared per layer) |
-
-| `defaultSettings.routeConfig` | **profile.json** | Routing configuration (deprecated) |
-
-| `ui.*` | **profile.json** | UI configuration |
-
-| `basemaps` | **profile.json** | Base maps |
-
-| All the others | **profile.json** | See the structure section |
-
-### Validation
-
-- profile.json holds **only** the parameters documented in this file
-
-- Every parameter has a clear purpose, verified against the source code
-
-- No phantom or unused parameter
-
-- A consistent, maintainable architecture
+The schemas are published with the package: [how to use them](./schema/README.md). `npm run validate:profiles` applies them.
 
 ## Summary table — **REMOVED**
 
@@ -2299,31 +2149,3 @@ A hand-written table of every parameter duplicates the schemas.
 
 The equivalent generated table is [`PROFILE_SCHEMA_REFERENCE.md`](https://github.com/geoleaf/geoleaf-js/blob/main/docs/reference/PROFILE_SCHEMA_REFERENCE.md).
 :::
-
----
-
-## Final notes
-
-### Points of attention
-
-1. **Section naming**: the `Files` section uses names suffixed with "File" (`themesFile`, `layersFile`), which is consistent.
-
-2. **Backwards compatibility**: the code still supports the older `profile.panels.search` structure, but the newer `profile.search` structure is recommended.
-
-3. **`data.*` parameters**: parameters such as `data.activeProfile`, `data.profilesBasePath` and `data.enableProfilePoiMapping` do NOT belong in profile.json, but in `geoleaf.config.json`, or are passed through `init()`.
-
-4. **Control positions**: every position uses the standard MapLibre GL JS values: `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`.
-
-5. **Offline cache**: the `offline`, `offlineBounds`, `cacheMinZoom` and `cacheMaxZoom` parameters of a base map are fully functional.
-
-### Recommendations
-
-1. **Add `defaultSettings`** to centralise the default map parameters.
-
-2. **Document `Directory`** if that pattern is used for layers.
-
-3. **Consider adding `stylesConfig`** to support alternative styles.
-
-4. **Keep backwards compatibility** with `panels.*` for at least one major version.
-
-5. **Migrate `useMapping` → `enableProfilePoiMapping`** in the examples and the documentation.

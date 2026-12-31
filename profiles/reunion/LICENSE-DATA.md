@@ -30,8 +30,7 @@ par Visvalingam sur arcs partagés, à 20 m (FlatGeobuf) et à 60 m (GeoJSON des
 | **Attribution** | IGN — BD TOPO®                                                         |
 
 Transformation : filtre par nature, propriétés `nature`, `nature_detaillee`, `toponyme`, simplifié à 20 m.
-Les quatre couches lisent depuis le 22/12/2026 une copie GeoJSON de leur FlatGeobuf (mêmes entités,
-coordonnées à cinq décimales), convertie hors du MCP ; les `.fgb` d'origine restent à côté.
+Les quatre couches se lisent en FlatGeobuf.
 
 ## 3. IGN — itinéraires de randonnée et hébergements (BD TOPO®)
 
@@ -188,3 +187,18 @@ l'interroge toutes les cinq minutes. L'instantané garde sept propriétés par s
 | **Licence**     | Licence Ouverte 2.0                                                                      |
 | **Fichier**     | aucun                                                                                    |
 | **Attribution** | IGN — carte des pentes                                                                   |
+
+## Services appelés à la demande
+
+Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
+
+- **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS (`valhalla1.openstreetmap.de`,
+  adresse par défaut des greffons), données © OpenStreetMap contributors, ODbL.
+- **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en repli,
+  Mapterhorn — adresses par défaut du greffon.
+- **Recherche d'adresse** : Nominatim (OpenStreetMap), ODbL.
+
+## Fond de carte
+
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail, lus en direct, chacun sous son attribution affichée. Le relief des fonds 3D
+vient de Terrain Tiles (AWS Open Data).

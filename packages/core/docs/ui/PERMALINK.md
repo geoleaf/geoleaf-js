@@ -1,5 +1,6 @@
 ---
 title: "URL Permalink / Deep Linking"
+description: "Keep the view and the state of a GeoLeaf map in its address, to share a link that opens the same map."
 ---
 
 # URL Permalink / Deep Linking
@@ -59,6 +60,7 @@ capabilities/permalink/
 ├── permalink-url.ts            // Reading and writing the URL (readUrl, buildUrl)
 ├── permalink-field-filters.ts  // The per-field filter grammar
 ├── permalink-sync.ts           // Applying a state to the map, continuous synchronisation
+├── share/                       // The panel of the function `permalink.share`
 └── permalink-restore.ts        // Restoring layers, filters and theme after boot
 ```
 
@@ -238,7 +240,7 @@ Applies the cached state to the map and the UI. Called automatically once every 
 
 ### `GeoLeaf.Permalink.startSync(map)`
 
-Starts continuous synchronisation (listens to the MapLibre `moveend` event). Called automatically — not needed in normal use.
+Starts continuous synchronisation: the address follows the view, the basemap, the layers, the filter and the theme. Called automatically — not needed in normal use.
 
 ### `GeoLeaf.Permalink.getState()`
 
@@ -258,7 +260,7 @@ the URL. A link shared before 3.15.0 gives `filter`, `categories`, `tags` and `r
 Serialises a state (or the current state) into a URL string.
 
 ```javascript
-// Current stored state
+// State read at startup, not the current view
 const url = GeoLeaf.Permalink.buildUrl();
 // → "#gl_lat=48.857445&gl_lng=2.347211&gl_zoom=13"
 
@@ -278,10 +280,8 @@ Resets the internal state. Reserved for tests.
 ### Shareable link — copy the current URL
 
 ```javascript
-const permalinkUrl =
-    window.location.origin + window.location.pathname + GeoLeaf.Permalink.buildUrl();
-
-navigator.clipboard.writeText(permalinkUrl);
+// The address follows the view: copy it as it is
+navigator.clipboard.writeText(window.location.href);
 ```
 
 ### "Share" button in an application
@@ -292,7 +292,7 @@ navigator.clipboard.writeText(permalinkUrl);
 
 ```javascript
 document.getElementById("share-btn").addEventListener("click", () => {
-    const url = window.location.origin + window.location.pathname + GeoLeaf.Permalink.buildUrl();
+    const url = window.location.href;
 
     if (navigator.share) {
         navigator.share({ title: "Map view", url });

@@ -15,7 +15,7 @@
       {"key":"map.zoom","type":"number","widget":"number","help":"Zoom initial en mode center+zoom","status":"used"},
       {"key":"map.minZoom","type":"number","widget":"number","help":"Zoom minimum (mapOptions)","status":"used","default":3},
       {"key":"map.maxZoom","type":"number","widget":"number","help":"Zoom max","status":"used"},
-      {"key":"map.maxPitch","type":"number","widget":"number","help":"Inclinaison max de la carte","status":"used","default":60,"min":0,"max":85},
+      {"key":"map.maxPitch","type":"number","widget":"number","help":"Inclinaison max de la carte","status":"used","default":80,"min":0,"max":85},
       {"key":"map.initialMaxZoom","type":"number","widget":"number","help":"Plafond du zoom du cadrage INITIAL (emprise du profil ou vue du thème de départ), seulement quand la clé est déclarée","status":"used"},
       {"key":"map.padding","type":"polymorphic","widget":"json","help":"Marge de fitBounds","status":"used","default":[50,50]},
       {"key":"map.positionFixed","type":"boolean","widget":"checkbox","help":"Restreint le pan à l'emprise (maxBounds)","status":"used","default":false},
@@ -50,7 +50,7 @@
       {"key":"ui.syncDocumentLang","type":"boolean","widget":"checkbox","help":"Publie la langue résolue dans `<html lang>`.","status":"used","default":true},
       {"key":"ui.showBaseLayerControls","type":"boolean","widget":"checkbox","help":"Affiche le sélecteur de fonds de carte.","status":"used","default":true},
       {"key":"ui.showLayerManager","type":"boolean","widget":"checkbox","help":"Affiche le gestionnaire de couches.","status":"used","default":true},
-      {"key":"ui.showCacheButton","type":"boolean","widget":"checkbox","help":"Bouton cache offline.","status":"used","default":false},
+      {"key":"ui.showCacheButton","type":"boolean","widget":"checkbox","help":"Ancien nom de `modules.offline-ui.showButton`, lu en repli : offre le panneau hors ligne dans le menu.","status":"used","default":false},
       {"key":"ui.showCredentialButton","type":"boolean","widget":"checkbox","help":"Bouton de saisie d'identifiants (connecteur).","status":"used","default":false},
       {"key":"ui.showEditor","type":"boolean","widget":"checkbox","help":"Bouton Éditeur.","status":"used"},
       {"key":"ui.showPrint","type":"boolean","widget":"checkbox","help":"Bouton d'impression.","status":"used"},
@@ -92,7 +92,7 @@
       {"key":"basemaps[].url","type":"string","widget":"url","help":"URL de tuiles raster (expansion sous-domaines)","status":"used"},
       {"key":"basemaps[].tiles","type":"array","widget":"tags","help":"Tableau de tuiles explicite (override `url`+subdomains) donnée (câblé)","status":"used"},
       {"key":"basemaps[].style","type":"string","widget":"text","help":"Style vectoriel (`map.setStyle`)","status":"used","default":"EMPTY_STYLE"},
-      {"key":"basemaps[].fallbackUrl","type":"string","widget":"url","help":"Orphelin : présent schéma + 1 profil, jamais lu (vestige fallback Leaflet/non-WebGL).","status":"orphan"},
+      {"key":"basemaps[].fallbackUrl","type":"string","widget":"url","help":"Adresse de tuiles prise quand `url` est absente","status":"used"},
       {"key":"basemaps[].encoding","type":"string","widget":"text","help":"Orphelin (top-level) : lu uniquement imbriqué (`hillshade.demEncoding`/`terrain.demEncoding`, clés distinctes).","status":"orphan"},
       {"key":"basemaps[].attribution","type":"string","widget":"text","help":"Mention d'attribution de la source","status":"used"},
       {"key":"basemaps[].minZoom","type":"number","widget":"number","help":"`source.minzoom`","status":"used"},
@@ -162,10 +162,10 @@
       {"key":"config.secondaryThemes.position","type":"string","widget":"dropdown","help":"Orphelin : jamais lu.","status":"orphan","enum":["top-map","top-layermanager"]},
       {"key":"themes","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
       {"key":"themes[].id","type":"string","widget":"text","help":"Identité du thème","status":"used"},
-      {"key":"themes[].label","type":"string","widget":"text","help":"Libellé du bouton de thème","status":"used","default":"theme.id"},
+      {"key":"themes[].label","type":"string","widget":"text","help":"Nom du thème dans la liste, au titre de l'interface","status":"used","default":"theme.id"},
       {"key":"themes[].type","type":"string","widget":"dropdown","help":"Répartit primaire (bouton) vs secondaire (select)","status":"used","default":"secondary","enum":["primary","secondary"]},
-      {"key":"themes[].description","type":"string","widget":"text","help":"Infobulle du bouton de thème.","status":"used"},
-      {"key":"themes[].icon","type":"string","widget":"text","help":"Icône du bouton de thème.","status":"used","default":""},
+      {"key":"themes[].description","type":"string","widget":"text","help":"Copié au chargement (`kernel/themes/theme-loader.ts`), affiché nulle part","status":"orphan"},
+      {"key":"themes[].icon","type":"string","widget":"text","help":"Copié au chargement (`kernel/themes/theme-loader.ts`), affiché nulle part","status":"orphan","default":""},
       {"key":"themes[].layers","type":"array","widget":"collection","help":"Liste des couches pilotées par le thème","status":"used","collection":"list"},
       {"key":"themes[].layers[].id","type":"string","widget":"text","help":"Couche ciblée (doit exister dans layers.json)","status":"used"},
       {"key":"themes[].layers[].visible","type":"boolean","widget":"checkbox","help":"Visibilité de la couche dans ce thème","status":"used","default":true},
@@ -193,9 +193,9 @@
       {"key":"source","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
       {"key":"description","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
       {"key":"mapping","type":"object","widget":"json","help":"Seule clé consommée : mappe les champs bruts → POI normalisé","status":"used"},
-      {"key":"gbif.source","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
-      {"key":"gbif.description","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
-      {"key":"gbif.mapping","type":"object","widget":"json","help":"Cassé","status":"broken"}
+      {"key":"gbif.source","type":"string","widget":"text","help":"Note pour le lecteur, non lue","status":"orphan"},
+      {"key":"gbif.description","type":"string","widget":"text","help":"Note pour le lecteur, non lue","status":"orphan"},
+      {"key":"gbif.mapping","type":"object","widget":"json","help":"Bloc nommé d'une source : la couche `lynx` du profil `europe` l'applique","status":"used"}
     ],
     "layers/<id>/<id>_config.json": [
       {"key":"id","type":"string","widget":"text","help":"Identifiant couche (maplibreLayerId)","status":"used"},
@@ -204,7 +204,7 @@
       {"key":"geometry","type":"string","widget":"dropdown","help":"Type de géométrie → options adapter","status":"used","enum":["polygon","polyline","line","point","multipolygon","multiline","multipoint","fill-extrusion","mixed"]},
       {"key":"geometryType","type":"string","widget":"dropdown","help":"Alias canonique côté code","status":"alias","enum":["polygon","polyline","line","point","multipolygon","multiline","multipoint","fill-extrusion","mixed"]},
       {"key":"type","type":"string","widget":"text","help":"Type de couche pour l'application de thème","status":"used"},
-      {"key":"plugin","type":"string","widget":"text","help":"Tag non câblé côté core (intégrateur appelle l'API)","status":"orphan"},
+      {"key":"plugin","type":"string","widget":"text","help":"Désigne le plugin qui charge la couche, inscrit par `GeoLeaf.plugins.registerLayerLoader`","status":"used"},
       {"key":"interactiveShape","type":"boolean","widget":"checkbox","help":"Clic/survol features","status":"used","default":true},
       {"key":"interaction.lineHitTolerance","type":"polymorphic","widget":"json","help":"Pixels de part et d'autre de l'axe d'une ligne où un clic ou un survol l'atteint encore","status":"used","default":"ui.lineHitTolerance"},
       {"key":"showIconsOnMap","type":"boolean","widget":"checkbox","help":"Injection des symboles d'icônes (couches points)","status":"used","default":false},
@@ -514,7 +514,7 @@
       {"key":"style.shape","type":"string","widget":"dropdown","help":"arbitré comme feature à part entière, hors backlog.","status":"used","enum":["circle"],"live":true},
       {"key":"style.extends","type":"string","widget":"text","help":"Marqueur d'héritage syntaxique dans `styleRules[].style` (l'héritage vient du merge)","status":"used","live":true},
       {"key":"style.paint","type":"object","widget":"json","help":"Clés MapLibre natives fusionnées dans le paint de la couche, avant `expressionPaint` (qui l'emporte)","status":"used","live":true},
-      {"key":"style.expressionPaint","type":"object","widget":"json","help":"Câblé","status":"partial","live":true},
+      {"key":"style.expressionPaint","type":"object","widget":"json","help":"Câblé mais (les profils utilisent `paint`, fusionné par `_mergeNativePaint`)","status":"partial","live":true},
       {"key":"style.hatch.enabled","type":"boolean","widget":"checkbox","help":"Active la trame (fill-pattern Canvas)","status":"used","live":true},
       {"key":"style.hatch.type","type":"string","widget":"text","help":"Type de trame (6 valeurs ; schéma string libre, pas d'enum)","status":"used","live":true},
       {"key":"style.hatch.spacingPx","type":"number","widget":"number","help":"Espacement de la trame","status":"used","default":10,"live":true},
@@ -687,6 +687,7 @@
       "origin": "plugin",
       "params": [
       {"key":"enabled","type":"boolean","widget":"checkbox","help":"Monte/masque le contrôle de recherche d'adresse.","status":"used","default":false},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"`false` retire la recherche d'adresses de l'interface.","status":"used"},
       {"key":"provider","type":"polymorphic","widget":"json","help":"Sélectionne le ou les services.","status":"used","default":"addok"},
       {"key":"countrycodes","type":"string","widget":"text","help":"Filtre pays","status":"used"},
       {"key":"bbox","type":"polymorphic","widget":"json","help":"Biais de proximité (addok) / filtre (nominatim/photon).","status":"used"},
@@ -971,7 +972,7 @@
     "theme-selector": {
       "origin": "capability",
       "params": [
-      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche la barre de sélection de thème (opt-in ; ex-`ui.showThemeSelector`).","status":"used","default":false}
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Offre le choix du thème (opt-in ; ex-`ui.showThemeSelector`).","status":"used","default":false}
     ]
     },
     "theme-toggle": {

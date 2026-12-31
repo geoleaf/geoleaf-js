@@ -54,7 +54,8 @@ travail au plugin [`realtime-layer`](CDC_realtime-layer.md).
 
 ### Ce qu'il ne fait pas
 
-- **Il n'acquiert pas la position lui-même.** Il lit un instantané par le seam public
+- **Il n'acquiert pas la position lui-même, sauf demande** (`positionSource: "watch"`, qui ouvre sa
+  propre veille `navigator.geolocation`). Par défaut, il lit un instantané par le seam public
   `GeoLeaf.Geolocation.getState()` — la veille GPS appartient à la capacité in-core, et
   `packages/core/src/capabilities/geolocation/public-api.ts` en est la seule porte.
 - **Il n'ouvre aucune connexion WebSocket.** La connexion appartient à l'intégrateur, via le
@@ -104,7 +105,7 @@ de l'usage, et rend une erreur qui **nomme le plugin manquant** sans interrompre
 | Dictionnaires i18n         | `registerLang("position-share", …)`, un fichier par langue, dont la page ne télécharge que celle qu'elle affiche — **en premier**, pour que le boot l'attende ; six langues — fr, en, es, de, it, pt (1.0.5)                                                          |
 | Montage du namespace       | `GeoLeaf.PositionShare = buildPublicApi()`                                                                                                                                                                                                                            |
 | Auto-enregistrement        | Le manifeste ci-dessus, `healthCheck` sur la présence du namespace                                                                                                                                                                                                    |
-| Ré-exports de types        | `IPositionTransport`, `PositionPayload`, et `registerTransport` en valeur                                                                                                                                                                                             |
+| Ré-exports de types        | `PositionTransportFactory`, `IPositionTransport`, `PositionPayload`, `EmitterState`, `EmitterStatus`, `StopReason`, `HostSettings`, et `registerTransport` en valeur                                                                                                  |
 | Module au registre du core | Le **démontage** sur les deux chemins de chargement ; la fonction de menu `position-share.panel` — `profileKey: "modules.position-share.showButton"`, jamais `ui.showXxx`, `requiresCapability: "geolocation"` — **seulement si `registry.isInitialized() !== true`** |
 | Écouteur d'action          | `geoleaf:toolbar:action` → ouvre le volet du partage, déclaré par `registerSharePanel()`                                                                                                                                                                              |
 | Câblage de boot            | `initLifecycle()` — diffère `auto` et la réception à `geoleaf:app:ready`, **avec repli tardif**                                                                                                                                                                       |
@@ -346,8 +347,7 @@ Le module inscrit au registre porte `destroyLifecycle()`, sur les deux chemins, 
   démarrait huit secondes **après** le démontage ;
 - la réception que ce plugin a lancée est arrêtée (`stopReceive()`), par l'identifiant de couche
   qu'il a retenu, la configuration étant remise à zéro avec l'application ;
-- les deux verrous sont relâchés : la demande de veille (`_requested`), et le travail de boot
-  (`_ran`).
+- le verrou du travail de boot (`_ran`) est relâché.
 
 L'écouteur de `geoleaf:app:ready` n'est plus `{ once: true }` : il reste pour la vie de la page,
 et le boot de l'application suivante relance `auto` et la réception. 🛑 **Une émission lancée à

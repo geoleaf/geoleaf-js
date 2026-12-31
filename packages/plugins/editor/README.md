@@ -5,7 +5,7 @@ GeoLeaf plugin for **creating, editing and deleting geometries** (Point / Line /
 - **MIT** — published on npmjs.org
 - Requires `@geoleaf/core` loaded before this plugin
 - ESM only — no CommonJS/UMD
-- Optional integration with `@geoleaf-plugins/offline-ui` for **offline** write-through (IndexedDB sync queue)
+- **Offline** writes go through the core's `offline` capability (IndexedDB outbox); `@geoleaf-plugins/offline-ui` is optional and adds the interface to prepare and follow offline work
 - Drawing engine is **lazy-loaded** on first tool activation (kept out of the initial bundle)
 
 ---
@@ -355,7 +355,7 @@ repository policy in
 
 | Part                                                       | Size (gzip, approx.) | Loaded                           |
 | ---------------------------------------------------------- | -------------------- | -------------------------------- |
-| Facade `geoleaf-editor.plugin.js` + entry chunk            | ~61 KB               | At boot                          |
+| Facade `geoleaf-editor.plugin.js` + entry chunk            | ~42 KB               | At boot                          |
 | Terra Draw engine chunk (`geoleaf-editor.terra-draw-*.js`) | ~50 KB               | Lazily, on first tool activation |
 | Modes chunk (`geoleaf-editor.modes-*.js`)                  | < 1 KB               | Lazily, with the engine          |
 

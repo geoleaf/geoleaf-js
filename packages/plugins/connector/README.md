@@ -25,7 +25,7 @@ Static token — scenario S6 in the table below, for development and public demo
 
 ```html
 <script type="module" src="geoleaf-connector.plugin.js"></script>
-<script>
+<script type="module">
     GeoLeaf.Connector.configure({
         baseUrl: "http://localhost:3000",
         getToken: () => "MY_DEV_TOKEN",

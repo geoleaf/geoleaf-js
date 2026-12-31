@@ -355,7 +355,6 @@ print((h+b'.'+p+b'.'+base64.urlsafe_b64encode(hmac.new(s.encode(),h+b'.'+p,hashl
   d'horodatage qu'il expose comme marqueur de synchronisation, sa façon de découper les
   collections par modèle métier — ne se verra pas ici. **C'est la limite qui compte le plus de ce
   montage** : il prouve que le cycle tient, jamais que l'intégration tient.
-- **Il ne sert aucune tuile.** A7′ reste un sujet de cache, sans rapport avec ce backend.
-- **Il ne parle à aucun backend métier réel** (déjà dit plus haut, et c'est sa limite principale).
+- **Il ne sert aucune tuile.**
 
-⚠️ **« Il n'est pas dans la CI » a cessé d'être vrai le 20/09/2026.** Voir ci-dessous.
+Côté CI, c'est le banc de `docker-compose.ci.yml` qui tourne : voir « Le même banc, sur un runner », plus haut.

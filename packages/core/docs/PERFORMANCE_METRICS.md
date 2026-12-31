@@ -1,5 +1,6 @@
 ---
 title: "Runtime performance metrics (GeoLeaf)"
+description: "The start-up metrics GeoLeaf measures once the map has loaded, such as timeToMapReadyMs and timeToAppReadyMs, and how to read them."
 ---
 
 # Runtime performance metrics (GeoLeaf)
@@ -8,12 +9,12 @@ This page describes the **custom metrics** exposed by GeoLeaf once the map has l
 
 ## Collected metrics
 
-| Metric             | Description                                                                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `timeToMapReadyMs` | Time between page load (navigation start) and the **map ready** event (first layer displayed), in ms. |
-| `timeToAppReadyMs` | Time between page load and the **app ready** event (application interactive), in ms.                  |
-| `startupTotalMs`   | Initialisation duration (the `geoleaf:startup-total` measure: from `initApp` start to ready), in ms.  |
-| `capturedAt`       | Capture time of the metrics (ISO string).                                                             |
+| Metric             | Description                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `timeToMapReadyMs` | Time between page load (navigation start) and the reveal of the application (the `geoleaf:initApp:ready` mark), in ms. |
+| `timeToAppReadyMs` | Time between page load and the **app ready** event (application interactive), in ms.                                   |
+| `startupTotalMs`   | Initialisation duration (the `geoleaf:startup-total` measure: from `initApp` start to ready), in ms.                   |
+| `capturedAt`       | Capture time of the metrics (ISO string).                                                                              |
 
 The metrics are computed once, when the `geoleaf:app:ready` event fires.
 
@@ -69,7 +70,6 @@ The next call to `getPerformanceMetrics()` or `onPerformanceMetrics` recomputes 
 
 ## Events used internally
 
-- `geoleaf:map:ready`: map ready, first layer displayed.
 - `geoleaf:app:ready`: application ready (detail carries `version` and `timestamp`).
 
 The Performance API marks in use are `geoleaf:initApp:start` and `geoleaf:initApp:ready`, plus the `geoleaf:startup-total` measure.
@@ -78,17 +78,7 @@ The Performance API marks in use are `geoleaf:initApp:start` and `geoleaf:initAp
 
 The real cost at boot is the `geoleaf.esm.js` entry **plus the transitive closure of its static imports** — dynamic `import()` calls are excluded. That closure is what is measured, and enforced at build time by `npm run size` (`scripts/check-bundle-size.cjs`): **warning above 270 KB gzip**, **build failure above 300 KB gzip**.
 
-> **There is no "Lite" bundle.** To ship less than the whole library, compose your own entry point from the installers of the capabilities you need: everything else is then **tree-shaken** — absent, not deferred. Recipe: `COOKBOOK.md`, _Recipe 8_; worked example: `examples/minimal/entry.ts` (9 capabilities out of 18).
-
-### Reference measurements (perf-baseline.json)
-
-Sizes recorded as a baseline:
-
-| Artefact                             | Raw size  | Gzip size     | Note                                             |
-| ------------------------------------ | --------- | ------------- | ------------------------------------------------ |
-| ESM flat bundle (all chunks inlined) | 580.67 KB | **127.42 KB** | Baseline reference                               |
-| ESM main entry (split build)         | 5.81 KB   | 1.73 KB       | Entry point alone — chunks are loaded separately |
-| CSS bundle                           | 151.88 KB | 22.58 KB      | Complete UI styles                               |
+> **There is no "Lite" bundle.** To ship less than the whole library, compose your own entry point from the installers of the capabilities you need: everything else is then **tree-shaken** — absent, not deferred. Recipe: `COOKBOOK.md`, _Recipe 8_; worked example: `examples/minimal/entry.ts`.
 
 ### Verification
 

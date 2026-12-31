@@ -1,11 +1,12 @@
 ---
 title: "GeoLeaf.Core — Core module documentation"
+description: "GeoLeaf.Core: create the MapLibre GL JS map, reach it through IMapAdapter, set the light or dark theme and follow the start-up sequence."
 ---
 
 # GeoLeaf.Core — Core module documentation
 
-**Applies to**: @geoleaf/core v3.x (MapLibre GL JS ^6.22.0)
-**Source (monorepo)**: `packages/core/src/modules/built-in/map/`
+**Applies to**: @geoleaf/core v4.x (MapLibre GL JS ^6.22.0)
+**Source (monorepo)**: `packages/core/src/kernel/map/`
 
 ---
 
@@ -17,7 +18,7 @@ It handles:
 - keeping a single map instance behind an `IMapAdapter` (engine abstraction);
 - managing and synchronising the **UI theme** (light / dark) with the other modules.
 
-The other modules (Baselayers, UI, POI, GeoJSON, Route, Legend, Config, and so on) **all** rely on the map created by `GeoLeaf.Core`.
+The other modules (Baselayers, UI, GeoJSON, Legend, and so on) **all** rely on the map created by `GeoLeaf.Core`.
 
 > Architecture note: GeoLeaf.Core never exposes `maplibregl.Map` directly. It returns an `IMapAdapter` (implemented by `MaplibreAdapter`) that abstracts every map operation. This keeps the library independent of the rendering engine.
 
@@ -45,13 +46,16 @@ GeoLeaf.Core has three main responsibilities:
 
 The `Core` object exports the following methods:
 
-| Method                 | Role                                          |
-| ---------------------- | --------------------------------------------- |
-| `Core.init(options)`   | Initialises the MapLibre GL JS map            |
-| `Core.getMap()`        | Returns the active `IMapAdapter` instance     |
-| `Core.getAdapter()`    | Alias of `getMap()` (internal use by modules) |
-| `Core.setTheme(theme)` | Changes the UI theme after initialisation     |
-| `Core.getTheme()`      | Returns the current UI theme                  |
+| Method                                                    | Role                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `Core.init(options)`                                      | Initialises the MapLibre GL JS map                               |
+| `Core.getMap(mapId?)`                                     | Returns the active `IMapAdapter` instance, or the one of `mapId` |
+| `Core.hasMap(mapId)` / `Core.listMaps()`                  | Whether a map is registered; the ids of those that are           |
+| `Core.isAttached(mapId)` / `Core.reattach(mapId, parent)` | Whether the map is still in the page; puts it back               |
+| `Core.destroy(mapId)`                                     | Removes the map and its registration                             |
+| `Core.getAdapter()`                                       | Alias of `getMap()` (internal use by modules)                    |
+| `Core.setTheme(theme)`                                    | Changes the UI theme after initialisation                        |
+| `Core.getTheme()`                                         | Returns the current UI theme                                     |
 
 ---
 
@@ -80,7 +84,7 @@ const adapter = GeoLeaf.Core.init(options);
 - The `IMapAdapter` instance when initialisation succeeds.
 - `null` on error (container not found, engine exception, and so on).
 
-> In automatic boot mode (`GeoLeaf.boot()`), `Core.init()` is called internally by `app/init.ts` through `GeoLeaf.init()`. Calling it manually is not required.
+> In automatic boot mode (`GeoLeaf.boot()`), `Core.init()` is called internally by `app/boot-modules/core-map-lifecycle.ts` through `GeoLeaf.init()`. Calling it manually is not required.
 
 #### Direct example (standalone mode)
 
@@ -123,7 +127,7 @@ if (adapter) {
 
 ### 2.3 `GeoLeaf.Core.getAdapter()`
 
-Strict alias of `getMap()`. Used internally by the POI, Route and GeoJSON modules to state explicitly that they consume the adapter.
+Strict alias of `getMap()`. Used internally by the modules to state explicitly that they consume the adapter.
 
 ```js
 const adapter = GeoLeaf.Core.getAdapter();
@@ -225,7 +229,7 @@ In practice, during automatic boot the centre is computed from the `map.bounds` 
 ### 3.3 `zoom` (recommended)
 
 - **Type**: `number`
-- **Default value**: `CONSTANTS.DEFAULT_ZOOM` (defined in `modules/utils/constants/`)
+- **Default value**: `CONSTANTS.DEFAULT_ZOOM` (defined in `src/utils/constants/constants.ts`)
 - **Description**: initial zoom level of the map.
 
 **Recommended ranges:**
@@ -259,11 +263,13 @@ theme: "dark";
 
 Additional options forwarded to the MapLibre GL JS engine through the adapter.
 
-| Key         | Type            | Description                       |
-| ----------- | --------------- | --------------------------------- |
-| `minZoom`   | `number`        | Minimum allowed zoom              |
-| `maxZoom`   | `number`        | Maximum allowed zoom              |
-| `maxBounds` | `GeoLeafBounds` | Restricts panning to a given area |
+| Key                     | Type            | Description                                             |
+| ----------------------- | --------------- | ------------------------------------------------------- |
+| `minZoom`               | `number`        | Minimum allowed zoom                                    |
+| `maxZoom`               | `number`        | Maximum allowed zoom                                    |
+| `maxBounds`             | `GeoLeafBounds` | Restricts panning to a given area                       |
+| `maxPitch`              | `number`        | Maximum tilt, in degrees                                |
+| `preserveDrawingBuffer` | `boolean`       | Keeps the drawing readable, for a capture of the canvas |
 
 `GeoLeafBounds` is an object `{ north, south, east, west }` (all in decimal degrees).
 
@@ -329,7 +335,7 @@ adapter.off("moveend", onMoveEnd);
 ```
 
 Events available through `IMapAdapter`:
-`"click"`, `"dblclick"`, `"contextmenu"`, `"moveend"`, `"movestart"`, `"zoomend"`, `"zoomstart"`, `"load"`, `"unload"`, `"resize"`.
+`"click"`, `"dblclick"`, `"contextmenu"`, `"moveend"`, `"movestart"`, `"zoomend"`, `"zoomstart"`, `"load"`, `"idle"`, `"resize"`, `"rotate"`, `"pitch"`.
 
 ### 4.3 Coordinates — ordering convention
 
@@ -344,7 +350,7 @@ const center: GeoLeafLatLng = { lat: 45.764, lng: 4.835 };
 
 ---
 
-## 5. Boot System v2
+## 5. Boot system
 
 ### 5.1 Overview
 
@@ -352,40 +358,41 @@ Since v2.0.0, GeoLeaf initialisation is fully orchestrated by the **boot system*
 
 **Boot system files:**
 
-| File                         | Role                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `src/app/app-namespace.ts`   | Logging, path detection, plugin checks, notification helpers            |
-| `src/app/boot.ts`            | Exposes `GeoLeaf.boot()`, loads the config, registers the modules       |
-| `src/app/init.ts`            | Orchestrates map, UI, POI, Route, GeoJSON and legend creation           |
-| `src/app/module-registry.ts` | `ModuleRegistry` — module lifecycle management with topological sorting |
-| `src/app/init-features.ts`   | Fine-grained initialisation of the secondary modules                    |
+| File                         | Role                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `src/app/app-namespace.ts`   | Logging, path detection, plugin checks, notification helpers                 |
+| `src/app/boot-install.ts`    | Registers the kernel modules, exposes `GeoLeaf.boot()` and `GeoLeaf.mount()` |
+| `src/app/mount.ts`           | `GeoLeaf.mount()`: the application inside an element of a page               |
+| `src/app/boot-core.ts`       | Loads the configuration and runs the boot sequence shared by every preset    |
+| `src/app/module-registry.ts` | `ModuleRegistry` — module lifecycle management with topological sorting      |
+| `src/app/init-features.ts`   | Fine-grained initialisation of the secondary modules                         |
 
 ### 5.2 Full startup sequence
 
 ```
 1. Bundle loading
-   <script type="module" src="geoleaf.esm.js">  → ESM bundle (CDN or bundler)
-   <script type="module" src="geoleaf-offline-ui.plugin.js"> → Optional plugin (before GeoLeaf.boot())
-   <script type="module" src="geoleaf-offline-ui.plugin.js">  → Optional plugin (before GeoLeaf.boot())
+   <script type="module" src="geoleaf.esm.js">               → the core; it registers its kernel modules
+   <script type="module" src="geoleaf-offline-ui.plugin.js"> → a plugin, before GeoLeaf.boot()
 
 2. GeoLeaf.boot() call
-   └─ Checks document.readyState
-   └─ Calls _app.startApp()
+   └─ Waits for the DOM when it is not ready
 
-3. _app.startApp()
-   └─ Registers the modules in ModuleRegistry (B1 → B8 core)
-   └─ Loads geoleaf.config.json through GeoLeaf.loadConfig()
-   └─ Registers the optional modules according to the profile (Route, Labels, Legend, Table, Search)
-   └─ Loads the resources of the active profile
-   └─ Runs ModuleRegistry.init() (topological order) — see 4.
+3. Configuration
+   └─ Reads the selected profile (the `profile` option, else the choice stored in the browser)
+   └─ Loads geoleaf.config.json
+   └─ Registers the capabilities of the preset, each one gated by its key `modules.<id>.enabled`
+   └─ Loads the resources of the active profile, then the language file
+   └─ Runs `beforeBoot`
 
-4. ModuleRegistry.init(cfg) — CoreMapModule → SharedModule → UIModule (among others)
-   └─ CoreMapModule: reads the profile extent (map.bounds, or map.center + map.zoom), calls
+4. ModuleRegistry.init() — in the order of the dependencies
+   └─ config, then core-map: reads the profile extent (map.bounds, or map.center + map.zoom) and calls
       GeoLeaf.init() → GeoLeaf.Core.init() → MaplibreAdapter
-   └─ SharedModule: i18n, plugin check, app-wide lifecycles (pwa, offline)
-   └─ UIModule: starts preloading the secondary modules (ESM code splitting),
-      initialises UI, Storage, POI, Route, GeoJSON, Legend, LayerManager
-   └─ Reveals the application after the geoleaf:theme:applied event
+   └─ shared, then geojson
+   └─ ui: the interface, the basemaps, the layers, the panels
+   └─ theme-engine: the default theme of the profile
+   └─ the capabilities
+
+5. Reveal
    └─ Emits geoleaf:map:ready then geoleaf:app:ready
 ```
 
@@ -417,7 +424,11 @@ GeoLeaf.boot(options?: {
     config?: Record<string, unknown>;
     /** An explicit URL to fetch the configuration from, used when `config` is absent. */
     configUrl?: string;
-    /** Runs after the configuration loads, before the map. Throwing aborts the boot. */
+    /** The profile to boot. Wins over the stored choice and over `data.activeProfile`. */
+    profile?: string;
+    /** The engine: what `import * as maplibregl from "maplibre-gl"` gives. */
+    maplibregl?: typeof import("maplibre-gl");
+    /** Runs after the configuration and the profile load, before the map. Throwing aborts the boot. */
     beforeBoot?: (context: { config: Readonly<Record<string, unknown>> }) => Promise<void> | void;
     onPerformanceMetrics?: (metrics: {
         timeToMapReadyMs: number | null;
@@ -429,9 +440,6 @@ GeoLeaf.boot(options?: {
     watchdogMs?: number;
 }): void
 ```
-
-⚠️ This block listed `onPerformanceMetrics` alone until 11/09/2026, while `config`, `configUrl` and
-`beforeBoot` already existed.
 
 A boot that cannot complete is never silent: `geoleaf:boot:failed` is dispatched and, when the page
 declares the `#gl-loader` veil, the veil turns into a failure screen offering « Reload » and a
@@ -447,13 +455,13 @@ The boot system emits the following events on `document`:
 | `geoleaf:profile:failed` | Resources the profile declares could not be obtained — cancelable                                               | `{ profileId, fatal, failures }`                                       |
 | `geoleaf:boot:failed`    | The boot cannot complete — cancelable                                                                           | `{ reason, phase, message, status?, module?, provisional, timestamp }` |
 | `geoleaf:boot:aborted`   | The host ended the boot (`beforeBoot` threw, or `Core.destroy()` removed the map mid-boot) — the veil is hidden | `{ reason }` — `"destroyed"` in the second case                        |
-| `geoleaf:theme:applying` | A theme starts loading (layers still being added)                                                               | —                                                                      |
+| `geoleaf:theme:applying` | A theme starts loading (layers still being added)                                                               | `{ themeId, themeName }`                                               |
 | `geoleaf:theme:applied`  | A theme has finished loading (all layers visible)                                                               | `{ themeName, layerCount, failuresSaid }`                              |
 | `geoleaf:profile:loaded` | The JSON profile has been loaded and parsed                                                                     | `{ profileId, data }`                                                  |
 | `geoleaf:map:ready`      | Map visible, loader removed, fitBounds done                                                                     | —                                                                      |
 | `geoleaf:app:ready`      | Application fully initialised                                                                                   | `{ version, timestamp }`                                               |
 | `geoleaf:map:move`       | End of a map movement                                                                                           | `{ center, zoom }`                                                     |
-| `geoleaf:map:zoom`       | End of a zoom change                                                                                            | `{ zoom }`                                                             |
+| `geoleaf:map:zoom`       | End of a zoom change                                                                                            | `{ zoom, oldZoom, center }`                                            |
 
 ```js
 // Listen for app ready
@@ -486,46 +494,38 @@ The `ModuleRegistry` orchestrates module initialisation by resolving dependencie
 
 ::: info
 
-There are six kernel modules, not eight. `SecurityModule` and `APIModule` are not registered
-modules: their subsystems are facades installed at import time, so there is nothing to
-sequence. `POIModule` no longer exists either — a POI is a generic GeoJSON point layer. The
-six identifiers above are declared in `app/boot-modules/*.module.ts`.
+Security and the API are not modules: they are facades installed at import time, so there is
+nothing to sequence. A POI is a point layer, handled by `geojson`. The identifiers above are
+declared in `app/boot-modules/*.module.ts`.
 
 :::
 
-**Optional modules (registered according to the profile):**
+**Capabilities (each one gated by the profile).** Three of them; the full list is in
+`packages/core/src/presets/manifest.full.ts`:
 
 | Profile condition                  | Registered module |
 | ---------------------------------- | ----------------- |
-| `route.enabled !== false`          | `RouteModule`     |
-| `labels.enabled !== false`         | `LabelsModule`    |
+| `modules.route.enabled !== false`  | `RouteModule`     |
+| `modules.labels.enabled !== false` | `LabelsModule`    |
 | `modules.legend.enabled !== false` | `LegendModule`    |
 
 ::: info
 
-The full-text search engine (`flexsearch`) has been removed from the core: it was dormant, with
-no consumer. `SearchModule` is no longer registered and the `ui.showSearch` flag no longer
-exists; UI text search is provided by the in-core `filter` capability (text field of the Filter
-panel, now insensitive to accents and to word order).
+Text search is a field of the `filter` capability. It ignores accents and the order of the words.
 
 :::
 
 ::: info
 
-The data table has been moved out of the core into the MIT plugin `@geoleaf-plugins/table`.
-`TableModule` is no longer registered by the core, and the `ui.showTable` flag has moved to
-`modules.table.showButton`. See the plugin README for the configuration (`modules.table.*`) and
-the migration.
+The data table is the plugin `@geoleaf-plugins/table`, configured under `modules.table`: see its README.
 
 :::
 
 ::: info
 
-The legend is an in-core capability unified under `modules.legend`. `LegendModule` is still
-registered, but through the `CapabilityRegistry` (gate `modules.legend.enabled`, opt-out); the
-`ui.showLegend` flag and the `legendConfig` block have moved to `modules.legend.enabled` /
-`modules.legend.{title,position,collapsedByDefault}` (file `config/plugins/legend.json`). See
-the [Legend README](../legend/GeoLeaf_Legend_README.md).
+The legend is configured under `modules.legend` (file `config/plugins/legend.json`): see the
+[Legend README](../legend/GeoLeaf_Legend_README.md). The keys version 4 dropped are in
+[Moving to version 4](../MIGRATION_V4.md).
 
 :::
 
@@ -538,23 +538,26 @@ GeoLeaf.registry.register(new MyCustomModule());
 
 ### 5.6 Guard system (`checkPlugins`)
 
-At startup, `helpers.ts` checks that the loaded plugins are consistent with the profile configuration:
+At startup, `src/app/app-namespace.ts` checks that what the profile configures is loaded: it logs a
+warning when `modules.storage` is declared and `GeoLeaf.Storage` is absent.
 
-- Logs a warning when `storage` is defined without the Storage plugin loaded.
-- Logs a warning when `SyncHandler` is loaded without the Storage plugin.
-
-These warnings are advisory — the application still starts, in degraded mode.
+The warning is advisory: the application still starts.
 
 ---
 
 ## 6. Integration with JSON configuration
 
-### 6.1 Minimal JSON profile (geoleaf.config.json)
+### 6.1 Minimal JSON profile
+
+`map` belongs to the `profile.json` of the profile:
 
 ```json
 {
+    "id": "my-profile",
+    "Files": {
+        "uiFile": "config/core/ui.json"
+    },
     "map": {
-        "target": "geoleaf-map",
         "bounds": [
             [45.5, 4.5],
             [46.0, 5.2]
@@ -562,16 +565,23 @@ These warnings are advisory — the application still starts, in degraded mode.
         "initialMaxZoom": 13,
         "padding": [50, 50],
         "positionFixed": false
-    },
-    "ui": {
-        "theme": "light",
-        "showLegend": true,
-        "showLayerManager": true,
-        "showFilterPanel": true,
-        "showCoordinates": true
     }
 }
 ```
+
+The `ui` block is in a file of its own, the one `Files.uiFile` names:
+
+```json
+{
+    "ui": {
+        "theme": "light",
+        "showLayerManager": true
+    }
+}
+```
+
+`geoleaf.config.json`, at the root of the profiles, holds what is common to all of them: `data`,
+`logging`, `debug` and `modules`.
 
 > **Important**: the profile must position the map — `map.bounds`, or `map.center` with `map.zoom`. With neither, the application refuses to start and logs an explicit error. There is no default world map.
 
@@ -590,7 +600,7 @@ These warnings are advisory — the application still starts, in degraded mode.
 
 ### 6.3 Loading the active profile
 
-In multi-profile mode, GeoLeaf reads `sessionStorage.getItem("gl-selected-profile")` at startup to load the right profile. Only alphanumeric identifiers (`/^[a-zA-Z0-9_-]{1,50}$/`) are accepted.
+In multi-profile mode, GeoLeaf loads the profile given by `GeoLeaf.boot({ profile })`; otherwise the one `sessionStorage` holds under `gl-selected-profile`, read once and removed; otherwise the one `localStorage` holds under `gl-profile`; otherwise `data.activeProfile`. Only alphanumeric identifiers (`/^[a-zA-Z0-9_-]{1,50}$/`) are accepted.
 
 ```js
 // Select a profile before boot
@@ -606,15 +616,15 @@ GeoLeaf.Core favours explicit behaviour (clear logs) over silent failure.
 
 ### 7.1 Summary of the main cases
 
-| Situation                                | Log emitted                                                                      | Return value      |
-| ---------------------------------------- | -------------------------------------------------------------------------------- | ----------------- |
-| `mapId` missing                          | `[GeoLeaf.Core] init() requires options.mapId`                                   | `null`            |
-| DOM element not found for `mapId`        | `[GeoLeaf.Core] init failed for "<mapId>": No DOM element found for mapId='…'.`  | `null`            |
-| No engine on `globalThis.maplibregl`     | `[GeoLeaf.Core] init failed for "<mapId>": …` (the `ReferenceError`'s message)   | `null`            |
-| `map.bounds` absent from the profile     | `[GeoLeaf] Active profile does not define valid map.bounds`                      | —                 |
-| Unknown `theme` value                    | `[GeoLeaf.Core] setTheme() ignored an invalid theme: {value}`                    | theme unchanged   |
-| `Core.init()` already called for `mapId` | `[GeoLeaf.Core] Map "<mapId>" already initialized. Returning existing instance.` | existing instance |
-| MapLibre engine exception                | `[GeoLeaf.Core] init failed for "<mapId>": {message}`                            | `null`            |
+| Situation                                                | Log emitted                                                                       | Return value      |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------- |
+| `mapId` missing                                          | `[GeoLeaf.Core] init() requires options.mapId`                                    | `null`            |
+| DOM element not found for `mapId`                        | `[GeoLeaf.Core] init failed for "<mapId>": No DOM element found for mapId='…'.`   | `null`            |
+| No engine on `globalThis.maplibregl`                     | `[GeoLeaf.Core] init failed for "<mapId>": …` (the `ReferenceError`'s message)    | `null`            |
+| `map.bounds` absent, without `map.center` and `map.zoom` | `[GeoLeaf] Active profile does not define valid map.bounds or map.center+zoom. …` | —                 |
+| Unknown `theme` value                                    | `[GeoLeaf.Core] setTheme() ignored an invalid theme: {value}`                     | theme unchanged   |
+| `Core.init()` already called for `mapId`                 | `[GeoLeaf.Core] Map "<mapId>" already initialized. Returning existing instance.`  | existing instance |
+| MapLibre engine exception                                | `[GeoLeaf.Core] init failed for "<mapId>": {message}`                             | `null`            |
 
 ### 7.2 Optional error callback
 
@@ -676,23 +686,23 @@ document.addEventListener("geoleaf:app:ready", () => {
 4. **Load the plugins before `GeoLeaf.boot()`**:
     - `geoleaf-offline-ui.plugin.js` extends the `GeoLeaf.*` namespace before startup; lazy plugins (`editor`, `table`, `print`, `measure`) do so on first use.
 
-5. **Centralise the configuration in `geoleaf.config.json`**:
-    - every option (map, ui, poi, storage, route) in a single profile file.
-    - this avoids divergence between modules and deployments.
+5. **Put each option in the file that carries it**:
+    - `geoleaf.config.json` for what every profile shares, `profile.json` for the map, and the files
+      its `Files` block names for the layers, the basemaps, the interface and the modules.
 
 6. **Watch the `[GeoLeaf.Core]` logs during development**:
     - enable verbose logs with `?debug=true` in the URL.
     - they state precisely which option is missing or invalid.
 
-7. **Popup security**: HTML content passed to `adapter.createPopup()` must be sanitised by the caller through `GeoLeaf.Security.sanitize()` beforehand. The adapter does not sanitise content.
+7. **Popup security**: HTML content passed to `adapter.createPopup()` must be made safe by the caller beforehand: `GeoLeaf.Security.sanitizeHTML(element, html)` fills an element that `createPopup()` accepts, `GeoLeaf.Security.escapeHtml()` escapes a text. The adapter does not sanitise content.
 
 ---
 
 ## 10. See also
 
-- **General architecture**: `docs/ARCHITECTURE_GUIDE.md`
-- **Developer guide**: `docs/DEVELOPER_GUIDE.md`
-- **Initialisation flow**: `docs/architecture/INITIALIZATION_FLOW.md`
+- **General architecture**: `packages/core/docs/ARCHITECTURE_GUIDE.md`
+- **Plugin development**: `packages/core/docs/PLUGIN_DEVELOPMENT_GUIDE.md`
+- **Initialisation flow**: `docs/specs/contrats/INITIALIZATION_FLOW.md`
 - **IMapAdapter contract**: `packages/core/src/contracts/map-adapter.contract.ts`
 - **MaplibreAdapter**: `packages/core/src/adapters/maplibre/maplibre-adapter.ts`
 - **ModuleRegistry**: `packages/core/src/app/module-registry.ts`

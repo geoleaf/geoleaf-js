@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.UI — UI module documentation"
+description: "GeoLeaf.UI: open and close the panels around the map, run its tools, read its menu and switch the light or dark theme."
 ---
 
 # GeoLeaf.UI — UI module documentation

@@ -1,10 +1,11 @@
 ---
 title: "Direction — what GeoLeaf is, and what it is not"
+description: "What GeoLeaf is, a field mapping client defined by a JSON profile, what it is not, what it guarantees and its known limits."
 ---
 
 # Direction — what GeoLeaf is, and what it is not
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 GeoLeaf is a **field mapping client**: a map application defined by a JSON profile, used on a phone
 or a tablet to consult data and to edit it, with or without network. It is **agnostic of any
@@ -82,5 +83,5 @@ write profiles. The public API is what the versioning policy protects.
 
 ## Versions
 
-`@geoleaf/core` 3.x is the only line: no new major is planned. How a change is numbered, and how a
+`@geoleaf/core` 4.x is the only line: no new major is planned. How a change is numbered, and how a
 removal is announced, is written in the [Versioning Policy](VERSIONING_POLICY.md).

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf.Table — Table Module Documentation"
+description: "GeoLeaf.Table: show the attributes of a layer in a table, sort them, select features and keep the table in step with the map."
 ---
 
 # GeoLeaf.Table — Table Module Documentation
@@ -29,7 +30,7 @@ GeoLeaf.Table has five main responsibilities:
 
 1. **Display the data** of GeoJSON layers in tabular form
 2. **Synchronize** the selection between table and map
-3. **Allow multi-column sorting** with cycles (asc → desc → null)
+3. **Sort** by one column at a time, in a cycle (asc → desc → none)
 4. **Handle multiple selection** with export and zoom
 5. **Integrate** with the GeoJSON, Filters and Core modules
 
@@ -45,20 +46,24 @@ The plugin initializes itself: loading it mounts `GeoLeaf.Table`, and the panel 
 map is ready. There is no `init` call to make, and `GeoLeaf.Table` has no `init` member.
 
 The panel is built at startup when `modules.table.defaultVisible` is `true`, otherwise at the
-first click on the toolbar button.
+first use of its function, `table.panel`, which the menu places at the foot of the map.
 
 **Configuration** — the `modules.table` block of the profile:
 
 - `enabled`: `boolean` — enable the module (default: `true`)
-- `showButton`: `boolean` — toolbar button (default: `true`)
+- `showButton`: `boolean` — offers the table in the menu (default: `true`)
 - `defaultVisible`: `boolean` — visible on startup (default: `false`)
 - `maxRowsPerLayer`: `number` — row limit (default: `30000`)
 - `enableExportButton`: `boolean` — export button (default: `true`)
+- `exportFormats`: `string[]` — formats offered, in this order (default: `["geojson", "csv", "kml", "gpx", "excel"]`)
+- `csvSeparator`: `","` or `";"` (default: `","`)
+- `csvIncludeGeometry`: `boolean` — adds the geometry to the CSV (default: `false`)
 
 #### Minimal example
 
 ```js
-// Nothing to initialize: pick a layer and show the panel
+// The panel must have been built: `defaultVisible: true` in the profile, or a first use of its function.
+// Before that, show() only logs "Container not initialized".
 GeoLeaf.Table.setLayer("restaurants");
 GeoLeaf.Table.show();
 ```
@@ -120,7 +125,8 @@ document.getElementById("hide-table-btn").addEventListener("click", () => {
 
 ### 2.4 `GeoLeaf.Table.toggle()`
 
-Toggles table visibility (shows it if hidden, hides it if shown).
+Toggles table visibility (shows it if hidden, hides it if shown). `open()` is another name for it, and
+`isOpen()` says whether the table is shown.
 
 ```js
 GeoLeaf.Table.toggle();
@@ -162,44 +168,20 @@ document.getElementById("layer-select").addEventListener("change", (e) => {
 
 #### Layer configuration for Table
 
-In `geoleaf.config.json`:
+In the configuration of the layer, `layers/restaurants/restaurants_config.json`:
 
 ```json
 {
-    "geojson": {
-        "layers": [
-            {
-                "id": "restaurants",
-                "url": "data/restaurants.geojson",
-                "table": {
-                    "enabled": true,
-                    "columns": [
-                        {
-                            "field": "properties.name",
-                            "label": "Nom",
-                            "width": "30%",
-                            "sortable": true
-                        },
-                        {
-                            "field": "properties.category",
-                            "label": "Catégorie",
-                            "width": "20%",
-                            "sortable": true
-                        },
-                        {
-                            "field": "properties.rating",
-                            "label": "Note",
-                            "width": "15%",
-                            "sortable": true
-                        }
-                    ],
-                    "defaultSort": {
-                        "field": "properties.name",
-                        "direction": "asc"
-                    }
-                }
-            }
-        ]
+    "id": "restaurants",
+    "data": { "directory": "data", "file": "restaurants.geojson" },
+    "table": {
+        "enabled": true,
+        "columns": [
+            { "field": "properties.name", "label": "Name", "width": "30%" },
+            { "field": "properties.category", "label": "Category", "width": "20%" },
+            { "field": "properties.rating", "label": "Rating", "width": "15%", "type": "number" }
+        ],
+        "defaultSort": { "field": "properties.name", "order": "asc" }
     }
 }
 ```
@@ -219,10 +201,8 @@ Retrieves the features of the current layer through `GeoLeaf.GeoJSON.getLayerDat
 #### Example
 
 ```js
-// Refresh after a filter change
-map.on("geoleaf:filters:changed", () => {
-    GeoLeaf.Table.refresh();
-});
+// The table follows the filters by itself. Refresh it after changing the data without the layer API.
+GeoLeaf.Table.refresh();
 ```
 
 ---
@@ -411,7 +391,7 @@ document.addEventListener("geoleaf:table:exportSelection", (e) => {
 
 ---
 
-## 3. Configuration in geoleaf.config.json
+## 3. Configuration
 
 ### 3.1 Global module configuration
 
@@ -437,59 +417,38 @@ threshold.
 
 ### 3.2 Per-layer configuration
 
+In the configuration of the layer, `layers/restaurants/restaurants_config.json`:
+
 ```json
 {
-    "geojson": {
-        "layers": [
+    "id": "restaurants",
+    "data": { "directory": "data", "file": "restaurants.geojson" },
+    "table": {
+        "enabled": true,
+        "columns": [
+            { "field": "properties.name", "label": "Name", "width": "30%" },
+            { "field": "properties.category", "label": "Category", "width": "20%" },
             {
-                "id": "restaurants",
-                "url": "data/restaurants.geojson",
-                "table": {
-                    "enabled": true,
-                    "columns": [
-                        {
-                            "field": "properties.name",
-                            "label": "Nom",
-                            "width": "30%",
-                            "sortable": true
-                        },
-                        {
-                            "field": "properties.category",
-                            "label": "Catégorie",
-                            "width": "20%",
-                            "sortable": true
-                        },
-                        {
-                            "field": "properties.address",
-                            "label": "Adresse",
-                            "width": "35%",
-                            "sortable": false
-                        },
-                        {
-                            "field": "properties.rating",
-                            "label": "Note",
-                            "width": "15%",
-                            "sortable": true
-                        }
-                    ],
-                    "defaultSort": {
-                        "field": "properties.rating",
-                        "direction": "desc"
-                    },
-                    "searchFields": ["properties.name", "properties.category"]
-                }
-            }
-        ]
+                "field": "properties.address",
+                "label": "Address",
+                "width": "35%",
+                "sortable": false
+            },
+            { "field": "properties.rating", "label": "Rating", "width": "15%", "type": "number" }
+        ],
+        "defaultSort": { "field": "properties.rating", "order": "desc" },
+        "searchFields": ["properties.name", "properties.category"]
     }
 }
 ```
+
+A column can be sorted unless it says `"sortable": false`. `type` is `"string"`, `"number"` or `"date"`.
 
 ---
 
 ## 4. Events
 
-The Table module emits the following events on the MapLibre GL JS map, and on `document` —
-subscribe to one of the two, not both:
+The Table module emits the following events on `document`; the payload is in `event.detail`:
 
 | Event                              | Detail                                   | Description                                             |
 | ---------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
@@ -516,18 +475,14 @@ selection as it was: its first click toggles it, the activation restores it, so 
 ### Listening example
 
 ```js
-const map = GeoLeaf.Core.getMap();
-
 // Listen to selection changes
-map.on("geoleaf:table:selectionChanged", (e) => {
-    console.log(`${e.selectedIds.length} selected features`);
-    highlightFeaturesOnMap(e.selectedIds);
+document.addEventListener("geoleaf:table:selectionChanged", (e) => {
+    console.log(`${e.detail.selectedIds.length} selected features`);
 });
 
 // Listen to layer changes
-map.on("geoleaf:table:layerChanged", (e) => {
-    console.log(`Displayed layer: ${e.layerId}`);
-    updateUIControls(e.layerId);
+document.addEventListener("geoleaf:table:layerChanged", (e) => {
+    console.log(`Displayed layer: ${e.detail.layerId}`);
 });
 ```
 
@@ -540,8 +495,7 @@ map.on("geoleaf:table:layerChanged", (e) => {
 The Table module displays the data of the GeoJSON layers loaded by the core:
 
 ```js
-// GeoJSON layers are configured in geoleaf.config.json
-// and loaded automatically by GeoLeaf.GeoJSON at startup.
+// The layers are declared by the profile and loaded at startup.
 // Display a layer in the table:
 GeoLeaf.Table.setLayer("restaurants");
 GeoLeaf.Table.show();
@@ -563,24 +517,16 @@ GeoLeaf.Filter.applyFilter({
 
 ### 5.3 Two-way map ↔ table synchronization
 
-In MapLibre GL JS, synchronization relies on GeoLeaf events:
-
 ```js
 // Selection in the table → highlight on the map
-map.on("geoleaf:table:selectionChanged", (e) => {
-    const { selectedIds } = e;
-    // Update the MapLibre style through setFeatureState or a paint expression
-    // (the built-in highlighting uses highlightSelection())
-    GeoLeaf.Table.highlightSelection(selectedIds.length > 0);
+document.addEventListener("geoleaf:table:selectionChanged", (e) => {
+    GeoLeaf.Table.highlightSelection(e.detail.selectedIds.length > 0);
 });
 
 // Click on the map → selection in the table
-map.on("click", (e) => {
-    const features = map.queryRenderedFeatures(e.point);
-    if (features.length > 0) {
-        const featureId = features[0].id;
-        GeoLeaf.Table.setSelection([String(featureId)], true);
-    }
+document.addEventListener("geoleaf:feature:click", (e) => {
+    const { featureId } = e.detail;
+    if (featureId !== null) GeoLeaf.Table.setSelection([featureId], true);
 });
 ```
 
@@ -601,22 +547,14 @@ GeoLeaf.Table.sortByField("properties.rating");
 ### 6.2 Multi-format export
 
 ```js
-map.on("geoleaf:table:exportSelection", (e) => {
-    const { rows, layerId } = e;
-    const format = prompt("Export format (csv/json/geojson):", "csv");
+// The selection, in the format chosen by the user
+function exportAs(format) {
+    // "geojson", "csv", "kml", "gpx" or "excel"
+    GeoLeaf.Table.exportSelection(format);
+}
 
-    switch (format) {
-        case "csv":
-            exportCSV(rows, `${layerId}.csv`);
-            break;
-        case "json":
-            exportJSON(rows, `${layerId}.json`);
-            break;
-        case "geojson":
-            exportGeoJSON(rows, `${layerId}.geojson`);
-            break;
-    }
-});
+// The whole layer
+GeoLeaf.Table.exportLayer("excel");
 ```
 
 ### 6.3 Configuration for large tables
@@ -644,7 +582,9 @@ GeoLeaf.Table (public API — table-api.ts)
     ├── table-highlight.ts  (MapLibre highlighting, bounds computation)
     ├── table-selection.ts  (setSelection, clearSelection, zoomToSelection, exportSelection)
     ├── sort.ts             (sortInPlace, nextSortState — sort cycle)
-    ├── export.ts           (resolveFeatureId)
+    ├── view-model.ts       (rows shown: search, sort, order)
+    ├── feature-id.ts       (resolveFeatureId, mintFeatureIds)
+    ├── export.ts           (GeoJSON, CSV, KML, GPX, Excel files)
     ├── panel.ts            (TablePanel — DOM container creation)
     └── renderer.ts         (TableRenderer — HTML table rendering)
 ```
@@ -653,10 +593,10 @@ GeoLeaf.Table (public API — table-api.ts)
 
 ```
 1. Initialization
-   The plugin wires itself when the map is ready
+   At the first use, or at startup when `defaultVisible` is true
    └── Reads the `modules.table` block, merged over the built-in defaults
    └── Creates the DOM container through TablePanel.create()
-   └── Attaches map event listeners
+   └── Listens to the layers and the filters
 
 2. Layer change
    GeoLeaf.Table.setLayer('restaurants')
@@ -699,7 +639,7 @@ GeoLeaf.Table (public API — table-api.ts)
 ### Avoid
 
 - Displaying every property without narrowing the columns
-- Loading more than 5000 rows without pagination or virtual scrolling
+- Raising `maxRowsPerLayer` without a need: every row is sorted and searched in the browser
 - Calling `refresh()` too often without a debounce
 
 ---
@@ -731,8 +671,8 @@ GeoLeaf.Table (public API — table-api.ts)
 
 ### Issue: "Container not initialized"
 
-**Cause**: `TablePanel` not loaded, or the module was not initialized.
-**Solution**: check that the plugin is loaded and that `modules.table.enabled` is not `false` — there is no `init` call to make.
+**Cause**: `show()` was called before the panel was built, or the plugin is not loaded.
+**Solution**: set `modules.table.defaultVisible` to `true`, or open the table once through its function. Check also that the plugin is loaded and that `modules.table.enabled` is not `false`.
 
 ### Issue: empty columns
 
@@ -753,11 +693,11 @@ GeoLeaf.Table (public API — table-api.ts)
 
 ### Issue: sorting does not work
 
-**Cause**: the column is not marked `sortable: true`.
+**Cause**: the column says `"sortable": false`.
 **Solution**:
 
 ```json
-{ "columns": [{ "field": "properties.name", "label": "Nom", "sortable": true }] }
+{ "columns": [{ "field": "properties.name", "label": "Name" }] }
 ```
 
 ---

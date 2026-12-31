@@ -1,6 +1,6 @@
 # Spécification de structure des profils GeoLeaf — Profile Contract v1
 
-**Version produit :** GeoLeaf Platform V3
+**Version produit :** GeoLeaf Platform V4
 **Version du document :** 1.0.3
 **Numéro de contrat :** Profile Contract v1
 **Date :** 13 juin 2026 (Sprint S1 — roadmap `config-contract`)
@@ -449,6 +449,9 @@ d'eux à un rendu de texte brut.
 | `object`    | `badge` `coordinates` `hours` `link` `price`                                       |
 | `object[]`  | `reviews` `table`                                                                  |
 
+> ⚠️ _Annoté le 30/12/2026_ : le schéma admet aussi `badge`, `link` et `price` pour `string`. La liste appliquée est celle de
+> `layer-config.schema.json`.
+
 Un couple hors liste est une **erreur de `validate:profiles`**, pas un silence.
 
 ⚠️ **Une asymétrie mesurée, et écrite ici plutôt que tue.** Le contrat TypeScript contraint les
@@ -596,6 +599,8 @@ est observable pour une source distante — donc pour un backend interrogé via 
 premières features au chargement, compare le type effectif au `primitive` déclaré, et **journalise**
 sans jamais vider la carte : un mauvais profil dégrade, il ne casse pas.
 
+> _Annoté le 30/12/2026_ : il est codé, dans `packages/core/src/kernel/geojson/field-reconciliation.ts`.
+
 #### Le mode « tout afficher » est retiré
 
 Le rendu attributaire acceptait un mode `"all"` qui affichait **toutes** les propriétés de l'entité
@@ -668,6 +673,8 @@ explique qu'une géométrie tracée par l'éditeur ne soit jamais restaurée. **
 retenu** : le premier nomme un POI quand le magasin contient des entités quelconques, le second
 nomme un plugin quand le core ne doit dépendre d'aucun.
 
+> _Annoté le 30/12/2026_ : le vocabulaire unique `create` · `update` · `delete` est en place.
+
 #### Les politiques figées
 
 | Politique           | Valeur                    | Ce qui change réellement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -704,6 +711,8 @@ nom d'hôte (`hostname.includes("tile")` matche `mon-site-hostile.tilerie.com`),
 chemin, par un domaine fournisseur **codé en dur**, et par une exclusion globale `/api/` qui écarte
 le chemin le plus courant d'une API de données. Aucun de ces quatre critères n'est relisable, et
 deux sont exploitables.
+
+> _Annoté le 30/12/2026_ : le remplacement est fait, les origines se déclarent par `modules.offline.dataOrigins`.
 
 Une origine se déclare en `scheme://hôte[:port]` — **jamais** une sous-chaîne, **jamais** un nom
 d'hôte nu — avec les rôles qu'elle a le droit de servir et son caractère cachable.
@@ -913,5 +922,5 @@ des schémas au-delà de la règle de durcissement, et l'état du **validateur**
 
 ---
 
-**Dernière mise à jour :** 13 juin 2026 (doc v1.0.0 — gel initial, Sprint S1).
-**Version GeoLeaf :** 2.0.0 — Platform V2 · **Profile Contract v1 (figé)**
+**Gel initial :** 13 juin 2026. La version du document est en tête.
+**Version GeoLeaf :** 4.0 — Platform V4 · **Profile Contract v1 (figé)**

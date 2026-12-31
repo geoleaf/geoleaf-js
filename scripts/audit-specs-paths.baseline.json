@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois des fiches `docs/specs/`, figés par `audit-report-freshness.cjs --source specs --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (SPECS-PATHS-01) ET sur une entrée d'ici qui n'existe plus (SPECS-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 85,
+    "generatedCount": 80,
     "paths": [
         "docs/specs/CDC_kernel.md→./config-primitives.js",
         "docs/specs/CDC_kernel.md→API_REFERENCE.md",
@@ -31,7 +31,6 @@
         "docs/specs/capacites/route.md→CDC_capacite-route.md",
         "docs/specs/capacites/route.md→src/api/geoleaf.route.ts",
         "docs/specs/capacites/taxonomy.md→CDC_plugin-taxonomy.md",
-        "docs/specs/capacites/taxonomy.md→add-form/fields-manager.ts",
         "docs/specs/capacites/theme-palette.md→CDC_capacite-theme-palette.md",
         "docs/specs/capacites/theme-palette.md→config/core/themes.json",
         "docs/specs/capacites/theme-selector.md→CDC_capacite-theme-selector.md",
@@ -43,12 +42,8 @@
         "docs/specs/capacites/toast-renderer.md→src/api/geoleaf.notifications.ts",
         "docs/specs/contrats/APP_SHELL.md→SERVEUR.md",
         "docs/specs/contrats/APP_SHELL.md→vendor/maplibre-gl/global.mjs",
-        "docs/specs/contrats/INITIALIZATION_FLOW.md→api/geoleaf.poi.ts",
-        "docs/specs/contrats/INITIALIZATION_FLOW.md→app/init.ts",
-        "docs/specs/contrats/INITIALIZATION_FLOW.md→packages/core/src/app/init.ts",
         "docs/specs/contrats/MODULE_CONTRACT.md→src/entry.ts",
         "docs/specs/contrats/PLUGIN_ARCHITECTURE_SPEC.md→DOC_TRACKER.md",
-        "docs/specs/contrats/PLUGIN_REGISTRY_BOOT.md→app/boot-lite.ts",
         "docs/specs/contrats/PROFILE_CONTRACT_SPEC.md→CDC_technique.md",
         "docs/specs/contrats/PROFILE_CONTRACT_SPEC.md→config/core/basemaps.json",
         "docs/specs/contrats/PROFILE_CONTRACT_SPEC.md→config/core/features.json",

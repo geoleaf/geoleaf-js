@@ -346,13 +346,14 @@ d'insertion est observable par introspection.
 
 ### Frontière `capabilities/` → `kernel/` (règle ESLint R.8)
 
-| Import                                             | Statut vis-à-vis de R.8                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `kernel/config/config-primitives.js`               | **Exception** nommée par la règle                                              |
-| `kernel/geojson/index.js` (`GeoJSONCore`)          | **Baril** — accès par le point de médiation, pas en profondeur                 |
-| `kernel/ui/index.js` (`_UIComponents`)             | **Baril**                                                                      |
-| `kernel/layer-manager/item-controls-seam.js`       | **Seam** — type seul                                                           |
-| `kernel/shared/index.js` — `provideDeclaredFields` | **Baril** — l'emplacement des champs déclarés, rempli par `install.ts` (LB-26) |
+| Import                                                               | Statut vis-à-vis de R.8                                                        |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `kernel/config/config-primitives.js`                                 | **Exception** nommée par la règle                                              |
+| `kernel/basemaps/index.js` (`getBaseLayers`)                         | **Baril**                                                                      |
+| `kernel/geojson/index.js` (`GeoJSONCore`, `resolveLayerLabelConfig`) | **Baril** — accès par le point de médiation, pas en profondeur                 |
+| `kernel/ui/index.js` (`_UIComponents`)                               | **Baril**                                                                      |
+| `kernel/layer-manager/item-controls-seam.js`                         | **Seam** — type seul                                                           |
+| `kernel/shared/index.js` — `provideDeclaredFields`                   | **Baril** — l'emplacement des champs déclarés, rempli par `install.ts` (LB-26) |
 
 Le reste passe par `utils/` : `utils/log`, `utils/i18n`, `utils/general/dom-helpers`,
 `utils/general/scale-utils`. L'accès à la carte se fait par la façade `api/geoleaf.core.js`
@@ -377,14 +378,15 @@ C'est ce qui rend `labels` réellement élaguable : une entrée qui omet l'insta
 La configuration d'étiquette est lue sur `layerData.currentStyle.label` quand c'est un objet, à
 défaut sur le bloc `labels` de la définition (`resolveLayerLabelConfig`, appelé par
 `_resolveLabelStyleConfig`) : le style garde la priorité. La capacité n'écrit jamais
-`currentStyle` — **deux chemins du kernel le font**, et ils doivent tous deux y reposer le
+`currentStyle` — **des chemins du kernel le font**, et ils doivent tous y reposer le
 **document de style complet**, jamais la peinture aplatie qu'ils viennent de passer à
 l'adaptateur :
 
-| Écrivain                                    | Ce qu'il doit reposer      |
-| ------------------------------------------- | -------------------------- |
-| `kernel/themes/theme-applier/visibility.ts` | le `styleConfig` complet   |
-| `kernel/layer-manager/style-selector.ts`    | le `res.styleData` complet |
+| Écrivain                                                     | Ce qu'il doit reposer         |
+| ------------------------------------------------------------ | ----------------------------- |
+| `kernel/themes/theme-applier/visibility.ts`                  | le `styleConfig` complet      |
+| `kernel/layer-manager/style-selector.ts`                     | le `res.styleData` complet    |
+| `kernel/geojson/layer-restyle.ts` (`GeoLeaf.Layers.restyle`) | le `result.styleData` complet |
 
 ⚠️ **Le second ne le faisait pas, et le symptôme était entièrement dans cette capacité** : au
 premier changement de style, `setLayerStyle` réassignait `currentStyle` à la peinture — qui ne

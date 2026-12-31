@@ -1,5 +1,6 @@
 ---
 title: "Buttons and readings of the map"
+description: "Buttons and readings GeoLeaf shows without a menu, such as position, zoom, scale and coordinates, and the profile key of each one."
 ---
 
 # Buttons and readings of the map

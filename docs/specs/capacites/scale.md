@@ -65,8 +65,7 @@ Elle fournit aussi le conteneur auquel [`coordinates`](coordinates.md) vient s'a
   propose. Basculer serait un changement de fonctionnalité **dans les deux sens**, pas un échange.
 - **Elle ne localise pas ses nombres**, et c'est une décision tranchée, pas une localisation en
   attente. Voir §Décisions — la « corriger » casserait la saisie dans cinq langues sur six.
-- **Elle n'internationalise pas ses unités** : `km` et `m` sont écrits en dur, comme chez
-  [`coordinates`](coordinates.md). Le relevé de zoom et les noms du bouton et du champ passent
+- **Elle n'internationalise pas ses unités** : `km` et `m` sont écrits en dur. Le relevé de zoom et les noms du bouton et du champ passent
   par les dictionnaires (3.23.0).
 
 ---
@@ -121,11 +120,11 @@ Migré de l'ancien drapeau `ui.showScale` **et** de l'ancien bloc `scaleConfig`.
 
 ### Deux gates, plus une garde de cohérence
 
-| Étage                                          | Décide                                               |
-| ---------------------------------------------- | ---------------------------------------------------- |
-| Gate de déclaration (`enableWhenAbsent: true`) | L'enregistrement du module, pré-fusion               |
-| Gate tardif (`lifecycle.ts`)                   | `enabled !== false` sur la configuration fusionnée   |
-| **Garde de cohérence** (`lifecycle.ts`)        | **Aucun** des trois relevés actif ⇒ rien n'est monté |
+| Étage                                          | Décide                                                 |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| Gate de déclaration (`enableWhenAbsent: true`) | Le démarrage du module, sur la configuration fusionnée |
+| Gate tardif (`lifecycle.ts`)                   | `enabled !== false` sur la configuration fusionnée     |
+| **Garde de cohérence** (`lifecycle.ts`)        | **Aucun** des trois relevés actif ⇒ rien n'est monté   |
 
 La troisième n'est pas un gate de configuration mais une garde de bon sens, héritée de l'ancien
 contrôle : un bandeau vide occuperait de la place sans rien dire. ⚠️ Noter que
@@ -192,7 +191,7 @@ aucun `dependencies` — il est documenté des deux côtés, ici et dans la fich
 | **Une saisie invalide remet la valeur affichée**                    | Laisser un texte invalide dans le champ ferait croire qu'il a été pris en compte                                                                                                                                                                                                                                            | Laisser la saisie en place, ou lever                                                                                  |
 | **Rien n'est monté si aucun relevé n'est demandé**                  | Un bandeau vide occupe le coin de la carte sans rien apporter                                                                                                                                                                                                                                                               | Monter le conteneur quand même — et casser en prime l'amarrage de `coordinates`, qui le prendrait pour un hôte valide |
 | **Retrait du conteneur « par ceinture et bretelles » au démontage** | Le contrôle est retiré par la poignée de l'adaptateur **et** le conteneur est décroché du DOM : les deux chemins existent parce que le nœud principal n'est pas toujours celui que l'adaptateur a enregistré                                                                                                                | Se fier au seul retrait par la poignée                                                                                |
-| **Unités non internationalisées** (`km`, `m`)                       | Mêmes abréviations conventionnelles que chez `coordinates`. Choix assumé — mais c'est bien un choix, pas un oubli. Le relevé « Zoom » y était aussi jusqu'en 3.23.0 : il passe par les dictionnaires depuis, avec les noms du contrôle éditable                                                                             | Passer les unités par l'i18n                                                                                          |
+| **Unités non internationalisées** (`km`, `m`)                       | Abréviations conventionnelles, les mêmes dans les langues livrées. Choix assumé — mais c'est bien un choix, pas un oubli. Le relevé « Zoom » y était aussi jusqu'en 3.23.0 : il passe par les dictionnaires depuis, avec les noms du contrôle éditable                                                                      | Passer les unités par l'i18n                                                                                          |
 | Pas de `loader`                                                     | Inline avec le bundle UI ; le gate de configuration décide                                                                                                                                                                                                                                                                  | Un `import()` paresseux                                                                                               |
 
 ### ⚠️ Le format de nombre : pourquoi la localisation a été refusée

@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf JS — User Guide"
+description: "Guide to the features of GeoLeaf JS for developers who add it to their own application, from basic use to advanced configuration."
 ---
 
 # GeoLeaf JS — User Guide
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 **Audience:** developers integrating GeoLeaf into their own applications
 
@@ -69,11 +70,11 @@ GeoLeaf JS is a TypeScript interactive mapping library built on **MapLibre GL JS
 
 | Browser        | Minimum version |
 | -------------- | --------------- |
-| Chrome/Edge    | 90+             |
-| Firefox        | 88+             |
-| Safari         | 14+             |
-| Mobile Safari  | iOS 14+         |
-| Chrome Android | 90+             |
+| Chrome/Edge    | 94+             |
+| Firefox        | 93+             |
+| Safari         | 16.4+           |
+| Mobile Safari  | iOS 16.4+       |
+| Chrome Android | 94+             |
 
 **JavaScript required:** ES2022+ (async/await, Promises, ESM modules)
 
@@ -241,7 +242,6 @@ console.log(GeoLeaf.version);
             GeoLeaf.Core.init({ mapId: "map", center: [46.2, 2.2], zoom: 6 });
 
             // A POI is a feature of an ordinary point layer.
-            // `GeoLeaf.POI` no longer exists as of v3 — see CHANGELOG [3.0.0].
             document.addEventListener("geoleaf:app:ready", () => {
                 GeoLeaf.Layers.addFeature("ma-couche", {
                     type: "Feature",
@@ -286,8 +286,8 @@ Profiles are predefined configurations that define:
 
 #### 4.1 Demonstration profiles
 
-**Purpose:** five profiles built on open public data — `reunion` (the default), `guyane`,
-`metropole`, `europe` and `monde`
+**Purpose:** five profiles built on open public data — `monde` (the default), `reunion`, `guyane`,
+`metropole` and `europe`
 
 **Features:**
 
@@ -326,7 +326,8 @@ GeoLeaf.boot({
 await GeoLeaf.loadConfig("/profiles/geoleaf.config.json");
 ```
 
-**Note:** loading a new profile reloads the whole configuration and clears the current POIs.
+**Note:** this loads the configuration and draws nothing. A running application changes profile by
+starting again: `unmount()`, then `GeoLeaf.mount()` with the option `profile`.
 
 ---
 
@@ -338,10 +339,7 @@ The entry point is `geoleaf.config.json`:
 
 ```json
 {
-    "debug": {
-        "enabled": false,
-        "modules": ["config", "poi", "storage"]
-    },
+    "debug": false,
     "data": {
         "activeProfile": "reunion",
         "profilesBasePath": "/profiles/"
@@ -351,122 +349,107 @@ The entry point is `geoleaf.config.json`:
 
 **Key fields:**
 
-- `debug.enabled` — enables verbose console logging
-- `debug.modules` — modules to debug (or `["*"]` for all of them)
+- `debug` — verbose console logging, and every cache of the configuration bypassed: never in production
 - `data.activeProfile` — profile to load
 - `data.profilesBasePath` — base path to the profile directories
 
 ### 5.2 Profile configuration file
 
-Every profile has its own `profile.json`:
+Every profile has its own `profile.json`: the map it opens on, and the `Files` manifest that names every
+other file. Only `id` and `map` are required.
+
+<!-- geoleaf:docs:schema profile -->
 
 ```json
 {
-    "name": "Reunion",
-    "version": "1.0",
-    "ui": {
-        "layerManager": { "enabled": true, "position": "topright" },
-        "filterPanel": { "enabled": true, "position": "topleft" },
-        "searchBar": { "enabled": true, "position": "topleft" },
-        "cacheControls": { "enabled": true, "position": "bottomleft" }
+    "id": "commerces",
+    "label": "Local businesses",
+    "map": {
+        "center": [48.8566, 2.3522],
+        "zoom": 13,
+        "minZoom": 5,
+        "maxZoom": 18
     },
-    "basemaps": [
-        {
-            "id": "osm",
-            "name": "Street Map",
-            "style": "https://tiles.openfreemap.org/styles/liberty",
-            "default": true
-        }
-    ],
     "Files": {
-        "taxonomy": "taxonomy.json",
-        "themes": "themes.json",
-        "layers": "layers/",
-        "poi": "data/poi.json"
-    },
-    "defaultSettings": {
-        "map": {
-            "center": [2.3522, 48.8566],
-            "zoom": 12,
-            "minZoom": 5,
-            "maxZoom": 18
-        },
-        "theme": "light"
+        "layersFile": "config/core/layers.json",
+        "basemapsFile": "config/core/basemaps.json",
+        "themesFile": "config/core/themes.json",
+        "uiFile": "config/core/ui.json",
+        "modules": {
+            "taxonomy": "config/plugins/taxonomy.json",
+            "filter": "config/plugins/filter.json"
+        }
     }
 }
 ```
 
-> **Note (v2.0.0):** basemaps now use the `style` field (a URL to a MapLibre GL JS style)
-> rather than an XYZ tile URL template.
+- `map.center` is `[lat, lng]`
+- each entry of `Files.modules` names the file that configures one capability or one plugin
+
+The [quickstart tutorial](QUICKSTART_TUTORIAL.md) writes each of these files, one step at a time.
 
 ### 5.3 Taxonomy configuration
 
-Defines the categories, subcategories and icons in `taxonomy.json`:
+Defines the categories and subcategories of a layer, in `config/plugins/taxonomy.json`. A taxonomy is named,
+and `layers` says which layer uses it; `categoryField` and `subCategoryField` name the feature properties
+that carry the two ids.
+
+<!-- geoleaf:docs:module taxonomy -->
 
 ```json
 {
-    "icons": {
-        "sprite": "assets/icons/sprite.png",
-        "iconSize": [32, 32],
-        "iconAnchor": [16, 32]
+    "layers": {
+        "commerces": { "use": "commerce-types" }
     },
-    "categories": [
-        {
-            "id": "accommodation",
-            "name": "Hébergement",
-            "icon": "bed",
-            "subcategories": [
-                { "id": "hotel", "name": "Hôtel", "icon": "hotel" },
-                { "id": "hostel", "name": "Auberge", "icon": "hostel" },
-                { "id": "camping", "name": "Camping", "icon": "camping" }
-            ]
-        },
-        {
-            "id": "food",
-            "name": "Restauration",
-            "icon": "restaurant",
-            "subcategories": [
-                { "id": "restaurant", "name": "Restaurant", "icon": "restaurant" },
-                { "id": "cafe", "name": "Café", "icon": "cafe" },
-                { "id": "bar", "name": "Bar", "icon": "bar" }
-            ]
+    "taxonomies": {
+        "commerce-types": {
+            "categoryField": "categoryId",
+            "subCategoryField": "subcategoryId",
+            "categories": {
+                "restaurant": {
+                    "label": "Restaurants",
+                    "marker": { "fill": "#e65100", "stroke": "#ffffff", "strokeWidth": 2 },
+                    "subcategories": {
+                        "cafe": { "label": "Café / Bar" }
+                    }
+                }
+            }
         }
-    ]
+    }
 }
 ```
 
+A category can also carry an icon, drawn from an SVG sprite you supply: see
+[recipe 3 of the cookbook](COOKBOOK.md#recipe-3--styling-points-by-category).
+
 ### 5.4 Theme configuration
 
-Defines the layer-visibility presets in `themes.json`:
+Defines the sets of layers the user can choose, in `config/core/themes.json`. A theme lists its layers, and
+may name the style each one takes:
+
+<!-- geoleaf:docs:schema themes -->
 
 ```json
 {
-    "config": {
-        "defaultTheme": "default",
-        "allowCustomThemes": true
-    },
+    "defaultTheme": "overview",
     "themes": [
         {
-            "id": "default",
-            "name": "Vue par Défaut",
+            "id": "overview",
+            "label": "Overview",
             "type": "primary",
-            "layers": {
-                "climate": true,
-                "cities": true,
-                "poi": true,
-                "conservation-zones": false
-            }
+            "layers": [
+                { "id": "cities", "visible": true },
+                { "id": "climate", "visible": true, "style": "default" }
+            ]
         },
         {
             "id": "heritage",
-            "name": "Sites Patrimoniaux",
+            "label": "Heritage sites",
             "type": "secondary",
-            "layers": {
-                "monuments": true,
-                "conservation-zones": true,
-                "museums": true,
-                "cities": false
-            }
+            "layers": [
+                { "id": "monuments", "visible": true },
+                { "id": "cities", "visible": false }
+            ]
         }
     ]
 }
@@ -517,13 +500,7 @@ A layer can carry several styles in `layers/<layer-name>/styles/<style-id>.json`
         "color": "#3388ff",
         "weight": 2
     },
-    "legend": {
-        "enabled": true,
-        "items": [
-            { "label": "Temperate", "color": "#3388ff" },
-            { "label": "Mediterranean", "color": "#ff8833" }
-        ]
-    }
+    "legend": { "label": "Climate" }
 }
 ```
 
@@ -534,7 +511,7 @@ A layer can carry several styles in `layers/<layer-name>/styles/<style-id>.json`
 - `scaleConfig` — layer visibility range, in **scale denominators** (the `X` of `1:X`, the value the scale control displays) — **not** zoom levels. `minScale` is the **larger** of the two numbers: it bounds the widest view, and a denominator grows as the map zooms out. A value `<= 24` is rejected (it would be a zoom level entered by mistake)
 - `labelScale` — the same for labels (same unit), usually a narrower range
 - `style` — styling options for the layer
-- `legend` — legend configuration
+- `legend.label` — the name of this style in the legend
 
 ---
 
@@ -613,18 +590,21 @@ const currentLayer = GeoLeaf.Baselayers.getActiveLayer();
 
 #### Custom basemaps
 
-Add them to `profile.json`:
+Add them to `config/core/basemaps.json`, the file `Files.basemapsFile` names. The key is the basemap's id:
+
+<!-- geoleaf:docs:schema basemaps -->
 
 ```json
 {
-    "basemaps": [
-        {
+    "basemaps": {
+        "my-vector-map": {
             "id": "my-vector-map",
-            "name": "Ma Carte Vectorielle",
+            "label": "My vector map",
+            "type": "maplibre",
             "style": "https://tiles.myserver.com/style.json",
-            "default": false
+            "defaultBasemap": true
         }
-    ]
+    }
 }
 ```
 
@@ -774,14 +754,14 @@ Layers of type `fill-extrusion` render GeoJSON polygons as 3D volumes (buildings
 
 ### 6.3 GeoJSON Layers
 
-GeoJSON layers are configured through the profile (`geojsonLayers` in `geoleaf.config.json`).
-Layer visibility is handled by the LayerManager panel (UI).
+GeoJSON layers are declared in the profile: listed in `config/core/layers.json`, described each in its
+own file. The user shows and hides them in the panel **Layers**.
 
 ```javascript
-// Initialize the layer manager control on the map (kernel — nothing to load first)
-GeoLeaf.LayerManager.init({ map });
+// Open the panel (built by `GeoLeaf.boot()`)
+GeoLeaf.UI.openPanel("layers");
 
-// Refresh the layer manager display
+// Draw it again
 GeoLeaf.LayerManager.refresh();
 ```
 
@@ -811,26 +791,28 @@ Label configuration happens in the layer's style file (see section 5.5).
 
 ### 7.1 Layer Manager
 
-**Purpose:** control layer visibility (POI categories, GeoJSON layers)
+**Purpose:** list the layers, and show or hide them.
 
-**Configuration in profile.json:**
+**Configuration**, in `config/core/ui.json` — the panel is there unless `showLayerManager` is `false`, and
+`sections` names the groups the layers are listed in:
+
+<!-- geoleaf:docs:schema ui -->
 
 ```json
 {
-    "ui": {
-        "layerManager": {
-            "enabled": true,
-            "position": "topright",
-            "collapsed": false
-        }
+    "ui": { "showLayerManager": true },
+    "layerManagerConfig": {
+        "sections": [{ "id": "heritage", "label": "Heritage", "order": 1 }]
     }
 }
 ```
 
+Where the panel is reached from is set by the menu: see the [menu guide](MENU_GUIDE.md).
+
 **Programmatic control:**
 
 ```javascript
-GeoLeaf.LayerManager.init({ map });
+GeoLeaf.UI.openPanel("layers");
 GeoLeaf.LayerManager.refresh();
 ```
 
@@ -838,17 +820,31 @@ GeoLeaf.LayerManager.refresh();
 
 **Purpose:** filter POIs by multiple criteria
 
-**Configuration:**
+**Configuration**, in `config/plugins/filter.json` (`modules.filter`). Each entry of `fields` is one control:
+
+<!-- geoleaf:docs:module filter -->
 
 ```json
 {
-    "ui": {
-        "filterPanel": {
-            "enabled": true,
-            "position": "topleft",
-            "collapsed": true
+    "enabled": true,
+    "title": "Filter businesses",
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Text search",
+            "placeholder": "Name, address...",
+            "searchFields": ["properties.name", "properties.address"]
+        },
+        {
+            "id": "categories",
+            "kind": "taxonomy",
+            "taxonomyRef": "commerce-types",
+            "label": "Categories",
+            "field": "categoryId",
+            "layers": ["commerces"]
         }
-    }
+    ]
 }
 ```
 
@@ -872,24 +868,12 @@ GeoLeaf.Filter.applyFilter({
 >
 > Earlier, in v3.0.0: `GeoLeaf.Filters.filterPoiList` was removed for the same reason.
 
-### 7.3 Search Bar
+### 7.3 Text search
 
 **Purpose:** search POIs by name, category or address
 
-**Configuration:**
-
-```json
-{
-    "ui": {
-        "searchBar": {
-            "enabled": true,
-            "position": "topleft",
-            "placeholder": "Rechercher...",
-            "minChars": 2
-        }
-    }
-}
-```
+**Configuration:** the text search is a field of the filter panel, `kind: "text"` (§7.2). `searchFields` names
+the properties it reads.
 
 > **BREAKING (v3.0.0) — `GeoLeaf.Search` no longer exists.** The full-text engine (`flexsearch`)
 > was dormant: no profile enabled it and its index was never built. It has been removed, together
@@ -915,17 +899,15 @@ if (GeoLeaf.Filter.hasActiveFilters()) {
 
 ### 7.4 Cache Controls
 
-**Purpose:** offline cache management (IndexedDB storage) through the Storage plugin.
+**Purpose:** prepare a zone for offline use, and watch what waits to be sent.
 
-> **Note:** the offline cache features require the `@geoleaf-plugins/offline-ui` plugin (MIT, npmjs.org) — they are not part of the core bundle.
-
-The cache API comes from the Storage plugin. See the plugin documentation for integration details.
+The engine is in the core (`modules.offline`, see §8.3). Its window and its button come from the
+`@geoleaf-plugins/offline-ui` plugin (MIT, npmjs.org).
 
 ```javascript
-// Verify the storage plugin is available
-if (GeoLeaf.plugins.isLoaded("storage")) {
-    // Storage plugin API is available via GeoLeaf.Storage
-    console.log("Storage plugin ready");
+// Whether the interface of the offline engine is there
+if (GeoLeaf.plugins.isLoaded("offline-ui")) {
+    console.log("Offline window ready");
 }
 ```
 
@@ -968,15 +950,16 @@ The same functions are offered at every width; only their place changes.
 
 | Width of the map's frame | What you see                                                                                 |
 | ------------------------ | -------------------------------------------------------------------------------------------- |
-| 1 200 px and more        | Header with the tabs, ribbon with the functions, panes on the left, the right and the bottom |
-| 768 to 1 199 px          | The same, side panes lying over the map, one at a time                                       |
-| Less than 768 px         | Tabs at the bottom of the screen, contents in a sheet you lower or raise                     |
+| 1 100 px and more        | Header with the tabs, ribbon with the functions, panes on the left, the right and the bottom |
+| 768 to 1 099 px          | Tabs and functions at the bottom of the screen, side panes over the map, one at a time       |
+| Less than 768 px         | Tabs and functions at the bottom, contents in a sheet you lower or raise                     |
 | A phone held sideways    | Tabs on the left, contents beside them                                                       |
 
 - **The tabs and what they hold** come from the profile's menu file: see
   [Compose the menu](MENU_GUIDE.md).
 - **What does not fit** goes under “More”.
-- **The title** opens the list of the maps, when the profile has several themes.
+- **The theme button** of the header, which carries the name of the current theme, opens the list of
+  the themes, when the profile has several.
 - **The settings button** holds the profile, the language, the colour, light or dark, the account.
 - **“Map only”** hides everything; a button brings it back.
 - **Escape** closes the last thing opened, and the focus goes back to the button that opened it.
@@ -1000,18 +983,23 @@ Do not use `user-scalable=no` — it blocks pinch-zoom and harms accessibility.
 
 ### 8.1 Custom Profiles
 
-Create a profile by copying the structure of an existing one:
-
 ```
 profiles/
-  my-custom-profile/
-    geoleaf.config.json    # Optional, falls back to the root config
-    profile.json           # Required
-    taxonomy.json          # Required
-    themes.json            # Required
-    layers/                # Optional, for GeoJSON layers
-    data/                  # POI data files
+├── geoleaf.config.json          # one for all the profiles: names the active one
+└── my-custom-profile/
+    ├── profile.json             # required
+    ├── config/
+    │   ├── core/                # layers.json, basemaps.json, themes.json, ui.json…
+    │   └── plugins/             # one file per capability or plugin configured
+    └── layers/
+        └── <layer>/
+            ├── <layer>_config.json
+            ├── styles/
+            └── data/
 ```
+
+Only `profile.json` has a fixed name: its `Files` manifest gives the path of every other file. The
+[quickstart tutorial](QUICKSTART_TUTORIAL.md) builds such a profile from nothing.
 
 ### 8.2 OGC API Features
 
@@ -1090,7 +1078,7 @@ const isLoaded = GeoLeaf.plugins.isLoaded("offline-ui");
 console.log("offline-ui loaded:", isLoaded);
 ```
 
-### 8.3 Custom Themes (CSS)
+### 8.4 Custom Themes (CSS)
 
 Override the default styles by loading a custom CSS file after geoleaf-main.min.css:
 
@@ -1103,27 +1091,21 @@ Override the default styles by loading a custom CSS file after geoleaf-main.min.
 ```
 
 ```css
-/* Change primary color */
-.geoleaf-button-primary {
-    background-color: #e74c3c;
-    border-color: #c0392b;
-}
-
-/* Change layer manager background */
-.geoleaf-layer-manager {
-    background-color: #2c3e50;
-    color: #ecf0f1;
+/* The accent, from which the interface derives the rest */
+:root {
+    --gl-palette-light: #0f766e; /* carries white text */
+    --gl-palette-dark: #5eead4; /* carries dark text */
 }
 ```
 
-### 8.4 Events API
+### 8.5 Events API
 
 GeoLeaf uses the `GeoLeaf.Events` event bus (`CustomEvent` dispatched on `document`).
 
 ```javascript
-// POI events
-GeoLeaf.Events.on("geoleaf:poi:click", (e) => {
-    console.log("POI clicked:", e.detail.poiId);
+// Feature events
+GeoLeaf.Events.on("geoleaf:feature:click", (e) => {
+    console.log("Clicked:", e.detail.layerId, e.detail.featureId);
 });
 
 // Layer events
@@ -1149,13 +1131,13 @@ GeoLeaf.Events.once("geoleaf:app:ready", () => {
 
 // Remove listener
 const handler = (e) => console.log(e.detail);
-GeoLeaf.Events.on("geoleaf:poi:click", handler);
-GeoLeaf.Events.off("geoleaf:poi:click", handler);
+GeoLeaf.Events.on("geoleaf:feature:click", handler);
+GeoLeaf.Events.off("geoleaf:feature:click", handler);
 ```
 
-See [EVENTS_API.md](EVENTS_API.md) for the full list of events.
+See [EVENTS_API.md](EVENTS_API.md) for the events of the core; those of a plugin are in its own guide.
 
-### 8.5 Data Import/Export
+### 8.6 Data Import/Export
 
 The table can export the current selection:
 
@@ -1163,7 +1145,7 @@ The table can export the current selection:
 
 The data table has been moved out of the core into the MIT plugin `@geoleaf-plugins/table`. It
 loads through its own script (after `@geoleaf/core`); `GeoLeaf.Table` becomes available once the
-plugin is loaded, **without** `_loadModule("table")`.
+plugin is loaded.
 
 :::
 
@@ -1181,12 +1163,12 @@ const fileInput = document.querySelector("#file-input");
 fileInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     const text = await file.text();
-    const features = JSON.parse(text); // FeatureCollection or array of Feature
-    GeoLeaf.Layers.setData("mes-points", features);
+    const collection = JSON.parse(text); // a FeatureCollection
+    GeoLeaf.Layers.setData("mes-points", collection.features);
 });
 ```
 
-### 8.6 Importing geographic files (plugin)
+### 8.7 Importing geographic files (plugin)
 
 To import **GPX, KML/KMZ, CSV or TopoJSON** files straight into the map, use the `@geoleaf-plugins/file-import` plugin (MIT):
 
@@ -1195,7 +1177,7 @@ import "@geoleaf/core";
 import "@geoleaf-plugins/file-import";
 
 // Convert a file to GeoJSON
-const geojson = await GeoLeaf.FileImport.convert(file); // format detected automatically
+const { data: geojson } = await GeoLeaf.FileImport.convert(file); // format detected automatically
 
 // Import and display it directly as a layer
 await GeoLeaf.FileImport.importAsLayer(file, { layerId: "user-import" });
@@ -1207,7 +1189,7 @@ For **FlatGeobuf** data (streaming with spatial filtering):
 import "@geoleaf-plugins/flatgeobuf";
 
 // Bounding-box loading (HTTP Range — only the area is downloaded)
-const geojson = await GeoLeaf.FlatGeobuf.loadBbox("https://example.com/data.fgb", {
+const { data: geojson } = await GeoLeaf.FlatGeobuf.loadBbox("https://example.com/data.fgb", {
     minX: 2.2,
     minY: 48.8,
     maxX: 2.5,
@@ -1240,7 +1222,7 @@ See [PLUGIN_CONFIGURATION_GUIDE.md](PLUGIN_CONFIGURATION_GUIDE.md) → the "Plug
 2. Make sure both the MapLibre GL JS **and** the GeoLeaf stylesheets are loaded
 3. Check the browser console for errors (F12)
 4. Make sure the container id matches `mapId` in the configuration
-5. Check that WebGL is supported: `console.log(!!window.WebGLRenderingContext)`
+5. Check that WebGL 2 is supported: `console.log(!!window.WebGL2RenderingContext)`
 
 #### 9.2 POIs not displayed
 
@@ -1293,10 +1275,7 @@ is ignored without a word:
 ```javascript
 GeoLeaf.boot({
     config: {
-        debug: {
-            enabled: true,
-            modules: ["*"], // Or specific: ['poi', 'config', 'storage']
-        },
+        debug: true,
         data: { activeProfile: "reunion", profilesBasePath: "/profiles/" },
     },
 });
@@ -1310,8 +1289,8 @@ GeoLeaf.boot({
 
 - **[Profile JSON Reference](PROFILE_JSON_REFERENCE.md)** — reading guide of a profile's JSON files
 - **[Quickstart Tutorial](QUICKSTART_TUTORIAL.md)** — a profile built step by step
-- **[Events API](EVENTS_API.md)** — complete GeoLeaf event reference
-- **[Cookbook](COOKBOOK.md)** — 10 practical recipes
+- **[Events API](EVENTS_API.md)** — the events GeoLeaf dispatches
+- **[Cookbook](COOKBOOK.md)** — practical recipes
 - **[usage-cdn.md](usage-cdn.md)** — CDN and NPM loading
 
 ### Examples

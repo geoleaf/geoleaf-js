@@ -4,7 +4,7 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** Descripteur régénéré depuis l'inventaire corrigé : seuls des textes d'aide, un défaut et un état de clé changent. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (7a673be9f).** Le fichier de données d'une couche se trouve par une seule règle, `declaredDataPath` : un `data.directory` qui commence par `../` se lit depuis le dossier du profil, comme dans le core. Relu : le contrôle des couches.
 
@@ -98,7 +100,7 @@ Les constats et les refus sont des **clés de traduction** (`studio.check.*`, `s
   sous `@geoleaf/profile-kit/tools/validators`, est un plugin Rollup et Vite qui compile les
   schémas de `profiles/schemas/` avec AJV dans le module `virtual:profile-kit-validators`. Un
   consommateur qui inline la lib ajoute ce plugin à sa configuration de build **et** de test ; le
-  studio le fait. Les descriptions des schémas en sont retirées : elles ne jugent rien, et AJV embarque un
+  studio et `@geoleaf/mcp` le font. Les descriptions des schémas en sont retirées : elles ne jugent rien, et AJV embarque un
   schéma entier dès qu'une erreur en nomme une partie. `validate.ts` charge ce module par `import()`, au premier appel.
 - **Le descripteur est généré.** `src/generated/descriptor.json` sort de
   `scripts/gen-studio-descriptor.cjs`, qui fusionne l'inventaire de configuration, les schémas, le

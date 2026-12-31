@@ -14,12 +14,14 @@ node -e "const r=require('./scripts/lib/packages.cjs'); console.log(r.all().filt
 
 ## What it holds
 
-| File                   | Role                                |
-| ---------------------- | ----------------------------------- |
-| `tsconfig.base.json`   | The shared `compilerOptions`        |
-| `rollup.mjs`           | Rollup configuration factory        |
-| `csp-style-inject.mjs` | CSP-compatible CSS injector         |
-| `vitest/*.mjs`         | Vitest base plus resolution plugins |
+| File                    | Role                                                       |
+| ----------------------- | ---------------------------------------------------------- |
+| `tsconfig.base.json`    | The shared `compilerOptions`                               |
+| `tsconfig.package.json` | The base plus the three emit paths: what a package extends |
+| `rollup.mjs`            | Rollup configuration factory                               |
+| `csp-style-inject.mjs`  | CSP-compatible CSS injector                                |
+| `public-types.mjs`      | Keeps only the declarations a package exposes              |
+| `vitest/*.mjs`          | Vitest base plus resolution plugins                        |
 
 ## How it is consumed
 
@@ -27,7 +29,7 @@ Always **through an npm specifier**, never through a relative path:
 
 ```jsonc
 // packages/<a-package>/tsconfig.json
-{ "extends": "@geoleaf/build-config/tsconfig.base.json" }
+{ "extends": "@geoleaf/build-config/tsconfig.package.json" }
 ```
 
 ```js

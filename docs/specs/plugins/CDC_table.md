@@ -4,7 +4,7 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/table` ·
 **Code :** `packages/plugins/table/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** Le menu d'export s'ouvre contre son bouton, au-dessus quand la place manque dessous. Relu : l'export.
 
@@ -338,6 +340,9 @@ façade ne porte aucune logique, ce que la gate de pureté des façades vérifie
 | Actions carte | `zoomToSelection()` · `highlightSelection(active)`                      |
 | Export        | `exportSelection(format?, options?)` · `exportLayer(format?, options?)` |
 
+⚠️ **`show()`, `open()` et `toggle()` ne bâtissent pas le panneau.** Appelés avant la première ouverture
+par le menu, et sans `defaultVisible`, ils n'ouvrent rien et le journal le dit.
+
 ⚠️ **`open()` appelle `toggle()`.** Son nom promet une ouverture ; il bascule. Sur un panneau déjà
 ouvert, il **ferme**. Le bouton du menu, lui, appelle `show()`. Un intégrateur qui appelle `GeoLeaf.Table.open()` pour garantir un état
 ouvert n'obtient pas ce qu'il demande.
@@ -359,16 +364,16 @@ pas tamponner une régression de surface.
 Dix, tous préfixés `geoleaf:table:`, émis sur le document **et** répliqués sur la carte quand
 celle-ci expose de quoi le faire.
 
-| Événement                         | Émis par                              |
-| --------------------------------- | ------------------------------------- |
-| `opened` · `closed`               | `show` / `hide` / `toggle`            |
-| `layerChanged`                    | `setLayer`, et le sélecteur de couche |
-| `sortChanged`                     | `sortByField`                         |
-| `selectionChanged`                | Chaque modification de la sélection   |
-| `zoomToSelection`                 | L'action de cadrage                   |
-| `highlightSelection`              | La bascule de surbrillance            |
-| `exportSelection` · `exportLayer` | Les deux chemins d'export             |
-| `rowActivated`                    | Double-clic sur une ligne, ou Entrée  |
+| Événement                         | Émis par                                                             |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `opened` · `closed`               | `show` / `hide` / `toggle`                                           |
+| `layerChanged`                    | `setLayer`, et le sélecteur de couche                                |
+| `sortChanged`                     | `sortByField`                                                        |
+| `selectionChanged`                | Chaque modification de la sélection                                  |
+| `zoomToSelection`                 | L'action de cadrage                                                  |
+| `highlightSelection`              | La bascule de surbrillance                                           |
+| `exportSelection` · `exportLayer` | Les deux chemins d'export                                            |
+| `rowActivated`                    | Double-clic sur une ligne, Entrée, ou son bouton « Ouvrir la fiche » |
 
 **`rowActivated` nomme une intention, pas un geste** (`src/row-activation.ts`) : la ligne a été
 activée. **Le tableau ouvre la fiche de l'entité** par l'accès clavier à la carte du cœur
@@ -381,7 +386,8 @@ de `selectedIds` — donc une chaîne, **synthétique quand l'entité n'a pas d'
 `properties` est la copie superficielle des propriétés **complètes** de l'entité, pas des seules
 colonnes affichées.
 
-- **Deux déclencheurs** : le double-clic, et Entrée quand la ligne **elle-même** a le focus. Chaque
+- **Trois déclencheurs** : le double-clic, Entrée quand la ligne **elle-même** a le focus, et son bouton
+  « Ouvrir la fiche ». Chaque
   ligne de données porte `tabindex="0"`. Ni la cellule de la case à cocher, ni l'en-tête de tri
   n'activent. 🛑 **L'Entrée qui active est consommée** (`preventDefault`) : la fiche prend le focus
   pendant le `keydown` — le panneau latéral sur sa croix de fermeture —, et l'action par défaut de
@@ -406,8 +412,8 @@ colonnes affichées.
   défilement : 98 122 lignes vivantes pour 52 au document, aucun écouteur retiré, un tas passé de 31
   à 58 Mo. **Une ligne ne porte plus aucun écouteur** ; le registre ne reçoit qu'un nombre fixe
   d'entrées par rendu.
-- ⚠️ **Le focus ne survit pas au défilement virtuel** : la ligne focalisée est recréée. Le tableau
-  n'a pas de navigation aux flèches.
+- **Le focus survit au défilement virtuel** tant que la ligne reste dans la fenêtre rendue : recréée, elle
+  le reprend (§Accessibilité). Le tableau n'a pas de navigation aux flèches.
 
 ✅ **Les dix sont TYPÉS** dans `contracts/event-bus.contract.ts` du core (seam `table`) — neuf depuis
 le Contrat inverse du 13/08/2026, `rowActivated` dès sa naissance. L'émission est vérifiée contre la map : `fireEvent`
@@ -435,15 +441,15 @@ grep -rn 'addEventListener("geoleaf:\|\.on("geoleaf:' packages/plugins/table/src
 Ce grep ne voit pas `geoleaf:toolbar:action` : le greffon l'écoute par `onToolbarAction` de
 `@geoleaf/host-runtime`, sur `document`, et ne nomme plus l'évènement.
 
-| Événement                            | Bus        | Où               | Effet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------ | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `geoleaf:map:ready`                  | `document` | `lifecycle.ts`   | Construit **seulement** si le tableau s'ouvre au démarrage : `defaultVisible`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `geoleaf:toolbar:action`             | `document` | `entry.ts`       | Filtré sur `table` — construit, puis montre                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `geoleaf:filters:applied`            | `document` | `table-layer.ts` | Recharge les lignes de la couche active : celles que le filtre a gardées (`GeoLeaf.Layers.getVisibleSubset`), toutes quand rien n'est filtré ou sur un core sans ce lecteur ; l'export de la couche entière reste la couche entière                                                                                                                                                                                                                                                                                       |
-| `geoleaf:layer:updated`              | `document` | `table-layer.ts` | Recharge les lignes si c'est la couche affichée, après 150 ms de silence **et au plus tard 500 ms après la première écriture d'une rafale** — un flux écrivant plus vite que la temporisation laissait le tableau figé tant qu'il durait (1.1.1 ; core 3.12.0) — une création, une édition ou une suppression n'atteignait pas le tableau ouvert. Depuis le core 3.15.0 l'événement part aussi d'une collection réécrite hors de `GeoLeaf.Layers` (tic temps réel, rafraîchissement OGC), sans changement dans ce greffon |
-| `geoleaf:theme:applied`              | `document` | `table-layer.ts` | Rafraîchit le sélecteur (débouncé)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `geoleaf:geojson:layers-loaded`      | carte      | `table-layer.ts` | Rafraîchit le sélecteur (débouncé)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `geoleaf:geojson:visibility-changed` | carte      | `table-layer.ts` | Recharge, ou retombe sur une autre couche visible                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Événement                                    | Bus        | Où               | Effet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------- | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `geoleaf:theme:applied`, `geoleaf:map:ready` | `document` | `lifecycle.ts`   | Construit **seulement** si le tableau s'ouvre au démarrage : `defaultVisible`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `geoleaf:toolbar:action`                     | `document` | `entry.ts`       | Filtré sur `table` — construit, puis montre                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `geoleaf:filters:applied`                    | `document` | `table-layer.ts` | Recharge les lignes de la couche active : celles que le filtre a gardées (`GeoLeaf.Layers.getVisibleSubset`), toutes quand rien n'est filtré ou sur un core sans ce lecteur ; l'export de la couche entière reste la couche entière                                                                                                                                                                                                                                                                                       |
+| `geoleaf:layer:updated`                      | `document` | `table-layer.ts` | Recharge les lignes si c'est la couche affichée, après 150 ms de silence **et au plus tard 500 ms après la première écriture d'une rafale** — un flux écrivant plus vite que la temporisation laissait le tableau figé tant qu'il durait (1.1.1 ; core 3.12.0) — une création, une édition ou une suppression n'atteignait pas le tableau ouvert. Depuis le core 3.15.0 l'événement part aussi d'une collection réécrite hors de `GeoLeaf.Layers` (tic temps réel, rafraîchissement OGC), sans changement dans ce greffon |
+| `geoleaf:theme:applied`                      | `document` | `table-layer.ts` | Rafraîchit le sélecteur (débouncé)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `geoleaf:geojson:layers-loaded`              | carte      | `table-layer.ts` | Rafraîchit le sélecteur (débouncé)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `geoleaf:geojson:visibility-changed`         | carte      | `table-layer.ts` | Recharge, ou retombe sur une autre couche visible                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 🛑 **Le troisième était mort DEUX FOIS jusqu'au 25/08/2026, et une seule des deux corrections
 n'aurait rien réparé.** Il s'abonnait à `geoleaf:filters:changed` — un nom qu'aucun émetteur ne
@@ -499,16 +505,8 @@ repli distinct sur `_visibility` — `panel.ts` conclut « visible » quand rien
 grep -rn "_g.GeoLeaf\.\|globalThis.GeoLeaf\." packages/plugins/table/src --include=*.ts | grep -v __tests__
 ```
 
-⚠️ **`README.md` n'est PAS dans `files[]`** — il n'est donc pas dans l'archive npm. ⚠️ Cette ligne
-citait `addpoi` comme compagnon d'infortune : **ce paquet n'existe plus**, il a fusionné dans
-`editor` le 05/08/2026. Et le cas n'est pas la minorité qu'elle laissait entendre — il est
-**majoritaire** parmi les plugins. La liste se mesure, elle ne se recopie pas :
-
-```bash
-grep -L '"README.md"' packages/plugins/*/package.json
-```
-
-L'écart n'est toujours pas tranché ; il est relevé ici pour qu'il le soit une fois, et pour tous.
+`README.md` n'est pas dans `files[]`, et il part quand même dans l'archive : npm y met toujours le README
+d'un paquet.
 
 ---
 
@@ -529,8 +527,7 @@ licence dit **MIT sur le registre public**, ce qui est vrai depuis la bascule.
 | §2.5 — `virtualScrolling` « ne pagine pas par `pageSize` » (ANO-039) | ✅ **Vrai**, et c'est le corollaire du précédent : il n'y a pas de pagination du tout                                                                                                   |
 | §2.5, §2.9 — configuration, binding de couche, neuf événements       | ✅ **Vérifiés exacts**, clé par clé et ligne par ligne                                                                                                                                  |
 
-⚠️ **Ce que le CDC ne dit pas, et que la fiche ajoute** : le `label` du manifeste vaut `table`, et
-`open()` bascule au lieu d'ouvrir. Les deux sont au même registre.
+⚠️ **Ce que le CDC ne dit pas, et que la fiche ajoute** : `open()` bascule au lieu d'ouvrir.
 
 Ce qui a été **retenu** du CDC et ne se lit pas dans le code : le motif du passage du core au plugin
 (migration cassante), le parcours utilisateur, et les alternatives écartées de la table §Décisions.

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf UI Components — Detailed documentation"
+description: "The building blocks the GeoLeaf interface shares: accordions, legend symbols, notifications, and the CSS variables that dress it."
 ---
 
 # GeoLeaf UI Components — Detailed documentation

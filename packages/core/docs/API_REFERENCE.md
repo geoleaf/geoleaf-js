@@ -1,11 +1,12 @@
 ---
 title: "GeoLeaf-JS — API Reference"
+description: "Public API of @geoleaf/core: named ESM exports, facades of the GeoLeaf namespace, extension contracts and the TypeScript types of a profile."
 ---
 
 # GeoLeaf-JS — API Reference
 
 **Package:** `@geoleaf/core`
-**Version:** 3.0.0
+**Applies to:** `@geoleaf/core` v4.x
 **License:** MIT
 
 > **Auto-generated HTML docs:** Run `npm run docs:api` in `packages/core` to generate the TypeDoc API reference at `packages/core/docs/api/`. This produces per-module HTML pages for all named exports including full method signatures, parameter types, and return types. Published at **[geoleaf.dev/docs/api/](https://www.geoleaf.dev/docs/api/)**.
@@ -14,7 +15,7 @@ title: "GeoLeaf-JS — API Reference"
 
 ## Table of contents
 
-1. [ESM named exports (27)](#esm-named-exports)
+1. [ESM named exports](#esm-named-exports)
 2. [Extension contracts (TypeScript)](#extension-contracts-typescript)
 3. [Profile schemas and types](#profile-schemas-and-types)
 4. [GeoLeafAPI — top-level API](#geoleafapi--top-level-api)
@@ -23,7 +24,7 @@ title: "GeoLeaf-JS — API Reference"
 7. [Layers — feature data](#layers--feature-data)
 8. [Taxonomy — the point symbol](#taxonomy--the-point-symbol)
 9. [UI — interface controls](#ui--interface-controls)
-10. [ThemeSelector — the theme bar](#themeselector--the-theme-bar)
+10. [ThemeSelector — the theme of the map](#themeselector--the-theme-of-the-map)
 11. [Filter — the filter panel (singular)](#filter--the-filter-panel-singular)
 12. [Filters — removed in v3.1 (plural)](#filters--removed-in-v31-plural)
 13. [Table — data table](#table--data-table)
@@ -39,15 +40,16 @@ title: "GeoLeaf-JS — API Reference"
 23. [Utils](#utils)
 24. [Config](#config)
 25. [Geocoding — address search](#geocoding--address-search)
-26. [Notifications — toast notifications](#notifications--toast-notifications)
-27. [Popup — popup action buttons](#popup--popup-action-buttons)
-28. [PWA — install prompt](#pwa--install-prompt)
-29. [Labels — layer labels](#labels--layer-labels)
-30. [MapAccess — keyboard access to the map](#mapaccess--keyboard-access-to-the-map)
-31. [Join — the report of an attribute join](#join--the-report-of-an-attribute-join)
-32. [Composing a lighter bundle](#composing-a-lighter-bundle)
-33. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
-34. [TypeScript types](#typescript-types)
+26. [Permalink — URL deep linking](#permalink--url-deep-linking)
+27. [Notifications — toast notifications](#notifications--toast-notifications)
+28. [Popup — popup action buttons](#popup--popup-action-buttons)
+29. [PWA — install prompt](#pwa--install-prompt)
+30. [Labels — layer labels](#labels--layer-labels)
+31. [MapAccess — keyboard access to the map](#mapaccess--keyboard-access-to-the-map)
+32. [Join — the report of an attribute join](#join--the-report-of-an-attribute-join)
+33. [Composing a lighter bundle](#composing-a-lighter-bundle)
+34. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
+35. [TypeScript types](#typescript-types)
 
 ---
 
@@ -87,7 +89,7 @@ import { Config } from "@geoleaf/core"; // Config access
 // Capability system
 import { CapabilityRegistry } from "@geoleaf/core"; // Declare / gate a capability
 
-// Capability facades (this entry bundles all 18 in-core capabilities)
+// Capability facades (this entry bundles every in-core capability)
 import { Legend } from "@geoleaf/core"; // Legend panel
 import { Permalink } from "@geoleaf/core"; // URL deep linking
 import { Share } from "@geoleaf/core"; // Share dialog
@@ -123,7 +125,7 @@ _Since v3.0.0._ The interfaces a plugin must implement are published. Before tha
 reachable through **no channel at all**: a plugin implementing `ICoreModule` had to re-declare it,
 and the declaration drifted from the core's.
 
-All 19 types are re-exported from the entry point, which is the form to prefer:
+They are re-exported from the entry point, which is the form to prefer:
 
 ```ts
 import type { ICoreModule, IMapAdapter, GeoLeafEventMap } from "@geoleaf/core";
@@ -143,11 +145,13 @@ import type { ILifecycleModule } from "@geoleaf/core/contracts/core-module.contr
 | `./contracts/map-adapter.contract.js` | `IMapAdapter` and the geometry types it uses                                                                                                              |
 | `./contracts/layer-data.contract.js`  | `LayerDataApi`, `LayerFeatureState`                                                                                                                       |
 | `./contracts/event-bus.contract.js`   | `GeoLeafEventMap`, `GeoLeafRawEventMap`, `IEventBus`                                                                                                      |
+| `./contracts/sync.contract.js`        | The offline write path (`GeoLeaf.Sync`)                                                                                                                   |
+| `./contracts/preset.contract.js`      | The manifest an entry point gives to `installBoot()`                                                                                                      |
 
 `PluginMetadata` (the metadata argument of `GeoLeaf.plugins.register`) and `UtilsNamespace` are
 exported from the entry point only.
 
-> **These six modules are `type`-only.** They declare a `types` condition and emit no JavaScript:
+> **These modules are `type`-only.** They declare a `types` condition and emit no JavaScript:
 > `import type` works, and a **value** import fails outright rather than resolving to nothing.
 
 ### `ICoreModule` is a union — implement `ILifecycleModule`
@@ -183,11 +187,10 @@ type moved to match the registry, not the other way round.
 initialised for the application already running, which it joined by itself; since 3.14.2 its
 `destroy()` is called when the application is unmounted, and it is initialised like the others
 from the next boot on. A UI slot registered then is not drawn before the next mount — the
-toolbar is built once per boot — and a warning says so: a button that must exist before its
+menu is composed once per boot — and a warning says so: a button that must exist before its
 bundle loads is declared with `GeoLeaf.plugins.registerLazyForAction()`, before the boot.
-Since 3.15.0 the member is typed in the ambient namespace, and its descriptor takes what the
-toolbars read: `legacyProfileKey` on both slots — the visibility key read when `profileKey` is
-absent from the configuration — and `variant` (`"icon"` or `"tab"`) on the desktop one.
+Its descriptor takes `functions`, the same declarations a module gives in `ui.functions`, with
+`legacyProfileKey` for the visibility key read when `profileKey` is absent from the configuration.
 
 ---
 
@@ -234,9 +237,9 @@ The top-level GeoLeaf API. Available as `GeoLeaf` (CDN/global) or `GeoLeafAPI` (
 
 | Method         | Signature                                          | Description                                                                                  |
 | -------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `init`         | `(options: object) => Promise<void>`               | Initialize GeoLeaf with a map container and options                                          |
-| `loadConfig`   | `(input: string \| object) => Promise<void>`       | Load config from URL or inline object                                                        |
-| `setTheme`     | `(theme: string) => void`                          | Apply a visual theme                                                                         |
+| `init`         | `(options: object) => IMapAdapter \| null`         | Initialize GeoLeaf with a map container and options                                          |
+| `loadConfig`   | `(input: string \| object) => Promise<unknown>`    | Load config from URL or inline object; resolves with it                                      |
+| `setTheme`     | `(theme: string) => boolean`                       | Apply the light or dark theme; `false` on failure                                            |
 | `createMap`    | `(id: string, options?: object) => object \| null` | Create a new managed map instance                                                            |
 | `getMap`       | `(id: string) => object \| null`                   | Get a map instance by container id — same registry as `Core.getMap()` since v3.1.0           |
 | `getAllMaps`   | `() => object[]`                                   | Get all active map instances — same registry as `Core.listMaps()` since v3.1.0               |
@@ -251,7 +254,7 @@ The top-level GeoLeaf API. Available as `GeoLeaf` (CDN/global) or `GeoLeafAPI` (
 
 | Property     | Type     | Description                                             |
 | ------------ | -------- | ------------------------------------------------------- |
-| `version`    | `string` | Current GeoLeaf version (e.g. `"3.0.0"`)                |
+| `version`    | `string` | Current GeoLeaf version (e.g. `"4.0.2"`)                |
 | `CONSTANTS`  | `object` | Reference to `GeoLeaf.CONSTANTS`                        |
 | `BaseLayers` | `object` | Alias for `GeoLeaf.Baselayers` (backward compatibility) |
 
@@ -848,7 +851,7 @@ GeoLeaf?.UI?.setPaneSize?.("peek");
 
 ---
 
-## ThemeSelector — the theme bar
+## ThemeSelector — the theme of the map
 
 ```ts
 // GeoLeaf.ThemeSelector (global namespace)
@@ -1112,7 +1115,7 @@ import {
 ### PluginRegistry
 
 ```ts
-GeoLeaf.plugins.isLoaded("storage"); // → boolean
+GeoLeaf.plugins.isLoaded("offline-ui"); // → boolean
 GeoLeaf.plugins.getLoadedPlugins(); // → string[]
 GeoLeaf.plugins.canActivate("editor"); // → boolean
 GeoLeaf.plugins.register("name", metadata); // called by plugins
@@ -1123,21 +1126,19 @@ GeoLeaf.plugins.registerLazyForAction("print", "print", ui); // before boot: a b
 ### showBootInfo / BootInfo
 
 ```ts
-import { showBootInfo } from "@geoleaf/core";
+import { showBootInfo, type BootInfoNamespace } from "@geoleaf/core";
 
 // The namespace is the FIRST parameter and is NOT optional. Called without it, the function
 // returns immediately (`if (!GeoLeaf) return;`): it does not warn, it does nothing.
-type BootNs = Parameters<typeof showBootInfo>[0];
+// The cast is required: the global may be undefined, and its type has no index signature.
+const ns = GeoLeaf as BootInfoNamespace;
 
-showBootInfo(GeoLeaf as BootNs); // show the boot toast
-showBootInfo(GeoLeaf as BootNs, { force: true, duration: 8000 }); // override `debug.showBootInfo`
+showBootInfo(ns); // show the boot toast
+showBootInfo(ns, { force: true, duration: 8000 }); // override `debug.showBootInfo`
 ```
 
 ::: warning
-**The cast is required today.** `showBootInfo` is exported publicly, but the type of its parameter
-(`BootInfoNamespace`) is not — an integrator cannot even name it, hence the `Parameters<…>[0]`
-above. And `GeoLeafGlobal` does not satisfy it structurally: its `_APIController` is declared
-`unknown` where the contract expects `{ init(): boolean } | null`. In practice this function is
+The type of the first parameter is exported: `BootInfoNamespace`. In practice this function is
 called by the core boot sequence; a manual call is rarely useful.
 :::
 
@@ -1172,7 +1173,7 @@ import { Errors } from "@geoleaf/core";
 // or: GeoLeaf.Errors (CDN/global)
 ```
 
-9 typed error classes (see [errors/GeoLeaf_Errors_README.md](errors/GeoLeaf_Errors_README.md)).
+Typed error classes (see [errors/GeoLeaf_Errors_README.md](errors/GeoLeaf_Errors_README.md)).
 
 ---
 
@@ -1189,10 +1190,8 @@ CONSTANTS.MAX_ZOOM_ON_FIT; // Zoom ceiling applied by fitBounds
 ```
 
 ::: warning
-**`CONSTANTS` carries no `VERSION`.** The object is `Object.freeze`d over 15 keys covering map,
-POI, route, GeoJSON and UI. The library version has no public accessor: it is posted on
-`GeoLeaf._version`, whose `_` prefix says exactly what to make of it. Read `package.json` on the
-integrator side.
+**`CONSTANTS` carries no `VERSION`.** The object is `Object.freeze`d over keys covering map, POI,
+route, GeoJSON and fullscreen. The library version is `GeoLeaf.version`.
 :::
 
 ---
@@ -1204,16 +1203,14 @@ import { Utils } from "@geoleaf/core";
 // or: GeoLeaf.Utils (CDN/global)
 ```
 
-9 utility sub-modules registered on `GeoLeaf.Utils`:
+Utility sub-modules registered on `GeoLeaf.Utils`:
 
 | Sub-module                   | Description                                             |
 | ---------------------------- | ------------------------------------------------------- |
 | `DOMSecurity`                | Safe DOM manipulation                                   |
 | `ErrorLogger`                | Error logging utilities                                 |
 | `EventListenerManager`       | Managed event listeners                                 |
-| `EventBus`                   | Pub/sub event bus                                       |
 | `FetchHelper`                | Fetch with timeout, retries and a per-domain rate limit |
-| `MapHelpers`                 | MapLibre GL JS map utilities                            |
 | `PerformanceProfiler`        | Timing/perf profiling                                   |
 | `TimerManager`               | Managed timers/debounce                                 |
 | `ObjectUtils` / `ScaleUtils` | Object & scale helpers                                  |
@@ -1269,13 +1266,13 @@ GeoLeaf.boot({
 
 ### Per-module configuration (`modules.*`)
 
-Plugin configuration is declared under a `modules.<id>` block in the profile (e.g. `modules.storage`, `modules.print`). It is the only form read: the former root keys (`storage`, `poiAddConfig`, `printConfig`, `measureConfig`, `editorConfig`) are ignored, without a warning.
+Plugin configuration is declared under a `modules.<id>` block in the profile (e.g. `modules.offline`, `modules.print`). It is the only form read: the former root keys (`storage`, `poiAddConfig`, `printConfig`, `measureConfig`, `editorConfig`) are ignored, without a warning.
 
 ```ts
 // Reads modules.<id>.<key>, or returns the default value given
-Config.getModuleConfig("storage", "cache.enableProfileCache", true);
+Config.getModuleConfig("offline", "cache.enableProfileCache", true);
 // Dot-notation equivalent
-Config.get("modules.storage.cache.enableProfileCache");
+Config.get("modules.offline.cache.enableProfileCache");
 ```
 
 ---
@@ -1285,6 +1282,10 @@ Config.get("modules.storage.cache.enableProfileCache");
 ::: warning
 **Extracted into a plugin.** Address search (geocoding) is no longer part of `@geoleaf/core` — it is provided by the MIT plugin **`@geoleaf-plugins/geocoding`** (public on npmjs.org). Configuration moves from the root key **`geocodingConfig`** to **`modules.geocoding.*`** (declared in `config/plugins/geocoding.json` through `Files.modules.geocoding`) — a **breaking** migration, with no shim. The `GeoLeaf.Geocoding` API, the `geoleaf:geocoding:result` event and the search control are provided by the plugin. See the plugin README (`packages/plugins/geocoding/README.md`).
 :::
+
+---
+
+## Permalink — URL deep linking
 
 ```ts
 import { Permalink } from "@geoleaf/core";
@@ -1413,6 +1414,7 @@ and the application's updates: whether a new version waits, and the gesture that
 | ----------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
 | `init`            | `(config: PWAConfig) => void` | Initialise PWA features (called by boot — opt-in only)                               |
 | `isInstallable`   | `() => boolean`               | `true` when the app can still be installed on this device — see below                |
+| `promptInstall`   | `() => void`                  | Opens the install prompt of the browser, or the instructions on iOS                  |
 | `isUpdateWaiting` | `() => boolean`               | `true` when a newer version is installed and this page has not been reloaded onto it |
 | `applyUpdate`     | `() => boolean`               | Applies the waiting version — **the page reloads**. `false` when nothing was waiting |
 
@@ -1539,8 +1541,8 @@ keyboard access to the map).
 | `isEnabled`         | `() => boolean`                                                                | `true` unless `modules.map-access.enabled` is `false`.                                          |
 | `getConfig`         | `() => object`                                                                 | The resolved `modules.map-access` block (`enabled`, `maxListed`, `panStepPx`).                  |
 | `openFeature`       | `(layerId, featureId, { returnFocusTo? }) => boolean`                          | Opens an entity's info surface as a click would; the focus returns to `returnFocusTo` on close. |
-| `openList`          | `(returnFocusTo?) => Promise<void>`                                            | Opens the list of the entities drawn in the view — what the toolbar action does.                |
-| `closeList`         | `() => Promise<void>`                                                          | Closes that list.                                                                               |
+| `openList`          | `() => boolean`                                                                | Opens the list of the entities drawn in the view — what the function of the menu does.          |
+| `closeList`         | `() => void`                                                                   | Closes that list.                                                                               |
 | `pickPoint`         | `({ prompt?, returnFocusTo? }) => Promise<{lng, lat} \| null>`                 | Asks for one point: crosshair, arrows, `+`/`-`, typed coordinates or an address, Enter, Escape. |
 | `pickExtent`        | `({ prompt?, returnFocusTo? }) => Promise<bounds \| null>`                     | Asks for an extent: "the current view" first, or two corners.                                   |
 | `startPointSession` | `({ onPoint, onUndo?, onFinish?, onCancel?, … }) => Promise<{ points, stop }>` | Asks for a run of points; Backspace undoes the last one.                                        |
@@ -1652,6 +1654,7 @@ Most are opt-out (active unless set to `false`); check the individual section.
 | `GeoLeaf.Taxonomy`      | `modules.taxonomy`        | [The point symbol](#taxonomy--the-point-symbol)                      |
 | `GeoLeaf.Filter`        | `modules.filter`          | [Filter panel](#filter--the-filter-panel-singular)                   |
 | `GeoLeaf.Cluster`       | `modules.cluster`         | Point clustering (read-only)                                         |
+| `GeoLeaf.FeatureInfo`   | `modules.feature-info`    | Popup, tooltip and side panel of a feature                           |
 | `GeoLeaf.Legend`        | `modules.legend`          | Legend panel                                                         |
 | `GeoLeaf.Permalink`     | `modules.permalink`       | URL deep linking                                                     |
 | `GeoLeaf.Share`         | `modules.permalink.share` | Share dialog                                                         |
@@ -1663,7 +1666,7 @@ Most are opt-out (active unless set to `false`); check the individual section.
 
 **3. Plugin namespaces — after their script has loaded**
 
-`GeoLeaf.Editor`, `GeoLeaf.Table`, `GeoLeaf.FeatureInfo`, `GeoLeaf.Geocoding`, `GeoLeaf.Measure`,
+`GeoLeaf.Editor`, `GeoLeaf.Table`, `GeoLeaf.Geocoding`, `GeoLeaf.Measure`,
 `GeoLeaf.Print`… — load the plugin script **after** `geoleaf.esm.js` and
 **before** `GeoLeaf.boot()`.
 
@@ -1788,7 +1791,7 @@ GeoLeaf.Storage.registerForgetStep("my-plugin", () => {
 ```
 
 ::: tip
-**The package exports 19 named types.** See [Extension contracts](#extension-contracts-typescript)
+**The package exports the types of its contracts.** See [Extension contracts](#extension-contracts-typescript)
 for the list and the per-contract subpaths. If you previously re-declared these interfaces in your
 own project, delete those declarations — that duplication is exactly what publishing the contracts
 was meant to end.
@@ -1820,18 +1823,16 @@ registered stays `unknown`: reachable, not callable.
 
 The ambient `GeoLeaf` namespace types each façade member by member. Since 3.15.0
 `GeoLeaf.Storage` carries no index signature: every member is named, and a name the façade does
-not carry is a compile error instead of an `unknown`. `GeoLeaf.Storage.DB` and some other
-namespaces (`Core`, `plugins`, `Utils`, `Config`, `GeoJSON`…) still end with one, so a misspelled
-member of theirs is not reported yet.
+not carry is a compile error instead of an `unknown`. Since 3.33.0 the same holds for every other
+façade: a misspelled member is reported at compile time.
 
-`GeoLeaf.Storage.DB` names twelve of the engine's relays: `listPendingEdits`, the layer cache
+`GeoLeaf.Storage.DB` names the engine's relays, among them `listPendingEdits`, the layer cache
 (`getLayer`, `cacheLayer`, `removeLayer`, `getLayersByProfile`), `getStorageStats`, and the image
 store (`storeImageLocally`, `getLocalImage`, `getPendingImages`, `updateImageUploadStatus`,
 `bindLocalImage`, `cleanUploadedImages`). Each is typed from the engine itself, so an argument
 it does not take is a compile error: `updateImageUploadStatus(id, status)` takes an object,
 `{ uploaded, url? }`, and `cacheLayer(id, data, profileId)` takes `null` for a layer that belongs
-to no profile. A relay it does not name is still reachable through its index signature, as
-`unknown`.
+to no profile.
 
 _(There is no hand-written `index.d.ts` anywhere — the declarations are generated at build time:
 `dist/types/` from the source, `dist/schemas/` from the profile JSON Schemas. Those two generated

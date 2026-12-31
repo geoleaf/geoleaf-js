@@ -1,20 +1,21 @@
 ---
 title: "GeoLeaf — Plugin configuration in a profile"
+description: "The profile keys that take effect once a GeoLeaf plugin is loaded: which plugin each key needs, and what it turns on."
 ---
 
 # GeoLeaf — Plugin configuration in a profile
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 ---
 
 ## Overview
 
-Some configuration keys in `profile.json` and `ui.json` only take effect once the matching plugin is loaded. Without the plugin, the key is **read without error and silently ignored**. This design makes it possible to declare configurations up front and load plugins optionally, depending on the environment.
+Some configuration keys only take effect once the matching plugin is loaded. Without the plugin, the key is **read without error and silently ignored**. This design makes it possible to declare configurations up front and load plugins optionally, depending on the environment.
 
 | Profile key                      | Required plugin                                                    | Effect once the plugin is loaded                                |
 | -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `ui.showCacheButton`             | `@geoleaf-plugins/offline-ui`                                      | Shows the offline cache management button                       |
+| `modules.offline-ui.showButton`  | `@geoleaf-plugins/offline-ui`                                      | Offers the offline panel in the menu                            |
 | `modules.editor.enabledTools`    | `@geoleaf-plugins/editor`                                          | The shapes the drawing tool offers                              |
 | `modules.offline`                | _(in-core engine; its interface is `@geoleaf-plugins/offline-ui`)_ | Configures the offline cache (tiles, profile, declared origins) |
 | `layer.attributes.fields[].edit` | `@geoleaf-plugins/editor`                                          | Makes the field editable, per layer                             |
@@ -24,31 +25,34 @@ Some configuration keys in `profile.json` and `ui.json` only take effect once th
 | _(no key)_                       | `@geoleaf-plugins/cog`                                             | Enables the `GeoLeaf.COG.*` API                                 |
 | _(no key)_                       | `@geoleaf-plugins/websocket`                                       | Real-time connection over WebSocket (`GeoLeaf.Ws`)              |
 | _(no key)_                       | `@geoleaf-plugins/realtime-layer`                                  | Auto-refreshing layers                                          |
-| `modules.geocoding`              | `@geoleaf-plugins/geocoding`                                       | Address search pill                                             |
-| `modules.measure`                | `@geoleaf-plugins/measure`                                         | Measurement tools in the toolbar                                |
-| `modules.print`                  | `@geoleaf-plugins/print`                                           | Print / export button                                           |
+| `modules.geocoding`              | `@geoleaf-plugins/geocoding`                                       | Address search field                                            |
+| `modules.measure`                | `@geoleaf-plugins/measure`                                         | Measurement tools                                               |
+| `modules.print`                  | `@geoleaf-plugins/print`                                           | Print / export panel                                            |
 | `modules.routing`                | `@geoleaf-plugins/routing`                                         | Itinerary panel                                                 |
 | `modules.navigation`             | `@geoleaf-plugins/navigation`                                      | Guidance along a computed itinerary                             |
 | `modules.position-share`         | `@geoleaf-plugins/position-share`                                  | Shares the user's position — off by default                     |
-| `modules.isochrone`              | `@geoleaf-plugins/isochrone`                                       | Reachable-zone window in the toolbar                            |
+| `modules.isochrone`              | `@geoleaf-plugins/isochrone`                                       | Reachable-zone panel                                            |
+| `modules.table`                  | `@geoleaf-plugins/table`                                           | Data table                                                      |
+| `modules.timeline`               | `@geoleaf-plugins/timeline`                                        | Dated layers and basemaps, played date by date                  |
+| `modules.elevation-profile`      | `@geoleaf-plugins/elevation-profile`                               | Elevation profile of a line                                     |
+| `modules.spatial-join`           | `@geoleaf-plugins/spatial-join`                                    | Counts, sums and averages of points inside polygons             |
+| `modules.studio`                 | `@geoleaf-plugins/studio`                                          | Profile editor inside the application                           |
 
 ---
 
-## Plugin Storage — `@geoleaf-plugins/offline-ui`
+## Plugin Offline UI — `@geoleaf-plugins/offline-ui`
 
-### Enable the cache button
+### Offer the offline panel
 
-In `ui.json` → the `ui` section:
+In `config/plugins/offline-ui.json`, referenced by `Files.modules.offline-ui`:
 
 ```json
 {
-    "ui": {
-        "showCacheButton": true
-    }
+    "showButton": true
 }
 ```
 
-Without this flag set to `true`, the button does not appear, even when the plugin is loaded.
+Without this flag set to `true`, the menu does not offer the panel, even when the plugin is loaded. The panel also needs `modules.offline.enabled`. The former key `ui.showCacheButton` is still read when `showButton` is absent.
 
 ### The `modules.offline` block — `config/plugins/offline.json`
 
@@ -547,7 +551,7 @@ Layers with `data.realtime.enabled: true` start automatically on the `geoleaf:ap
 
 ---
 
-## Example: a profile with both plugins enabled
+## Example: a profile with the offline panel
 
 ### `profile.json`
 
@@ -570,13 +574,15 @@ Layers with `data.realtime.enabled: true` start automatically on the `geoleaf:ap
         "uiFile": "config/core/ui.json",
         "modules": {
             "cluster": "config/plugins/cluster.json",
-            "offline": "config/plugins/offline.json"
+            "offline": "config/plugins/offline.json",
+            "offline-ui": "config/plugins/offline-ui.json"
         }
     }
 }
 ```
 
-`config/plugins/offline.json` carries the `modules.offline` block shown above.
+`config/plugins/offline.json` and `config/plugins/offline-ui.json` carry the blocks shown above. The offline engine also needs
+`modules.pwa.enabled`, set in `geoleaf.config.json` for the whole application.
 
 ### `ui.json`
 
@@ -585,38 +591,19 @@ Layers with `data.realtime.enabled: true` start automatically on the `geoleaf:ap
     "ui": {
         "theme": "auto",
         "language": "en",
-        "showLayerManager": true,
-        "showFilterPanel": true,
-        "showLegend": true,
-        "enableGeolocation": true,
-        "showCacheButton": true,
-        "permalink": {
-            "enabled": true,
-            "mode": "hash"
-        }
-    },
-    "search": {
-        "title": "Filtrer",
-        "searchPlaceholder": "Rechercher...",
-        "filters": [
-            {
-                "id": "searchText",
-                "type": "search",
-                "label": "Recherche textuelle",
-                "placeholder": "Nom...",
-                "searchFields": ["properties.name"]
-            }
-        ]
+        "showLayerManager": true
     }
 }
 ```
+
+The filters live in `config/plugins/filter.json` (`modules.filter`). The legend, the geolocation and the permalink are on by default and are set through `modules.legend`, `modules.geolocation` and `modules.permalink`.
 
 ### Loading the plugins (ESM)
 
 ```js
 import "@geoleaf/core";
 import "@geoleaf-plugins/connector"; // optional — when an authenticated API is required
-import "@geoleaf-plugins/offline-ui"; // unlocks showCacheButton, the offline cache interface
+import "@geoleaf-plugins/offline-ui"; // the offline cache interface (modules.offline-ui.*)
 import "@geoleaf-plugins/editor"; // unlocks modules.editor.* (POI editing and capture)
 
 GeoLeaf.boot({
@@ -704,20 +691,20 @@ GeoLeaf.Table?.exportLayer("excel");
 
 ### Emitted events
 
-The table emits ten events, all named `geoleaf:table:…` — two of them on export:
+The table emits its events under one prefix, all named `geoleaf:table:…` — two of them on export:
 
 | Event                           | Payload                                  | Trigger                   |
 | ------------------------------- | ---------------------------------------- | ------------------------- |
 | `geoleaf:table:exportSelection` | `{ layerId, format, selectedIds, rows }` | `Table.exportSelection()` |
 | `geoleaf:table:exportLayer`     | `{ layerId, format, count }`             | `Table.exportLayer()`     |
 
-The eight others, and their payloads, are listed in [the Table guide](table/GeoLeaf_Table_README.md).
+The others, and their payloads, are listed in [the Table guide](table/GeoLeaf_Table_README.md).
 
 ---
 
 ## Plugin Geocoding — `@geoleaf-plugins/geocoding`
 
-Address search: the user types an address or a place name in a floating pill, and the plugin
+Off until `modules.geocoding.enabled` is `true`. Address search: the user types an address or a place name in the search field of the interface, and the plugin
 asks a provider — Addok / BAN by default, Nominatim, Photon, a custom HTTPS endpoint, or the
 map's own features (`layers`), alone or as an ordered list. Its configuration lives under
 `modules.geocoding`; the keys and the providers are described in
@@ -748,7 +735,7 @@ Its configuration lives under `modules.print`, every key optional. The former ro
 Route computation between two or more points, from an itinerary panel that the « Route to
 here » action of a feature sheet opens. It asks an external engine — Valhalla by default, OSRM
 built in, others registered with `GeoLeaf.Routing.registerProvider()`. Its configuration lives
-under `modules.routing`; its toolbar entry point is hidden unless `showButton` is `true`. See
+under `modules.routing`; the menu function `routing.panel` is offered only when `showButton` is `true`. See
 [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/routing).
 
 ---
@@ -774,10 +761,20 @@ the profile turns it on**: `modules.position-share.enabled` defaults to `false`.
 ## Plugin Isochrone — `@geoleaf-plugins/isochrone`
 
 The zones reachable from a point within a given time, asked of a routing engine and stacked on
-the map from a floating window. Its configuration lives under `modules.isochrone` — modes,
+the map from a panel beside it, or a sheet on a phone. Its configuration lives under `modules.isochrone` — modes,
 durations, rank of the zones, palette. 🛑 **No engine key is ever written in a profile**: a
 profile is a served file, and a key is given at runtime with `GeoLeaf.Isochrone.configure()`.
 See [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/isochrone).
+
+---
+
+## The other plugins
+
+Each one is set under its own key, and its README lists every setting:
+[`timeline`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/timeline),
+[`elevation-profile`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/elevation-profile),
+[`spatial-join`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/spatial-join) and
+[`studio`](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/studio).
 
 ---
 
@@ -785,8 +782,8 @@ See [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugin
 
 Only keys **actually declared in the schema** degrade silently. `poiAddConfig` and
 `ui.showAddPoi` are no longer declared; fixed-shape objects are `additionalProperties: false`, so
-writing them makes `npm run validate:profiles` **fail** instead of being ignored. Of the keys
-listed above, `ui.showCacheButton` is the one still declared.
+writing them makes `npm run validate:profiles` **fail** instead of being ignored. `ui.showCacheButton` is
+still declared, as the former name of `modules.offline-ui.showButton`.
 
 Plugins with no profile key (`connector`, `file-import`, `flatgeobuf`, `cog`) need no JSON
 configuration at all — they activate on import. When the matching plugin is not loaded:

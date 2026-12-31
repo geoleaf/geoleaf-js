@@ -1,10 +1,8 @@
 # License Headers in GeoLeaf
 
-Product Version: GeoLeaf Platform V3
-
 This guide explains how license headers are used in GeoLeaf and how to add them to new files.
 
-Core sources are under `packages/core/src/` (**TypeScript**). Paths below are relative to the repository root. ⚠️ _Ce guide disait « under `src/` (JavaScript) » jusqu'au 27/07/2026._
+Core sources are under `packages/core/src/` (**TypeScript**). Paths below are relative to the repository root.
 
 ---
 

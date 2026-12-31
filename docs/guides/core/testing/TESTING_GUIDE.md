@@ -1,29 +1,16 @@
 # GeoLeaf Testing Guide
 
-Product Version: GeoLeaf Platform V3
-
-**Version:** 3.0.0
-**Last Updated:** 27 juillet 2026 — sorti du dossier de tri, relu contre le code
-
 ## Overview
 
 GeoLeaf uses **Vitest** for unit testing. This guide documents testing patterns, best practices, and key insights from the test suite development.
 
-> ⚠️ Ce guide annonçait « Jest 29.x with jsdom environment » jusqu'au 22/07/2026 — soit les
-> deux moitiés fausses : Jest a été remplacé par Vitest en mars 2026 (plus aucun script,
-> fichier de config ni dépendance), et l'environnement est `happy-dom`, pas `jsdom`.
-
-**Test Coverage:** non connue à ce jour. Les chiffres affichés ici (82,5 % lignes /
-80,3 % statements / ~85,7 % branches) proviennent d'une mesure dont l'attribution est
-fausse à 49 % — mesuré et archivé le 24/07/2026. Ils sont retirés plutôt que remplacés :
-les rechiffrer maintenant substituerait un chiffre faux à un autre. Ils seront rétablis sur une
-mesure vraie.
+**Test Coverage:** measured by Istanbul and gated per package; `npm run test:coverage` prints the core's figures.
 
 **Framework:** Vitest 4, environnement `happy-dom`, pool `forks` pour le cœur (`vmForks`
 pour la plupart des plugins) — voir `packages/core/vitest.config.ts` et la fabrique
 `@geoleaf/build-config/vitest/base.mjs`.
 
-**Map engine:** MapLibre GL JS ^6.0.0
+**Map engine:** MapLibre GL JS ^6.22
 
 ---
 
@@ -37,76 +24,30 @@ Validates test environment setup:
 
 - Global helpers availability
 
-- MapLibre GL JS mock functionality
-
-- DOM availability (jsdom)
+- DOM availability (`happy-dom`)
 
 - Fetch mock setup
 
-### 2. `helpers.test.ts`
+### 2. `api/helpers.test.ts`
 
-Tests utility functions in `geoleaf.helpers.ts`:
+Tests `GeoLeaf.Helpers`: DOM access and classes, animation frames, abort controllers, lazy loading, event
+listeners and delegation, `deepClone()`, `isEmpty()`, `wait()`, `retryWithBackoff()`.
 
-- `resolveField()` - nested property resolution
+### 3. `utils/utils.test.ts`
 
-- `formatDuration()` - time formatting
+Tests `GeoLeaf.Utils`: `validateUrl()`, `deepMerge()`, `ensureMap()`, `mergeOptions()`, `fireMapEvent()`,
+`debounce()`, `throttle()`, `getDistance()`, `resolveField()`.
 
-- `formatDistance()` - distance formatting with i18n
+### 4. `security/security.test.ts`
 
-- `debounce()` - function debouncing
+Tests the security module (`kernel/security/`): `escapeHtml()`, `escapeAttribute()`, `validateUrl()`,
+`validateCoordinates()`, `containsDangerousHtml()`, `stripHtml()`, and real attack scenarios.
 
-- `deepMerge()` - object merging
+### 5. `api/core.test.ts`
 
-### 3. `utils.test.ts`
+Checks that the `Core` facade (`src/api/geoleaf.core.ts`) is exported.
 
-Tests utility functions in `geoleaf.utils.ts`:
-
-- `capitalizeFirstLetter()` - string capitalization
-
-- `escapeHtml()` - HTML entity escaping
-
-- `sanitizeUrl()` - URL validation and sanitization
-
-- `truncateText()` - text truncation with ellipsis
-
-### 4. `security.test.ts`
-
-Tests security module (`security/`):
-
-- HTML escaping (XSS prevention)
-
-- URL sanitization (protocol validation)
-
-- Input validation patterns
-
-- Edge cases and attack vectors
-
-### 5. `core.test.js`
-
-Tests core GeoLeaf functionality (`geoleaf.core.ts`):
-
-- Map initialization and configuration
-
-- State management
-
-- Module integration (Log, UI, Config)
-
-- Error handling and recovery
-
-- Multi-map support
-
-> ⚠️ **Une sixième entrée, `poi.test.js`, a été retirée le 11/08/2026 — le fichier n'existe
-> pas.** Il est parti avec la dissolution du module POI au S9 (une POI est désormais une couche
-> point GeoJSON générique), et la section a survécu en annonçant 35 tests répartis sur cinq
-> thèmes. Les cinq entrées ci-dessus ont été **vérifiées sur le disque**, une par une.
->
-> 🛑 **Ce défaut a tenu parce qu'aucune gate ne lit les chemins cités par `docs/guides/`** :
-> `SPECS-PATHS` ne couvre que `docs/specs/`, et `check-dead-links` n'extrait que la forme
-> markdown d'un lien — un nom de fichier en backticks lui est invisible. Suivi au backlog.
->
-> 📌 Écrire ici la forme extraite entre crochets-parenthèses, même à titre d'exemple, fait
-> rougir `check-dead-links` : son extracteur ne distingue pas un lien d'une citation de lien.
-> C'est arrivé à la rédaction de cette annotation, et la gate l'a vu.
+The other suites are sorted by domain in `packages/core/__tests__/`.
 
 ---
 
@@ -114,7 +55,7 @@ Tests core GeoLeaf functionality (`geoleaf.core.ts`):
 
 ### Pattern 1: No Exceptions, Only Logging
 
-**Discovery**: the layer-data API logs errors instead of throwing exceptions. Reading an
+The layer-data API logs errors instead of throwing exceptions. Reading an
 unknown — or not-yet-loaded — layer yields an empty result, not a crash.
 
 **Example**:
@@ -144,13 +85,13 @@ test("should return an empty array on an unknown layer", () => {
 
 - Caller can check return value and handle gracefully
 
-**Affected modules**: POI, markers, normalizers
+**Affected modules**: layer data and its readers
 
 ---
 
 ### Pattern 2: Lazy DOM Creation
 
-**Discovery**: DOM elements are created on-demand, not during initialization.
+DOM elements are created on-demand, not during initialization.
 
 **Example**:
 
@@ -187,7 +128,7 @@ test("should create the side panel on demand", () => {
 });
 ```
 
-> ⚠️ Mis à jour au S9 (21/07/2026). L'exemple s'appuyait sur `GeoLeaf.POI`, **API dissoute** lors de l'extraction en capacités, et sur `.gl-poi-sidepanel-overlay`, une classe qu'aucun code ne pose plus (son CSS, mort, a été purgé au S9). La classe vivante est `.gl-poi-sidepanel`, posée par `capabilities/feature-info/surfaces/sidepanel.ts:50`. Le principe illustré — ne pas attendre de DOM avant l'action qui le crée — est inchangé.
+> The class is set by `packages/core/src/capabilities/feature-info/surfaces/sidepanel.ts`. In the interface, the card is shown in the pane beside the map (`kernel/ui/shell/card-pane.ts`).
 
 **Rationale**:
 
@@ -201,100 +142,21 @@ test("should create the side panel on demand", () => {
 
 ---
 
-### Pattern 3: Render-Time Normalization
+### Pattern 3: Check what is rendered, not what is stored
 
-**Discovery**: feature data is stored raw, normalization/sanitization happens during rendering.
-
-**Example**:
-
-```javascript
-// INCORRECT - Checks stored data
-test("should sanitize URLs in feature properties", () => {
-    const feature = {
-        type: "Feature",
-        id: "poi-url",
-        geometry: { type: "Point", coordinates: [-73.6, 45.5] },
-        properties: { link: "javascript:alert(1)" },
-    };
-    GeoLeaf.Layers.addFeature("points", feature);
-    const stored = GeoLeaf.Layers.getFeatureById("points", "poi-url");
-    expect(stored.properties.link).toBeNull(); // FAILS - raw data stored
-});
-
-// CORRECT - Checks rendered output
-test("should sanitize URLs in the rendered panel", () => {
-    const feature = {
-        type: "Feature",
-        id: "poi-url",
-        geometry: { type: "Point", coordinates: [-73.6, 45.5] },
-        properties: { link: "javascript:alert(1)" },
-    };
-    GeoLeaf.Layers.addFeature("points", feature);
-    const rendered = getRenderedFeatureInfo("poi-url");
-    // Malicious URL should not appear in rendered HTML
-    expect(rendered).not.toContain("javascript:");
-});
-```
-
-**Rationale**:
-
-- Preserve original data (for debugging, logging)
-
-- Apply transformations consistently at render time
-
-- Single source of truth for normalization logic
-
-- Easier to update sanitization rules (one place)
-
-**Affected data**: feature properties, URLs, HTML content, coordinates
-
----
-
-### Pattern 4: HTML Escaping Verification
-
-**Discovery**: HTML is escaped using `&lt;`, `&gt;`, etc., not removed.
-
-**Example**:
+The data of a feature is stored as it came; escaping and URL checks happen when it is rendered. A security test therefore
+looks at the rendered element. Text is **escaped, not removed**: looking for the absence of the string is the wrong test,
+looking for the absence of the element is the right one.
 
 ```javascript
-// INCORRECT - Checks for absence of dangerous string
-test("should escape XSS in description", () => {
-    const feature = {
-        type: "Feature",
-        id: "xss-desc",
-        geometry: { type: "Point", coordinates: [-73.6, 45.5] },
-        properties: { description: "<img src=x onerror=alert(1)>" },
-    };
-    GeoLeaf.Layers.addFeature("points", feature);
-    const popup = getPopupContent();
-    expect(popup).not.toContain("onerror="); // FAILS - string still present (escaped)
-});
+const el = document.createElement("div");
+el.innerHTML = GeoLeaf.Security.escapeHtml("<img src=x onerror=alert(1)>");
 
-// CORRECT - Checks for escaped characters
-test("should escape XSS in description", () => {
-    const feature = {
-        type: "Feature",
-        id: "xss-desc",
-        geometry: { type: "Point", coordinates: [-73.6, 45.5] },
-        properties: { description: "<img src=x onerror=alert(1)>" },
-    };
-    GeoLeaf.Layers.addFeature("points", feature);
-    const popup = getPopupContent();
-    // Verify characters are escaped
-    expect(popup).toContain("&lt;img");
-    expect(popup).toContain("&gt;");
-    // Verify raw HTML doesn't appear
-    expect(popup).not.toContain("<img src=x");
-});
+expect(el.querySelector("img")).toBeNull();
+expect(el.textContent).toBe("<img src=x onerror=alert(1)>");
 ```
 
-**Rationale**:
-
-- Preserves user content (shows what they typed)
-
-- Prevents XSS attacks (browser won't execute)
-
-- Better UX than silently removing content
+`packages/core/__tests__/security/security.test.ts` holds the attack scenarios.
 
 ---
 
@@ -320,7 +182,6 @@ The mock covers:
 - `Popup` — popup with content setters
 - `LngLatBounds` — bounding box helpers
 - `NavigationControl`, `ScaleControl`, `GeolocateControl` — control constructors
-- `supported()` — WebGL support detection (returns `true`)
 
 **Key capabilities of the map mock:**
 
@@ -336,35 +197,28 @@ The mock uses `vi.fn()` throughout, imported from `vitest`.
 ## Running Tests
 
 ```bash
-# Run all tests
+# Run every package (through turbo; takes no file name)
 npm test
 
-# Run specific test file
-npm test -- __tests__/geojson/geojson-layers.test.ts
+# Run one test file, from packages/core
+npx vitest run __tests__/geojson/geojson-layers.test.ts
 
-# Run with coverage
-npm test -- --coverage
+# With the coverage gate
+npm run test:coverage
 
-# Watch mode
-npm test -- --watch
+# Watch mode, from packages/core
+npx vitest
 
-# Verbose output
-npm test -- --verbose
+# Detailed output
+npx vitest run --reporter=verbose
 ```
 
 ---
 
-## Test Results (current)
+## Coverage and thresholds
 
-- **Total tests:** all suites passing
-- **Coverage:** 82.5% lines / 80.3% statements / ~85.7% branches
-- **Thresholds (`packages/core/vitest.config.ts`):** branches ≥ 55, functions ≥ 65,
-  lines ≥ 66, statements ≥ 66 — recalibrés le 15/06/2026 pour le provider V8. L'ancien
-  « branches ≥ 75 %, le reste ≥ 70 % » venait de `jest.config.cjs`, supprimé avec Jest en
-  mars 2026. ⚠️ Les chiffres de couverture ci-dessus proviennent d'une mesure dont
-  l'attribution est fausse à 49 % (mesure archivée) — à rétablir plus tard,
-  pas à rechiffrer maintenant
-- **Deferred suites:** `__tests__/deferred/` — excluded from default run, pending reactivation
+- **Coverage:** `npm run test:coverage` for the core, `npm run test:coverage:all` for every package
+- **Thresholds:** in each `packages/*/vitest.config.ts`, raised with the measurements, never lowered
 
 ---
 
@@ -396,69 +250,7 @@ npm test -- --verbose
 
 ---
 
-## Architecture Insights
-
-### Design Philosophy
-
-The test suite reflects key architectural decisions:
-
-1. **Graceful Degradation**: Return `null`/`undefined` instead of throwing
-
-2. **Lazy Initialization**: Create resources only when needed
-
-3. **Late Binding**: Apply transformations at render time, not storage time
-
-4. **Separation of Concerns**: Raw data ≠ rendered data
-
-### Benefits
-
-- **Resilience**: Application doesn't crash on invalid input
-
-- **Performance**: Lazy loading reduces initialization time
-
-- **Flexibility**: Normalization rules can change without data migration
-
-- **Debuggability**: Raw data preserved for inspection
-
----
-
-## Future Improvements
-
-### Potential Test Enhancements
-
-1. **Coverage Expansion**
-    - Add tests for error recovery scenarios
-    - Test multi-map edge cases
-    - Add performance benchmarks
-
-2. **Mock Improvements**
-    - Mock additional browser APIs (geolocation, localStorage)
-    - Extend MapLibre GL JS mock for new API surface
-
-3. **Integration Tests**
-    - Test module interactions
-    - Test full workflows (add POI → show details → close)
-
-4. **Visual Regression Tests**
-    - Screenshot comparison for UI components
-    - CSS rendering validation
-
----
-
 ## References
 
 - **Vitest Documentation**: https://vitest.dev/
 - **MapLibre GL JS Documentation**: https://maplibre.org/maplibre-gl-js/docs/
-- **Testing Best Practices**: docs/testing/best-practices.md (TODO)
-
----
-
-## Changelog
-
-**v2.0.0 (March 2026)**
-
-- Updated to GeoLeaf Platform V2 (MapLibre GL JS engine)
-- Replaced Leaflet mock with MapLibre GL JS mock (`__tests__/__mocks__/maplibre-gl.ts`)
-- Updated coverage metrics: 82.5% lines / 80.3% statements / ~85.7% branches
-- Centralized MapLibre mock (single source of truth)
-- Leaflet mock fully removed

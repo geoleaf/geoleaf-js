@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf – A rich side panel"
+description: "Describe a rich detail panel for a layer in its JSON configuration: long text, services, opening hours, photo gallery and tags."
 ---
 
 # GeoLeaf – A rich side panel
@@ -10,7 +11,7 @@ be read against: `carnet`, the places a visitor adds, in the demonstration profi
 (`profiles/monde/layers/carnet/carnet_config.json`).
 
 Everything happens in the layer's configuration, under `attributes.fields`. The options of each
-field are described in [LAYER_CONFIG.md](LAYER_CONFIG.md).
+field are listed in the [schema reference](https://github.com/geoleaf/geoleaf-js/blob/main/docs/reference/PROFILE_SCHEMA_REFERENCE.md).
 
 ---
 

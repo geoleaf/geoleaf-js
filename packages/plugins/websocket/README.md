@@ -187,8 +187,8 @@ document.addEventListener("geoleaf:ws:send-dropped", (e) => {
 | `connectedAt`      | `string \| null` | ISO 8601 timestamp of the last successful connection. `null` if never connected. |
 | `reconnectCount`   | `number`         | Total successful reconnections since `init()`.                                   |
 | `messagesSent`     | `number`         | Messages sent, including those replayed from the buffer.                         |
-| `messagesReceived` | `number`         | Messages received on subscribed channels.                                        |
-| `lastPingMs`       | `number \| null` | Last round-trip ping latency in ms. `null` when the heartbeat is disabled.       |
+| `messagesReceived` | `number`         | Reserved: always `0`, no transport feeds it.                                     |
+| `lastPingMs`       | `number \| null` | Reserved: always `null`, no transport feeds it.                                  |
 | `activeChannels`   | `string[]`       | Names of the currently subscribed channels.                                      |
 | `queueLength`      | `number`         | Number of messages waiting in the buffer.                                        |
 
@@ -202,8 +202,6 @@ function logMetrics() {
         "Connected since": m.connectedAt ?? "—",
         Reconnections: m.reconnectCount,
         "Msgs sent": m.messagesSent,
-        "Msgs received": m.messagesReceived,
-        "Ping latency": m.lastPingMs != null ? `${m.lastPingMs} ms` : "—",
         "Active channels": m.activeChannels.join(", ") || "—",
         Buffer: m.queueLength,
     });
@@ -215,8 +213,8 @@ setInterval(logMetrics, 10_000);
 // React to metrics updates
 document.addEventListener("geoleaf:ws:metrics-updated", (e) => {
     const metrics = e.detail; // WsMetrics
-    if (metrics.lastPingMs > 500) {
-        console.warn("High latency:", metrics.lastPingMs, "ms");
+    if (metrics.queueLength > 50) {
+        console.warn("Messages waiting:", metrics.queueLength);
     }
 });
 ```
@@ -331,9 +329,10 @@ own for unit tests.
 > judged not worth a second build entry and its type emission.
 >
 > **What to do instead:** implement `IWsTransport` yourself (it is five methods) and register it
-> with `registerTransport()`, exactly as the snippet below does. The interface is exported from
-> the package root and _is_ a supported surface. `test-utils/mock-transport.ts` in the repository
-> is a working reference you may copy from.
+> with `registerTransport()`, exactly as the snippet below does. The interface is not
+> exported from the package root: its shape is in `src/transports/i-ws-transport.ts`, and
+> TypeScript checks your factory against it through `registerTransport()`. `test-utils/mock-transport.ts` in the
+> repository is a working reference you may copy from.
 
 ```js
 import { registerTransport } from "@geoleaf-plugins/websocket";

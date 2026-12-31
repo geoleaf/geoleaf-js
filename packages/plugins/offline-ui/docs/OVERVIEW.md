@@ -53,10 +53,11 @@ goes.
 src/
 ├── entry.ts       ← Entry point — registers the UI, the i18n and the menu function
 ├── cache/         ← The panel's body: layer picker, download, and the status blocks
-├── sync/          ← The synchronisation section of « Entered data »
+├── sync/          ← The synchronisation section of « Entered data », and the zone and corridor estimates
 ├── ui/            ← The panel, its tabs, and the menu function that opens it
 ├── core/          ← Seams to the core offline engine (availability, signals)
 ├── shared/        ← Plugin-side view of the `GeoLeaf.Storage` facade
+├── utils/         ← Shared helpers (sizes, labels, DOM)
 ├── lang/          ← i18n dictionaries, 6 locales
 └── css/           ← Stylesheets of the panel and of each block
 ```

@@ -6,9 +6,7 @@
 >
 > **Autorité.** [`docs/specs/CDC_kernel.md`](../specs/CDC_kernel.md) pour le kernel et le boot ;
 > [`DIRECTION.md`](../../packages/core/docs/DIRECTION.md) pour le périmètre produit.
-> ⚠️ `docs/specs/contrats/INITIALIZATION_FLOW.md` porte un diagramme de séquence
-> **partiellement périmé** — il cite encore un plugin de stockage, POI et `app/init.ts`. Ne rien
-> en dériver.
+> Le détail du démarrage : [`INITIALIZATION_FLOW.md`](../specs/contrats/INITIALIZATION_FLOW.md).
 >
 > **Ce que cette page n'est pas.** Elle ne documente aucun usage (→
 > [`GETTING_STARTED`](../../packages/core/docs/GETTING_STARTED.md)) et ne spécifie aucun contrat
@@ -35,25 +33,25 @@ flowchart TD
     end
 
     subgraph SURF["② LA SURFACE PUBLIQUE — ce qu'on appelle"]
-        FACADE["30 façades PURES<br/>api/geoleaf.*.ts<br/>exposent GeoLeaf.*"]
+        FACADE["Les façades PURES<br/>api/geoleaf.*.ts<br/>exposent GeoLeaf.*"]
         REG["Les 3 REGISTRES<br/>Plugin · Capability — kernel/api/<br/>Module — app/module-registry.ts"]
     end
 
     subgraph ENG["③ LE MOTEUR — le core"]
         KERNEL["kernel/ — 13 sous-systèmes<br/>config · geojson · themes · storage<br/>security · events · ui · layer-manager…"]
-        CAPS["capabilities/ — 21 capacités<br/>offline · filter · legend · pwa · labels…<br/>lien TYPÉ, jamais le global"]
-        ADAPT["adapters/maplibre/ — 22 fichiers<br/>LE SEUL endroit qui parle MapLibre<br/>derrière IMapAdapter"]
+        CAPS["capabilities/ — les capacités in-core<br/>offline · filter · legend · pwa · labels…<br/>lien TYPÉ, jamais le global"]
+        ADAPT["adapters/maplibre/<br/>LE SEUL endroit qui parle MapLibre<br/>derrière IMapAdapter"]
     end
 
     subgraph ADD["④ CE QUI S'AJOUTE"]
         PLUG["PLUGINS — packages/plugins/<br/>editor · connector · offline-ui · table<br/>print · measure · geocoding · cog…"]
-        LIBS["2 LIBS — packages/libs/<br/>host-runtime · field-renderer"]
+        LIBS["LIBS — packages/libs/<br/>host-runtime · field-renderer<br/>profile-kit · profile-bundle"]
     end
 
     ML(["MapLibre GL JS 6 — peerDependency, HORS bundle<br/>le global est reposé par vendor/maplibre-gl/global.mjs"])
 
     subgraph DEV["⑤ L'APPAREIL — ce qui tient sans réseau"]
-        IDB[("IndexedDB geoleaf-db v5<br/>features · outbox · layers<br/>local_images · routes")]
+        IDB[("IndexedDB geoleaf-db<br/>features · outbox · conflicts · layers<br/>local_images · routes · metadata · preferences")]
         SW["sw-core.js — UN seul, pour<br/>toutes les variantes livrées"]
         CACHE[("Cache API<br/>shell + tuiles")]
     end
@@ -159,9 +157,11 @@ sequenceDiagram
     B->>R: Pass 2 — les MODULES, dans gatedModule
     Note over B,R: la Pass 2 ne lit AUCUNE config :<br/>la gate s'évalue dans init, sur la config effective
     B->>B: loadActiveProfileResources — le profil fusionné
+    B->>B: la langue de l'interface est chargée
     B->>N: hook beforeBoot — watchdog SUSPENDU
     N->>R: l'hôte charge ici ses plugins lazy
     Note over N,B: jeter dans ce hook interrompt le boot :<br/>c'est la gate d'authentification
+    B->>B: la langue de nouveau, si le hook l'a changée
     B->>R: registry.init — tri topologique, init awaité
     Note over B,R: la carte créée, l'adaptateur émet geoleaf:map:ready<br/>sur le load du moteur — AVANT le thème
     R->>J: init

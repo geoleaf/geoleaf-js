@@ -199,7 +199,7 @@ fiche, [`docs/specs/plugins/CDC_isochrone.md`](../specs/plugins/CDC_isochrone.md
 **Décision : un paquet à lui, chargé au premier clic sur son bouton.**
 
 `routing` est chargé au démarrage de chaque page, parce qu'il possède un point d'entrée dans les
-fiches d'objet : y loger la fenêtre des zones ferait payer son poids à toutes les pages. Son contrat
+fiches d'objet : y loger l'interface des zones ferait payer son poids à toutes les pages. Son contrat
 de fournisseur est celui dont dépend `navigation` — l'élargir pour un besoin que tous les moteurs ne
 servent pas l'affaiblirait. Et `routing` ne dessine pas, quand un outil d'isochrones possède une
 pile de couches. Une capacité du cœur n'était pas une option non plus : elle consommerait le réseau,
@@ -238,13 +238,14 @@ sûre — la clé ne quitte pas le serveur —, et il ne demande rien au plugin 
 le relais. Les deux chemins coexistent. Une « porte sans clé » sur le frontal du moteur est écartée :
 elle ne sert pas un hôte en production.
 
-### 7.4 La surface — une fenêtre flottante, ni volet ni modale
+### 7.4 La surface — le volet à côté de la carte
 
 Régler la transparence d'une zone sans la voir est un réglage à l'aveugle, et le pointage demande une
-carte dégagée. Le volet hébergé, sous 1440 px, s'ouvre dans une feuille dont le voile couvre la
-carte ; la modale pose ce voile à toute largeur.
+carte dégagée. Depuis la version 4, les options et la liste des zones sont dans le volet à côté de la carte, ou
+dans la feuille du bas sur un téléphone : la carte reste visible et cliquable. La version 3 ouvrait une fenêtre
+flottante, parce que son volet passait sous un voile en dessous de 1440 px.
 
-**Condition de réouverture** : si la feuille mobile du volet cessait de voiler la carte.
+**Écartée** : la modale, qui pose un voile sur la carte à toute largeur.
 
 ### 7.5 La requête — GET, et non POST
 

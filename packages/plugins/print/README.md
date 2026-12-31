@@ -69,7 +69,8 @@ closed first, or when the page has no map or no interface to show the panel in.
 Re-renders the map off-screen on a geographic bounding box at high resolution.
 
 ```typescript
-function captureExtent(bbox: EmpriseBbox, opts: CaptureOptions): Promise<CaptureResult>;
+// Resolves `null`, with a warning in the console, when the capture fails.
+function captureExtent(bbox: EmpriseBbox, opts?: CaptureOptions): Promise<CaptureResult | null>;
 
 interface EmpriseBbox {
     minLng: number;
@@ -103,7 +104,7 @@ interface CaptureResult {
 Shortcut: captures an extent matching the current map viewport (A4 by default).
 
 ```typescript
-function captureViewport(opts?: CaptureOptions): Promise<CaptureResult>;
+function captureViewport(opts?: CaptureOptions): Promise<CaptureResult | null>;
 ```
 
 ---
@@ -348,8 +349,8 @@ Set `serverEndpoint: "http://localhost:3001"` in `modules.print` for local smoke
 
 The plugin targets **desktop-first**. Mobile is best-effort:
 
-- **Canvas size cap** — iOS limits canvas area to ~16 Mpx. A3 @ 300 DPI = 17.4 Mpx exceeds this limit. The plugin automatically reduces DPI (to ~240 DPI for A3) to stay within `maxCanvasPxMobile`.
-- **File download** — uses `navigator.share({ files })` (Web Share API) on iOS/Android where `<a download>` is restricted. Requires a user gesture and HTTPS.
+- **Canvas size cap** — iOS limits canvas area to ~16 Mpx. A3 @ 300 DPI = 17.4 Mpx exceeds this limit. The plugin automatically reduces DPI (to 287 DPI for A3) to stay within `maxCanvasPxMobile`.
+- **File download** — uses `navigator.share({ files })` (Web Share API) on iPhone, and on an iPad whose browser announces itself as an iPad, where `<a download>` does not save the file; requires a user gesture and HTTPS. Elsewhere, Android included, and on an iPad that announces itself as a Mac, `<a download>`.
 - **UI** — the panel is a sheet; choosing the area on the map lowers it, and it comes back afterwards. The area is drawn and adjusted with one finger.
 
 ---

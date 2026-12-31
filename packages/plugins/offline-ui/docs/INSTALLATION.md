@@ -54,7 +54,8 @@ import "@geoleaf-plugins/offline-ui";
 
 There is **no call to make**. The offline engine belongs to the core: it is loaded on demand and
 initialised while the application boots, when the profile says so —
-`modules.offline.enabled: true` **and** `modules.pwa.enabled: true`. The keys, and what each
+`modules.offline.enabled: true` **and** `modules.pwa.enabled: true`. The menu entry that opens the
+panel is hidden by default: `modules.offline-ui.showButton: true` shows it. The keys, and what each
 changes, are in [CONFIGURATION.md](CONFIGURATION.md).
 
 ```javascript

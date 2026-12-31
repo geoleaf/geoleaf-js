@@ -4,14 +4,16 @@ title: print — la carte à l'échelle, composée puis exportée
 plugin_id: print
 package: "@geoleaf-plugins/print"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 96225b673
-date: 29 décembre 2026
+verifie_contre: e2983f2a6
+date: 30 décembre 2026
 ---
 
 # print — la carte à l'échelle, composée puis exportée
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/print` ·
 **Code :** `packages/plugins/print/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** L'outil de zone porte un nom, titre du volet, et le focus revient au bouton de la zone une fois celle-ci choisie. Relu : la zone.
 
@@ -203,8 +205,8 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 
 ## Configuration
 
-Bloc `modules.print` d'un profil. ⚠️ **Cette table n'est PAS gatée** — le garde de cette fiche ne lit
-que le manifeste.
+Bloc `modules.print` d'un profil. La colonne « Défaut » de cette table est confrontée aux défauts de
+`config.ts` par `packages/core/__tests__/guards/doc-capability-config.guard.test.ts` ; le reste se relit.
 
 | Clé                  | Type      | Défaut                                                 | Rôle                                                                                                                                                                                                                                                                                                                        |
 | -------------------- | --------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -340,11 +342,8 @@ chaque frappe — un titre de trente caractères coûtait trente compositions pl
 une capacité du core ni vers un autre plugin — ce qui est ce qui rend les deux surimpressions
 optionnelles pour de bon.
 
-`README.md` **est** dans `files[]` : il part dans l'archive npm, contrairement à celui de `table`.
-⚠️ Cette ligne citait aussi `addpoi`, **fusionné dans `editor`** — le paquet n'existe plus,
-la comparaison ne désigne rien. Et `print` n'est plus un cas isolé : le partage se relève à la
-commande, jamais ici —
-`node -e "const r=require('./scripts/lib/packages.cjs'); for (const p of r.plugins()) console.log(p.name, JSON.stringify(p.manifest.files))"`.
+`README.md` part dans l'archive npm, comme celui de tout paquet : npm l'y met toujours, qu'il soit dans
+`files[]` ou non.
 
 ---
 
@@ -367,8 +366,7 @@ silence.
 | §1.2 — le parcours en sept étapes          | **Les étapes y sont, plus leur ordre** : le volet s'ouvre d'abord, sur la vue courante, et l'emprise devient un choix parmi les réglages |
 | §2.2 — le montage du namespace             | ✅ **Vérifié exact**, y compris la garde de présence du core                                                                             |
 
-⚠️ **Ce que le CDC ne dit pas, et que la fiche ajoute** : les deux entrées d'`optional` sont fausses
-— et le gate ne commande que la surface d'interface — l'API programmatique reste vivante
+⚠️ **Ce que le CDC ne dit pas, et que la fiche ajoute** : le gate ne commande que la surface d'interface : l'API programmatique reste vivante
 sur un plugin « éteint ».
 
 Ce qui a été **retenu** du CDC et ne se lit pas dans le code : le positionnement (pourquoi un plugin

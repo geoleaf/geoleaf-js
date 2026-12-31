@@ -165,15 +165,13 @@ La vue que le cycle de vie de cette capacité reçoit ne le contient même pas �
 Le contraste entre `name` / `short_name` (lues des **deux** côtés) et les trois champs de manifeste
 est ce qui rend la distinction observable : sans lui, on croirait tout le bloc lu à l'exécution.
 
-### Un gate opt-in, et sans le piège de calendrier des autres
+### Un gate opt-in
 
-`enableWhenAbsent: false` — contrairement à la plupart des capacités in-core. Ce n'est pas une
-inconséquence : `modules.pwa` est **app-global**, il vit dans `profiles/geoleaf.config.json` et non
-dans une ressource de profil. Il est donc **déjà présent** dans la configuration lue par le gate de
-boot, avant toute fusion. Le piège qui force les autres capacités à l'opt-out ne s'applique pas ici.
+`enableWhenAbsent: false` — contrairement à la plupart des capacités in-core. `modules.pwa` est
+**app-global** : il vit dans `profiles/geoleaf.config.json` et non dans une ressource de profil.
 
-Et le gate est de toute façon **ré-appliqué après la fusion**, sur le bloc que l'étape #7 du module
-partagé passe au cycle de vie.
+Le gate se lit **après la fusion**, sur le bloc que l'étape #7 du module partagé passe au cycle de vie ;
+la fonction de menu `pwa.install` lit la même clé (`install.ts` → `_isOn`).
 
 ### Il n'y a pas de `config.ts`, et c'est un choix
 
@@ -251,8 +249,8 @@ le laisse tel qu'il était.
 `_requestPersistentStorage` (PW-17) appelle `navigator.storage.persist()`, qui fait sortir l'origine
 entière du régime « best-effort ». La portée est **l'origine, pas un magasin** : le verdict couvre
 d'un coup le Cache API et IndexedDB — donc l'`outbox`, dont les entrées sont des saisies terrain
-**sans autre copie**. C'est ce qui rend le geste indifférent à l'arbitrage du cache de tuiles à
-venir : quel que soit le magasin retenu, il est couvert.
+**sans autre copie**. Le cache de tuiles, qui vit dans
+les deux magasins (voir [`offline`](offline.md)), est donc couvert lui aussi.
 
 ---
 
@@ -323,9 +321,11 @@ Le fichier incriminé se contredisait d'ailleurs déjà lui-même : `packages/co
 
 ### Frontière `capabilities/` → `kernel/` (règle ESLint R.8)
 
-| Import                                   | Statut vis-à-vis de R.8                         |
-| ---------------------------------------- | ----------------------------------------------- |
-| `kernel/storage/index.js` (`SWRegister`) | **Baril** — l'enregistrement du SW reste kernel |
+| Import                                     | Statut vis-à-vis de R.8                                            |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| `kernel/storage/index.js` (`SWRegister`)   | **Baril** — l'enregistrement du SW reste kernel                    |
+| `kernel/shared/index.js` (`announce`)      | **Baril** — la bannière d'installation est dite au lecteur d'écran |
+| `kernel/security/index.js` (`DOMSecurity`) | **Baril** — l'icône de partage iOS, dessinée en DOM                |
 
 Le reste passe par `utils/` : `utils/log`, `utils/i18n`, `utils/general/dom-helpers`
 (`applyCssText`) et `utils/general/helpers-namespace` (`Helpers.lazyExecute`, qui sort
@@ -370,7 +370,8 @@ sources — un outil éprouvé sur une fixture continuerait de passer après le 
 **propriété par propriété** en CSSOM, ce qui n'est pas soumis à la directive CSP `style-src`,
 contrairement à un attribut `style`.
 
-Les deux bannières sont posées sur `document.body`, hors de la racine de l'application. Leur
+Les deux bannières se posent au pied de la carte, dans la grille de l'interface (`.gl-shell`), et sur
+`document.body` quand la page n'a pas l'interface (`banner-frame.ts` → `mountBanner`). Leur
 police n'est plus `inherit`, qui leur donnait celle de la page hôte : elles lisent
 `--gl-font-family`, la pile étant répétée en repli dans la chaîne — un style en ligne n'est lu par
 aucune gate, et une bannière peut s'afficher avant la feuille du thème (06/10/2026).

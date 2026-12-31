@@ -57,15 +57,20 @@ Per layer, declare which columns the table shows under the layer's `config.table
 }
 ```
 
-You can also drive the table programmatically:
+You can also drive the table programmatically, once its panel is built: the first press of its menu
+function builds it, or the boot does with `defaultVisible: true`. Before that, `show()`, `open()` and
+`toggle()` open nothing and leave a warning in the log.
 
 ```html
 <script type="module">
-    GeoLeaf.Table.setLayer("communes");
-    GeoLeaf.Table.show();
-    GeoLeaf.Table.setSelection(["feat-1", "feat-2"]);
-    GeoLeaf.Table.zoomToSelection();
-    GeoLeaf.Table.exportSelection("csv", { csvSeparator: ";" });
+    // A button of your page, pressed once the table has been opened.
+    document.querySelector("#export-communes").addEventListener("click", () => {
+        GeoLeaf.Table.setLayer("communes");
+        GeoLeaf.Table.show();
+        GeoLeaf.Table.setSelection(["feat-1", "feat-2"]);
+        GeoLeaf.Table.zoomToSelection();
+        GeoLeaf.Table.exportSelection("csv", { csvSeparator: ";" });
+    });
 
     document.addEventListener("geoleaf:table:selectionChanged", (e) => {
         console.log("selection:", e.detail);
@@ -79,7 +84,7 @@ You can also drive the table programmatically:
 
 | Key                  | Type         | Default                                     | Description                                                                                            |
 | -------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `enabled`            | `boolean`    | `true`                                      | Mounts the module on `geoleaf:map:ready` when `true`.                                                  |
+| `enabled`            | `boolean`    | `true`                                      | `false` switches the table off: no menu function, no panel.                                            |
 | `showButton`         | `boolean`    | `true`                                      | Offers the table in the menu (read by the core registry).                                              |
 | `defaultVisible`     | `boolean`    | `false`                                     | Opens the panel at boot.                                                                               |
 | `pageSize`           | `number`     | —                                           | **Deprecated, inert.** No default, no read site.                                                       |
@@ -101,6 +106,7 @@ You can also drive the table programmatically:
 | `show()`                             | Shows the table panel.                                                       |
 | `hide()`                             | Hides the panel and clears the highlight overlay.                            |
 | `toggle()` / `open()`                | Toggles the panel: `open` is another name for `toggle`.                      |
+| `isOpen()`                           | Tells whether the panel is shown.                                            |
 | `setLayer(layerId)`                  | Switches the active layer (`null`/`""` clears).                              |
 | `refresh()`                          | Reloads the current layer's features.                                        |
 | `sortByField(field)`                 | Cycles the sort for a field (none → asc → desc → none).                      |
@@ -153,8 +159,9 @@ one of the two, not both. The payloads are typed by `GeoLeafEventMap` in `@geole
 
 `geoleaf:table:rowActivated` says that the user **activated** a row: a double-click on it, or
 <kbd>Enter</kbd> while the row has the focus (every row is a Tab stop). The checkbox cell and
-the sort header never activate. The table opens nothing itself — what an activation means is
-the subscriber's decision.
+the sort header never activate. The table opens the entity's info card, through the core's
+`map-access` capability, then emits the event. Without that capability nothing opens and the event
+alone is emitted. The button at the head of each row does the same.
 
 ```js
 document.addEventListener("geoleaf:table:rowActivated", (e) => {
@@ -172,8 +179,8 @@ document.addEventListener("geoleaf:table:rowActivated", (e) => {
   like any click — no click is delayed — and the activation restores the selection of before
   that click: a `selectionChanged` subscriber sees two emissions around a double-click, the
   second carrying the initial selection. <kbd>Enter</kbd> emits none.
-- A row re-created by the virtual scroll loses the focus: past the virtual threshold, the
-  focused row does not survive a scroll.
+- A row re-created by the virtual scroll keeps the focus, as long as it is still among the rows
+  drawn.
 
 ---
 
@@ -223,7 +230,7 @@ The interface gives the table its place: the bottom pane, or a sheet on a phone.
 
 | Part          | Size (gzip)               |
 | ------------- | ------------------------- |
-| Plugin bundle | budget 50 KB (warn 38 KB) |
+| Plugin bundle | budget 23 KB (warn 18 KB) |
 
 No third-party runtime dependency is bundled (the OOXML writer is inlined and lazily imported). `@geoleaf/core` is accessed via `globalThis.GeoLeaf`; `maplibre-gl` is a peer dependency provided by the host page.
 

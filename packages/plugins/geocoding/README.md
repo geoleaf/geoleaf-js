@@ -223,7 +223,7 @@ Before the extraction (`@geoleaf/core` ≤ v3), geocoding was part of the core: 
 
 | Part          | Size (gzip)               |
 | ------------- | ------------------------- |
-| Plugin bundle | budget 25 KB (warn 18 KB) |
+| Plugin bundle | budget 8.6 KB (warn 7 KB) |
 
 No third-party runtime dependency is bundled (native `fetch`). `@geoleaf/core` is accessed via `globalThis.GeoLeaf`; `maplibre-gl` is a peer dependency provided by the host page.
 

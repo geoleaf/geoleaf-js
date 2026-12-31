@@ -50,7 +50,8 @@ from top to bottom in the panel beside the map, in the sheet at the foot of the 
 The value stays in the panel until the next measure. Pressing the function again, or Escape,
 stops the tool and leaves the drawing on the map.
 
-All features are mirrored to `localStorage` and restored on the next page load.
+All features are mirrored to `localStorage`. After a page load they come back at the first use of the
+tool, not before.
 
 ---
 
@@ -105,8 +106,7 @@ function getCollection(): GeoJSON.FeatureCollection;
 
 Builds an RFC 7946 GeoJSON `Blob` (enriched properties) and, by default, triggers a file
 download. Pass `{ download: false }` to obtain the `Blob` without downloading. The download
-uses the priority pattern `navigator.share` (iOS) → `<a download>` (desktop/Android) →
-`window.open` fallback.
+uses `navigator.share` on iOS, and `<a download>` everywhere else.
 
 ```typescript
 function exportGeoJSON(opts?: {
@@ -137,7 +137,7 @@ function getUnits(): Units;
 ### `getPrintableAnnotations()`
 
 Returns annotation descriptors consumed by `@geoleaf-plugins/print` when composing the print
-output. Only annotations within the current map viewport are included.
+output. Every annotation is returned, whatever the map shows.
 
 ```typescript
 interface PrintableAnnotation {
@@ -272,7 +272,7 @@ Tooltip annotations are DOM overlays anchored to geographic coordinates.
 - **Drag**: pointer-drag the annotation to move it; the anchor coordinate updates accordingly.
 - **Delete**: hover the annotation box; click the × button that appears.
 - **Persist**: annotations are included in `getCollection()` / `exportGeoJSON()` and are restored
-  from `localStorage` on the next page load.
+  from `localStorage` at the first use of the tool after a page load.
 
 ---
 
@@ -287,9 +287,9 @@ Tooltip annotations are DOM overlays anchored to geographic coordinates.
 
 ## Bundle budget
 
-| Part          | Size (gzip)           |
-| ------------- | --------------------- |
-| Plugin bundle | ~32 KB (budget 60 KB) |
+| Part          | Size (gzip)               |
+| ------------- | ------------------------- |
+| Plugin bundle | budget 28 KB (warn 25 KB) |
 
 Turf.js geodesic helpers (`@turf/distance`, `@turf/area`, `@turf/circle`, `@turf/centroid`,
 `@turf/helpers`) are bundled inline. `maplibre-gl` is a peer dependency provided by the host page.

@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf — Plugin development guide (repository contributors)"
+description: "How a GeoLeaf plugin is made, for contributors inside the repository: ESM package, declared functions, registry and build."
 ---
 
 # GeoLeaf — Plugin development guide (repository contributors)
@@ -61,10 +62,10 @@ my-plugin/
         ".": "./dist/my-plugin.js"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.0.0"
+        "@geoleaf/core": "^4.0.0"
     },
     "devDependencies": {
-        "@geoleaf/core": "^3.0.0",
+        "@geoleaf/core": "^4.0.0",
         "rollup": "^4.0.0",
         "typescript": "^5.0.0"
     }
@@ -139,7 +140,7 @@ if (_g.GeoLeaf) {
 ```typescript
 if (_g.GeoLeaf?.plugins?.register) {
     _g.GeoLeaf.plugins.register("my-plugin", {
-        version: _g.GeoLeaf._version, // core version (for compatibility)
+        version: "1.0.0", // the plugin's own version, not the core's
         requires: [], // required plugins (e.g. ["routing"])
         optional: [], // optional plugins
         label: "My Plugin (description)",
@@ -192,12 +193,8 @@ if (_g.GeoLeaf) {
 
 // --- Registration ---
 if (_g.GeoLeaf?.plugins?.register) {
-    const coreVersion = _g.GeoLeaf._version;
     _g.GeoLeaf.plugins.register("hello", {
-        // `version` is optional on both sides: under `exactOptionalPropertyTypes`, an ABSENT
-        // key and a key present but holding `undefined` are no longer interchangeable.
-        // Insert it conditionally rather than propagating the `undefined`.
-        ...(coreVersion !== undefined && { version: coreVersion }),
+        version: HelloService.version, // the plugin's own version, not the core's
         label: "Hello Plugin (example)",
         healthCheck: () => typeof _g.GeoLeaf?.Hello?.greet === "function",
     });
@@ -341,10 +338,10 @@ Reachable through `GeoLeaf.plugins` (a named export of the core):
 ```js
 // Example
 GeoLeaf.plugins.getLoadedPlugins();
-// → ["core", "poi", "connector", "hello"]
+// → ["core", "connector", "hello"]
 
 GeoLeaf.plugins.getInfo("hello");
-// → { name: "hello", version: "3.0.0", loaded: true, label: "Hello Plugin", healthCheck: fn }
+// → { name: "hello", version: "1.0.0", loaded: true, label: "Hello Plugin (example)", healthCheck: fn, … }
 ```
 
 ---
@@ -384,7 +381,7 @@ import {
 ```
 
 ::: warning
-**Rule:** import only the exports listed in [API_REFERENCE.md](API_REFERENCE.md). Do not import from internal subpaths (`@geoleaf/core/src/modules/...`).
+**Rule:** import only the exports listed in [API_REFERENCE.md](API_REFERENCE.md). Do not import from internal subpaths (`@geoleaf/core/src/...`).
 :::
 
 ---
@@ -425,7 +422,7 @@ if (GeoLeaf.plugins.isLoaded("offline-ui")) {
 | ------------------------------------------------ | ----------------------------------------- |
 | Pure ESM — no `require()`                        | GeoLeaf has been ESM-only since v2.0.0    |
 | Do not import `@geoleaf-plugins/*` from the core | The `no-plugin-in-core` rule              |
-| No access to the `src/modules/` internals        | Only the public API is stable             |
+| No access to the core's `src/` internals         | Only the public API is stable             |
 | Light healthCheck, free of side effects          | Called synchronously at boot              |
 | Declare `@geoleaf/core` in `peerDependencies`    | Avoids bundling two instances of the core |
 
@@ -433,7 +430,7 @@ if (GeoLeaf.plugins.isLoaded("offline-ui")) {
 
 ## See also
 
-- PLUGIN_REGISTRY_BOOT.md — internal architecture of the registry
+- [PLUGIN_REGISTRY_BOOT.md](https://github.com/geoleaf/geoleaf-js/blob/main/docs/specs/contrats/PLUGIN_REGISTRY_BOOT.md) — internal architecture of the registry
 - [API_REFERENCE.md](API_REFERENCE.md) — complete list of the public named exports
 - [ARCHITECTURE_GUIDE.md](ARCHITECTURE_GUIDE.md) — boot sequence and lazy modules
 - `packages/plugins/connector/src/entry.ts` — the simplest reference implementation

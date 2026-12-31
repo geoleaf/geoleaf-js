@@ -1,12 +1,13 @@
 ---
 title: "GeoLeaf.CONSTANTS – Global constants documentation"
+description: "GeoLeaf.CONSTANTS: the read-only object that gathers the default values used across the library, and what each one sets."
 ---
 
 # GeoLeaf.CONSTANTS – Global constants documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
-**Source file**: `packages/core/src/modules/utils/constants/index.ts`
+**Source file**: `packages/core/src/utils/constants/constants.ts`
 
 ---
 
@@ -299,7 +300,7 @@ To configure different values, use the JSON configuration file:
 
 When a new module needs constants:
 
-1. Add the value to `packages/core/src/modules/utils/constants/index.ts`
+1. Add the value to `packages/core/src/utils/constants/constants.ts`
 2. Follow the `UPPER_SNAKE_CASE` convention
 3. Group by functional domain (Map, POI, Route, GeoJSON, UI)
 4. Document it here
@@ -307,29 +308,12 @@ When a new module needs constants:
 
 ---
 
-## Modules using these constants
+## Where the core reads them
 
-**Map**:
+| Constant                         | Read by                                                                |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `DEFAULT_ZOOM`, `DEFAULT_CENTER` | `src/kernel/map/facade.ts`, `src/kernel/api/initialization-manager.ts` |
+| `GEOJSON_MAX_ZOOM_ON_FIT`        | `src/kernel/geojson/shared.ts`, `src/kernel/geojson/core.ts`           |
 
-- `geoleaf.core.ts` — map initialisation
-- `globals.baselayers.ts` — zoom handling on the basemap
-
-**POI**:
-
-- `built-in/poi/markers.ts` — creation of the MapLibre markers
-- `built-in/poi/sidepanel.ts` — side panel dimensions
-- `built-in/poi/renderers/lightbox-manager.ts` — lightbox transitions
-
-**Route**:
-
-- `geoleaf.route.ts` — route fitBounds
-- `built-in/route/` — waypoints
-
-**GeoJSON**:
-
-- `built-in/geojson/loader/` — fitBounds and point styling
-- `adapters/maplibre/maplibre-primitives.ts` — `circle-radius` paint
-
-**UI**:
-
-- `modules/ui/controls.ts` — full-screen delay
+The other constants are part of the public API: they are there for the code of an integrator, and the
+core does not read them.

@@ -4,7 +4,7 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d0740aa80
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** `packages/plugins/studio/package.json` en 2.0.2 : les textes d'aide des réglages suivent l'inventaire corrigé, sans autre changement. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (d0740aa80).** Studio 2.0.1 : ouvre et exporte un profil dont plusieurs couches partagent un fichier ; à la publication, le fichier renommé l'est dans chaque couche qui le lit. Relu : la publication.
 
@@ -715,6 +717,8 @@ stateDiagram-v2
     Repris --> Neuf: « Nouveau » confirmé
     Travail --> Ouvert: « Ouvrir… » confirmé
     Neuf --> Ouvert: « Ouvrir… »
+    Repris --> Ouvert: « Ouvrir… » confirmé
+    Ouvert --> Neuf: « Nouveau » confirmé
     Ouvert --> Travail: changement
 ```
 

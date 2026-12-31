@@ -12,11 +12,11 @@ Thank you for your interest in contributing. This document covers the workflow f
 
 ## Prerequisites
 
-| Tool      | Version                                      | Where it is declared                 |
-| --------- | -------------------------------------------- | ------------------------------------ |
-| Node.js   | ≥ 22.13.0                                    | `package.json` → `engines`, `.nvmrc` |
-| npm       | ships with Node 22 (workspaces are required) | —                                    |
-| Turborepo | via `npx turbo` — no global install needed   | `turbo.json`                         |
+| Tool      | Version                                      | Where it is declared       |
+| --------- | -------------------------------------------- | -------------------------- |
+| Node.js   | ≥ 22.22.3                                    | `package.json` → `engines` |
+| npm       | ships with Node 22 (workspaces are required) | —                          |
+| Turborepo | via `npx turbo` — no global install needed   | `turbo.json`               |
 
 ---
 
@@ -24,6 +24,7 @@ Thank you for your interest in contributing. This document covers the workflow f
 
 ```bash
 git clone https://github.com/geoleaf/geoleaf-js.git
+cd geoleaf-js
 ```
 
 ```bash
@@ -50,14 +51,15 @@ The workspace globs are **explicit**, and deliberately so:
 ⚠️ Never widen this to `packages/*/*` — it would capture generated artefacts
 (`core/node_modules`, `core/dist`…) as workspaces.
 
-| Directory                    | Role                                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `apps/geoleaf-app/`          | the deployable **application** — single source of the 3 shipped deploy variants. `private: true`, never published to npm |
-| `packages/core/`             | `@geoleaf/core` — the library                                                                                            |
-| `packages/plugins/*`         | the published plugins (`@geoleaf-plugins/*`)                                                                             |
-| `packages/libs/*`            | `field-renderer`, `host-runtime` — shared by core and plugins                                                            |
-| `packages/build-config/`     | shared build configuration, private                                                                                      |
-| `packages/_plugin-template/` | scaffold, **outside** the workspaces (`!packages/_*`)                                                                    |
+| Directory                    | Role                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `apps/geoleaf-app/`          | the deployable **application** — single source of the deploy variants. `private: true`, never published to npm            |
+| `packages/core/`             | `@geoleaf/core` — the library                                                                                             |
+| `packages/plugins/*`         | the published plugins (`@geoleaf-plugins/*`)                                                                              |
+| `packages/libs/*`            | `field-renderer`, `host-runtime`, `profile-bundle`, `profile-kit` — shared by core, plugins, the build and the MCP server |
+| `packages/mcp/`              | `@geoleaf/mcp` — the MCP server that writes a map from a request                                                          |
+| `packages/build-config/`     | shared build configuration, private                                                                                       |
+| `packages/_plugin-template/` | scaffold, **outside** the workspaces (`!packages/_*`)                                                                     |
 
 **The list of packages and their versions is derived, not maintained by hand:**
 
@@ -81,20 +83,19 @@ npm run ci:local
 
 It reproduces the `.github/workflows/ci.yml` gate sequence locally, and it is the **only**
 criterion before spending CI quota. The script holds a verified property — `ci:local ⊇ ci.yml`
-— asserted at every run by `scripts/lib/test-scope.cjs`, which throws if the local unit gate
-covers less than the remote one.
+— checked by `scripts/verify-ci-parity.cjs`: every gate of `ci.yml` is run by `ci:local` (or by
+`atelier:check`), or exempted with its reason.
 
 ```bash
 node scripts/ci-local.cjs --bail    # stop at the first failing gate
 node scripts/ci-local.cjs --e2e     # also build the deploy variants and run Playwright
 ```
 
-### Push protocol — GitHub Actions quota is scarce (free account)
+### Before you push
 
-1. **Always** run `npm run ci:local` before any push. It must be **100 % green**.
-2. **Green locally** → normal push allowed. This is the **only** case where a CI run is warranted.
-3. **Red, not run, or pushing a WIP** → push with **`[skip ci]`** in the commit message.
-4. Pushes stay **occasional** (end of branch), not one per commit.
+1. Run `npm run ci:local` before you open or update a pull request. It must be **100 % green**.
+2. On this repository, `ci.yml` runs on every push to `main` and on every pull request that targets it.
+3. The E2E suite is not part of that run: it is played every night, and by a manual run of the workflow.
 
 ### Hooks
 
@@ -121,7 +122,7 @@ npm run typecheck -w packages/core   # tsc --noEmit on @geoleaf/core
 ### Unit tests (Vitest)
 
 ```bash
-npm run test:vitest                  # every package, `projects` mode
+npm run test:vitest                  # the root `projects` run — some packages are excluded, see below
 npm run test:vitest:core             # @geoleaf/core only
 npm run test:coverage                # @geoleaf/core, through turbo — the exact gate command
 npm run test:coverage:all            # the aggregate, including packages excluded from the root run
@@ -163,7 +164,8 @@ The HTML report lands in `packages/core/coverage/index.html`. In CI it is upload
 ### E2E tests (Playwright)
 
 ```bash
-npm run build:deploy    # build the 3 deploy variants first
+npm run build:deploy             # deploy-core and deploy-full
+npm run build:deploy-coverage    # then deploy-coverage, the instrumented copy
 ```
 
 ```bash
@@ -209,7 +211,7 @@ Commit format (loose Conventional Commits):
 ```
 type(scope): short description
 
-feat(poi): add cluster threshold warning
+feat(cluster): add a threshold warning
 fix(init): correct secondary module load order
 chore(eslint): activate no-explicit-any warn
 ```
@@ -277,7 +279,7 @@ node scripts/verify-core-standalone.cjs
 
 ### ESM-only plugins
 
-`packages/plugins/offline-ui/` and `packages/plugins/addpoi/` declare `"type": "module"` and
+Every package under `packages/plugins/` declares `"type": "module"` and
 must contain no `require()` and no `module.exports` — tests and `__mocks__/` included. The
 single exception is a `require()` targeting a genuinely CommonJS module (`*.cjs`).
 
@@ -299,7 +301,8 @@ No `@ts-nocheck`, and no `any` where a real type exists. Shared interface patter
 ### Security
 
 - Never bypass `escapeHtml` / `sanitizeHtml` from `packages/core/src/kernel/security/`.
-- Never use `innerHTML` without a `// SAFE: <justification>` comment.
+- Never assign a string to `innerHTML`: lint refuses it (`no-unsanitized`). Markup enters the page through
+  `packages/core/src/kernel/security/dom-security.ts`.
 
 ### Generated artefacts — never edited by hand
 

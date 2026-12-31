@@ -101,7 +101,7 @@ Le bloc vit à la **racine** (`profiles/geoleaf.config.json`), pas dans un profi
 qui disparaîtrait selon le profil affiché serait un piège — on ne pourrait plus revenir.
 
 ⚠️ **Double gate, comme [`theme-toggle`](theme-toggle.md)** : `enableWhenAbsent: true` ne concerne
-que **l'enregistrement du module** ; le **défaut destiné à l'intégrateur est OFF**, décidé quand le menu
+que **le démarrage du module** ; le **défaut destiné à l'intégrateur est OFF**, décidé quand le menu
 est dessiné, sur la configuration fusionnée. Le CDC source annonçait `enableWhenAbsent: false` — voir
 §Écarts au CDC.
 
@@ -224,8 +224,8 @@ préserve ce contrat tout en servant de canal « forcer sans ancrer ».
 ### Dépendance de cycle de vie
 
 `module.ts` → `ProfileSwitcherModule` : `id = "profile-switcher"`,
-`dependencies = ["geojson"]`. `init()` et `destroy()` ne font **rien** : la liste est lue quand les
-réglages s'ouvrent.
+`dependencies = ["geojson"]`. `init()` et `destroy()` ne font **rien** : la liste est lue quand
+l'en-tête est dessiné et quand elle s'ouvre, ou à l'ouverture des réglages sur téléphone.
 
 Position dans `presets/manifest.full.ts` : **appendue** au moment de son ajout, et un
 test le vérifie. L'ordre d'enregistrement est observable par introspection et le golden master

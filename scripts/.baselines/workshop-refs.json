@@ -1,8 +1,8 @@
 {
     "_comment": "WREF-01/02 — jetons d'atelier par FAMILLE (B-nnn, D-nn, Sprint N, sprint N, Sx.y, phase N.N, lot N, R.N, task N.N, tâche N.N, TN.N, roadmap_*, _docs_projet/) par fichier PUBLIC, gelés à la pose. DÉCROISSANT uniquement : trier un fichier (trois seaux — traçabilité pure : retirer le jeton ; le renvoi porte le motif : réécrire la phrase ; la phrase n'existe que pour le renvoi : la retirer), puis --update-baseline. Jamais de sed : la roadmap code-autonome porte l'avertissement mesuré.",
     "_generated": "node scripts/check-workshop-refs.cjs --update-baseline",
-    "files": 39,
-    "tokens": 146,
+    "files": 35,
+    "tokens": 135,
     "entries": {
         ".github/workflows/ci.yml": {
             "workshopPath": 1
@@ -21,15 +21,6 @@
         },
         "docs/reference/DOCS_SOURCE_AND_SYNC.md": {
             "workshopPath": 2
-        },
-        "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md": {
-            "workshopPath": 1
-        },
-        "docs/reference/MONOREPO_STRUCTURE.md": {
-            "workshopPath": 2
-        },
-        "docs/reference/MONOREPO_WORKFLOW.md": {
-            "workshopPath": 5
         },
         "packages/core/__tests__/guards/doc-profile-examples.guard.test.ts": {
             "workshopPath": 1
@@ -59,15 +50,11 @@
         "scripts/audit-cleanup.cjs": {
             "workshopPath": 1
         },
-        "scripts/audit-guides-paths.baseline.json": {
-            "workshopPath": 1
-        },
         "scripts/audit-report-freshness.cjs": {
             "workshopPath": 10
         },
         "scripts/audit-vision-paths.baseline.json": {
-            "roadmap": 1,
-            "workshopPath": 6
+            "workshopPath": 5
         },
         "scripts/check-config-consumers.cjs": {
             "workshopPath": 1

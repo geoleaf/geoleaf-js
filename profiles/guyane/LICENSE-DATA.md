@@ -196,3 +196,18 @@ Aucune transformation. La couche `batiment` existe à partir du zoom 15 ; le ser
 
 `nb_sites`, sur les communes, n'est pas une donnée publiée : la jointure spatiale le calcule dans
 le navigateur, en comptant les points de `sites-973.geojson` dans chaque contour.
+
+## Services appelés à la demande
+
+Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
+
+- **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS (`valhalla1.openstreetmap.de`,
+  adresse par défaut des greffons), données © OpenStreetMap contributors, ODbL.
+- **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en repli,
+  Mapterhorn — adresses par défaut du greffon.
+- **Recherche d'adresse** : Nominatim (OpenStreetMap), ODbL.
+
+## Fond de carte
+
+Esri, OpenTopoMap (CC-BY-SA, données OpenStreetMap et SRTM) et IGN — Géoportail, lus en direct, chacun sous son attribution affichée. Le relief des fonds 3D
+vient de Terrain Tiles (AWS Open Data).

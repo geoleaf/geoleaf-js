@@ -80,7 +80,7 @@ would make every arrival read as a departure.
 
 ## What the driver controls
 
-A session takes the screen: the interface steps aside until it ends. It puts two controls on the map,
+A session takes the screen: the interface steps aside until it ends. It puts its controls on the map,
 with a status line above them:
 
 - **Stop guidance** ends the session from any state. It reads **Finish** once the destination is
@@ -88,6 +88,8 @@ with a status line above them:
 - **Continue** appears at an intermediate stop, which holds until the driver leaves it. Driving
   away releases the stop too, without touching the screen: a parked vehicle stays held, and one
   more than three arrival radii from the stop does not.
+- **Spoken announcements** turns the voice off and on again. It is there only when the
+  platform can speak.
 
 The status line stays empty while everything is well. When a recomputation is refused, it says why
 for as long as the driver is off route, and guidance carries on along the route it has. When no

@@ -1,10 +1,11 @@
 ---
 title: "Server contract — what GeoLeaf requires from a data server"
+description: "What GeoLeaf sends to a data server and how it reads each answer: pulling a layer for offline use, writing edits, renewing a session."
 ---
 
 # Server contract — what GeoLeaf requires from a data server
 
-**Applies to:** `@geoleaf/core` v3.x · `@geoleaf-plugins/connector`
+**Applies to:** `@geoleaf/core` v4.x · `@geoleaf-plugins/connector`
 
 ::: info
 **This page is for whoever runs the server.** It says what GeoLeaf sends and how it reads each

@@ -1,22 +1,10 @@
 # Schéma d'architecture — Core, Plugins, Registry, Boot Sequence
 
-> ⚠️ **Relu contre le code le 27/07/2026** (refonte documentaire V3). Annexe **vivante** du
-> [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) : elle suit le code, elle n'est
-> pas gelée. Corrections appliquées ci-dessous, avec leur motif.
->
-> **La nuance qui compte, et que la version précédente écrasait :** il y avait **deux**
-> mécanismes « lazy », et un seul a disparu.
->
-> | Mécanisme                                                                        | État                                                                                                                               |
-> | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-> | `PluginRegistry.registerLazy(name, resolver)` + `.load()`                        | **VIVANT** — les deux membres sont dans `kernel/api/plugin-registry.ts`. C'est le lazy au niveau bundle, utilisé par les capacités |
-> | `GeoLeaf._loadModule()` · `GeoLeaf._loadAllSecondaryModules()` · `src/lazy/*.ts` | **SUPPRIMÉS** — `bundle-esm-entry.ts:20` : « BREAKING (S5) … are gone ». Le répertoire n'existe pas                                |
->
-> Confondre les deux fait croire que le registre est mort ; il ne l'est pas.
+> Annexe **vivante** du [`PLUGIN_ARCHITECTURE_SPEC.md`](PLUGIN_ARCHITECTURE_SPEC.md) : elle suit le
+> code, elle n'est pas gelée. Le chargement paresseux d'un plugin passe par
+> `PluginRegistry.registerLazy(name, resolver)` et `.load()` (`kernel/api/plugin-registry.ts`).
 
-**Version produit :** GeoLeaf Platform V2
-**Version :** 2.0.0
-**Date :** mars 2026
+**Produit :** `@geoleaf/core` — la version est celle de `packages/core/package.json`
 
 📌 **Ancrage des chemins.** Un chemin cité sans racine se lit depuis `packages/core/src/`. Un
 chemin qui commence par `packages/`, `scripts/`, `profiles/`, `apps/` ou `docs/` est relatif à la
@@ -28,7 +16,7 @@ chemin qui commence par `packages/`, `scripts/`, `profiles/`, `apps/` ou `docs/`
 
 ## 1. Vue d'ensemble
 
-GeoLeaf V2 est structuré autour d'un **core MIT** et de **plugins MIT optionnels**. Le core initialise l'application via deux registres complémentaires :
+GeoLeaf est structuré autour d'un **core MIT** et de **plugins MIT optionnels**. Le core initialise l'application via deux registres complémentaires :
 
 - **PluginRegistry** (`kernel/api/plugin-registry.ts`) — registre léger de plugins et modules lazy chargés à runtime. Surface publique via `GeoLeaf.plugins.*`.
 - **ModuleRegistry** (`app/module-registry.ts`) — orchestrateur de cycle de vie des modules internes via graphe de dépendances (tri topologique). Surface publique via `GeoLeaf.registry`.
@@ -41,7 +29,7 @@ Un plugin monte lui-même son namespace (`GeoLeaf.Connector`, `GeoLeaf.Editor`, 
 
 ```mermaid
 flowchart TD
-    A[GeoLeaf Core MIT<br/>geoleaf.esm.js] --> B[Globals B1→B11<br/>APIController]
+    A[GeoLeaf Core MIT<br/>geoleaf.esm.js] --> B[globals/<br/>APIController]
     B --> C[GeoLeaf.plugins<br/>PluginRegistry]
     B --> M[GeoLeaf.registry<br/>ModuleRegistry]
     C --> D[Plugin Connector]
@@ -58,16 +46,11 @@ flowchart TD
     E --> H[GeoLeaf.Editor.AddForm]
     F --> I[startApp + ModuleRegistry.init]
     I --> J[MapLibre GL JS via IMapAdapter]
-    I --> K[Init plugins optionnels]
+    K[Plugins] -->|"s'abonnent eux-mêmes aux événements"| F
 ```
 
-> ⚠️ **Ce graphe listait HUIT modules noyau et cinq optionnels — corrigé le 11/08/2026.**
-> Il y a **six** modules noyau (`app/boot-install.ts:110` : _« 6 kernel modules, not
-> 8 »_) ; `SecurityModule` et `APIModule` étaient des enveloppes vidées, `POIModule` est dissous
-> au S9, et `TableModule` / `SearchModule` n'ont **jamais eu de classe** dans ce dépôt. Les
-> capacités (route, labels, legend…) ne sont plus des nœuds nommés : elles sont enregistrées par
-> le preset (`presets/apply-preset.ts:203`), gatées par la config. Côté plugins, `AddPOI` a
-> fusionné dans `editor` — le namespace vivant est `GeoLeaf.Editor.AddForm`.
+> Les modules noyau sont enregistrés par `app/boot-install.ts`, ceux des capacités par le preset
+> (`presets/apply-preset.ts`), gatés par la config.
 
 ---
 
@@ -96,7 +79,9 @@ sequenceDiagram
     B->>C: GeoLeaf.loadConfig(geoleaf.config.json)
     B->>MR: Pass 1 + Pass 2 — déclarations et modules de capacité du preset
     B->>C: Config.loadActiveProfileResources()
+    B->>C: langue de l'interface
     B->>B: hook beforeBoot de l'hôte (s'il en passe un)
+    B->>C: langue de l'interface, si le hook l'a changée
     B->>MR: init(adapter, effectiveCfg, options) — tri topologique
     MR->>C: CoreMapModule.init() → GeoLeaf.init() → MaplibreAdapter → MapLibre GL JS
     MR->>C: SharedModule.init() → capacités pwa puis offline (si modules.pwa ET modules.offline)
@@ -153,6 +138,14 @@ PluginRegistry.canActivate(name: string): boolean;  // vérifie requires[]
 PluginRegistry.getLoadedPlugins(): string[];
 PluginRegistry.getAvailableModules(): string[];     // chargés + lazy disponibles
 PluginRegistry.getInfo(name: string): PluginEntry | null;
+PluginRegistry.isLazyAvailable(name: string): boolean;
+PluginRegistry.isLazyAction(action: string): boolean;
+PluginRegistry.ensureLoadedForAction(action: string): Promise<void>;
+
+// Capacités et chargeurs de couche
+PluginRegistry.registerCapability(decl: ICapabilityDeclaration): void;
+PluginRegistry.registerLayerLoader(pluginId: string, loader: PluginLayerLoader): void;
+PluginRegistry.getLayerLoader(pluginId: string): PluginLayerLoader | undefined;
 
 // Chargement lazy
 PluginRegistry.load(name: string): Promise<void>;   // rejette si inconnu
@@ -211,7 +204,7 @@ GeoLeaf.registry.register(new MyCustomModule());
 
 // Après init() — accès aux modules
 const geojson = GeoLeaf.registry.get<GeoJSONModule>("geojson");
-GeoLeaf.registry.has("search"); // → boolean
+GeoLeaf.registry.has("legend"); // → boolean
 GeoLeaf.registry.getAll(); // → readonly ICoreModule[]
 GeoLeaf.registry.getUISlots(); // → IModuleUISlot[] : ce que les modules offrent au menu
 ```
@@ -278,35 +271,23 @@ GeoLeaf.createMap(targetId, options); // → IMapAdapter (multi-carte)
 
 ---
 
-## 9. Bundle Lite — **RETIRÉ** (section requalifiée le 11/08/2026)
+## 9. Bundle allégé
 
-🛑 **Le build « Lite » n'existe plus, et cette section le décrivait au présent sur douze
-lignes.** `packages/core/rollup.config.mjs:650` l'acte : _« The frozen "lite" build (S4, presets
-chantier) is GONE. It was never served »_.
-
-**Les cinq artefacts nommés ici sont introuvables**, vérifié un par un sur le disque :
-`bundle-core-lite-entry.ts`, `app/boot-lite.ts`, `globals.api-lite.ts`, la classe `APILiteModule`,
-et le registre `_registryLite`. S'y ajoutaient les quatre noms déjà faux ailleurs dans cette fiche
-(`SecurityModule`, `APIModule`, `POIModule`, `TableModule`/`SearchModule`) et une **mesure de
-taille recopiée en prose** — « ~70 KB gz / ~259 KB raw », « ~30 % plus petit » — sur un bundle
-qui ne se construit plus, donc invérifiable par construction. C'est le mode d'échec 5 du pré-vol :
-un chiffre qu'on ne peut plus re-mesurer ne se périme pas, il se fossilise.
-
-**Ce qui remplace la variabilité que le Lite portait** : les **presets** (`presets/`), qui gatent
-les modules de capacité à l'enregistrement (`apply-preset.ts:203`). Une entrée qui n'a pas besoin
-de `pwa`/`offline` les laisse tomber par son manifeste, sans build parallèle à maintenir.
+GeoLeaf livre un seul bundle. Une entrée qui n'a pas besoin d'une capacité (`pwa`, `offline`…) la
+laisse hors de son manifeste, et elle sort du bundle par tree-shaking : la recette est
+`packages/core/examples/minimal/entry.ts`, les modules restants sont gatés par `presets/apply-preset.ts`.
 
 ---
 
 ## 10. Références
 
-- [INITIALIZATION_FLOW.md](INITIALIZATION_FLOW.md) — séquence d'initialisation complète (B1→B11)
+- [INITIALIZATION_FLOW.md](INITIALIZATION_FLOW.md) — séquence d'initialisation complète
 - [MODULE_CONTRACT.md](MODULE_CONTRACT.md) — contrats de modules et frontières lazy
 - `packages/core/src/kernel/api/plugin-registry.ts` — implémentation `PluginRegistry`
 - `packages/core/src/app/module-registry.ts` — implémentation `ModuleRegistry` (source de vérité de l'ordre d'init)
 - `packages/core/src/contracts/core-module.contract.ts` — `ILifecycleModule` / `IUISlotModule` / `ICoreModule`
 - `packages/core/src/contracts/map-adapter.contract.ts` — `IMapAdapter`
-- `packages/plugins/offline-ui/docs/` — documentation du plugin (relu le 10/08/2026 : la ligne citait aussi `packages/plugins/addpoi/docs/`, **répertoire absent** depuis la fusion d'`addpoi` dans `editor`)
+- `packages/plugins/offline-ui/docs/` — documentation du plugin
 
 ⚠️ _Ces chemins sont cités en **code inline**, pas en liens : un lien relatif depuis
 `docs/specs/contrats/` vers `packages/core/src/` traverse trois niveaux et casse au
@@ -315,6 +296,4 @@ tous morts — ils avaient été écrits pour un emplacement antérieur du docum
 
 ---
 
-**Dernière mise à jour :** mars 2026
-
-**Version GeoLeaf :** 2.0.0 — Platform V2
+**Version GeoLeaf :** celle de `packages/core/package.json`

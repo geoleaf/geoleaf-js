@@ -138,7 +138,8 @@ bars: recipe 12 of the [cookbook](./COOKBOOK.md).
 | `destroyMobileToolbar`, `destroyDesktopPanel`                   | `destroyShell` |
 
 `openPanel`, `closePanel`, `getOpenPanel`, `openPane`, `closePane` and `setPaneSize` keep their names and
-now answer at every width. `setPaneSize` takes `"half"` too.
+now answer at every width, but `setPaneSize`: it sizes the sheet of a phone, and answers `false`
+where there is none. It takes `"half"` too.
 
 On the plugins, a method that took an element to open next to takes none: `Isochrone.open()`,
 `Editor.toggleMenu()`, `Geocoding.open()`. The event `geoleaf:legend:ready` no longer carries

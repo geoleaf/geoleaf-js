@@ -14,26 +14,27 @@ profiles/
     ├── LICENSE-DATA.md               ← licences des données embarquées
     ├── config/
     │   ├── core/                     ← configuration du cœur
-    │   │   ├── taxonomy.json         ← catégories, sous-catégories, icônes POI
     │   │   ├── themes.json           ← presets de visibilité des couches, et vue cadrée par thème (`view`)
     │   │   ├── layers.json           ← registre des couches
     │   │   ├── basemaps.json         ← fonds de carte
     │   │   ├── ui.json               ← UI + searchConfig + layerManagerConfig + scaleConfig
-    │   │   └── features.json         ← mapOptions (clustering → modules.cluster)
-    │   └── plugins/                  ← un fichier par plugin configuré
-    │       ├── storage.json          ← = bloc modules.storage (contenu défini par le plugin)
+    │   │   ├── features.json         ← mapOptions (clustering → modules.cluster)
+    │   │   ├── menu.json             ← onglets, fonctions et réglages de l'interface
+    │   │   └── mapping.json          ← correspondance des champs d'une source, au besoin
+    │   └── plugins/                  ← un fichier par capacité ou plugin configuré
+    │       ├── taxonomy.json         ← = bloc modules.taxonomy : catégories, sous-catégories, icônes
+    │       ├── offline.json          ← = bloc modules.offline (hors ligne, moteur du core)
     │       ├── editor.json           ← = bloc modules.editor
     │       └── geocoding.json        ← = bloc modules.geocoding (@geoleaf-plugins/geocoding)
     ├── layers/{layer-id}/            ← par couche : {id}_config.json + styles/ + data/
-    ├── icons/                        ← sprites SVG du profil
-    └── data/                         ← données partagées (snapshots, FlatGeobuf…)
+    └── icons/                        ← sprites SVG du profil
 ```
 
 Le fichier `profile.json` est le **seul nom imposé**. Tous les autres chemins sont déclarés
 dans son manifeste `Files` (`themesFile`, `layersFile`, `basemapsFile`,
-`uiFile`, `featuresFile`, `modules.{moduleId}`), relatifs au dossier du profil.
+`uiFile`, `featuresFile`, `menuFile`, `mappingFile`, `modules.{moduleId}`), relatifs au dossier du profil.
 
-Le nom d'un fichier plugin est l'**id de module** du Plugin Contract v1 (`storage`,
+Le nom d'un fichier plugin est l'**id de module** du Plugin Contract v1 (`offline`,
 `geocoding`, `editor`, `print`, `measure`, `cog`…), pas le nom du package npm. Le core ne
 valide pas le contenu de ces fichiers : chaque bloc appartient au plugin (INV-CONFIG).
 
@@ -110,13 +111,13 @@ département).
 
 - **Au boot** : contrôle structurel léger embarqué (`id`, types critiques) — voir
   `docs/reference/GUIDE_VALIDATION_PROFILS.md`.
-- **En dev / CI** : `npm run validate:profiles` (AJV, `schemas/profile.schema.json`).
+- **En dev / CI** : `npm run validate:profiles` (AJV, les schémas de `schemas/`).
 
 ## Règles
 
 - `profiles/` est la **source unique** des profils — `deploy/` est généré, ne jamais
   l'éditer pour un changement durable.
-- Les données volumineuses (GeoJSON, FlatGeobuf) restent dans `layers/{id}/data/` ou
-  `data/` : elles sont chargées à la demande et ne doivent **jamais** entrer dans un
+- Les données volumineuses (GeoJSON, FlatGeobuf) restent dans
+  `layers/{id}/data/` : elles sont chargées à la demande et ne doivent **jamais** entrer dans un
   fichier de configuration ni dans le bundle.
-- `mapping.json` n'existe plus dans le contrat modulaire (chemin legacy uniquement).
+- `mapping.json` se déclare par `Files.mappingFile` et sert les couches dont la source nomme ses champs autrement.

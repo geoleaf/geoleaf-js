@@ -1,10 +1,11 @@
 ---
 title: "GeoLeaf — Usage via CDN and npm"
+description: "Load GeoLeaf from UNPKG, jsDelivr, npm or a local ESM bundle, with a complete HTML example."
 ---
 
 # GeoLeaf — Usage via CDN and npm
 
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 
 ---
 
@@ -216,26 +217,20 @@ Core.init({
 ## 6. API `GeoLeaf.Core.init(...)`
 
 ```typescript
-interface GeoLeafCoreInitOptions {
-    mapId: string;
-    center: [number, number]; // [lat, lng] — GeoLeaf convention
-    zoom: number;
-    theme?: string;
-    basemapId?: string;
-    configUrl?: string;
-    onReady?: (ctx: GeoLeafCoreContext) => void;
-    onError?: (error: unknown) => void;
+interface CoreInitOptions {
+    mapId: string; // id of the container — required
+    center?: [number, number]; // [lat, lng] — GeoLeaf convention
+    zoom?: number;
+    theme?: string; // "light" or "dark", first map only
+    mapOptions?: object; // engine options: minZoom, maxZoom, maxPitch, maxBounds…
 }
 
-interface GeoLeafCoreContext {
-    map: maplibregl.Map;
-    baselayers?: unknown;
-    ui?: unknown;
-    config?: unknown;
-}
+// Core.init(options: CoreInitOptions): IMapAdapter | null
 ```
 
-> **Note:** the `map` type in the context is `maplibregl.Map`.
+> **Note:** any other key is ignored without a word — `configUrl` included: a profile is loaded by
+> `GeoLeaf.boot()`. `Core.init()` never throws: it logs the reason and returns `null`. The MapLibre
+> map is `adapter.getNativeMap?.()`.
 
 ::: warning
 

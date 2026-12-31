@@ -137,18 +137,18 @@ projets sont **bornés** — leur `testMatch` NOMME les specs éprouvées sur ce
   `page.route` voit une fois `profile-bundle.json` et le GeoJSON du polygone). Une interception plus
   tardive lui échapperait : `serviceWorkers: "block"` en est alors le remède.
 - 📌 **Premier passage vert le 12/09/2026, sous la cible `nginx` seulement.** `ports`, la référence,
-  ne l'a pas joué : démarrer un serveur est interdit en session. Le cron E2E du dépôt public, qui
-  installe WebKit et lance tous les projets sur `ports`, le jouera une fois ce travail porté.
+  ne l'a pas joué : démarrer un serveur est interdit en session. Le cron E2E du dépôt public ne
+  joue pas ces projets : il n'installe que Chromium.
 
 > 🛑 Cette ligne a annoncé « **41 fichiers de specs** » jusqu'au 08/08/2026, dans la phrase même
 > qui refusait de recopier le décompte des tests — mesure du jour : **42**. Le 41 avait été posé le
 > 05/08, et `31-offline-second-load.spec.ts` est arrivé le 07/08. Deux jours ont suffi.
 
-| Variante   | Contenu                                         | Servie depuis            | Specs                                                                   |
-| ---------- | ----------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
-| `core`     | core seul                                       | `deploy/deploy-core`     | ~20 fichiers (01, 04, 06, 11→16, 19, `cfg-*`…)                          |
-| `full`     | offline-ui + cog + **editor** (édition unifiée) | `deploy/deploy-full`     | `02-storage`, `03-storage-poi`, `09-editor`, `17-cog`, `29`, `30`, `31` |
-| `coverage` | copie **instrumentée** de core (istanbul)       | `deploy/deploy-coverage` | `07-boot-sequence`, `20-geocoding`, `21-table`, `22`                    |
+| Variante   | Contenu                                       | Servie depuis            | Specs                                                                   |
+| ---------- | --------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| `core`     | core et les greffons sans drapeau de variante | `deploy/deploy-core`     | celles qui appellent `baseURL("core")`                                  |
+| `full`     | la même chose, plus offline-ui, cog et editor | `deploy/deploy-full`     | celles qui appellent `baseURL("full")` : hors ligne, édition, COG       |
+| `coverage` | copie **instrumentée** de core (istanbul)     | `deploy/deploy-coverage` | `grep -lE 'baseURL\("coverage' e2e/*.spec.ts` : `07`, `20`, `21`, `22`… |
 
 > ⚠️ **Il y avait une QUATRIÈME variante, `addpoi`, retirée le 05/08/2026** avec le
 > plugin du même nom, fusionné dans `editor`. La note qui vivait ici — « `addpoi` et `full` sont
@@ -176,7 +176,7 @@ E2E_TARGET=nginx npx playwright test e2e/19-permalink.spec.ts
 
 Sous `E2E_TARGET=nginx`, le bloc `webServer` de `playwright.config.js` vaut `[]` : c'est ce qui
 rend la suite exécutable là où démarrer un serveur est interdit. Un `E2E_TARGET` inconnu
-**jette** au chargement de la config — un repli silencieux sur `ports` redémarrerait les quatre
+**jette** au chargement de la config — un repli silencieux sur `ports` redémarrerait les trois
 serveurs, c'est-à-dire exactement ce que la cible existe pour éviter.
 
 ⚠️ **Les deux cibles ne sont pas isomorphes.** Sous nginx : pas de `Access-Control-Allow-Origin: *`
@@ -211,43 +211,29 @@ vérification entier. C'est le protocole de régénération en QUATRE temps du d
 `scripts/ci-local.cjs` l'applique déjà dans ses étapes E2E.
 
 ⚠️ `build:deploy` **vide `deploy/`** et ne reconstruit **pas** `deploy-coverage`. L'oublier fait
-échouer au démarrage les 4 specs de la cible `coverage`. Sous la cible `nginx`, un dossier absent
+échouer au démarrage les specs de la cible `coverage`. Sous la cible `nginx`, un dossier absent
 rend un **503 qui nomme la commande à lancer** (`docker/nginx.dev.conf`, location `@missing`).
 
 Après un rebuild, la cible nginx est servie immédiatement (le conteneur monte `./deploy` en
 lecture seule) ; seul l'ajout ou le renommage d'un **vhost** demande `npm run demo:up`.
 
-## Rouges de référence, et le jeu instable — à lire AVANT de conclure que tout est cassé
+## Lire un rouge
 
-🛑 **La suite complète ne sort pas verte, et c'est un état connu, pas une panne.** Sans cette
-section, quiconque lance l'E2E voit des dizaines de rouges et en conclut que le dépôt est
-cassé — ce qui coûte une demi-journée à chaque fois.
-
-**Relevé du 24/08/2026** — trois passes consécutives sur machine au repos, déployé régénéré en
-quatre temps avant la première : **28 / 27 / 27 rouges**, dont **26 aux TROIS passes**. Le
-relevé sépare donc **26 rouges systématiques** d'un **jeu instable de 3 tests sur 2 fichiers**,
-là où une lecture globale les confondait. Re-confirmé à l'identique le 26/08 : _26 rouges,
-exactement le compte de la référence, 229 verts._
-
-⚠️ **Les 26 ne sont imputables à aucun chantier récent** — c'était la conclusion du relevé, tirée
-du diff, pas d'une impression. Ils ne se réparent pas au fil de l'eau : ils constituent la
-**référence** contre laquelle un rouge nouveau se classe en _régression_ ou en _préexistant_.
+Aucun rouge n'est attendu : chacun s'explique. Pour séparer un rouge systématique d'un rouge instable, trois passes sur une
+machine au repos ; pour l'instable, le rejouer seul (`--repeat-each`), puis sous `taskset -c 0,1`.
 
 **Deux verdicts attendus qui ne sont PAS des rouges** : le spec de cycle hors-ligne **saute** sur
 un déployé construit normalement, avec son motif nommé ; et `[SWRegister] Registration failed …`
 est un artefact de `serviceWorkers:'block'`.
 
 **Re-mesure — trois passes consécutives, machine au repos.** Une seule passe ne distingue pas un
-rouge systématique d'un rouge instable, et c'est exactement la confusion que ce relevé a levée :
+rouge systématique d'un rouge instable :
 
 ```bash
 npx turbo run build && npm run build:deploy \
   && node scripts/build-deploy-coverage.cjs && npm run build:deploy:local
 for i in 1 2 3; do npx playwright test > "/tmp/e2e-passe-$i.log" 2>&1; done
 ```
-
-⚠️ **Ne pas recopier ces comptes** : ils sont datés, et c'est ce qui leur permet de se périmer
-visiblement au lieu de se fossiliser. Un chiffre sans date se fait croire indéfiniment.
 
 📌 **Une instance du jeu instable était déterministe à 2 cœurs et intermittente à 24** — un test
 de navigation hors-ligne recevait seize appels réseau là où il en attendait un. Elle est close
@@ -256,11 +242,11 @@ irreproductible.
 
 🛑 **Une spec dont le sujet n'est pas le fond de carte en sert les tuiles localement** —
 `serveBasemapTilesLocally(context, profil)` ([`helpers/basemap.ts`](helpers/basemap.ts)), dans un
-`beforeEach` déclaré AVANT toute navigation. Le fond par défaut du profil de démonstration vient
+`beforeEach` déclaré AVANT toute navigation. Le fond par défaut du profil de banc vient
 d'un serveur de tuiles tiers ; quand il ralentit, le premier rendu attend, et Terra Draw ne pose
 pas ses couches dans les 20 s que lui laisse l'éditeur. Mesuré le 18/09/2026, sous Chromium comme
 sous WebKit : rouge avec des tuiles à 25 s, vert avec les mêmes tuiles servies localement. Les
-huit specs qui arment l'éditeur l'appellent. Le relief (`terrain.demUrl`) reste au réseau : une
+specs qui arment l'éditeur l'appellent. Le relief (`terrain.demUrl`) reste au réseau : une
 fausse altitude déplacerait ce que les specs cliquent.
 
 🛑 **La suite démarre son profil de banc, pas le profil par défaut de la démo.** Le `test` de
@@ -283,8 +269,8 @@ l'épingle, déplacer le défaut rougirait la suite entière sans rien dire du p
 🛑 **Le relief 3D est ÉTEINT au boot dans la suite, sauf dans une spec qui le demande.** Les
 specs importent `test` et `expect` de [`helpers/test.ts`](helpers/test.ts), pas de
 `@playwright/test`. Ce `test` réécrit, dans la page, chaque `profile-bundle.json` reçu :
-`terrain.default3D` y passe à `false`. Le fond par défaut du profil de démonstration déclare un
-relief incliné à 60°, que le cœur applique au boot depuis la 3.6.1. Sous GL logiciel, son premier
+`terrain.default3D` y passe à `false`. Un fond en relief (`satellite-3d`, ou le
+fond par défaut du profil `reunion`) déclare une carte inclinée à 60°, que le cœur applique quand il est le fond de départ. Sous GL logiciel, son premier
 rendu occupait la page 12 à 19 s par chargement sur un runner 4 cœurs (cron public du 23/09/2026) ;
 toute attente de la carte le payait, et l'étape E2E était passée d'environ 56 min à plus d'une
 heure. Le relief reste déclaré : une spec peut encore l'activer.
@@ -296,7 +282,7 @@ heure. Le relief reste déclaré : une spec peut encore l'activer.
   `turnReliefOff(context)` avant sa première navigation — c'est ce que fait `06` §6.2.10. La page
   de couverture de `07-boot-sequence` (`afterAll`) le garde exprès : elle mesure le boot réel.
 - ⚠️ Seul `default3D` est éteint. Un fond dont le relief suit l'inclinaison
-  (`terrain.activation: "pitch"`, le fond `satellite` du profil de démonstration) n'est pas
+  (`terrain.activation: "pitch"`) n'est pas
   réécrit, et n'a pas à l'être : à plat il ne pose aucun relief et ne demande aucune tuile
   d'altitude. Une spec qui INCLINE la carte sur un tel fond pose le relief — c'est le sujet de
   `83-terrain-follows-pitch`, qui sert elle-même ses tuiles d'altitude

@@ -1,12 +1,13 @@
 ---
 title: "GeoLeaf.Validators — Validators module documentation"
+description: "GeoLeaf.Validators: check coordinates, addresses, emails and phone numbers with functions that throw typed errors."
 ---
 
 # GeoLeaf.Validators — Validators module documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
-**Source**: `src/modules/geoleaf.validators.ts` → `src/modules/utils/validators/general-validators.ts`
+**Source**: `src/api/geoleaf.validators.ts` → `src/utils/validators/general-validators.ts`
 
 ---
 
@@ -375,46 +376,15 @@ const result = GeoLeaf.Validators.validateBatch([
 
 ## Integration inside GeoLeaf
 
-### Where the validators are used
-
-| Module         | Validations applied                         |
-| -------------- | ------------------------------------------- |
-| **Core**       | `validateCoordinates()` for center/bounds   |
-| **POI**        | `validateCoordinates()`, `validateColor()`  |
-| **GeoJSON**    | `validateGeoJSON()`, `validateUrl()`        |
-| **Route**      | `validateCoordinates()`, `validateUrl()`    |
-| **Config**     | `validateUrl()`, `validateRequiredFields()` |
-| **BaseLayers** | `validateUrl()` for tile URLs               |
-
-### Internal usage example
-
-```js
-// Inside GeoLeaf.Core.init()
-function init(options) {
-    const validation = GeoLeaf.Validators.validateCoordinates(
-        options.center[0],
-        options.center[1],
-        { throwOnError: true }
-    );
-
-    // ValidationError is thrown automatically when invalid
-    // Carry on with initialisation...
-}
-```
+The core itself uses `validateColor()`, for the badges of the taxonomy. The addresses and coordinates it
+receives are checked by `GeoLeaf.Security`. The other functions are there for your own code.
 
 ---
 
-## Style validators (through `StyleValidator`)
+## Style files
 
-The module also exposes the GeoLeaf style validators, reachable through `GeoLeaf.Validators`:
-
-- `validateStyleRules(rules)` — validates conditional style rules
-- `validateWhenCondition(condition)` — validates a `when` condition
-- `validateSimpleCondition(condition)` — validates a simple condition
-- `validateScales(scales)` — validates a scales configuration
-- `validateLegend(legend)` — validates a legend configuration
-- `validateStyle(style)` — full validation of a style object
-- `formatValidationErrors(errors)` — formats the errors for display
+The validation of a style file is not part of this module. Check a profile against the schemas the
+package publishes, `@geoleaf/core/schemas/style.schema.json` first.
 
 ---
 
@@ -425,10 +395,8 @@ The module also exposes the GeoLeaf style validators, reachable through `GeoLeaf
 npm test -- validators
 
 # Test files
-# packages/core/__tests__/validators/validators.test.ts
+# packages/core/__tests__/validators/
 ```
-
-**Coverage**: 90%+ (120+ passing tests)
 
 ---
 
@@ -436,4 +404,3 @@ npm test -- validators
 
 - `GeoLeaf.Errors` — typed errors used by Validators (`ValidationError`, `SecurityError`, `ConfigError`)
 - `GeoLeaf.Security` — XSS security validation
-- `GeoLeaf.Core` — used during initialisation

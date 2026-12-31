@@ -13,6 +13,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **The README of twelve plugins describes version 4**: menu functions, panels and settings as they are now
+  (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 2.0.1, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 2.0.1).
+- **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.6.2).
+
 ---
 
 ## [4.0.2] - 2026-12-30
@@ -84,7 +90,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 - **The studio speaks the six languages of the interface**, French and English before.
 - **A map that moves through time** (`@geoleaf-plugins/timeline` 1.0.0, new). A layer or a basemap
   declares its dates in a `time` block: a date per feature, a period for the whole layer, one
-  property per date, or a date in the address of an image service. A bar at the top of the map goes
+  property per date, or a date in the address of an image service. A bar at the foot of the map goes
   from date to date, plays them at four speeds, and fades from one to the next. The profile sets
   its scale — day, week, month, quarter, half-year, year, or the dates of the data — and the two dates it runs
   between; `showSettings` hands both to the visitor, and is off by default.

@@ -1,5 +1,6 @@
 ---
 title: "Layouts of the interface"
+description: "The layouts of the GeoLeaf interface by size of its frame: wide, medium, narrow and landscape, and how to read the one in force."
 ---
 
 # Layouts of the interface

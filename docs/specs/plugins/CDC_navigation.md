@@ -4,7 +4,7 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3574ebff9
+verifie_contre: e2983f2a6
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (8ed14d139).** `8ed14d139` : la raison `far` de `onPositionFailure()` (§API). Relu et inchangé : le reste.
 
@@ -218,7 +220,7 @@ vivent dans `src/engine/guidance-session.ts`.
 🛑 **« En couverture » se découvre en ESSAYANT, jamais en consultant `navigator.onLine`.** Ce
 drapeau dit qu'un lien existe, pas que quelque chose répond : un portail captif, un fournisseur
 hors service et une barre de réseau s'y lisent tous « en ligne ». Et le modèle de
-`@geoleaf-plugins/routing` **nomme déjà** `network` et `timeout` parmi ses six causes d'échec — la
+`@geoleaf-plugins/routing` **nomme déjà** `network` et `timeout` parmi ses causes d'échec — la
 réponse est un résultat ordinaire, pas une exception à prédire. Le runtime tente le recalcul et
 **espace** ses tentatives en doublant l'attente ; ce faisant, il couvre aussi le cas qu'aucune
 détection de couverture ne voit — un fournisseur joignable et cassé.
@@ -660,7 +662,7 @@ défaut inchangé) et suit `GeoLeaf.Navigation.setVoiceEnabled()`.
 ## Ce que le guidage DIT quand il ne peut pas recalculer
 
 Livré le 22/08/2026. `NavProgress` porte `rerouteFailure` — la cause de la dernière
-tentative refusée, parmi les six que nomme le modèle de `@geoleaf-plugins/routing`.
+tentative refusée, parmi celles que nomme le modèle de `@geoleaf-plugins/routing`.
 
 🛑 **« Hors trajet » et « hors trajet, et je ne peux pas recalculer faute de réseau » étaient le
 MÊME état à l'écran.** Ils appellent pourtant l'inverse l'un de l'autre : dans le premier cas on

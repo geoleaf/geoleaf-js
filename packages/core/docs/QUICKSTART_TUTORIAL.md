@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf — Tutorial: build a project from start to finish"
+description: "Build a local business locator from start to finish with GeoLeaf: a GeoJSON layer, clusters, a popup, a side panel, search and filters."
 ---
 
 # GeoLeaf — Tutorial: build a project from start to finish

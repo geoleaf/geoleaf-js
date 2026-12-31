@@ -1,12 +1,13 @@
 ---
 title: "GeoLeaf.Helpers — Helpers module documentation"
+description: "GeoLeaf.Helpers: utilities for safe DOM creation, debounce and throttle, event handling with clean-up, deep clone and retry."
 ---
 
 # GeoLeaf.Helpers — Helpers module documentation
 
-**Applies to**: @geoleaf/core v3.x
+**Applies to**: @geoleaf/core v4.x
 
-**Source**: `src/modules/geoleaf.helpers.ts` → `src/modules/utils/helpers/dom-helpers.ts`
+**Source**: `src/api/geoleaf.helpers.ts` → `src/utils/general/helpers-namespace.ts`
 
 ---
 
@@ -17,11 +18,11 @@ The **GeoLeaf.Helpers** module provides DOM manipulation, performance and event-
 ### Utility categories
 
 - **DOM helpers** — safe DOM manipulation
-- **Performance** — debounce, throttle, lazy loading
+- **Performance** — lazy loading, idle work, animation frames
 - **Events** — event handling with cleanup
 - **Utilities** — deep clone, retry, wait
 
-> **Note**: `GeoLeaf.Helpers` exposes only the DOM utilities and the style resolvers. General-purpose utilities (debounce, throttle, deepMerge, getDistance, and so on) live in `GeoLeaf.Utils`.
+> **Note**: other general-purpose utilities (debounce, throttle, deepMerge, getDistance, and so on) live in `GeoLeaf.Utils`.
 
 ---
 
@@ -329,8 +330,7 @@ const data = await GeoLeaf.Helpers.retryWithBackoff(
 // Sequence of attempts:
 // 1. Failure → wait 1,000 ms
 // 2. Failure → wait 2,000 ms (1000 * 2^1)
-// 3. Failure → wait 4,000 ms (1000 * 2^2)
-// 4. Success, or final error
+// 3. Success, or final error
 ```
 
 ---
@@ -416,30 +416,15 @@ document.body.appendChild(popup);
 
 ---
 
-## Performance impact
-
-| Technique            | Gain               | Use case          |
-| -------------------- | ------------------ | ----------------- |
-| **Debounce**         | -80% requests      | Search, resize    |
-| **Throttle**         | -90% executions    | Scroll, mousemove |
-| **Lazy loading**     | +50% initial speed | Images, data      |
-| **requestFrame**     | Stable 60 FPS      | Animations        |
-| **Event delegation** | -90% listeners     | Dynamic lists     |
-
-> `debounce` and `throttle` are available in `GeoLeaf.Utils`, not in `GeoLeaf.Helpers`.
-
----
-
 ## Tests
 
 ```bash
 npm test -- helpers
 
 # Test files
-# packages/core/__tests__/helpers/helpers.test.js
+# packages/core/__tests__/api/helpers.test.ts
+# packages/core/__tests__/api/helpers-extended.test.ts
 ```
-
-**Coverage**: 85%+ (90+ passing tests)
 
 ---
 

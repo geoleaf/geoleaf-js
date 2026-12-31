@@ -1,5 +1,6 @@
 ---
 title: "GeoLeaf-JS — FAQ"
+description: "Common questions about GeoLeaf, from the npm package name and installation to configuration and troubleshooting, with short answers."
 ---
 
 # GeoLeaf-JS — FAQ
@@ -210,7 +211,7 @@ build-time choice, and it actually removes the code from the file; a runtime fla
 
 Three usual suspects, in order of likelihood:
 
-1. **It is a plugin, not core.** `GeoLeaf.Table`, `GeoLeaf.Editor`, `GeoLeaf.Storage`… come from
+1. **It is a plugin, not core.** `GeoLeaf.Table`, `GeoLeaf.Editor`, `GeoLeaf.Measure`… come from
    their own `<script type="module">`, loaded after `@geoleaf/core`.
 2. **The capability is gated off** by your profile (`modules.<id>.enabled: false`).
 3. **You read it too early.** Wait for `geoleaf:app:ready` before touching a facade.
@@ -258,8 +259,8 @@ the search control are supplied by the plugin. See the plugin README
 
 ### "GeoLeaf is not defined"
 
-Check that the GeoLeaf script uses `type="module"`, and above all that **the MapLibre
-JavaScript** is loaded before it — not only its stylesheet:
+Check that the GeoLeaf script uses `type="module"`, that its file **and `chunks/`** are served, and
+that your own code runs after it, in a module too. The complete set of tags:
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.22/dist/maplibre-gl.css" />
@@ -276,9 +277,9 @@ JavaScript** is loaded before it — not only its stylesheet:
 
 ::: warning
 
-Loading only the MapLibre stylesheet is the most frequent cause of this error:
-`geoleaf.esm.js` declares `maplibre-gl` as `external` and reaches it solely through
-`globalThis.maplibregl`, which v6 no longer sets by itself.
+Loading only the MapLibre stylesheet gives another error: `GeoLeaf` is defined, and no map is
+created. GeoLeaf reads the engine from `globalThis.maplibregl`, which v6 does not set by itself; the
+console names it, and `geoleaf:boot:failed` carries `reason: "engine"`.
 
 :::
 
@@ -287,7 +288,7 @@ Loading only the MapLibre stylesheet is the most frequent cause of this error:
 ### "APIController missing"
 
 This means a facade method was called before the boot sequence completed.
-Wrap in an `init` callback or use `await GeoLeaf.init(options)`.
+Wait for `geoleaf:app:ready`, or for the `ready` promise of the handle `GeoLeaf.mount()` returns.
 
 ### `GeoLeaf._loadModule is not a function`
 

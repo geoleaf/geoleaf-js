@@ -1,11 +1,12 @@
 ---
 title: "GeoLeaf-JS — Cookbook"
+description: "Practical GeoLeaf recipes, ready to copy, for the common needs of a web map built on MapLibre GL JS."
 ---
 
 # GeoLeaf-JS — Cookbook
 
 **Package:** `@geoleaf/core`
-**Applies to:** `@geoleaf/core` v3.x
+**Applies to:** `@geoleaf/core` v4.x
 **License:** MIT
 **Map engine:** MapLibre GL JS ^6.22.0
 
@@ -131,7 +132,7 @@ See [PROFILE_JSON_REFERENCE.md](PROFILE_JSON_REFERENCE.md) for profile structure
 
 ## Recipe 3 — Styling points by category
 
-A "POI" is not a special object in v3 — it is a **point feature of a normal layer**. Its symbol is
+A "POI" is not a special object — it is a **point feature of a normal layer**. Its symbol is
 owned by the `taxonomy` capability, and it is configured **declaratively in the profile**, not by
 an API call.
 
@@ -277,12 +278,12 @@ GeoLeaf.Table.toggle();
 
 ## Recipe 7 — Layer visibility toggle
 
-LayerManager creates a UI control panel for toggling layer visibility. It is part of the
-kernel — it is in the bundle as soon as GeoLeaf is, nothing to load first:
+The panel **Layers** lists the layers and toggles their visibility. It is part of the kernel, and
+`GeoLeaf.boot()` builds it: open it from your page, or draw it again after a change:
 
 ```js
-// Initialize the LayerManager on the map
-GeoLeaf.LayerManager.init({ map });
+// Open the panel
+GeoLeaf.UI.openPanel("layers");
 
 // Refresh the panel display
 GeoLeaf.LayerManager.refresh();
@@ -356,19 +357,19 @@ Verify that required plugins and modules are correctly loaded:
 
 ```js
 // Check a plugin (CDN / global namespace)
-GeoLeaf.plugins.isLoaded("storage"); // → boolean
-GeoLeaf.plugins.isLoaded("addpoi"); // → boolean
+GeoLeaf.plugins.isLoaded("offline-ui"); // → boolean
+GeoLeaf.plugins.isLoaded("editor"); // → boolean
 
 // List all loaded plugins
 console.log(GeoLeaf.plugins.getLoadedPlugins());
-// → ["core", "storage", "labels", "legend", ...]
+// → ["core", "offline-ui", "editor", ...]
 
 // Check if a plugin's dependencies are met
-GeoLeaf.plugins.canActivate("addpoi"); // → true if "storage" is loaded
+GeoLeaf.plugins.canActivate("navigation"); // → true if what it requires is loaded
 
 // APIController health
 console.log(GeoLeaf.getHealth());
-// → { initialized: true, modules: {...}, errors: [] }
+// → { managers: 3, errors: [], lastUpdate, isInitialized: true, managersCount, hasModuleAccess }
 ```
 
 > **ESM import:** `import { PluginRegistry } from "@geoleaf/core"` for bundlers.
@@ -497,6 +498,7 @@ import {
     APIInitializationManager,
     APIModuleManager,
     PluginRegistry,
+    CapabilityRegistry,
     BootInfo,
     showBootInfo,
 
@@ -506,6 +508,7 @@ import {
     CONSTANTS,
     Utils,
     applyCssText,
+    ensureGeoLeaf,
     Config,
 
     // Capability facades
