@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 0651e1fa7
+verifie_contre: b46fd97fa
 date: 30 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (7077ec0f8, 98bceb064, b46fd97fa).** Core 4.1.0 : `attributes.contract.ts` décrit une photo de galerie (`GalleryPhoto`), une adresse ou un objet avec son crédit ; le reste est dans la capacité `feature-info`. Aucun autre contrat ne change.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (0651e1fa7).** Core 4.0.2 : « Voir plus » reconnaît un bouton à son action, dans `feature-info`. Aucun contrat du noyau ne change. Relu et inchangé : le reste.
 

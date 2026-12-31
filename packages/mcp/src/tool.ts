@@ -34,7 +34,7 @@ interface Refusal {
     readonly details?: ToolJson;
 }
 
-/** An image a tool hands back with its result — a capture of the preview, base64-encoded. */
+/** An image a tool hands back with its result, base64-encoded: a capture of the preview, a photo. */
 export interface ToolImage {
     readonly data: string;
     readonly mimeType: "image/jpeg" | "image/png";
@@ -42,7 +42,7 @@ export interface ToolImage {
 
 /** The answer of a tool: a result, or a refusal that names its cause. */
 export type Outcome =
-    | { readonly ok: true; readonly data: ToolJson; readonly image?: ToolImage }
+    | { readonly ok: true; readonly data: ToolJson; readonly images?: readonly ToolImage[] }
     | ({ readonly ok: false } & Refusal);
 
 /** What every tool may use. Built once at launch, from the launch arguments. */
@@ -128,11 +128,11 @@ export function jsonObjectOf(value: object): JsonObject {
  * Wraps a result.
  *
  * @param data - What the tool hands back.
- * @param image - An image to hand back with it, if any.
+ * @param images - The images to hand back with it, in the order the result speaks of them.
  * @returns A successful outcome.
  */
-export function ok(data: ToolJson, image?: ToolImage): Outcome {
-    return image === undefined ? { ok: true, data } : { ok: true, data, image };
+export function ok(data: ToolJson, images: readonly ToolImage[] = []): Outcome {
+    return images.length === 0 ? { ok: true, data } : { ok: true, data, images };
 }
 
 /**

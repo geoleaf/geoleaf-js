@@ -13,6 +13,7 @@
  * cleaned of invisible characters, bounded, and escaped so that it reads only as text.
  */
 
+import type { LayerPhotos } from "../profile/photo-fields.js";
 import { boundedText } from "../net/sniff.js";
 
 /** The longest label, licence or note written in the README, in code points. */
@@ -62,6 +63,43 @@ export interface ReadmeFacts {
     readonly offline: boolean;
     /** Set when the folder is a whole site. */
     readonly site?: SiteFacts;
+    /** The photos the cards show, by layer. */
+    readonly photos: readonly LayerPhotos[];
+}
+
+/** The most photos credited one by one. */
+const MAX_PHOTO_CREDITS = 200;
+
+/** The host of an address, for a sentence. */
+const hostOf = (address: string): string =>
+    URL.canParse(address) ? new URL(address).hostname : address;
+
+/**
+ * The photos of the cards: not copied, so what becomes of them is said, and credited one by one,
+ * since each has its own author and licence.
+ */
+function photoLines(layers: readonly LayerPhotos[]): string[] {
+    // A photo two layers show is one photo, credited once.
+    const all = layers.flatMap((layer) => layer.photos);
+    const photos = [...new Map(all.map((p) => [`${p.address} ${p.credit}`, p])).values()];
+    if (photos.length === 0) return [];
+    const hosts = [...new Set(photos.map(({ address }) => hostOf(address)))].slice(0, 20);
+    const left = photos.length - MAX_PHOTO_CREDITS;
+    return [
+        "## Photos",
+        "",
+        `The cards show ${photos.length} photos that stay where they are published (${hosts.map((h) => inline(h)).join(", ")}). They are not in this folder: a visitor's browser reads them there, a photo withdrawn there leaves the map, and none shows offline.`,
+        "",
+        "Each has its own author and licence. Keep the credit and the link to its page on its card, and show the photo as it is: a share-alike licence (CC BY-SA) applies to a photo you change, not to the map around it.",
+        "",
+        ...photos.slice(0, MAX_PHOTO_CREDITS).map(({ address, credit, page }) => {
+            const said =
+                credit === "" ? "NO CREDIT: add one before publishing" : inline(credit, 200);
+            return `- ${said} — ${inline(page === "" ? address : page, 512)}`;
+        }),
+        ...(left > 0 ? [`- and ${left} more, credited on their cards.`] : []),
+        "",
+    ];
 }
 
 /**
@@ -212,6 +250,7 @@ export function exportReadme(facts: ReadmeFacts): string {
                   ...facts.layers.flatMap(layerLines),
               ]
             : ["No data layer to credit.", ""]),
+        ...photoLines(facts.photos),
         "## Plugins the map must load",
         "",
         ...(facts.plugins.length > 0

@@ -14,6 +14,7 @@ import { addLayerTool } from "./add-layer.js";
 import { describeParamsTool } from "./describe-params.js";
 import { diagnoseBootTool } from "./diagnose-boot.js";
 import { exportProfileTool } from "./export-profile.js";
+import { findPhotosTool } from "./find-photos.js";
 import { inspectSourceTool } from "./inspect-source.js";
 import { prepareDataTool } from "./prepare-data.js";
 import { recommendSourcesTool } from "./recommend-sources.js";
@@ -36,6 +37,7 @@ export const ALL_TOOLS: readonly ToolDef[] = [
     describeParamsTool,
     inspectSourceTool,
     prepareDataTool,
+    findPhotosTool,
     addLayerTool,
     addJoinTool,
     removeLayerTool,

@@ -447,7 +447,7 @@ d'eux à un rendu de texte brut.
 | `boolean`   | `checkbox` (simple)                                                                |
 | `string[]`  | `checkbox` (`multiple`) `gallery` `list` `tags`                                    |
 | `object`    | `badge` `coordinates` `hours` `link` `price`                                       |
-| `object[]`  | `reviews` `table`                                                                  |
+| `object[]`  | `gallery` `reviews` `table`                                                        |
 
 > ⚠️ _Annoté le 30/12/2026_ : le schéma admet aussi `badge`, `link` et `price` pour `string`. La liste appliquée est celle de
 > `layer-config.schema.json`.

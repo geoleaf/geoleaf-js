@@ -11,6 +11,7 @@ import { BASES } from "./text-cases.js";
 
 /** Each argument shown on the map, by tool, as a path into the call of the table. */
 const SHOWN: ReadonlyArray<[string, number, string[]]> = [
+    ["prepare_data", 8, ["rows", "0", "note"]],
     ["add_layer", 0, ["label"]],
     ["add_layer", 0, ["licence"]],
     ["add_layer", 0, ["attribution"]],

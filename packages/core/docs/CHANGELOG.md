@@ -13,11 +13,40 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## [4.1.0] - 2026-12-31
+
+### Added
+
+- **An assistant maps a trip in stages** (`@geoleaf/mcp` 0.7.0). `prepare_data` takes `rows` written in the call in
+  place of an address, and its `join` step too: ten days become one layer, each track with its text and its
+  date, played by the timeline or not. It reads the route of a Valhalla engine, one line
+  per day, and the sources guide lists two routing engines, with what they receive. A dataset of a series that fails is
+  named, with the answer of its service, and `derive` rounds to `decimals`.
+- **A photo per stage** (`@geoleaf/mcp` 0.7.0). `find_photos` shows the assistant free photos of a place, from Wikimedia
+  Commons and Panoramax, with the credit and the page to write; it keeps the one that shows the place, or none. The preview and
+  the exported site now draw the photos of the fields shown as images, which their policy blocked, and the README
+  of an export credits each photo and says it stays on its service.
+- **A gallery credits each photo** (core 4.1.0). An entry of a gallery is an address, or an object `{ src, credit, page }`,
+  and one gallery may hold both. The credit shows under the photo and in the viewer, links to its page, and changes
+  with the photo; a screen reader says it. A gallery of plain addresses shows as before.
+- **Several photos per stage** (`@geoleaf/mcp` 0.7.0). A row may carry a list of photos, each with its credit and its
+  page, and `set_fields` shows it as a `gallery` in the side panel.
+- **An assistant takes up a map it did not make** (`@geoleaf/mcp` 0.7.0). `validate_profile` describes each layer: its
+  identifier, its properties and the fields of its card, so that photos are added without losing what the cards showed.
+  `find_photos` names the layers of the profile when the one asked does not exist.
+- **The gallery field of a form keeps and shows the credits** (field-renderer 1.7.0, editor 2.0.1). A photo moved in the
+  list takes its credit with it, and the credits are listed under the photos, read only.
+  The studio (2.0.2) accepts a profile whose gallery holds credited photos.
+
 ### Fixed
 
+- **A photo in a popup leaves its credit in sight** (core 4.1.0). At its own height, an upright photo filled the popup, and
+  its credit, the text and “See more” went under the fold. It now takes less than half of the popup; the panel shows it whole.
 - **The README of twelve plugins describes version 4**: menu functions, panels and settings as they are now
   (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 2.0.1, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 2.0.1).
-- **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.6.2).
+- **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.7.0).
 
 ---
 

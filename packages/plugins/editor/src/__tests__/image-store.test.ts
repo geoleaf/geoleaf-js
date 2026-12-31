@@ -547,6 +547,16 @@ describe("retryPendingImages — l'orphelin qui reçoit son appelant", () => {
                     .galerie
         );
 
+    it("une photo créditée, en objet dans la liste, traverse la réconciliation telle quelle", async () => {
+        mountCore();
+        const credited = { src: "https://srv/old.jpg", credit: "Ann, CC BY 4.0" };
+        galleryWaiting([credited, "gl-img:a"]);
+
+        await retryPendingImages();
+
+        expect(galleriesWritten()).toContainEqual([credited, "https://srv/1"]);
+    });
+
     it("🛑 dans une LISTE, le jeton est remplacé à sa place — le reste de la liste est gardé", async () => {
         mountCore();
         galleryWaiting(["https://srv/old.jpg", "gl-img:a", "gl-img:b"]);

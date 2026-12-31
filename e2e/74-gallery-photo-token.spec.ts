@@ -820,3 +820,69 @@ test("[editor] la configuration LIVRÉE — sans endpoint — garde les photos d
         expect(img.fieldPath).toBe(GALLERY_FIELD);
     }
 });
+
+// A gallery entry may be an object carrying the credit of its photo. A geometry edit sends back
+// the attributes the layer holds: a list rebuilt from addresses would lose the author.
+test("[editor] déplacer un point garde le crédit de ses photos, sur l'appareil et sur le fil", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(120_000);
+    const written: Written[] = [];
+    await armLayer(context, { uploadEndpoint: true, displayed: true });
+    await context.route(`${ENDPOINT}**`, async (route) => {
+        const request = route.request();
+        const raw = request.postData();
+        written.push({
+            method: request.method(),
+            body: raw ? (JSON.parse(raw) as WriteBody) : null,
+        });
+        await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify([{ id: 7403, updated_at: "2026-12-30T12:00:00+00:00" }]),
+        });
+    });
+
+    await openCaptureForm(page);
+    await saveAndWaitQueued(page);
+    await expect
+        .poll(() => written.some((w) => w.method === "POST"), {
+            timeout: 30000,
+            message: "la création n'est pas partie",
+        })
+        .toBe(true);
+
+    // The layer's data as a source would give it: one credited photo, one bare address.
+    const credited = [
+        { src: uploadedUrl(1), credit: "A. Martin, CC BY 4.0", page: "https://backend.test/p1" },
+        uploadedUrl(2),
+    ];
+    await page.evaluate(
+        ({ id, titleField, galleryField, title, gallery }) => {
+            const G = (window as Win<Api>).GeoLeaf;
+            const held = G.Layers.getFeatures(id).find((f) => f.properties?.[titleField] === title);
+            if (held?.properties) held.properties[galleryField] = gallery;
+        },
+        {
+            id: LAYER.id,
+            titleField: TITLE_FIELD,
+            galleryField: GALLERY_FIELD,
+            title: TITLE,
+            gallery: credited,
+        }
+    );
+    const held = await captureInLayer(page);
+    expect(held?.gallery, "la couche ne tient pas la galerie créditée").toEqual(credited);
+    if (!held) throw new Error("la couche ne tient pas l'entité créée");
+
+    const before = written.length;
+    await moveCapture(page, held);
+    await expect
+        .poll(() => written.length, { timeout: 30000, message: "le déplacement n'est pas parti" })
+        .toBeGreaterThan(before);
+    expect(written.at(-1)?.body?.[GALLERY_FIELD], "un crédit s'est perdu en route").toEqual(
+        credited
+    );
+    expect(await galleryOnDevice(page), "l'appareil a perdu un crédit").toEqual(credited);
+});

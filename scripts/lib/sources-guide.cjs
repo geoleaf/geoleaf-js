@@ -479,6 +479,10 @@ function endpointSection(endpoints) {
             ])
         ),
         "",
+        // Lines under the table: a cell would have to hold a paragraph.
+        ...endpoints
+            .filter((e) => e.usage !== undefined)
+            .flatMap((e) => [`**${e.name}.** ${e.usage}`, ""]),
     ];
 }
 

@@ -54,6 +54,8 @@ export interface ShownProfile {
      * documents name, read when the profile was shown.
      */
     readonly styleHosts?: readonly string[];
+    /** The hosts of the photos its cards show, read from the data: images only. */
+    readonly photoHosts?: readonly string[];
 }
 
 /**
@@ -434,7 +436,10 @@ async function staticFile(deps: PreviewDeps, path: string): Promise<Response> {
         const headers: Record<string, string> = {
             ...COMMON_HEADERS,
             "content-type": mediaTypeFor(file),
-            "content-security-policy": pagePolicy(reachedHosts(deps.shown())),
+            "content-security-policy": pagePolicy(
+                reachedHosts(deps.shown()),
+                deps.shown()?.photoHosts
+            ),
         };
         return new Response(new Uint8Array(bytes), { headers });
     } catch {

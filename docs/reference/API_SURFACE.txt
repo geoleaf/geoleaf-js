@@ -2469,10 +2469,12 @@ CallSignature | @geoleaf/field-renderer.validators.range.range | doc:316087a0a5b
 CallSignature | @geoleaf/field-renderer.validators.required.required | doc:56832baf09fb
 CallSignature | @geoleaf/field-renderer.validators.tel.tel | doc:6de06f7fa7f5
 CallSignature | @geoleaf/field-renderer.validators.url.url | doc:e94743c0a30e
-CallSignature | @geoleaf/mcp.data/api-json.readJsonTable.readJsonTable | doc:2c82daefec95
+CallSignature | @geoleaf/mcp.data/api-json.readJsonTable.readJsonTable | doc:dfcfa5a939dd
 CallSignature | @geoleaf/mcp.data/coverage.coverage.coverage | doc:688b770a0283
 CallSignature | @geoleaf/mcp.data/coverage.featureKeys.featureKeys | doc:0d56ddbd1faf
 CallSignature | @geoleaf/mcp.data/coverage.tableKeys.tableKeys | doc:2dc270e9e601
+CallSignature | @geoleaf/mcp.data/data-table.PhotoList.toJSON.toJSON | doc:5b357333ab9b
+CallSignature | @geoleaf/mcp.data/data-table.PhotoList.toString.toString | doc:c3d44bfec7a1
 CallSignature | @geoleaf/mcp.data/data-table.bounded.bounded | doc:3f9c35ef8ee2
 CallSignature | @geoleaf/mcp.data/data-table.boundedShape.boundedShape | doc:50b4b6a60e79
 CallSignature | @geoleaf/mcp.data/data-table.cellOf.cellOf | doc:4881b7ad4f87
@@ -2495,8 +2497,17 @@ CallSignature | @geoleaf/mcp.data/dates.isMapDate.isMapDate | doc:0a56cfc82f60
 CallSignature | @geoleaf/mcp.data/dates.isReversed.isReversed | doc:39c161c53219
 CallSignature | @geoleaf/mcp.data/dates.orderOf.orderOf | doc:b18224ac9c9e
 CallSignature | @geoleaf/mcp.data/dates.toMapDate.toMapDate | doc:2cd7e9835659
+CallSignature | @geoleaf/mcp.data/given-rows.tableOfGiven.tableOfGiven | doc:7b0105794cbf
 CallSignature | @geoleaf/mcp.data/json-stat.isJsonStat.isJsonStat | doc:dc66894d7757
 CallSignature | @geoleaf/mcp.data/json-stat.readJsonStat.readJsonStat | doc:04e26cf7174f
+CallSignature | @geoleaf/mcp.data/photo.PhotoService.__type.__type | doc:-
+CallSignature | @geoleaf/mcp.data/photo.dayOf.dayOf | doc:e6ff9e5febc4
+CallSignature | @geoleaf/mcp.data/photo.metresFrom.metresFrom | doc:96a9d96eb543
+CallSignature | @geoleaf/mcp.data/photo.photoAddress.photoAddress | doc:fd576750f582
+CallSignature | @geoleaf/mcp.data/photo.plainText.plainText | doc:06a3fefb0012
+CallSignature | @geoleaf/mcp.data/photo.readAnswer.readAnswer | doc:b1366bb7a8e9
+CallSignature | @geoleaf/mcp.data/photo.spread.spread | doc:4425968596e5
+CallSignature | @geoleaf/mcp.data/route-json.readRoute.readRoute | doc:b228746cc5b5
 CallSignature | @geoleaf/mcp.data/source-text.readSourceText.readSourceText | doc:939ec4193741
 CallSignature | @geoleaf/mcp.data/steps-dates.dates.dates | doc:395339148c83
 CallSignature | @geoleaf/mcp.data/steps-geometry.centroid.centroid | doc:8abc08e21a67
@@ -2514,6 +2525,7 @@ CallSignature | @geoleaf/mcp.data/steps.derive.derive | doc:f263f2b8aec9
 CallSignature | @geoleaf/mcp.data/steps.exact.exact | doc:313f06a734b2
 CallSignature | @geoleaf/mcp.data/steps.join.join | doc:061d71b1b4d9
 CallSignature | @geoleaf/mcp.data/steps.keep.keep | doc:06fac8fbe186
+CallSignature | @geoleaf/mcp.data/steps.keyOf.keyOf | doc:a49ba88b6399
 CallSignature | @geoleaf/mcp.data/steps.pairPoints.pairPoints | doc:b3e5b8953bef
 CallSignature | @geoleaf/mcp.data/steps.points.points | doc:51330261e220
 CallSignature | @geoleaf/mcp.data/steps.rename.rename | doc:0f02a1c295d7
@@ -2649,11 +2661,15 @@ CallSignature | @geoleaf/mcp.profile/folder-lock.lockedFolder.lockedFolder | doc
 CallSignature | @geoleaf/mcp.profile/folder-lock.lockedFolder.lockedFolder.work.__type.__type | doc:-
 CallSignature | @geoleaf/mcp.profile/label-block.labelCommands.labelCommands | doc:3abd0af09577
 CallSignature | @geoleaf/mcp.profile/label-block.labelWarnings.labelWarnings | doc:f7b7787d478d
+CallSignature | @geoleaf/mcp.profile/layer-inventory.layerNames.layerNames | doc:cb3662efe9d8
+CallSignature | @geoleaf/mcp.profile/layer-inventory.layersJson.layersJson | doc:fa320bf80b60
 CallSignature | @geoleaf/mcp.profile/open-profile.assetOf.assetOf | doc:e8f7d30b82c6
 CallSignature | @geoleaf/mcp.profile/open-profile.compileDeps.compileDeps | doc:2b0578222f85
 CallSignature | @geoleaf/mcp.profile/open-profile.layerConfig.layerConfig | doc:2bbe53220fe5
 CallSignature | @geoleaf/mcp.profile/open-profile.openOrCreate.openOrCreate | doc:a7634f33fb16
 CallSignature | @geoleaf/mcp.profile/open-profile.openProfile.openProfile | doc:fcb2f1a15d73
+CallSignature | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts | doc:9abd707651ee
+CallSignature | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf | doc:2045c643c604
 CallSignature | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored | doc:25d24e9465d8
 CallSignature | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime.isFilledAtRunTime | doc:436578674026
 CallSignature | @geoleaf/mcp.profile/run-time-layer.moduleConfig.moduleConfig | doc:4d3a88a9aaf8
@@ -2669,7 +2685,7 @@ CallSignature | @geoleaf/mcp.resources.registerResources.registerResources | doc
 CallSignature | @geoleaf/mcp.resources.sectionsOf.sectionsOf | doc:d679a6cbc814
 CallSignature | @geoleaf/mcp.server.createServerFactory.createServerFactory | doc:01ec98f205ae
 CallSignature | @geoleaf/mcp.server.selectTools.selectTools | doc:c75a22569397
-CallSignature | @geoleaf/mcp.server.toCallResult.toCallResult | doc:e4d95fd8d6b6
+CallSignature | @geoleaf/mcp.server.toCallResult.toCallResult | doc:636c1f070a80
 CallSignature | @geoleaf/mcp.site/assemble.assembleSite.assembleSite | doc:31bc45ed3b31
 CallSignature | @geoleaf/mcp.site/closure.missingImports.missingImports | doc:51c565c6ce72
 CallSignature | @geoleaf/mcp.site/page-address.withPreviewAddresses.withPreviewAddresses | doc:2d78acaf54c2
@@ -2707,7 +2723,7 @@ CallSignature | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData | doc:b7
 CallSignature | @geoleaf/mcp.tools/set-style.setStyle.setStyle | doc:b1e6545d5429
 CallSignature | @geoleaf/mcp.tools/set-view.setView.setView | doc:0536fb844b7e
 CallSignature | @geoleaf/mcp.tools/show-profile.showProfile.showProfile | doc:19859ec0a6a6
-CallSignature | @geoleaf/mcp.tools/validate-profile.validateProfile.validateProfile | doc:c664cf9a299d
+CallSignature | @geoleaf/mcp.tools/validate-profile.validateProfile.validateProfile | doc:905334eea7c9
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.ClusterSourceLike.getClusterExpansionZoom.getClusterExpansionZoom | doc:-
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.GeoJSONSourceLike.setData.setData | doc:-
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.GeoJSONSourceLike.updateData.updateData | doc:ca4e6677015a
@@ -3083,8 +3099,14 @@ CallSignature | GeoLeaf Core API.capabilities/feature-info/render/lightbox.Light
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/lightbox.attachGalleryEvents.attachGalleryEvents | doc:2e9b192caf4a
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/lightbox.attachSingleAccordionBehavior.attachSingleAccordionBehavior | doc:6bb40cd1b86f
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/media.imagePositionLabel.imagePositionLabel | doc:8506ce094a58
-CallSignature | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery | doc:9900d832e023
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery | doc:b6257a697771
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/media.renderImage.renderImage | doc:9cde53eea61d
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.createCreditLine.createCreditLine | doc:a0c20b63f0e7
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.creditOf.creditOf | doc:12d8f0b5a3e6
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.hasCredit.hasCredit | doc:c7300c9521c8
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.photoSource.photoSource | doc:338dfb660781
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.showCredit.showCredit | doc:5283a3e49e18
+CallSignature | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.tagCredit.tagCredit | doc:64e40c1502bc
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent.buildPopupContent | doc:b791f1b64e69
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildTooltipText.buildTooltipText | doc:901b6cacbdb5
 CallSignature | GeoLeaf Core API.capabilities/feature-info/render/sidepanel-content.buildSidePanelBody.buildSidePanelBody | doc:54e25d3adb43
@@ -5900,6 +5922,7 @@ Class | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager | doc:443c
 Class | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector | doc:93d0cb01d793
 Class | @geoleaf-plugins/websocket.send-queue.SendQueue | doc:27057436ab16
 Class | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport | doc:dff85e5fc2bf
+Class | @geoleaf/mcp.data/data-table.PhotoList | doc:75125742eb93
 Class | @geoleaf/mcp.data/data-table.PrepareError | doc:496e26df819d
 Class | @geoleaf/mcp.data/steps.PrepareRefusal | doc:309583790dfc
 Class | @geoleaf/mcp.launch-args.LaunchError | doc:fc358a42e0ae
@@ -6020,6 +6043,7 @@ Constructor | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.cons
 Constructor | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector.constructor | doc:-
 Constructor | @geoleaf-plugins/websocket.send-queue.SendQueue.constructor | doc:-
 Constructor | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport.constructor | doc:-
+Constructor | @geoleaf/mcp.data/data-table.PhotoList.constructor | doc:-
 Constructor | @geoleaf/mcp.data/data-table.PrepareError.constructor | doc:-
 Constructor | @geoleaf/mcp.data/steps.PrepareRefusal.constructor | doc:-
 Constructor | @geoleaf/mcp.launch-args.LaunchError.constructor | doc:-
@@ -6143,6 +6167,7 @@ ConstructorSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatMan
 ConstructorSignature | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector.constructor.MetricsCollector | doc:-
 ConstructorSignature | @geoleaf-plugins/websocket.send-queue.SendQueue.constructor.SendQueue | doc:-
 ConstructorSignature | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport.constructor.NativeWsTransport | doc:-
+ConstructorSignature | @geoleaf/mcp.data/data-table.PhotoList.constructor.PhotoList | doc:-
 ConstructorSignature | @geoleaf/mcp.data/data-table.PrepareError.constructor.PrepareError | doc:-
 ConstructorSignature | @geoleaf/mcp.data/steps.PrepareRefusal.constructor.PrepareRefusal | doc:-
 ConstructorSignature | @geoleaf/mcp.launch-args.LaunchError.constructor.LaunchError | doc:-
@@ -7482,8 +7507,16 @@ Function | @geoleaf/mcp.data/dates.isMapDate | doc:-
 Function | @geoleaf/mcp.data/dates.isReversed | doc:-
 Function | @geoleaf/mcp.data/dates.orderOf | doc:-
 Function | @geoleaf/mcp.data/dates.toMapDate | doc:-
+Function | @geoleaf/mcp.data/given-rows.tableOfGiven | doc:-
 Function | @geoleaf/mcp.data/json-stat.isJsonStat | doc:-
 Function | @geoleaf/mcp.data/json-stat.readJsonStat | doc:-
+Function | @geoleaf/mcp.data/photo.dayOf | doc:-
+Function | @geoleaf/mcp.data/photo.metresFrom | doc:-
+Function | @geoleaf/mcp.data/photo.photoAddress | doc:-
+Function | @geoleaf/mcp.data/photo.plainText | doc:-
+Function | @geoleaf/mcp.data/photo.readAnswer | doc:-
+Function | @geoleaf/mcp.data/photo.spread | doc:-
+Function | @geoleaf/mcp.data/route-json.readRoute | doc:-
 Function | @geoleaf/mcp.data/source-text.readSourceText | doc:-
 Function | @geoleaf/mcp.data/steps-dates.dates | doc:-
 Function | @geoleaf/mcp.data/steps-geometry.centroid | doc:-
@@ -7500,6 +7533,7 @@ Function | @geoleaf/mcp.data/steps.derive | doc:-
 Function | @geoleaf/mcp.data/steps.exact | doc:-
 Function | @geoleaf/mcp.data/steps.join | doc:-
 Function | @geoleaf/mcp.data/steps.keep | doc:-
+Function | @geoleaf/mcp.data/steps.keyOf | doc:-
 Function | @geoleaf/mcp.data/steps.pairPoints | doc:-
 Function | @geoleaf/mcp.data/steps.points | doc:-
 Function | @geoleaf/mcp.data/steps.rename | doc:-
@@ -7599,11 +7633,15 @@ Function | @geoleaf/mcp.profile/findings.validationJson | doc:-
 Function | @geoleaf/mcp.profile/folder-lock.lockedFolder | doc:-
 Function | @geoleaf/mcp.profile/label-block.labelCommands | doc:-
 Function | @geoleaf/mcp.profile/label-block.labelWarnings | doc:-
+Function | @geoleaf/mcp.profile/layer-inventory.layerNames | doc:-
+Function | @geoleaf/mcp.profile/layer-inventory.layersJson | doc:-
 Function | @geoleaf/mcp.profile/open-profile.assetOf | doc:-
 Function | @geoleaf/mcp.profile/open-profile.compileDeps | doc:-
 Function | @geoleaf/mcp.profile/open-profile.layerConfig | doc:-
 Function | @geoleaf/mcp.profile/open-profile.openOrCreate | doc:-
 Function | @geoleaf/mcp.profile/open-profile.openProfile | doc:-
+Function | @geoleaf/mcp.profile/photo-fields.photoHosts | doc:-
+Function | @geoleaf/mcp.profile/photo-fields.photosOf | doc:-
 Function | @geoleaf/mcp.profile/restored-note.saidRestored | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.moduleConfig | doc:-
@@ -7824,6 +7862,12 @@ Function | GeoLeaf Core API.capabilities/feature-info/render/lightbox.attachSing
 Function | GeoLeaf Core API.capabilities/feature-info/render/media.imagePositionLabel | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/render/media.renderImage | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.createCreditLine | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.creditOf | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.hasCredit | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.photoSource | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.showCredit | doc:-
+Function | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.tagCredit | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildTooltipText | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/render/sidepanel-content.buildSidePanelBody | doc:-
@@ -9276,6 +9320,8 @@ Interface | @geoleaf/mcp.data/coverage.LinkedTable | doc:bcf22c8abf3e
 Interface | @geoleaf/mcp.data/data-table.Row | doc:c4a24040536c
 Interface | @geoleaf/mcp.data/data-table.RowGate | doc:32d635923405
 Interface | @geoleaf/mcp.data/data-table.Table | doc:f938086fc337
+Interface | @geoleaf/mcp.data/photo.Photo | doc:fb5ebbb59272
+Interface | @geoleaf/mcp.data/photo.Place | doc:b4b550a1ba73
 Interface | @geoleaf/mcp.export/export-readme.ReadmeFacts | doc:cf192e1364c2
 Interface | @geoleaf/mcp.export/export-readme.ReadmeLayer | doc:d3b4fc8b4057
 Interface | @geoleaf/mcp.export/export-readme.SiteFacts | doc:2db9d383526c
@@ -9298,12 +9344,13 @@ Interface | @geoleaf/mcp.preview/preview-server.ShownProfile | doc:8b6967e1ccbe
 Interface | @geoleaf/mcp.preview/preview.ShowOutcome | doc:0a31f5d57c6c
 Interface | @geoleaf/mcp.profile/attribute-fields.Fact | doc:4d698b6f4830
 Interface | @geoleaf/mcp.profile/open-profile.OpenedProfile | doc:075ab171c957
+Interface | @geoleaf/mcp.profile/photo-fields.LayerPhotos | doc:5d0fea52885c
 Interface | @geoleaf/mcp.resources.Section | doc:6cac16dc941c
 Interface | @geoleaf/mcp.site/assemble.CopiedPackage | doc:283769b82d43
 Interface | @geoleaf/mcp.site/site-page.SitePageFacts | doc:5f62f75d55e7
 Interface | @geoleaf/mcp.tool.ToolContext | doc:2b366aae42ba
 Interface | @geoleaf/mcp.tool.ToolDef | doc:6e820033b267
-Interface | @geoleaf/mcp.tool.ToolImage | doc:502c5644aa4b
+Interface | @geoleaf/mcp.tool.ToolImage | doc:6cb4e06d581a
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.ClusterSourceLike | doc:0eb2a1772504
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.GeoJSONSourceLike | doc:4f3aec58a7f7
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.GeoLeafNormalizedMapEvent | doc:aac26554e434
@@ -9356,6 +9403,7 @@ Interface | GeoLeaf Core API.capabilities/coordinates/types.MapMouseEvent | doc:
 Interface | GeoLeaf Core API.capabilities/feature-info/render/dom.BadgeStyle | doc:60a4f6df8594
 Interface | GeoLeaf Core API.capabilities/feature-info/render/dom.RenderContext | doc:c2733081a40c
 Interface | GeoLeaf Core API.capabilities/feature-info/render/dom.RenderField | doc:80d381032cd2
+Interface | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.PhotoCredit | doc:8dc644f1386e
 Interface | GeoLeaf Core API.capabilities/feature-info/resolve.NormalizedFeature | doc:0f5d494a6681
 Interface | GeoLeaf Core API.capabilities/feature-info/types.FeatureInfoConfig | doc:8fb391788ed1
 Interface | GeoLeaf Core API.capabilities/feature-info/types.FeatureInfoFieldConfig | doc:1fb68fecbb4e
@@ -9516,12 +9564,13 @@ Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeDisplayPrese
 Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeFieldBase | doc:60490a77c1c4
 Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeTableColumn | doc:712c1aa2de1c
 Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions | doc:ba2afb7ffc15
-Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive | doc:79d8df96d71a
+Interface | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive | doc:f6ac90ed150d
 Interface | GeoLeaf Core API.contracts/attributes.contract.BadgeOptions | doc:6241a0f4cf34
 Interface | GeoLeaf Core API.contracts/attributes.contract.CheckboxOptions | doc:7633c56c4143
 Interface | GeoLeaf Core API.contracts/attributes.contract.DateOptions | doc:4bc833a7c6ee
 Interface | GeoLeaf Core API.contracts/attributes.contract.DropdownOptions | doc:02025b7286d4
 Interface | GeoLeaf Core API.contracts/attributes.contract.GalleryOptions | doc:a58907e59a44
+Interface | GeoLeaf Core API.contracts/attributes.contract.GalleryPhoto | doc:3beb7c9a8520
 Interface | GeoLeaf Core API.contracts/attributes.contract.HoursOptions | doc:62d9b88edf06
 Interface | GeoLeaf Core API.contracts/attributes.contract.ImageOptions | doc:4cb16535f801
 Interface | GeoLeaf Core API.contracts/attributes.contract.LayerAttributes | doc:9496a91f86dc
@@ -10593,6 +10642,8 @@ Method | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModal.destroy | d
 Method | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModal.getState | doc:-
 Method | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModal.isOpen | doc:-
 Method | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModal.open | doc:-
+Method | @geoleaf/mcp.data/data-table.PhotoList.toJSON | doc:-
+Method | @geoleaf/mcp.data/data-table.PhotoList.toString | doc:-
 Method | @geoleaf/mcp.index.RunningServer.close | doc:-
 Method | @geoleaf/mcp.local-http.LocalHttpEndpoint.close | doc:-
 Method | @geoleaf/mcp.preview/access.PreviewAccess.allowMessage | doc:-
@@ -12717,7 +12768,12 @@ Module | @geoleaf/mcp.data/api-json | doc:-
 Module | @geoleaf/mcp.data/coverage | doc:-
 Module | @geoleaf/mcp.data/data-table | doc:-
 Module | @geoleaf/mcp.data/dates | doc:-
+Module | @geoleaf/mcp.data/given-rows | doc:-
 Module | @geoleaf/mcp.data/json-stat | doc:-
+Module | @geoleaf/mcp.data/photo | doc:-
+Module | @geoleaf/mcp.data/photos-commons | doc:-
+Module | @geoleaf/mcp.data/photos-panoramax | doc:-
+Module | @geoleaf/mcp.data/route-json | doc:-
 Module | @geoleaf/mcp.data/source-text | doc:-
 Module | @geoleaf/mcp.data/steps | doc:-
 Module | @geoleaf/mcp.data/steps-dates | doc:-
@@ -12763,7 +12819,9 @@ Module | @geoleaf/mcp.profile/compile | doc:-
 Module | @geoleaf/mcp.profile/findings | doc:-
 Module | @geoleaf/mcp.profile/folder-lock | doc:-
 Module | @geoleaf/mcp.profile/label-block | doc:-
+Module | @geoleaf/mcp.profile/layer-inventory | doc:-
 Module | @geoleaf/mcp.profile/open-profile | doc:-
+Module | @geoleaf/mcp.profile/photo-fields | doc:-
 Module | @geoleaf/mcp.profile/restored-note | doc:-
 Module | @geoleaf/mcp.profile/run-time-layer | doc:-
 Module | @geoleaf/mcp.profile/save-profile | doc:-
@@ -12784,6 +12842,7 @@ Module | @geoleaf/mcp.tools/boot-checks | doc:-
 Module | @geoleaf/mcp.tools/describe-params | doc:-
 Module | @geoleaf/mcp.tools/diagnose-boot | doc:-
 Module | @geoleaf/mcp.tools/export-profile | doc:-
+Module | @geoleaf/mcp.tools/find-photos | doc:-
 Module | @geoleaf/mcp.tools/inspect-source | doc:-
 Module | @geoleaf/mcp.tools/prepare-data | doc:-
 Module | @geoleaf/mcp.tools/recommend-sources | doc:-
@@ -12930,6 +12989,7 @@ Module | GeoLeaf Core API.capabilities/feature-info/render/field-label | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/fields | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/lightbox | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/media | doc:-
+Module | GeoLeaf Core API.capabilities/feature-info/render/photo-credit | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/popup-content | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/sidepanel-content | doc:-
 Module | GeoLeaf Core API.capabilities/feature-info/render/widget-dispatch | doc:-
@@ -16239,6 +16299,7 @@ Parameter | @geoleaf/mcp.data/coverage.featureKeys.featureKeys.property | doc:a1
 Parameter | @geoleaf/mcp.data/coverage.tableKeys.tableKeys.column | doc:af3361c12042
 Parameter | @geoleaf/mcp.data/coverage.tableKeys.tableKeys.fetch | doc:50b4b5536e72
 Parameter | @geoleaf/mcp.data/coverage.tableKeys.tableKeys.source | doc:4dbeee7e0ee5
+Parameter | @geoleaf/mcp.data/data-table.PhotoList.constructor.PhotoList.photos | doc:-
 Parameter | @geoleaf/mcp.data/data-table.PrepareError.constructor.PrepareError.code | doc:21b10880d1d1
 Parameter | @geoleaf/mcp.data/data-table.PrepareError.constructor.PrepareError.details | doc:bf5209e68ec1
 Parameter | @geoleaf/mcp.data/data-table.PrepareError.constructor.PrepareError.message | doc:28cf76659470
@@ -16273,8 +16334,23 @@ Parameter | @geoleaf/mcp.data/dates.isReversed.isReversed.to | doc:674bafc802bd
 Parameter | @geoleaf/mcp.data/dates.orderOf.orderOf.cells | doc:11a5ad4efbe9
 Parameter | @geoleaf/mcp.data/dates.toMapDate.toMapDate.cell | doc:df2a4d783798
 Parameter | @geoleaf/mcp.data/dates.toMapDate.toMapDate.order | doc:eef4df02d5ce
+Parameter | @geoleaf/mcp.data/given-rows.tableOfGiven.tableOfGiven.rows | doc:e2acc5baaf2a
 Parameter | @geoleaf/mcp.data/json-stat.isJsonStat.isJsonStat.doc | doc:870e59d6408f
 Parameter | @geoleaf/mcp.data/json-stat.readJsonStat.readJsonStat.doc | doc:8094ff78aae4
+Parameter | @geoleaf/mcp.data/photo.PhotoService.__type.__type.fetch | doc:-
+Parameter | @geoleaf/mcp.data/photo.PhotoService.__type.__type.place | doc:-
+Parameter | @geoleaf/mcp.data/photo.PhotoService.__type.__type.radius | doc:-
+Parameter | @geoleaf/mcp.data/photo.dayOf.dayOf.now | doc:ccf047d84532
+Parameter | @geoleaf/mcp.data/photo.dayOf.dayOf.value | doc:cd622998cdcd
+Parameter | @geoleaf/mcp.data/photo.metresFrom.metresFrom.lat | doc:27afe01e7888
+Parameter | @geoleaf/mcp.data/photo.metresFrom.metresFrom.lon | doc:5aa03e155bb9
+Parameter | @geoleaf/mcp.data/photo.metresFrom.metresFrom.place | doc:c8c7dc2791ed
+Parameter | @geoleaf/mcp.data/photo.photoAddress.photoAddress.value | doc:0291b107072b
+Parameter | @geoleaf/mcp.data/photo.plainText.plainText.value | doc:0291b107072b
+Parameter | @geoleaf/mcp.data/photo.readAnswer.readAnswer.fetch | doc:50b4b5536e72
+Parameter | @geoleaf/mcp.data/photo.readAnswer.readAnswer.url | doc:b975e7dbff24
+Parameter | @geoleaf/mcp.data/photo.spread.spread.photos | doc:3a9d85ac2965
+Parameter | @geoleaf/mcp.data/route-json.readRoute.readRoute.doc | doc:f5582dc132ac
 Parameter | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.bytes | doc:ff0540d1baea
 Parameter | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.isPartial | doc:8f8897f33575
 Parameter | @geoleaf/mcp.data/steps-dates.dates.dates.step | doc:533f673d28c5
@@ -16310,6 +16386,7 @@ Parameter | @geoleaf/mcp.data/steps.join.join.other | doc:2d68690409ff
 Parameter | @geoleaf/mcp.data/steps.join.join.table | doc:3ec7f3d4a161
 Parameter | @geoleaf/mcp.data/steps.keep.keep.columns | doc:ae168ed6f8b5
 Parameter | @geoleaf/mcp.data/steps.keep.keep.table | doc:3ec7f3d4a161
+Parameter | @geoleaf/mcp.data/steps.keyOf.keyOf.cell | doc:cbb1e3955d96
 Parameter | @geoleaf/mcp.data/steps.pairPoints.pairPoints.pair | doc:a4aac9a80329
 Parameter | @geoleaf/mcp.data/steps.pairPoints.pairPoints.table | doc:3ec7f3d4a161
 Parameter | @geoleaf/mcp.data/steps.points.points.latitude | doc:12413d79a6ca
@@ -16454,7 +16531,9 @@ Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.previe
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.profile | doc:31e98d30624c
 Parameter | @geoleaf/mcp.preview/page-policy.declaredHosts.declaredHosts.documents | doc:2b58b6f08797
 Parameter | @geoleaf/mcp.preview/page-policy.metaPolicy.metaPolicy.hosts | doc:c7dd27c2e3c0
+Parameter | @geoleaf/mcp.preview/page-policy.metaPolicy.metaPolicy.photoHosts | doc:02a97e2164cf
 Parameter | @geoleaf/mcp.preview/page-policy.pagePolicy.pagePolicy.hosts | doc:1effc55f3dab
+Parameter | @geoleaf/mcp.preview/page-policy.pagePolicy.pagePolicy.photoHosts | doc:13a108d6bd36
 Parameter | @geoleaf/mcp.preview/page-text.pageCode.pageCode.code | doc:a12fada0205d
 Parameter | @geoleaf/mcp.preview/page-text.quoted.quoted.max | doc:d224249c6887
 Parameter | @geoleaf/mcp.preview/page-text.quoted.quoted.text | doc:7a242f682cc1
@@ -16540,6 +16619,8 @@ Parameter | @geoleaf/mcp.profile/label-block.labelCommands.labelCommands.current
 Parameter | @geoleaf/mcp.profile/label-block.labelCommands.labelCommands.label | doc:053317cc1b72
 Parameter | @geoleaf/mcp.profile/label-block.labelCommands.labelCommands.path | doc:5d93fe431e0a
 Parameter | @geoleaf/mcp.profile/label-block.labelWarnings.labelWarnings.label | doc:053317cc1b72
+Parameter | @geoleaf/mcp.profile/layer-inventory.layerNames.layerNames.draft | doc:-
+Parameter | @geoleaf/mcp.profile/layer-inventory.layersJson.layersJson.draft | doc:c4eceeac59d2
 Parameter | @geoleaf/mcp.profile/open-profile.assetOf.assetOf.bytes | doc:39ef800fa94e
 Parameter | @geoleaf/mcp.profile/open-profile.assetOf.assetOf.path | doc:21d297943d27
 Parameter | @geoleaf/mcp.profile/open-profile.layerConfig.layerConfig.draft | doc:3bed3768b0c1
@@ -16548,6 +16629,9 @@ Parameter | @geoleaf/mcp.profile/open-profile.openOrCreate.openOrCreate.id | doc
 Parameter | @geoleaf/mcp.profile/open-profile.openOrCreate.openOrCreate.root | doc:2bd410fe97cb
 Parameter | @geoleaf/mcp.profile/open-profile.openProfile.openProfile.id | doc:bee0bc2d71ae
 Parameter | @geoleaf/mcp.profile/open-profile.openProfile.openProfile.root | doc:2bd410fe97cb
+Parameter | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts.layers | doc:160e177618d7
+Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.bytes | doc:72800f1d9e0c
+Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.draft | doc:8320223b3789
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.folder | doc:9c863a515ea4
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.others | doc:860d0a912ab2
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.outcome | doc:e46227ec7a0a
@@ -16597,7 +16681,7 @@ Parameter | @geoleaf/mcp.tool.ToolDef.run.run.ctx | doc:-
 Parameter | @geoleaf/mcp.tool.defineTool.defineTool.def | doc:fd705a8d9e17
 Parameter | @geoleaf/mcp.tool.jsonObjectOf.jsonObjectOf.value | doc:1b613afc18b3
 Parameter | @geoleaf/mcp.tool.ok.ok.data | doc:142444187bd0
-Parameter | @geoleaf/mcp.tool.ok.ok.image | doc:7b8984ba6cfd
+Parameter | @geoleaf/mcp.tool.ok.ok.images | doc:d0df31d507ac
 Parameter | @geoleaf/mcp.tool.refuse.refuse.code | doc:f2258162938f
 Parameter | @geoleaf/mcp.tool.refuse.refuse.details | doc:29f8e462498a
 Parameter | @geoleaf/mcp.tool.refuse.refuse.reason | doc:3196a2e3efd2
@@ -17168,6 +17252,7 @@ Parameter | GeoLeaf Core API.capabilities/feature-info/render/fields.renderTags.
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/fields.renderText.renderText.config | doc:31168ec7ccff
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/fields.renderText.renderText.iconSymbolId | doc:ec5dc6550135
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/fields.renderText.renderText.value | doc:aa0607f3d6e0
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/lightbox.LightboxManager.open.open.credits | doc:a42622bf95e4
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/lightbox.LightboxManager.open.open.galleryImages | doc:f774105ca800
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/lightbox.LightboxManager.open.open.imageSrc | doc:7675fcf40b3a
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/lightbox.LightboxManager.open.open.name | doc:92d326fc220c
@@ -17180,9 +17265,17 @@ Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.imagePositio
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.imagePositionLabel.imagePositionLabel.total | doc:27e6d041c334
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery._config | doc:a314c30cec07
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery.name | doc:b67ab205dd4d
-Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery.value | doc:4cb6679bfe6c
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderGallery.renderGallery.value | doc:5ea5df514e9b
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderImage.renderImage.config | doc:3ac0ba041542
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/media.renderImage.renderImage.value | doc:9bd40619dd1a
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.createCreditLine.createCreditLine.className | doc:7a6585f02f87
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.creditOf.creditOf.img | doc:12e319b2636a
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.hasCredit.hasCredit.entry | doc:837c47b563c2
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.photoSource.photoSource.entry | doc:837c47b563c2
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.showCredit.showCredit.credit | doc:24e7aac5e01b
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.showCredit.showCredit.line | doc:d0864a86e0bc
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.tagCredit.tagCredit.entry | doc:3c6cba670437
+Parameter | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.tagCredit.tagCredit.img | doc:f7045f61fe98
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent.buildPopupContent.ctx | doc:5f5284279472
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent.buildPopupContent.fields | doc:bd36282cdba8
 Parameter | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent.buildPopupContent.opts | doc:d2f51bd3c82f
@@ -24044,6 +24137,20 @@ Property | @geoleaf/mcp.data/data-table.RowGate.skip | doc:-
 Property | @geoleaf/mcp.data/data-table.RowGate.tests | doc:-
 Property | @geoleaf/mcp.data/data-table.Table.columns | doc:-
 Property | @geoleaf/mcp.data/data-table.Table.rows | doc:-
+Property | @geoleaf/mcp.data/photo.Photo.address | doc:2153291c64fb
+Property | @geoleaf/mcp.data/photo.Photo.author | doc:-
+Property | @geoleaf/mcp.data/photo.Photo.date | doc:80f514aab973
+Property | @geoleaf/mcp.data/photo.Photo.distance | doc:ef9af463217a
+Property | @geoleaf/mcp.data/photo.Photo.is360 | doc:-
+Property | @geoleaf/mcp.data/photo.Photo.licence | doc:-
+Property | @geoleaf/mcp.data/photo.Photo.page | doc:95d91c114c96
+Property | @geoleaf/mcp.data/photo.Photo.series | doc:f8c4124bf368
+Property | @geoleaf/mcp.data/photo.Photo.source | doc:-
+Property | @geoleaf/mcp.data/photo.Photo.thumbnail | doc:320822c2ffad
+Property | @geoleaf/mcp.data/photo.Photo.title | doc:-
+Property | @geoleaf/mcp.data/photo.Place.lat | doc:-
+Property | @geoleaf/mcp.data/photo.Place.lon | doc:-
+Property | @geoleaf/mcp.data/photo.Place.name | doc:-
 Property | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.__type.bytes | doc:-
 Property | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.__type.encoding | doc:-
 Property | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.__type.text | doc:-
@@ -24120,6 +24227,7 @@ Property | @geoleaf/mcp.data/steps.PrepareRefusal.details | doc:bf5209e68ec1
 Property | @geoleaf/mcp.data/steps.PrepareRefusal.name | doc:-
 Property | @geoleaf/mcp.data/steps.derive.derive.__type.report | doc:-
 Property | @geoleaf/mcp.data/steps.derive.derive.__type.table | doc:-
+Property | @geoleaf/mcp.data/steps.derive.derive.step.__type.decimals | doc:-
 Property | @geoleaf/mcp.data/steps.derive.derive.step.__type.kind | doc:-
 Property | @geoleaf/mcp.data/steps.derive.derive.step.__type.name | doc:-
 Property | @geoleaf/mcp.data/steps.derive.derive.step.__type.of | doc:-
@@ -24142,6 +24250,7 @@ Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.id | doc:-
 Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.label | doc:-
 Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.layers | doc:-
 Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.offline | doc:fcca4d6aacd0
+Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.photos | doc:15f38e49c78d
 Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.plugins | doc:-
 Property | @geoleaf/mcp.export/export-readme.ReadmeFacts.site | doc:ff8d238d52f4
 Property | @geoleaf/mcp.export/export-readme.ReadmeLayer.attribution | doc:-
@@ -24193,6 +24302,7 @@ Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.themes |
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.timeline | doc:0d562437b664
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.tried | doc:734f9337038b
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.url | doc:4f215dd082f4
+Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.usage | doc:5d90bd97b01b
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.years | doc:b22d5cbdfa91
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.years.__type.from | doc:-
 Property | @geoleaf/mcp.guide/sources-guide.Recommendation.entry.__type.years.__type.to | doc:-
@@ -24267,6 +24377,7 @@ Property | @geoleaf/mcp.preview/preview-server.RunningPreview.origin | doc:c43e6
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.bundle | doc:d69b66f3754f
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.id | doc:-
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.needs | doc:93594606b70b
+Property | @geoleaf/mcp.preview/preview-server.ShownProfile.photoHosts | doc:97a51be9ab08
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.profile | doc:37fbb7b3fee6
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.revision | doc:39af203bb6c9
 Property | @geoleaf/mcp.preview/preview-server.ShownProfile.styleHosts | doc:e46df9a97f03
@@ -24283,6 +24394,7 @@ Property | @geoleaf/mcp.profile-root.RootError.path | doc:ece5f75495d4
 Property | @geoleaf/mcp.profile-root.RootError.setAside | doc:fe3e2683478d
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.badge | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.date | doc:-
+Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.gallery | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.image | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.link | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.list | doc:-
@@ -24311,6 +24423,8 @@ Property | @geoleaf/mcp.profile/open-profile.OpenedProfile.draft | doc:-
 Property | @geoleaf/mcp.profile/open-profile.OpenedProfile.folder | doc:54d98d39c9fc
 Property | @geoleaf/mcp.profile/open-profile.OpenedProfile.paths | doc:2e9cffde0a17
 Property | @geoleaf/mcp.profile/open-profile.OpenedProfile.setAside | doc:17f5a7a4d2ad
+Property | @geoleaf/mcp.profile/photo-fields.LayerPhotos.layer | doc:-
+Property | @geoleaf/mcp.profile/photo-fields.LayerPhotos.photos | doc:-
 Property | @geoleaf/mcp.profile/save-profile.removedNote.removedNote.__type.removed | doc:-
 Property | @geoleaf/mcp.profile/save-profile.removedNote.removedNote.saved.__type.removed | doc:-
 Property | @geoleaf/mcp.profile/visibility.withVisibility.withVisibility.__type.draft | doc:-
@@ -24373,6 +24487,7 @@ Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.d
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.entry | doc:-
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.more | doc:-
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.output | doc:-
+Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.rows | doc:-
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.skipRows | doc:-
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.steps | doc:-
 Property | @geoleaf/mcp.tools/prepare-data.prepareData.prepareData.args.__type.text | doc:-
@@ -24679,6 +24794,8 @@ Property | GeoLeaf Core API.capabilities/feature-info/render/dom.RenderField.suf
 Property | GeoLeaf Core API.capabilities/feature-info/render/dom.RenderField.type | doc:d89718094bb8
 Property | GeoLeaf Core API.capabilities/feature-info/render/dom.RenderField.variant | doc:d28a4e9d9049
 Property | GeoLeaf Core API.capabilities/feature-info/render/lightbox.LightboxManager.onIndexChange | doc:66bb018fbcad
+Property | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.PhotoCredit.page | doc:13127aaaa821
+Property | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.PhotoCredit.text | doc:1432bbc90449
 Property | GeoLeaf Core API.capabilities/feature-info/render/popup-content.buildPopupContent.buildPopupContent.opts.__type.hasSidepanel | doc:-
 Property | GeoLeaf Core API.capabilities/feature-info/resolve.NormalizedFeature.attributes | doc:-
 Property | GeoLeaf Core API.capabilities/feature-info/resolve.NormalizedFeature.properties | doc:-
@@ -25615,6 +25732,9 @@ Property | GeoLeaf Core API.contracts/attributes.contract.DropdownOptions.option
 Property | GeoLeaf Core API.contracts/attributes.contract.GalleryOptions.maxCount | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.GalleryOptions.maxSizeMb | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.GalleryOptions.uploadEndpoint | doc:-
+Property | GeoLeaf Core API.contracts/attributes.contract.GalleryPhoto.credit | doc:6dc500fac7f9
+Property | GeoLeaf Core API.contracts/attributes.contract.GalleryPhoto.page | doc:ebb80c2d4b98
+Property | GeoLeaf Core API.contracts/attributes.contract.GalleryPhoto.src | doc:2d2f8104b2b7
 Property | GeoLeaf Core API.contracts/attributes.contract.HoursOptions.firstDay | doc:788f427d3cf5
 Property | GeoLeaf Core API.contracts/attributes.contract.ImageOptions.maxSizeMb | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.ImageOptions.uploadEndpoint | doc:-
@@ -28764,6 +28884,7 @@ Reference | @geoleaf/field-renderer.hosted.ComponentRegistry | doc:-
 Reference | @geoleaf/field-renderer.hosted.DropdownOption | doc:-
 Reference | @geoleaf/field-renderer.hosted.FieldConfig | doc:0d9387b9ce8d
 Reference | @geoleaf/field-renderer.hosted.FieldRendererBridge | doc:-
+Reference | @geoleaf/field-renderer.hosted.GalleryEntry | doc:-
 Reference | @geoleaf/field-renderer.hosted.HeaderSlot | doc:-
 Reference | @geoleaf/field-renderer.hosted.ImagePreviewResolver | doc:-
 Reference | @geoleaf/field-renderer.hosted.ImageUploadStrategy | doc:-
@@ -28817,6 +28938,7 @@ Reference | @geoleaf/field-renderer.index.ComponentRegistry | doc:-
 Reference | @geoleaf/field-renderer.index.DropdownOption | doc:-
 Reference | @geoleaf/field-renderer.index.FieldConfig | doc:0d9387b9ce8d
 Reference | @geoleaf/field-renderer.index.FieldRendererBridge | doc:-
+Reference | @geoleaf/field-renderer.index.GalleryEntry | doc:-
 Reference | @geoleaf/field-renderer.index.HeaderSlot | doc:-
 Reference | @geoleaf/field-renderer.index.ImagePreviewResolver | doc:-
 Reference | @geoleaf/field-renderer.index.ImageUploadStrategy | doc:-
@@ -29350,7 +29472,9 @@ TypeAlias | @geoleaf/field-renderer.lang/lang-fr.LangDict | doc:980fe669536e
 TypeAlias | @geoleaf/field-renderer.types/dropdown.OptionsResolver | doc:af003b1f74be
 TypeAlias | @geoleaf/field-renderer.types/field-media.ImagePreviewResolver | doc:aaa755f907e3
 TypeAlias | @geoleaf/field-renderer.types/field-media.ImageUploadStrategy | doc:b1345509855a
-TypeAlias | @geoleaf/mcp.data/data-table.Cell | doc:f94a901fa1b4
+TypeAlias | @geoleaf/field-renderer.types/gallery.GalleryEntry | doc:dcc0125b88af
+TypeAlias | @geoleaf/mcp.data/data-table.Cell | doc:e1a0e089371e
+TypeAlias | @geoleaf/mcp.data/photo.PhotoService | doc:c7fec44d78b4
 TypeAlias | @geoleaf/mcp.data/source-text.SourceEncoding | doc:89c38d37b152
 TypeAlias | @geoleaf/mcp.data/steps.Step | doc:91fbb43c1143
 TypeAlias | @geoleaf/mcp.data/steps.StepReport | doc:fd1db60cf13a
@@ -30095,6 +30219,7 @@ TypeLiteral | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModalOptions
 TypeLiteral | @geoleaf/field-renderer.ui/responsive-modal.ResponsiveModalOptions.getSchemaForLayer.__type | doc:-
 TypeLiteral | @geoleaf/field-renderer.ui/visual-viewport.followVisualViewport.followVisualViewport.__type | doc:-
 TypeLiteral | @geoleaf/mcp.data/api-json.readJsonTable.readJsonTable.__type | doc:-
+TypeLiteral | @geoleaf/mcp.data/photo.PhotoService.__type | doc:-
 TypeLiteral | @geoleaf/mcp.data/source-text.readSourceText.readSourceText.__type | doc:-
 TypeLiteral | @geoleaf/mcp.data/steps-dates.dates.dates.__type | doc:-
 TypeLiteral | @geoleaf/mcp.data/steps-dates.dates.dates.step.__type | doc:-
@@ -31720,7 +31845,7 @@ Variable | @geoleaf/field-renderer.types/dropdown.dropdownComponent | doc:ce1890
 Variable | @geoleaf/field-renderer.types/email.emailComponent | doc:cf34c35009cd
 Variable | @geoleaf/field-renderer.types/field-media.ACCEPTED_ACCEPT | doc:10e8e4ceac17
 Variable | @geoleaf/field-renderer.types/field-media.ACCEPTED_MIME | doc:75f2790dc84a
-Variable | @geoleaf/field-renderer.types/gallery.galleryComponent | doc:9a9b8f44046a
+Variable | @geoleaf/field-renderer.types/gallery.galleryComponent | doc:28d579106044
 Variable | @geoleaf/field-renderer.types/hours.hoursComponent | doc:ceb8377c5c8c
 Variable | @geoleaf/field-renderer.types/image-compress.BASE_QUALITY | doc:b34aedc74748
 Variable | @geoleaf/field-renderer.types/image-compress.MAX_DIMENSION | doc:73c7654df609
@@ -31745,6 +31870,9 @@ Variable | @geoleaf/mcp.data/data-table.MAX_COLUMNS | doc:00f9978b618a
 Variable | @geoleaf/mcp.data/data-table.MAX_DEPTH | doc:786f00e5a694
 Variable | @geoleaf/mcp.data/data-table.MAX_ROWS | doc:80a6903b71fd
 Variable | @geoleaf/mcp.data/dates.DATE_STEP | doc:887f4f709eb6
+Variable | @geoleaf/mcp.data/given-rows.givenRowsSchema | doc:eb185518dd1f
+Variable | @geoleaf/mcp.data/photos-commons.commonsPhotos | doc:acff433b2274
+Variable | @geoleaf/mcp.data/photos-panoramax.panoramaxPhotos | doc:497558bc43fc
 Variable | @geoleaf/mcp.data/source-text.LEGACY_ENCODING_NOTE | doc:532e7dcb75f3
 Variable | @geoleaf/mcp.data/steps.stepSchema | doc:6bb59bcb52af
 Variable | @geoleaf/mcp.guide/sources-guide.GUIDE | doc:3f4064016b32
@@ -31776,6 +31904,7 @@ Variable | @geoleaf/mcp.profile/attribute-fields.fieldNameSchema | doc:b651186ea
 Variable | @geoleaf/mcp.profile/findings.MAX_FINDINGS | doc:7c3197b4dc2a
 Variable | @geoleaf/mcp.profile/label-block.labelSchema | doc:d94d248ac8b4
 Variable | @geoleaf/mcp.profile/open-profile.EXPORT_MODULE | doc:27e46ea7b1da
+Variable | @geoleaf/mcp.profile/photo-fields.CREDIT_SUFFIX | doc:f1e93187ccfc
 Variable | @geoleaf/mcp.resources.DOCUMENTS | doc:8035edfe66dc
 Variable | @geoleaf/mcp.server.MAX_RESULT_BYTES | doc:7f5661b02bde
 Variable | @geoleaf/mcp.server.SERVER_INSTRUCTIONS | doc:7a6fc9139986
@@ -31786,6 +31915,7 @@ Variable | @geoleaf/mcp.tools/describe-params.MAX_KEYS | doc:f3a8ca7473c3
 Variable | @geoleaf/mcp.tools/describe-params.describeParamsTool | doc:f734417b7d5d
 Variable | @geoleaf/mcp.tools/diagnose-boot.diagnoseBootTool | doc:4c78345f3ce0
 Variable | @geoleaf/mcp.tools/export-profile.exportProfileTool | doc:bc08f8e148ee
+Variable | @geoleaf/mcp.tools/find-photos.findPhotosTool | doc:aec918dd68ce
 Variable | @geoleaf/mcp.tools/inspect-source.PROBE_ORIGIN | doc:3b34e031103e
 Variable | @geoleaf/mcp.tools/inspect-source.inspectSourceTool | doc:59d9279614c0
 Variable | @geoleaf/mcp.tools/prepare-data.prepareDataTool | doc:6295c52f6122
@@ -31854,6 +31984,7 @@ Variable | GeoLeaf Core API.capabilities/feature-info/feature-info-capability.FE
 Variable | GeoLeaf Core API.capabilities/feature-info/install.FEATURE_INFO_INSTALLER | doc:09c0aa7cab0a
 Variable | GeoLeaf Core API.capabilities/feature-info/lifecycle.FeatureInfoLifecycle | doc:eea579ed9d65
 Variable | GeoLeaf Core API.capabilities/feature-info/render/lightbox.lightbox | doc:f7868c9c903f
+Variable | GeoLeaf Core API.capabilities/feature-info/render/photo-credit.VIEWER_CREDIT_ID | doc:d0a91ebfce96
 Variable | GeoLeaf Core API.capabilities/feature-info/render/widget-dispatch.RENDERED_WIDGETS | doc:0221223ceb7d
 Variable | GeoLeaf Core API.capabilities/filter/filter-capability.FILTER_CAPABILITY | doc:7a7f378d7629
 Variable | GeoLeaf Core API.capabilities/filter/install.FILTER_INSTALLER | doc:1765ef40eb45

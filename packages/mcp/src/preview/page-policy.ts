@@ -7,7 +7,8 @@
 /**
  * The content security policy the preview answers with. It names hosts, never a scheme alone: the
  * page and its workers reach the preview itself, the hosts the profile shown declares, the hosts
- * its style documents name, and the hosts of the map's own basemaps — nothing else. A source that
+ * its style documents name, and the hosts of the map's own basemaps — nothing else. The hosts of the
+ * photos its cards show are reached for images only. A source that
  * redirects to another host, a profile that names the machine or the local network: the browser
  * refuses the request, in the page and in a worker alike.
  *
@@ -93,13 +94,15 @@ export function declaredHosts(...documents: readonly unknown[]): string[] {
 }
 
 /** The directives a page's policy holds, whoever carries it: a header or the page itself. */
-function directives(hosts: readonly string[]): string[] {
-    const reached = [...new Set([...BUILT_IN_HOSTS, ...hosts])].slice(0, MAX_HOSTS).join(" ");
+function directives(hosts: readonly string[], photoHosts: readonly string[]): string[] {
+    const names = [...new Set([...BUILT_IN_HOSTS, ...hosts])].slice(0, MAX_HOSTS);
+    const reached = names.join(" ");
+    const shown = [...new Set([...names, ...photoHosts.slice(0, MAX_HOSTS)])].join(" ");
     return [
         "default-src 'self'",
         "script-src 'self'",
         "style-src 'self'",
-        `img-src 'self' data: blob: ${reached}`,
+        `img-src 'self' data: blob: ${shown}`,
         `connect-src 'self' ${reached}`,
         "font-src 'self' data:",
         "worker-src 'self' blob:",
@@ -118,10 +121,12 @@ const FRAME_POLICY = "frame-ancestors 'none'";
  *
  * @param hosts - The policy sources the profile shown may reach, as {@link declaredHosts} and
  *   {@link hostSource} write them.
+ * @param photoHosts - The hosts of the photos its cards show: images are drawn from them, and
+ *   nothing else is read there.
  * @returns The header's value: the preview's own origin, those hosts and the map's own basemaps.
  */
-export function pagePolicy(hosts: readonly string[]): string {
-    return [...directives(hosts), FRAME_POLICY].join("; ");
+export function pagePolicy(hosts: readonly string[], photoHosts: readonly string[] = []): string {
+    return [...directives(hosts, photoHosts), FRAME_POLICY].join("; ");
 }
 
 /**
@@ -130,10 +135,11 @@ export function pagePolicy(hosts: readonly string[]): string {
  * the site's server contract asks the host for it.
  *
  * @param hosts - The policy sources the profile may reach.
+ * @param photoHosts - The hosts of the photos its cards show, for images only.
  * @returns The element's `content`: the page's own origin, those hosts and the map's own basemaps.
  */
-export function metaPolicy(hosts: readonly string[]): string {
-    return directives(hosts).join("; ");
+export function metaPolicy(hosts: readonly string[], photoHosts: readonly string[] = []): string {
+    return directives(hosts, photoHosts).join("; ");
 }
 
 /** The policy of an answer that is no page, script nor style: it loads and runs nothing. */

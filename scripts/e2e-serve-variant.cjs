@@ -22,17 +22,23 @@ const [variant = "core", port = "8766"] = process.argv.slice(2);
 // The coverage variant is a copy of the core one: it reads the same bench.
 const benchOf = variant === "coverage" ? "core" : variant;
 
+/**
+ * Revalidate every time, but never `no-store`: Chromium does not end a `no-store` response whose
+ * body the page leaves unread, so a wait for the network to settle never returns.
+ */
+const MAX_AGE = 0;
+
 const bench = serveFolder({
     root: path.join(DEPLOY, BENCH_DIR, `deploy-${benchOf}`),
     baseDir: BENCH_URL,
-    cache: "no-cache, no-store, must-revalidate",
+    cache: MAX_AGE,
     cors: true,
     showDir: false,
 });
 
 createServer({
     root: path.join(DEPLOY, `deploy-${variant}`),
-    cache: -1,
+    cache: MAX_AGE,
     cors: true,
     before: [
         /**

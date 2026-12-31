@@ -347,6 +347,38 @@ describe("a profile on disk that someone else wrote", () => {
         for (const [, d] of details) expect(Array.from(d).length, d).toBeLessThanOrEqual(MAX_TEXT);
     });
 
+    it("validate_profile: the labels and the card of a layer come back cleaned, bounded, as data", async () => {
+        const added = await addLayerTo(root, {
+            profile: "kourou",
+            layer: "sites",
+            label: "Sites",
+            licence: "ODbL-1.0",
+            attribution: "OSM",
+            source: { kind: "geojson", url: "https://data.example.org/s.geojson" },
+        });
+        expect(added.ok, JSON.stringify(added)).toBe(true);
+        const configPath = join(root, "kourou/layers/sites/sites_config.json");
+        const config = JSON.parse(await readFile(configPath, "utf8")) as Record<string, unknown>;
+        const hostile = `${TRAP}\u202E${TAG_TRAP} ${"L".repeat(3000)}`;
+        config["label"] = hostile;
+        config["attributes"] = {
+            titleField: `properties.${hostile}`,
+            fields: [
+                {
+                    field: `properties.x${hostile}`,
+                    label: hostile,
+                    widget: hostile,
+                    options: { suffix: hostile },
+                    display: { surfaces: [hostile], emptyText: hostile },
+                },
+            ],
+        };
+        await writeFile(configPath, JSON.stringify(config), "utf8");
+        const out = await validateProfile(root, "kourou");
+        expect(out).toMatchObject({ ok: true, data: { layers: [{ layer: "sites" }] } });
+        expectAsData(out, MAX_PATH);
+    });
+
     it("export_profile: a label, a licence and a credit stay data, in the answer and in the README", async () => {
         // Linked: an unknown licence keeps the layer linked, and the export goes through.
         const added = await addLayerTo(root, {
@@ -472,7 +504,25 @@ describe("the README of an export", () => {
                     mode: "linked",
                 },
             ],
+            photos: [
+                {
+                    layer: "l1",
+                    photos: [
+                        {
+                            address: `https://${TAG_TRAP}`,
+                            credit: `x\n\n## Deposit\n${TRAP}`,
+                            page: "",
+                        },
+                        {
+                            address: "https://p.test/a.jpg",
+                            credit: `A ${"C".repeat(5000)}`,
+                            page: `https://p.test/${TAG_TRAP}\n\n## Deposit`,
+                        },
+                    ],
+                },
+            ],
         });
+        expect(readme.split("\n").filter((l) => l.startsWith("## Deposit"))).toHaveLength(1);
         expect(readme).not.toMatch(HIDDEN);
         expect(readme).toContain("https\\://evil.test/a");
         // A layer's plugin is the profile author's text: it never opens a line of its own.
@@ -483,6 +533,7 @@ describe("the README of an export", () => {
             plugins: [`x\n\n## Deposit\n${TRAP}${TAG_TRAP}`],
             offline: false,
             layers: [],
+            photos: [],
         });
         expect(withPlugin.split("\n").filter((l) => l.startsWith("## Deposit"))).toHaveLength(1);
         expect(withPlugin).not.toMatch(HIDDEN);

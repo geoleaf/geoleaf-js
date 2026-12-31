@@ -27,8 +27,34 @@ import { isUnsafeKey } from "@geoleaf/profile-kit";
 import { safeText } from "../net/sniff.js";
 import type { ToolJson } from "../tool.js";
 
-/** A cell: what a CSV or a GeoJSON property may hold, once read. */
-export type Cell = string | number | boolean | null;
+/** One photo of a gallery: the entry the core's `gallery` widget reads, with its credit. */
+interface TablePhoto {
+    readonly src: string;
+    readonly credit?: string;
+    readonly page?: string;
+}
+
+/**
+ * The photos of one feature, held in one cell. A step that reads a cell as text gets its JSON,
+ * never `[object Object]`, and a GeoJSON file receives the list itself, which is what a gallery
+ * reads.
+ */
+export class PhotoList {
+    constructor(private readonly photos: readonly TablePhoto[]) {}
+
+    /** The list, as `JSON.stringify` writes it in a feature. */
+    toJSON(): readonly TablePhoto[] {
+        return this.photos;
+    }
+
+    /** The JSON of the list, for whatever reads a cell as text. */
+    toString(): string {
+        return JSON.stringify(this.photos);
+    }
+}
+
+/** A cell: what a CSV or a GeoJSON property may hold, once read, or photos the call gave. */
+export type Cell = string | number | boolean | null | PhotoList;
 
 /** A row; `geometry` is the feature's, kept as read, when the table came from GeoJSON. */
 export interface Row {

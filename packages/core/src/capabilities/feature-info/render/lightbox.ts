@@ -17,6 +17,13 @@
 
 import { i18n } from "./dom.js";
 import { imagePositionLabel } from "./media.js";
+import {
+    VIEWER_CREDIT_ID,
+    createCreditLine,
+    creditOf,
+    showCredit,
+    type PhotoCredit,
+} from "./photo-credit.js";
 import { handleFocusTrap } from "../../../utils/controls/focus-trap.js";
 
 /**
@@ -27,9 +34,16 @@ import { handleFocusTrap } from "../../../utils/controls/focus-trap.js";
 interface Lightbox {
     /**
      * Opens the lightbox on `imageSrc`. When `galleryImages` has more than one
-     * entry, arrow navigation and a counter are enabled.
+     * entry, arrow navigation and a counter are enabled. `credits` holds the credit of each
+     * image of `galleryImages`, in the same order.
      */
-    open(imageSrc: string, galleryImages?: string[], startIndex?: number, name?: string): void;
+    open(
+        imageSrc: string,
+        galleryImages?: string[],
+        startIndex?: number,
+        name?: string,
+        credits?: readonly PhotoCredit[]
+    ): void;
     /** Closes the active lightbox and restores focus to the trigger element. */
     close(): void;
     /** Returns `true` while a lightbox is mounted in the document. */
@@ -96,6 +110,9 @@ export class LightboxManager implements Lightbox {
     private galleryImages: string[] = [];
     /** The entity the photos show, named in every image's alternative. */
     private galleryName = "";
+    /** The credit of each image of `galleryImages`; empty when none has one. */
+    private galleryCredits: readonly PhotoCredit[] = [];
+    private creditElement: HTMLElement | null = null;
     private currentIndex = 0;
     private imgElement: HTMLImageElement | null = null;
     private counterElement: HTMLElement | null = null;
@@ -113,8 +130,16 @@ export class LightboxManager implements Lightbox {
      * @param galleryImages Optional gallery URLs enabling navigation.
      * @param startIndex Optional initial index into `galleryImages`.
      * @param name Optional name of the entity the photos show, said in each alternative.
+     * @param credits Optional credit of each image, in the order of `galleryImages`. The one of
+     *   the image shown is written in the viewer, and describes the dialog when it opens.
      */
-    open(imageSrc: string, galleryImages?: string[], startIndex?: number, name?: string): void {
+    open(
+        imageSrc: string,
+        galleryImages?: string[],
+        startIndex?: number,
+        name?: string,
+        credits?: readonly PhotoCredit[]
+    ): void {
         // 🛑 THE ORDER OF THESE THREE LINES IS THE FIX, AND THE OLD ONE CANCELLED ITSELF.
         // The previous version wrote `this.triggerElement = document.activeElement` THEN
         // called `this.close()` — but `close()` ends with `this.triggerElement = null`. The
@@ -156,6 +181,7 @@ export class LightboxManager implements Lightbox {
         if (this.galleryImages.length > 1) {
             this.createNavigation(lightbox);
         }
+        this.createCredit(lightbox, credits);
 
         document.body.appendChild(lightbox);
         this.currentLightbox = lightbox;
@@ -229,6 +255,31 @@ export class LightboxManager implements Lightbox {
         this.updateNavState();
     }
 
+    /**
+     * Adds the credit line to `lightbox`, when at least one image has a credit.
+     *
+     * The dialog is DESCRIBED by the line: opening moves the focus to the close button, and a
+     * live region says only what changes after it, so the first credit would not be said.
+     *
+     * @param lightbox The lightbox root element.
+     * @param credits The credit of each image, in the order of the gallery.
+     */
+    private createCredit(lightbox: HTMLElement, credits?: readonly PhotoCredit[]): void {
+        if (!credits?.some(({ text, page }) => text || page)) return;
+        this.galleryCredits = credits;
+        this.creditElement = createCreditLine("gl-poi-lightbox__credit");
+        this.creditElement.id = VIEWER_CREDIT_ID;
+        lightbox.setAttribute("aria-describedby", VIEWER_CREDIT_ID);
+        lightbox.appendChild(this.creditElement);
+        this.updateCredit();
+    }
+
+    /** Writes the credit of the current image, or hides the line when it has none. */
+    private updateCredit(): void {
+        const credit = this.galleryCredits[this.currentIndex] ?? { text: "", page: "" };
+        showCredit(this.creditElement, credit);
+    }
+
     /** Navigates to the previous image (wraps around). */
     private prev(): void {
         if (this.galleryImages.length <= 1) return;
@@ -250,7 +301,7 @@ export class LightboxManager implements Lightbox {
     }
 
     /**
-     * Swaps the displayed image, refreshes the alt/counter, and notifies
+     * Swaps the displayed image, refreshes the alt/counter/credit, and notifies
      * `onIndexChange` so external thumbnails can stay in sync.
      */
     private updateImage(): void {
@@ -264,6 +315,7 @@ export class LightboxManager implements Lightbox {
             this.galleryName
         );
         this.updateNavState();
+        this.updateCredit();
 
         if (typeof this.onIndexChange === "function") {
             this.onIndexChange(this.currentIndex);
@@ -295,8 +347,10 @@ export class LightboxManager implements Lightbox {
         this.currentLightbox = null;
         this.imgElement = null;
         this.counterElement = null;
+        this.creditElement = null;
         this.galleryImages = [];
         this.galleryName = "";
+        this.galleryCredits = [];
         this.currentIndex = 0;
         this.onIndexChange = null;
     }
@@ -343,13 +397,15 @@ export function attachGalleryEvents(
     if (!mainImg || !mainButton) return;
     // The entity the photos show, laid by `renderGallery`; the viewer says it too.
     const name = mainButton.closest<HTMLElement>(".gl-poi-gallery")?.dataset["galleryName"] ?? "";
+    // The line under the main image; absent from a gallery without credit.
+    const creditLine = panel.querySelector<HTMLElement>(".gl-poi-gallery__credit");
 
     // ⚠️ One photo, no thumbnails — `media.ts` draws the strip only past one. This used to
     // return here, so the magnifier showed on the image and a click opened nothing: every
     // one-photo gallery had an unreachable viewer. The main image alone is the gallery.
     if (thumbs.length === 0) {
         mainButton.addEventListener("click", () => {
-            lightboxManager?.open(mainImg.src, [mainImg.src], 0, name);
+            lightboxManager?.open(mainImg.src, [mainImg.src], 0, name, [creditOf(mainImg)]);
         });
         return;
     }
@@ -373,6 +429,7 @@ export function attachGalleryEvents(
     if (navigable.length === 0) return;
 
     const galleryImages = navigable.map((entry) => entry.img.src);
+    const credits = navigable.map((entry) => creditOf(entry.img));
     const indexOfThumb = new Map<Element, number>();
     navigable.forEach((entry, i) => indexOfThumb.set(entry.thumb, i));
 
@@ -383,6 +440,7 @@ export function attachGalleryEvents(
             // Update the main image.
             mainImg.src = img.src;
             mainImg.alt = imagePositionLabel(index, navigable.length, name);
+            showCredit(creditLine, creditOf(img));
 
             // Update the active state of the thumbnails.
             markActive(thumbs, thumb);
@@ -398,7 +456,7 @@ export function attachGalleryEvents(
         const currentIndex = (activeThumb && indexOfThumb.get(activeThumb)) ?? 0;
 
         // Open the lightbox with the full gallery.
-        lightboxManager.open(mainImg.src, galleryImages, currentIndex, name);
+        lightboxManager.open(mainImg.src, galleryImages, currentIndex, name, credits);
 
         // Sync the thumbnails when navigating inside the lightbox.
         lightboxManager.onIndexChange = (newIndex: number) => {
@@ -410,6 +468,7 @@ export function attachGalleryEvents(
                 // Update the panel's main image too.
                 mainImg.src = target.img.src;
                 mainImg.alt = imagePositionLabel(newIndex, navigable.length, name);
+                showCredit(creditLine, creditOf(target.img));
             }
         };
     });

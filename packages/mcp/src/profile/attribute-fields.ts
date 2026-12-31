@@ -225,6 +225,7 @@ export const FACT_WIDGETS = {
     badge: "string",
     tags: "string[]",
     list: "string[]",
+    gallery: "object[]",
 } as const;
 
 /** A widget a fact may use. */
@@ -246,8 +247,9 @@ export const POPUP_FACTS = 4;
 
 /**
  * The field of one fact. Without surfaces given, the first {@link POPUP_FACTS} are in the popup
- * and the side panel, the others and any long text in the side panel only. Its label is shown
- * beside the value unless it is a long text: « 450 m » alone says nothing.
+ * and the side panel, the others, any long text and any gallery in the side panel only: the
+ * viewer opens from there. Its label is shown beside the value unless it is a long text: « 450 m »
+ * alone says nothing.
  *
  * @param fact - The fact.
  * @param rank - Its rank among the facts.
@@ -260,7 +262,7 @@ function factField(fact: Fact, rank: number): JsonObject {
     const surfaces =
         fact.surfaces !== undefined
             ? [...new Set(fact.surfaces)]
-            : isLong || rank >= POPUP_FACTS
+            : isLong || widget === "gallery" || rank >= POPUP_FACTS
               ? ["sidepanel"]
               : ["popup", "sidepanel"];
     return {

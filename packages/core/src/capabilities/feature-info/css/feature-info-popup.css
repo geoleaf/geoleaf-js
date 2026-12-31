@@ -113,6 +113,13 @@
         border-radius: 0.5rem;
     }
 
+    /* A photo left in the fields is capped too, and never takes half of the popup (popup.ts,
+   _fitToMap): at its own height it pushed its credit under the fold, on a phone above all. */
+    .gl-poi-popup .gl-poi-sidepanel__photo img {
+        max-height: min(160px, calc(var(--gl-fi-popup-max-height, 360px) * 0.45));
+        object-fit: cover;
+    }
+
     /* Text block under the photo: inner padding visually opens up the bubble. */
     .gl-poi-popup__body {
         display: flex;

@@ -12,6 +12,14 @@
 
 import { el, i18n, safeUrl } from "./dom.js";
 import type { RenderField } from "./dom.js";
+import {
+    createCreditLine,
+    creditOf,
+    hasCredit,
+    photoSource,
+    showCredit,
+    tagCredit,
+} from "./photo-credit.js";
 
 /**
  * Alternative text of the gallery image at `index` among `total`: "Image 2 of 3 — River
@@ -86,26 +94,35 @@ export function renderImage(config: RenderField, value: unknown): HTMLElement | 
  * an empty main container, hidden and out of the tab order (a button with nothing
  * to open would be a dead tab stop).
  *
- * @param imageUrl Candidate URL for the first/main image.
+ * @param entry The gallery's first entry: a candidate URL, or an object holding it.
  * @param total Number of images in the gallery, for the position label.
  * @param name The entity's name, for the alternative.
  * @returns The main-image `<button>` element.
  */
-function createMainImage(imageUrl: unknown, total: number, name?: string): HTMLElement {
+function createMainImage(entry: unknown, total: number, name?: string): HTMLElement {
     const mainDiv = imageButton("gl-poi-gallery__main", { "data-gallery-index": "0" });
 
-    const url = safeUrl(imageUrl);
+    const url = safeUrl(photoSource(entry));
     if (url) {
         const mainImg = el("img", undefined, {
             src: url,
             alt: imagePositionLabel(0, total, name),
             loading: "lazy",
         });
+        tagCredit(mainImg, entry);
         mainDiv.appendChild(mainImg);
     } else {
         mainDiv.hidden = true;
     }
     return mainDiv;
+}
+
+/** What a thumbnail changes when it is chosen: the photo shown large, and its credit. */
+interface GalleryStage {
+    /** The main-image container: its `<img>` is the swap target, and it carries `data-gallery-index`. */
+    readonly mainDiv: HTMLElement;
+    /** The line under the main image, or `null` in a gallery without credit. */
+    readonly creditLine: HTMLElement | null;
 }
 
 /**
@@ -118,20 +135,18 @@ function createMainImage(imageUrl: unknown, total: number, name?: string): HTMLE
  * yields an empty, hidden, non-interactive thumbnail (no `<img>`, no click
  * handler) rather than an unsafe `img.src` sink.
  *
- * @param imgUrl Candidate thumbnail URL.
+ * @param entry The gallery entry: a candidate URL, or an object holding it.
  * @param index Zero-based position of the thumbnail in the gallery.
- * @param mainImg The gallery's main `<img>` element (swap target), or `null`.
- * @param mainDiv The gallery's main-image container (carries `data-gallery-index`).
+ * @param stage The photo shown large and its credit, which the thumbnail changes.
  * @param thumbsDiv The thumbnails container (used to clear sibling `active`).
  * @param total Number of images in the gallery, for the position label.
  * @param name The entity's name, for the alternative.
  * @returns The thumbnail `<button>` element.
  */
 function createThumbnail(
-    imgUrl: unknown,
+    entry: unknown,
     index: number,
-    mainImg: HTMLImageElement | null,
-    mainDiv: HTMLElement,
+    { mainDiv, creditLine }: GalleryStage,
     thumbsDiv: HTMLElement,
     total: number,
     name?: string
@@ -145,7 +160,7 @@ function createThumbnail(
 
     // Validate the thumbnail URL once; an unsafe URL yields an empty
     // (non-interactive) thumbnail rather than an unsafe img.src sink.
-    const url = safeUrl(imgUrl);
+    const url = safeUrl(photoSource(entry));
     if (!url) {
         thumbDiv.hidden = true;
         return thumbDiv;
@@ -157,6 +172,7 @@ function createThumbnail(
         loading: "lazy",
     });
 
+    tagCredit(imgThumb, entry);
     thumbDiv.appendChild(imgThumb);
 
     // Click handler swaps the main image and moves the active marker.
@@ -177,10 +193,12 @@ function createThumbnail(
             thumbDiv.classList.add("active");
             thumbDiv.setAttribute("aria-current", "true");
 
-            // Swap the main image (url already validated above).
+            // Swap the main image (url already validated above), and the credit with it.
+            const mainImg = mainDiv.querySelector<HTMLImageElement>("img");
             if (mainImg) {
                 mainImg.src = url;
                 mainImg.alt = imagePositionLabel(index, total, name);
+                showCredit(creditLine, creditOf(imgThumb));
             }
             mainDiv.setAttribute("data-gallery-index", index.toString());
         },
@@ -192,31 +210,37 @@ function createThumbnail(
 
 /**
  * Builds the thumbnails strip (`gl-poi-gallery__thumbnails`) for a gallery,
- * one thumbnail per URL, each wired to swap the main image.
+ * one thumbnail per entry, each wired to swap the main image.
  *
- * @param gallery Array of candidate image URLs.
- * @param mainDiv The gallery's main-image container.
+ * @param gallery The entries: candidate image URLs, or objects holding one.
+ * @param stage The photo shown large and its credit, which each thumbnail changes.
  * @param name The entity's name, for the alternatives.
  * @returns The thumbnails `<div>` element.
  */
-function createThumbnails(gallery: unknown[], mainDiv: HTMLElement, name?: string): HTMLElement {
+function createThumbnails(gallery: unknown[], stage: GalleryStage, name?: string): HTMLElement {
     const thumbsDiv = el("div", "gl-poi-gallery__thumbnails");
-    const mainImg = mainDiv.querySelector<HTMLImageElement>("img");
 
-    gallery.forEach((imgUrl: unknown, index: number) => {
-        const thumbDiv = createThumbnail(
-            imgUrl,
-            index,
-            mainImg,
-            mainDiv,
-            thumbsDiv,
-            gallery.length,
-            name
-        );
+    gallery.forEach((entry: unknown, index: number) => {
+        const thumbDiv = createThumbnail(entry, index, stage, thumbsDiv, gallery.length, name);
         thumbsDiv.appendChild(thumbDiv);
     });
 
     return thumbsDiv;
+}
+
+/**
+ * Builds the line under the main image, filled with the credit of the photo it shows.
+ *
+ * @param gallery The entries of the gallery.
+ * @param mainDiv The gallery's main-image container.
+ * @returns The line, or `null` when no entry has a credit.
+ */
+function createGalleryCredit(gallery: unknown[], mainDiv: HTMLElement): HTMLElement | null {
+    if (!gallery.some(hasCredit)) return null;
+    const line = createCreditLine("gl-poi-gallery__credit");
+    const mainImg = mainDiv.querySelector<HTMLImageElement>("img");
+    if (mainImg) showCredit(line, creditOf(mainImg));
+    return line;
 }
 
 /**
@@ -228,8 +252,12 @@ function createThumbnails(gallery: unknown[], mainDiv: HTMLElement, name?: strin
  * Every image's alternative names the entity (`name`), and the gallery carries the name in
  * `data-gallery-name` for the viewer, which reads it back ({@link attachGalleryEvents}).
  *
+ * An entry is a URL, or an object `{ src, credit?, page? }`. The credit of the photo shown is
+ * written under the main image and changes with it; it links to `page` when there is one. A
+ * gallery in which no entry has a credit draws no line for it.
+ *
  * @param _config Field configuration (unused; kept for a uniform renderer signature).
- * @param value Array of image URLs (`string[]`).
+ * @param value Array of image URLs, of objects holding one, or of both.
  * @param name The entity's name; the alternatives say the position alone without it.
  * @returns The gallery `<div>` element, or `null` when the input is empty/invalid.
  */
@@ -250,9 +278,12 @@ export function renderGallery(
     const mainDiv = createMainImage(value[0], value.length, entity);
     galleryDiv.appendChild(mainDiv);
 
+    const creditLine = createGalleryCredit(value, mainDiv);
+    if (creditLine) galleryDiv.appendChild(creditLine);
+
     // Thumbnails when there is more than one image.
     if (value.length > 1) {
-        const thumbsDiv = createThumbnails(value, mainDiv, entity);
+        const thumbsDiv = createThumbnails(value, { mainDiv, creditLine }, entity);
         galleryDiv.appendChild(thumbsDiv);
     }
 

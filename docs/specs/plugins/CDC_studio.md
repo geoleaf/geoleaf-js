@@ -4,7 +4,7 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
+verifie_contre: d36a47408
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (d36a47408).** Version 2.0.2 : le schéma embarqué accepte une galerie de photos créditées. Le code du studio ne change pas.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** `packages/plugins/studio/package.json` en 2.0.2 : les textes d'aide des réglages suivent l'inventaire corrigé, sans autre changement. Fiche relue contre le code le même jour.
 

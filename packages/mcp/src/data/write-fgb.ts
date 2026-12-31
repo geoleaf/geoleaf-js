@@ -27,7 +27,7 @@ import { inferGeometryType } from "flatgeobuf/lib/mjs/generic/header.js";
 import { parseGC, parseGeometry } from "flatgeobuf/lib/mjs/geojson/geometry.js";
 import type { HeaderMeta } from "flatgeobuf/lib/mjs/header-meta.js";
 
-import { type Cell, PrepareError, type Table } from "./data-table.js";
+import { type Cell, PhotoList, PrepareError, type Table } from "./data-table.js";
 
 /** The type a column takes from all its values; `null` never decides. */
 function typeOf(values: readonly Cell[]): ColumnType {
@@ -53,8 +53,9 @@ function columnMeta(name: string, type: ColumnType): ColumnMeta {
 }
 
 /** A cell as its column's type writes it: text for a text column, `null` kept. */
-function cellAs(value: Cell, type: ColumnType): Cell {
-    if (value === null || type !== ColumnType.String) return value;
+function cellAs(value: Cell, type: ColumnType): Exclude<Cell, PhotoList> {
+    if (value === null) return value;
+    if (type !== ColumnType.String && !(value instanceof PhotoList)) return value;
     return String(value);
 }
 

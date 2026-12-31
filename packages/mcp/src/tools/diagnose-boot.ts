@@ -130,7 +130,7 @@ export async function diagnoseBoot(
                     : {}),
                 page,
             },
-            image
+            image === undefined ? [] : [image]
         );
     } catch (err) {
         if (err instanceof RootError) return rootRefusal(err);

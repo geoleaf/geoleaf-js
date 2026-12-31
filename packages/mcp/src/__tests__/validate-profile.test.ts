@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import {
 } from "../tools/validate-profile.js";
 import { addLayerTo } from "../tools/add-layer.js";
 import { showProfile } from "../tools/show-profile.js";
+import { setFieldsTool } from "../tools/set-fields.js";
 import { contextOn, tempRoot, writeEmptyProfile } from "./helpers.js";
 
 describe("validate_profile", () => {
@@ -26,6 +27,74 @@ describe("validate_profile", () => {
             ok: true,
             data: { profile: "demo", valid: true, errors: [] },
         });
+    });
+
+    it("🔴 describes each layer with the keys set_fields takes, so that a card can be written again", async () => {
+        const features = [
+            {
+                type: "Feature",
+                properties: { nom: "Mean Ruz", haut: 15, texte: "Un phare." },
+                geometry: { type: "Point", coordinates: [-3.48, 48.83] },
+            },
+        ];
+        await mkdir(join(root, "_prepared"));
+        await writeFile(
+            join(root, "_prepared", "phares.geojson"),
+            JSON.stringify({ type: "FeatureCollection", features }),
+            "utf8"
+        );
+        await addLayerTo(root, {
+            profile: "demo",
+            layer: "phares",
+            label: "Phares",
+            licence: "ODbL-1.0",
+            attribution: "x",
+            source: { kind: "prepared", file: "phares.geojson" },
+        });
+        const fields = [
+            {
+                name: "haut",
+                label: "Hauteur",
+                widget: "number",
+                unit: "m",
+                surfaces: ["popup"],
+                showLabel: true,
+                emptyText: "inconnue",
+            },
+            {
+                name: "texte",
+                label: "Texte",
+                widget: "longtext",
+                surfaces: ["sidepanel"],
+                showLabel: false,
+            },
+        ];
+        const card = { profile: "demo", layer: "phares", title: "nom", fields };
+        const write = (args: object) =>
+            setFieldsTool.run(setFieldsTool.input.parse(args), contextOn(root));
+        expect(await write(card)).toMatchObject({ ok: true });
+        const config = join(root, "demo", "layers", "phares", "phares_config.json");
+        const written = await readFile(config, "utf8");
+
+        const out = await validateProfile(root, "demo");
+        const { layers } = (out.ok ? out.data : {}) as { layers: Array<Record<string, unknown>> };
+        expect(layers).toEqual([
+            {
+                layer: "phares",
+                label: "Phares",
+                source: "file",
+                dataFields: ["nom", "haut", "texte"],
+                title: "nom",
+                // A number with a unit is written as a measure.
+                fields: [{ ...fields[0], widget: "metric" }, fields[1]],
+            },
+        ]);
+        // What it describes, given back as it is, writes the same card.
+        const { layer, title, fields: described } = layers[0] ?? {};
+        expect(await write({ profile: "demo", layer, title, fields: described })).toMatchObject({
+            ok: true,
+        });
+        expect(await readFile(config, "utf8")).toBe(written);
     });
 
     it("takes an http address for an error: the profile is neither valid nor shown", async () => {

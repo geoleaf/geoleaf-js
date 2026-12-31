@@ -1350,6 +1350,15 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/outils/lecteur-ecran/journal.mjs",
     "docs/recette/outils/lecteur-ecran/run.mjs",
     "docs/recette/outils/lecteur-ecran/states.mjs",
+    "docs/recette/sprint-06/scripts/_page.mjs",
+    "docs/recette/sprint-06/scripts/amorce.mjs",
+    "docs/recette/sprint-06/scripts/appel.mjs",
+    "docs/recette/sprint-06/scripts/cu01-dates.mjs",
+    "docs/recette/sprint-06/scripts/cu01-sans-date.mjs",
+    "docs/recette/sprint-06/scripts/cu01-site.mjs",
+    "docs/recette/sprint-06/scripts/cu02.mjs",
+    "docs/recette/sprint-06/scripts/elements.mjs",
+    "docs/recette/sprint-06/scripts/watcher.mjs",
 ]);
 
 // Per-package Rollup configs, recognised STRUCTURALLY by exact basename rather than

@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/mcp",
-    "version": "0.6.2",
+    "version": "0.7.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf MCP server — lets any MCP client (an AI assistant) describe, write, validate and export a GeoLeaf profile, inside one folder chosen at launch.",
@@ -85,7 +85,7 @@
         "@geoleaf-plugins/table": "^2.0.0",
         "@geoleaf-plugins/timeline": "^1.0.0",
         "@geoleaf-plugins/websocket": "^1.0.4",
-        "@geoleaf/core": "^4.0.0",
+        "@geoleaf/core": "^4.1.0",
         "@modelcontextprotocol/server": "2.6.0",
         "fflate": "0.8.4",
         "flatgeobuf": "^4.8.0",

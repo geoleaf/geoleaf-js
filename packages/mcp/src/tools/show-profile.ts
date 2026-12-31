@@ -26,6 +26,7 @@ import { openProfile } from "../profile/open-profile.js";
 import { MAX_PAGE_TEXT, pageCode, quoted } from "../preview/page-text.js";
 import type { BootStatus } from "../preview/preview.js";
 import { styleHosts } from "../preview/style-hosts.js";
+import { photoHosts, photosOf } from "../profile/photo-fields.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
 import { pluginModuleIds, requiredPlugins } from "./boot-checks.js";
 import { profileIdSchema } from "./validate-profile.js";
@@ -104,6 +105,7 @@ export async function showProfile(ctx: ToolContext, id: string): Promise<Outcome
             needs,
             // The page reaches the hosts the profile names and no other: a style names its own.
             styleHosts: await styleHosts(bundle, ctx.fetch),
+            photoHosts: photoHosts(photosOf(opened.draft, opened.bytes)),
         });
         const view = hasStartBounds(sources.get("profile.json"))
             ? {}

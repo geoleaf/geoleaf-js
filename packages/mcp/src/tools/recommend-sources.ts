@@ -78,6 +78,7 @@ function sourceJson(rec: Recommendation): ToolJson {
         ...(e.timeline === undefined ? {} : { timeline: `set_timeline, by: ${e.timeline}` }),
         ...pick("dates"),
         ...pick("series"),
+        ...pick("usage"),
     };
 }
 

@@ -197,6 +197,20 @@
         opacity: 1;
     }
 
+    /* The credit of the photo shown, under it. */
+    .gl-poi-gallery__credit {
+        margin: -6px 0 0;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        color: var(--gl-color-text-muted);
+        overflow-wrap: anywhere;
+    }
+
+    .gl-poi-gallery__credit a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
     .gl-poi-gallery__thumbnails {
         display: flex;
         gap: 8px;
@@ -380,6 +394,35 @@
         font-weight: 500;
         z-index: 2;
         opacity: 0.85;
+    }
+
+    /* Top left: the counter holds the foot of the viewer, the close button its other corner. */
+    .gl-poi-lightbox-global .gl-poi-lightbox__credit {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        max-width: calc(100% - 108px);
+        margin: 0;
+        box-sizing: border-box;
+        background: var(--gl-color-text-main);
+        color: var(--gl-color-bg-surface);
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 14px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        z-index: 2;
+    }
+
+    .gl-poi-lightbox-global .gl-poi-lightbox__credit a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    /* `display` is not set above, but a theme may set it: hidden stays hidden. */
+    .gl-poi-gallery__credit[hidden],
+    .gl-poi-lightbox-global .gl-poi-lightbox__credit[hidden] {
+        display: none;
     }
 
     /* ── Mobile: sidepanel must appear above theme bar (1490) + search bar (1500) ── */

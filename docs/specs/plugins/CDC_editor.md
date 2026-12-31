@@ -4,7 +4,7 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
+verifie_contre: b46fd97fa
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/editor` ·
 **Code :** `packages/plugins/editor/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (d36a47408, e2983f2a6 pour le README).** Version 2.0.1 : le champ de galerie embarqué garde les crédits ; le code de l'éditeur ne change pas. Relu : les photos (ED-22). Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
@@ -375,6 +377,12 @@ et écrit la valeur courante du champ avec ce jeton changé en URL : un scalaire
 une liste qui le contient — trouvé par sa **valeur**, une galerie se réordonnant pendant qu'une
 photo attend. ⚠️ Un jeton que le champ ne porte plus n'est pas réécrit du tout, photo simple
 comprise : l'URL écraserait ce que l'utilisateur a mis depuis.
+
+**Une photo créditée traverse l'éditeur telle quelle** (2.0.1). Une entrée de galerie peut être un objet
+`{ src, credit, page }` : un jeton est toujours une chaîne, donc la réconciliation ne touche que lui, et déplacer
+l'entité renvoie la liste intacte, sur l'appareil et sur le fil (`e2e/74-gallery-photo-token.spec.ts`). Le champ
+de galerie sait afficher les crédits, en lecture seule, mais le formulaire ne s'ouvre que sur une création : une
+photo déjà créditée ne s'y voit donc pas aujourd'hui.
 
 🛑 **L'entité stockée n'est pas la seule à porter le jeton (04/10/2026, `persistence/image-reconcile.ts`).**
 La couche qui dessine l'entité en tient sa propre copie, et une modification de géométrie renvoie

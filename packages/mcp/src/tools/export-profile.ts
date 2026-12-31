@@ -54,6 +54,7 @@ import { addressesIn } from "../net/published-address.js";
 import type { ServedPackages } from "../preview/assets.js";
 import { declaredHosts, metaPolicy } from "../preview/page-policy.js";
 import { styleHosts } from "../preview/style-hosts.js";
+import { CREDIT_SUFFIX, photoHosts, photosOf, type LayerPhotos } from "../profile/photo-fields.js";
 import { assembleSite, type CopiedPackage } from "../site/assemble.js";
 import { withSiteAddresses } from "../site/page-address.js";
 import { MAX_ITEMS, MAX_URL, boundedText, safeText, safeUrl } from "../net/sniff.js";
@@ -267,6 +268,22 @@ function licenceRefusal(layer: string, byLayer: ReadonlyMap<string, Credit>): Ou
     );
 }
 
+/** A warning per layer whose cards show photos without the credit their licence asks for. */
+function photoWarnings(layers: readonly LayerPhotos[]): ToolJson[] {
+    return layers.flatMap(({ layer, photos }): ToolJson[] => {
+        const count = photos.filter(({ credit }) => credit === "").length;
+        if (count === 0) return [];
+        return [
+            {
+                code: "photo.no-credit",
+                layer: safeText(layer),
+                count,
+                note: `photos of this layer have no credit: put it in a property named like the photo's with ${CREDIT_SUFFIX} after it and show it with set_fields, or in the credit of each photo of a gallery`,
+            },
+        ];
+    });
+}
+
 /** A warning per layer whose licence is not on the list: the disk's text, under its own key. */
 function licenceWarnings(layers: readonly ReadmeLayer[]): ToolJson[] {
     return layers
@@ -316,7 +333,12 @@ interface SiteOut {
  * carry it.
  */
 async function siteOf(
-    facts: { readonly id: string; readonly label: string; readonly plugins: readonly string[] },
+    facts: {
+        readonly id: string;
+        readonly label: string;
+        readonly plugins: readonly string[];
+        readonly photos: readonly LayerPhotos[];
+    },
     profile: CompiledProfile,
     files: ReadonlyMap<string, Uint8Array>,
     fetch: Fetcher,
@@ -334,7 +356,7 @@ async function siteOf(
             title: facts.label,
             language: textAt(profile.sources.get("config/core/ui.json"), "ui", "language"),
             plugins: facts.plugins.filter((id) => !EDITING_PLUGINS.has(id)),
-            policy: metaPolicy(hosts),
+            policy: metaPolicy(hosts, photoHosts(facts.photos)),
         },
         files
     );
@@ -442,10 +464,11 @@ export async function exportProfile(
         let files = compiledFiles(profile, arranged.added, opened.bytes);
         const plugins = requiredPlugins(profile.sources, await pluginModuleIds());
         const label = String((profile.sources.get("profile.json") ?? {})["label"] ?? args.profile);
+        const photos = photosOf(draft, new Map([...opened.bytes, ...arranged.added]));
+        const facts = { id: args.profile, label, plugins, photos };
         let copied: SiteFacts | null = null;
         if (args.site === true) {
             if (packages === undefined) throw new Error("A site needs the installed packages");
-            const facts = { id: args.profile, label, plugins };
             const site = await siteOf(facts, profile, files, fetch, packages());
             if ("ok" in site) return site;
             files = site.files;
@@ -455,10 +478,8 @@ export async function exportProfile(
             "README.md",
             new TextEncoder().encode(
                 exportReadme({
-                    id: args.profile,
-                    label,
+                    ...facts,
                     bundleFile: profile.bundleFile,
-                    plugins,
                     layers: arranged.layers,
                     offline: args.offline !== undefined,
                     ...(copied !== null ? { site: copied } : {}),
@@ -489,6 +510,7 @@ export async function exportProfile(
             warnings: [
                 ...validationJson(profile.validation).warnings,
                 ...licenceWarnings(arranged.layers),
+                ...photoWarnings(photos),
                 ...offline.warnings,
             ],
         });

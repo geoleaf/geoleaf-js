@@ -3,9 +3,10 @@
  * © 2026 Mattieu Pottier
  * Released under the MIT License
  *
- * Stores string[] — one entry per image: the URL its upload returned, or whatever the host's
- * upload strategy answered for a file it keeps (an opaque token, resolved for display by the
- * host's preview resolver). Without a host strategy, uploads via fetch to
+ * Stores one entry per image: the URL its upload returned, or whatever the host's upload strategy
+ * answered for a file it keeps (an opaque token, resolved for display by the host's preview
+ * resolver). An entry the data already holds may be an object `{ src, credit?, page? }`: it is
+ * moved and written back as it is, and its credit is shown, never edited. Without a host strategy, uploads via fetch to
  * fieldConfig.uploadEndpoint, and falls back to a local object URL when there is none.
  * fieldConfig extras:
  *   uploadEndpoint?: string   — POST endpoint; response must be JSON { url: string }
@@ -28,13 +29,44 @@ import {
 } from "./field-media.js";
 import { compressToFit, PRECOMPRESSION_FACTOR } from "./image-compress.js";
 
+/**
+ * One entry of a gallery: an address or a token, or an object carrying the credit of the photo.
+ */
+export type GalleryEntry =
+    string | { readonly src: string; readonly credit?: string; readonly page?: string };
+
+/**
+ * A text an entry holds; empty when it has none. The value comes from data, so its shape is
+ * checked rather than believed: an entry that is neither form stays in the list, without a photo.
+ */
+function _entryText(entry: unknown, key: "src" | "credit"): string {
+    if (typeof entry === "string") return key === "src" ? entry : "";
+    if (typeof entry !== "object" || entry === null) return "";
+    const text = (entry as Partial<Record<"src" | "credit", unknown>>)[key];
+    return typeof text === "string" ? text : "";
+}
+
+/** Writes the credits of the photos that have one, each under the number of its photo. */
+function _renderCredits(list: HTMLElement, entries: readonly GalleryEntry[]): void {
+    list.replaceChildren();
+    entries.forEach((entry, idx) => {
+        const credit = _entryText(entry, "credit").trim();
+        if (!credit) return;
+        const line = _el("li");
+        line.value = idx + 1;
+        line.textContent = credit;
+        list.appendChild(line);
+    });
+    list.hidden = list.childElementCount === 0;
+}
+
 function formRender(
-    value: string[] | null | undefined,
+    value: GalleryEntry[] | null | undefined,
     fieldConfig: FieldConfig,
-    onChange: (v: string[]) => void,
+    onChange: (v: GalleryEntry[]) => void,
     ctx: RenderCtx
 ): HTMLElement {
-    const urls: string[] = Array.isArray(value) ? [...value] : [];
+    const entries: GalleryEntry[] = Array.isArray(value) ? [...value] : [];
     const endpoint = fieldConfig.uploadEndpoint as string | undefined;
     const maxCount = fieldConfig.maxCount != null ? Number(fieldConfig.maxCount) : 20;
     const maxSizeMb = fieldConfig.maxSizeMb != null ? Number(fieldConfig.maxSizeMb) : 5;
@@ -50,12 +82,16 @@ function formRender(
 
     const grid = _el("div", "gl-form-gallery__editor");
 
+    const creditsEl = _el("ol", "gl-form-gallery__credits");
+
     const errorEl = _el("span", "gl-form-error");
     errorEl.hidden = true;
 
     function renderGrid(): void {
         grid.replaceChildren();
-        urls.forEach((url, idx) => {
+        _renderCredits(creditsEl, entries);
+        entries.forEach((entry, idx) => {
+            const url = _entryText(entry, "src");
             const item = _el("div", "gl-form-gallery__item");
             item.draggable = !ctx.readOnly;
 
@@ -63,7 +99,7 @@ function formRender(
             // Protocol-checked like the side-panel path, and resolved through the host first:
             // a capture waiting for its upload is held as an opaque token, and only the host
             // can read its store. The item itself stays in the grid either way, so `idx`
-            // keeps matching `urls`.
+            // keeps matching `entries`.
             // ⚠️ The `src` is set asynchronously, on THIS element: a grid rebuilt while the
             // read was in flight has dropped it, so a late answer cannot land on another photo.
             void _resolveImageSrc(url).then((src) => {
@@ -81,8 +117,8 @@ function formRender(
             removeBtn.setAttribute("aria-label", _getLabelWith("form.aria.galleryRemove", idx + 1));
             removeBtn.disabled = !!ctx.readOnly;
             removeBtn.addEventListener("click", () => {
-                urls.splice(idx, 1);
-                onChange([...urls]);
+                entries.splice(idx, 1);
+                onChange([...entries]);
                 renderGrid();
                 // The button is gone with its photo: the focus goes to the photo now in its
                 // place, else to the add button — never back to <body>.
@@ -111,21 +147,21 @@ function formRender(
                 e.preventDefault();
                 item.classList.remove("is-over");
                 if (dragSrcIdx == null || dragSrcIdx === idx) return;
-                const [moved] = urls.splice(dragSrcIdx, 1);
+                const [moved] = entries.splice(dragSrcIdx, 1);
                 if (moved === undefined) return;
-                urls.splice(idx, 0, moved);
-                onChange([...urls]);
+                entries.splice(idx, 0, moved);
+                onChange([...entries]);
                 renderGrid();
             });
 
             item.appendChild(img);
             item.appendChild(removeBtn);
-            if (!ctx.readOnly && urls.length > 1) item.appendChild(moveButtons(idx));
+            if (!ctx.readOnly && entries.length > 1) item.appendChild(moveButtons(idx));
             grid.appendChild(item);
         });
 
         // Upload slot (shown when below maxCount)
-        if (!ctx.readOnly && urls.length < maxCount) {
+        if (!ctx.readOnly && entries.length < maxCount) {
             // A real button: the clickable `div` around an input hidden by `display: none` could
             // not be reached from the keyboard, so no photo could be added without a pointer.
             const addSlot = _el("button", "gl-form-gallery__add-slot");
@@ -172,10 +208,10 @@ function formRender(
      * (« move photo 2 back »): no announcer is pulled in for it.
      */
     function move(from: number, to: number, direction: "up" | "down"): void {
-        const [moved] = urls.splice(from, 1);
+        const [moved] = entries.splice(from, 1);
         if (moved === undefined) return;
-        urls.splice(to, 0, moved);
-        onChange([...urls]);
+        entries.splice(to, 0, moved);
+        onChange([...entries]);
         renderGrid();
         const item = grid.querySelectorAll(".gl-form-gallery__item")[to];
         const same = item?.querySelector<HTMLButtonElement>(`.gl-form-gallery__move--${direction}`);
@@ -198,7 +234,7 @@ function formRender(
         down.type = "button";
         down.textContent = "›";
         down.setAttribute("aria-label", _getLabelWith("form.aria.galleryMoveDown", idx + 1));
-        down.disabled = idx === urls.length - 1;
+        down.disabled = idx === entries.length - 1;
         down.addEventListener("click", () => move(idx, idx + 1, "down"));
         box.append(up, down);
         return box;
@@ -207,7 +243,7 @@ function formRender(
     async function handleFiles(files: File[]): Promise<void> {
         errorEl.hidden = true;
         for (const file of files) {
-            if (urls.length >= maxCount) break;
+            if (entries.length >= maxCount) break;
             // Same shape as the `image` component: the refusal stays
             // SYNCHRONOUS, and we only wait for compression when needed.
             // `maxSizeMb` becomes the size aimed for AFTER compression. See `image-compress.ts`.
@@ -237,8 +273,8 @@ function formRender(
             // without a host, `_uploadFile` falls back to the object URL itself.
             try {
                 const url = await _uploadFile(toSend, endpoint ?? null, fieldConfig.id);
-                urls.push(url);
-                onChange([...urls]);
+                entries.push(url);
+                onChange([...entries]);
                 renderGrid();
             } catch {
                 errorEl.textContent = _getLabel("form.error.uploadFailed");
@@ -250,11 +286,15 @@ function formRender(
     renderGrid();
     wrap.appendChild(labelEl);
     wrap.appendChild(grid);
+    wrap.appendChild(creditsEl);
     wrap.appendChild(errorEl);
     return wrap;
 }
 
-function validator(value: string[] | null | undefined, fieldConfig: FieldConfig): string | null {
+function validator(
+    value: GalleryEntry[] | null | undefined,
+    fieldConfig: FieldConfig
+): string | null {
     if (fieldConfig.required) {
         const err = vRequired(value);
         if (err) return err;
@@ -263,12 +303,13 @@ function validator(value: string[] | null | undefined, fieldConfig: FieldConfig)
 }
 
 /**
- * An ordered set of image URLs. The sidepanel renders thumbnails; the form allows adding and removing entries.
+ * An ordered set of photos, each a URL or an object carrying its credit ({@link GalleryEntry}). The
+ * form allows adding, moving and removing entries; it shows the credits, and never changes them.
  *
  * Registered under the id `gallery`, and selected when a field declares `"type": "gallery"`.
  * Like every component it exposes two surfaces: `formRender` (editable, honouring `ctx.readOnly`) and `validator`.
  */
-export const galleryComponent: ComponentDefinition<string[]> = {
+export const galleryComponent: ComponentDefinition<GalleryEntry[]> = {
     id: "gallery",
     defaults: [],
     formRender,

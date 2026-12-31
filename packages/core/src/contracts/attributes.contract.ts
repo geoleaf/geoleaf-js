@@ -128,6 +128,8 @@ export type AttributeWidget =
  * `price` has no user in any profile today; it is widened with the other two because
  * it belongs to the same group and its formatter carries the same scalar branch.
  * Declaring it narrowly would leave the next `price` field to rediscover this.
+ *
+ * `gallery` holds addresses, or objects when its photos carry their credit ({@link GalleryPhoto}).
  */
 export interface AttributeWidgetPrimitive {
     action: "string";
@@ -137,7 +139,7 @@ export interface AttributeWidgetPrimitive {
     date: "string";
     dropdown: "string";
     email: "string";
-    gallery: "string[]";
+    gallery: "string[]" | "object[]";
     hours: "object";
     image: "string";
     link: "string" | "object";
@@ -393,6 +395,25 @@ export interface DropdownOptions {
     readonly emptyLabel?: string;
     /** Endpoint the choices are fetched from when they are not declared inline. */
     readonly fetchOptions?: string;
+}
+
+/**
+ * One photo of a gallery, when it carries its credit.
+ *
+ * A gallery entry is a bare address or this object, and one gallery may hold both. The credit
+ * travels WITH its photo: held in a second list, it would point at another author as soon as a
+ * photo is moved or removed.
+ *
+ * @example
+ * { src: "https://e.test/fort.jpg", credit: "A. Martin, 2024, CC BY 4.0", page: "https://e.test/fort" }
+ */
+export interface GalleryPhoto {
+    /** The address of the image. */
+    readonly src: string;
+    /** The credit, in words: author, date, licence. Shown under the photo and in the viewer. */
+    readonly credit?: string;
+    /** The page the photo was published on. The credit links to it. */
+    readonly page?: string;
 }
 
 /** Options of the `gallery` widget. */

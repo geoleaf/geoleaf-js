@@ -286,6 +286,20 @@
             "confidence": "haute",
             "rationale": "195 LOC, 2 exports (`renderImage`, `renderGallery`), 2 importeurs. Le découpage média / champs typés est énonçable en une phrase, donc X2b ne s'active pas face à `fields.ts`."
         },
+        "packages/core/src/capabilities/feature-info/render/photo-credit.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le crédit d'une photo de galerie : lu dans son entrée, porté par l'image, montré sous la photo et dans la visionneuse",
+            "confidence": "haute",
+            "rationale": "2 importeurs (media.ts, lightbox.ts) : lit une entrée de galerie et en montre le crédit, une seule fois pour les deux vues."
+        },
         "packages/core/src/capabilities/feature-info/render/popup-content.ts": {
             "kind": "file",
             "name": "ok",

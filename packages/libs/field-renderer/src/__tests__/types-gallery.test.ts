@@ -566,3 +566,64 @@ describe("gallery.validator", () => {
         ).toBeNull();
     });
 });
+
+// ─── formRender — entries carrying a credit ─────────────────────────────────────
+// An entry may be `{ src, credit, page }`: read as an address, it broke the thumbnail, and any
+// copy rebuilt from addresses would have dropped the author of the photo.
+
+describe("gallery.formRender — photos créditées", () => {
+    const FORT = {
+        src: "https://e.test/1.jpg",
+        credit: "Ann, CC BY 4.0",
+        page: "https://e.test/p",
+    };
+    const BARE = "https://e.test/2.jpg";
+    const PORT = { src: "https://e.test/3.jpg", credit: "Bob, CC0" };
+
+    function mount(entries: unknown[], ctx = CTX) {
+        const onChange = vi.fn();
+        const el = galleryComponent.formRender(entries as never, field(), onChange, ctx);
+        document.body.appendChild(el);
+        const credits = () =>
+            [...el.querySelectorAll<HTMLLIElement>(".gl-form-gallery__credits li")].map(
+                (li) => `${String(li.value)} ${li.textContent}`
+            );
+        return { el, onChange, credits };
+    }
+
+    it("la vignette montre la photo, le crédit porte son numéro", async () => {
+        const { el, credits } = mount([FORT, BARE, PORT]);
+        await vi.waitFor(() =>
+            expect([...el.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
+                FORT.src,
+                BARE,
+                PORT.src,
+            ])
+        );
+        expect(credits()).toEqual(["1 Ann, CC BY 4.0", "3 Bob, CC0"]);
+    });
+
+    it("une photo déplacée ou supprimée emporte son crédit, les autres restent telles quelles", () => {
+        const { el, onChange, credits } = mount([FORT, BARE, PORT]);
+        el.querySelectorAll<HTMLElement>(".gl-form-gallery__move--up")[2]!.click();
+        expect(onChange).toHaveBeenLastCalledWith([FORT, PORT, BARE]);
+        expect(credits()).toEqual(["1 Ann, CC BY 4.0", "2 Bob, CC0"]);
+        el.querySelectorAll<HTMLElement>(".gl-form-gallery__remove")[0]!.click();
+        expect(onChange).toHaveBeenLastCalledWith([PORT, BARE]);
+        expect(credits()).toEqual(["1 Bob, CC0"]);
+    });
+
+    it("une photo ajoutée n'efface aucun crédit", async () => {
+        setImageUploadStrategy(async () => "gl-img:i1");
+        const { el, onChange } = mount([FORT]);
+        dropFiles(el, [imageFile()]);
+        await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith([FORT, "gl-img:i1"]));
+    });
+
+    it("sans crédit, la liste reste cachée ; une entrée sans adresse ne casse rien", () => {
+        expect(mount([BARE]).el.querySelector<HTMLElement>("ol")?.hidden).toBe(true);
+        const odd = mount([null, { credit: 3 }, FORT], CTX_RO);
+        expect(odd.el.querySelectorAll(".gl-form-gallery__item")).toHaveLength(3);
+        expect(odd.credits()).toEqual(["3 Ann, CC BY 4.0"]);
+    });
+});

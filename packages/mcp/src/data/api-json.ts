@@ -30,6 +30,7 @@ import {
     type Table,
 } from "./data-table.js";
 import { isJsonStat, readJsonStat } from "./json-stat.js";
+import { readRoute } from "./route-json.js";
 
 /** The keys an API's list of records is looked for under, in this order. */
 const RECORD_KEYS = ["results", "records", "data", "lines", "observations", "items"] as const;
@@ -38,7 +39,7 @@ const RECORD_KEYS = ["results", "records", "data", "lines", "observations", "ite
 const FLATTEN_DEPTH = 4;
 
 /** What the reader recognised, for `inspect_source` to say. */
-type JsonShape = "geojson" | "json-stat" | "records";
+type JsonShape = "geojson" | "json-stat" | "route" | "records";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -99,13 +100,14 @@ function tableOfRecords(records: readonly Record<string, unknown>[]): Table {
 }
 
 /**
- * Reads a JSON document as a table: a GeoJSON collection, a JSON-stat dataset, or a list of
+ * Reads a JSON document as a table: a GeoJSON collection, a JSON-stat dataset, a route of
+ * Valhalla (one line per leg, see `route-json.ts`), or a list of
  * records at the root, as `[page, rows]`, or under `results`, `records`, `data`, `lines`,
  * `observations` or `items`.
  *
  * @param text - The document's text.
- * @returns The table, and which of the three shapes it was read as.
- * @throws {PrepareError} `not-geojson` for a text that is not JSON or holds none of the three
+ * @returns The table, and which of these shapes it was read as.
+ * @throws {PrepareError} `not-geojson` for a text that is not JSON or holds none of them
  *   (the top level's keys in `details.shape`); the bounds of the readers, before parsing for the
  *   document's structure.
  */
@@ -114,6 +116,8 @@ export function readJsonTable(text: string): { table: Table; shape: JsonShape } 
     const features = isRecord(doc) ? doc["features"] : undefined;
     if (Array.isArray(features)) return { table: tableOfFeatures(features), shape: "geojson" };
     if (isJsonStat(doc)) return { table: readJsonStat(doc), shape: "json-stat" };
+    const route = readRoute(doc);
+    if (route !== null) return { table: route, shape: "route" };
     const records = recordsOf(doc);
     if (records !== null) return { table: tableOfRecords(records), shape: "records" };
     throw new PrepareError(

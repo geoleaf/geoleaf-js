@@ -81,6 +81,9 @@ XML est un identifiant, pas une adresse.
   défauts de la bibliothèque.
 - **Le serveur `@geoleaf/mcp`** ne tourne pas dans le navigateur du visiteur ; ce qu'il joint est dans
   son README.
+- **Les photos d'une carte** restent chez qui les publie : le navigateur du visiteur les y lit, et ce service
+  reçoit son adresse IP. Une carte illustrée par l'outil `find_photos` du serveur MCP les prend sur Wikimedia
+  Commons ou sur une instance Panoramax ; le README de son export nomme ces hôtes.
 - **Un greffon qui écrit vers un serveur** (`connector`, `position-share`, `websocket`, `realtime-layer`,
   l'impression côté serveur) n'a aucune adresse par défaut : sans adresse déclarée, il n'émet rien.
 

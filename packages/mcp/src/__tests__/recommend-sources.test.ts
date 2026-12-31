@@ -53,6 +53,25 @@ describe("a period asked for", () => {
         expect(text).toContain('"layers":"IMERG_Precipitation_Rate"');
     });
 
+    it("finds a routing engine for a trip, with how to call it and what it receives", async () => {
+        for (const args of [{ theme: "routing" }, { query: "itinéraire voiture" }]) {
+            const out = await recommendSourcesTool.run(
+                recommendSourcesTool.input.parse(args),
+                contextOn("/nowhere")
+            );
+            const text = JSON.stringify(out);
+            expect(text).toContain('"url":"https://brouter.de/brouter"');
+            expect(text).toContain('"url":"https://valhalla1.openstreetmap.de/route"');
+            // The usage ranks the engines, and says where the points of the trip go.
+            const usages = text.match(/"usage":"(?:[^"\\]|\\.)*"/g) ?? [];
+            expect(usages.filter((u) => u.includes("First choice"))).toHaveLength(1);
+            expect(usages.filter((u) => u.includes("Second choice"))).toHaveLength(1);
+            expect(usages.every((u) => u.includes("sent to this volunteer-run service"))).toBe(
+                true
+            );
+        }
+    });
+
     it("comes back with how set_timeline dates each source", async () => {
         const args = { query: "forêt", years: { from: 1990, to: 2020 } };
         const out = await recommendSourcesTool.run(

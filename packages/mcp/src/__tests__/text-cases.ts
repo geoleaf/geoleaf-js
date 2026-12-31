@@ -24,6 +24,46 @@ export const HOSTILE_GEOJSON = JSON.stringify({
 /** A table whose header and cells are a third party's. */
 export const HOSTILE_CSV = `ref,n,"${DATA_TRAP}"\nC0,1,"${DATA_TRAP}"\nC9,2,"${DATA_TRAP}"\n"${DATA_TRAP}",3,x\n`;
 
+/** One photo of Wikimedia Commons whose every text is a third party's. */
+export const HOSTILE_COMMONS = JSON.stringify({
+    query: {
+        pages: [
+            {
+                title: `File:${DATA_TRAP}.jpg`,
+                imageinfo: [
+                    {
+                        mime: "image/jpeg",
+                        thumburl: "https://photos.example.org/500px-a.jpg",
+                        descriptionurl: "https://commons.wikimedia.org/wiki/File:a.jpg",
+                        extmetadata: {
+                            Artist: { value: DATA_TRAP },
+                            LicenseShortName: { value: DATA_TRAP },
+                            DateTimeOriginal: { value: DATA_TRAP },
+                        },
+                    },
+                ],
+            },
+        ],
+    },
+});
+
+/** The same, of Panoramax. */
+export const HOSTILE_PANORAMAX = JSON.stringify({
+    features: [
+        {
+            id: "00000000-0000-4000-8000-000000000001",
+            collection: DATA_TRAP,
+            geometry: { type: "Point", coordinates: [1, 1] },
+            properties: {
+                "geovisio:thumbnail": "https://photos.example.org/b.jpg",
+                "geovisio:producer": DATA_TRAP,
+                license: DATA_TRAP,
+                datetime: DATA_TRAP,
+            },
+        },
+    ],
+});
+
 const DATA = "https://data.example.org";
 const CREDIT = { licence: "ODbL-1.0", attribution: "© Example" };
 const P = { profile: "demo" };
@@ -41,6 +81,10 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
     recommend_sources: [{ query: "rivers" }],
     describe_params: [{ module: "routing", prefix: "provider" }],
     inspect_source: [{ url: `${DATA}/d.geojson` }, { url: `${DATA}/t.csv` }],
+    find_photos: [
+        { places: [{ name: "Sites", lat: 1, lon: 1 }] },
+        { layer: { ...L, name: "cat" } },
+    ],
     prepare_data: [
         { url: `${DATA}/t.csv`, output: "out.csv", delimiter: ",", entry: "a.csv", steps: [] },
         prepared(),
@@ -59,6 +103,25 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
         }),
         prepared({ op: "recode", column: "ref", values: [["C0", "C9"]], to: "ref2" }),
         { ...prepared(), text: ["ref"] },
+        { rows: [{ ref: "C0", note: "Sites" }], output: "out.csv", steps: [] },
+        {
+            rows: [
+                {
+                    ref: "C0",
+                    lat: 48.5,
+                    lon: -2,
+                    photos: [
+                        {
+                            src: "https://photos.example.org/a.jpg",
+                            credit: "Ann",
+                            page: "https://photos.example.org/a",
+                        },
+                    ],
+                },
+            ],
+            output: "out.geojson",
+            steps: [{ op: "points", latitude: "lat", longitude: "lon" }],
+        },
         { ...prepared(), more: [`${DATA}/t.csv`] },
         prepared({ op: "points", latitude: "n", longitude: "n" }),
         prepared({ op: "coordinates", column: "ref" }),
@@ -69,6 +132,23 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
             on: { left: "ref", right: "ref" },
             columns: ["n"],
             delimiter: ",",
+        }),
+        prepared({
+            op: "join",
+            rows: [
+                {
+                    ref: "C0",
+                    note: "Sites",
+                    photos: [
+                        {
+                            src: "https://photos.example.org/a.jpg",
+                            credit: "Ann",
+                            page: "https://photos.example.org/a",
+                        },
+                    ],
+                },
+            ],
+            on: { left: "ref", right: "ref" },
         }),
         prepared({ op: "filter", column: "ref", equals: "C0" }),
         prepared({ op: "filter", column: "ref", in: ["C0", "C9"] }),

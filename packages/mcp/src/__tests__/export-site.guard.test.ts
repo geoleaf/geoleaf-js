@@ -24,6 +24,7 @@ import { sitePage } from "../site/site-page.js";
 import { addLayerTo } from "../tools/add-layer.js";
 import { exportProfile } from "../tools/export-profile.js";
 import { showProfile } from "../tools/show-profile.js";
+import { tool } from "./write-cases.js";
 import { contextOn, fakeFetcher, tempRoot } from "./helpers.js";
 import { codeOf, fakePage, fakeServed, openSession, urlOf } from "./preview-helpers.js";
 
@@ -66,7 +67,7 @@ afterEach(async () => {
     await cleanup();
 });
 
-async function addSites(): Promise<void> {
+async function addSites(more: object = {}): Promise<void> {
     await mkdir(join(root, "_prepared"), { recursive: true });
     await writeFile(
         join(root, "_prepared", "sites.geojson"),
@@ -75,7 +76,7 @@ async function addSites(): Promise<void> {
             features: [
                 {
                     type: "Feature",
-                    properties: { name: "Fort" },
+                    properties: { name: "Fort", ...more },
                     geometry: { type: "Point", coordinates: [-52.6, 5.1] },
                 },
             ],
@@ -254,6 +255,29 @@ describe("the policy of a site's page", () => {
             .replace(/&lt;/g, "<")
             .replace(/&gt;/g, ">")
             .replace(/&amp;/g, "&");
+
+    it("🔴 the hosts of the photos its cards show are allowed, in the preview as in the site", async () => {
+        await addSites({ photo: "https://photos.example.org/fort.jpg" });
+        const imagesOf = (policy: string) =>
+            policy.split("; ").find((d) => d.startsWith("img-src")) ?? "";
+        const pageOf = async () => (await written()).get("index.html") ?? "";
+        expect((await exportSite()).ok).toBe(true);
+        expect(policyOf(await pageOf())).not.toContain("photos.example.org");
+        const fields = tool("set_fields").input.parse({
+            profile: "kourou",
+            layer: "sites",
+            title: "name",
+            fields: [{ name: "photo", label: "Photo", widget: "image" }],
+        });
+        expect(await tool("set_fields").run(fields, contextOn(root))).toMatchObject({ ok: true });
+        expect((await exportSite()).ok).toBe(true);
+        expect(imagesOf(policyOf(await pageOf()))).toContain("https://photos.example.org");
+        const shown = await showProfile(contextOn(root, fakeFetcher({}), preview), "kourou");
+        const answer = await fetch(new URL(urlOf(shown)).origin);
+        expect(imagesOf(answer.headers.get("content-security-policy") ?? "")).toContain(
+            "https://photos.example.org"
+        );
+    });
 
     it("🔴 an address written to break out of the policy stops the export", async () => {
         await addSites();

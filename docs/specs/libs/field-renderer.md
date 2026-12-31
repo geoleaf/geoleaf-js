@@ -4,14 +4,16 @@ title: field-renderer — les composants de champ, la modale et le pont de formu
 lib_id: field-renderer
 package: "@geoleaf/field-renderer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: d36a47408
+date: 30 décembre 2026
 ---
 
 # field-renderer — les composants de champ, la modale et le pont de formulaire
 
 **Type :** bibliothèque partagée · **Paquet :** `@geoleaf/field-renderer` ·
 **Code :** `packages/libs/field-renderer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 30/12/2026 couvre (d36a47408).** Version 1.7.0 : le champ de galerie garde une entrée en objet et affiche son crédit. Relu : la galerie. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : `src/hosted.ts` porte la surface sans les langues, et `src/index.ts` y ajoute les six ; `formLangs` est exporté (§Surface publique). Les couleurs des feuilles suivent les variables de la palette. Relu et inchangé : le reste.
 
@@ -377,6 +379,9 @@ Cinq composants ne se pilotaient qu'au pointeur, ou se lisaient mal :
   nouvelle place. Le glisser reste pour la souris. `createReorderableList` est écarté : il
   ordonne par identité stable, et une galerie peut porter deux fois la même URL. Le champ est un
   `fieldset` : l'erreur décrit le groupe, qui survit à la reconstruction de la grille.
+  Une entrée est une adresse, un jeton, ou un objet `{ src, credit, page }` (1.7.0, type `GalleryEntry`) : l'objet est
+  déplacé, gardé et rendu tel quel. Les crédits s'affichent sous la grille, chacun sous le numéro de sa photo, sans
+  pouvoir être modifiés ; sans crédit, la liste est cachée.
 - **Horaires.** Le `span` de libellé devient une légende. L'id `gl-hours-mon-closed`, partagé par
   tous les champs d'horaires d'une page, est préfixé par le champ. Les heures sont nommées dans la
   langue active (`form.aria.hoursOpen`, `hoursClose`) ; chaque case « Fermé » est nommée par son jour et son libellé (`aria-labelledby`), sept « Fermé » identiques hors de la grille sinon. « Copier sur tous les jours » remplaçait le

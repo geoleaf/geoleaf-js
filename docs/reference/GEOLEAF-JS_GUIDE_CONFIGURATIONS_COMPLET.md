@@ -1211,6 +1211,8 @@ Les champs s'affichent **dans l'ordre du tableau**. L'infobulle joint leurs vale
 - `rating` montre cinq étoiles, arrondies à l'unité, et la note sur 5.
 - `coordinates` attend un objet `{ lat, lng }` et l'écrit en degrés décimaux.
 - `price` attend un objet `{ amount, currency }` ou une chaîne.
+- `gallery` attend une liste d'adresses, ou d'objets `{ src, credit, page }`, mêlées ou non : le crédit s'affiche sous la
+  photo et dans la visionneuse, avec un lien vers `page` (core 4.1.0).
 - `reviews` montre cinq avis ; `options.maxCount` change ce nombre.
 
 ### Widget `action` — un bouton qui prévient l'application

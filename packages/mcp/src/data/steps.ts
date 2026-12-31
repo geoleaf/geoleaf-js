@@ -16,7 +16,8 @@
  * - `points` — a CSV with a latitude and a longitude becomes point features;
  * - `wkt` — a CSV whose column holds `POINT(lon lat)` becomes point features;
  * - `coordinates` — a CSV whose column holds `[lon, lat]` (France's charging-point schema) too;
- * - `join` — the columns of a second table, by a shared key (the table is read by the tool);
+ * - `join` — the columns of a second table, by a shared key (the table is read by the tool, or
+ *   written in the call);
  * - `filter`, `extract`, `recode`, `pivot` — rows kept by a test, a code cut out of a cell, values
  *   rewritten by a closed table of correspondence, a long series made wide (see `steps-rows.ts`);
  * - `dates` — a column of dates rewritten the way the timeline reads them (see `steps-dates.ts`);
@@ -31,6 +32,7 @@ import { isUnsafeKey } from "@geoleaf/profile-kit";
 
 import { MAX_PATH, boundedText, safeText } from "../net/sniff.js";
 import type { ToolJson } from "../tool.js";
+import { givenRowsSchema } from "./given-rows.js";
 import { type Cell, PrepareError, type Row, type Table, column, numberOf } from "./data-table.js";
 
 /**
@@ -77,6 +79,13 @@ export const stepSchema = z.discriminatedUnion("op", [
             .max(1e9)
             .optional()
             .describe("ratio only: × 100 for a percentage."),
+        decimals: z
+            .number()
+            .int()
+            .min(0)
+            .max(6)
+            .optional()
+            .describe("Decimals kept, for a value a card shows: 46.272 → 46.3 with 1."),
     }),
     z.object({
         op: z.literal("aggregate"),
@@ -100,7 +109,16 @@ export const stepSchema = z.discriminatedUnion("op", [
     }),
     z.object({
         op: z.literal("join"),
-        url: z.string().max(2048).describe("A CSV table, https."),
+        url: z
+            .string()
+            .max(2048)
+            .optional()
+            .describe("A CSV table, https. Required unless rows is given."),
+        rows: givenRowsSchema
+            .optional()
+            .describe(
+                "Instead of url: rows you write yourself, the text and the date of each stage, say."
+            ),
         on: z.object({ left: name, right: name }),
         columns: z.array(name).max(100).optional().describe("The columns brought; all by default."),
         delimiter: z.string().length(1).optional(),
@@ -350,7 +368,9 @@ export function derive(
         if (value === null) empty++;
         const cells = copy(row);
         const shown = step.kind === "sum" ? exact : rounded;
-        cells.set(step.name, value === null ? null : shown(value));
+        const cut = (v: number): number =>
+            step.decimals === undefined ? shown(v) : Number(v.toFixed(step.decimals));
+        cells.set(step.name, value === null ? null : cut(value));
         return withCells(row, cells);
     });
     return { table: { columns: [...table.columns, step.name], rows }, report: { empty } };
@@ -464,8 +484,13 @@ export function wktPoints(table: Table, wkt: string): { table: Table; report: St
     return pointsBy(table, wkt, wktPoint);
 }
 
-/** The value a join key compares by: trimmed, leading zeros of a numeric code kept. */
-function keyOf(cell: Cell | undefined): string {
+/**
+ * The value a join key compares by: trimmed, leading zeros of a numeric code kept.
+ *
+ * @param cell - A cell of the key's column.
+ * @returns The text compared; empty for an empty cell, which matches nothing.
+ */
+export function keyOf(cell: Cell | undefined): string {
     return String(cell ?? "").trim();
 }
 

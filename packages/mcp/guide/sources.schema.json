@@ -269,6 +269,12 @@
                 },
                 "series": {
                     "$ref": "#/definitions/series"
+                },
+                "usage": {
+                    "description": "What to know before calling a service that computes its answer: its parameters, what is sent to it, its terms of use.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                 }
             }
         },

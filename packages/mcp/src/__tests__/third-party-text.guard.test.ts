@@ -18,7 +18,16 @@ import { MAX_URL } from "../net/sniff.js";
 import { MAX_RESULT_BYTES, createServerFactory } from "../server.js";
 import { ALL_TOOLS } from "../tools/registry.js";
 import { contextOn, fakeFetcher, tempRoot, writeEmptyProfile } from "./helpers.js";
-import { BASES, CLIENT_TRAP, DATA_TRAP, HOSTILE_CSV, HOSTILE_GEOJSON } from "./text-cases.js";
+import type { Fetcher } from "../tool.js";
+import {
+    BASES,
+    CLIENT_TRAP,
+    DATA_TRAP,
+    HOSTILE_COMMONS,
+    HOSTILE_CSV,
+    HOSTILE_GEOJSON,
+    HOSTILE_PANORAMAX,
+} from "./text-cases.js";
 import { tool } from "./write-cases.js";
 
 type Json = Record<string, unknown>;
@@ -42,6 +51,25 @@ const network = () =>
         "https://data.example.org/t.csv": { body: HOSTILE_CSV },
         "https://data.example.org/d.geojson": { body: HOSTILE_GEOJSON },
     });
+
+/** The photo services, whose every field is hostile, beside the data above. */
+const withPhotos = (): Fetcher => {
+    const data = network();
+    return (req) => {
+        const answer = { status: 200, headers: {}, truncated: false, finalUrl: req.url };
+        const isImage = /^https:\/\/photos\.example\.org\//.test(req.url);
+        const doc = /^https:\/\/commons\./.test(req.url)
+            ? HOSTILE_COMMONS
+            : /^https:\/\/api\.panoramax\./.test(req.url)
+              ? HOSTILE_PANORAMAX
+              : null;
+        if (isImage)
+            return Promise.resolve({ ...answer, body: new Uint8Array([0xff, 0xd8, 0xff]) });
+        if (doc !== null)
+            return Promise.resolve({ ...answer, body: new TextEncoder().encode(doc) });
+        return data(req);
+    };
+};
 
 /** Every text path of a JSON Schema: `a.b`, `[]` for an item, `{}` for a record's value. */
 function textPaths(schema: unknown, path: string[] = [], out = new Set<string>()): Set<string> {
@@ -177,7 +205,7 @@ async function call(name: string, args: Json): Promise<string> {
     const { root, cleanup } = await tempRoot();
     cleanups.push(cleanup);
     await cp(template, root, { recursive: true });
-    const ctx = contextOn(root, network());
+    const ctx = contextOn(root, withPhotos());
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     const handle = serveStdio(
         createServerFactory({ name: "t", version: "0" }, ALL_TOOLS, ctx, "/nonexistent"),

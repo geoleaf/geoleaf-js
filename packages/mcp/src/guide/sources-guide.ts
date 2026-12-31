@@ -85,6 +85,8 @@ const SourceEntrySchema = z.object({
             })
         )
         .optional(),
+    /** What to know before calling a service: its parameters, what it receives, its terms. */
+    usage: z.string().optional(),
     /** Its level before its trial ages. */
     level: z.enum(LEVELS),
     /** `geoleaf` for the package's own entries, `list` for the external list's. */

@@ -84,7 +84,7 @@ const inputSchema = z.object({
                     .enum(WIDGETS)
                     .default("text")
                     .describe(
-                        "How the value shows: text, longtext (a description), number, metric (a measure), date, link (an https address), image (an https address), badge (a category), tags or list (a list of texts)."
+                        "How the value shows: text, longtext (a description), number, metric (a measure), date, link (an https address), image (an https address), badge (a category), tags or list (a list of texts), gallery (several photos, each with its credit: the list prepare_data writes from rows; its viewer opens from the side panel)."
                     ),
                 unit: shownTextSchema(20)
                     .optional()
@@ -95,7 +95,7 @@ const inputSchema = z.object({
                     .max(3)
                     .optional()
                     .describe(
-                        `Where it shows. By default the first ${POPUP_FACTS} in the popup and the side panel, the others and any longtext in the side panel only.`
+                        `Where it shows. By default the first ${POPUP_FACTS} in the popup and the side panel, the others, any longtext and any gallery in the side panel only.`
                     ),
                 showLabel: z
                     .boolean()
@@ -244,7 +244,7 @@ function typeWarnings(draft: ProfileDraft, args: FieldsArgs): ToolJson[] {
             held === "computed" ||
             held === "mixed" ||
             held === "null" ||
-            (wants === "string[]" ? held === "object" : held === wants);
+            (wants.endsWith("[]") ? held === "object" : held === wants);
         return doesFit ? [] : [{ field: f.name, widget: f.widget, dataType: held }];
     });
 }

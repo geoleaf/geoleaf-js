@@ -29,7 +29,7 @@ export { coordinatesComponent } from "./types/coordinates.js";
 export { dateComponent } from "./types/date.js";
 export { dropdownComponent } from "./types/dropdown.js";
 export { emailComponent } from "./types/email.js";
-export { galleryComponent } from "./types/gallery.js";
+export { galleryComponent, type GalleryEntry } from "./types/gallery.js";
 export { hoursComponent } from "./types/hours.js";
 export { imageComponent } from "./types/image.js";
 export { linkComponent } from "./types/link.js";
