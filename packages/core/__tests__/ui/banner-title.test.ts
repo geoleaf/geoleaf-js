@@ -84,6 +84,27 @@ describe("the start of the header", () => {
         expect(shown(mount(null).el)).toEqual([]);
     });
 
+    // On one line a long name overflows in width; on the two lines of a phone, in height only.
+    it.each(["Width", "Height"] as const)(
+        "a phone short of room, in %s, keeps the theme",
+        (side) => {
+            serveThemes("1", "2");
+            const { el, fit } = mount(null);
+            const name = el.querySelector<HTMLElement>(".gl-shell__name");
+            if (!name) throw new Error("no name");
+            let room = 10;
+            vi.spyOn(name, `scroll${side}`, "get").mockImplementation(
+                () => name.textContent.length
+            );
+            vi.spyOn(name, `client${side}`, "get").mockImplementation(() => room);
+            fit();
+            expect(name.textContent).toBe("Thème 1");
+            room = 100;
+            fit();
+            expect(name.textContent).toBe("Monde, Thème 1");
+        }
+    );
+
     it("changes the profile from its list, and does nothing for the one in force", () => {
         serveThemes("1");
         const { el } = mount(choices());

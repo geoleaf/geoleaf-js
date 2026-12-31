@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b46fd97fa
+verifie_contre: a087f0c45
 date: 30 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (a087f0c45).** Core 4.1.0 : au téléphone, le titre du bandeau se réduit au thème quand il déborde de ses deux lignes, pas seulement en largeur (`banner-title.ts`). Aucun contrat ne change.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (7077ec0f8, 98bceb064, b46fd97fa).** Core 4.1.0 : `attributes.contract.ts` décrit une photo de galerie (`GalleryPhoto`), une adresse ou un objet avec son crédit ; le reste est dans la capacité `feature-info`. Aucun autre contrat ne change.
 
@@ -1598,7 +1600,8 @@ reçoit la classe `gl-shell` et devient une grille, dont la carte occupe la case
 - **Le bandeau** (`header.ts`, `banner-title.ts`) porte l'icône de la page, les réglages qui demandent cette
   place (`control.isInHeader`, le profil aujourd'hui), le thème affiché, les onglets, un bouton par volet, les réglages,
   le plein écran et « Masquer l'interface ». Chaque nom ouvre sa liste ; ce qui n'offre pas au moins deux choix n'est pas
-  dessiné. Un téléphone n'a de place que pour un bouton, celui du thème, qui dit aussi le profil ; le choix du profil y
+  dessiné. Un téléphone n'a de place que pour un bouton, celui du thème, qui dit aussi le profil tant que les deux noms
+  tiennent sur ses deux lignes ; le choix du profil y
   reste dans les réglages (`shareSettings`, `drawn-menu.ts`). Sur ordinateur, les onglets cèdent la place aux deux noms.
 - **Débordement** (`strip.ts`) : sur un téléphone, les fonctions de l'onglet ouvert tiennent toutes à l'écran, icône
   et petit texte, sur autant de rangs qu'il en faut. Ailleurs, ce qui ne tient pas passe dans « Plus », depuis la fin. Le premier bouton

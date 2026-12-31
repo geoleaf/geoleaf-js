@@ -326,6 +326,27 @@ test.describe("[a11y][reflow] narrow layout — 400 % and 200 % zoom, text spaci
     }
 });
 
+// The title of a phone has two lines: too long, it overflows in height and never in width. Letters
+// are spread so that the verdict does not hang on the fonts of the machine.
+test.describe("[a11y][reflow] title of a phone, wide font", () => {
+    test.use({ viewport: { width: 412, height: 839 } });
+    test("a title too long for its two lines keeps the theme alone, whole", async ({ page }) => {
+        await boot(page, BENCH);
+        const name = page.locator('[data-gl-function="shell.title"] .gl-shell__name');
+        const whole = (await name.textContent()) ?? "";
+        expect(whole, "with room, the title says the profile and the theme").toContain(", ");
+        await page.evaluate(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(".gl-shell__title .gl-shell__name { letter-spacing: 0.2em; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        });
+        await resize(page, { width: 320, height: 568 });
+        await expect(name).toHaveText(whole.slice(whole.indexOf(", ") + 2));
+        const hidden = await name.evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(hidden, "the theme is cut").toBeLessThanOrEqual(1);
+    });
+});
+
 test.describe("[a11y][reflow] desktop — text spacing and target size", () => {
     test.use({ viewport: { width: 1440, height: 900 } });
     for (const surface of SURFACES) {

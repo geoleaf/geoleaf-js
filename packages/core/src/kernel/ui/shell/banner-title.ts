@@ -170,7 +170,10 @@ export function createBannerTitle(hasThemes: boolean): BannerTitle {
     const fit = (): void => {
         if (!name || full === short) return;
         name.textContent = full;
-        if (name.scrollWidth > name.clientWidth + 1) name.textContent = short;
+        // Its two lines overflow in height; the one line of a wider window, in width.
+        const isCut =
+            name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
+        if (isCut) name.textContent = short;
     };
 
     const draw = (): void => {

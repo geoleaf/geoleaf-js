@@ -44,6 +44,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 - **A photo in a popup leaves its credit in sight** (core 4.1.0). At its own height, an upright photo filled the popup, and
   its credit, the text and “See more” went under the fold. It now takes less than half of the popup; the panel shows it whole.
+- **On a phone, a title too long keeps the theme whole** (core 4.1.0). The title says the profile and the theme on two lines.
+  Past them, it was cut in place of leaving the theme alone, because only its width was looked at.
 - **The README of twelve plugins describes version 4**: menu functions, panels and settings as they are now
   (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 2.0.1, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 2.0.1).
 - **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.7.0).

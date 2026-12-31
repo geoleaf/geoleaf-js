@@ -30,7 +30,7 @@ awk -F'|' '$5 ~ /déplacer/ {print $1, $6}' ARBORESCENCE_QUALIFIEE.md
 | Packages | 28 |
 | Répertoires | 244 |
 | Fichiers | **1913** — 1616 `.ts` · 63 `.css` · 234 `scripts/` |
-| Lignes de code | 386 620 |
+| Lignes de code | 386 623 |
 | Artefacts qualifiés | **2157 / 2157** (100.0 %) |
 
 | Verdict | Artefacts |
@@ -1460,7 +1460,7 @@ Sous-arbre UI du kernel : primitives partagées (composants, thème, widgets) et
 │   ├── css/                 |   1f |  ok |  ok | justifié  | Feuille de style de l'interface large.
 │   │   └── shell.css        | 1174 |  ok |  ok | justifié  | Mise en page et couleurs de l'interface large, par variables.
 │   ├── adopter.ts           |   90 |  ok |  ok | justifié  | Prend dans l'interface les éléments bâtis par d'autres modules, et les…
-│   ├── banner-title.ts      |  208 |  ok |  ok | justifié  | Titre du bandeau : icône de la page, nom du profil et thème, avec la…
+│   ├── banner-title.ts      |  211 |  ok |  ok | justifié  | Titre du bandeau : icône de la page, nom du profil et thème, avec la…
 │   ├── bottom-band.ts       |  114 |  ok |  ok | justifié  | Bande tenue au pied du volet du bas, ou au-dessus du ruban d'un téléphone.
 │   ├── card-pane.ts         |  127 |  ok |  ok | justifié  | Volet droit : la fiche de l'entité choisie, ou la phrase d'aide.
 │   ├── content-pane.ts      |  137 |  ok |  ok | justifié  | Contenu des volets gauche et bas : un panneau à la fois, sous son nom.
