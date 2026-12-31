@@ -327,20 +327,14 @@ const _state = {
 
 ### 2. Activation sequence
 
-```mermaid
-sequenceDiagram
-    participant Caller
-    participant Labels
-    participant GeoJSON
-    participant Renderer
-    participant MapLibre
-
-    Caller->>Labels: enableLabels(layerId, labelConfig, showImmediately)
-    Labels->>GeoJSON: getLayerById(layerId)
-    GeoJSON-->>Labels: layer entry
-    Note over Labels: declared label (style, else config), else labelConfig
-    Labels->>Renderer: createSymbolLayerForMapLibre(...) if shown, visible and in range
-    Renderer->>MapLibre: addLayer(symbol layer on the layer's source)
+```text
+enableLabels(layerId, labelConfig, showImmediately)
+  1. Labels    GeoJSON.getLayerById(layerId): the layer entry
+  2. Labels    the declared label (style, else config),
+               else the one built from labelConfig
+  3. Renderer  createSymbolLayerForMapLibre(...),
+               if shown, visible and in range
+  4. MapLibre  addLayer(symbol layer on the layer's source)
 ```
 
 ### 3. Zoom handling

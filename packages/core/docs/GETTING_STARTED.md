@@ -170,15 +170,12 @@ GeoLeaf offers two initialisation modes, depending on how complex the project is
 | **Simple map**   | `Core.init({ mapId, center, zoom })`                        | Quick prototype, map without profile-configured layers                |
 | **Full project** | `GeoLeaf.boot({ config })` or `GeoLeaf.boot({ configUrl })` | Application with a JSON profile (layers, filters, theme, clustering…) |
 
-```mermaid
-flowchart TD
-    A(["Start"]) --> B{"GeoJSON layers,\nfilters, theme,\nclustering?"}
-    B -->|Yes| C["GeoLeaf.boot()\n→ Full project with a profile"]
-    B -->|No| D{"Quick prototype\nor demo?"}
-    D -->|Yes| E["Core.init()\n→ Simple map, no profile"]
-    D -->|No| C
-    style C fill:#2d6a4f,color:#fff
-    style E fill:#457b9d,color:#fff
+```text
+GeoJSON layers, filters, theme or clustering?
+├─ yes ── GeoLeaf.boot(): full project, with a profile
+└─ no ─── quick prototype or demo?
+          ├─ yes ── Core.init(): simple map, no profile
+          └─ no ─── GeoLeaf.boot(): full project
 ```
 
 > For a real project, **prefer `GeoLeaf.boot()` with a profile** — this is the recommended approach. For a complete tutorial from scratch, see [QUICKSTART_TUTORIAL.md](QUICKSTART_TUTORIAL.md).
