@@ -4,7 +4,7 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a319e8c8
+verifie_contre: 6f845dc56
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 3.1.0 : moteur `ign` chargé au premier calcul, en-tête `X-Client-Id` vers le seul serveur public de Valhalla, réglable par `clientId`. Relu : §Le fournisseur, §Le second fournisseur livré, §Configuration. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Isochrone 3.0.0 : plus d'adresse par défaut ; sans adresse, aucun calcul, et la console nomme la clé. Relu : §Le fournisseur et §Configuration, sur l'adresse du moteur. Non relu : le reste.
 
@@ -133,7 +135,7 @@ porte un exemple commenté, sans clé.
 | Dictionnaires i18n         | `I18n.registerLang("isochrone", …)`, un fichier par langue — **en premier**, pour que le boot télécharge la langue affichée et l'attende                                                                      |
 | Montage du namespace       | `GeoLeaf.Isochrone = buildPublicApi()`                                                                                                                                                                        |
 | Auto-enregistrement        | Le manifeste ci-dessus, `healthCheck` sur la présence du namespace                                                                                                                                            |
-| Fournisseur livré          | `import "./providers/builtins.js"` — un import d'effet de bord : le moteur livré s'enregistre sans appel que l'hôte devrait se rappeler                                                                       |
+| Fournisseurs livrés        | `import "./providers/builtins.js"` — un import d'effet de bord : les moteurs livrés s'enregistrent sans appel que l'hôte devrait se rappeler                                                                  |
 | Ré-exports de types        | Les formes du modèle (`src/model.ts`), pour qui écrit son propre fournisseur. Des types seuls                                                                                                                 |
 | Module au registre du core | Le **démontage** — zones, marqueurs, crédit et calcul en cours — sur les deux chemins de chargement ; la fonction de menu — `profileKey: "modules.isochrone.showButton"` — sur le seul chemin d'avant le boot |
 | Outil                      | `registerIsochrone()` : l'outil `isochrone.tool`, déclaré à l'interface ; ses options et la liste des zones sont dans le volet de l'outil                                                                     |
@@ -288,16 +290,45 @@ tardif, mais nommé, que `fixtures/valhalla-isochrone-refused-duration.json` tie
 
 ---
 
-## Ce qu'un fournisseur répond quand il ne répond pas — cinq motifs, jamais un seul
+## Le second fournisseur livré — le service de l'IGN
 
-| Réponse                                                   | Motif       | Ce qu'il porte                                                        |
-| --------------------------------------------------------- | ----------- | --------------------------------------------------------------------- |
-| Réussite, tous les contours demandés présents et lisibles | réussite    | Un contour par durée demandée                                         |
-| Réussite, corps illisible ou contour manquant             | `malformed` | —                                                                     |
-| Tout refus                                                | `http`      | Le statut de la réponse, et le code propre au moteur s'il est lisible |
-| Délai dépassé                                             | `timeout`   | —                                                                     |
-| Annulation par l'appelant                                 | `aborted`   | —                                                                     |
-| Tout le reste                                             | `network`   | —                                                                     |
+`src/providers/ign.ts` interroge le service public de l'IGN, sans clé, écrit contre des réponses
+capturées le 31 décembre 2026.
+
+```text
+GET <endpoint>/isochrone?resource=bdtopo-valhalla&point=<lon>,<lat>&costType=time&costValue=10&timeUnit=minute&profile=car&…
+```
+
+| Fait du service                                                         | Ce que l'adaptateur en fait                                                              |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Une seule durée par requête                                             | Une requête par durée, l'une après l'autre ; la première qui échoue termine le lot       |
+| Voiture et piéton seulement                                             | Un vélo rend `unsupported-mode`, sans qu'aucune requête parte                            |
+| Un point hors de son emprise est refusé : 400, une phrase, aucun code   | La phrase nomme le paramètre et l'emprise : `not-covered`. Tout autre refus reste `http` |
+| Un point en mer ou en Espagne reçoit un carré de 200 m                  | Rendu tel quel : `src/coverage.ts` l'écarte, comme pour Valhalla                         |
+| Aucune durée maximale annoncée ; 120 min en 6,5 s, 600 min sans réponse | `maxMinutes: 120`                                                                        |
+| La réponse porte la date des données                                    | Le crédit de la zone la reprend, comme la licence le demande ; une date, ou rien         |
+
+Son code est chargé au premier calcul ; son crédit et ses limites sont dans l'entrée, parce qu'ils se
+lisent avant. L'entrée est pour cela une façade (`preserveEntrySignatures`, comme dans `routing`) : sans
+elle, le morceau chargé à la demande importerait l'entrée sous une seconde adresse, et le greffon
+serait chargé deux fois.
+
+La lecture d'un polygone, commune aux deux moteurs, est dans `src/zone-geometry.ts`.
+
+---
+
+## Ce qu'un fournisseur répond quand il ne répond pas — un motif par cas
+
+| Réponse                                                   | Motif              | Ce qu'il porte                                                        |
+| --------------------------------------------------------- | ------------------ | --------------------------------------------------------------------- |
+| Réussite, tous les contours demandés présents et lisibles | réussite           | Un contour par durée demandée                                         |
+| Réussite, corps illisible ou contour manquant             | `malformed`        | —                                                                     |
+| Tout refus                                                | `http`             | Le statut de la réponse, et le code propre au moteur s'il est lisible |
+| Délai dépassé                                             | `timeout`          | —                                                                     |
+| Annulation par l'appelant                                 | `aborted`          | —                                                                     |
+| Mode que le moteur ne calcule pas : rien n'est envoyé     | `unsupported-mode` | —                                                                     |
+| Point que le moteur refuse, hors de son emprise           | `not-covered`      | —                                                                     |
+| Tout le reste                                             | `network`          | —                                                                     |
 
 Les motifs sont nommés parce que les gestes qui en découlent sont opposés : réessayer, ou ne
 rien pouvoir faire. Les fondre en un seul rendrait à l'écran une phrase unique, fausse dans la
@@ -355,7 +386,7 @@ voir « Le calcul » ci-dessous.
 
 ---
 
-## Le corpus — trois réponses capturées, et ce que chacune tient
+## Le corpus — les réponses capturées, et ce que chacune tient
 
 Le normaliseur du plugin s'écrit contre ce qu'un moteur répond **vraiment**, jamais contre sa
 documentation. Le corpus (`fixtures/`, capturé par `scripts/capture-isochrone-fixtures.cjs`,
@@ -366,7 +397,10 @@ la validation locale comme de la CI.
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `fixtures/valhalla-isochrone-nominal.json`          | Une réussite : un polygone par durée, servis du plus grand au plus petit, chacun avec son style    | La forme que le normaliseur lit                                                              |
 | `fixtures/valhalla-isochrone-off-network.json`      | Une réussite aussi : un point en mer reçoit un polygone par durée, de la taille d'une maille       | Le moteur ne refuse **pas** un point hors réseau : c'est le plugin qui le dit, `not-covered` |
-| `fixtures/valhalla-isochrone-refused-duration.json` | Un refus : une durée au-delà de ce que l'instance accepte, avec le code numérique propre au moteur | Le seul corps de refus du corpus                                                             |
+| `fixtures/valhalla-isochrone-refused-duration.json` | Un refus : une durée au-delà de ce que l'instance accepte, avec le code numérique propre au moteur | Le refus de Valhalla                                                                         |
+| `fixtures/ign-isochrone.json`                       | Une réussite de l'IGN : un polygone, la durée et la date des données                               | La forme que `src/providers/ign.ts` lit                                                      |
+| `fixtures/ign-isochrone-off-network.json`           | Une réussite pour un point en mer : un carré de 200 m                                              | Le même silence que Valhalla, écarté par le même contrôle                                    |
+| `fixtures/ign-isochrone-abroad.json`                | Un refus : un point hors de l'emprise, avec une phrase et sans code                                | La phrase que l'adaptateur reconnaît                                                         |
 
 Chaque fichier est une enveloppe `{ request, status, body }` : le statut y est gardé parce qu'un
 refus se définit par lui, et la question telle qu'elle est partie rend la capture rejouable depuis
@@ -376,11 +410,12 @@ La capture nominale sert aussi le **scénario de bout en bout**
 (`e2e/87-isochrone-layer-order.spec.ts`) : c'est son corps qui répond au moteur simulé, lu dans
 le paquet par `scripts/lib/packages.cjs` — le moteur est simulé, sa réponse ne l'est pas.
 
-⚠️ **Les deux dernières captures se font pour la réponse ATTENDUE.** Si l'instance répond
+⚠️ **Les captures autres que nominales se font pour la réponse ATTENDUE.** Si l'instance répond
 autrement — un refus pour le point en mer, une réussite pour la durée —, le script n'écrit rien
 et sort en erreur : le jeu d'essai cesserait de tenir ce que son nom annonce.
 
-🛑 **Aucun motif d'échec ne lit un refus « aucune voie à proximité » venu du moteur, et c'est décidé** : `not-covered` se déduit de la taille des zones. Aucun moteur
+🛑 **Aucun motif d'échec ne lit un refus « aucune voie à proximité » venu du moteur, et c'est décidé** : `not-covered` se déduit de la taille des zones, ou d'un point hors
+de l'emprise que l'IGN annonce, ce qui est un autre cas. Aucun moteur
 n'a été vu refusant un tel point : rien ne s'écrit contre une réponse jamais capturée. Re-capturer
 le point en mer est le seul geste qui montrerait un moteur se mettant à refuser — c'est ce jour-là
 que le motif se rouvre.
@@ -478,6 +513,8 @@ successives sous **un même signal** ; la première qui échoue termine le lot, 
 couvrent, un moteur Valhalla répond 200 avec un carré minuscule autour du point, le même quels que
 soient le mode et la durée. `src/coverage.ts` compare la plus longue zone à ce qu'un marcheur traverse
 dans le même temps : en dessous du quart, rien n'est dessiné et le motif est dit.
+
+Le crédit d'une zone est celui de sa réponse quand elle en porte un, celui du fournisseur sinon.
 
 Les motifs du moteur remontent tels quels — `http` avec son statut et son code. Un fournisseur qui
 lève se lit `malformed`. Une carte partie pendant la réponse rend `no-map`, sans rien dessiner.
@@ -629,20 +666,21 @@ Le plugin lit **une seule branche** du profil, `modules.isochrone`, par `src/con
 schéma de profil nomme ce bloc, ouvert (`profiles/schemas/profile.schema.json`) : ni le cœur ni le
 plugin ne signalent une clé inconnue.
 
-| Clé           | Type              | Défaut                                                                                     | Règle                                                                                                                                                                                      |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`     | booléen           | `true`                                                                                     | `false` : ni bouton (garde `gateOnModuleEnabled` de la déclaration paresseuse, `isAvailable()` de l'autre), ni outil par `open()` — `docs/specs/contrats/APP_SHELL.md`, table de `enabled` |
-| `showButton`  | booléen           | `true`                                                                                     | Lue par le registre du cœur, à travers la `profileKey` de la fonction                                                                                                                      |
-| `provider`    | chaîne            | `"valhalla"`                                                                               | Moteur à interroger. Un nom inconnu est **refusé**, jamais remplacé. Vide ou non textuelle : retombe sur le défaut                                                                         |
-| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : aucun moteur. Hors `https://` : **refusée**, sans repli                                                                                                          |
-| `timeoutMs`   | nombre            | `10000`                                                                                    | Par requête. Une valeur nulle, négative ou non finie retombe sur le défaut                                                                                                                 |
-| `mode`        | chaîne            | `"car"`                                                                                    | Mode proposé d'abord, parmi `car`, `foot`, `bike`. Inconnu : `car` ; absent de `modes` : le premier proposé                                                                                |
-| `modes`       | liste             | `["car", "foot", "bike"]`                                                                  | Modes proposés. Un nom inconnu est écarté ; liste vide : les trois                                                                                                                         |
-| `durations`   | liste de nombres  | `[5, 10, 15]`                                                                              | Minutes proposées : entières, positives, sans doublon, triées. Liste vide : le défaut                                                                                                      |
-| `maxLayers`   | nombre            | `8`                                                                                        | Plafond de zones affichées. Entier, de 1 à 99                                                                                                                                              |
-| `zIndex`      | nombre            | `50`                                                                                       | Rang de base des zones parmi les couches du profil                                                                                                                                         |
-| `palette`     | liste de couleurs | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | `#rrggbb`. Toute autre écriture est écartée ; liste vide : le défaut                                                                                                                       |
-| `fillOpacity` | nombre            | `0.25`                                                                                     | Opacité initiale du fond d'une zone, de 0 à 1, bornes comprises                                                                                                                            |
+| Clé           | Type              | Défaut                                                                                     | Règle                                                                                                                                                                                                                        |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | booléen           | `true`                                                                                     | `false` : ni bouton (garde `gateOnModuleEnabled` de la déclaration paresseuse, `isAvailable()` de l'autre), ni outil par `open()` — `docs/specs/contrats/APP_SHELL.md`, table de `enabled`                                   |
+| `showButton`  | booléen           | `true`                                                                                     | Lue par le registre du cœur, à travers la `profileKey` de la fonction                                                                                                                                                        |
+| `provider`    | chaîne            | `"valhalla"`                                                                               | Moteur à interroger : `valhalla`, `ign` ou un nom enregistré. Un nom inconnu est **refusé**, jamais remplacé. Vide ou non textuelle : retombe sur le défaut                                                                  |
+| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : aucun moteur. Hors `https://` : **refusée**, sans repli                                                                                                                                            |
+| `timeoutMs`   | nombre            | `10000`                                                                                    | Par requête. Une valeur nulle, négative ou non finie retombe sur le défaut                                                                                                                                                   |
+| `clientId`    | `string`          | `"geoleaf.dev"`                                                                            | Nom envoyé en `X-Client-Id` à `valhalla1.openstreetmap.de`, qui demande aux logiciels de s'identifier, et à aucun autre serveur. Y mettre celui de l'application. Un nom qu'un en-tête ne peut porter retombe sur le défaut. |
+| `mode`        | chaîne            | `"car"`                                                                                    | Mode proposé d'abord, parmi `car`, `foot`, `bike`. Inconnu : `car` ; absent de `modes` : le premier proposé                                                                                                                  |
+| `modes`       | liste             | `["car", "foot", "bike"]`                                                                  | Modes proposés. Un nom inconnu est écarté ; liste vide : les trois                                                                                                                                                           |
+| `durations`   | liste de nombres  | `[5, 10, 15]`                                                                              | Minutes proposées : entières, positives, sans doublon, triées. Liste vide : le défaut                                                                                                                                        |
+| `maxLayers`   | nombre            | `8`                                                                                        | Plafond de zones affichées. Entier, de 1 à 99                                                                                                                                                                                |
+| `zIndex`      | nombre            | `50`                                                                                       | Rang de base des zones parmi les couches du profil                                                                                                                                                                           |
+| `palette`     | liste de couleurs | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | `#rrggbb`. Toute autre écriture est écartée ; liste vide : le défaut                                                                                                                                                         |
+| `fillOpacity` | nombre            | `0.25`                                                                                     | Opacité initiale du fond d'une zone, de 0 à 1, bornes comprises                                                                                                                                                              |
 
 **Chaque clé retombe seule sur son défaut.** Une `fillOpacity` mal écrite ne coûte pas au profil
 ses `durations`. Le lecteur rend une liste neuve à chaque appel : un appelant ne peut pas

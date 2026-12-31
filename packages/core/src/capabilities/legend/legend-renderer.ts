@@ -13,8 +13,7 @@
  * - DOM utilities
  * - GeoLeaf.Log (optional)
  *
- * EXPOSE:
- * - GeoLeaf._LegendRenderer
+ * Imported by `legend-control.ts`; nothing of it is on the `GeoLeaf` namespace.
  */
 
 import { Log } from "../../utils/log/index.js";

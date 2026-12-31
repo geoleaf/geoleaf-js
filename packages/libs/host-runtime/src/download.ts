@@ -2,14 +2,13 @@
  * @geoleaf/host-runtime — Multi-platform file download
  *
  * Strategy (in priority order):
- *  1. navigator.share({ files }) — iOS Safari only.
+ *  1. navigator.share({ files }) — iOS only (every browser there).
  *     On iOS, <a download> opens the file in the browser instead of saving it,
  *     so the native share sheet is the only reliable save path.
  *     Desktop browsers (Chrome/Edge on Windows/macOS) also support navigator.share
  *     but it opens a system share dialog — NOT what we want on desktop.
  *     Guard: only activate on iOS (iPhone/iPad/iPod UA string).
- *  2. <a download> — Desktop and Android Chrome (reliable on non-iOS platforms).
- *  3. window.open(blobUrl) — Fallback for browsers that block <a download>.
+ *  2. <a download> — everywhere else, and on iOS when the share sheet is refused or closed.
  *
  * Consolidated at STRUCT S2 (F5): `plugin-measure` carried a near-literal fork of this
  * strategy in `geojson-export.ts` (`_triggerDownload`), differing only by its log prefix.

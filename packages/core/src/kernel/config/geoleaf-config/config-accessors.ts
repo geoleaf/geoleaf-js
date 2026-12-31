@@ -59,7 +59,7 @@ C.get = function <T = unknown>(path: string, defaultValue?: T): T {
  * Reads a plugin module configuration value from the `modules.<moduleId>`
  * block (Plugin Contract v1, INV-CONFIG — the only supported form). Canonical
  * read path for plugins: e.g.
- * `GeoLeaf.Config.getModuleConfig("storage", "cache.enableProfileCache", true)`.
+ * `GeoLeaf.Config.getModuleConfig("offline", "cache.enableProfileCache", true)`.
  */
 C.getModuleConfig = function <T = unknown>(moduleId: string, key?: string, defaultValue?: T): T {
     if (!this._isLoaded) {

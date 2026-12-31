@@ -105,7 +105,7 @@ export function initLifecycle(): void {
  * teardown (`GeoLeaf.mount()`'s `unmount()`) reaches it through the module the entry registers.
  *
  * 🛑 **The emission loop is the reason this exists.** It is an interval of this module: the map
- * can be destroyed, the toolbar and its button removed, and the loop goes on. A host that
+ * can be destroyed, the interface and its button removed, and the loop goes on. A host that
  * unmounted the map kept a timer that sent the user's position again as soon as a geolocation
  * watch was active, `isEmitting()` answering `true` all along, and the badge stayed in the
  * container of a map that no longer existed.

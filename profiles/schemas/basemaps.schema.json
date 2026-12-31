@@ -84,7 +84,7 @@
                 },
                 "fallbackUrl": {
                     "type": "string",
-                    "description": "Raster tile URL fallback when MapLibre GL is unavailable."
+                    "description": "Tile address used when `url` is absent. It is not a second server: nothing falls back to it when `url` fails."
                 },
                 "style": {
                     "type": "string",

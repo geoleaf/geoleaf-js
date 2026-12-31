@@ -196,7 +196,7 @@ const VectorTiles = {
      * Returns true only when the VT config provides an **absolute** tile URL: a `{z}/{x}/{y}`
      * template, a `.pmtiles` archive, or a `pmtiles://` address of one.
      * Relative paths (auto-generated from profile structure) are not used
-     * because PBF files may not exist — the layer falls back to GeoJSON.
+     * because PBF files may not exist — the layer falls back to GeoJSON, and a warning says so.
      */
     shouldUseVectorTiles(def: VtLayerDef): boolean {
         const vtConfig = this._getVTConfig(def);
@@ -206,7 +206,12 @@ const VectorTiles = {
         // Only use VT when an explicit absolute URL is configured.
         // Relative tile paths (auto-generated) may point to non-existent PBF files.
         const url = vtConfig.tilesUrl;
-        return !!url && _engineTileUrl(url) !== null;
+        if (url && _engineTileUrl(url) !== null) return true;
+        getLog().warn(
+            `[VectorTiles] Layer "${def.id ?? "?"}" enables vector tiles without an absolute \`tilesUrl\`: ` +
+                "it is read as GeoJSON. `tilesDirectory` alone names no address."
+        );
+        return false;
     },
 
     /**

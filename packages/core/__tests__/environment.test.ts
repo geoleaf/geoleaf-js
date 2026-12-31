@@ -14,27 +14,19 @@ import { describe, test, expect } from "vitest";
 const harness = global as typeof globalThis & { testHelpers: Record<string, unknown> };
 
 describe("Environment Setup", () => {
-    test("Jest is configured correctly", () => {
-        expect(true).toBe(true);
-    });
-
     test("Global helpers are available", () => {
         expect(harness.testHelpers).toBeDefined();
         expect(typeof harness.testHelpers.createMapContainer).toBe("function");
         expect(typeof harness.testHelpers.createMockPOI).toBe("function");
     });
 
-    test("Leaflet mock is no longer required (MapLibre)", () => {
-        // global.L was removed during the Leaflet purge
-        expect(true).toBe(true);
-    });
-
-    test("DOM is available (jsdom)", () => {
+    test("DOM is available", () => {
         const div = document.createElement("div");
         div.id = "test";
         document.body.appendChild(div);
 
-        expect(document.getElementById("test")).toBeDefined();
+        expect(document.getElementById("test")).toBe(div);
+        div.remove();
     });
 
     test("Fetch mock is available", () => {

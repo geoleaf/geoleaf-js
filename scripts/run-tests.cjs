@@ -10,6 +10,8 @@
  *   node scripts/run-tests.cjs --force      # bypasses the turbo cache (measurements)
  *   node scripts/run-tests.cjs --fanout=2   # forced swarm, to re-measure the budget
  *
+ * It takes no test file: one file is played in its own package, `npx vitest run <file>`.
+ *
  * ## The fixed defect
  *
  * `npm test` was `turbo run test --filter=…` × 12, **without `--concurrency`**, and no
@@ -80,6 +82,20 @@ const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_FANOUT = 4;
 
 const args = process.argv.slice(2);
+
+// 🛑 An argument it does not know is REFUSED. Ignored, `npm test -- <file>` played the whole suite
+// and let its caller believe that one file had been judged.
+const unknown = args.filter((a) => !/^--(coverage|force|fanout=.*)$/.test(a));
+if (unknown.length > 0) {
+    console.error(
+        `run-tests.cjs : argument inconnu : ${unknown.join(" ")}\n` +
+            "  Ce lanceur joue la suite de tous les paquets (--coverage, --force, --fanout=N).\n" +
+            "  Un seul fichier se joue depuis son paquet :\n" +
+            "    cd packages/<paquet> && npx vitest run <fichier>"
+    );
+    process.exit(1);
+}
+
 const WITH_COVERAGE = args.includes("--coverage");
 const FORCE = args.includes("--force");
 

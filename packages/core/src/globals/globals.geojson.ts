@@ -23,10 +23,8 @@
  * the feature validator and the worker manager are handed over there, clustering, vector
  * tiles, labels and taxonomy are read off the namespace when the loader needs them.
  *
- * Sprint S2 (boot-di-lifecycle): the imperative body is extracted into the
- * re-callable {@link setupGeoJSONKernel} and registered under the `geojson` id. It runs
- * once at import time (golden master unchanged); `GeoJSONModule.init()` re-invokes
- * it via the registry (guarded no-op until S3/S4).
+ * The imperative body is {@link setupGeoJSONKernel}: it runs once, at import. `GeoJSONModule.init()`
+ * does not call it again — it loads the layers of the profile.
  *
  * Presets build (S5, S7): this file is 100 % kernel — **no capability is imported here,
  * directly or transitively**. `VectorTiles` used to be a direct static import (S5); the
@@ -80,8 +78,8 @@ interface PluginLayerLoaderRegistry {
 
 /**
  * B5 — GeoJSON core, styles, clustering, workers and layer/loader sub-modules,
- * plus the loader service-locator wiring. Re-callable; bound to the `geojson`
- * module lifecycle. Idempotent: the `setupXyzDeps()` calls re-inject the same
+ * plus the loader service-locator wiring. Run once, at import. Idempotent: the
+ * `setupXyzDeps()` calls re-inject the same
  * getter-based dependencies.
  */
 export function setupGeoJSONKernel(): void {

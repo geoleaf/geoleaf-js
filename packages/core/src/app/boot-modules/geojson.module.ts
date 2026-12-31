@@ -8,12 +8,9 @@
 /**
  * GeoJSONModule — `ICoreModule` wrapper for the GeoJSON subsystem.
  *
- * Represents: `GeoLeaf.GeoJSON` (layers, styles, clustering, workers).
- * Underlying globals: `globals.geojson.ts` (B5) — full bundle.
- *                     `globals.geojson-lite.ts` (B5) — lite bundle.
- *
- * Stub wrapper — initialization already performed as a side-effect
- * of the `globals.ts` import in the bundle entry point.
+ * Represents: `GeoLeaf.GeoJSON` (layers, styles, workers). The facade and the wiring of the
+ * loaders are posted at import by `globals.geojson.ts` (B5); `init()` binds the map and loads
+ * the layers of the active profile, `destroy()` clears their state.
  */
 
 import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
@@ -25,8 +22,7 @@ import { asFn, type AppNamespace } from "../app-types.js";
 import { asObject } from "../../utils/general/type-guards.js";
 
 /**
- * Represents the GeoJSON rendering subsystem (layers, styles, clustering,
- * web workers, and route in the full bundle). Depends on `config` and
+ * Represents the GeoJSON rendering subsystem (layers, styles, web workers). Depends on `config` and
  * `core-map` to ensure the Config singleton and utilities are ready.
  */
 export class GeoJSONModule implements ILifecycleModule {

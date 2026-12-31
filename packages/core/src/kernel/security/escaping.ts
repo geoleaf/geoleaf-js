@@ -9,8 +9,11 @@
  * @description HTML escaping and safe DOM element creation.
  */
 
+import { validateUrl } from "./validators.js";
+
 // ── Types ──
 
+/** What {@link createSafeElement} puts on the element it creates; every member is optional. */
 export interface SafeElementOptions {
     className?: string;
     id?: string;
@@ -138,12 +141,47 @@ export function escapeAttribute(str: string | null | undefined): SafeHtml {
 
 // ── Safe DOM Creation ──
 
+/** Attributes whose value is an address the browser may follow or load. */
+const URL_ATTRIBUTES: ReadonlySet<string> = new Set([
+    "href",
+    "xlink:href",
+    "src",
+    "action",
+    "formaction",
+    "poster",
+    "data",
+]);
+
+/** Contact links: outside the web whitelist of {@link validateUrl}, and harmless. */
+const CONTACT_LINK = /^\s*(?:mailto|tel):/i;
+
 /**
- * Create a DOM element safely with automatic content escaping.
+ * Whether an attribute may be written on an element.
  *
+ * @security `setAttribute` cannot be escaped out of, but it can ARM: an `on…` attribute runs its
+ * value, `srcdoc` parses it, and an address may be a `javascript:` one.
+ */
+function _isSafeAttribute(name: string, value: string): boolean {
+    const key = name.trim().toLowerCase();
+    if (key.startsWith("on") || key === "srcdoc") return false;
+    if (!URL_ATTRIBUTES.has(key) || value === "" || CONTACT_LINK.test(value)) return true;
+    try {
+        validateUrl(value);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Create a DOM element whose text and attributes cannot run anything.
+ *
+ * @security Text goes through `textContent` and attributes through `setAttribute`: neither parses
+ * markup, so both are kept exactly as given. An `on…` attribute, `srcdoc`, and an address that is
+ * neither a web address, an image `data:` URL, nor a `mailto:` or `tel:` link are left out.
  * @param tagName - The HTML tag name to create (e.g. `"div"`, `"span"`).
  * @param options - Optional element properties: className, id, textContent, attributes, children.
- * @returns The created DOM element with safely escaped content.
+ * @returns The created DOM element, without the attributes refused above.
  */
 export function createSafeElement(tagName: string, options: SafeElementOptions = {}): Element {
     const element = document.createElement(tagName);
@@ -157,8 +195,11 @@ export function createSafeElement(tagName: string, options: SafeElementOptions =
     }
 
     if (options.attributes) {
-        Object.keys(options.attributes).forEach((key) => {
-            element.setAttribute(key, escapeAttribute(options.attributes![key]));
+        Object.entries(options.attributes).forEach(([key, raw]) => {
+            // The value goes in as it is: `setAttribute` parses nothing, and an escaped value would
+            // be read back with its entities.
+            const value = String(raw ?? "");
+            if (_isSafeAttribute(key, value)) element.setAttribute(key, value);
         });
     }
 

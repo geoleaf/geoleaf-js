@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 vi.mock("../../src/utils/log/index.js", () => ({
     Log: { info: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
+const warn = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/general/di-accessors.js", () => ({
-    getLog: () => ({ info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
+    getLog: () => ({ info: vi.fn(), warn, debug: vi.fn() }),
 }));
 
 // var (not let/const) so jest.mock hoisting can access it via closure
@@ -67,6 +68,18 @@ describe("geojson/vector-tiles", () => {
             expect(VectorTiles.shouldUseVectorTiles({ vectorTiles: { enabled: true } })).toBe(
                 false
             );
+        });
+        it("says why a layer that enables tiles without an absolute address is read as GeoJSON", () => {
+            warn.mockClear();
+            VectorTiles.shouldUseVectorTiles({ id: "off", vectorTiles: { enabled: false } });
+            expect(warn).not.toHaveBeenCalled();
+            VectorTiles.shouldUseVectorTiles({
+                id: "parcels",
+                vectorTiles: { enabled: true, tilesDirectory: "tiles" },
+            });
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0]?.[0]).toContain('"parcels"');
+            expect(warn.mock.calls[0]?.[0]).toContain("tilesUrl");
         });
         it("returns true when absolute https url is provided", () => {
             expect(

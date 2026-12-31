@@ -1,12 +1,11 @@
 {
     "_comment": "Chemins morts CONNUS dans la prose des blocs TSDoc, figés par `audit-report-freshness.cjs --source tsdoc --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (TSDOC-PATHS-01) ET sur une entrée d'ici qui n'existe plus (TSDOC-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 71,
+    "generatedCount": 70,
     "paths": [
         "packages/core/src/api/geoleaf.coordinates.ts→modules/built-in/ui/coordinates-display.ts",
         "packages/core/src/api/geoleaf.geolocation.ts→modules/built-in/ui/control-geolocation.ts",
         "packages/core/src/api/geoleaf.helpers.ts→./utils/general/helpers.ts",
         "packages/core/src/api/geoleaf.theme-toggle.ts→modules/built-in/ui/control-theme-toggle.ts",
-        "packages/core/src/app/app-types.ts→app/init.ts",
         "packages/core/src/app/init-deferred-ui.ts→app/init.ts",
         "packages/core/src/app/init-features.ts→app/init.js",
         "packages/core/src/app/init-reveal.ts→app/init.ts",

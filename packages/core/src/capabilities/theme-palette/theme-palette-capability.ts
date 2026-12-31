@@ -18,8 +18,8 @@
  * The capability has two halves and only the second is opt-in: it always applies the
  * configured `default` palette — the majority production case, an integrator fixing a brand
  * colour and offering no choice — and mounts the selector button only on
- * `modules.theme-palette.enabled: true` (read by the lifecycle). A declaration gate on that
- * same key turned `enabled: false` into « do not register the module »: the first half never
+ * `modules.theme-palette.enabled: true` (the `profileKey` of its menu function). A declaration gate on that
+ * same key turned `enabled: false` into « do not start the module »: the first half never
  * ran, and the interface stayed orange. Embarked, the capability is always active; `enabled`
  * governs the button alone.
  */

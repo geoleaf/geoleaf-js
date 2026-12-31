@@ -30,7 +30,7 @@ import { cssToken } from "./maneuver-banner.js";
  */
 
 /** Manoeuvres whose wording depends on which way you go. */
-const DIRECTIONAL = new Set(["turn", "fork"]);
+const DIRECTIONAL = new Set(["fork", "on-ramp", "off-ramp"]);
 
 /**
  * The manoeuvres an engine names apart and a driver does as a turn: the road ends and goes on to
@@ -54,7 +54,9 @@ function maneuverKey(maneuver: string, direction: string): string {
         return direction === "unknown" ? maneuver : `turn.${direction}`;
     }
     if (!DIRECTIONAL.has(maneuver) || direction === "unknown") return maneuver;
-    // A fork is left on one side or the other: how sharply changes nothing to the choice.
+    // The road goes on into the ramp: there is no side to choose.
+    if (direction === "straight" && maneuver !== "fork") return "continue";
+    // A fork or a ramp is taken on one side or the other: how sharply changes nothing to the choice.
     return `${maneuver}.${direction.replace(/^(slight|sharp)-/, "")}`;
 }
 

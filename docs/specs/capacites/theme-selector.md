@@ -4,14 +4,16 @@ title: theme-selector — le choix du thème de la carte
 capability_id: theme-selector
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # theme-selector — le choix du thème de la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-selector/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la capacité ne dessine plus rien : le titre de l'interface montre le thème courant et, sous lui, la liste rendue par `getOfferedThemes()`, membre neuf. Les deux conteneurs de la page, la barre, sa navigation et sa feuille de style disparaissent ; `init()` ne prend plus que `profileId`. Relu et inchangé : le reste.
 

@@ -134,9 +134,9 @@ interface MapAdapterLike {
  * (`GeoLeaf.Core.getMap().addGeoJSONLayer`) — the same path the core layer loader
  * uses: a GeoJSON source plus fill/line/circle sub-layers are created and drawn.
  *
- * Note: the layer is rendered on the map but is NOT registered in the layer-manager
- * panel (that registration is core-internal and not reachable from a plugin). Use
- * `convert()` when you need full control over how the data is displayed.
+ * Note: the layer is rendered on the map but is NOT listed in the layer panel. For a layer the
+ * user can find and switch there, use `convert()`, then
+ * `GeoLeaf.Layers.create({ id, label, inlineData })` with the collection it returns.
  *
  * @param file - The File object.
  * @param options - Layer configuration options.

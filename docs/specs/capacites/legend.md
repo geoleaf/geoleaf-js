@@ -4,14 +4,16 @@ title: legend — la légende cartographique, déduite des fichiers de style
 capability_id: legend
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8f7d32afa
-date: 30 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # legend — la légende cartographique, déduite des fichiers de style
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/legend/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Core 4.2.0 : `isLegendVisible()` rend `false` après `hideLegend()`. Relu : §Contrat exposé, sur cette ligne. Le reste du changement est du commentaire.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la légende n'est plus que son contenu, pris par un volet de l'interface ; elle déclare la fonction `legend.panel` du menu. Les clés `title`, `position` et `collapsedByDefault`, l'en-tête, le repli et les options d'`init()` disparaissent, et `geoleaf:legend:ready` ne porte plus de position. Sans aucune entrée, le volet écrit qu'aucune couche affichée n'a de légende (`legend.empty`). Relu et inchangé : le reste.
 
@@ -159,7 +161,7 @@ l'implémentation, comme toutes les autres capacités.
 | `setLayerMuted(layerId, isMuted)`                | Tient le bloc d'une couche hors de la légende tant qu'elle ne dessine rien (hors de sa période sur une frise), sans toucher à son interrupteur ; accepté avant le chargement de la couche |
 | `getAllLayers()`                                 | Le registre, **en accès direct** — la carte interne, pas une copie                                                                                                                        |
 | `hideLegend()` · `removeLegend()`                | Masque la légende, dans son volet aussi · retire le contrôle et vide les légendes générées                                                                                                |
-| `isLegendVisible()`                              | Contrôle monté **et** registre non vide                                                                                                                                                   |
+| `isLegendVisible()`                              | Contrôle monté, non masqué par `hideLegend()`, **et** registre non vide                                                                                                                   |
 | `showLoadingOverlay()` · `hideLoadingOverlay()`  | Le voile d'attente                                                                                                                                                                        |
 | `toggleAccordion(layerId)`                       | **Ne fait rien** — voir §Périmètre                                                                                                                                                        |
 | `_loadTaxonomy()` · `_reset()`                   | Interne — un profil sans bloc `modules.taxonomy` est toléré · démontage complet, appelé par le cycle de vie                                                                               |

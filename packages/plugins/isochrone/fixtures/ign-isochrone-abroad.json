@@ -1,0 +1,19 @@
+{
+  "request": {
+    "resource": "bdtopo-valhalla",
+    "point": "-73.98,40.74",
+    "costType": "time",
+    "costValue": "10",
+    "timeUnit": "minute",
+    "profile": "car",
+    "direction": "departure",
+    "geometryFormat": "geojson",
+    "crs": "EPSG:4326"
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "message": "Parameter 'point' is invalid: user value (-73.98) is NOT in bbox for X. Between -63.28125 and 55.8984375"
+    }
+  }
+}

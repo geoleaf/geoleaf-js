@@ -81,6 +81,7 @@ export type AttributeWidget =
     | "action"
     | "badge"
     | "checkbox"
+    | "color"
     | "coordinates"
     | "date"
     | "dropdown"
@@ -135,6 +136,7 @@ export interface AttributeWidgetPrimitive {
     action: "string";
     badge: "string" | "object";
     checkbox: "boolean" | "string[]";
+    color: "string";
     coordinates: "object";
     date: "string";
     dropdown: "string";
@@ -531,6 +533,7 @@ export interface AttributeWidgetOptions {
     action: ActionOptions;
     badge: BadgeOptions;
     checkbox: CheckboxOptions;
+    color: PlaceholderOnlyOptions;
     coordinates: Record<string, never>;
     date: DateOptions;
     dropdown: DropdownOptions;

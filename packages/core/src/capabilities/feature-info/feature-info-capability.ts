@@ -8,7 +8,7 @@
 /**
  * Capability declaration for the in-core `feature-info` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and
  * `getCapabilitySchema('feature-info')` work at runtime. Reclassified from
  * `@geoleaf-plugins/feature-info` (SR0).

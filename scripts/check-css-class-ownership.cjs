@@ -14,7 +14,7 @@
  * ## The instrument — the line's own, never reformulated
  *
  * Four syntactic positions, exactly those of the 19/08 census: `createEl(tag, "…")`,
- * `_el(tag, "…")`, `classList.add/remove/toggle(…)`, `.className = "…"`. Adding a position
+ * `_el(tag, "…")`, `makeElement(tag, "…")`, `classList.add/remove/toggle(…)`, `.className = "…"`. Adding a position
  * changes the count — re-measure with THIS motif before touching the tables.
  *
  *   CCO-01  an observed coupling (class :: writer → definer) absent from both tables → ERROR.
@@ -118,7 +118,7 @@ let positions = 0;
 function scanTs(pkg, file) {
     const src = fs.readFileSync(file, "utf8");
     const lists = [];
-    for (const m of src.matchAll(/\b(?:createEl|_el)\(\s*"[^"]+"\s*,\s*"([^"]*)"/g))
+    for (const m of src.matchAll(/\b(?:createEl|_el|makeElement)\(\s*"[^"]+"\s*,\s*"([^"]*)"/g))
         lists.push(m[1]);
     for (const m of src.matchAll(/classList\.(?:add|remove|toggle)\(([^)]*)\)/g)) {
         for (const lit of m[1].matchAll(/"([^"]+)"/g)) lists.push(lit[1]);

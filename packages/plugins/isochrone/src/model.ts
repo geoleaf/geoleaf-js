@@ -25,12 +25,15 @@ export type TravelMode = "car" | "foot" | "bike";
  * - **malformed** — the engine answered something this package cannot read, or a contour that
  *   was asked for is missing. Nothing is drawn: a partial answer is not an answer.
  * - **aborted** — the caller cancelled. Not an error, and reported as nothing.
+ * - **unsupported-mode** — the engine does not calculate that travel mode: nothing is sent.
+ * - **not-covered** — the engine refuses the point, outside the area it serves.
  *
- * ⚠️ There is no reason for "no road near this point", on purpose: no engine was ever seen
- * refusing such a point. It answers a polygon the size of one grid cell, which is a success: the
- * plugin reads it as `not-covered` (see {@link ComputeRefusal}), a provider passes it on.
+ * ⚠️ A point with no road near it is another case: no engine was ever seen refusing one. It
+ * answers a polygon the size of one grid cell, which is a success. A provider passes it on, and
+ * the plugin reads it as `not-covered` too (see {@link ComputeRefusal}).
  */
-export type IsochroneFailure = "timeout" | "network" | "http" | "malformed" | "aborted";
+export type IsochroneFailure =
+    "timeout" | "network" | "http" | "malformed" | "aborted" | "unsupported-mode" | "not-covered";
 
 /** What a provider is asked. */
 export interface IsochroneRequest {
@@ -64,6 +67,11 @@ export interface IsochroneContour {
     readonly minutes: number;
     /** The zone. Nothing else of the engine's feature is kept. */
     readonly geometry: IsochroneGeometry;
+    /**
+     * The credit of this answer, when it says more than the provider's — the date of the data,
+     * for a licence that asks for it. Absent, the provider's credit applies.
+     */
+    readonly attribution?: string;
 }
 
 /** What a provider answers: the zones asked for, or a named reason. */
@@ -140,18 +148,11 @@ export interface RuntimeOverrides {
  * - **busy** — a computation is already running. It is never queued behind.
  * - **too-long** — a duration exceeds what the provider declares; `limit` carries it.
  * - **cap-reached** — the batch would exceed `maxLayers`; `limit` carries the cap.
- * - **not-covered** — the engine answered, and its longest zone reaches nowhere: no road near the
- *   point, or a place outside the area its data covers.
+ * - **not-covered** — the engine refuses the point, or its longest zone reaches nowhere: no road
+ *   near the point, or a place outside the area its data covers.
  */
 export type ComputeRefusal =
-    | IsochroneFailure
-    | "invalid"
-    | "no-map"
-    | "no-engine"
-    | "busy"
-    | "too-long"
-    | "cap-reached"
-    | "not-covered";
+    IsochroneFailure | "invalid" | "no-map" | "no-engine" | "busy" | "too-long" | "cap-reached";
 
 /** What `compute()` is given. */
 export interface ComputeOptions {

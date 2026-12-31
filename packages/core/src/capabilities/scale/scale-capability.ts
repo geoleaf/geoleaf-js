@@ -8,14 +8,14 @@
 /**
  * Capability declaration for the in-core `scale` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('scale')`
  * work at runtime. Reclassified from `modules/built-in/map/scale-control.ts` — the
  * graphical + numeric scale bar and zoom-level indicator.
  *
  * Config gate: `modules.scale.enabled`. Opt-out (`enableWhenAbsent: true`):
- * profile-level, so the pre-merge boot gate registers the module and the late gate
- * (ScaleLifecycle on `app:ready`, merged config) enforces the real value. Migrated
+ * read when the module's `init()` runs, on the merged config (`presets/apply-preset.ts`), and
+ * again by `ScaleLifecycle` on `app:ready`. Migrated
  * from the former `ui.showScale` flag + `scaleConfig` block. NOTE: the scale/zoom
  * math (`scale-utils.ts` — calculateMapScale/isScaleInRange) stays kernel (shared by
  * the visibility manager + labels); only the control is a capability.

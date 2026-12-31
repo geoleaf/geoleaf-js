@@ -261,6 +261,20 @@ describe("config/normalization — mapRawPoiToNormalized", () => {
         expect(result?.title).toBe("");
     });
 
+    it("invents no position for a record that gives none, or half of one", () => {
+        const def = { id: "id", title: "name", "location.lat": "lat", "location.lng": "lng" };
+        const raw = [
+            { id: "none", name: "No position" },
+            { id: "half", name: "Half", lat: 48 },
+            { id: "full", name: "Full", lat: 48, lng: 2 },
+            { id: "zero", name: "Null Island, for real", lat: 0, lng: 0 },
+        ];
+        const kept = ConfigNormalizer.normalizePoiWithMapping(raw as never, {
+            src: { mapping: def },
+        });
+        expect(kept.map((poi) => poi.id)).toEqual(["full", "zero"]);
+    });
+
     it("ensures attributes defaults to {} when mapping target path is wrong", () => {
         // If the mapping writes something that makes attributes non-object, it resets to {}
         const rawPoi = { id: "x" };

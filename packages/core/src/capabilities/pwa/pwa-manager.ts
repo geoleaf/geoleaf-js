@@ -10,7 +10,7 @@
  *
  * Activated by `GeoLeaf.PWA.init(config)` after the application config is loaded.
  * The install prompt is **opt-in**: it only activates when
- * `pwa.installPrompt.enabled` is `true` in `geoleaf.config.json`.
+ * `modules.pwa.installPrompt.enabled` is `true` in the configuration.
  *
  * Platform routing:
  * - **iOS Safari** → `IosBanner` (manual instructions — `beforeinstallprompt` not available on iOS)
@@ -19,12 +19,15 @@
  * @example
  * // geoleaf.config.json
  * {
- *   "pwa": {
- *     "name": "My App",
- *     "short_name": "MyApp",
- *     "theme_color": "#2d6a4f",
- *     "background_color": "#ffffff",
- *     "installPrompt": { "enabled": true }
+ *   "modules": {
+ *     "pwa": {
+ *       "enabled": true,
+ *       "name": "My App",
+ *       "short_name": "MyApp",
+ *       "theme_color": "#2d6a4f",
+ *       "background_color": "#ffffff",
+ *       "installPrompt": { "enabled": true }
+ *     }
  *   }
  * }
  */
@@ -108,7 +111,8 @@ export const PWAManager = {
      * - **iOS Safari**: displays a bottom sheet with manual install instructions.
      * - **Other browsers**: listens for `beforeinstallprompt` and shows a custom banner.
      *
-     * Call this method after the GeoLeaf config has been loaded (i.e. from `app/boot.ts`).
+     * Call this method after the GeoLeaf config has been loaded (`PwaLifecycle` does, from
+     * the `shared` module).
      *
      * @param config - PWA section from the loaded `geoleaf.config.json`.
      */

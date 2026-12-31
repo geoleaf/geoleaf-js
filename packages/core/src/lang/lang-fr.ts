@@ -320,6 +320,7 @@ const lang_fr = {
     // ── Feature-info / side-panel ─────────────────────────
     "feature-info.sidepanel.landmark": "Panneau de d\u00e9tails",
     "feature-info.popup.more": "Voir plus",
+    "feature-info.review.anonymous": "Anonyme",
 
     // ── UI texts / Filter panel ──────────────────────────────────────────────
     "legend.classes.quantile": "Quantiles, {0} classes",

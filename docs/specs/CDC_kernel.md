@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: a087f0c45
-date: 30 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Core 4.2.0 : `createSafeElement` écrit la valeur telle quelle et refuse les attributs `on…`, `srcdoc` et les adresses de script ; un enregistrement sans coordonnées est écarté ; une couche lue sans être affichée suit son `itemsPath` ; le coin bas droit de la carte se tient à 40 px au téléphone. Le reste du changement est du commentaire. Relu : ces points.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (a087f0c45).** Core 4.1.0 : au téléphone, le titre du bandeau se réduit au thème quand il déborde de ses deux lignes, pas seulement en largeur (`banner-title.ts`). Aucun contrat ne change.
 
@@ -2254,6 +2256,10 @@ seul crédit du cœur (`adapters/maplibre/maplibre-attribution-clearance.ts`) : 
 mention que sa donnée exige. Seul ce qui chevauche le coin bas-gauche en largeur compte. La mesure part du
 **bas de ce coin**, et non du bas de la carte (3.31.0), et se refait quand le crédit, le `body` ou la carte
 change. Dans l'interface, le crédit de la carte est tenu par la barre d'état et ne compte donc plus.
+
+Sur un téléphone, ce coin se tient à 40 px du bas de la carte, au-dessus de la ligne des crédits
+(`shell.css`). La place d'une feuille n'entre pas dans ce calcul : le coin est dans la carte, qui l'a déjà
+rendue. Ajoutée, elle sortait la mention d'un greffon par le haut de l'écran.
 
 🛑 **L'hôte ne rend que ce qu'il TIENT ENCORE** (core 3.15.0). Au démontage de l'application, le
 module d'un greffon est démonté **avant** l'interface, et il retire son propre panneau. Le rendre à son parent

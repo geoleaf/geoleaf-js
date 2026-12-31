@@ -90,6 +90,20 @@ describe("legend/legend-control", () => {
             expect((control._container as HTMLElement).style.display).toBe("none");
         });
 
+        it("says whether it is shown: mounted, and not hidden", () => {
+            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
+            const control = LegendControl.create({}) as NonNullable<
+                ReturnType<typeof LegendControl.create>
+            >;
+            expect(control.isShown()).toBe(false);
+            control.addTo(mockAdapter);
+            expect(control.isShown()).toBe(true);
+            control.hide();
+            expect(control.isShown()).toBe(false);
+            control.show();
+            expect(control.isShown()).toBe(true);
+        });
+
         // 🛑 The late-sprite retry replayed the content it was scheduled with, never checking that
         // a newer render had replaced it, and was never cancelled with the control.
         describe("sprite arrivé en retard", () => {

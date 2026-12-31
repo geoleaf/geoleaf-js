@@ -42,6 +42,10 @@ const DEFAULTS = {
     // tens of milliseconds, a shared public one under load can take seconds.
     timeoutMs: 10000,
 
+    // The name given to a public server that asks the software calling it for one. An application
+    // names itself here; until it does, the library answers for it.
+    clientId: "geoleaf.dev",
+
     // Travel mode requested from the engine. ⚠️ An unknown value falls back
     // to `"car"` rather than being forwarded: the three engines name their
     // modes differently, and letting an unrecognised token through produces
@@ -99,6 +103,9 @@ export interface PluginConfig {
     /** Milliseconds an engine is given to answer before the request is ABORTED. */
     timeoutMs: number;
 
+    /** Name sent to the public server that asks for one. Read through `clientName`. */
+    clientId: string;
+
     /** Maximum number of waypoints. Below 2 is a mistake and falls back. */
     maxWaypoints: number;
     /** Travel mode asked of the engine — `car`, `foot`, `bike` or `hike`. */
@@ -127,6 +134,27 @@ export interface PluginConfig {
     labelField: string | readonly string[];
 
     [key: string]: unknown;
+}
+
+/**
+ * Tells a name a request header can carry: printable ASCII, not blank, no longer than a sentence.
+ *
+ * @param v Any value.
+ * @returns Whether it is usable.
+ */
+function isHeaderName(v: unknown): v is string {
+    return typeof v === "string" && v.trim() !== "" && /^[\x20-\x7e]{1,100}$/.test(v);
+}
+
+/**
+ * The name the application gives to a server that asks for one.
+ *
+ * @param config The merged configuration. Defaults to the live one.
+ * @returns The configured name, or `geoleaf.dev` when a header cannot carry it.
+ */
+export function clientName(config: PluginConfig = getPluginConfig()): string {
+    const v: unknown = config.clientId;
+    return isHeaderName(v) ? v : DEFAULTS.clientId;
 }
 
 /** The modes, as a set, so an unknown token is refused rather than forwarded. */

@@ -654,6 +654,7 @@ const WIDGET_RENDERERS: Record<string, WidgetRenderer> = {
             resolveBadgeStyle(ctx.layerId, rawProperties, surface, field.field)
         ),
     checkbox: (field, value) => renderText(field, formatFieldText(field, value)),
+    color: (field, value) => renderText(field, formatFieldText(field, value)),
     coordinates: (field, value) => renderText(field, formatFieldText(field, value)),
     date: (field, value) => renderText(field, formatFieldText(field, value)),
     dropdown: (field, value) => renderText(field, formatFieldText(field, value)),

@@ -97,7 +97,7 @@ export class NominatimProvider implements IGeocodingProvider {
                 cache: "no-store",
                 headers: {
                     "Accept-Language": lang,
-                    "User-Agent": "GeoLeaf/2 (https://geoleaf.dev)",
+                    "User-Agent": "GeoLeaf/__GEOLEAF_VERSION__ (https://geoleaf.dev)",
                 },
             });
             if (!res.ok) return [];

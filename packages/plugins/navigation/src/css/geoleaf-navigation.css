@@ -293,8 +293,8 @@ body.gl-immersive .gl-user-location-marker {
    classes de MÊME spécificité (`--turn` ET `--left`) ; à spécificité égale, c'est la dernière
    déclarée DANS LA FEUILLE qui gagne, jamais la dernière écrite dans l'attribut. D'où le
    partage : les MODIFICATEURS d'abord — ils portent la direction et doivent servir de défaut
-   pour `turn`, `continue`, `new-name`, `end-of-road`, qui n'ont volontairement pas de masque
-   à eux —, puis les manœuvres QUI SE DÉCRIVENT SEULES ensuite, pour qu'un `arrive` + `left`
+   pour `turn`, `continue`, `new-name`, `end-of-road`, `on-ramp` et `off-ramp`, qui n'ont
+   volontairement pas de masque à eux : une sortie à droite se dessinait à gauche —, puis les manœuvres QUI SE DÉCRIVENT SEULES ensuite, pour qu'un `arrive` + `left`
    rende bien un point d'arrivée et non une flèche à gauche. */
 
 .gl-nav-banner__icon {
@@ -362,12 +362,4 @@ body.gl-immersive .gl-user-location-marker {
 
 .gl-nav-banner__icon--fork {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21v-7' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 14 6 8V4' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 14l6-6V4' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M3 7l3-3 3 3' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M15 7l3-3 3 3' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-.gl-nav-banner__icon--on-ramp {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 21v-8l9-9' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 4h-6M16 4v6' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-.gl-nav-banner__icon--off-ramp {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 21v-8L8 4' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 4h6M8 4v6' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

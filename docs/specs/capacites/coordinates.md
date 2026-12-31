@@ -4,14 +4,16 @@ title: coordinates — le relevé en temps réel des coordonnées du curseur
 capability_id: coordinates
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # coordinates — le relevé en temps réel des coordonnées du curseur
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/coordinates/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : la barre d'état de l'interface adopte le relevé, amarré ou autonome ; le décalage du relevé quand le panneau de filtre s'ouvrait est retiré de la feuille. Relu et inchangé : le reste.
 

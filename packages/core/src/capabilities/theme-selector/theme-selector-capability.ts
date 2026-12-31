@@ -8,18 +8,16 @@
 /**
  * Capability declaration for the in-core `theme-selector` capability.
  *
- * Registered by the preset loop (Pass 1) before the optional module gate so
- * that `ThemeSelectorModule` is registered through the SAME `CapabilityRegistry`
- * path as every other in-core capability (labels / filter / cluster / …) — no
+ * Registered by the preset loop (Pass 1); `ThemeSelectorModule` goes through the SAME
+ * `CapabilityRegistry` path as every other in-core capability (labels / filter / cluster / …) — no
  * inline gate. This is the convention: every `capabilities/*` subsystem is gated
  * via `CapabilityRegistry.isEnabled()`; only non-capability toggles (e.g. the
  * `pwa` install-prompt init) stay inline.
  *
- * Config gate: `modules.theme-selector.enabled`. `enableWhenAbsent: true` at the BOOT
- * GATE only — registration-only, not the visible default. The boot gate runs against the
- * pre-merge `baseCfg` (profile config not yet loaded by `loadActiveProfileResources`),
- * where the key does not exist yet: an opt-in gate would read `undefined` and never
- * register the capability at all. The themes are gated again late, on the merged config (`modules.theme-selector.enabled === true`), and THAT
+ * Config gate: `modules.theme-selector.enabled`. `enableWhenAbsent: true` at the
+ * GATE only — it lets the module start, it is not the visible default. The themes are loaded, and
+ * reachable by the API; the interface offers them only when the merged
+ * `modules.theme-selector.enabled` is `true` (`app/init-features.ts`), and THAT
  * decision is opt-IN — a profile omitting the key offers no theme.
  * ⚠️ The two values answer different questions and are not meant to match. What must match
  * is the SCHEMA and the RUNTIME: the schema therefore declares `default: false`
@@ -37,11 +35,9 @@ export const THEME_SELECTOR_CAPABILITY: ICapabilityDeclaration = {
     description: "The themes of the map, and the change from one to another.",
     gate: {
         configPath: "modules.theme-selector.enabled",
-        // Registration-only (profile-level): registers the module pre-merge, when
-        // `modules.theme-selector` does not exist yet on `baseCfg`. An opt-in gate would read
-        // `undefined` here and never register the capability at all (the documented
-        // boot-gate-timing pitfall). The REAL decision is taken late, on the merged config —
-        // `theme-selector.ts` tests `enabled === true`.
+        // Lets the module start: the themes are loaded and reachable by the API. Whether the
+        // interface offers them is decided by `app/init-features.ts`, which tests
+        // `enabled === true` on the merged config.
         enableWhenAbsent: true,
     },
     configSchema: {

@@ -61,7 +61,7 @@ import { dirname } from "node:path";
 // `projects` run before any test.
 import { maxWorkers, vmMemoryLimit } from "./worker-budget.mjs";
 
-// `core`, `plugin-addpoi` and `plugin-storage` keep a bespoke configuration
+// `core` and `offline-ui` keep a bespoke configuration
 // (aliases, forks pool, setup) and import the plugin directly from
 // `@geoleaf/build-config/vitest/resolve-js-to-ts.mjs`. No re-export here.
 import { resolveJsToTs } from "./resolve-js-to-ts.mjs";

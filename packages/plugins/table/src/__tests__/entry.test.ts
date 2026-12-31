@@ -53,6 +53,36 @@ afterEach(() => {
     tableState._map = null;
 });
 
+describe("before the panel was ever built", () => {
+    const map = { on: vi.fn(), off: vi.fn() };
+
+    /** The table as a page that never pressed its button holds it. */
+    function neverOpened(extra: object = {}): ReturnType<typeof buildPublicApi> {
+        Table.destroy();
+        setGeoLeaf({ UI: createFakeInterface().UI, Core: { getMap: () => map }, ...extra });
+        return buildPublicApi();
+    }
+
+    it.each(["show", "open", "toggle"] as const)("%s() builds the panel and shows it", (name) => {
+        const api = neverOpened();
+        expect(tableState._container).toBeNull();
+        api[name]();
+        expect(tableState._container).not.toBeNull();
+        expect(api.isOpen()).toBe(true);
+    });
+
+    it("hide() builds nothing", () => {
+        neverOpened().hide();
+        expect(tableState._container).toBeNull();
+    });
+
+    it("show() before the map exists shows nothing, and does not throw", () => {
+        const api = neverOpened({ Core: { getMap: () => null } });
+        expect(() => api.show()).not.toThrow();
+        expect(api.isOpen()).toBe(false);
+    });
+});
+
 describe("@geoleaf-plugins/table public API", () => {
     it("expose exactement les membres documentés, tous appelables", () => {
         const api = buildPublicApi();

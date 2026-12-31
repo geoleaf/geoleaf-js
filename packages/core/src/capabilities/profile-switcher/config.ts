@@ -14,8 +14,8 @@
  *     `scripts/build-deploy.cjs` (a browser cannot enumerate a server directory).
  *
  * Opt-in: the selector is inert unless the merged config sets
- * `modules.profile-switcher.enabled: true` (real default OFF, enforced by the
- * lifecycle's late gate).
+ * `modules.profile-switcher.enabled: true` (real default OFF, held by the
+ * `profileKey` of the menu function, `module.ts`).
  */
 
 import { Config } from "../../kernel/config/config-primitives.js";

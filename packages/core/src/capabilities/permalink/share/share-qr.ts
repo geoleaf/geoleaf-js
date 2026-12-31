@@ -7,14 +7,14 @@
 /**
  *
  * @description
- * Lazy QR code generator. The `qrcode-generator` library (~4 KB minified) is
+ * Lazy QR code generator. The `qrcode-generator` library is
  * loaded via `import("qrcode-generator")` **only** when {@link generateQrSvg}
- * is first called — never at boot, never on share dialog open. The default
- * code path (open dialog → copy link) downloads zero bytes of QR code.
+ * is first called — never at boot, never on opening the share panel. The default
+ * code path (open the panel → copy the link) downloads zero bytes of QR code.
  *
  * The dynamic import is memoised: subsequent calls reuse the resolved module.
  *
- * @see share-modal — calls `generateQrSvg` when the user clicks "Afficher le QR"
+ * @see share-panel — calls `generateQrSvg` when the user asks for the QR code
  */
 
 type QrFactory = (
@@ -49,7 +49,7 @@ async function _loadQrcode(): Promise<QrFactory> {
 /**
  * Generates an inline SVG string encoding the given URL.
  *
- * On first call, lazy-loads `qrcode-generator` (~4 KB chunk). The QR uses
+ * On first call, lazy-loads the `qrcode-generator` chunk. The QR uses
  * type-number 0 (auto) and error-correction level "M" — a balanced choice
  * for URLs up to ~360 chars while staying scannable at small sizes.
  *

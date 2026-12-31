@@ -31,9 +31,10 @@ import { emitSendDropped } from "./event-bus-bridge.js";
 // Reset on each init() call — allows the API object to survive multiple cycles.
 
 let _connectionManager: ConnectionManager = new ConnectionManager();
-const _channelManager: ChannelManager = new ChannelManager();
-let _heartbeatManager: HeartbeatManager = new HeartbeatManager();
 let _metrics: MetricsCollector = new MetricsCollector();
+// Read at each message: `init()` replaces the collector, never the channel manager.
+const _channelManager: ChannelManager = new ChannelManager(() => _metrics.touchMessageReceived());
+let _heartbeatManager: HeartbeatManager = new HeartbeatManager();
 let _sendQueue: SendQueue | null = null;
 let _initialized = false;
 /** Direct reference to transport.send, captured during init(). */
@@ -53,8 +54,8 @@ export async function wsInit(config: WsPluginConfig): Promise<void> {
     // 🛑 The channel manager is NOT replaced: a `subscribe()` made before `init()` lived in it,
     // and a fresh one dropped it — the handler never fired. `wsDestroy()` clears it; the
     // connection re-subscribes everything it holds once connected (`resubscribeAll`).
-    _heartbeatManager = new HeartbeatManager();
     _metrics = new MetricsCollector();
+    _heartbeatManager = new HeartbeatManager((ms) => _metrics.touchPingMs(ms));
     _sendQueue = new SendQueue(resolved.maxQueueSize, resolved.queueOnDisconnect);
 
     const transport = createTransport(resolved.transport);

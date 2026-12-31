@@ -7,7 +7,7 @@
 /**
  * Capability declaration for the in-core `toast-renderer` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and
  * `getCapabilitySchema('toast-renderer')` work at runtime. Relocated to
  * `capabilities/toast-renderer/` (S7) — the DOM renderer of the toast/notification

@@ -28,20 +28,21 @@ declare the function itself.
 Every key below is read through `src/config.ts`, the plugin's single door onto the profile.
 A key absent from the profile takes the default shown here.
 
-| Key           | Type       | Default                                                                                    | Description                                                                                                                                            |
-| ------------- | ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`     | `boolean`  | `true`                                                                                     | `false`: `open()` answers `false` and builds nothing, and no button is shown.                                                                          |
-| `showButton`  | `boolean`  | `true`                                                                                     | Shows the button of the menu function `isochrone.tool`. A profile that has its own menu places it there.                                               |
-| `provider`    | `string`   | `"valhalla"`                                                                               | Routing engine to ask. An unknown name is refused, never replaced by another engine. Empty or not a string falls back on the default.                  |
-| `endpoint`    | `string`   | `""`                                                                                       | Base URL of the engine. Empty: no engine, nothing is computed. Anything that is not `https://` is refused, and never replaced by the default.          |
-| `timeoutMs`   | `number`   | `10000`                                                                                    | Time the engine is given per request, in milliseconds. Zero or negative falls back on the default.                                                     |
-| `mode`        | `string`   | `"car"`                                                                                    | Travel mode offered first — `car`, `foot` or `bike`. An unknown value falls back on `car`; a mode that is not among `modes`, on the first one that is. |
-| `modes`       | `string[]` | `["car", "foot", "bike"]`                                                                  | Travel modes offered. An unknown name is discarded; an empty list falls back on the three.                                                             |
-| `durations`   | `number[]` | `[5, 10, 15]`                                                                              | Durations offered, in whole positive minutes, sorted ascending. Anything else is discarded; an empty list falls back on the default.                   |
-| `maxLayers`   | `number`   | `8`                                                                                        | Cap on the number of zones displayed. A whole number from 1 to 99.                                                                                     |
-| `zIndex`      | `number`   | `50`                                                                                       | Base rank of the zones among the profile's layers.                                                                                                     |
-| `palette`     | `string[]` | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | Colours given to the zones, written `#rrggbb`. Anything else is discarded; an empty list falls back on the default.                                    |
-| `fillOpacity` | `number`   | `0.25`                                                                                     | Initial opacity of a zone's fill, from 0 to 1.                                                                                                         |
+| Key           | Type       | Default                                                                                    | Description                                                                                                                                                                                              |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`     | `boolean`  | `true`                                                                                     | `false`: `open()` answers `false` and builds nothing, and no button is shown.                                                                                                                            |
+| `showButton`  | `boolean`  | `true`                                                                                     | Shows the button of the menu function `isochrone.tool`. A profile that has its own menu places it there.                                                                                                 |
+| `provider`    | `string`   | `"valhalla"`                                                                               | Routing engine to ask: `valhalla`, `ign` or a registered id. An unknown name is refused, never replaced by another engine. Empty or not a string falls back on the default.                              |
+| `endpoint`    | `string`   | `""`                                                                                       | Base URL of the engine. Empty: no engine, nothing is computed. Anything that is not `https://` is refused, and never replaced by the default.                                                            |
+| `timeoutMs`   | `number`   | `10000`                                                                                    | Time the engine is given per request, in milliseconds. Zero or negative falls back on the default.                                                                                                       |
+| `clientId`    | `string`   | `"geoleaf.dev"`                                                                            | Name sent as `X-Client-Id` to `valhalla1.openstreetmap.de`, which asks the software calling it for one, and to no other server. Yours goes here. A name a header cannot carry falls back on the default. |
+| `mode`        | `string`   | `"car"`                                                                                    | Travel mode offered first — `car`, `foot` or `bike`. An unknown value falls back on `car`; a mode that is not among `modes`, on the first one that is.                                                   |
+| `modes`       | `string[]` | `["car", "foot", "bike"]`                                                                  | Travel modes offered. An unknown name is discarded; an empty list falls back on the three.                                                                                                               |
+| `durations`   | `number[]` | `[5, 10, 15]`                                                                              | Durations offered, in whole positive minutes, sorted ascending. Anything else is discarded; an empty list falls back on the default.                                                                     |
+| `maxLayers`   | `number`   | `8`                                                                                        | Cap on the number of zones displayed. A whole number from 1 to 99.                                                                                                                                       |
+| `zIndex`      | `number`   | `50`                                                                                       | Base rank of the zones among the profile's layers.                                                                                                                                                       |
+| `palette`     | `string[]` | `["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"]` | Colours given to the zones, written `#rrggbb`. Anything else is discarded; an empty list falls back on the default.                                                                                      |
+| `fillOpacity` | `number`   | `0.25`                                                                                     | Initial opacity of a zone's fill, from 0 to 1.                                                                                                                                                           |
 
 Every key falls back on its own: a value the plugin cannot use costs the profile that key, and no
 other.
@@ -100,8 +101,9 @@ the profile ranked `zIndex` or lower, and below every layer ranked higher.
 - **Nothing is drawn unless every duration came back.** Refused before any request: `invalid`,
   `no-map`, `no-engine`, `busy`, `too-long` (a duration beyond what the engine accepts, carried as
   `limit`), `cap-reached` (beyond `maxLayers`, carried as `limit`). Then the engine's own reasons:
-  `http` with its `status` and `code`, `timeout`, `network`, `malformed`; and `not-covered`, when the
-  longest zone reaches nowhere.
+  `http` with its `status` and `code`, `timeout`, `network`, `malformed`, `unsupported-mode` (the
+  engine does not calculate that travel mode, and nothing is sent); and `not-covered`, when the engine
+  refuses the place or the longest zone reaches nowhere.
 - **Unmounting the application removes the zones**; the settings given to `configure()` stay.
 
 ### The tool and its options
@@ -161,10 +163,29 @@ they do not survive a reload.
 > tools, and in the logs of the engine. The plugin keeps it out of its own traces, and can do no
 > more. To hide a key, put a relay on your own origin and point `endpoint` at it.
 
-### The built-in engine
+### The built-in engines
 
-`provider: "valhalla"` asks a [Valhalla](https://github.com/valhalla/valhalla) instance, at the
-address `endpoint` gives. Any other engine goes through `registerProvider()`.
+| `provider` | Covers                          | `endpoint` ends before | Travel modes                  | Longest duration             |
+| ---------- | ------------------------------- | ---------------------- | ----------------------------- | ---------------------------- |
+| `valhalla` | what the instance holds         | `/isochrone`           | `car`, `foot`, `bike`         | 120 minutes, or the server's |
+| `ign`      | France, overseas parts included | `/isochrone`           | `car`, `foot` — **no `bike`** | 120 minutes                  |
+
+Any other engine goes through `registerProvider()`.
+
+**`ign`** is the public service of the French mapping agency, without a key:
+`"endpoint": "https://data.geopf.fr/navigation"`.
+
+- `bike` is refused on screen, and nothing is sent: leave it out of `modes`.
+- It is free, commercial use included, within 5 requests a second for one address on the internet; past
+  that it blocks for five seconds. It answers one duration per request: three durations are three
+  requests, one after the other.
+- Outside its area it refuses the point, or answers a mesh of 200 m around it. Both read `not-covered`.
+- Its data asks for its source and the **date of its last update**, which the plugin reads in each
+  answer: « © IGN – BD TOPO®, 2026-12-31 ».
+- Its code is fetched at the first computation: a map that uses another engine does not download it.
+
+**`valhalla`** asks a [Valhalla](https://github.com/valhalla/valhalla) instance, at the
+address `endpoint` gives.
 
 A public engine is someone's server, under its own terms. FOSSGIS runs a Valhalla instance on
 donations at `https://valhalla1.openstreetmap.de`; its
@@ -174,6 +195,10 @@ decide, and ask in particular for a visible credit of OpenStreetMap with a link 
 links), for 10 requests a minute on average for the whole application, all its users together, and
 for no commercial service of which it is an essential part. It is meant for a demonstration: an
 application in service names an engine of its own.
+
+The plugin names the application to that server, in the `X-Client-Id` header it asks for:
+`geoleaf.dev` unless `clientId` gives yours. The header makes the browser send a preflight, which
+that server answers; no other server receives it.
 
 It credits « © OpenStreetMap contributors »: the credit is owed by the **data** the engine
 routes on, not by the engine. An instance fed with other data needs its own provider, with its
@@ -206,7 +231,8 @@ GeoLeaf.Isochrone.registerProvider("my-engine", (endpoint, options) => ({
 ```
 
 A provider **must** declare the credit its data owes: one that declares none is refused, never
-given a default credit. `options` carries the query parameters given at runtime and the timeout
+given a default credit. A zone may carry its own `attribution`, when the answer says more than the
+provider's: the date of the data, for instance. `options` carries the query parameters given at runtime and the timeout
 of the profile.
 
 ## License

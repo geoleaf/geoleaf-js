@@ -8,16 +8,14 @@
 /**
  * Capability declaration for the in-core `route` capability.
  *
- * Registered in `boot.ts` before the optional-module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('route')`
  * work at runtime.
  *
  * Config gate: `modules.route.enabled`. `enableWhenAbsent: true` (opt-OUT at the
- * boot gate) is kept: the module is registered, and its gate is evaluated at the
+ * gate): the module is registered, and its gate is evaluated at the
  * module's `init()` on the MERGED config (`presets/apply-preset.ts` → `gatedModule`).
- * It used to run on the pre-merge `baseCfg`, where an opt-in gate read `undefined` and
- * never registered the module — that reason is gone, the opt-out stays. The opt-in
- * decision is still enforced late in `RouteLifecycle` (`config.enabled` on the merged
+ * The opt-in decision is enforced in `RouteLifecycle` (`config.enabled` on the merged
  * config): the module is always mounted but does nothing unless a profile sets
  * `modules.route.enabled: true`, so the visible default stays "no endpoints".
  */
@@ -42,7 +40,7 @@ export const ROUTE_CAPABILITY: ICapabilityDeclaration = {
             default: {},
             description:
                 "Per-layer bindings, keyed by GeoLeaf layer id: " +
-                "`{ start?, end?, showStart?, showEnd? }` (start/end = circle-marker style " +
+                "`{ start?, via?, end?, showStart?, showVia?, showEnd? }` (start/via/end = circle-marker style " +
                 "overrides — radius, color, fillColor, fillOpacity, weight). Opaque subtree: " +
                 "the keys are the profile's own layer ids. WITHOUT it the capability is inert " +
                 "even when `enabled` is true — `resolveLayerBinding` returns null for every " +

@@ -25,11 +25,8 @@ const _Config = Config as ConfigLike;
 /**
  * Built-in defaults. `enabled` is `true` — the capability is OPT-OUT.
  *
- * `modules.taxonomy.enabled` lives in a profile RESOURCE, which loads AFTER the
- * boot gate reads the pre-merge config. An opt-in default would therefore make
- * the gate read `undefined` and silence the capability for every profile — the
- * documented boot-gate pitfall that kept the old painter dead. Opt-out is the
- * posture of the other in-core capabilities, for exactly this reason.
+ * A profile that declares taxonomies expects them drawn: requiring a second key to switch the
+ * capability on would leave its categories silent.
  *
  * Only an explicit `enabled: false` silences taxonomy.
  */

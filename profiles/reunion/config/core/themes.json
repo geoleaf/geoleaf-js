@@ -7,7 +7,6 @@
         },
         "secondaryThemes": {
             "enabled": true,
-            "showNavigationButtons": true,
             "position": "top-layermanager"
         }
     },

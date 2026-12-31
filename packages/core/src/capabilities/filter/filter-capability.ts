@@ -8,7 +8,7 @@
 /**
  * Capability declaration for the in-core `filter` capability.
  *
- * Registered in `boot.ts` so that `GeoLeaf.Introspection.getAllCapabilities()` and
+ * Registered by the preset loop so that `GeoLeaf.Introspection.getAllCapabilities()` and
  * `getCapabilitySchema('filter')` work at runtime. S5 — generic attribute filter
  * (side-panel, geometry-agnostic, multi-source), refonte of the former POI/Route
  * filter. See `CDC_capacite-filter.md` v1.0.1.

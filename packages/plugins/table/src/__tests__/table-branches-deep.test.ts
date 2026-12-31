@@ -7,7 +7,7 @@
  *                             nextSortState (cycle: null→asc, asc→desc, desc→null, other field)
  *   - export.ts             : resolveFeatureId (feature.id, property fallbacks, __gl_row_ fallback),
  *                             buildGeoJSONCollection, downloadGeoJSON
- *   - table-state.ts        : fireEvent (map.fire + DOM CustomEvent, map=null, no DOM),
+ *   - table-state.ts        : fireEvent (DOM CustomEvent, with and without a map, no DOM),
  *                             getSelectedFeatures (empty, partial match, all found)
  *
  * Ported from the core suite (`__tests__/table/table-branches-deep.test.js`).
@@ -308,19 +308,19 @@ describe("table-branches-deep", () => {
     // fireEvent — branch coverage
     // ════════════════════════════════════════════════════════════════════
 
-    // ⚠️ These four cases used INVENTED names (`test-event`, `no-map-event`,
+    // ⚠️ These cases used INVENTED names (`test-event`, `no-map-event`,
     // `no-fire-method`, `safe-event`), possible while `fireEvent` took a
     // `string` and composed `"geoleaf:" + eventName`. It now takes the FULL
     // name, constrained by `TableEventName` — itself derived from
     // `GeoLeafEventMap` —, and the payload is checked against the map. An
     // invented name no longer compiles.
     //
-    // Not a constraint endured: these tests exercise `fireEvent`'s three
-    // routing branches (map present / absent / without `fire`), not its
+    // Not a constraint endured: these tests exercise where `fireEvent`
+    // sends (`document`, whatever the map), not its
     // tolerance to arbitrary names. Playing them on real names exercises the
     // same mechanics on the real surface.
     describe("fireEvent", () => {
-        test("fires both map.fire and DOM CustomEvent when map present", () => {
+        test("goes out on document, and never on the map", () => {
             const mockFire = vi.fn();
             tableState._map = { fire: mockFire };
 
@@ -328,9 +328,7 @@ describe("table-branches-deep", () => {
             document.addEventListener("geoleaf:table:layerChanged", handler);
             fireEvent("geoleaf:table:layerChanged", { layerId: "roads" });
 
-            expect(mockFire).toHaveBeenCalledWith("geoleaf:table:layerChanged", {
-                layerId: "roads",
-            });
+            expect(mockFire).not.toHaveBeenCalled();
             expect(handler).toHaveBeenCalledOnce();
             document.removeEventListener("geoleaf:table:layerChanged", handler);
         });
@@ -342,15 +340,6 @@ describe("table-branches-deep", () => {
             fireEvent("geoleaf:table:layerChanged", { layerId: null });
             expect(handler).toHaveBeenCalledOnce();
             document.removeEventListener("geoleaf:table:layerChanged", handler);
-        });
-
-        test("fires only DOM event when map has no fire method", () => {
-            tableState._map = { noFire: true };
-            const handler = vi.fn();
-            document.addEventListener("geoleaf:table:opened", handler);
-            fireEvent("geoleaf:table:opened", {});
-            expect(handler).toHaveBeenCalledOnce();
-            document.removeEventListener("geoleaf:table:opened", handler);
         });
 
         test("no-op when document is not available (safe guard)", () => {

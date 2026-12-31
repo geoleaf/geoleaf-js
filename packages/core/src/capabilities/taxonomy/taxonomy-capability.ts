@@ -8,14 +8,13 @@
 /**
  * Capability declaration for the in-core `taxonomy` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('taxonomy')`
  * work at runtime.
  *
  * Config gate: `modules.taxonomy.enabled` — OPT-OUT (`enableWhenAbsent: true`).
- * The key lives in a profile RESOURCE, loaded AFTER the boot gate reads the
- * pre-merge config; an opt-in gate would read `undefined` and silence the
- * capability for every profile. Only an explicit `false` disables it — and then
+ * Read when the module's `init()` runs, on the merged config. Only an explicit `false`
+ * disables it — and then
  * it disables EVERYTHING: map icons, marker discs, pill badges, legend icons and
  * the filter's category options.
  *

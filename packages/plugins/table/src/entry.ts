@@ -10,7 +10,6 @@ import "./css/geoleaf-table.css";
 
 import { buildPublicApi } from "./public-api.js";
 import { TableLifecycle } from "./lifecycle.js";
-import { Table } from "./table-api.js";
 
 // Same for namespace access: `getGeoLeaf()` replaces the
 // `interface GeoLeafHost` + `globalThis as unknown as …` pair the 13 plugins
@@ -95,5 +94,5 @@ registerPluginModule({
 
 // 6 — Answer the menu: the panel is built on the first press, then shown. The interface closes it.
 onToolbarAction("table", () => {
-    if (TableLifecycle.ensureInitialized()) Table.show();
+    TableLifecycle.show();
 });

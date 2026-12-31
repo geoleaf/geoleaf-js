@@ -8,16 +8,15 @@
 /**
  * Capability declaration for the in-core `branding` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('branding')`
  * work at runtime. Reclassified from `modules/built-in/ui/branding.ts` — a
  * customisable text overlay added to the map as a native control.
  *
  * Config gate: `modules.branding.enabled`. Opt-in (`enableWhenAbsent` omitted →
- * `false`): the overlay is inert unless a profile enables it. Branding is
- * app-global (base `geoleaf.config.json`), so the gate reads correctly at boot
- * (baseCfg is pre-merge but already carries the app-global block). Migrated from
- * the former root `branding` key.
+ * `false`): the overlay is inert unless a profile, or the base `geoleaf.config.json`,
+ * enables it. The gate is read when the module's `init()` runs, on the merged config.
+ * Migrated from the former root `branding` key.
  */
 
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.js";

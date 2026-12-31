@@ -87,7 +87,7 @@ vi.mock("../../src/utils/errors/errors.js", async (importActual) => ({
 }));
 vi.mock("../../src/utils/constants/constants.js", () => ({
     CONSTANTS: mocks.CONSTANTS,
-    VERSION_FALLBACK: "3.0.0-dev",
+    VERSION_FALLBACK: "0.0.0-dev",
 }));
 // Complete by construction (see the `errors` mock above).
 vi.mock("../../src/kernel/security/index.js", async (importActual) => ({

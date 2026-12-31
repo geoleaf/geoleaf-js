@@ -137,8 +137,8 @@ export interface EditorConfig {
      */
     defaultLayer?: string | null;
     /**
-     * Without effect: declared and validated, read by no code; the event names are fixed.
-     * Default: `"editor"`.
+     * Without effect: no code reads it, the names of the events are fixed. Still accepted, so that
+     * an existing profile stays valid; remove it from new ones. Default: `"editor"`.
      */
     eventNamespace?: string;
 }

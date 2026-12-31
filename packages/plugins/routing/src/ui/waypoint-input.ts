@@ -10,7 +10,7 @@ import { announce } from "@geoleaf/host-runtime";
 import type { Waypoint } from "../model.js";
 import { parseTypedPoint, type ParseRefusal } from "../parse-point.js";
 import { searchAddress, geocodingAvailable, type AddressHit } from "../geocode-seam.js";
-import { makeButton } from "./make-button.js";
+import { makeButton, makeElement } from "./make-button.js";
 
 /**
  * ## 🛑 Why this file exists: the model could compose N stops and nothing fed it
@@ -81,8 +81,6 @@ export interface WaypointInput {
     readonly element: HTMLElement;
     /** Reflects whether the clicks on the map give stops. */
     setPicking(picking: boolean): void;
-    /** Empties the field and any results. */
-    reset(): void;
 }
 
 /**
@@ -96,12 +94,10 @@ export function createWaypointInput(
     labels: WaypointInputLabels,
     handlers: WaypointInputHandlers
 ): WaypointInput {
-    const element = document.createElement("div");
-    element.className = "gl-routing-add";
+    const element = makeElement("div", "gl-routing-add");
 
-    const field = document.createElement("input");
+    const field = makeElement("input", "gl-routing-add__field");
     field.type = "text";
-    field.className = "gl-routing-add__field";
     field.placeholder = labels.field;
     // A placeholder is not a label: it disappears the moment someone types, and a screen reader
     // may or may not announce it. Both, and the accessible name survives the first keystroke.
@@ -113,16 +109,13 @@ export function createWaypointInput(
     const addBtn = makeButton("gl-routing-add__submit", labels.add);
     const pickBtn = makeButton("gl-routing-add__pick", labels.pickOnMap);
 
-    const hint = document.createElement("p");
-    hint.className = "gl-routing-add__hint";
+    const hint = makeElement("p", "gl-routing-add__hint");
     hint.setAttribute("role", "status");
 
-    const results = document.createElement("ul");
-    results.className = "gl-routing-add__results";
+    const results = makeElement("ul", "gl-routing-add__results");
     results.hidden = true;
 
-    const message = document.createElement("p");
-    message.className = "gl-routing-add__message";
+    const message = makeElement("p", "gl-routing-add__message");
     message.setAttribute("aria-live", "polite");
     message.id = `gl-routing-add-message-${++_seq}`;
 
@@ -233,11 +226,6 @@ export function createWaypointInput(
             hint.textContent = picking ? labels.hint : "";
             element.classList.toggle("gl-routing-add--picking", picking);
         },
-        reset(): void {
-            field.value = "";
-            clearResults();
-            say(null);
-        },
     };
 }
 
@@ -257,8 +245,7 @@ function hitRow(hit: AddressHit, onChoose: (waypoint: Waypoint) => void): HTMLLI
     });
     // Two « Saint-Denis » were indistinguishable: the detail the geocoder gave, under the label.
     if (hit.detail) {
-        const detail = document.createElement("span");
-        detail.className = "gl-routing-add__result-detail";
+        const detail = makeElement("span", "gl-routing-add__result-detail");
         detail.textContent = hit.detail;
         choose.append(detail);
     }

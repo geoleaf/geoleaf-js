@@ -171,6 +171,10 @@ describe("modules/table/table-api", () => {
         beforeEach(() => TableModule.init({ map: mockMap, config: { enabled: true } }));
 
         it("opens and closes there, and says so once each time", () => {
+            const said: string[] = [];
+            const listen = (e: Event): void => void said.push(e.type);
+            document.addEventListener("geoleaf:table:opened", listen);
+            document.addEventListener("geoleaf:table:closed", listen);
             TableModule.show();
             TableModule.show();
             expect(globalThis.GeoLeaf.UI.getOpenPanel?.()).toBe("table");
@@ -178,10 +182,9 @@ describe("modules/table/table-api", () => {
             TableModule.hide();
             expect(globalThis.GeoLeaf.UI.getOpenPanel?.()).toBeNull();
             expect(TableModule._isVisible).toBe(false);
-            expect(mockMap.fire.mock.calls).toEqual([
-                ["geoleaf:table:opened", {}],
-                ["geoleaf:table:closed", {}],
-            ]);
+            document.removeEventListener("geoleaf:table:opened", listen);
+            document.removeEventListener("geoleaf:table:closed", listen);
+            expect(said).toEqual(["geoleaf:table:opened", "geoleaf:table:closed"]);
         });
 
         it("follows the interface when that is what closes it, and takes its highlight along", () => {
@@ -332,12 +335,12 @@ describe("modules/table/table-api", () => {
     it("highlightSelection clears and fires when active false", () => {
         TableModule._highlightActive = true;
         TableModule._map = mockMap;
+        const heard = vi.fn();
+        document.addEventListener("geoleaf:table:highlightSelection", heard);
         TableModule.highlightSelection(false);
+        document.removeEventListener("geoleaf:table:highlightSelection", heard);
         expect(TableModule._highlightActive).toBe(false);
-        expect(mockMap.fire).toHaveBeenCalledWith(
-            "geoleaf:table:highlightSelection",
-            expect.any(Object)
-        );
+        expect(heard).toHaveBeenCalledTimes(1);
     });
 
     it("exportSelection downloads GeoJSON when selection not empty", () => {

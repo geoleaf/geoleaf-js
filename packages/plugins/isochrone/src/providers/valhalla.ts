@@ -16,10 +16,9 @@ import type {
     ProviderOptions,
     TravelMode,
 } from "../model.js";
-import { Log } from "@geoleaf/host-runtime";
 import { normalizeValhalla } from "../normalize-valhalla.js";
-import { buildRequestUrl, maskUrl } from "../request-url.js";
-import { fetchIsochroneJson } from "./http.js";
+import { buildRequestUrl } from "../request-url.js";
+import { fetchIsochroneJson, reported } from "./http.js";
 
 /** GeoLeaf travel mode → Valhalla costing model. */
 const COSTING: Readonly<Record<TravelMode, string>> = {
@@ -65,27 +64,6 @@ function refusalCode(refusal: unknown): number | undefined {
 }
 
 /**
- * Writes a failure to the host's log, and hands it back.
- *
- * 🛑 **Only the origin and the path of the URL are written.** A key travels in the query
- * string, so the query never reaches a log — and neither does anything the engine wrote. A
- * cancellation is not logged at all: the user asked for it.
- *
- * @param url The URL that was called.
- * @param outcome The failure being answered.
- * @returns `outcome`, untouched.
- */
-function reported(url: string, outcome: IsochroneOutcome & { ok: false }): IsochroneOutcome {
-    if (outcome.reason !== "aborted") {
-        const numbers = [outcome.status, outcome.code].filter((n) => n !== undefined).join(" · ");
-        Log.warn(
-            `[isochrone] ${maskUrl(url)} — ${outcome.reason}${numbers === "" ? "" : ` (${numbers})`}`
-        );
-    }
-    return outcome;
-}
-
-/**
  * Builds the Valhalla adapter for one address.
  *
  * @param endpoint Base URL, already accepted by `resolveEndpoint` — which is what refuses
@@ -112,7 +90,8 @@ export function createValhallaProvider(
             };
 
             // GET, the question in the URL: a simple request in the CORS sense, so no
-            // preflight a front end we do not control would have to let through. ⚠️ `json`
+            // preflight a front end we do not control would have to let through — but for the
+            // one server that asks for a header, and answers the preflight. ⚠️ `json`
             // is written LAST: a host parameter can never replace the question.
             const url = buildRequestUrl(endpoint, "/isochrone", {
                 ...options.query,

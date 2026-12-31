@@ -7,7 +7,7 @@
 /**
  * Capability declaration for the in-core `permalink` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('permalink')`
  * work at runtime. Relocated to `capabilities/permalink/` (S13) — two-way sync between
  * the application state (view, theme, layers, filters) and the URL (deep-linking).

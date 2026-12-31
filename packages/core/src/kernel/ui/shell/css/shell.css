@@ -1008,10 +1008,11 @@ body:not(.gl-immersive)
     white-space: normal;
 }
 
-/* What the engine's corner holds stands above that line. */
+/* What the engine's corner holds stands above that line. The room of a sheet is not counted here:
+   the corner is in the map, which already gave it up. */
 :is([data-gl-layout="narrow"], [data-gl-layout="landscape"], .gl-shell--no-bars)
     .maplibregl-ctrl-bottom-right {
-    bottom: calc(var(--gl-shell-bottom, 0px) + 40px) !important;
+    bottom: 40px !important;
     /* The right half of the map, less the room of the buttons (64px): the left half is for the
        credit of the map once opened. A longer text goes on a second line. */
     max-width: calc(50% - 64px);

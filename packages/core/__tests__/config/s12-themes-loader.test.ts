@@ -33,11 +33,9 @@ describe("config B4 — themes._validateConfig (themes/theme-loader.ts)", () => 
         it("config.primaryThemes.{enabled,position} are read", () => {
             expect(out.config.primaryThemes).toMatchObject({ enabled: true, position: "top-map" });
         });
-        it("config.secondaryThemes.{enabled,placeholder,showNavigationButtons,position} are read", () => {
+        it("config.secondaryThemes.{enabled,position} are read", () => {
             expect(out.config.secondaryThemes).toMatchObject({
                 enabled: true,
-                placeholder: "Choisir une saison…",
-                showNavigationButtons: true,
                 position: "top-layermanager",
             });
         });

@@ -12,7 +12,7 @@
  * Reclassified to `capabilities/geolocation/` (migrated from
  * `modules/built-in/ui/control-geolocation.ts`).
  *
- * Registered conditionally in `boot.ts` when `modules.geolocation.enabled` is not
+ * Always registered; the preset loop skips `init()` when `modules.geolocation.enabled` is
  * `false` (opt-out). `init()` runs post-merge, so the lifecycle reads the merged
  * config and mounts the control synchronously (mirroring the former
  * `ui-api._initMapControls` timing); `destroy()` tears it down.

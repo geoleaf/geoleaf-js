@@ -4,14 +4,16 @@ title: pwa — l'application installable
 capability_id: pwa
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8f7d32afa
-date: 30 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # pwa — l'application installable
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/pwa/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : l'installation se propose aussi depuis les réglages (PW-21) : fonction `pwa.install`, membre public neuf `promptInstall()`, invite gardée après la fermeture de la bannière. La page dit sa langue au worker dès son enregistrement (PW-20). Les deux invites partagent un cadre, aux couleurs du thème, posé au pied de la carte dans la grille de l'interface (`banner-frame.ts`) : elles ne couvrent plus ni les onglets, ni les crédits, ni les boutons de la carte. Relu et inchangé : le reste.
 

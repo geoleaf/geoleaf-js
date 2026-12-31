@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
     LoaderSingleLayer,
+    prepareDeclaredData,
     setupSingleLayerDeps,
 } from "../../src/kernel/geojson/loader/single-layer.js";
 import { DataConverter } from "../../src/kernel/geojson/loader/data-converter.js";
@@ -237,6 +238,16 @@ describe("B.6 — runtime mapping pipeline (single-layer loader)", () => {
         expect(result.featureCount).toBe(1);
         const fc = callAt((state.adapter as MockAdapter).addGeoJSONLayer.mock.calls, 0)[1];
         expect(fc.features[0]?.properties.id).toBe("a");
+    });
+
+    it("reads a declared layer that is not shown under its itemsPath too", () => {
+        const read = prepareDeclaredData(
+            GBIF_RESPONSE,
+            { mapping: "gbif", itemsPath: "results" },
+            "observations_gbif"
+        );
+        expect(read.type).toBe("FeatureCollection");
+        expect(read.features).toHaveLength(2);
     });
 
     it("does not touch a normal layer that declares no data.mapping", async () => {

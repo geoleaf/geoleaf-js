@@ -49,6 +49,7 @@ const langTemplateIt: LangDict = {
     "isochrone.error.httpCode":
         "Il motore ha rifiutato la richiesta (stato {status}, codice {code})",
     "isochrone.error.malformed": "La risposta del motore è illeggibile",
+    "isochrone.error.unsupportedMode": "Questo servizio non calcola questa modalità di spostamento",
     "isochrone.error.noMap": "Nessuna mappa è visualizzata",
     "isochrone.error.busy": "Un calcolo è già in corso",
     "isochrone.error.tooLong": "Durata limitata a {limit} minuti da questo motore",

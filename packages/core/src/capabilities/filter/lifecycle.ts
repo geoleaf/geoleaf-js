@@ -15,7 +15,7 @@
  *
  * When neither the profile nor its taxonomies give a field, nothing mounts.
  *
- * Invoked by `FilterModule` (registered in `boot.ts` only when `modules.filter.enabled`).
+ * Invoked by `FilterModule` (whose `init()` is skipped when `modules.filter.enabled` is `false`).
  */
 
 import { getFilterConfig } from "./config.js";

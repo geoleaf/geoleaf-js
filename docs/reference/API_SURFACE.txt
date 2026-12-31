@@ -630,7 +630,7 @@ CallSignature | @geoleaf-plugins/file-import.format-detector.isKmz.isKmz | doc:7
 CallSignature | @geoleaf-plugins/file-import.format-detector.registerConverter.registerConverter | doc:a010b8c4c2fe
 CallSignature | @geoleaf-plugins/file-import.import-api.convert.convert | doc:08b5ab88d29b
 CallSignature | @geoleaf-plugins/file-import.import-api.getSupportedFormats.getSupportedFormats | doc:94202b9bc081
-CallSignature | @geoleaf-plugins/file-import.import-api.importAsLayer.importAsLayer | doc:59b1c5c5ce86
+CallSignature | @geoleaf-plugins/file-import.import-api.importAsLayer.importAsLayer | doc:19a6d9d2f251
 CallSignature | @geoleaf-plugins/file-import.import-api.registerConverter.registerConverter | doc:b8bb2a189a3b
 CallSignature | @geoleaf-plugins/file-import.kmz-extractor.extractKmlFromKmz.extractKmlFromKmz | doc:518fdb582b18
 CallSignature | @geoleaf-plugins/flatgeobuf.config-loader.loadLayerFromConfig.loadLayerFromConfig | doc:956572cbc260
@@ -759,6 +759,8 @@ CallSignature | @geoleaf-plugins/isochrone.provider.getProvider.getProvider | do
 CallSignature | @geoleaf-plugins/isochrone.provider.registerProvider.registerProvider | doc:c476d4d884ef
 CallSignature | @geoleaf-plugins/isochrone.provider.resolveEndpoint.resolveEndpoint | doc:db1a12b32d1e
 CallSignature | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson.fetchIsochroneJson | doc:837c1f088777
+CallSignature | @geoleaf-plugins/isochrone.providers/http.reported.reported | doc:a7afdf093ab5
+CallSignature | @geoleaf-plugins/isochrone.providers/ign.createIgnProvider.createIgnProvider | doc:391727762a31
 CallSignature | @geoleaf-plugins/isochrone.providers/valhalla.createValhallaProvider.createValhallaProvider | doc:e7b48ff61af2
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.clear.clear | doc:e42c3458a956
 CallSignature | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.close.close | doc:626f04150d91
@@ -795,6 +797,7 @@ CallSignature | @geoleaf-plugins/isochrone.ui/messages.modeLabel.modeLabel | doc
 CallSignature | @geoleaf-plugins/isochrone.ui/messages.refusalMessage.refusalMessage | doc:5ae0a4455cb7
 CallSignature | @geoleaf-plugins/isochrone.ui/messages.rowLabel.rowLabel | doc:82ddef768e18
 CallSignature | @geoleaf-plugins/isochrone.ui/messages.zoneLabel.zoneLabel | doc:823b26509d7a
+CallSignature | @geoleaf-plugins/isochrone.zone-geometry.readGeometry.readGeometry | doc:ca6ac7a0546d
 CallSignature | @geoleaf-plugins/isochrone.zones-list.destroyZones.destroyZones | doc:06c5a6f002e6
 CallSignature | @geoleaf-plugins/isochrone.zones-list.zonesElement.zonesElement | doc:96be3e327d74
 CallSignature | @geoleaf-plugins/measure.annotation-overlays.clearAllOverlays.clearAllOverlays | doc:c8afeb0925e7
@@ -845,7 +848,7 @@ CallSignature | @geoleaf-plugins/measure.measure-api.destroyMeasure.destroyMeasu
 CallSignature | @geoleaf-plugins/measure.measure-api.exportGeoJSON.exportGeoJSON | doc:633f89753cb4
 CallSignature | @geoleaf-plugins/measure.measure-api.forgetMeasures.forgetMeasures | doc:4d2f8032c5a2
 CallSignature | @geoleaf-plugins/measure.measure-api.getCollection.getCollection | doc:99aab8d8eded
-CallSignature | @geoleaf-plugins/measure.measure-api.getPrintableAnnotations.getPrintableAnnotations | doc:72db579fa2b8
+CallSignature | @geoleaf-plugins/measure.measure-api.getPrintableAnnotations.getPrintableAnnotations | doc:a4f49c018702
 CallSignature | @geoleaf-plugins/measure.measure-api.getUnits.getUnits | doc:67c9fd237ce0
 CallSignature | @geoleaf-plugins/measure.measure-api.registerMeasureTool.registerMeasureTool | doc:162de84de828
 CallSignature | @geoleaf-plugins/measure.measure-api.registerMeasureType.registerMeasureType | doc:74232386f4d1
@@ -1281,7 +1284,7 @@ CallSignature | @geoleaf-plugins/position-share.lang.LANGS.__type.es.__type.__ty
 CallSignature | @geoleaf-plugins/position-share.lang.LANGS.__type.fr.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/position-share.lang.LANGS.__type.it.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/position-share.lang.LANGS.__type.pt.__type.__type | doc:-
-CallSignature | @geoleaf-plugins/position-share.lifecycle.destroyLifecycle.destroyLifecycle | doc:6e6d592db02a
+CallSignature | @geoleaf-plugins/position-share.lifecycle.destroyLifecycle.destroyLifecycle | doc:145fbc004e5a
 CallSignature | @geoleaf-plugins/position-share.lifecycle.initLifecycle.initLifecycle | doc:1d41345f9487
 CallSignature | @geoleaf-plugins/position-share.position-source.FixSource.read.read | doc:7e9a137f2474
 CallSignature | @geoleaf-plugins/position-share.position-source.FixSource.start.start | doc:25a207fbbc62
@@ -1493,6 +1496,7 @@ CallSignature | @geoleaf-plugins/routing.composition.moveWaypoint.moveWaypoint |
 CallSignature | @geoleaf-plugins/routing.composition.removeWaypoint.removeWaypoint | doc:98f1ecaad7af
 CallSignature | @geoleaf-plugins/routing.composition.roleAt.roleAt | doc:50fa9b866acd
 CallSignature | @geoleaf-plugins/routing.compute-route.computeRoute.computeRoute | doc:8b6c441bacc0
+CallSignature | @geoleaf-plugins/routing.config.clientName.clientName | doc:796a54116c2f
 CallSignature | @geoleaf-plugins/routing.config.getPluginConfig.getPluginConfig | doc:62571994035c
 CallSignature | @geoleaf-plugins/routing.config.hikingDifficulty.hikingDifficulty | doc:8eaf9be8dc9f
 CallSignature | @geoleaf-plugins/routing.config.offeredModes.offeredModes | doc:359d6af515d6
@@ -1562,6 +1566,7 @@ CallSignature | @geoleaf-plugins/routing.provider.registeredProviders.registered
 CallSignature | @geoleaf-plugins/routing.provider.resolveEndpoint.resolveEndpoint | doc:1ff67b10e017
 CallSignature | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider | doc:65536111812f
 CallSignature | @geoleaf-plugins/routing.providers/http.askRoute.askRoute | doc:2a488e762d8a
+CallSignature | @geoleaf-plugins/routing.providers/http.clientHeaders.clientHeaders | doc:407a7bbab0ee
 CallSignature | @geoleaf-plugins/routing.providers/http.lonLatTexts.lonLatTexts | doc:31aaec17cfe9
 CallSignature | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider | doc:4377488c522f
 CallSignature | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider | doc:693873cfe93e
@@ -1627,6 +1632,7 @@ CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.PanelLabels.total.to
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.openItineraryPanel.openItineraryPanel | doc:2cb953daa678
 CallSignature | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton | doc:27daa9ff2c17
 CallSignature | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton.onClick.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/routing.ui/make-button.makeElement.makeElement | doc:bc84c1d75b7d
 CallSignature | @geoleaf-plugins/routing.ui/mode-picker.ModePickerLabels.name.name | doc:4bad638890a3
 CallSignature | @geoleaf-plugins/routing.ui/mode-picker.createModePicker.createModePicker | doc:b9cb21b1631d
 CallSignature | @geoleaf-plugins/routing.ui/mode-picker.createModePicker.createModePicker.onSelect.__type.__type | doc:-
@@ -1637,7 +1643,6 @@ CallSignature | @geoleaf-plugins/routing.ui/step-list.StepListLabels.moveUp.move
 CallSignature | @geoleaf-plugins/routing.ui/step-list.StepListLabels.moved.moved | doc:bec2b187478f
 CallSignature | @geoleaf-plugins/routing.ui/step-list.StepListLabels.remove.remove | doc:-
 CallSignature | @geoleaf-plugins/routing.ui/step-list.createStepList.createStepList | doc:c90c554e9809
-CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput.reset.reset | doc:2da34e162370
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput.setPicking.setPicking | doc:69fb8a14514d
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onAdd.onAdd | doc:001cbd813492
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onPickOnMap.onPickOnMap | doc:622bde375c65
@@ -1939,6 +1944,8 @@ CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.destroy.d
 CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.ensureInitialized.__type.__type | doc:c9f293d98d71
 CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.init.init | doc:8693b60869f8
 CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.isBuilt.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.show.show | doc:cb7ee1b6f6a3
+CallSignature | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.toggle.toggle | doc:37568faa0041
 CallSignature | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi | doc:ca8058314808
 CallSignature | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.clearSelection.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.exportLayer.__type.__type | doc:-
@@ -2026,7 +2033,7 @@ CallSignature | @geoleaf-plugins/table.table-selection.exportSelection.exportSel
 CallSignature | @geoleaf-plugins/table.table-selection.getSelectedIds.getSelectedIds | doc:f216ec2a8f92
 CallSignature | @geoleaf-plugins/table.table-selection.setSelection.setSelection | doc:40592cb4b68e
 CallSignature | @geoleaf-plugins/table.table-selection.zoomToSelection.zoomToSelection | doc:33f6c61b2481
-CallSignature | @geoleaf-plugins/table.table-state.fireEvent.fireEvent | doc:3706fa71045d
+CallSignature | @geoleaf-plugins/table.table-state.fireEvent.fireEvent | doc:39525aadf54b
 CallSignature | @geoleaf-plugins/table.table-state.getSelectedEntries.getSelectedEntries | doc:9cddf8e79f28
 CallSignature | @geoleaf-plugins/table.table-state.getSelectedFeatures.getSelectedFeatures | doc:cbc4a37e95e0
 CallSignature | @geoleaf-plugins/table.table-state.layerTableConfig.layerTableConfig | doc:868123d56e64
@@ -2039,7 +2046,6 @@ CallSignature | @geoleaf-plugins/table.types.TableGeoJSONApi.getLayerData.__type
 CallSignature | @geoleaf-plugins/table.types.TableLayersApi.getVisibleSubset.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/table.types.TableLayersApi.isVisible.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/table.types.TableMap.addGeoJSONLayer.addGeoJSONLayer | doc:-
-CallSignature | @geoleaf-plugins/table.types.TableMap.fire.fire | doc:0ba456886179
 CallSignature | @geoleaf-plugins/table.types.TableMap.fitBounds.fitBounds | doc:-
 CallSignature | @geoleaf-plugins/table.types.TableMap.off.off | doc:6220474259b6
 CallSignature | @geoleaf-plugins/table.types.TableMap.off.off.handler.__type.__type | doc:-
@@ -2311,6 +2317,7 @@ CallSignature | @geoleaf-plugins/timeline.transition.Transition.fade.fade | doc:
 CallSignature | @geoleaf-plugins/timeline.transition.Transition.settle.settle | doc:8c0dd4e3c172
 CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.attach.attach | doc:6522055a05a8
 CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.clear.clear | doc:6b824e6dfdb9
+CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.constructor.ChannelManager._onMessage.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.getSubscriptions.getSubscriptions | doc:67f4062689e8
 CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.resubscribeAll.resubscribeAll | doc:4a5436145479
 CallSignature | @geoleaf-plugins/websocket.channel-manager.ChannelManager.subscribe.subscribe | doc:dffbfbc0c93b
@@ -2336,6 +2343,7 @@ CallSignature | @geoleaf-plugins/websocket.event-bus-bridge.emitSendDropped.emit
 CallSignature | @geoleaf-plugins/websocket.event-bus-bridge.emitSendQueued.emitSendQueued | doc:3dc5a00b9214
 CallSignature | @geoleaf-plugins/websocket.event-bus-bridge.emitSendQueuedOverflow.emitSendQueuedOverflow | doc:d8c6833cddc5
 CallSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.attach.attach | doc:632c661094fb
+CallSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.constructor.HeartbeatManager._onPong.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.detach.detach | doc:0e5bf3f716d8
 CallSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.start.start | doc:d7e6c9137a6a
 CallSignature | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.stop.stop | doc:1ab929fa1450
@@ -3065,7 +3073,7 @@ CallSignature | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesMapLi
 CallSignature | GeoLeaf Core API.capabilities/feature-info/attributes-binding.asLayerAttributes.asLayerAttributes | doc:629d4b56eb85
 CallSignature | GeoLeaf Core API.capabilities/feature-info/attributes-binding.fieldsForSurface.fieldsForSurface | doc:dffdf4ceeaf1
 CallSignature | GeoLeaf Core API.capabilities/feature-info/config.getFeatureInfoConfig.getFeatureInfoConfig | doc:577f0b62be58
-CallSignature | GeoLeaf Core API.capabilities/feature-info/convert.getLayerBinding.getLayerBinding | doc:b98533a2acd0
+CallSignature | GeoLeaf Core API.capabilities/feature-info/convert.getLayerBinding.getLayerBinding | doc:6cde5415995a
 CallSignature | GeoLeaf Core API.capabilities/feature-info/convert.hasFields.hasFields | doc:d9036e11e8e1
 CallSignature | GeoLeaf Core API.capabilities/feature-info/convert.resolveSurfaceFields.resolveSurfaceFields | doc:aaf65d5b6953
 CallSignature | GeoLeaf Core API.capabilities/feature-info/convert.resolveTitleField.resolveTitleField | doc:ad8a42338ccd
@@ -3340,7 +3348,7 @@ CallSignature | GeoLeaf Core API.capabilities/language-switcher/public-api.Langu
 CallSignature | GeoLeaf Core API.capabilities/language-switcher/public-api.LanguageSwitcherPublicApi.list.list | doc:f456ab4320be
 CallSignature | GeoLeaf Core API.capabilities/language-switcher/public-api.LanguageSwitcherPublicApi.switchTo.switchTo | doc:b1869a289f08
 CallSignature | GeoLeaf Core API.capabilities/language-switcher/public-api.buildPublicApi.buildPublicApi | doc:1f6ae6084bd6
-CallSignature | GeoLeaf Core API.capabilities/legend/config.getLegendConfig.getLegendConfig | doc:3e166bc94627
+CallSignature | GeoLeaf Core API.capabilities/legend/config.getLegendConfig.getLegendConfig | doc:8b1ae3d020dc
 CallSignature | GeoLeaf Core API.capabilities/legend/legend-control.LegendControl.__type.create.__type.__type | doc:f1988d8fcd5e
 CallSignature | GeoLeaf Core API.capabilities/legend/legend-drawn.DrawnLayer.entryOf.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/legend/legend-drawn.looksOf.looksOf | doc:c904d80a1c4f
@@ -3377,10 +3385,10 @@ CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.hideLo
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.init.init | doc:61c927f2f179
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.isLegendVisible.isLegendVisible | doc:d7f6b70e1c5b
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.loadLayerLegend.loadLayerLegend | doc:b5201a2b69d4
-CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.removeLegend.removeLegend | doc:c1f31ee11083
+CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.removeLegend.removeLegend | doc:8280be16ac88
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.setLayerMuted.setLayerMuted | doc:0c19e63bee68
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.setLayerVisibility.setLayerVisibility | doc:ac869a55e0d5
-CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.showLoadingOverlay.showLoadingOverlay | doc:90efbb45679d
+CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.showLoadingOverlay.showLoadingOverlay | doc:268a98d4c1c3
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.Legend.__type.toggleAccordion.toggleAccordion | doc:-
 CallSignature | GeoLeaf Core API.capabilities/legend/legend.isLegendInitialized.isLegendInitialized | doc:cd4829b86f6b
 CallSignature | GeoLeaf Core API.capabilities/legend/lifecycle.LegendLifecycle.__type._reset._reset | doc:089c2668bdd1
@@ -3389,6 +3397,7 @@ CallSignature | GeoLeaf Core API.capabilities/legend/module.LegendModule.destroy
 CallSignature | GeoLeaf Core API.capabilities/legend/module.LegendModule.init.init | doc:f2a22d72c888
 CallSignature | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.addTo.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.hide.__type.__type | doc:-
+CallSignature | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.isShown.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.remove.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.updateMultiLayerContent.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/map-access/address-search.addressSearchAvailable.addressSearchAvailable | doc:ae00bf2c0535
@@ -3756,7 +3765,7 @@ CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-link.buildSh
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-panel.isSharePanelOpen.isSharePanelOpen | doc:1440323d6ee8
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-panel.mountSharePanel.mountSharePanel | doc:a513291a298d
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-panel.unmountSharePanel.unmountSharePanel | doc:70257e8865d3
-CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-qr.generateQrSvg.generateQrSvg | doc:94235cfdccf7
+CallSignature | GeoLeaf Core API.capabilities/permalink/share/share-qr.generateQrSvg.generateQrSvg | doc:4a988bee1e3d
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/types.ShareApi.closeShareDialog.closeShareDialog | doc:22a82e5f3742
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/types.ShareApi.getShareUrl.getShareUrl | doc:0355388f17ad
 CallSignature | GeoLeaf Core API.capabilities/permalink/share/types.ShareApi.isOpen.isOpen | doc:4319c78dfe93
@@ -3789,7 +3798,7 @@ CallSignature | GeoLeaf Core API.capabilities/pwa/platform.isIOS.isIOS | doc:a76
 CallSignature | GeoLeaf Core API.capabilities/pwa/platform.isIOSInstallable.isIOSInstallable | doc:c07d2cdb6596
 CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type._reset._reset | doc:c713dd63528e
 CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.applyUpdate.applyUpdate | doc:c8e08a03cd0f
-CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.init.init | doc:d2ef38bc7b0b
+CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.init.init | doc:551da716c744
 CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.isInstallable.isInstallable | doc:4df909626403
 CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.isUpdateWaiting.isUpdateWaiting | doc:5e2d0f061471
 CallSignature | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAManager.__type.promptInstall.promptInstall | doc:e245eddde096
@@ -3949,7 +3958,7 @@ CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles-layer-da
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type._getVTConfig._getVTConfig | doc:48a37271fd11
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:313fea85b0a3
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.loadVectorTileLayer.loadVectorTileLayer | doc:0e1a1791f0ed
-CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:c3c2831721c5
+CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:f9d94ab15b60
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.updateLayerStyle.updateLayerStyle | doc:5a449a805985
 CallSignature | GeoLeaf Core API.contracts/api.contract.IAPIManagerRecord.factory.__type.createMap.createMap | doc:-
 CallSignature | GeoLeaf Core API.contracts/api.contract.IAPIManagerRecord.factory.__type.init.init | doc:3a4d751bf97c
@@ -4285,7 +4294,7 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.loadLayerLeg
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.removeLegend.removeLegend | doc:ef8c898fdf58
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.setLayerMuted.setLayerMuted | doc:51f44702d916
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.setLayerVisibility.setLayerVisibility | doc:40cf43f1fbe6
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.showLoadingOverlay.__type.__type | doc:90efbb45679d
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.showLoadingOverlay.__type.__type | doc:268a98d4c1c3
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Legend.__type.toggleAccordion.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Notifications.__type.clearAll.__type.__type | doc:8b945c871f7b
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Notifications.__type.dismiss.__type.__type | doc:52ff1ce5b186
@@ -4298,7 +4307,7 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Notifications.__type.succe
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Notifications.__type.warning.__type.__type | doc:c33b1f068897
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type._reset._reset | doc:c713dd63528e
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.applyUpdate.applyUpdate | doc:c8e08a03cd0f
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.init.init | doc:d2ef38bc7b0b
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.init.init | doc:551da716c744
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.isInstallable.isInstallable | doc:4df909626403
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.isUpdateWaiting.isUpdateWaiting | doc:5e2d0f061471
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.PWA.__type.promptInstall.promptInstall | doc:e245eddde096
@@ -4312,7 +4321,7 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Permalink.__type.readAndSt
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Permalink.__type.startSync.startSync | doc:4a16a5241c87
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Permalink.__type.stopSync.stopSync | doc:d72735dcc02c
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.containsDangerousHtml.__type.__type | doc:9fc73ad12b33
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.createSafeElement.__type.__type | doc:292b664af61d
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.createSafeElement.__type.__type | doc:407330c3d3c6
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.escapeAttribute.__type.__type | doc:7b234ae5cb8f
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.escapeHtml.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Security.__type.parseHtmlSafely.__type.__type | doc:c6592499ac17
@@ -4471,7 +4480,7 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._UITheme.__type.toggleThem
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type._getVTConfig._getVTConfig | doc:48a37271fd11
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:313fea85b0a3
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.loadVectorTileLayer.loadVectorTileLayer | doc:0e1a1791f0ed
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:c3c2831721c5
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:f9d94ab15b60
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.updateLayerStyle.updateLayerStyle | doc:5a449a805985
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.boot.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.bootInfo.__type.buildMessage.__type.__type | doc:ccc70c145a5d
@@ -4594,7 +4603,7 @@ CallSignature | GeoLeaf Core API.globals/globals.api.setupAPIKernel.setupAPIKern
 CallSignature | GeoLeaf Core API.globals/globals.config.setupConfig.setupConfig | doc:06e348790d4d
 CallSignature | GeoLeaf Core API.globals/globals.core.setupCoreMap.setupCoreMap | doc:4574f17ba3bb
 CallSignature | GeoLeaf Core API.globals/globals.core.setupSecurity.setupSecurity | doc:76a925f5a609
-CallSignature | GeoLeaf Core API.globals/globals.geojson.setupGeoJSONKernel.setupGeoJSONKernel | doc:b632bc04fc3a
+CallSignature | GeoLeaf Core API.globals/globals.geojson.setupGeoJSONKernel.setupGeoJSONKernel | doc:1d0a44f786a8
 CallSignature | GeoLeaf Core API.globals/globals.storage.setupStorage.setupStorage | doc:64bee612e311
 CallSignature | GeoLeaf Core API.globals/globals.ui.setupUIKernel.setupUIKernel | doc:baa7d2824fbd
 CallSignature | GeoLeaf Core API.kernel-exports.applyCssText.applyCssText | doc:58bdf02ad05c
@@ -4826,7 +4835,7 @@ CallSignature | GeoLeaf Core API.kernel/config/loader.ConfigLoader.__type.fetchJ
 CallSignature | GeoLeaf Core API.kernel/config/loader.ConfigLoader.__type.loadUrl.loadUrl | doc:1057d89f2f77
 CallSignature | GeoLeaf Core API.kernel/config/normalization.ConfigNormalizer.__type._resolveMappingDef._resolveMappingDef | doc:d97bbb3dcfdd
 CallSignature | GeoLeaf Core API.kernel/config/normalization.ConfigNormalizer.__type.isPoiStructNormalized.isPoiStructNormalized | doc:f50a97a6e610
-CallSignature | GeoLeaf Core API.kernel/config/normalization.ConfigNormalizer.__type.mapRawPoiToNormalized.mapRawPoiToNormalized | doc:c82a8f0ecbf0
+CallSignature | GeoLeaf Core API.kernel/config/normalization.ConfigNormalizer.__type.mapRawPoiToNormalized.mapRawPoiToNormalized | doc:04212022a980
 CallSignature | GeoLeaf Core API.kernel/config/normalization.ConfigNormalizer.__type.normalizePoiWithMapping.normalizePoiWithMapping | doc:4659149fa1f7
 CallSignature | GeoLeaf Core API.kernel/config/profile-authority.confineProfileFiles.confineProfileFiles | doc:df12ec28cdc2
 CallSignature | GeoLeaf Core API.kernel/config/profile-authority.isConfinedProfilePath.isConfinedProfilePath | doc:baddde2271fb
@@ -5180,7 +5189,7 @@ CallSignature | GeoLeaf Core API.kernel/map/source-yield.watchSourceYield.watchS
 CallSignature | GeoLeaf Core API.kernel/map/theme.getTheme.getTheme | doc:081437696411
 CallSignature | GeoLeaf Core API.kernel/map/theme.setTheme.setTheme | doc:506551ec318d
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.containsDangerousHtml.__type.__type | doc:9fc73ad12b33
-CallSignature | GeoLeaf Core API.kernel/security.Security.__type.createSafeElement.__type.__type | doc:292b664af61d
+CallSignature | GeoLeaf Core API.kernel/security.Security.__type.createSafeElement.__type.__type | doc:407330c3d3c6
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.escapeAttribute.__type.__type | doc:7b234ae5cb8f
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.escapeHtml.__type.__type | doc:8d93771dfbbb
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.parseHtmlSafely.__type.__type | doc:c6592499ac17
@@ -5192,7 +5201,7 @@ CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateCoordin
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateNumber.__type.__type | doc:74d6f8bb276c
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__type.__type | doc:5fa8cb12df63
 CallSignature | GeoLeaf Core API.kernel/security.containsDangerousHtml.containsDangerousHtml | doc:9fc73ad12b33
-CallSignature | GeoLeaf Core API.kernel/security.createSafeElement.createSafeElement | doc:292b664af61d
+CallSignature | GeoLeaf Core API.kernel/security.createSafeElement.createSafeElement | doc:407330c3d3c6
 CallSignature | GeoLeaf Core API.kernel/security.escapeAttribute.escapeAttribute | doc:7b234ae5cb8f
 CallSignature | GeoLeaf Core API.kernel/security.parseHtmlSafely.parseHtmlSafely | doc:c6592499ac17
 CallSignature | GeoLeaf Core API.kernel/security.parseXml.parseXml | doc:39f407449b61
@@ -5209,7 +5218,7 @@ CallSignature | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type
 CallSignature | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.getIcon.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.setSafeHTML.__type.__type | doc:dd57b3b3698c
 CallSignature | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.setTextContent.__type.__type | doc:a1780bd40293
-CallSignature | GeoLeaf Core API.kernel/security/escaping.createSafeElement.createSafeElement | doc:292b664af61d
+CallSignature | GeoLeaf Core API.kernel/security/escaping.createSafeElement.createSafeElement | doc:407330c3d3c6
 CallSignature | GeoLeaf Core API.kernel/security/escaping.escapeAttribute.escapeAttribute | doc:7b234ae5cb8f
 CallSignature | GeoLeaf Core API.kernel/security/escaping.escapeHtml.escapeHtml | doc:8d93771dfbbb
 CallSignature | GeoLeaf Core API.kernel/security/escaping.joinSafeHtml.joinSafeHtml | doc:822e58409c5a
@@ -5946,8 +5955,8 @@ Class | GeoLeaf Core API.adapters/maplibre/maplibre-layer-visibility.LayerVisibi
 Class | GeoLeaf Core API.adapters/maplibre/maplibre-proportional.ProportionalSymbols | doc:586166785b86
 Class | GeoLeaf Core API.app/boot-failure.SignalledBootFailure | doc:71c93b019f34
 Class | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule | doc:868250c9bfed
-Class | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule | doc:aee69d89464b
-Class | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule | doc:72f638f74d8a
+Class | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule | doc:8e02674f1ba3
+Class | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule | doc:60a79db8a986
 Class | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule | doc:167ed9745f74
 Class | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModule | doc:2e3460d10b05
 Class | GeoLeaf Core API.app/boot-modules/ui.module.UIModule | doc:033fb11805fd
@@ -6676,6 +6685,8 @@ Function | @geoleaf-plugins/isochrone.provider.getProvider | doc:-
 Function | @geoleaf-plugins/isochrone.provider.registerProvider | doc:-
 Function | @geoleaf-plugins/isochrone.provider.resolveEndpoint | doc:-
 Function | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson | doc:-
+Function | @geoleaf-plugins/isochrone.providers/http.reported | doc:-
+Function | @geoleaf-plugins/isochrone.providers/ign.createIgnProvider | doc:-
 Function | @geoleaf-plugins/isochrone.providers/valhalla.createValhallaProvider | doc:-
 Function | @geoleaf-plugins/isochrone.public-api.buildPublicApi | doc:-
 Function | @geoleaf-plugins/isochrone.request-url.buildRequestUrl | doc:-
@@ -6691,6 +6702,7 @@ Function | @geoleaf-plugins/isochrone.ui/messages.modeLabel | doc:-
 Function | @geoleaf-plugins/isochrone.ui/messages.refusalMessage | doc:-
 Function | @geoleaf-plugins/isochrone.ui/messages.rowLabel | doc:-
 Function | @geoleaf-plugins/isochrone.ui/messages.zoneLabel | doc:-
+Function | @geoleaf-plugins/isochrone.zone-geometry.readGeometry | doc:-
 Function | @geoleaf-plugins/isochrone.zones-list.destroyZones | doc:-
 Function | @geoleaf-plugins/isochrone.zones-list.zonesElement | doc:-
 Function | @geoleaf-plugins/measure.annotation-overlays.clearAllOverlays | doc:-
@@ -7054,6 +7066,7 @@ Function | @geoleaf-plugins/routing.composition.moveWaypoint | doc:-
 Function | @geoleaf-plugins/routing.composition.removeWaypoint | doc:-
 Function | @geoleaf-plugins/routing.composition.roleAt | doc:-
 Function | @geoleaf-plugins/routing.compute-route.computeRoute | doc:-
+Function | @geoleaf-plugins/routing.config.clientName | doc:-
 Function | @geoleaf-plugins/routing.config.getPluginConfig | doc:-
 Function | @geoleaf-plugins/routing.config.hikingDifficulty | doc:-
 Function | @geoleaf-plugins/routing.config.offeredModes | doc:-
@@ -7107,6 +7120,7 @@ Function | @geoleaf-plugins/routing.provider.registeredProviders | doc:-
 Function | @geoleaf-plugins/routing.provider.resolveEndpoint | doc:-
 Function | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider | doc:-
 Function | @geoleaf-plugins/routing.providers/http.askRoute | doc:-
+Function | @geoleaf-plugins/routing.providers/http.clientHeaders | doc:-
 Function | @geoleaf-plugins/routing.providers/http.lonLatTexts | doc:-
 Function | @geoleaf-plugins/routing.providers/ign.createIgnProvider | doc:-
 Function | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider | doc:-
@@ -7129,6 +7143,7 @@ Function | @geoleaf-plugins/routing.ui/attribution.removeRouteAttribution | doc:
 Function | @geoleaf-plugins/routing.ui/attribution.showRouteAttribution | doc:-
 Function | @geoleaf-plugins/routing.ui/itinerary-panel.openItineraryPanel | doc:-
 Function | @geoleaf-plugins/routing.ui/make-button.makeButton | doc:-
+Function | @geoleaf-plugins/routing.ui/make-button.makeElement | doc:-
 Function | @geoleaf-plugins/routing.ui/mode-picker.createModePicker | doc:-
 Function | @geoleaf-plugins/routing.ui/step-list.createStepList | doc:-
 Function | @geoleaf-plugins/routing.ui/waypoint-input.createWaypointInput | doc:-
@@ -9384,13 +9399,13 @@ Interface | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.LinePain
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.OwnedStyleIds | doc:d8ec7d412794
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleSpecLike | doc:aa129828d024
 Interface | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleTransformOptions | doc:a6a899c718f2
-Interface | GeoLeaf Core API.app/app-types.AppNamespace | doc:defac84db59c
+Interface | GeoLeaf Core API.app/app-types.AppNamespace | doc:0bd864e74f49
 Interface | GeoLeaf Core API.app/app-types.BootOptions | doc:2efd37e6b2c6
 Interface | GeoLeaf Core API.app/app-types.BootRun | doc:1b217483a7ff
 Interface | GeoLeaf Core API.app/app-types.DeferredUIDeps | doc:b328d6227bcc
 Interface | GeoLeaf Core API.app/app-types.FeatureInitContext | doc:e386afe2bce7
 Interface | GeoLeaf Core API.app/app-types.FitBoundsOptions | doc:c202521696cc
-Interface | GeoLeaf Core API.app/app-types.GeoJSONInitContext | doc:9fa40da4a420
+Interface | GeoLeaf Core API.app/app-types.GeoJSONInitContext | doc:82d74b708a75
 Interface | GeoLeaf Core API.app/app-types.PerfWindow | doc:ab1df114ffa0
 Interface | GeoLeaf Core API.app/app-types.RevealDeps | doc:ddef44341316
 Interface | GeoLeaf Core API.app/boot-failure-screen.BootFailureScreenActions | doc:d82a3c762e1d
@@ -9616,7 +9631,7 @@ Interface | GeoLeaf Core API.contracts/config.contract.IGeoLeafConfig | doc:d825
 Interface | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule | doc:b204f1f8ad50
 Interface | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry | doc:a24ce5f35f12
 Interface | GeoLeaf Core API.contracts/core-module.contract.IModuleUISlot | doc:ff44ac223021
-Interface | GeoLeaf Core API.contracts/core-module.contract.IUISlotModule | doc:0a2472dcdd90
+Interface | GeoLeaf Core API.contracts/core-module.contract.IUISlotModule | doc:0f18abaa853c
 Interface | GeoLeaf Core API.contracts/core-module.contract.MenuFieldChoice | doc:bb01e707b079
 Interface | GeoLeaf Core API.contracts/core-module.contract.MenuFunctionDeclaration | doc:622274a7e8ce
 Interface | GeoLeaf Core API.contracts/core-module.contract.ModuleInitFailure | doc:94759b7c4ca5
@@ -9841,7 +9856,7 @@ Interface | GeoLeaf Core API.kernel/layer-manager/layer-manager-helpers.LMLayerE
 Interface | GeoLeaf Core API.kernel/layer-manager/layer-manager-helpers.LMSection | doc:35a99c04f1ec
 Interface | GeoLeaf Core API.kernel/layer-manager/style-selector.LayerItemForStyle | doc:19baa54ffe01
 Interface | GeoLeaf Core API.kernel/security/dom-security.SVGIconOptions | doc:aa29d904e549
-Interface | GeoLeaf Core API.kernel/security/escaping.SafeElementOptions | doc:ed108e656256
+Interface | GeoLeaf Core API.kernel/security/escaping.SafeElementOptions | doc:c03406d11f03
 Interface | GeoLeaf Core API.kernel/security/sanitizers.SanitizeHtmlOptions | doc:b274a73fb40f
 Interface | GeoLeaf Core API.kernel/security/validators.ValidateUrlOptions | doc:151b1b8bac43
 Interface | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredField | doc:af71f26f2844
@@ -10345,7 +10360,6 @@ Method | @geoleaf-plugins/routing.ui/step-list.StepListLabels.moveDown | doc:-
 Method | @geoleaf-plugins/routing.ui/step-list.StepListLabels.moveUp | doc:-
 Method | @geoleaf-plugins/routing.ui/step-list.StepListLabels.moved | doc:-
 Method | @geoleaf-plugins/routing.ui/step-list.StepListLabels.remove | doc:-
-Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput.reset | doc:-
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput.setPicking | doc:-
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onAdd | doc:-
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onPickOnMap | doc:-
@@ -10408,6 +10422,8 @@ Method | @geoleaf-plugins/studio.services/publish.PublishTransport.remove | doc:
 Method | @geoleaf-plugins/studio.services/publish.PublishTransport.write | doc:-
 Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.destroy | doc:-
 Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.init | doc:-
+Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.show | doc:-
+Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.toggle | doc:-
 Method | @geoleaf-plugins/table.table-api.Table.__type._closed | doc:-
 Method | @geoleaf-plugins/table.table-api.Table.__type._opened | doc:-
 Method | @geoleaf-plugins/table.table-api.Table.__type.destroy | doc:-
@@ -10422,7 +10438,6 @@ Method | @geoleaf-plugins/table.table-api.Table.__type.toggle | doc:-
 Method | @geoleaf-plugins/table.types.TableBounds.extend | doc:-
 Method | @geoleaf-plugins/table.types.TableConfigApi.get | doc:-
 Method | @geoleaf-plugins/table.types.TableMap.addGeoJSONLayer | doc:-
-Method | @geoleaf-plugins/table.types.TableMap.fire | doc:-
 Method | @geoleaf-plugins/table.types.TableMap.fitBounds | doc:-
 Method | @geoleaf-plugins/table.types.TableMap.off | doc:-
 Method | @geoleaf-plugins/table.types.TableMap.on | doc:-
@@ -12268,6 +12283,7 @@ Module | @geoleaf-plugins/isochrone.pick-on-map | doc:-
 Module | @geoleaf-plugins/isochrone.provider | doc:-
 Module | @geoleaf-plugins/isochrone.providers/builtins | doc:-
 Module | @geoleaf-plugins/isochrone.providers/http | doc:-
+Module | @geoleaf-plugins/isochrone.providers/ign | doc:-
 Module | @geoleaf-plugins/isochrone.providers/valhalla | doc:-
 Module | @geoleaf-plugins/isochrone.public-api | doc:-
 Module | @geoleaf-plugins/isochrone.request-url | doc:-
@@ -12275,6 +12291,7 @@ Module | @geoleaf-plugins/isochrone.runtime-overrides | doc:-
 Module | @geoleaf-plugins/isochrone.stack | doc:-
 Module | @geoleaf-plugins/isochrone.ui/layer-list | doc:-
 Module | @geoleaf-plugins/isochrone.ui/messages | doc:-
+Module | @geoleaf-plugins/isochrone.zone-geometry | doc:-
 Module | @geoleaf-plugins/isochrone.zones-list | doc:-
 Module | @geoleaf-plugins/measure | doc:-
 Module | @geoleaf-plugins/measure.annotation-overlays | doc:-
@@ -14443,6 +14460,10 @@ Parameter | @geoleaf-plugins/isochrone.provider.resolveEndpoint.resolveEndpoint.
 Parameter | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson.fetchIsochroneJson.signal | doc:1671171efef5
 Parameter | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson.fetchIsochroneJson.timeoutMs | doc:6410b6a5c77f
 Parameter | @geoleaf-plugins/isochrone.providers/http.fetchIsochroneJson.fetchIsochroneJson.url | doc:7a3a63193c5c
+Parameter | @geoleaf-plugins/isochrone.providers/http.reported.reported.outcome | doc:ca475bbb475d
+Parameter | @geoleaf-plugins/isochrone.providers/http.reported.reported.url | doc:1f9049ab69ab
+Parameter | @geoleaf-plugins/isochrone.providers/ign.createIgnProvider.createIgnProvider.endpoint | doc:4861dd395f1f
+Parameter | @geoleaf-plugins/isochrone.providers/ign.createIgnProvider.createIgnProvider.options | doc:aea64ba792ac
 Parameter | @geoleaf-plugins/isochrone.providers/valhalla.createValhallaProvider.createValhallaProvider.endpoint | doc:6b93523ed362
 Parameter | @geoleaf-plugins/isochrone.providers/valhalla.createValhallaProvider.createValhallaProvider.options | doc:aea64ba792ac
 Parameter | @geoleaf-plugins/isochrone.public-api.IsochronePublicApi.compute.compute.options | doc:7cd28edbd13a
@@ -14483,6 +14504,7 @@ Parameter | @geoleaf-plugins/isochrone.ui/messages.refusalMessage.refusalMessage
 Parameter | @geoleaf-plugins/isochrone.ui/messages.rowLabel.rowLabel.minutes | doc:80fbe4598fdd
 Parameter | @geoleaf-plugins/isochrone.ui/messages.rowLabel.rowLabel.mode | doc:4b356869501a
 Parameter | @geoleaf-plugins/isochrone.ui/messages.zoneLabel.zoneLabel.minutes | doc:9acb74e59952
+Parameter | @geoleaf-plugins/isochrone.zone-geometry.readGeometry.readGeometry.value | doc:0297557bf39b
 Parameter | @geoleaf-plugins/measure.annotation-overlays.createOverlay.createOverlay.lngLat | doc:-
 Parameter | @geoleaf-plugins/measure.annotation-overlays.createOverlayFromFeature.createOverlayFromFeature.feature | doc:-
 Parameter | @geoleaf-plugins/measure.annotation-overlays.initAnnotationOverlays.initAnnotationOverlays.callbacks | doc:-
@@ -15202,6 +15224,7 @@ Parameter | @geoleaf-plugins/routing.composition.roleAt.roleAt.total | doc:45779
 Parameter | @geoleaf-plugins/routing.compute-route.computeRoute.computeRoute.provider | doc:e5dd79ddf98d
 Parameter | @geoleaf-plugins/routing.compute-route.computeRoute.computeRoute.request | doc:2533adbd2334
 Parameter | @geoleaf-plugins/routing.config.PluginConfig.__index.key | doc:-
+Parameter | @geoleaf-plugins/routing.config.clientName.clientName.config | doc:f86fc70d36d3
 Parameter | @geoleaf-plugins/routing.config.hikingDifficulty.hikingDifficulty.config | doc:f86fc70d36d3
 Parameter | @geoleaf-plugins/routing.config.offeredModes.offeredModes.config | doc:f86fc70d36d3
 Parameter | @geoleaf-plugins/routing.config.travelProfile.travelProfile.config | doc:f86fc70d36d3
@@ -15263,6 +15286,8 @@ Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.cre
 Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider.query | doc:40c29209733e
 Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider.timeoutMs | doc:1776d60a0d20
 Parameter | @geoleaf-plugins/routing.providers/http.askRoute.askRoute.question | doc:099243f47051
+Parameter | @geoleaf-plugins/routing.providers/http.clientHeaders.clientHeaders.clientId | doc:f8982973f230
+Parameter | @geoleaf-plugins/routing.providers/http.clientHeaders.clientHeaders.url | doc:2965abba48d5
 Parameter | @geoleaf-plugins/routing.providers/http.lonLatTexts.lonLatTexts.stops | doc:eefe566f9c42
 Parameter | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider.endpoint | doc:5b4759b271a0
 Parameter | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider.query | doc:40c29209733e
@@ -15331,6 +15356,8 @@ Parameter | @geoleaf-plugins/routing.ui/itinerary-panel.openItineraryPanel.openI
 Parameter | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton.className | doc:7a6585f02f87
 Parameter | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton.onClick | doc:55c8952cd72e
 Parameter | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton.text | doc:0330d9307335
+Parameter | @geoleaf-plugins/routing.ui/make-button.makeElement.makeElement.className | doc:7a6585f02f87
+Parameter | @geoleaf-plugins/routing.ui/make-button.makeElement.makeElement.tag | doc:1b9efab5ab65
 Parameter | @geoleaf-plugins/routing.ui/mode-picker.ModePickerLabels.name.name.mode | doc:-
 Parameter | @geoleaf-plugins/routing.ui/mode-picker.createModePicker.createModePicker.labels | doc:e501988fbdc0
 Parameter | @geoleaf-plugins/routing.ui/mode-picker.createModePicker.createModePicker.offered | doc:e98a2b2f4e2a
@@ -15865,8 +15892,6 @@ Parameter | @geoleaf-plugins/table.types.TableMap.__index.key | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.addGeoJSONLayer.addGeoJSONLayer.data | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.addGeoJSONLayer.addGeoJSONLayer.id | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.addGeoJSONLayer.addGeoJSONLayer.style | doc:-
-Parameter | @geoleaf-plugins/table.types.TableMap.fire.fire.detail | doc:-
-Parameter | @geoleaf-plugins/table.types.TableMap.fire.fire.eventName | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.fitBounds.fitBounds.bounds | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.fitBounds.fitBounds.options | doc:-
 Parameter | @geoleaf-plugins/table.types.TableMap.off.off.eventName | doc:-
@@ -16143,6 +16168,7 @@ Parameter | @geoleaf-plugins/timeline.transition.Transition.constructor.Transiti
 Parameter | @geoleaf-plugins/timeline.transition.Transition.constructor.Transition.tracks | doc:650192a70eb7
 Parameter | @geoleaf-plugins/timeline.transition.Transition.fade.fade.duration | doc:d36f7314c170
 Parameter | @geoleaf-plugins/websocket.channel-manager.ChannelManager.attach.attach.transport | doc:-
+Parameter | @geoleaf-plugins/websocket.channel-manager.ChannelManager.constructor.ChannelManager._onMessage | doc:3b9d2f9c8d5c
 Parameter | @geoleaf-plugins/websocket.channel-manager.ChannelManager.subscribe.subscribe.channel | doc:-
 Parameter | @geoleaf-plugins/websocket.channel-manager.ChannelManager.subscribe.subscribe.handler | doc:-
 Parameter | @geoleaf-plugins/websocket.channel-manager.ChannelManager.unsubscribe.unsubscribe.channel | doc:-
@@ -16173,6 +16199,8 @@ Parameter | @geoleaf-plugins/websocket.event-bus-bridge.emitSendQueuedOverflow.e
 Parameter | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.attach.attach.config | doc:01df0a4da92c
 Parameter | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.attach.attach.transport | doc:192208106768
 Parameter | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.attach.attach.transportKey | doc:17e40e3a018b
+Parameter | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.constructor.HeartbeatManager._onPong | doc:ffa6b7364519
+Parameter | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.constructor.HeartbeatManager._onPong.__type.__type.ms | doc:-
 Parameter | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector.setActiveChannels.setActiveChannels.channels | doc:-
 Parameter | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector.setQueueLength.setQueueLength.length | doc:-
 Parameter | @geoleaf-plugins/websocket.metrics-collector.MetricsCollector.touchPingMs.touchPingMs.ms | doc:-
@@ -17166,7 +17194,7 @@ Parameter | GeoLeaf Core API.app/init-features.initGeoJSON.initGeoJSON.deps | do
 Parameter | GeoLeaf Core API.app/init-features.initUIPanels.initUIPanels.deps | doc:859c1dd57b84
 Parameter | GeoLeaf Core API.app/init-reveal.setupReveal.setupReveal.deps | doc:859c1dd57b84
 Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.get.get.id | doc:b4efad49b9f6
-Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.getModuleSchema.getModuleSchema.id | doc:847e5cd86b95
+Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.getModuleSchema.getModuleSchema.id | doc:94744aee119e
 Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.has.has.id | doc:b4efad49b9f6
 Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.init.init.adapter | doc:53acdc4f250a
 Parameter | GeoLeaf Core API.app/module-registry.ModuleRegistry.init.init.config | doc:97a86e29838b
@@ -18357,7 +18385,7 @@ Parameter | GeoLeaf Core API.contracts/config.contract.IGeoLeafConfig.get.get.ke
 Parameter | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.init.init.adapter | doc:d739fd5fbd0d
 Parameter | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.init.init.config | doc:97a86e29838b
 Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.get.get.id | doc:b4efad49b9f6
-Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.getModuleSchema.getModuleSchema.id | doc:847e5cd86b95
+Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.getModuleSchema.getModuleSchema.id | doc:94744aee119e
 Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.has.has.id | doc:b4efad49b9f6
 Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.init.init.adapter | doc:53acdc4f250a
 Parameter | GeoLeaf Core API.contracts/core-module.contract.IModuleRegistry.init.init.config | doc:97a86e29838b
@@ -21514,7 +21542,7 @@ Property | @geoleaf-plugins/editor.types.EditorConfig.confirmDelete | doc:8a5b2a
 Property | @geoleaf-plugins/editor.types.EditorConfig.defaultLayer | doc:de1348964c9c
 Property | @geoleaf-plugins/editor.types.EditorConfig.enabled | doc:20acda60d4e8
 Property | @geoleaf-plugins/editor.types.EditorConfig.enabledTools | doc:439c2a819c08
-Property | @geoleaf-plugins/editor.types.EditorConfig.eventNamespace | doc:393e93bb7835
+Property | @geoleaf-plugins/editor.types.EditorConfig.eventNamespace | doc:f09dc90ef02b
 Property | @geoleaf-plugins/editor.types.EditorConfig.midpointHandleSize | doc:7b77f345dbb8
 Property | @geoleaf-plugins/editor.types.EditorConfig.minVerticesLineString | doc:bede68a357b4
 Property | @geoleaf-plugins/editor.types.EditorConfig.minVerticesPolygon | doc:2f5ea253971e
@@ -21753,6 +21781,7 @@ Property | @geoleaf-plugins/geocoding.types.GeocodingResult.lat | doc:fc9310b6c3
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.layerId | doc:21d6a9a69eb7
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.layerLabel | doc:578edc50801a
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.lng | doc:5f7b2770387f
+Property | @geoleaf-plugins/isochrone.config.PluginConfig.clientId | doc:6785310e4a69
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.durations | doc:eaa0440e0987
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.enabled | doc:6302c4605b46
 Property | @geoleaf-plugins/isochrone.config.PluginConfig.endpoint | doc:19cd79d6ba08
@@ -21787,6 +21816,7 @@ Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.erro
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.error.noPosition | doc:-
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.error.tooLong | doc:-
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.error.tooLong_one | doc:-
+Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.error.unsupportedMode | doc:-
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.form.durations | doc:-
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.form.minutes | doc:-
 Property | @geoleaf-plugins/isochrone.lang/lang-fr.default.__type.isochrone.form.myPosition | doc:-
@@ -21826,6 +21856,7 @@ Property | @geoleaf-plugins/isochrone.model.ComputeOptions.origin | doc:70bcbb9e
 Property | @geoleaf-plugins/isochrone.model.IIsochroneProvider.attribution | doc:5f85cdddc253
 Property | @geoleaf-plugins/isochrone.model.IIsochroneProvider.id | doc:c3ef86e9d9a0
 Property | @geoleaf-plugins/isochrone.model.IIsochroneProvider.limits | doc:519329a3e617
+Property | @geoleaf-plugins/isochrone.model.IsochroneContour.attribution | doc:220928607fa5
 Property | @geoleaf-plugins/isochrone.model.IsochroneContour.geometry | doc:ec839aa22b14
 Property | @geoleaf-plugins/isochrone.model.IsochroneContour.minutes | doc:bbfbc56c263e
 Property | @geoleaf-plugins/isochrone.model.IsochroneLayer.attribution | doc:ce99151abf77
@@ -22060,6 +22091,10 @@ Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.ma
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.fork.left | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.fork.right | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.merge | doc:-
+Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.off-ramp.left | doc:-
+Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.off-ramp.right | doc:-
+Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.on-ramp.left | doc:-
+Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.on-ramp.right | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.roundabout | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.turn.left | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.maneuver.turn.right | doc:-
@@ -22803,6 +22838,7 @@ Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.activ
 Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.lastUpdateAt | doc:c513dddac7a3
 Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.source | doc:4adb6f920f6d
 Property | @geoleaf-plugins/realtime-layer.realtime-runtime.RealtimeStatus.staleCount | doc:6482196d9b5b
+Property | @geoleaf-plugins/routing.config.PluginConfig.clientId | doc:7ace6c8769e5
 Property | @geoleaf-plugins/routing.config.PluginConfig.enabled | doc:-
 Property | @geoleaf-plugins/routing.config.PluginConfig.endpoint | doc:19cd79d6ba08
 Property | @geoleaf-plugins/routing.config.PluginConfig.labelField | doc:c028ab1d1e17
@@ -23756,7 +23792,7 @@ Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__typ
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.refresh | doc:ac29157bd6d7
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.setLayer | doc:e35e8a30c8cd
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.setSelection | doc:f19929ac8900
-Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.show | doc:b8fc27dd838b
+Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.show | doc:50a59808b94e
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.sortByField | doc:2a69da3de244
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.toggle | doc:d942151edbef
 Property | @geoleaf-plugins/table.public-api.buildPublicApi.buildPublicApi.__type.zoomToSelection | doc:607922402690
@@ -24655,7 +24691,7 @@ Property | GeoLeaf Core API.api/geoleaf.taxonomy.Taxonomy.__type.resolvePoiIcon 
 Property | GeoLeaf Core API.api/geoleaf.taxonomy.Taxonomy.__type.resolveTitleIcon | doc:ac67609e66b1
 Property | GeoLeaf Core API.app/app-types.AppNamespace.AppLog | doc:4bd22aae9940
 Property | GeoLeaf Core API.app/app-types.AppNamespace._appStarted | doc:4bdf614a28f0
-Property | GeoLeaf Core API.app/app-types.AppNamespace.checkPlugins | doc:c5763ad4bcae
+Property | GeoLeaf Core API.app/app-types.AppNamespace.checkPlugins | doc:7c77d22fde2d
 Property | GeoLeaf Core API.app/app-types.AppNamespace.getProfilesBasePath | doc:f9c1ba5be342
 Property | GeoLeaf Core API.app/app-types.AppNamespace.showNotification | doc:30626588847b
 Property | GeoLeaf Core API.app/app-types.AppNamespace.startApp | doc:d0ee93a92c9c
@@ -24720,19 +24756,19 @@ Property | GeoLeaf Core API.app/boot-failure.noteProfileFailures.noteProfileFail
 Property | GeoLeaf Core API.app/boot-install.BootInstallation.GeoLeaf | doc:-
 Property | GeoLeaf Core API.app/boot-install.BootInstallation.app | doc:-
 Property | GeoLeaf Core API.app/boot-install.BootInstallation.registry | doc:-
-Property | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.MountTarget.element | doc:207cb4837b16
 Property | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.MountTarget.mapId | doc:3308c05a965b
-Property | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.id | doc:e2c606b3b693
-Property | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.id | doc:e2c606b3b693
-Property | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule.id | doc:e2c606b3b693
-Property | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModule.id | doc:e2c606b3b693
-Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.ui | doc:2422d8d8d95d
 Property | GeoLeaf Core API.app/mount.GeoLeafMount.ready | doc:5de4b8499dec
@@ -24750,7 +24786,7 @@ Property | GeoLeaf Core API.app/mount.MountContext.registry | doc:c0fc14740e5e
 Property | GeoLeaf Core API.capabilities/branding/config.BrandingCapabilityConfig.enabled | doc:209ab117d5d5
 Property | GeoLeaf Core API.capabilities/branding/config.BrandingCapabilityConfig.position | doc:11974066a9a9
 Property | GeoLeaf Core API.capabilities/branding/config.BrandingCapabilityConfig.text | doc:728f81b1c27c
-Property | GeoLeaf Core API.capabilities/branding/module.BrandingModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/branding/module.BrandingModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/branding/module.BrandingModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/branding/types.BrandingControl._cleanups | doc:-
 Property | GeoLeaf Core API.capabilities/branding/types.BrandingControl._container | doc:-
@@ -24783,7 +24819,7 @@ Property | GeoLeaf Core API.capabilities/cluster/types.LayerClusteringConfig.sty
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.decimals | doc:c3f095e6c0c9
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.enabled | doc:68542a30bf3d
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.position | doc:0b4babe3e2d3
-Property | GeoLeaf Core API.capabilities/coordinates/module.CoordinatesModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/coordinates/module.CoordinatesModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/coordinates/module.CoordinatesModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesControl._boundMouseMoveHandler | doc:-
 Property | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesControl._cleanups | doc:-
@@ -24798,7 +24834,7 @@ Property | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesControl._w
 Property | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesOptions.decimals | doc:-
 Property | GeoLeaf Core API.capabilities/coordinates/types.CoordinatesOptions.position | doc:-
 Property | GeoLeaf Core API.capabilities/coordinates/types.MapMouseEvent.latlng | doc:-
-Property | GeoLeaf Core API.capabilities/feature-info/module.FeatureInfoModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/feature-info/module.FeatureInfoModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/feature-info/module.FeatureInfoModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/feature-info/render/dom.BadgeStyle.background | doc:6aa9f0e536c1
 Property | GeoLeaf Core API.capabilities/feature-info/render/dom.BadgeStyle.border | doc:6a9a8c479b89
@@ -24911,7 +24947,7 @@ Property | GeoLeaf Core API.capabilities/filter/engine/types.ProximitySelection.
 Property | GeoLeaf Core API.capabilities/filter/engine/types.ProximitySelection.radius | doc:-
 Property | GeoLeaf Core API.capabilities/filter/engine/types.RangeSelection.max | doc:-
 Property | GeoLeaf Core API.capabilities/filter/engine/types.RangeSelection.min | doc:-
-Property | GeoLeaf Core API.capabilities/filter/module.FilterModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/filter/module.FilterModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/filter/module.FilterModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/filter/module.FilterModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/filter/panel/proximity/proximity-circle.createGPSMarker.createGPSMarker.latlng.__type.lat | doc:-
@@ -24951,7 +24987,7 @@ Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.opti
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.placeholder | doc:dd93474cb45f
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.radiusDefault | doc:-
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.radiusMax | doc:-
-Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.radiusMin | doc:8f01cabd1849
+Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.radiusMin | doc:b0fb54bf5d8f
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.radiusStep | doc:-
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.searchFields | doc:18429df89f27
 Property | GeoLeaf Core API.capabilities/filter/types.FilterFieldDescriptor.step | doc:-
@@ -24979,7 +25015,7 @@ Property | GeoLeaf Core API.capabilities/filter/types.TaxonomySubValue.category 
 Property | GeoLeaf Core API.capabilities/filter/types.TaxonomySubValue.value | doc:34d7b9b0ed11
 Property | GeoLeaf Core API.capabilities/geolocation/config.GeolocationCapabilityConfig.enabled | doc:e842f74dd255
 Property | GeoLeaf Core API.capabilities/geolocation/config.GeolocationCapabilityConfig.position | doc:b2e150111a42
-Property | GeoLeaf Core API.capabilities/geolocation/module.GeolocationModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/geolocation/module.GeolocationModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/geolocation/module.GeolocationModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/geolocation/public-api.GeolocationStateSnapshot.active | doc:-
 Property | GeoLeaf Core API.capabilities/geolocation/public-api.GeolocationStateSnapshot.userPosition | doc:-
@@ -25024,7 +25060,7 @@ Property | GeoLeaf Core API.capabilities/join/table-parse.ParsedTable.malformedR
 Property | GeoLeaf Core API.capabilities/join/table-parse.ParsedTable.rows | doc:-
 Property | GeoLeaf Core API.capabilities/join/table-parse.ParsedTable.rowsRead | doc:6ad81f5ff769
 Property | GeoLeaf Core API.capabilities/labels/config.LabelsCapabilityConfig.enabled | doc:f597d1d0eb05
-Property | GeoLeaf Core API.capabilities/labels/module.LabelsModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/labels/module.LabelsModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/labels/module.LabelsModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/labels/types.LabelButtonSyncState.areLabelsActive | doc:-
 Property | GeoLeaf Core API.capabilities/labels/types.LabelButtonSyncState.labelEnabled | doc:-
@@ -25089,7 +25125,7 @@ Property | GeoLeaf Core API.capabilities/language-switcher/config.LanguageEntry.
 Property | GeoLeaf Core API.capabilities/language-switcher/config.LanguageEntry.label | doc:49800d76de18
 Property | GeoLeaf Core API.capabilities/language-switcher/config.LanguageSwitcherCapabilityConfig.enabled | doc:909ac21fb460
 Property | GeoLeaf Core API.capabilities/language-switcher/config.LanguageSwitcherCapabilityConfig.languages | doc:5fbb1b2c6221
-Property | GeoLeaf Core API.capabilities/language-switcher/module.LanguageSwitcherModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/language-switcher/module.LanguageSwitcherModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/language-switcher/module.LanguageSwitcherModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/language-switcher/module.LanguageSwitcherModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/legend/legend-control.LegendControl.__type.create | doc:-
@@ -25120,12 +25156,13 @@ Property | GeoLeaf Core API.capabilities/legend/legend-renderer.LegendRenderer._
 Property | GeoLeaf Core API.capabilities/legend/legend-renderer.LegendRenderer.__type.renderSymbol | doc:-
 Property | GeoLeaf Core API.capabilities/legend/legend-renderer.LegendSection.items | doc:-
 Property | GeoLeaf Core API.capabilities/legend/legend-renderer.LegendSection.title | doc:-
-Property | GeoLeaf Core API.capabilities/legend/module.LegendModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/legend/module.LegendModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/legend/module.LegendModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/legend/module.LegendModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike._container | doc:-
 Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.addTo | doc:-
 Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.hide | doc:-
+Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.isShown | doc:7ac2381b0cae
 Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.remove | doc:-
 Property | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.updateMultiLayerContent | doc:-
 Property | GeoLeaf Core API.capabilities/legend/types.LegendData.description | doc:-
@@ -25182,7 +25219,7 @@ Property | GeoLeaf Core API.capabilities/map-access/address-search.AddressMatch.
 Property | GeoLeaf Core API.capabilities/map-access/config.MapAccessCapabilityConfig.enabled | doc:e842f74dd255
 Property | GeoLeaf Core API.capabilities/map-access/config.MapAccessCapabilityConfig.maxListed | doc:5051d8aeaabc
 Property | GeoLeaf Core API.capabilities/map-access/config.MapAccessCapabilityConfig.panStepPx | doc:a31c1fb72655
-Property | GeoLeaf Core API.capabilities/map-access/module.MapAccessModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/map-access/module.MapAccessModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/map-access/module.MapAccessModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/map-access/module.MapAccessModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/map-access/open-feature.OpenFeatureOptions.feature | doc:03d1ef463946
@@ -25407,7 +25444,7 @@ Property | GeoLeaf Core API.capabilities/offline/write/write-auth-mark.authMark.
 Property | GeoLeaf Core API.capabilities/permalink/permalink-field-filters.decodeFieldFilter.decodeFieldFilter.descriptor.__type.id | doc:-
 Property | GeoLeaf Core API.capabilities/permalink/permalink-field-filters.decodeFieldFilter.decodeFieldFilter.descriptor.__type.kind | doc:-
 Property | GeoLeaf Core API.capabilities/permalink/share/config.ShareCapabilityConfig.enabled | doc:011fba6f13c6
-Property | GeoLeaf Core API.capabilities/permalink/share/module.ShareModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/permalink/share/module.ShareModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/permalink/share/module.ShareModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/permalink/share/module.ShareModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/permalink/types.PermalinkFilterConfig.fields | doc:-
@@ -25445,7 +25482,7 @@ Property | GeoLeaf Core API.capabilities/permalink/types.PermalinkState.tags | d
 Property | GeoLeaf Core API.capabilities/permalink/types.PermalinkState.theme | doc:05336518fc53
 Property | GeoLeaf Core API.capabilities/permalink/types.PermalinkState.zoom | doc:0bbbb623b8e0
 Property | GeoLeaf Core API.capabilities/profile-switcher/config.ProfileSwitcherCapabilityConfig.enabled | doc:5e2e94119f75
-Property | GeoLeaf Core API.capabilities/profile-switcher/module.ProfileSwitcherModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/profile-switcher/module.ProfileSwitcherModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/profile-switcher/module.ProfileSwitcherModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/profile-switcher/module.ProfileSwitcherModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.capabilities/pwa/install-prompt.InstallPrompt.__type.prompt | doc:c27d5350633a
@@ -25459,7 +25496,7 @@ Property | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAConfig.offlineDetect
 Property | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAConfig.offlineDetector.__type.enabled | doc:-
 Property | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAConfig.short_name | doc:681104db55d4
 Property | GeoLeaf Core API.capabilities/pwa/pwa-manager.PWAConfig.theme_color | doc:f3661718809c
-Property | GeoLeaf Core API.capabilities/route/module.RouteModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/route/module.RouteModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/route/module.RouteModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/route/types.ResolvedEndpointConfig.endStyle | doc:6d7850b5d924
 Property | GeoLeaf Core API.capabilities/route/types.ResolvedEndpointConfig.showEnd | doc:a76fabe0119f
@@ -25492,7 +25529,7 @@ Property | GeoLeaf Core API.capabilities/scale/config.ScaleCapabilityConfig.scal
 Property | GeoLeaf Core API.capabilities/scale/config.ScaleCapabilityConfig.scaleNivel | doc:9e5a4d7f6984
 Property | GeoLeaf Core API.capabilities/scale/config.ScaleCapabilityConfig.scaleNumeric | doc:0e3671c53c23
 Property | GeoLeaf Core API.capabilities/scale/config.ScaleCapabilityConfig.scaleNumericEditable | doc:fc0a01a40828
-Property | GeoLeaf Core API.capabilities/scale/module.ScaleModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/scale/module.ScaleModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/scale/module.ScaleModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/scale/scale-control.ScaleControlConfig.position | doc:-
 Property | GeoLeaf Core API.capabilities/scale/scale-control.ScaleControlConfig.scaleGraphic | doc:-
@@ -25561,16 +25598,16 @@ Property | GeoLeaf Core API.capabilities/theme-palette/config.PaletteEntry.swatc
 Property | GeoLeaf Core API.capabilities/theme-palette/config.ThemePaletteCapabilityConfig.default | doc:462fc0dbd87b
 Property | GeoLeaf Core API.capabilities/theme-palette/config.ThemePaletteCapabilityConfig.enabled | doc:66bdb7a425b0
 Property | GeoLeaf Core API.capabilities/theme-palette/config.ThemePaletteCapabilityConfig.palettes | doc:c9dacd2a295f
-Property | GeoLeaf Core API.capabilities/theme-palette/module.ThemePaletteModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/theme-palette/module.ThemePaletteModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/theme-palette/module.ThemePaletteModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/theme-palette/module.ThemePaletteModule.ui | doc:2df9b8cefd6a
-Property | GeoLeaf Core API.capabilities/theme-selector/module.ThemeSelectorModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/theme-selector/module.ThemeSelectorModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/theme-selector/module.ThemeSelectorModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/theme-toggle/config.ThemeToggleCapabilityConfig.enabled | doc:c07ddc664186
-Property | GeoLeaf Core API.capabilities/theme-toggle/module.ThemeToggleModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/theme-toggle/module.ThemeToggleModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/theme-toggle/module.ThemeToggleModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/theme-toggle/module.ThemeToggleModule.ui | doc:2df9b8cefd6a
-Property | GeoLeaf Core API.capabilities/toast-renderer/module.ToastRendererModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.capabilities/toast-renderer/module.ToastRendererModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.capabilities/toast-renderer/module.ToastRendererModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.capabilities/toast-renderer/notifications.NotificationSystem._errorDurationSet | doc:5f5bdbb58894
 Property | GeoLeaf Core API.capabilities/toast-renderer/notifications.NotificationSystem._eventManager | doc:-
@@ -25707,6 +25744,7 @@ Property | GeoLeaf Core API.contracts/attributes.contract.AttributeTableColumn.l
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.action | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.badge | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.checkbox | doc:-
+Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.color | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.coordinates | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.date | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions.dropdown | doc:-
@@ -25731,6 +25769,7 @@ Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetOptions
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.action | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.badge | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.checkbox | doc:-
+Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.color | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.coordinates | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.date | doc:-
 Property | GeoLeaf Core API.contracts/attributes.contract.AttributeWidgetPrimitive.dropdown | doc:-
@@ -25833,7 +25872,7 @@ Property | GeoLeaf Core API.contracts/capability.contract.ICapabilityStatus.hasM
 Property | GeoLeaf Core API.contracts/capability.contract.ICapabilityStatus.id | doc:ee66585fe27f
 Property | GeoLeaf Core API.contracts/capability.contract.ICapabilityUnavailableFact.id | doc:a8e8c3378287
 Property | GeoLeaf Core API.contracts/capability.contract.ICapabilityUnavailableFact.motif | doc:3e6a755430f1
-Property | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.dependencies | doc:46b99d64c20f
+Property | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.dependencies | doc:8622541740c6
 Property | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.contracts/core-module.contract.ILifecycleModule.ui | doc:2df9b8cefd6a
 Property | GeoLeaf Core API.contracts/core-module.contract.IModuleUISlot.desktopTabButton | doc:a5c7bb9ee432
@@ -27265,7 +27304,7 @@ Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafCon
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.logging | doc:f8d4385991a8
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.map | doc:-
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.menu | doc:aa452ac1e68f
-Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.modules | doc:a5643d09aeb3
+Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.modules | doc:de6594b2eac8
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.performance | doc:fa504fb35335
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.profiles | doc:c87d62715709
 Property | GeoLeaf Core API.kernel/config/geoleaf-config/config-types.GeoLeafConfig.ui | doc:-
@@ -28238,6 +28277,7 @@ Property | GeoLeaf Core API.lang/lang-fr.default.__type.common.unit.km | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.common.unit.m | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.coordinates.display | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.feature-info.popup.more | doc:-
+Property | GeoLeaf Core API.lang/lang-fr.default.__type.feature-info.review.anonymous | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.feature-info.sidepanel.landmark | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.format.scale.unit_km | doc:-
 Property | GeoLeaf Core API.lang/lang-fr.default.__type.format.scale.unit_m | doc:-
@@ -28909,7 +28949,14 @@ Reference | @geoleaf-plugins/table.types.SortState | doc:-
 Reference | @geoleaf-plugins/table.utils/dom-helpers.$create | doc:-
 Reference | @geoleaf-plugins/timeline.entry.TimelineSnapshot | doc:-
 Reference | @geoleaf-plugins/websocket.entry.CredentialsAuth | doc:-
+Reference | @geoleaf-plugins/websocket.entry.IWsTransport | doc:-
 Reference | @geoleaf-plugins/websocket.entry.JwtAuth | doc:-
+Reference | @geoleaf-plugins/websocket.entry.MessageHandler | doc:-
+Reference | @geoleaf-plugins/websocket.entry.TransportConfig | doc:-
+Reference | @geoleaf-plugins/websocket.entry.TransportState | doc:-
+Reference | @geoleaf-plugins/websocket.entry.TransportType | doc:-
+Reference | @geoleaf-plugins/websocket.entry.WsError | doc:-
+Reference | @geoleaf-plugins/websocket.entry.WsErrorCode | doc:-
 Reference | @geoleaf-plugins/websocket.entry.registerTransport | doc:-
 Reference | @geoleaf/field-renderer.hosted.ComponentDefinition | doc:0d9387b9ce8d
 Reference | @geoleaf/field-renderer.hosted.ComponentRegistry | doc:-
@@ -29047,10 +29094,10 @@ Reference | GeoLeaf Core API.api/geoleaf.events.Events | doc:7351d64c06eb
 Reference | GeoLeaf Core API.api/geoleaf.helpers.Helpers | doc:7409de102d73
 Reference | GeoLeaf Core API.api/geoleaf.introspection.Introspection | doc:054f60ea865a
 Reference | GeoLeaf Core API.api/geoleaf.layer-manager.LayerManager | doc:0081587ffa23
-Reference | GeoLeaf Core API.api/geoleaf.legend.Legend | doc:2d82e2e1776d
+Reference | GeoLeaf Core API.api/geoleaf.legend.Legend | doc:cbf7250457fd
 Reference | GeoLeaf Core API.api/geoleaf.permalink.Permalink | doc:0a8ac024f747
 Reference | GeoLeaf Core API.api/geoleaf.pwa.InstallPromptConfig | doc:-
-Reference | GeoLeaf Core API.api/geoleaf.pwa.PWA | doc:6bc7c18303c6
+Reference | GeoLeaf Core API.api/geoleaf.pwa.PWA | doc:4069d91a5629
 Reference | GeoLeaf Core API.api/geoleaf.pwa.PWAConfig | doc:-
 Reference | GeoLeaf Core API.api/geoleaf.share.Share | doc:5b06f303ad30
 Reference | GeoLeaf Core API.api/geoleaf.storage.Storage | doc:fddcad28383e
@@ -29403,9 +29450,9 @@ TypeAlias | @geoleaf-plugins/geocoding.lang/lang-fr.LangDict | doc:980fe669536e
 TypeAlias | @geoleaf-plugins/geocoding.provider-registry.GeocodingProviderFactory | doc:a1a046f80465
 TypeAlias | @geoleaf-plugins/isochrone.entry.IsochroneApi | doc:c88db012a09c
 TypeAlias | @geoleaf-plugins/isochrone.lang/lang-fr.LangDict | doc:980fe669536e
-TypeAlias | @geoleaf-plugins/isochrone.model.ComputeRefusal | doc:9996bd18123b
+TypeAlias | @geoleaf-plugins/isochrone.model.ComputeRefusal | doc:e81cee7ed1d3
 TypeAlias | @geoleaf-plugins/isochrone.model.ComputeResult | doc:c97df9ca0ce8
-TypeAlias | @geoleaf-plugins/isochrone.model.IsochroneFailure | doc:d99869ecd49f
+TypeAlias | @geoleaf-plugins/isochrone.model.IsochroneFailure | doc:9a66b0201975
 TypeAlias | @geoleaf-plugins/isochrone.model.IsochroneGeometry | doc:914c46b94e40
 TypeAlias | @geoleaf-plugins/isochrone.model.IsochroneOutcome | doc:eea5330de1f2
 TypeAlias | @geoleaf-plugins/isochrone.model.IsochronePosition | doc:71e4117e91cb
@@ -29452,7 +29499,7 @@ TypeAlias | @geoleaf-plugins/routing.composition.CompositionResult | doc:3e1f597
 TypeAlias | @geoleaf-plugins/routing.entry.RoutingApi | doc:00f0d23959f0
 TypeAlias | @geoleaf-plugins/routing.fit-route.Bbox | doc:1509bd7cffd1
 TypeAlias | @geoleaf-plugins/routing.lang/lang-fr.LangDict | doc:980fe669536e
-TypeAlias | @geoleaf-plugins/routing.model.NavState | doc:7a6ba6b1c678
+TypeAlias | @geoleaf-plugins/routing.model.NavState | doc:1608a3dd1132
 TypeAlias | @geoleaf-plugins/routing.model.RouteFailure | doc:0e9862e3c974
 TypeAlias | @geoleaf-plugins/routing.model.RouteOutcome | doc:31cb1a797df0
 TypeAlias | @geoleaf-plugins/routing.model.RouteProviderFactory | doc:24f89189ffa9
@@ -29463,7 +29510,7 @@ TypeAlias | @geoleaf-plugins/routing.parse-point.ParseRefusal | doc:7e40f5d80eaf
 TypeAlias | @geoleaf-plugins/routing.parse-point.ParsedPoint | doc:3c4787682844
 TypeAlias | @geoleaf-plugins/routing.polyline.PolylinePrecision | doc:935c9b4e60ff
 TypeAlias | @geoleaf-plugins/routing.publish.PublishOutcome | doc:e79b422ebc3a
-TypeAlias | @geoleaf-plugins/routing.ui/itinerary-panel.PanelRefusal | doc:a53e70499d93
+TypeAlias | @geoleaf-plugins/routing.ui/itinerary-panel.PanelRefusal | doc:1591c25f4e7c
 TypeAlias | @geoleaf-plugins/routing.ui/waypoint-input.InputRefusal | doc:d3f7217c76d4
 TypeAlias | @geoleaf-plugins/spatial-join.engine/aggregate.AggregateOp | doc:2e2de3a91be8
 TypeAlias | @geoleaf-plugins/spatial-join.engine/run-assignment.AssignmentMode | doc:0301fb13ca4c
@@ -30215,8 +30262,10 @@ TypeLiteral | @geoleaf-plugins/timeline.public-api.buildPublicApi.buildPublicApi
 TypeLiteral | @geoleaf-plugins/timeline.timeline.Timeline.constructor.Timeline.onChange.__type | doc:-
 TypeLiteral | @geoleaf-plugins/timeline.timeline.Timeline.constructor.Timeline.onMissing.__type | doc:-
 TypeLiteral | @geoleaf-plugins/timeline.track.Complain.__type | doc:-
+TypeLiteral | @geoleaf-plugins/websocket.channel-manager.ChannelManager.constructor.ChannelManager._onMessage.__type | doc:-
 TypeLiteral | @geoleaf-plugins/websocket.channel-manager.ChannelManager.subscribe.subscribe.__type | doc:-
 TypeLiteral | @geoleaf-plugins/websocket.config.ResolvedWsConfig.heartbeat.__type | doc:-
+TypeLiteral | @geoleaf-plugins/websocket.heartbeat-manager.HeartbeatManager.constructor.HeartbeatManager._onPong.__type | doc:-
 TypeLiteral | @geoleaf-plugins/websocket.public-api.GeoLeafWsApi.subscribe.subscribe.__type | doc:-
 TypeLiteral | @geoleaf-plugins/websocket.transports/i-ws-transport.IWsTransport.subscribe.subscribe.__type | doc:-
 TypeLiteral | @geoleaf-plugins/websocket.transports/i-ws-transport.JwtAuth.refreshCallback.__type | doc:-
@@ -30472,6 +30521,7 @@ TypeLiteral | GeoLeaf Core API.capabilities/legend/legend.Legend.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/lifecycle.LegendLifecycle.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.addTo.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.hide.__type | doc:-
+TypeLiteral | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.isShown.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.remove.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/types.LegendControlLike.updateMultiLayerContent.__type | doc:-
 TypeLiteral | GeoLeaf Core API.capabilities/legend/types.TaxonomyData.icons.__type | doc:-
@@ -31562,6 +31612,7 @@ TypeParameter | @geoleaf-plugins/realtime-layer.feature-index.findFeatureIndex.f
 TypeParameter | @geoleaf-plugins/routing.engine-answer.objectEntries.objectEntries.T | doc:-
 TypeParameter | @geoleaf-plugins/routing.engine-answer.objectOr.objectOr.T | doc:-
 TypeParameter | @geoleaf-plugins/routing.engine-answer.wholeList.wholeList.T | doc:-
+TypeParameter | @geoleaf-plugins/routing.ui/make-button.makeElement.makeElement.K | doc:-
 TypeParameter | @geoleaf-plugins/spatial-join.engine/aggregate.withAggregates.withAggregates.F | doc:-
 TypeParameter | @geoleaf-plugins/studio.ui/dom.textEl.textEl.K | doc:-
 TypeParameter | @geoleaf-plugins/table.table-state.fireEvent.fireEvent.K | doc:-
@@ -31721,6 +31772,8 @@ Variable | @geoleaf-plugins/isochrone.lang/lang-fr.default | doc:851b8878969c
 Variable | @geoleaf-plugins/isochrone.lang/lang-it.default | doc:-
 Variable | @geoleaf-plugins/isochrone.lang/lang-pt.default | doc:-
 Variable | @geoleaf-plugins/isochrone.lang/shared-words.SHARED_WORDS | doc:a49f2718287a
+Variable | @geoleaf-plugins/isochrone.providers/http.IGN_ATTRIBUTION | doc:4367f136a87c
+Variable | @geoleaf-plugins/isochrone.providers/http.IGN_LIMITS | doc:f1285331de2b
 Variable | @geoleaf-plugins/measure.config.ALL_TOOLS | doc:31203a124d6c
 Variable | @geoleaf-plugins/measure.lang.LANGS | doc:17cf43e13a0a
 Variable | @geoleaf-plugins/measure.lang/lang-de.default | doc:-
@@ -32249,7 +32302,7 @@ Variable | GeoLeaf Core API.utils/constants/constants.CONSTANTS | doc:6a1c1e36cc
 Variable | GeoLeaf Core API.utils/constants/constants.DEFAULT_FEATURE_COLOR | doc:4eadef5b9300
 Variable | GeoLeaf Core API.utils/constants/constants.NO_DATA_COLOR | doc:91c5eb0f7f37
 Variable | GeoLeaf Core API.utils/constants/constants.PROPORTIONAL_DEFAULT_FILL | doc:086dc462157c
-Variable | GeoLeaf Core API.utils/constants/constants.VERSION_FALLBACK | doc:565ef11fa6e2
+Variable | GeoLeaf Core API.utils/constants/constants.VERSION_FALLBACK | doc:3ccf6cfc080f
 Variable | GeoLeaf Core API.utils/errors/errors.ErrorCodes | doc:c1f0aace4762
 Variable | GeoLeaf Core API.utils/errors/errors.Errors | doc:ac9841ad5e1b
 Variable | GeoLeaf Core API.utils/general/event-listener-manager.events | doc:4c609229aa6d

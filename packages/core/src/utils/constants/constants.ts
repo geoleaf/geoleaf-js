@@ -76,7 +76,7 @@ export const PROPORTIONAL_DEFAULT_FILL = "#3a6ea5";
  * `__GEOLEAF_VERSION__` token is absent. Production builds always carry the real
  * `package.json` version via `GeoLeaf._version`; every public version surface
  * (`GeoLeaf.version`, the ESM `GeoLeafAPI.version`, the boot toast) mirrors that
- * value and falls back here. Single source of truth for the fallback — replaces
- * the previously divergent `1.2.0-dev` / `1.2.0` / `1.1.0` literals.
+ * value and falls back here. Single source of truth for the fallback. It names no
+ * release: a real number would look like one, and go stale at the next.
  */
-export const VERSION_FALLBACK = "3.0.0-dev";
+export const VERSION_FALLBACK = "0.0.0-dev";

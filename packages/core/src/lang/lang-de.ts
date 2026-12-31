@@ -274,6 +274,7 @@ const lang_de: CoreLangDict = {
     // ── Feature-info / side-panel ─────────────────────────
     "feature-info.sidepanel.landmark": "Detailbereich",
     "feature-info.popup.more": "Mehr anzeigen",
+    "feature-info.review.anonymous": "Anonym",
     "legend.classes.quantile": "Quantile, {0} Klassen",
     "legend.classes.jenks": "Natürliche Unterbrechungen, {0} Klassen",
     "legend.classes.equal": "Gleiche Intervalle, {0} Klassen",

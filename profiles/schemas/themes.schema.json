@@ -47,11 +47,13 @@
                         },
                         "placeholder": {
                             "type": "string",
-                            "description": "Placeholder text for secondary theme selector."
+                            "deprecated": true,
+                            "description": "No effect: the map is chosen in a list, which shows no placeholder. Still accepted so that existing profiles stay valid."
                         },
                         "showNavigationButtons": {
                             "type": "boolean",
-                            "description": "Show prev/next navigation buttons."
+                            "deprecated": true,
+                            "description": "No effect: nothing reads it. Still accepted so that existing profiles stay valid."
                         },
                         "position": {
                             "type": "string",

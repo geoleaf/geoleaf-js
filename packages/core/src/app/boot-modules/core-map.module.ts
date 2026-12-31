@@ -12,11 +12,7 @@
  * `GeoLeaf._app` for UIModule to consume.
  *
  * The behaviour lives in {@link CoreMapLifecycle}: this file is registry glue, like the
- * other 18 `ICoreModule` wrappers. Until 25/07/2026 it was the exception — `init()` carried
- * ~148 lines orchestrating seven responsibilities under a `complexity` /
- * `max-lines-per-function` disable, the only such disable among the 19 wrappers. The
- * extraction is graph-preserving on purpose: `id` and `dependencies` are unchanged, so
- * the boot graph and `boot-sequence-order` are untouched.
+ * other `ICoreModule` wrappers.
  */
 
 import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
@@ -26,9 +22,8 @@ import { CoreMapLifecycle } from "./core-map-lifecycle.js";
 import { SignalledBootFailure } from "../boot-failure.js";
 
 /**
- * Represents the GeoLeaf runtime core: logging, error classes, constants,
- * utilities, AND the MapLibre map instance. Must init after `security`
- * (sanitization) and `config` (profile data).
+ * Represents the map: its creation, or the failure of the boot. Inits after `config` (profile
+ * data). Logging, errors and utilities are posted at import, not here.
  */
 export class CoreMapModule implements ILifecycleModule {
     readonly id = "core-map" as const;

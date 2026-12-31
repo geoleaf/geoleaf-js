@@ -59,9 +59,9 @@
  * | `setLayerMuted(layerId, isMuted)` | Keep a layer's block out while the layer draws nothing |
  * | `getAllLayers()` | Return the internal layer registry (`Map<string, LayerInfo>`) |
  * | `hideLegend()` | Hide the legend panel without removing it |
- * | `removeLegend()` | Remove all legend data and destroy the panel |
+ * | `removeLegend()` | Empty the entries and remove the control; `init()` brings it back |
  * | `isLegendVisible()` | Returns `true` if the panel is mounted and has entries |
- * | `showLoadingOverlay()` | Display a loading spinner over the legend panel |
+ * | `showLoadingOverlay()` | Display a loading spinner over the legend, cleared on its own after a delay |
  * | `hideLoadingOverlay()` | Hide the loading spinner |
  * | `toggleAccordion(layerId)` | Toggle accordion state (managed visually by the renderer) |
  *

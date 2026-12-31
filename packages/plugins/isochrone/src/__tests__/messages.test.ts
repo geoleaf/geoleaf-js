@@ -73,6 +73,7 @@ describe("refusalMessage", () => {
         const reasons = [
             "timeout",
             "not-covered",
+            "unsupported-mode",
             "malformed",
             "no-map",
             "busy",

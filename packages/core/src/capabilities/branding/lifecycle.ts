@@ -9,7 +9,7 @@
  * Branding capability — lifecycle / mount wiring.
  *
  * Wires the `Branding` overlay init/destroy. Invoked by `BrandingModule`
- * (registered in `boot.ts` only when `modules.branding.enabled` is truthy),
+ * (whose `init()` runs only when `modules.branding.enabled` is `true`),
  * replacing the former #21 call in `ui.module.ts`. The map adapter is the
  * boot-created `MaplibreAdapter` forwarded through `ICoreModule.init(adapter)`.
  */

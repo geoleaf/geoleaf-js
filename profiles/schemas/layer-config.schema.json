@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "geoleaf/layer-config",
     "title": "GeoLeaf Layer Config",
-    "description": "Per-layer configuration file (layers/*/[name]_config.json). Defines data source, styles, popup, table, clustering. Strict schema (PRF-SCHEMA, Profile Contract v1). Polymorphic / plugin-extended blocks (data, popup.fields, sidepanelConfig.detailLayout, realtimeLayer, write) stay permissive — see PROFILE_CONTRACT_SPEC §7. ⚠️ There is no `formSchema` key: capture is a projection of the single field list (`attributes.fields[].edit`), which is strict rather than permissive. Aliases geometryType↔geometry and tooltipMode↔tooltip.mode are tolerated.",
+    "description": "Per-layer configuration file (layers/*/[name]_config.json). Defines data source, styles, popup, table, clustering. Strict schema (PRF-SCHEMA, Profile Contract v1). Polymorphic / plugin-extended blocks (data, realtimeLayer, write) stay permissive — see PROFILE_CONTRACT_SPEC §7. ⚠️ There is no `formSchema` key: capture is a projection of the single field list (`attributes.fields[].edit`), which is strict rather than permissive. Aliases geometryType↔geometry and tooltipMode↔tooltip.mode are tolerated.",
     "$comment": "Every `required` inside a conditional or combinator branch (`if`, `then`, `anyOf`, `contains`…) names its keys in that branch's `properties`, as `true`. The marker constrains nothing; without it, ajv's `strictRequired` refuses to compile the schema. The repository's validator compiles every schema under `strict: true`.",
     "type": "object",
     "required": ["id"],
@@ -237,7 +237,7 @@
                 },
                 "vectorTiles": {
                     "type": "object",
-                    "description": "Optional vector tile source (MVT).",
+                    "description": "Optional vector tile source (MVT). Needs `enabled: true` and an absolute `tilesUrl`; otherwise the layer is read as GeoJSON.",
                     "additionalProperties": false,
                     "patternProperties": {
                         "^_comment": {}
@@ -247,7 +247,9 @@
                             "type": "boolean"
                         },
                         "tilesDirectory": {
-                            "type": "string"
+                            "type": "string",
+                            "deprecated": true,
+                            "description": "No effect: without an absolute `tilesUrl` the layer is read as GeoJSON, and with one this directory is not used. Still accepted so that existing profiles stay valid."
                         },
                         "tilesUrl": {
                             "type": "string",
@@ -2188,6 +2190,7 @@
                         "action",
                         "badge",
                         "checkbox",
+                        "color",
                         "coordinates",
                         "date",
                         "dropdown",
@@ -2210,7 +2213,7 @@
                         "text",
                         "url"
                     ],
-                    "description": "23 components registered by field-renderer, plus `action` — which is NOT one: field-renderer has no action component. It is a core-only reading widget, a button emitting `geoleaf:popup:action`. This list is the reference vocabulary; the core render tables align on it."
+                    "description": "The components registered by field-renderer, plus `action` — which is NOT one: field-renderer has no action component. It is a core-only reading widget, a button emitting `geoleaf:popup:action`. This list is the reference vocabulary; the core render tables align on it."
                 },
                 "computed": {
                     "type": "string",
@@ -2300,6 +2303,7 @@
                             "enum": [
                                 "badge",
                                 "checkbox",
+                                "color",
                                 "coordinates",
                                 "date",
                                 "dropdown",
@@ -2357,6 +2361,7 @@
                                 "enum": [
                                     "action",
                                     "badge",
+                                    "color",
                                     "date",
                                     "dropdown",
                                     "email",
@@ -2376,6 +2381,7 @@
                                     "widget": {
                                         "$comment": "The ONE branch where capture is narrower than reading, and the reason is the value SHAPE: `badge` captures `{label, color}`, `link` captures `{href, label?}`, `price` captures an amount object — handing any of them a `string` property writes an object into a scalar column, which `write.properties` then ships flat to the backend. Reading tolerates the scalar (widget-dispatch.ts `textOfBadge`/`textOfLink` branch on the type, deliberately); capture cannot.",
                                         "enum": [
+                                            "color",
                                             "date",
                                             "dropdown",
                                             "email",

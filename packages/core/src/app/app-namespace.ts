@@ -83,16 +83,17 @@ _app.getProfilesBasePath = function () {
 // Plugin verification at boot
 // ============================================================
 /**
- * Verifies that required plugins for the configuration are loaded
- * and prints console warnings if they are missing.
+ * Warns when the configuration carries a `modules.storage` block and the namespace has no storage
+ * facade. No plugin is checked here: a missing one is said by the plugin registry.
  * @param {Object} cfg - Active profile configuration
  */
 
 _app.checkPlugins = function (cfg: GeoLeafConfig) {
     const AppLog = _app.AppLog;
 
-    // Warning if config expects Storage but plugin is not loaded.
-    // Plugin config lives under modules.<id> (Plugin Contract v1, INV-CONFIG).
+    // Speaks only on a namespace built without `globals.storage.ts`: the storage facade is part
+    // of the kernel, so an application assembled by `globals.ts` always has it. The offline
+    // engine is the in-core `offline` capability (`modules.offline`), not a plugin.
     const storageConfig = cfg?.modules?.storage;
     if (storageConfig) {
         if (!GeoLeaf.Storage) {

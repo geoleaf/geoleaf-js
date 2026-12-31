@@ -68,10 +68,8 @@ import { fileURLToPath } from "node:url";
 // disagreement would read as "the gate reddens on a bundle we just bannered".
 const { bundleBanner } = createRequire(import.meta.url)("../../scripts/lib/license-banner.cjs");
 
-// `core`, `plugin-addpoi` and `plugin-storage` are outside the factory's
-// perimeter and import the injector directly from
-// `@geoleaf/build-config/csp-style-inject.mjs`. No re-export here: it would
-// serve nobody.
+// `core` is outside the factory's perimeter and imports the injector directly from
+// `@geoleaf/build-config/csp-style-inject.mjs`. No re-export here: it would serve nobody.
 import { cspStyleInject } from "./csp-style-inject.mjs";
 
 /**

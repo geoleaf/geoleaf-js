@@ -7,7 +7,7 @@
  *
  * Two backends:
  *   1. tippecanoe (recommended, best quality) — requires WSL, macOS, or Linux
- *   2. Node.js native (geojson-vt + vt-pbf) — cross-platform fallback
+ *   2. Node.js native (@maplibre/geojson-vt + @maplibre/vt-pbf) — cross-platform fallback
  *
  * Usage:
  *   node scripts/generate-vector-tiles.cjs [options]
@@ -272,36 +272,24 @@ function generateWithTippecanoe(layer, tippecanoeMode) {
 }
 
 // ────────────────────────────────────────────────────────────────
-//  BACKEND: NODE.JS NATIVE (geojson-vt + vt-pbf)
+//  BACKEND: NODE.JS NATIVE (@maplibre/geojson-vt + @maplibre/vt-pbf)
 // ────────────────────────────────────────────────────────────────
 
 /**
- * Generate tiles using Node.js native geojson-vt + vt-pbf.
+ * Generate tiles using Node.js native @maplibre/geojson-vt + @maplibre/vt-pbf.
  * Cross-platform, no external tools needed.
  * Quality is good but not as optimized as tippecanoe.
  */
-function generateWithNode(layer) {
-    let geojsonvt, vtpbf;
-
-    try {
-        geojsonvt = require("geojson-vt");
-    } catch {
-        error("geojson-vt not installed. Run: npm install --save-dev geojson-vt");
-        process.exit(1);
-    }
-
-    try {
-        vtpbf = require("vt-pbf");
-    } catch {
-        error("vt-pbf not installed. Run: npm install --save-dev vt-pbf");
-        process.exit(1);
-    }
+async function generateWithNode(layer) {
+    // ESM only, hence `import()`.
+    const { GeoJSONVT } = await import("@maplibre/geojson-vt");
+    const { fromGeojsonVt } = await import("@maplibre/vt-pbf");
 
     log(`  Loading GeoJSON: ${layer.geojsonPath}`);
     const geojson = JSON.parse(fs.readFileSync(layer.geojsonPath, "utf-8"));
 
     log(`  Building tile index (zoom ${layer.minZoom}-${layer.maxZoom})...`);
-    const tileIndex = geojsonvt(geojson, {
+    const tileIndex = new GeoJSONVT(geojson, {
         maxZoom: layer.maxZoom,
         indexMaxZoom: layer.maxZoom,
         tolerance: 3,
@@ -322,8 +310,7 @@ function generateWithNode(layer) {
                 const tile = tileIndex.getTile(z, x, y);
                 if (!tile || !tile.features || tile.features.length === 0) continue;
 
-                // Convert to PBF using vt-pbf
-                const pbfData = vtpbf.fromGeojsonVt({ [layer.layerName]: tile }, { version: 2 });
+                const pbfData = fromGeojsonVt({ [layer.layerName]: tile }, { version: 2 });
 
                 const tileDir = path.join(layer.tilesOutputDir, String(z), String(x));
                 const tilePath = path.join(tileDir, `${y}.pbf`);
@@ -345,7 +332,7 @@ function generateWithNode(layer) {
 //  MAIN
 // ────────────────────────────────────────────────────────────────
 
-function main() {
+async function main() {
     console.log("═══════════════════════════════════════════════════");
     console.log("  GeoLeaf — Vector Tile Generator");
     console.log("═══════════════════════════════════════════════════\n");
@@ -372,7 +359,7 @@ function main() {
             log(`Backend: tippecanoe (${tippecanoeMode})`);
         } else {
             backend = "node";
-            log("Backend: Node.js native (geojson-vt + vt-pbf)");
+            log("Backend: Node.js native (@maplibre/geojson-vt + @maplibre/vt-pbf)");
         }
     }
 
@@ -404,11 +391,12 @@ function main() {
             if (backend === "tippecanoe") {
                 generateWithTippecanoe(layer, tippecanoeMode);
             } else {
-                generateWithNode(layer);
+                await generateWithNode(layer);
             }
             log(`  ✅ Done: ${layer.id}`);
         } catch (err) {
             error(`Failed to generate tiles for ${layer.id}: ${err.message}`);
+            process.exitCode = 1;
         }
     }
 
@@ -418,4 +406,7 @@ function main() {
     console.log("═══════════════════════════════════════════════════");
 }
 
-main();
+main().catch((err) => {
+    error(err.message);
+    process.exit(1);
+});

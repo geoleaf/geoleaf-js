@@ -8,7 +8,7 @@
 /**
  * Capability declaration for the in-core `cluster` capability.
  *
- * Registered in `boot.ts` so that `GeoLeaf.Introspection.getAllCapabilities()` and
+ * Registered by the preset loop so that `GeoLeaf.Introspection.getAllCapabilities()` and
  * `getCapabilitySchema('cluster')` work at runtime. Revived S3 — point clustering
  * consolidated in-core (native MapLibre `cluster:true`; no external supercluster
  * dependency).

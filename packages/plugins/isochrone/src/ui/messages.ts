@@ -91,6 +91,8 @@ export function refusalMessage(result: ComputeResult): string {
                 : label("isochrone.error.noServer");
         case "not-covered":
             return label("isochrone.error.notCovered");
+        case "unsupported-mode":
+            return label("isochrone.error.unsupportedMode");
         case "no-map":
             return label("isochrone.error.noMap");
         case "busy":

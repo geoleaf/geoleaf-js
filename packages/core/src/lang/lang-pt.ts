@@ -268,6 +268,7 @@ const lang_pt: CoreLangDict = {
     // ── Feature-info / side-panel ─────────────────────────
     "feature-info.sidepanel.landmark": "Painel de detalhes",
     "feature-info.popup.more": "Ver mais",
+    "feature-info.review.anonymous": "An\u00f3nimo",
     "legend.classes.quantile": "Quantis, {0} classes",
     "legend.classes.jenks": "Quebras naturais, {0} classes",
     "legend.classes.equal": "Intervalos iguais, {0} classes",

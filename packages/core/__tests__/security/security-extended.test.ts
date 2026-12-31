@@ -494,11 +494,11 @@ describe("GeoLeaf.Security Extended", () => {
             expect(el.innerHTML).not.toContain("<script>");
         });
 
-        test("sets attributes with escaping", () => {
+        test("sets an attribute to the very value it was given", () => {
             const el = Security.createSafeElement("div", {
                 attributes: { "data-value": 'test"value' },
             });
-            expect(el.getAttribute("data-value")).toBe("test&quot;value");
+            expect(el.getAttribute("data-value")).toBe('test"value');
         });
 
         test("appends children", () => {

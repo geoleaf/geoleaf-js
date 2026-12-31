@@ -17,6 +17,7 @@
  * https://geoleaf.dev
  */
 
+import { Log } from "@geoleaf/host-runtime";
 import { Table } from "./table-api.js";
 import { tableState } from "./table-state.js";
 import { getPluginConfig } from "./config.js";
@@ -95,6 +96,21 @@ export const TableLifecycle = {
      * panel is created on the first click rather than at boot.
      */
     ensureInitialized,
+
+    /**
+     * Shows the table, building it first when nothing has yet — the menu and the public API
+     * both come through here. Before the map exists there is nothing to build on: it says so.
+     */
+    show(): void {
+        if (ensureInitialized()) Table.show();
+        else Log.warn("[Table] Not shown: the table is disabled, or the map is not there yet");
+    },
+
+    /** Closes the table when it is open, otherwise shows it as {@link TableLifecycle.show} does. */
+    toggle(): void {
+        if (Table.isOpen()) Table.hide();
+        else this.show();
+    },
 
     /** Whether the panel exists already — before {@link ensureInitialized} builds it. */
     isBuilt: (): boolean => !!tableState._container,

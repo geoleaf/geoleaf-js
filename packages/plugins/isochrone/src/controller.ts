@@ -197,7 +197,7 @@ export async function computeIsochrone(options: ComputeOptions): Promise<Compute
         color: colours[i] ?? config.palette[0] ?? "#3987e5",
         opacity: config.fillOpacity,
         visible: true,
-        attribution: provider.attribution,
+        attribution: contour.attribution?.trim() || provider.attribution,
     }));
     contours.forEach((contour, i) => {
         const layer = layers[i];

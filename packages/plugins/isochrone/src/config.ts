@@ -15,6 +15,16 @@ import type { TravelMode } from "./model.js";
 /** The three modes, as a set, so an unknown token is discarded rather than forwarded. */
 const TRAVEL_MODES: readonly TravelMode[] = ["car", "foot", "bike"];
 
+/**
+ * Tells a name a request header can carry: printable ASCII, not blank, no longer than a sentence.
+ *
+ * @param v Any value.
+ * @returns Whether it is usable.
+ */
+function isHeaderName(v: unknown): v is string {
+    return typeof v === "string" && v.trim() !== "" && /^[\x20-\x7e]{1,100}$/.test(v);
+}
+
 /** A colour the plugin accepts: `#rrggbb`, and nothing else. */
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
@@ -45,6 +55,10 @@ const DEFAULTS = {
 
     // How long the engine is given to answer, in milliseconds, per request.
     timeoutMs: 10000,
+
+    // The name given to a public server that asks the software calling it for one. An application
+    // names itself here; until it does, the library answers for it.
+    clientId: "geoleaf.dev",
 
     // The mode offered when the window opens.
     mode: "car",
@@ -98,6 +112,8 @@ export interface PluginConfig {
     endpoint: string;
     /** Milliseconds the engine is given per request. Zero or negative falls back. */
     timeoutMs: number;
+    /** Name sent to the public server that asks for one. Unusable in a header: falls back. */
+    clientId: string;
     /** Mode offered when the window opens — one of `modes`. */
     mode: TravelMode;
     /** Modes offered. An unknown name is discarded. */
@@ -221,6 +237,7 @@ export function getPluginConfig(): PluginConfig {
                 : DEFAULTS.provider,
         endpoint: typeof raw.endpoint === "string" ? raw.endpoint : DEFAULTS.endpoint,
         timeoutMs: num(raw.timeoutMs, DEFAULTS.timeoutMs, (n) => n > 0),
+        clientId: isHeaderName(raw.clientId) ? raw.clientId : DEFAULTS.clientId,
         // A mode that is not among the modes offered cannot be the one offered first.
         mode: modes.includes(preferred) ? preferred : (modes[0] ?? DEFAULTS.mode),
         modes,

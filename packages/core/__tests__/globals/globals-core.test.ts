@@ -16,7 +16,7 @@ vi.mock("../../src/utils/errors/errors.ts", async (importActual) => ({
 }));
 vi.mock("../../src/utils/constants/constants.ts", () => ({
     CONSTANTS: stub,
-    VERSION_FALLBACK: "3.0.0-dev",
+    VERSION_FALLBACK: "0.0.0-dev",
 }));
 // Complet par construction.
 vi.mock("../../src/kernel/security/index.ts", async (importActual) => ({
@@ -150,9 +150,9 @@ describe("globals.core — T22 (Security and Utils already set)", () => {
 // __GEOLEAF_VERSION__ is a build-time constant (declared via `declare const`).
 // It cannot be set at runtime via globalThis — `typeof __GEOLEAF_VERSION__`
 // checks the bare identifier, not a globalThis property. In test mode,
-// it is always undefined so the shared VERSION_FALLBACK ("3.0.0-dev") is used.
+// it is always undefined so the shared VERSION_FALLBACK ("0.0.0-dev") is used.
 describe("globals.core — T22 (__GEOLEAF_VERSION__ fallback)", () => {
     it("_version falls back to dev version when __GEOLEAF_VERSION__ is not defined at build time", () => {
-        expect(G.GeoLeaf._version).toBe("3.0.0-dev");
+        expect(G.GeoLeaf._version).toBe("0.0.0-dev");
     });
 });

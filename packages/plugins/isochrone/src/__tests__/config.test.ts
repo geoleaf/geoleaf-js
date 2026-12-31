@@ -34,6 +34,7 @@ describe("@geoleaf-plugins/isochrone configuration — defaults", () => {
             provider: "valhalla",
             endpoint: "",
             timeoutMs: 10000,
+            clientId: "geoleaf.dev",
             mode: "car",
             modes: ["car", "foot", "bike"],
             durations: [5, 10, 15],
@@ -74,6 +75,7 @@ describe("@geoleaf-plugins/isochrone configuration — defaults", () => {
             provider: "mine",
             endpoint: "https://engine.example",
             timeoutMs: 2500,
+            clientId: "geoleaf.dev",
             mode: "bike",
             modes: ["bike", "foot"],
             durations: [20, 40],
@@ -202,4 +204,19 @@ describe("@geoleaf-plugins/isochrone configuration — fallbacks", () => {
         withProfileBranch({ endpoint: 42 });
         expect(getPluginConfig().endpoint).toBe("");
     });
+});
+
+describe("@geoleaf-plugins/isochrone configuration — the name given to a public server", () => {
+    it("keeps the application's own name", () => {
+        withProfileBranch({ clientId: "maps.example.org" });
+        expect(getPluginConfig().clientId).toBe("maps.example.org");
+    });
+
+    it.each([[""], ["  "], ["two\nlines"], ["caf\u00e9"], ["x".repeat(101)], [42]])(
+        "falls back on a name a header cannot carry: %j",
+        (clientId) => {
+            withProfileBranch({ clientId });
+            expect(getPluginConfig().clientId).toBe("geoleaf.dev");
+        }
+    );
 });

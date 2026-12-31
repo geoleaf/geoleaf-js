@@ -47,6 +47,7 @@ const langTemplateFr = {
     "isochrone.list.moved": "{row} : rang {rank} sur {count}",
     "isochrone.error.httpCode": "Le moteur a refusé la demande (statut {status}, code {code})",
     "isochrone.error.malformed": "La réponse du moteur est illisible",
+    "isochrone.error.unsupportedMode": "Ce service ne calcule pas ce mode de déplacement",
     "isochrone.error.noMap": "Aucune carte n'est affichée",
     "isochrone.error.busy": "Un calcul est déjà en cours",
     "isochrone.error.tooLong": "Durée limitée à {limit} minutes par ce moteur",

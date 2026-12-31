@@ -161,6 +161,8 @@ export interface LegendData {
 export interface LegendControlLike {
     _container?: HTMLElement;
     hide?: () => void;
+    /** Absent from an injected control that cannot say: it then counts as shown. */
+    isShown?: () => boolean;
     updateMultiLayerContent?: (arr: unknown[]) => void;
     addTo?: (map: unknown) => unknown;
     remove?: () => void;

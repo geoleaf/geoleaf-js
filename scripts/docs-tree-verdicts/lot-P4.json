@@ -69,7 +69,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Enregistre les 23 composants natifs dans le registre partagé et expose la liste de leurs identifiants",
+            "description": "Enregistre les 24 composants natifs dans le registre partagé et expose la liste de leurs identifiants",
             "confidence": "haute",
             "rationale": "101 LOC, 2 exports, 1 importeur (index.ts). L'en-tête documente pourquoi le fichier existe : avant lui « the set of field types a form could render depended on WHICH PLUGINS WERE LOADED » (editor 23, addpoi 10). Un `fusionner` vers registry.ts détruirait cette séparation contrat/contenu — RUBRIC §1 règle 3."
         },
@@ -195,7 +195,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Les 23 composants de champ, plus les deux modules de primitives partagées",
+            "description": "Les 24 composants de champ, plus les deux modules de primitives partagées",
             "confidence": "haute",
             "rationale": "25 fichiers, 3 224 LOC. Le nom du dossier reprend le vocabulaire du contrat : `FieldConfig.type` est l'identifiant que chaque fichier déclare (`id: \"badge\"`…). Correspondance 1:1 nom de fichier ↔ valeur runtime pour les 23 — c'est le nommage le plus prédictible possible."
         },

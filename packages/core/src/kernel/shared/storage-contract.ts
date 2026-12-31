@@ -193,8 +193,8 @@ const StorageContract = {
     },
 
     /**
-     * Re-arms the readiness deferred. Test-only seam (there is no runtime recreate
-     * path); invoked by `OfflineLifecycle._reset()` so specs that re-boot start pending.
+     * Re-arms the readiness deferred. Called by `OfflineLifecycle._reset()` when the
+     * application is unmounted, so the next one waits for its own engine.
      * @internal
      */
     _resetReady(): void {

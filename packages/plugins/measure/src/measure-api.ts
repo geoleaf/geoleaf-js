@@ -401,7 +401,7 @@ export function getUnits(): Units {
 
 /**
  * Returns printable annotation descriptors for the print plugin canvas renderer.
- * Only annotations within the map viewport are included.
+ * Every annotation is included, on screen or not: the print plugin places them.
  */
 export function getPrintableAnnotations(): PrintableAnnotation[] {
     return _getPrintableAnnotations();

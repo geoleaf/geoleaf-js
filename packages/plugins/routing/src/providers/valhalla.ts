@@ -9,7 +9,8 @@
  */
 import type { IRouteProvider, RouteRequest, RouteOutcome } from "../model.js";
 import { normalizeValhalla } from "../normalize-valhalla.js";
-import { askRoute, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
+import { clientName } from "../config.js";
+import { askRoute, clientHeaders, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
 import { buildEngineUrl } from "../engine-url.js";
 
 /**
@@ -119,7 +120,10 @@ export function createValhallaProvider(
                 url,
                 init: {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(url === null ? {} : clientHeaders(url, clientName())),
+                    },
                     body: JSON.stringify(body),
                 },
                 timeoutMs,

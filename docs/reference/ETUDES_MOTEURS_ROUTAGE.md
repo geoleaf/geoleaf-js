@@ -290,25 +290,34 @@ refusée — tard, mais nommée.
 
 ---
 
-## 8. Les services d'itinéraire en ligne — deux retenus, les autres et leur motif
+## 8. Les services en ligne — ceux qui sont retenus, les autres et leur motif
 
 **Décision : l'IGN et BRouter ont leur adaptateur dans `@geoleaf-plugins/routing` ; openrouteservice et
 GraphHopper non.** Conditions lues chez chaque éditeur et services appelés le 31 décembre 2026.
 
-| Service                                 | Verdict          | Motif                                                                                                                                                                |
-| --------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **IGN Géoplateforme**                   | ✅ intégré       | sans clé, usage commercial permis, 10 requêtes par seconde et par adresse, Licence Ouverte 2.0. France et outre-mer, voiture et marche seulement                     |
-| **BRouter**                             | ✅ intégré       | MIT, vélo et randonnée, installable chez soi. Le serveur `brouter.de` ne publie aucune condition d'usage et sature souvent : pas pour une carte publique sans accord |
-| **openrouteservice**                    | ⏸ écarté         | l'éditeur interdit de mettre une clé dans le client d'une application publique, et GeoLeaf appelle depuis le navigateur. Résultats en CC-BY-SA 4.0                   |
-| **GraphHopper**                         | ⏸ écarté         | palier gratuit non commercial et limité à 5 points, clé dans l'adresse ; payant ensuite                                                                              |
-| **Geoapify**                            | 🟡 à étudier     | clé restreignable par domaine, donc compatible avec un appel du navigateur : le plus utile à écrire ensuite                                                          |
-| **Stadia Maps**                         | 🟡 à vérifier    | sert Valhalla et s'authentifie par domaine : l'adaptateur `valhalla` suffit peut-être, au chemin de l'adresse près                                                   |
-| **MOTIS, Transitous**                   | 🟡 autre modèle  | transport en commun : horaires et correspondances n'entrent pas dans `RouteResult`                                                                                   |
-| **OSRM de FOSSGIS**                     | ✅ rien à écrire | instances voiture, vélo et marche, lues par l'adaptateur `osrm`, sous les conditions de FOSSGIS                                                                      |
-| **pgRouting, Itinero, Amazon Location** | ❌               | une extension de base de données, une bibliothèque .NET, un service à requêtes signées : aucun ne s'appelle d'un navigateur                                          |
+| Service                                 | Verdict          | Motif                                                                                                                                                                                                               |
+| --------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IGN Géoplateforme**                   | ✅ intégré       | sans clé, usage commercial permis, 10 requêtes par seconde et par adresse, Licence Ouverte 2.0. France et outre-mer, voiture et marche seulement                                                                    |
+| **BRouter**                             | ✅ intégré       | MIT, vélo et randonnée, installable chez soi. Le serveur `brouter.de` ne publie aucune condition d'usage et sature souvent : pas pour une carte publique sans accord                                                |
+| **openrouteservice**                    | ⏸ écarté         | l'éditeur interdit de mettre une clé dans le client d'une application publique, et GeoLeaf appelle depuis le navigateur. Résultats en CC-BY-SA 4.0                                                                  |
+| **GraphHopper**                         | ⏸ écarté         | palier gratuit non commercial et limité à 5 points, clé dans l'adresse ; payant ensuite                                                                                                                             |
+| **Geoapify**                            | ⏸ pas écrit      | rien ne bloque : isochrones gratuites jusqu'à 15 minutes, isolignes stockables. Il apporte surtout des données OpenStreetMap que Valhalla et BRouter servent déjà ; son isoligne peut répondre 202 et se redemander |
+| **Stadia Maps**                         | ⏸ pas écrit      | l'adaptateur `valhalla` **ne suffit pas** : `/route/v1` et `/isochrone/v1` sont publiés en POST, il appelle en GET un autre chemin. Palier gratuit non commercial, isochrones à partir du palier Standard           |
+| **MOTIS, Transitous**                   | ❌ autre modèle  | horaires et correspondances n'entrent pas dans `RouteResult` ; l'accessibilité rend une liste d'arrêts, pas une surface. `transitous.org` exclut l'usage commercial                                                 |
+| **OSRM de FOSSGIS**                     | ✅ rien à écrire | instances voiture, vélo et marche, lues par l'adaptateur `osrm`, sous les conditions de FOSSGIS                                                                                                                     |
+| **pgRouting, Itinero, Amazon Location** | ❌               | une extension de base de données, une bibliothèque .NET, un service à requêtes signées : aucun ne s'appelle d'un navigateur                                                                                         |
+
+**Isochrones, dans `@geoleaf-plugins/isochrone` : l'IGN a son adaptateur** depuis le 31 décembre 2026, à côté de
+Valhalla. Sans clé, 5 requêtes par seconde et par adresse (10 pour les itinéraires), blocage de 5 secondes au-delà. Une
+durée par requête, voiture et piéton. Sans payer, seuls openrouteservice et Geoapify en servent aussi ; Stadia et GraphHopper non.
+
+**Ce qui rouvre Geoapify et Stadia** : un intégrateur qui en a déjà l'abonnement. Pour Stadia, c'est l'adaptateur
+`valhalla` à étendre (POST et chemin), pas un nouveau. **Ce qui rouvre MOTIS** : une décision de traiter le transport en
+commun, avec son propre modèle de résultat.
 
 **Ce qui rouvre openrouteservice et GraphHopper** : un intégrateur qui héberge le sien, ou qui place la clé
-derrière un relais. openrouteservice d'abord : il rend des tronçons et des phrases en français.
+derrière un relais. openrouteservice d'abord : il rend des tronçons et des phrases en français. Son adresse
+est passée à `api.heigit.org`.
 
 ⚠️ **Non étudiés** : TomTom, Azure Maps, Esri, swisstopo, TrackAsia. Leur absence n'est pas un verdict.
 

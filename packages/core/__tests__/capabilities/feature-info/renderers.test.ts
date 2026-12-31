@@ -180,6 +180,24 @@ describe("field renderers", () => {
         expect(rv?.textContent).toContain("Bien");
         expect(renderReviews(F({ field: "r" }), "nope")).toBeNull();
     });
+    it("names an unsigned review in the language of the interface", () => {
+        const host = globalThis as unknown as {
+            GeoLeaf?: Record<string, unknown> | undefined;
+        };
+        const before = host.GeoLeaf;
+        host.GeoLeaf = {
+            ...before,
+            I18n: {
+                t: (key: string) => (key === "feature-info.review.anonymous" ? "Anonymous" : key),
+            },
+        };
+        try {
+            const rv = renderReviews(F({ field: "r" }), [{ rating: 3 }]);
+            expect(rv?.textContent).toContain("Anonymous - ");
+        } finally {
+            host.GeoLeaf = before;
+        }
+    });
 });
 describe("a link opens a web page, an image may be data", () => {
     // With the core's real validator mounted as the security seam: it accepts a `data:` image,

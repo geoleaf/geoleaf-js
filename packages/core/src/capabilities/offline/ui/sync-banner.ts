@@ -9,8 +9,8 @@
  *
  * 🛑 **THE SECOND AXIS OF THIS PRODUCT HAD NO REPRESENTATION IN THE CORE.** A technician
  * spends a day off-network; nothing on screen said how many captures were still held, when
- * the device last succeeded, or whether anything had been set aside. A live `⏳ N` counter
- * did exist — in `@geoleaf-plugins/editor`'s floating tool menu — so it disappeared with the
+ * the device last succeeded, or whether anything had been set aside. A live counter
+ * did exist — in `@geoleaf-plugins/editor`'s drawing tools — so it disappeared with the
  * plugin, and the core itself painted nothing at all.
  *
  * ⚠️ **The audit's wording is requalified here**: "no permanent indicator of the write
@@ -23,8 +23,8 @@
  * state, including the one a consultation profile never leaves: online, nothing owed, never
  * synchronised, action greyed out. On a deliverable it is worse than idle — `build-deploy`
  * strips the write endpoints, so that state is the ONLY one most sessions ever see. Chrome
- * that never changes is chrome nobody reads, and this one also collided with the theme pills
- * that were already sitting at `top: 10px` of the same containing block.
+ * that never changes is chrome nobody reads, and this one also covers what sits at the top of
+ * the map.
  *
  * So the strip is **mounted and subscribed at all times, and displayed when it carries
  * information**: something owed, something set aside, or the network down. What R7 required
@@ -334,16 +334,12 @@ function _say(els: NonNullable<typeof _els>, isShown: boolean): void {
  *
  * 🛑 **BECAUSE THE STRIP OVERLAPS SURFACES THAT WERE THERE FIRST.** The map is
  * `position: absolute; inset: 0` inside `.gl-main`, so the strip does not push it down — it
- * covers it — and `#gl-theme-primary-container` (z 1001) and `#gl-theme-secondary-container`
- * (z 1000) sit at `top: 10px` of that same containing block, against this strip's z 2. The
- * theme pills therefore paint straight over the counters and over the drain button, which is
- * what a screenshot of the deployed profile showed.
+ * covers it — with the controls of the top corners, the search and the badges of the plugins.
  *
  * ⚠️ **The remedy is to STACK, not to outrank.** The repository already settled this once,
  * for the navigation banner against the position-share badge: raising a z-index there would
- * have buried a privacy indicator. Here it would bury the theme selector. So the strip
- * publishes its own footprint and says nothing about who consumes it — a capability naming
- * another capability's container is the coupling `theme-selector.css` explicitly refuses.
+ * have buried a privacy indicator. So the strip publishes its own footprint, and each surface
+ * anchored to the top adds it to its own `top`: this capability names none of them.
  *
  * ⚠️ **MEASURED, never assumed.** The height depends on the action button's `min-height`,
  * which doubles under `(pointer: coarse)`, and on the interface language. Every constant

@@ -13,8 +13,8 @@
  * layers bound via `modules.route.layers`. The line itself is rendered by the
  * GeoJSON engine — the capability only decorates the endpoints.
  *
- * Registered in `boot.ts` when `modules.route.enabled` (opt-in via
- * CapabilityRegistry). Depends on `geojson` only (the source of
+ * Always registered; `init()` is skipped when `modules.route.enabled` is `false`, and
+ * `RouteLifecycle` draws nothing unless it is `true` (opt-in). Depends on `geojson` only (the source of
  * `geoleaf:layer:added`); NOT `ui`.
  */
 

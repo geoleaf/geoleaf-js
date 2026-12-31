@@ -698,10 +698,6 @@ export interface GeoLeafConfig {
      * v1, INV-CONFIG) — e.g. `modules.offline`, `modules.editor`,
      * `modules.print`. The keys inside each block belong to the owning
      * plugin/capability; the core treats them as opaque.
-     *
-     * ⚠️ This example cited `modules.addpoi` until 17/08/2026: that plugin MERGED
-     * into `editor`, and the key it named can no longer be read by anyone. A
-     * canonical example designating a vanished module gets copied around.
      */
     modules?: Record<string, Record<string, unknown>>;
     /** Layer manager panel configuration (e.g. title). */

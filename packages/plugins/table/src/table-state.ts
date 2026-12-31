@@ -139,16 +139,13 @@ export type TableEventName = Extract<keyof GeoLeafEventMap, `geoleaf:table:${str
  * the parameter is constrained, and why the constraint DERIVES from the map
  * rather than being re-copied.
  *
- * ⚠️ Both buses carry each name — `document` **and** the map. A subscriber
- * picks one, it does not take both, otherwise it handles every event twice.
+ * `document` alone carries them: the map the table holds is the core's adapter, which
+ * emits nothing.
  */
 export function fireEvent<K extends TableEventName>(
     eventName: K,
     detail: GeoLeafEventMap[K]
 ): void {
-    if (tableState._map && typeof tableState._map.fire === "function") {
-        tableState._map.fire(eventName, detail);
-    }
     if (typeof document !== "undefined" && document.dispatchEvent) {
         document.dispatchEvent(new CustomEvent(eventName, { detail }));
     }

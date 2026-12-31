@@ -15,7 +15,7 @@
  */
 
 import { getActiveLang } from "../../../utils/i18n/i18n.js";
-import { el, safeLinkUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
+import { el, i18n, safeLinkUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
 
 /** Structural view of a price object accepted by {@link renderList}. */
 interface PriceLike {
@@ -50,7 +50,7 @@ export function isRecordElement(value: unknown): value is Record<string, unknown
 
 /** Structural view of a review entry rendered by {@link renderReviews}. */
 interface ReviewLike {
-    /** Display name of the review author; defaults to `"Anonyme"`. */
+    /** Display name of the review author; absent, the review reads as anonymous, in the active language. */
     authorName?: string;
     /** Numeric rating out of 5; non-finite values render as `0`. */
     rating?: number;
@@ -552,7 +552,7 @@ export function renderReviews(config: RenderField, value: unknown): HTMLElement 
         header.style.fontWeight = "600";
         header.style.marginBottom = "4px";
 
-        const safeAuthor = review.authorName || "Anonyme";
+        const safeAuthor = review.authorName || i18n("feature-info.review.anonymous", "Anonyme");
         const safeRating = Number.isFinite(review.rating) ? review.rating : 0;
         const verifiedMark = review.verified ? " ✓" : "";
         header.textContent = `${safeAuthor} - ⭐${safeRating}/5${verifiedMark}`;

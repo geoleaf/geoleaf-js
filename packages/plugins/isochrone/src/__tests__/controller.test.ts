@@ -137,6 +137,23 @@ describe("compute — drawing", () => {
         expect(map?.container.textContent).toBe("© Test data");
     });
 
+    it("🛑 the credit of an answer wins over the provider's; a blank one does not", async () => {
+        answer = ({ minutes }) =>
+            Promise.resolve({
+                ok: true,
+                contours: minutes.map((m) => ({
+                    minutes: m,
+                    geometry: AREA,
+                    attribution: m === 5 ? "© Test data, 2026-12-31" : " ",
+                })),
+            });
+        await computeIsochrone({ origin: ORIGIN, minutes: [5, 10] });
+        expect(listLayers().map((l) => l.attribution)).toEqual([
+            "© Test data, 2026-12-31",
+            "© Test data",
+        ]);
+    });
+
     it("puts a second batch on top, in free colours, without moving the first", async () => {
         await computeIsochrone({ origin: ORIGIN, minutes: [5, 10] });
         map?.calls.splice(0);

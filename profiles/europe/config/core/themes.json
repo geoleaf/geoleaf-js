@@ -7,9 +7,7 @@
         },
         "secondaryThemes": {
             "enabled": true,
-            "showNavigationButtons": true,
-            "position": "top-layermanager",
-            "placeholder": "Une autre carte…"
+            "position": "top-layermanager"
         }
     },
     "themes": [

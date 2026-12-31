@@ -45,6 +45,9 @@ export const PROFILE_ROOT_KEYS: ReadonlySet<string> = new Set([
     "bundleFile",
     "modules",
     "performance",
+    // profile.json, former places of the layers
+    "geojsonLayers",
+    "geojson",
     // section files
     "basemaps",
     "ui",

@@ -49,6 +49,7 @@ const langTemplateDe: LangDict = {
     "isochrone.error.httpCode":
         "Der Dienst hat die Anfrage abgelehnt (Status {status}, Code {code})",
     "isochrone.error.malformed": "Die Antwort des Dienstes ist nicht lesbar",
+    "isochrone.error.unsupportedMode": "Dieser Dienst berechnet diese Fortbewegungsart nicht",
     "isochrone.error.noMap": "Keine Karte wird angezeigt",
     "isochrone.error.busy": "Eine Berechnung läuft bereits",
     "isochrone.error.tooLong": "Dauer auf {limit} Minuten durch diesen Dienst begrenzt",

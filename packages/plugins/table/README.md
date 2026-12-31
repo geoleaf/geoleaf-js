@@ -57,16 +57,16 @@ Per layer, declare which columns the table shows under the layer's `config.table
 }
 ```
 
-You can also drive the table programmatically, once its panel is built: the first press of its menu
-function builds it, or the boot does with `defaultVisible: true`. Before that, `show()`, `open()` and
-`toggle()` open nothing and leave a warning in the log.
+You can also drive the table programmatically. `show()`, `open()` and `toggle()` build its panel when
+nothing has yet. They need the map: called before `geoleaf:map:ready`, or with the table disabled, they
+open nothing and leave a warning in the log.
 
 ```html
 <script type="module">
-    // A button of your page, pressed once the table has been opened.
+    // A button of your page.
     document.querySelector("#export-communes").addEventListener("click", () => {
-        GeoLeaf.Table.setLayer("communes");
         GeoLeaf.Table.show();
+        GeoLeaf.Table.setLayer("communes");
         GeoLeaf.Table.setSelection(["feat-1", "feat-2"]);
         GeoLeaf.Table.zoomToSelection();
         GeoLeaf.Table.exportSelection("csv", { csvSeparator: ";" });
@@ -103,7 +103,7 @@ function builds it, or the boot does with `defaultVisible: true`. Before that, `
 
 | Method                               | Description                                                                  |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
-| `show()`                             | Shows the table panel.                                                       |
+| `show()`                             | Shows the table panel, building it on the first call.                        |
 | `hide()`                             | Hides the panel and clears the highlight overlay.                            |
 | `toggle()` / `open()`                | Toggles the panel: `open` is another name for `toggle`.                      |
 | `isOpen()`                           | Tells whether the panel is shown.                                            |
@@ -139,8 +139,7 @@ opened elsewhere:
 
 ## Events
 
-Dispatched on `document`, and replicated on the map when it exposes `fire` — subscribe to
-one of the two, not both. The payloads are typed by `GeoLeafEventMap` in `@geoleaf/core`:
+Dispatched on `document`. The payloads are typed by `GeoLeafEventMap` in `@geoleaf/core`:
 
 | Event                              | Detail                                   |
 | ---------------------------------- | ---------------------------------------- |

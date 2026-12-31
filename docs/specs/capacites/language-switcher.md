@@ -4,11 +4,13 @@ title: language-switcher — le sélecteur de langue de l'interface
 capability_id: language-switcher
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # language-switcher — le sélecteur de langue de l'interface
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le choix de la langue est une fonction de réglage déclarée (`language-switcher.choice`), dessinée par l'interface en liste native ; bouton, liste maison, `display` et feuille de style disparaissent. La langue choisie est téléchargée avant le rechargement, et une langue qui n'arrive pas laisse la page en place. Relu et inchangé : le reste.
 

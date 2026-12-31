@@ -13,8 +13,8 @@
  * `whenAppReady()`: an init that runs after the reveal reads them at once.
  *
  * The DEFAULT theme is applied by ThemeEngineModule (kernel), never here.
- * Registered by `ThemeSelectorModule` when the `theme-selector` capability is enabled
- * (`modules.theme-selector.enabled === true`, **opt-in** — S8/F3).
+ * Called by `ThemeSelectorModule`, whose `init()` is skipped when
+ * `modules.theme-selector.enabled` is `false`.
  *
  * `ThemeSelectorModule` depends on `geojson` (not `ui`/`theme-engine`) so this init()
  * — and thus the `app:ready` subscription below — runs BEFORE ThemeEngineModule

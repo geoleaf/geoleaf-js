@@ -295,7 +295,7 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // measure — Turf. ⚠️ Was measured at 44.5 against a warn of 45: 0.5 KB from firing, on
     // no regression at all. Re-anchored like the rest.
     measure: { boot: { warn: 25, fail: 28 }, total: { warn: 25, fail: 28 } }, // 21.5
-    "file-import": { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.07
+    "file-import": { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 20.1
     flatgeobuf: { boot: { warn: 15, fail: 17 }, total: { warn: 15, fail: 17 } }, // 12.48
     // geocoding: zero npm deps (native fetch) + a small copied pill-search/CSS.
     // Fail raised 8 → 8.5 on 05/12/2026, by decision: the ARIA 1.2 combobox and the count of
@@ -388,12 +388,12 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // pixels long is fitted too) costs about 70 more in its shortest form. The warning stays at
     // 20 and has been showing since: the plugin is saturated, and the next addition is a
     // question to ask again, not a number to move.
-    routing: { boot: { warn: 20, fail: 24 }, total: { warn: 20, fail: 24 } }, // 17.2
-    // isochrone — no npm dependency, no lazy chunk: the entry is the whole plugin (engine
-    // adapter, stack, window, six dictionaries). Anchored on its first measure, on a purged
-    // `dist/`; until this key existed it was weighed against the default 40/60, where it could
+    routing: { boot: { warn: 20, fail: 24 }, total: { warn: 20, fail: 24 } }, // 23.98
+    // isochrone — no npm dependency. The entry holds the Valhalla adapter, the stack and the
+    // window; the IGN adapter and each language are chunks of their own. Anchored on its first
+    // measure, 13.9, on a purged `dist/`; until this key existed it was weighed against the default 40/60, where it could
     // not have fired before quadrupling.
-    isochrone: { boot: { warn: 16, fail: 19 }, total: { warn: 16, fail: 19 } }, // 13.9
+    isochrone: { boot: { warn: 16, fail: 19 }, total: { warn: 16, fail: 19 } }, // 14.7
     // studio — `lazyChunks: true`, and the split IS the plugin's weight contract: the entry
     // holds the toolbar button and the namespace, the application (window, editing model,
     // storage, stylesheet, dictionaries) is fetched on the first opening. `boot` guards that

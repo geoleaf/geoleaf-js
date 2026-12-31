@@ -87,19 +87,20 @@ have produced it — a false statement rather than a missing one.
 
 ## Configuration — `modules.routing`
 
-| Key                   | Type                 | Default           | Meaning                                                                                                                                                                  |
-| --------------------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `enabled`             | `boolean`            | `true`            | Turns the plugin on.                                                                                                                                                     |
-| `showButton`          | `boolean`            | `false`           | Offers the function `routing.panel` to the menu.                                                                                                                         |
-| `provider`            | `string`             | `"valhalla"`      | Which engine to query: `valhalla`, `osrm`, `ign`, `brouter` or a registered id. An id with no adapter yields `null` — **never a silent substitution**.                   |
-| `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty: no engine, nothing is computed. A value that does not start with `https://` is **refused**, never downgraded.                             |
-| `timeoutMs`           | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                                               |
-| `maxWaypoints`        | `number`             | `10`              | Cap on stops. Beyond it, adding is refused **with the limit named**.                                                                                                     |
-| `profile`             | `string`             | `"car"`           | Travel mode: `car`, `foot`, `bike` or `hike` (see _Hiking_ below). An unknown token **falls back** to `car` rather than reaching the engine.                             |
-| `modes`               | `string[]`           | `[]`              | Travel modes offered in the panel, in this order. Below two, no selector is shown. `profile` is the one selected at first; when it is not in the list, the first one is. |
-| `maxHikingDifficulty` | `number`             | `3`               | Hardest path accepted in `hike`, an integer from 0 to 6. Any other value falls back to `3`.                                                                              |
-| `layerId`             | `string`             | `"routing-route"` | The profile layer the computed route is published into.                                                                                                                  |
-| `labelField`          | `string \| string[]` | `"name"`          | The feature property (or ordered list of candidates) carrying a stop's display name.                                                                                     |
+| Key                   | Type                 | Default           | Meaning                                                                                                                                                                                                  |
+| --------------------- | -------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`            | `true`            | Turns the plugin on.                                                                                                                                                                                     |
+| `showButton`          | `boolean`            | `false`           | Offers the function `routing.panel` to the menu.                                                                                                                                                         |
+| `provider`            | `string`             | `"valhalla"`      | Which engine to query: `valhalla`, `osrm`, `ign`, `brouter` or a registered id. An id with no adapter yields `null` — **never a silent substitution**.                                                   |
+| `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty: no engine, nothing is computed. A value that does not start with `https://` is **refused**, never downgraded.                                                             |
+| `timeoutMs`           | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                                                                               |
+| `clientId`            | `string`             | `"geoleaf.dev"`   | Name sent as `X-Client-Id` to `valhalla1.openstreetmap.de`, which asks the software calling it for one, and to no other server. Yours goes here. A name a header cannot carry falls back on the default. |
+| `maxWaypoints`        | `number`             | `10`              | Cap on stops. Beyond it, adding is refused **with the limit named**.                                                                                                                                     |
+| `profile`             | `string`             | `"car"`           | Travel mode: `car`, `foot`, `bike` or `hike` (see _Hiking_ below). An unknown token **falls back** to `car` rather than reaching the engine.                                                             |
+| `modes`               | `string[]`           | `[]`              | Travel modes offered in the panel, in this order. Below two, no selector is shown. `profile` is the one selected at first; when it is not in the list, the first one is.                                 |
+| `maxHikingDifficulty` | `number`             | `3`               | Hardest path accepted in `hike`, an integer from 0 to 6. Any other value falls back to `3`.                                                                                                              |
+| `layerId`             | `string`             | `"routing-route"` | The profile layer the computed route is published into.                                                                                                                                                  |
+| `labelField`          | `string \| string[]` | `"name"`          | The feature property (or ordered list of candidates) carrying a stop's display name.                                                                                                                     |
 
 `showButton` defaults to `false`: the panel already opens from a feature's "Route to here" action,
 and the button in the menu is yours to add.
@@ -181,6 +182,10 @@ decide, and ask in particular for:
 - no commercial service of which the routes are an essential part.
 
 It is meant for a demonstration. An application in service names an engine of its own.
+
+The plugin names the application to that server, in the `X-Client-Id` header it asks for:
+`geoleaf.dev` unless `clientId` gives yours. The header makes the browser send a preflight, which
+that server answers; no other server receives it.
 
 ### Hiking
 

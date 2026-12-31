@@ -6,6 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { makeElement } from "./make-button.js";
 import type { TravelProfile } from "../model.js";
 
 /** The strings the selector renders, resolved in the interface language by the caller. */
@@ -36,19 +37,15 @@ export function createModePicker(
     selected: TravelProfile,
     onSelect: (mode: TravelProfile) => void
 ): HTMLFieldSetElement {
-    const group = document.createElement("fieldset");
-    group.className = "gl-routing-modes";
-    const legend = document.createElement("legend");
-    legend.className = "gl-routing-modes__legend";
+    const group = makeElement("fieldset", "gl-routing-modes");
+    const legend = makeElement("legend", "gl-routing-modes__legend");
     legend.textContent = labels.group;
     group.append(legend);
 
     for (const mode of offered) {
-        const option = document.createElement("label");
-        option.className = "gl-routing-modes__option";
-        const input = document.createElement("input");
+        const option = makeElement("label", "gl-routing-modes__option");
+        const input = makeElement("input", "gl-routing-modes__radio");
         input.type = "radio";
-        input.className = "gl-routing-modes__radio";
         input.name = GROUP;
         input.value = mode;
         input.checked = mode === selected;

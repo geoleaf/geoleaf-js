@@ -12,7 +12,8 @@ diverger de sa source.
 
 ## Comment lire ce tableau
 
-- **`I B P`** — les trois surfaces de lecture : **I**nfobulle, **B**ulle, **P**anneau. Un `·`
+- **`T P S`** — les trois surfaces de lecture, par l'initiale de leur clé : **t**ooltip
+  (l'infobulle), **p**opup (la bulle), **s**idepanel (le panneau latéral). Un `·`
   signifie que le champ n'y apparaît pas.
 - **★** marque le champ désigné par `attributes.titleField` de sa couche.
 - **`primitive`** dit ce que la valeur **EST** dans le GeoJSON ; **`widget`** dit comment on la

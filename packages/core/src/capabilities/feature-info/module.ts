@@ -16,12 +16,6 @@
  * `init()` wires the capability lifecycle (the `geoleaf:feature:click/hover` seam
  * listeners); `destroy()` detaches them and tears down the surfaces. Switched off at boot,
  * the capability never listens: setting `enabled` back to `true` later does not start it.
- *
- * Note: the former plugin registered an i18n dict via `GeoLeaf.I18n.registerDict`,
- * but the `GeoLeaf.I18n.t` read seam was never mounted (`globals.core.ts` exposes
- * only `{ registerDict, getLabel }`), so that dict was never read — the renderer
- * always used its inline fallback strings. The dead dict wiring is dropped here;
- * rendering output is byte-identical.
  */
 
 import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";

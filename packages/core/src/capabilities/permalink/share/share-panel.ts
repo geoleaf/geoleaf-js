@@ -26,7 +26,7 @@ const PANEL_CLASS = "gl-share";
 /** The link is read again this long after the map stopped: the view is written to it first. */
 const SETTLE_MS = 500;
 
-/** SVG tags allowed when sanitizing the QR markup from uqr. */
+/** SVG tags allowed when sanitizing the QR markup from `qrcode-generator`. */
 const QR_ALLOWED_TAGS = ["svg", "path", "rect", "g", "defs"];
 
 let _map: IMapAdapter | null = null;

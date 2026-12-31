@@ -4,14 +4,16 @@ title: toast-renderer — le rendu DOM des notifications
 capability_id: toast-renderer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8aa1fbff5
-date: 29 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # toast-renderer — le rendu DOM des notifications
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/toast-renderer/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (seconde série de retours).** `8aa1fbff5` : sur tablette, un message se tient au-dessus des barres du pied de l'écran. Relu et inchangé : le reste.
 

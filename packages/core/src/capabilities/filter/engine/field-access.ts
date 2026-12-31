@@ -9,9 +9,7 @@
  * Filter engine — feature field access (S5, F1).
  *
  * Reads attribute values by dotted path, geometry-agnostic. Reuses the
- * `getNestedValue` / `haversine` / `normalizeTags` helpers now co-located in the
- * capability (`../filters/`, relocated from the former `built-in/filters` in F4.4)
- * so the behaviour is byte-identical and no logic is duplicated.
+ * `getNestedValue` / `haversine` / `normalizeTags` helpers of this folder.
  */
 
 import { getNestedValue } from "./nested-value.js";

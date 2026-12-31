@@ -1,7 +1,7 @@
 {
     "_comment": "NONNULL-ASSERTION-DEBT — assertions `!` et `as unknown` gelées. Cette liste ne peut que RÉTRÉCIR (NNA-02). Elle NE contient PAS les `arr[i]!` : ceux-là sont interdits sans exception (NNA-04), parce qu'une lecture indexée assertée est une erreur `noUncheckedIndexedAccess` qu'on a tue. Le reste est de la dette `strictNullChecks` (palier Q3), instruite dans le registre de dette interne. Régénérer avec --update-baseline UNIQUEMENT après avoir corrigé, jamais pour faire taire. `indexedAs` gèle à part les lectures indexées assertées par `as T` (NNA-05) : même effet qu'un `arr[i]!`, même règle, la liste ne peut que rétrécir.",
     "_generated": "node scripts/check-nonnull-assertion-debt.cjs --update-baseline",
-    "count": 188,
+    "count": 187,
     "entries": [
         "packages/core/src/adapters/maplibre/maplibre-hatch-patterns.ts::ctx::!::canvas.getContext(\"2d\")",
         "packages/core/src/app/app-types.ts::asGeoLeafConfig::as-unknown::config",
@@ -106,7 +106,6 @@
         "packages/core/src/kernel/map/facade.ts::init::!::_instances.get(id)",
         "packages/core/src/kernel/map/map-container.ts::_g::as-unknown::globalThis",
         "packages/core/src/kernel/map/theme.ts::_g::as-unknown::globalThis",
-        "packages/core/src/kernel/security/escaping.ts::createSafeElement::!::options.attributes",
         "packages/core/src/kernel/security/sanitizers.ts::cleanNode::!::el.getAttribute(attr)",
         "packages/core/src/kernel/security/sanitizers.ts::href::!::(node as Element).getAttribute(\"href\")",
         "packages/core/src/kernel/security/sanitizers.ts::sanitizeSvgContent::as-unknown::svgEl",

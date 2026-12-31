@@ -4,7 +4,7 @@
  *
  * ONE entry point answering one question: what does this surface paint for this
  * layer? It reads the new root `attributes` block first and falls back to the
- * legacy `capabilities.feature-info` binding while the migration is in flight.
+ * older per-layer `capabilities.feature-info` binding, still accepted.
  *
  * ⚠️ Two things disappeared here, and both were the same defect wearing two hats.
  *
@@ -55,9 +55,8 @@ type BindingAbsence =
 /**
  * Reads a layer's legacy `capabilities.feature-info` binding.
  *
- * ⚠️ Kept only until the three profiles are migrated. It is the
- * `getConfig` façade member's return type, so it also outlives the migration as a
- * public API shape — that removal is a separate, breaking decision.
+ * A profile written before the `attributes` block may still carry it, and it is the return
+ * type of the `getConfig` façade member: removing it would be a breaking change.
  *
  * @param layerId - The layer to read.
  * @returns The legacy binding, or `null`.

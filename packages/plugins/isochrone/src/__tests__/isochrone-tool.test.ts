@@ -373,6 +373,14 @@ describe("the zones, under the options", () => {
         expect(document.activeElement).toBe(page.holder.querySelector(".gl-isochrone__layers"));
     });
 
+    it("leave no « zones added » behind once they are gone", async () => {
+        openIsochrone();
+        await clickMap();
+        expect(labels()).toContain("isochrone.status.done");
+        page.holder.querySelector<HTMLButtonElement>(".gl-isochrone__clear")?.click();
+        expect(labels()).not.toContain("isochrone.status.done");
+    });
+
     it("go with the application", async () => {
         openIsochrone();
         await clickMap();

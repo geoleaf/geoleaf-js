@@ -187,8 +187,8 @@ document.addEventListener("geoleaf:ws:send-dropped", (e) => {
 | `connectedAt`      | `string \| null` | ISO 8601 timestamp of the last successful connection. `null` if never connected. |
 | `reconnectCount`   | `number`         | Total successful reconnections since `init()`.                                   |
 | `messagesSent`     | `number`         | Messages sent, including those replayed from the buffer.                         |
-| `messagesReceived` | `number`         | Reserved: always `0`, no transport feeds it.                                     |
-| `lastPingMs`       | `number \| null` | Reserved: always `null`, no transport feeds it.                                  |
+| `messagesReceived` | `number`         | Messages delivered on the subscribed channels.                                   |
+| `lastPingMs`       | `number \| null` | Round trip of the last answered ping, in milliseconds; `null` before the first.  |
 | `activeChannels`   | `string[]`       | Names of the currently subscribed channels.                                      |
 | `queueLength`      | `number`         | Number of messages waiting in the buffer.                                        |
 
@@ -273,7 +273,8 @@ GeoLeaf.Ws.subscribe("layer-updates", (payload) => {
 
 ## Custom transport
 
-To replace or complement `native-ws`, register your own `IWsTransport` implementation:
+To replace or complement `native-ws`, register your own `IWsTransport` implementation (the type is
+exported by the package):
 
 ```js
 import { registerTransport } from "@geoleaf-plugins/websocket";
@@ -329,9 +330,8 @@ own for unit tests.
 > judged not worth a second build entry and its type emission.
 >
 > **What to do instead:** implement `IWsTransport` yourself (it is five methods) and register it
-> with `registerTransport()`, exactly as the snippet below does. The interface is not
-> exported from the package root: its shape is in `src/transports/i-ws-transport.ts`, and
-> TypeScript checks your factory against it through `registerTransport()`. `test-utils/mock-transport.ts` in the
+> with `registerTransport()`, exactly as the snippet below does. The package root exports the type,
+> with those of its members: `import type { IWsTransport, WsError } from "@geoleaf-plugins/websocket"`. `test-utils/mock-transport.ts` in the
 > repository is a working reference you may copy from.
 
 ```js

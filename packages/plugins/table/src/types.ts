@@ -180,8 +180,6 @@ export interface TableMap {
     on(eventName: string, handler: (e: TableMapEvent) => void): void;
     /** Unsubscribe — what the teardown gives back (guarded: a stub map may lack it). */
     off?(eventName: string, handler: (e: TableMapEvent) => void): void;
-    /** Emit an event (guarded by a `typeof === "function"` check before use). */
-    fire?(eventName: string, detail?: unknown): void;
     removeLayer?(layerId: string): void;
     addGeoJSONLayer?(id: string, data: unknown, style: unknown): void;
     fitBounds?(bounds: unknown, options?: unknown): void;

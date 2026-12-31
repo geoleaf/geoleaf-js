@@ -912,7 +912,8 @@ try {
 
     // Same parser: `### Security` had no key, so a release made only of one was published with
     // every list empty and a bare title. Security goes first in `correctifs` even when written
-    // last, and names the release; a Security-less release keeps the title of its first Added.
+    // last, and names the release; a Security-less release keeps the title of its first Added. A major
+    // version is breaking, whatever its sections are called.
     assertThat("deploy-docs : `### Security` paraît en tête des correctifs et au titre", () => {
         delete require.cache[require.resolve("./deploy-docs.cjs")];
         const { parseChangelog } = require("./deploy-docs.cjs");
@@ -950,7 +951,7 @@ try {
                 "GeoLeaf v3.0.3 — sealed hole / true /  / sealed hole",
                 "GeoLeaf v3.0.2 — first hole / false / new member / first hole,second hole,plain fix",
                 "GeoLeaf v3.0.1 — sole member / false / sole member / other fix",
-                "GeoLeaf v3.0.0 / false /  / last fix",
+                "GeoLeaf v3.0.0 / true /  / last fix",
             ];
             const failures = want
                 .map((w, i) => (got[i] === w ? "" : `« ${got[i]} » au lieu de « ${w} »`))

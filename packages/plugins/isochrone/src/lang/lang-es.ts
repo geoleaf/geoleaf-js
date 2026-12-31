@@ -48,6 +48,7 @@ const langTemplateEs: LangDict = {
     "isochrone.list.moved": "{row}: posición {rank} de {count}",
     "isochrone.error.httpCode": "El motor rechazó la solicitud (estado {status}, código {code})",
     "isochrone.error.malformed": "La respuesta del motor es ilegible",
+    "isochrone.error.unsupportedMode": "Este servicio no calcula este modo de desplazamiento",
     "isochrone.error.noMap": "No se muestra ningún mapa",
     "isochrone.error.busy": "Ya hay un cálculo en curso",
     "isochrone.error.tooLong": "Duración limitada a {limit} minutos por este motor",

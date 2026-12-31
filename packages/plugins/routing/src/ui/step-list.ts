@@ -12,7 +12,7 @@ import { createReorderableList } from "@geoleaf/host-runtime";
 import type { Waypoint, RouteResult } from "../model.js";
 import { roleAt } from "../composition.js";
 import { legSummaries } from "../legs.js";
-import { makeButton } from "./make-button.js";
+import { makeButton, makeElement } from "./make-button.js";
 
 /**
  * ## Why reordering has BUTTONS and not only a drag
@@ -100,8 +100,7 @@ interface Row {
  * @returns The list, empty until its first {@link StepList.render}.
  */
 export function createStepList(labels: StepListLabels, handlers: StepListHandlers): StepList {
-    const list = document.createElement("ol");
-    list.className = "gl-routing-steps";
+    const list = makeElement("ol", "gl-routing-steps");
     // ⚠️ `role="list"` on an element that already IS one, and it is not redundant here: the
     // stylesheet sets `list-style: none` on this list, and WebKit drops list semantics from a
     // list whose computed `list-style-type` is `none` — the one case where restating the native
@@ -114,8 +113,7 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
 
     let rows: Row[] = [];
     let seq = 0;
-    const empty = document.createElement("li");
-    empty.className = "gl-routing-steps__empty";
+    const empty = makeElement("li", "gl-routing-steps__empty");
     empty.textContent = labels.empty;
 
     const missing = missingOriginRow(labels);
@@ -203,8 +201,7 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
 
 /** The row of a start still to be given. */
 function missingOriginRow(labels: StepListLabels): HTMLLIElement {
-    const item = document.createElement("li");
-    item.className = "gl-routing-steps__item gl-routing-steps__item--missing";
+    const item = makeElement("li", "gl-routing-steps__item gl-routing-steps__item--missing");
     const role = span("gl-routing-steps__role");
     role.textContent = labels.origin;
     const name = span("gl-routing-steps__name");
@@ -220,9 +217,7 @@ function nameOf(wp: Waypoint | undefined): string {
 
 /** An empty span of a class. */
 function span(className: string): HTMLElement {
-    const el = document.createElement("span");
-    el.className = className;
-    return el;
+    return makeElement("span", className);
 }
 
 /**

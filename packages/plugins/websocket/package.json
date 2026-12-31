@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/websocket",
-    "version": "1.0.7",
+    "version": "1.1.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf WebSocket Plugin — Generic real-time transport infrastructure for GeoLeaf JS",

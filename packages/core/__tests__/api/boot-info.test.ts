@@ -64,7 +64,7 @@ describe("api/boot-info", () => {
         it("defaults version to VERSION_FALLBACK when missing", () => {
             const GeoLeaf = { plugins: { getLoadedPlugins: () => [] } };
             const out = BootInfo.buildMessage(GeoLeaf);
-            expect(out.title).toContain("3.0.0-dev");
+            expect(out.title).toContain("0.0.0-dev");
         });
 
         it("message is open source when no plugins", () => {

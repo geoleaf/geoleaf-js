@@ -15,8 +15,8 @@
  * registered before the engine dispatches `geoleaf:theme:applied` → `app:ready`. That rank
  * no longer carries the mount on its own: the lifecycle subscribes through `whenAppReady()`,
  * which mounts at once after the reveal.
- * Registered by the preset loop via `CapabilityRegistry.isEnabled("theme-selector", …)`
- * (`modules.theme-selector.enabled`, **opt-in** — défaut `false`, S8/F3).
+ * Always registered; the preset loop skips `init()` when `modules.theme-selector.enabled` is
+ * `false`. Offering the themes in the interface is opt-in, on the same key set to `true`.
  */
 
 import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";

@@ -724,10 +724,7 @@ export interface GeoLeafPopupActionDetail {
 // is therefore not the point of the change: it is its CONSEQUENCE. The point was to make
 // the gate seeing.
 //
-// ⚠️ **All ten go out on BOTH buses** — `document.dispatchEvent` AND `map.fire`
-// (`plugins/table/src/table-state.ts`). A subscriber must pick one; subscribing to both
-// delivers every event twice. This is written on each key because it is the trap the
-// integrator will hit, not the one the maintainer hits.
+// All ten go out on `document`, and there only.
 
 /** Minimal structural view of a feature as the `table` plugin carries it around. */
 interface GeoLeafTableFeature {

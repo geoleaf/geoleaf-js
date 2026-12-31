@@ -28,7 +28,7 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.cacheMinZoom` | number | — | — | — | — |
 | `basemaps.{id}.defaultBasemap` | boolean | — | — | — | Set to true to make this the active basemap on startup. |
 | `basemaps.{id}.encoding` | string | — | — | — | No effect: nothing reads it. The encoding of elevation tiles is declared by `demEncoding`. Still accepted so that existing profiles stay valid. |
-| `basemaps.{id}.fallbackUrl` | string | — | — | — | Raster tile URL fallback when MapLibre GL is unavailable. |
+| `basemaps.{id}.fallbackUrl` | string | — | — | — | Tile address used when `url` is absent. It is not a second server: nothing falls back to it when `url` fails. |
 | `basemaps.{id}.hillshade` | object | — | — | — | Relief shading drawn from a raster-dem source. Read in two ways. On a basemap of `type: "hillshade"` the shading IS the basemap. On a basemap of any other type it is read only when `overlay` is true, and is then drawn OVER that basemap, which stays what it is. |
 | `basemaps.{id}.hillshade.accentColor` | string | — | — | — | Accent colour of the hillshade layer (`hillshade-accent-color`). Any CSS colour. |
 | `basemaps.{id}.hillshade.beforeLayer` | string | — | — | — | Vector basemap only: id of the layer of the basemap's style the overlay is inserted before — typically its first water or road layer, so that the shading covers the land fills and stays under water, roads and labels. Absent, or naming a layer the style does not have: the overlay goes before the first `symbol` layer of the style, which keeps the labels readable but shades whatever is drawn under them, water and roads included. |
@@ -139,6 +139,8 @@ geoleaf.config.json — root configuration file loaded at application startup. S
 | `data.profileBundle` | object | — | — | — | The active profile handed over in memory instead of being fetched. Carries both on-disk artefacts: `profile` (profile.json) and `bundle` (profile-bundle.json). Present, no HTTP request is issued for the profile configuration; absent, the cascade stays the default path. |
 | `data.profilesBasePath` | string | — | `"profiles"` | — | Base path to the profiles directory: a path relative to the page, or an absolute http(s) URL when the profiles live on another server. The active profile is read at `<profilesBasePath>/<activeProfile>/profile.json`; a trailing slash is ignored. An absolute base is kept as-is by the build, which then derives neither `availableProfiles` nor `profileVersion`. |
 | `data.profileVersion` | string \| number | — | `0` | — | Empreinte de CONTENU du profil, ajoutée en `?t=` à chaque requête de ressource de profil — `profile.json`, `mapping.json`, les fichiers de section, les configs de couche et le bundle. ⚠️ Opaque, et JAMAIS une date : la valeur n'est ni lue ni comparée ni ordonnée, seul importe qu'elle change quand le contenu change — une empreinte, un compteur de révision, un identifiant de déploiement. Une horloge défait le mécanisme, puisqu'elle change à chaque chargement et fait re-télécharger ce qui n'a pas bougé. Fournie par l'APPLICATION INTÉGRANTE, seule à savoir quand son profil a changé ; l'écrire dans `profile.json` est trop tard, le jeton est résolu avant que ce fichier soit requêté. Absente, le jeton vaut `0` — URL fixe, comportement historique conservé, mais un serveur envoyant un `max-age` long épingle alors le profil et toutes ses annexes pour la durée de cet en-tête. |
+| `data.useMapping` | boolean | — | — | — | Former name of `enableProfilePoiMapping`, read last. Write `enableProfilePoiMapping`. |
+| `data.useProfilePoiMapping` | boolean | — | — | — | Former name of `enableProfilePoiMapping`, read when that one is absent. Write `enableProfilePoiMapping`. |
 | `debug` | boolean | — | `false` | — | Enable verbose debug logging, a CLOCK-based cache-bust (?t=<epoch ms>) on config requests, and skipBundle (the pre-built profile bundle is ignored, so section files edited in a deployed profile are picked up without a rebuild). ⚠️ The clock TAKES PRECEDENCE over `data.profileVersion`: it is a debugging mode, and it defeats every cache on every load — including the browser cache and the service worker's. It is not the answer to a stale profile in production; `data.profileVersion` is. |
 | `logging` | object | — | — | — | Logging verbosity. |
 | `logging.level` | string | — | `"info"` | "debug" \| "info" \| "warn" \| "error" \| "production" | Minimum log level displayed in console. |
@@ -148,7 +150,7 @@ geoleaf.config.json — root configuration file loaded at application startup. S
 
 _GeoLeaf Layer Config_
 
-Per-layer configuration file (layers/*/[name]_config.json). Defines data source, styles, popup, table, clustering. Strict schema (PRF-SCHEMA, Profile Contract v1). Polymorphic / plugin-extended blocks (data, popup.fields, sidepanelConfig.detailLayout, realtimeLayer, write) stay permissive — see PROFILE_CONTRACT_SPEC §7. ⚠️ There is no `formSchema` key: capture is a projection of the single field list (`attributes.fields[].edit`), which is strict rather than permissive. Aliases geometryType↔geometry and tooltipMode↔tooltip.mode are tolerated.
+Per-layer configuration file (layers/*/[name]_config.json). Defines data source, styles, popup, table, clustering. Strict schema (PRF-SCHEMA, Profile Contract v1). Polymorphic / plugin-extended blocks (data, realtimeLayer, write) stay permissive — see PROFILE_CONTRACT_SPEC §7. ⚠️ There is no `formSchema` key: capture is a projection of the single field list (`attributes.fields[].edit`), which is strict rather than permissive. Aliases geometryType↔geometry and tooltipMode↔tooltip.mode are tolerated.
 
 | Chemin | Type | Requis | Défaut | Valeurs | Description |
 | ------ | ---- | ------ | ------ | ------- | ----------- |
@@ -213,7 +215,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].edit.options.uploadEndpoint` | string | — | — | — | — |
 | `attributes.fields[].edit.options.variant` | string | — | — | "primary" \| "secondary" \| "danger" | `action` only — visual weight of the button: `primary` is the filled accent button (also the look of a button declaring none), `secondary` and `danger` are outlined. Rendered as the `gl-poi-popup__action--<variant>` modifier plus `data-gl-variant`; the legacy `capabilities.feature-info` descriptor carries the same key flat. |
 | `attributes.fields[].edit.required` | boolean | — | — | — | — |
-| `attributes.fields[].edit.widget` | string | — | — | "badge" \| "checkbox" \| "coordinates" \| "date" \| "dropdown" \| "email" \| "gallery" \| "hours" \| "image" \| "link" \| "list" \| "longtext" \| "metric" \| "number" \| "phone" \| "price" \| "radio" \| "rating" \| "reviews" \| "table" \| "tags" \| "text" \| "url" | Capture widget, when it differs from the reading one. `action` is absent from this list on purpose: field-renderer registers no action component, so it has no capture form at all. |
+| `attributes.fields[].edit.widget` | string | — | — | "badge" \| "checkbox" \| "color" \| "coordinates" \| "date" \| "dropdown" \| "email" \| "gallery" \| "hours" \| "image" \| "link" \| "list" \| "longtext" \| "metric" \| "number" \| "phone" \| "price" \| "radio" \| "rating" \| "reviews" \| "table" \| "tags" \| "text" \| "url" | Capture widget, when it differs from the reading one. `action` is absent from this list on purpose: field-renderer registers no action component, so it has no capture form at all. |
 | `attributes.fields[].field` | string | oui | — | — | Dotted path to the value inside the feature (e.g. "properties.statut"). |
 | `attributes.fields[].label` | string | oui | — | — | — |
 | `attributes.fields[].options` | `attributeOptions` | — | — | — | — |
@@ -262,7 +264,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].options.uploadEndpoint` | string | — | — | — | — |
 | `attributes.fields[].options.variant` | string | — | — | "primary" \| "secondary" \| "danger" | `action` only — visual weight of the button: `primary` is the filled accent button (also the look of a button declaring none), `secondary` and `danger` are outlined. Rendered as the `gl-poi-popup__action--<variant>` modifier plus `data-gl-variant`; the legacy `capabilities.feature-info` descriptor carries the same key flat. |
 | `attributes.fields[].primitive` | string | oui | — | "string" \| "number" \| "boolean" \| "string[]" \| "object" \| "object[]" | What the value IS in the GeoJSON. ⚠️ `badge`, `link` and `price` hold OBJECTS, not scalars — handing one to a plain text renderer is what produces `[object Object]`. |
-| `attributes.fields[].widget` | string | oui | — | "action" \| "badge" \| "checkbox" \| "coordinates" \| "date" \| "dropdown" \| "email" \| "gallery" \| "hours" \| "image" \| "link" \| "list" \| "longtext" \| "metric" \| "number" \| "phone" \| "price" \| "radio" \| "rating" \| "reviews" \| "table" \| "tags" \| "text" \| "url" | 23 components registered by field-renderer, plus `action` — which is NOT one: field-renderer has no action component. It is a core-only reading widget, a button emitting `geoleaf:popup:action`. This list is the reference vocabulary; the core render tables align on it. |
+| `attributes.fields[].widget` | string | oui | — | "action" \| "badge" \| "checkbox" \| "color" \| "coordinates" \| "date" \| "dropdown" \| "email" \| "gallery" \| "hours" \| "image" \| "link" \| "list" \| "longtext" \| "metric" \| "number" \| "phone" \| "price" \| "radio" \| "rating" \| "reviews" \| "table" \| "tags" \| "text" \| "url" | The components registered by field-renderer, plus `action` — which is NOT one: field-renderer has no action component. It is a core-only reading widget, a button emitting `geoleaf:popup:action`. This list is the reference vocabulary; the core render tables align on it. |
 | `attributes.titleField` | string | — | — | — | Names one entry of `fields`, by its `field` path. That field becomes the title of each surface it is displayed on: a popup or a side panel whose `display.surfaces` does not list it opens without a title. |
 | `capabilities` | object | — | — | — | Plugin capability bindings keyed by capability id. `feature-info` is typed below because it is the LEGACY attribute model, superseded by the root `attributes` block: it stays valid for the migration window (both shapes are live) and disappears with the dry switch. Any other capability id stays opaque and plugin-owned. |
 | `cluster` | boolean | — | `false` | — | FlatGeobuf layers only (`plugin: "flatgeobuf"`): point clustering on or off. Read by the plugin's loader, and by nothing else — the schema refuses the key on any other layer, where clustering is the `clustering` object. The plugin does not read `clustering`. |
@@ -346,7 +348,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.raster.version` | string | — | — | — | `wms` only: WMS version. Default `1.3.0`. |
 | `data.realtime` | object | — | — | — | Realtime data block (realtime-layer/websocket plugins) — kept permissive (plugin-owned). |
 | `data.url` | string | — | — | — | Source URL of a PLUGIN-BACKED layer (e.g. flatgeobuf), resolved by the plugin rather than the core loader. ⚠️ NOT an alias of `dataUrl`: the theme applier's `_resolveDataFilePath` reads it ONLY when `plugin` is set, and falls through to `dataUrl` otherwise. The two keys select two different loaders — merging them would break the plugin path. |
-| `data.vectorTiles` | object | — | — | — | Optional vector tile source (MVT). |
+| `data.vectorTiles` | object | — | — | — | Optional vector tile source (MVT). Needs `enabled: true` and an absolute `tilesUrl`; otherwise the layer is read as GeoJSON. |
 | `data.vectorTiles.enabled` | boolean | — | — | — | — |
 | `data.vectorTiles.interactive` | boolean | — | — | — | — |
 | `data.vectorTiles.layerName` | string | — | — | — | — |
@@ -354,7 +356,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.vectorTiles.maxZoom` | number | — | — | — | — |
 | `data.vectorTiles.minZoom` | number | — | — | — | — |
 | `data.vectorTiles.scheme` | string | — | — | "xyz" \| "tms" | Tile grid scheme (vector-tiles.ts). "xyz" (MapLibre default, y-down) or "tms" (y-up — e.g. IGN Géoplateforme). |
-| `data.vectorTiles.tilesDirectory` | string | — | — | — | — |
+| `data.vectorTiles.tilesDirectory` | string | — | — | — | No effect: without an absolute `tilesUrl` the layer is read as GeoJSON, and with one this directory is not used. Still accepted so that existing profiles stay valid. |
 | `data.vectorTiles.tilesUrl` | string | — | — | — | Remote tile URL — MVT template ({z}/{x}/{y}) or .pmtiles file. |
 | `defaultVisible` | boolean | — | `true` | — | FlatGeobuf layers only (`plugin: "flatgeobuf"`): whether the layer is visible once loaded. Read by the plugin's loader, and by nothing else — the schema refuses the key on any other layer, whose visibility belongs to the themes (`layers[].visible`). |
 | `editableGeometryTypes` | array | — | — | — | Allowed geometry types for edition, in CANONICAL GeoJSON casing. ⚠️ This is NOT the same vocabulary as `geometry`/`geometryType`, which are domain lowercase — the two are deliberately kept apart (contracts/attributes.contract.ts: GeometryCanonicalType vs GeometryDomainName). The editor maps a drawing mode back to this casing (editor mode-names.ts geometryTypeForMode), so a lowercase value here matches nothing and drops the layer out of the edition picker with no error. The enum is what makes that failure loud. |
@@ -608,6 +610,9 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `Files.modules` | object | — | — | — | Module id -> plugin config file path (layout v2: config/plugins/<moduleId>.json). Each file content is merged into modules.<id> (Plugin Contract v1, INV-CONFIG). |
 | `Files.themesFile` | string | — | — | — | Path to the themes file (layout v2: config/core/themes.json). |
 | `Files.uiFile` | string | — | — | — | Path to the UI config file (layout v2: config/core/ui.json). |
+| `geojson` | object | — | — | — | Holds the former `geojson.layers`. |
+| `geojson.layers` | array | — | — | — | Former place of the layers, read after `geojsonLayers`. Write the file named by `Files.layersFile`. |
+| `geojsonLayers` | array | — | — | — | Former place of the layers, read before the file named by `Files.layersFile`. Write that file. |
 | `icon` | string | — | — | — | Emoji of the profile, harvested into `data.availableProfiles` and returned by `GeoLeaf.ProfileSwitcher.list()`. The selector does not draw it: an option holds text only, and a screen reader spelled the emoji out. Optional. |
 | `id` | string | oui | — | — | Unique profile identifier. Must match the directory name. |
 | `label` | string | — | — | — | Human-readable profile label. |
@@ -833,9 +838,9 @@ themes.json — layer visibility presets (themes) for a GeoLeaf profile. Strict 
 | `config.primaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | No effect: nothing reads it, the primary themes control has one place. Still accepted so that existing profiles stay valid. |
 | `config.secondaryThemes` | object | — | — | — | — |
 | `config.secondaryThemes.enabled` | boolean | — | — | — | Show secondary themes UI. |
-| `config.secondaryThemes.placeholder` | string | — | — | — | Placeholder text for secondary theme selector. |
+| `config.secondaryThemes.placeholder` | string | — | — | — | No effect: the map is chosen in a list, which shows no placeholder. Still accepted so that existing profiles stay valid. |
 | `config.secondaryThemes.position` | string | — | — | "top-map" \| "top-layermanager" | No effect: nothing reads it, the secondary themes control has one place. Still accepted so that existing profiles stay valid. |
-| `config.secondaryThemes.showNavigationButtons` | boolean | — | — | — | Show prev/next navigation buttons. |
+| `config.secondaryThemes.showNavigationButtons` | boolean | — | — | — | No effect: nothing reads it. Still accepted so that existing profiles stay valid. |
 | `defaultTheme` | string | — | — | — | ID of the theme active on startup (canonical, root-level). Absent, or naming no theme of the list: the first theme with an id, which also decides the layers loaded at startup. |
 | `themes` | array | — | — | — | Theme definitions. |
 | `themes[].description` | string | — | — | — | Theme description. |
@@ -868,7 +873,7 @@ ui.json — UI controls, search/filter panel, layer manager and scale configurat
 | `layerManagerConfig.sections[].label` | string | — | — | — | — |
 | `layerManagerConfig.sections[].order` | number | — | — | — | — |
 | `ui` | object | — | — | — | UI control visibility flags and global settings. |
-| `ui.interactiveShapes` | boolean | — | — | — | Make GeoJSON shapes / accuracy circle interactive (clickable). Default false. Read by the GeoJSON style resolver, geolocation accuracy layer and route layers. |
+| `ui.interactiveShapes` | boolean | — | — | — | Whether the accuracy circle of the geolocation answers a click. Default false. The layers of the profile do not read it: each has its own `interactiveShape`. |
 | `ui.language` | string | — | — | — | — |
 | `ui.lineHitTolerance` | oneOf | — | `6` | — | Default, for every layer, of `interaction.lineHitTolerance`: pixels on each side of a line's axis that a click or a hover still lands on the line, through a transparent band drawn under it. `0` or `false`: the drawn stroke only. A layer's own value wins. |
 | `ui.openPanel` | string | — | — | — | Panel open when the application starts, on a wide screen: "filters", "layers", "legend", or the id of a panel a plugin registers. Absent: none. |

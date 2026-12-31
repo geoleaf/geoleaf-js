@@ -96,9 +96,8 @@ function pkgGlob(name, rest) {
 //
 // ⚠️ Spread into EVERY block that sets `no-restricted-imports` on files under
 // `modules/`. ESLint flat config OVERRIDES (does not merge) a rule when a later
-// block matches the same file — so the `ui/mobile` and `ui/desktop` blocks below,
-// which live under `modules/`, would silently drop this boundary if they set the
-// rule without re-including it.
+// block matches the same file: a block that sets the rule without re-including
+// this boundary would silently drop it.
 const KERNEL_APP_BOUNDARY = {
     group: ["**/app/*", "**/app/**"],
     message:
@@ -745,53 +744,6 @@ export default [
         ],
         rules: {
             "no-restricted-imports": ["error", { patterns: [KERNEL_APP_BOUNDARY] }],
-        },
-    },
-
-    // ── 6ter. UI mobile/desktop boundary (archi backlog B.4) ─────────────────
-    // The mobile toolbar (ui/mobile/) and the desktop panel (ui/desktop/) are
-    // independent surfaces that must NOT import each other — shared logic belongs
-    // in ui/ root (filter-panel, content-builder, notifications, theme…). Any
-    // cross-platform wiring (e.g. the theme toggle injected into the mobile DOM)
-    // is done via shared helpers + DOM, never a direct mobile↔desktop import.
-    {
-        files: ["packages/core/src/kernel/ui/mobile/**/*.ts"],
-        rules: {
-            "no-restricted-imports": [
-                "error",
-                {
-                    patterns: [
-                        {
-                            group: ["**/ui/desktop/**", "**/desktop/desktop-panel*"],
-                            message:
-                                "ui/mobile must not import ui/desktop — put shared logic in ui/ root (archi B.4 boundary).",
-                        },
-                        // Re-included: this block lives under modules/ and would otherwise
-                        // override block 6ter (a). See KERNEL_APP_BOUNDARY.
-                        KERNEL_APP_BOUNDARY,
-                    ],
-                },
-            ],
-        },
-    },
-    {
-        files: ["packages/core/src/kernel/ui/desktop/**/*.ts"],
-        rules: {
-            "no-restricted-imports": [
-                "error",
-                {
-                    patterns: [
-                        {
-                            group: ["**/ui/mobile/**", "**/mobile/mobile-toolbar*"],
-                            message:
-                                "ui/desktop must not import ui/mobile — put shared logic in ui/ root (archi B.4 boundary).",
-                        },
-                        // Re-included: this block lives under modules/ and would otherwise
-                        // override block 6ter (a). See KERNEL_APP_BOUNDARY.
-                        KERNEL_APP_BOUNDARY,
-                    ],
-                },
-            ],
         },
     },
 

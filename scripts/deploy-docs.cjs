@@ -197,18 +197,20 @@ function stripMarkdown(text) {
 /** Resolve the section key from a ### heading line. */
 function resolveSectionKey(heading, entry) {
     const sec = heading.toLowerCase();
-    // Before `breaking`, which keeps no bullet: a breaking security fix must still be listed.
+    // Before `breaking`: a breaking security fix is still a security fix.
     if (sec.startsWith("security")) {
         entry.breaking ||= sec.includes("breaking");
         return "security";
     }
     if (sec.includes("breaking")) {
         entry.breaking = true;
-        return "breaking";
+        // A removal said breaking is still a removal.
+        return sec.startsWith("removed") ? "removed" : "changed";
     }
     if (sec.includes("added") || sec.includes("ajout")) return "added";
     if (sec.includes("fixed") || sec.includes("correction")) return "fixed";
     if (sec.includes("removed") || sec.includes("suppri")) return "removed";
+    if (sec.includes("changed") || sec.includes("deprecated")) return "changed";
     return null;
 }
 
@@ -218,13 +220,35 @@ function pushBullet(entry, sectionKey, text) {
     else if (sectionKey === "added") entry.ajouts.push(text);
     else if (sectionKey === "fixed") entry.correctifs.push(text);
     else if (sectionKey === "removed") entry.suppressions.push(text);
+    else if (sectionKey === "changed") entry.changements.push(text);
 }
 
 /** Build a human-readable title from the leading bullet, or the bare version without one. */
 function buildTitle(version, bullet) {
     if (!bullet) return `GeoLeaf v${version}`;
-    const firstBullet = bullet.replace(/^[^:—–]+[:\-–]\s*/, "").substring(0, 60);
-    return `GeoLeaf v${version} — ${firstBullet}`;
+    // What the bullet announces: up to its first full stop, parenthesis or colon.
+    const [announced = bullet] = bullet.split(/\s\(|[.:](?:\s|$)/);
+    const short = announced.length > 80 ? `${announced.slice(0, 79).trimEnd()}…` : announced;
+    return `GeoLeaf v${version} — ${short}`;
+}
+
+/**
+ * The lines of a changelog, each bullet whole on one line: they are wrapped in the source, and a
+ * bullet read line by line stopped in the middle of its first sentence.
+ *
+ * @param {string} markdown The changelog.
+ * @returns {string[]} Its lines, an indented line joined to the bullet it continues.
+ */
+function unwrapBullets(markdown) {
+    /** @type {string[]} */
+    const lines = [];
+    for (const line of markdown.split("\n")) {
+        const last = lines.length - 1;
+        const isContinuation = /^\s+\S/.test(line) && lines[last]?.startsWith("- ");
+        if (isContinuation) lines[last] += ` ${line.trim()}`;
+        else lines.push(line);
+    }
+    return lines;
 }
 
 /** Process one line against the current version entry; return updated section key. */
@@ -247,14 +271,15 @@ function processLine(line, current, currentSection) {
  * Only a `## [x.y.z] - YYYY-MM-DD` heading opens a version — the core's. Any other `## `
  * heading closes the current one, so `[Unreleased]` and a section dated under a plugin's own
  * name are left out of the notes. `### Security` is listed first in `correctifs` and titles
- * the release; `### Changed` has no place in the schema and is left out.
+ * the release; `### Breaking` and `### Changed` share `changements`. A major version is breaking,
+ * whatever its sections are called.
  *
  * @param {string} changelogPath Path to the changelog.
  * @param {number} [maxVersions=5] How many versions to return, newest first.
  * @returns {Array<object>} The patchnotes entries.
  */
 function parseChangelog(changelogPath, maxVersions = 5) {
-    const lines = fs.readFileSync(changelogPath, "utf-8").split("\n");
+    const lines = unwrapBullets(fs.readFileSync(changelogPath, "utf-8"));
     const versions = [];
     let current = null;
     let currentSection = null;
@@ -268,11 +293,12 @@ function parseChangelog(changelogPath, maxVersions = 5) {
                 version: versionMatch[1],
                 date: versionMatch[2],
                 title: "",
-                breaking: false,
+                breaking: versionMatch[1].endsWith(".0.0"),
                 security: [],
                 ajouts: [],
                 correctifs: [],
                 suppressions: [],
+                changements: [],
             };
             currentSection = null;
             continue;

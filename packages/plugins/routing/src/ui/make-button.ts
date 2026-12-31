@@ -1,9 +1,27 @@
 /*!
- * @geoleaf-plugins/routing — The panel's button
+ * @geoleaf-plugins/routing — The panel's elements
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+
+/** Builds the elements and the buttons of the itinerary panel, in one call each. */
+
+/**
+ * One element of the panel.
+ *
+ * @param tag Its tag.
+ * @param className Its class.
+ * @returns The element.
+ */
+export function makeElement<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className: string
+): HTMLElementTagNameMap[K] {
+    const element = document.createElement(tag);
+    element.className = className;
+    return element;
+}
 
 /**
  * One button of the panel.
@@ -21,9 +39,8 @@ export function makeButton(
     text: string,
     onClick?: () => void
 ): HTMLButtonElement {
-    const b = document.createElement("button");
+    const b = makeElement("button", className);
     b.type = "button";
-    b.className = className;
     b.textContent = text;
     if (onClick) b.addEventListener("click", onClick);
     return b;

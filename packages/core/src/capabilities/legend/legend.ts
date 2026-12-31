@@ -884,7 +884,7 @@ const LegendModule = {
     },
 
     /**
-     * Removes the legend control from the map entirely.
+     * Removes the legend control from the map entirely, and empties the entries of every layer.
      *
      * ⚠️ Unlike {@link LegendModule.hideLegend}, this tears the control down —
      * {@link LegendModule.init} must run again to bring it back.
@@ -922,14 +922,14 @@ const LegendModule = {
      * ```
      */
     isLegendVisible(): boolean {
-        return _control !== null && _allLayers.size > 0;
+        return _control !== null && _allLayers.size > 0 && _control.isShown?.() !== false;
     },
 
     /**
      * Covers the legend with a loading overlay while entries are being rebuilt.
      *
-     * Always pair it with {@link LegendModule.hideLoadingOverlay} — nothing clears the
-     * overlay on its own, including a failed load.
+     * Pair it with {@link LegendModule.hideLoadingOverlay}. Left alone, the overlay clears
+     * itself after a delay: a failed load does not leave the legend covered.
      *
      * @example
      * ```js

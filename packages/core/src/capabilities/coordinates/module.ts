@@ -12,7 +12,7 @@
  * Reclassified to `capabilities/coordinates/` (migrated from
  * `modules/built-in/ui/coordinates-display.ts`).
  *
- * Registered conditionally in `boot.ts` when `modules.coordinates.enabled` is not
+ * Always registered; the preset loop skips `init()` when `modules.coordinates.enabled` is
  * `false` (opt-out). `init()` captures the boot-created map adapter and wires the
  * capability lifecycle (which mounts the readout on `geoleaf:app:ready`);
  * `destroy()` tears it down.

@@ -13,8 +13,7 @@
  * - GeoLeaf.Log (optional)
  * - LegendRenderer (static import from ./legend-renderer.js)
  *
- * EXPOSE:
- * - GeoLeaf._LegendControl
+ * Imported by `legend.ts`; nothing of it is on the `GeoLeaf` namespace.
  */
 
 import { Log } from "../../utils/log/index.js";
@@ -88,6 +87,8 @@ interface LegendControlInstance {
     updateMultiLayerContent(legendsArray: LegendAccordionEntry[]): void;
     show(): void;
     hide(): void;
+    /** Whether the control is mounted and not hidden by `hide()`. */
+    isShown(): boolean;
 }
 
 function _renderLegendContent(bodyEl: HTMLElement, opts: LegendControlOptions): void {
@@ -211,6 +212,10 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
 
         hide(): void {
             if (this._container) this._container.style.setProperty("display", "none");
+        },
+
+        isShown(): boolean {
+            return this._container !== null && this._container.style.display !== "none";
         },
     };
 

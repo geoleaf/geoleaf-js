@@ -78,6 +78,27 @@ describe("Legend _reset (create → destroy → recreate)", () => {
         vi.useRealTimers();
     });
 
+    it("isLegendVisible is false once the legend is hidden, the control still mounted", () => {
+        vi.useFakeTimers();
+        let shown = true;
+        mockControlCreate.mockReturnValueOnce({
+            _container: controlContainer,
+            hide: vi.fn(() => {
+                shown = false;
+            }),
+            isShown: () => shown,
+            addTo: vi.fn(),
+            remove: controlRemove,
+            updateMultiLayerContent: vi.fn(),
+        } as never);
+        Legend.init({ addControl: vi.fn(), removeControl: vi.fn() });
+        Legend.setLayerVisibility("layer1", true);
+        Legend._rebuildDisplay();
+        expect(Legend.isLegendVisible()).toBe(true);
+        Legend.hideLegend();
+        expect(Legend.isLegendVisible()).toBe(false);
+    });
+
     it("clears control, pending timers and layer state on _reset", () => {
         vi.useFakeTimers();
         const map = { addControl: vi.fn(), removeControl: vi.fn() };

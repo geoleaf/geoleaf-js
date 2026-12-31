@@ -367,6 +367,34 @@
             "confidence": "haute",
             "rationale": "Propre au paquet, et ce n'est pas un doublon : la primitive de délai de la bibliothèque interne remplace le signal qu'on lui passe, donc elle ne peut pas porter l'annulation de l'utilisateur. Un seul `AbortController` sert le délai et l'annulation ; ce qui les distingue est qui a tiré. La requête est interrompue, pas mise en course : une course laisserait un moteur lent garder une connexion pour une réponse que personne ne lira."
         },
+        "packages/plugins/isochrone/src/providers/ign.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Moteur des isochrones de l'IGN : une requête par durée, erreurs nommées, crédit daté",
+            "confidence": "haute",
+            "rationale": "Un fichier par moteur, comme le voisin et comme `routing`. Le service ne rend qu'une zone par requête et nomme ses refus à sa façon : le mêler à l'autre moteur obligerait chacun à connaître les deux. Chargé à la demande, il ne pèse rien pour qui ne le nomme pas."
+        },
+        "packages/plugins/isochrone/src/zone-geometry.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lit le polygone rendu par un moteur, quel qu'il soit",
+            "confidence": "haute",
+            "rationale": "Partagé par les deux moteurs livrés : chacun reçoit une géométrie à vérifier avant de la dessiner. Le laisser dans l'un ferait importer un moteur par l'autre, et les deux chunks à la demande se tireraient ensemble."
+        },
         "packages/plugins/isochrone/src/providers/valhalla.ts": {
             "kind": "file",
             "name": "ok",

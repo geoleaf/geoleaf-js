@@ -8,8 +8,8 @@
 /**
  * FilterModule — `ICoreModule` wrapper for the in-core Filter capability.
  *
- * Represents: `GeoLeaf.Filter` (generic attribute filter panel). Registered
- * conditionally in `boot.ts` when `modules.filter.enabled` (opt-out). `init()`
+ * Represents: `GeoLeaf.Filter` (generic attribute filter panel). Always
+ * registered; `init()` is skipped when `modules.filter.enabled` is `false` (opt-out). `init()`
  * wires the capability lifecycle (panel mount on `geoleaf:app:ready` + its
  * following of the map); `destroy()` tears it down.
  *

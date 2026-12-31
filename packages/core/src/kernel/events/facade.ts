@@ -83,8 +83,8 @@
  * | `geoleaf:poi:click`           | 🛑 **DECLARED, NEVER EMITTED** (see below) | `poiId`, `layerId`, `source` (no referent) |
  * | `geoleaf:poi:panel:open`      | Side panel opened for a POI             | `poiId`, `poiName`                        |
  * | `geoleaf:poi:panel:close`     | Side panel closed                       | `poiId`                                   |
- * | `geoleaf:panel:opened`        | Desktop tab panel opened a tab          | `tabId`                                   |
- * | `geoleaf:panel:closed`        | Desktop tab panel closed a tab          | `tabId`                                   |
+ * | `geoleaf:panel:opened`        | A panel of the interface opened         | `tabId`                                   |
+ * | `geoleaf:panel:closed`        | A panel of the interface closed         | `tabId`                                   |
  * | `geoleaf:layer:toggle`        | Layer shown or hidden                   | `layerId`, `visible`, `source`            |
  * | `geoleaf:filter:apply`        | Filter predicate applied to features    | `layerIds`, `geometryType`, `activeCount` |
  * | `geoleaf:filter:reset`        | Feature filter cleared (all visible)    | `layerIds`                                |

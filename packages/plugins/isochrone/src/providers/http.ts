@@ -8,7 +8,10 @@
  * https://geoleaf.dev
  */
 
-import type { IsochroneFailure } from "../model.js";
+import { Log } from "@geoleaf/host-runtime";
+import { getPluginConfig } from "../config.js";
+import type { IsochroneFailure, IsochroneOutcome, ProviderLimits } from "../model.js";
+import { maskUrl } from "../request-url.js";
 
 /**
  * What a transport call answers.
@@ -25,6 +28,49 @@ type FetchOutcome =
           readonly status?: number;
           readonly refusal?: unknown;
       };
+
+/**
+ * The public server that asks the software calling it to say its name in a header: its operators
+ * reach its authors that way instead of blocking it.
+ */
+const IDENTIFIED_HOST = "valhalla1.openstreetmap.de";
+
+/**
+ * The header that names the application, for the one server that asks for it.
+ *
+ * 🛑 To that host and to no other: the header makes the browser ask permission first, which a
+ * server that does not know it refuses — the request itself would then never leave.
+ *
+ * @param url The address about to be called.
+ * @param clientId The name to give.
+ * @returns The header, or nothing.
+ */
+function clientHeaders(url: string, clientId: string): Record<string, string> {
+    return URL.canParse(url) && new URL(url).hostname === IDENTIFIED_HOST
+        ? { "X-Client-Id": clientId }
+        : {};
+}
+
+/**
+ * Writes a failure to the host's log, and hands it back.
+ *
+ * 🛑 **Only the origin and the path of the URL are written.** A key travels in the query
+ * string, so the query never reaches a log — and neither does anything the engine wrote. A
+ * cancellation is not logged at all: the user asked for it.
+ *
+ * @param url The URL that was called.
+ * @param outcome The failure being answered.
+ * @returns `outcome`, untouched.
+ */
+export function reported(url: string, outcome: IsochroneOutcome & { ok: false }): IsochroneOutcome {
+    if (outcome.reason !== "aborted") {
+        const numbers = [outcome.status, outcome.code].filter((n) => n !== undefined).join(" · ");
+        Log.warn(
+            `[isochrone] ${maskUrl(url)} — ${outcome.reason}${numbers === "" ? "" : ` (${numbers})`}`
+        );
+    }
+    return outcome;
+}
 
 /**
  * Calls a routing engine with a GET and reads its JSON body.
@@ -77,6 +123,8 @@ export async function fetchIsochroneJson(
         // worker keeps the answers it lets through unless the request says so.
         const res = await fetch(url, {
             method: "GET",
+            // None for most engines, which keeps the request a simple one.
+            headers: clientHeaders(url, getPluginConfig().clientId),
             cache: "no-store",
             signal: controller.signal,
         });
@@ -104,3 +152,12 @@ export async function fetchIsochroneJson(
         signal.removeEventListener("abort", onAbort);
     }
 }
+
+/** The credit IGN's roads owe. Here, and not with its adapter: it is known before that comes. */
+export const IGN_ATTRIBUTION = "© IGN – BD TOPO®";
+
+/**
+ * What IGN's service is asked at most. It states no limit: measured on Paris by car, two hours
+ * answer in 6.5 s and ten hours do not answer in 30.
+ */
+export const IGN_LIMITS: ProviderLimits = { maxMinutes: 120 };

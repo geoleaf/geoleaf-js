@@ -16,8 +16,8 @@
  *   resolution, initialisation, and teardown
  *
  * These types are the foundation of the `ModuleRegistry`.
- * They are designed to be implemented by both built-in modules (`poi`,
- * `route`, `search`, …) and by third-party modules registered at runtime.
+ * They are designed to be implemented by both built-in modules (`geojson`,
+ * `route`, `legend`, …) and by third-party modules registered at runtime.
  */
 
 import type { IGeoLeafConfig } from "./config.contract.ts";
@@ -423,7 +423,7 @@ export interface ILifecycleModule {
      *
      * Use `as const` in implementing classes for best type inference:
      * ```typescript
-     * readonly dependencies = ['poi', 'ui'] as const;
+     * readonly dependencies = ['geojson', 'ui'] as const;
      * ```
      */
     readonly dependencies: readonly string[];
@@ -477,9 +477,8 @@ export interface ILifecycleModule {
  * shapes) and what every plugin already passes. It was simply absent from the
  * contract, which declared `dependencies`, `init` and `destroy` as required. The
  * omission was invisible while the contract stayed private; publishing it (API
- * publique S3) is what forced the correction, since the 8 real call sites —
- * the `entry.ts` of `addpoi`, `editor`, `geocoding`, `measure` and `print`,
- * `storage/…/toolbar-registration.ts` and the `_plugin-template` entry —
+ * publique S3) is what forced the correction, since the real call sites —
+ * the `entry.ts` of `editor`, `geocoding`, `measure` and `print`, and the `_plugin-template` entry —
  * would all have been rejected by the type they are supposed to satisfy.
  *
  * @example
@@ -714,7 +713,7 @@ export interface IModuleRegistry {
      * internal module state. `IModuleSchema` is enriched as capability
      * schemas (config, capabilities, metadata) get defined.
      *
-     * @param id - Module id (e.g. `'poi'`, `'route'`, `'search'`).
+     * @param id - Module id (e.g. `'geojson'`, `'route'`, `'legend'`).
      */
     getModuleSchema(id: string): IModuleSchema | null;
 

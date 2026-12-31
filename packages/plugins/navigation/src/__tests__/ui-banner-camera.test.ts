@@ -137,6 +137,12 @@ describe("🛑 maneuverLabel — ce qu'un moteur nomme à part, le conducteur le
         ["fork", "slight left", "fork.left"],
         ["fork", "sharp right", "fork.right"],
         ["fork", "right", "fork.right"],
+        ["on ramp", "slight right", "on-ramp.right"],
+        ["on ramp", "left", "on-ramp.left"],
+        ["on ramp", "straight", "continue"],
+        ["off ramp", "slight left", "off-ramp.left"],
+        ["off ramp", "right", "off-ramp.right"],
+        ["off ramp", "straight", "continue"],
         ["arrive", "left", "arrive"],
     ])("%s + %s → %s", (maneuver, modifier, key) => {
         tLabelMock.mockImplementation((k: string) => `« ${k} »`);
@@ -241,6 +247,18 @@ describe("createManeuverBanner", () => {
         expect(cls).toContain("gl-nav-banner__icon--turn");
         expect(cls).toContain("gl-nav-banner__icon--slight-left");
         expect(cls).not.toContain("--slight left");
+    });
+
+    it("ne donne aucun masque propre aux bretelles : la flèche suit leur direction", async () => {
+        const { readFileSync } = await import("node:fs");
+        const { fileURLToPath } = await import("node:url");
+        const { dirname, join } = await import("node:path");
+        const here = dirname(fileURLToPath(import.meta.url));
+        const css = readFileSync(join(here, "..", "css", "geoleaf-navigation.css"), "utf8");
+        // Same specificity: a mask declared after the directions would win over them, and an exit
+        // on the right was drawn with an arrow to the left.
+        expect(css).not.toMatch(/__icon--(on|off)-ramp/);
+        expect(css).toMatch(/__icon--slight-right \{/);
     });
 
     it("n'ajoute PAS de classe de modifier quand il n'y en a pas", () => {

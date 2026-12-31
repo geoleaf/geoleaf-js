@@ -8,11 +8,11 @@
  * "Can I leave?" — the body of `GeoLeaf.Storage.preflight()`.
  *
  * Every fact it reports already existed, each behind its own door: the per-layer report
- * (`sync-report.ts` — which no product surface called), the queue (`write/sync-status.ts`),
+ * (`sync-report.ts`), the queue (`write/sync-status.ts`),
  * the quota (`IndexedDB.getStorageStats`), the last preparation (the cache manifest). One did
  * not: whether the browser keeps this origin's data. The PWA asks for persistence at boot and
  * LOGGED the answer; nothing read it back. It is read here — `navigator.storage.persisted()`,
- * mapped to the contract's `StoragePersistenceRegime`, which had waited for an implementer.
+ * mapped to the contract's `StoragePersistenceRegime`.
  *
  * The facts are read in parallel and each one on its own: a fact that cannot be read is
  * reported absent (`null`), never invented, and never takes the others down — the check is

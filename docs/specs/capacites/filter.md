@@ -4,14 +4,16 @@ title: filter — le filtre attributaire générique, et son contrat sérialisab
 capability_id: filter
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8f7d32afa
-date: 30 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # filter — le filtre attributaire générique, et son contrat sérialisable
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/filter/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (44440c43d).** `f3be26f1f` : une couche ajoutée ne rejoue le filtre que si le magasin de données la porte ; ce que le core dessine par-dessus une couche ne compte pas. `35e2bbc95` et `64e20e08c` : le curseur du rayon porte son nom à l'écran ; le reste ne change aucun comportement. Les filtres suivent les couches affichées, un par taxonomie sans l'écrire, appliqués seuls ; la proximité est un champ du panneau. Fiche relue en entier.
 

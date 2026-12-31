@@ -36,8 +36,7 @@ const DEFAULTS: LegendModuleConfig = { enabled: true };
  * `geolocation/lifecycle.ts`, `theme-toggle/module.ts`,
  * `toast-renderer/lifecycle.ts`, `filter/lifecycle.ts`,
  * `route/lifecycle.ts`, `feature-info/lifecycle.ts`). The late re-gate
- * legend needs is real — the boot gate runs on the pre-merge `baseCfg` — but it is
- * not specific to legend, and naming it bought a second spelling of one predicate for two
+ * is not specific to legend, and naming it bought a second spelling of one predicate for two
  * call sites, both inside this capability.
  */
 export function getLegendConfig(): LegendModuleConfig {

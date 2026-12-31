@@ -8,8 +8,9 @@
 /**
  * GeoLeaf GeoJSON Loader - Single Layer
  * Complete loading pipeline for a single layer
- * Web Worker fetch+parse + chunked addData via requestIdleCallback.
- * Vector tiles: early-exit to the VectorTiles module when configured.
+ * Fetch and parse in the Web Worker, or on the main thread when the layer declares its own
+ * headers or a data mapping. Early exits: a plugin's layer, a raster layer, vector tiles, OGC API
+ * Features.
  */
 
 import { GeoJSONShared } from "../shared.js";
@@ -302,7 +303,7 @@ function _prepareLayerData(
  * symbol ids, which belong to a layer drawn on the map.
  *
  * @param rawData - The answer of the layer's source, or its inline payload.
- * @param data - The layer's `data` block, read for `data.mapping`.
+ * @param data - The layer's `data` block, read for `data.mapping` and `data.itemsPath`.
  * @param layerId - The layer's id, for the log.
  * @returns The GeoJSON collection.
  * @internal
@@ -313,15 +314,7 @@ export function prepareDeclaredData(
     layerId: string
 ): { type?: string; features?: unknown[] } {
     const Log = getLog();
-    const mappingConfig = _deps?.getConfig()?.getActiveProfileMapping?.() ?? null;
-    const mapping = asObject(data)?.["mapping"];
-    const mapped = applyDataMapping(
-        rawData,
-        typeof mapping === "string" ? { mapping } : undefined,
-        layerId,
-        Log,
-        mappingConfig
-    );
+    const mapped = _mapRawData(rawData, { data: asObject(data) }, layerId, Log);
     return _convertRawData(mapped, _deps?.getDataConverter());
 }
 

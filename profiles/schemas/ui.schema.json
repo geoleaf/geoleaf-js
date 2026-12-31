@@ -47,7 +47,7 @@
                 },
                 "interactiveShapes": {
                     "type": "boolean",
-                    "description": "Make GeoJSON shapes / accuracy circle interactive (clickable). Default false. Read by the GeoJSON style resolver, geolocation accuracy layer and route layers."
+                    "description": "Whether the accuracy circle of the geolocation answers a click. Default false. The layers of the profile do not read it: each has its own `interactiveShape`."
                 },
                 "lineHitTolerance": {
                     "oneOf": [

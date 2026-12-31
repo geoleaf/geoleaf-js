@@ -38,13 +38,13 @@
 import "../css/geoleaf-main.css";
 
 import "./globals.core.js";
-// B3+B4  helpers, validators, renderers, data, loaders, map, config
+// B3+B4  style validators, data converter, config loader, config
 import "./globals.config.js";
-// B5  geojson, route
+// B5  geojson
 import "./globals.geojson.js";
-// B6+B7+B9  labels, legend, layer-manager, themes, ui
+// B7+B9  layer-manager, themes, ui (labels and legend are capabilities: their installers)
 import "./globals.ui.js";
-// B8  storage, cache, IndexedDB
+// B8  storage facade, connectivity (IndexedDB and the cache belong to the `offline` capability)
 import "./globals.storage.js";
 // B11  facades geoleaf.*.js + api/ + PluginRegistry (MUST be last)
 import "./globals.api.js";

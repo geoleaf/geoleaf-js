@@ -25,6 +25,17 @@ export { registerTransport };
 // same trap for anyone typing an auth object.
 export type { JwtAuth, CredentialsAuth } from "./transports/i-ws-transport.js";
 
+// What a custom transport implements, and the shapes its members carry.
+export type {
+    IWsTransport,
+    MessageHandler,
+    TransportConfig,
+    TransportState,
+    TransportType,
+    WsError,
+    WsErrorCode,
+} from "./transports/i-ws-transport.js";
+
 // ─── GeoLeaf global type augmentation ─────────────────────────────────────────
 
 const _g = globalThis as {

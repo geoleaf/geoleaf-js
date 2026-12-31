@@ -9,6 +9,10 @@ const pkg = readPackageJson(import.meta.url);
 
 export default {
     input: "src/entry.ts",
+    // 🛑 A FACADE ENTRY, OR THE PLUGIN LOADS TWICE. The adapters fetched on demand share modules
+    // with the entry; without this, their chunk would import the entry by its bare name while the
+    // page loaded it with a cache-busting query: two URLs, two instances, two registries.
+    preserveEntrySignatures: "strict",
     output: {
         // One file per language next to the entry, of which the page downloads one: the host page
         // names the entry, the browser resolves the rest — every `dist/*.js` is deployed together.

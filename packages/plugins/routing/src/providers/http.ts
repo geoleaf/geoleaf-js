@@ -157,6 +157,27 @@ async function readErrorBody(res: Response): Promise<unknown> {
 }
 
 /**
+ * The public server that asks the software calling it to say its name in a header: its operators
+ * reach its authors that way instead of blocking it.
+ */
+const IDENTIFIED_SERVER = "https://valhalla1.openstreetmap.de/";
+
+/**
+ * The header that names the application, for the one server that asks for it.
+ *
+ * 🛑 To that host and to no other: the header makes the browser ask permission first, which a
+ * server that does not know it refuses — the request itself would then never leave.
+ *
+ * @param url The address about to be called.
+ * @param clientId The name to give.
+ * @returns The header, or nothing.
+ */
+export function clientHeaders(url: string, clientId: string): Record<string, string> {
+    // The slash that ends the constant is what keeps out a host whose name merely starts the same.
+    return url.startsWith(IDENTIFIED_SERVER) ? { "X-Client-Id": clientId } : {};
+}
+
+/**
  * The credit every built-in engine that routes on OpenStreetMap owes.
  *
  * 🛑 **Shared rather than written twice, and that is the point of putting it here.** Two copies of

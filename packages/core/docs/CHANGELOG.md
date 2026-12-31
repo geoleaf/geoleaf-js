@@ -15,6 +15,46 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [4.2.0] - 2026-12-31
+
+### Added
+
+- **Isochrones from the IGN** (`isochrone` 3.1.0). `"provider": "ign"` computes the zones on the service of the French
+  mapping agency, for France with its overseas parts: by car or on foot, up to two hours, without a key. A travel mode it does
+  not have, or a point outside its area, is said on screen.
+- **A public Valhalla server knows who calls it** (`routing` 3.1.0, `isochrone` 3.1.0). `valhalla1.openstreetmap.de` asks
+  each application to name itself: the plugins send an `X-Client-Id` header to that host, and to no other. The `clientId`
+  key sets the name; without it, `geoleaf.dev`.
+- **`websocket` exports its transport types** (1.1.0): `IWsTransport` and the types it uses, to write a transport of your own.
+- **The `color` widget is accepted by the profile schema**, like the 23 others the cards draw.
+
+### Changed
+
+- **`GeoLeaf.Table.show()`, `open()` and `toggle()` build the panel when it is not there yet** (`table` 2.1.0). They used to do
+  nothing until the menu had opened it once.
+- **On a phone, the credit of a route is also at the foot of the itinerary panel** (`routing` 3.1.0). The panel used to
+  cover the one on the map; the credit of an isochrone was off the screen.
+
+### Deprecated
+
+- **Old keys are marked as deprecated in the profile schemas**; they leave in 5.0. Still read until then:
+  `geojsonLayers`, `geojson.layers`, `useProfilePoiMapping` and `useMapping`. Without any effect already: `tilesDirectory`
+  of the vector tiles, `placeholder` and `showNavigationButtons` of the themes, and `eventNamespace` of the `editor` plugin.
+
+### Fixed
+
+- `GeoLeaf.Legend.isLegendVisible()` answers `false` once the legend is hidden.
+- `Security.createSafeElement()` writes a value as it is: `&` no longer shows as `&amp;`. An `on…` attribute, `srcdoc` and a
+  script address are refused.
+- A layer whose data is nested under `itemsPath` is read when the layer is not on the map, too.
+- An entity without coordinates is left out, with a warning. It used to be drawn at 0, 0, off Africa.
+- A layer that switches vector tiles on without a usable address says so in the console.
+- A review without an author is signed "Anonymous" in the language of the interface.
+- `websocket`: `messagesReceived` and `lastPingMs` are filled in.
+- `navigation` 2.0.2: a ramp says its side, left or right, in the six languages.
+
+---
+
 ## [4.1.0] - 2026-12-31
 
 ### Breaking, in two plugins and the MCP server

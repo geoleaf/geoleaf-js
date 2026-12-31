@@ -31,6 +31,20 @@ export class ChannelManager {
     /** Currently attached transport. May be null before first connection. */
     private _transport: IWsTransport | null = null;
 
+    /**
+     * @param _onMessage - Told of each message a transport delivers, before its handler runs.
+     */
+    constructor(private readonly _onMessage?: () => void) {}
+
+    /** Hands a channel to the transport, each delivery being announced first. */
+    private _wire(transport: IWsTransport, channel: string, handler: MessageHandler): void {
+        const unsub = transport.subscribe(channel, (payload) => {
+            this._onMessage?.();
+            handler(payload);
+        });
+        this._unsubs.set(channel, unsub);
+    }
+
     /** Attach a transport. Must be called before subscribe() can wire to the transport. */
     attach(transport: IWsTransport): void {
         this._transport = transport;
@@ -51,8 +65,7 @@ export class ChannelManager {
 
         // Wire to transport if attached
         if (this._transport) {
-            const unsub = this._transport.subscribe(channel, handler);
-            this._unsubs.set(channel, unsub);
+            this._wire(this._transport, channel, handler);
         }
 
         emitChannelSubscribed({ channel });
@@ -90,8 +103,7 @@ export class ChannelManager {
         this._unsubs.clear();
 
         for (const [channel, handler] of this._subscriptions.entries()) {
-            const unsub = this._transport.subscribe(channel, handler);
-            this._unsubs.set(channel, unsub);
+            this._wire(this._transport, channel, handler);
         }
     }
 

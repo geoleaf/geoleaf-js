@@ -13,8 +13,8 @@
  * injects the label button into each layer's control container — so the layer
  * manager no longer imports labels statically.
  *
- * Invoked by `LabelsModule` (registered in `boot.ts` only when
- * `modules.labels.enabled` is set), replacing the former dispersed init
+ * Invoked by `LabelsModule`, whose `init()` is skipped when
+ * `modules.labels.enabled` is `false`, replacing the former dispersed init
  * (`init-deferred-ui.ts` + `globals.ui.ts`).
  */
 

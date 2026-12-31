@@ -182,3 +182,41 @@ describe("🛑 Valhalla dit « pas d'itinéraire » par une erreur HTTP", () => 
         expect(res).toEqual({ ok: false, reason: "http", status: 400 });
     });
 });
+
+describe("the name given to a public server", () => {
+    async function headersSentTo(endpoint: string): Promise<unknown> {
+        const fetched = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}"));
+        vi.stubGlobal("fetch", fetched);
+        await createValhallaProvider(endpoint).route(REQUEST);
+        return fetched.mock.calls[0]?.[1]?.headers;
+    }
+    const PUBLIC = "https://valhalla1.openstreetmap.de";
+    const JSON_BODY = { "Content-Type": "application/json" };
+
+    it("names the application to the server that asks for it", async () => {
+        expect(await headersSentTo(PUBLIC)).toEqual({ ...JSON_BODY, "X-Client-Id": "geoleaf.dev" });
+        profile = { clientId: "maps.example.org" };
+        expect(await headersSentTo(PUBLIC)).toEqual({
+            ...JSON_BODY,
+            "X-Client-Id": "maps.example.org",
+        });
+    });
+
+    it.each([[""], ["two\nlines"], ["x".repeat(101)], [42]])(
+        "falls back on a name a header cannot carry: %j",
+        async (clientId) => {
+            profile = { clientId };
+            expect(await headersSentTo(PUBLIC)).toEqual({
+                ...JSON_BODY,
+                "X-Client-Id": "geoleaf.dev",
+            });
+        }
+    );
+
+    it.each([["https://moteur.example"], ["https://valhalla1.openstreetmap.de.example.org"]])(
+        "🛑 says nothing to %s",
+        async (endpoint) => {
+            expect(await headersSentTo(endpoint)).toEqual(JSON_BODY);
+        }
+    );
+});

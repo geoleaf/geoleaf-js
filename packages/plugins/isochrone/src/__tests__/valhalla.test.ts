@@ -227,3 +227,36 @@ describe("@geoleaf-plugins/isochrone — what the Valhalla adapter logs", () => 
         expect(warn).not.toHaveBeenCalled();
     });
 });
+
+describe("@geoleaf-plugins/isochrone — who says its name, and to whom", () => {
+    /** The headers of the only request sent to `endpoint`. */
+    async function headersSentTo(endpoint: string): Promise<unknown> {
+        answering(NOMINAL.body);
+        await createValhallaProvider(endpoint, OPTIONS).isochrone(request([5, 10, 15]));
+        const init = vi.mocked(fetch).mock.calls[0]?.[1];
+        return init?.headers;
+    }
+
+    it("names the application to the public server that asks for it", async () => {
+        expect(await headersSentTo("https://valhalla1.openstreetmap.de")).toEqual({
+            "X-Client-Id": "geoleaf.dev",
+        });
+    });
+
+    it("sends the name the profile declares", async () => {
+        host.GeoLeaf = {
+            Log: { warn },
+            Config: { get: () => ({ clientId: "maps.example.org" }) },
+        };
+        expect(await headersSentTo("https://valhalla1.openstreetmap.de")).toEqual({
+            "X-Client-Id": "maps.example.org",
+        });
+    });
+
+    it.each([[ENDPOINT], ["https://valhalla1.openstreetmap.de.example.org"]])(
+        "🛑 sends no header to %s: it would cost a preflight the server may refuse",
+        async (endpoint) => {
+            expect(await headersSentTo(endpoint)).toEqual({});
+        }
+    );
+});

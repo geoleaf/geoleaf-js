@@ -8,15 +8,15 @@
 /**
  * Capability declaration for the in-core `theme-toggle` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('theme-toggle')`
  * work at runtime. Reclassified from `modules/built-in/ui/control-theme-toggle.ts` —
  * the light or dark switch of the settings (the theme engine stays kernel).
  *
  * Config gate: `modules.theme-toggle.enabled`. `enableWhenAbsent: true` governs
- * *module registration only* (the capability is profile-level, so the pre-merge boot
- * gate must register the module to allow late opt-in). The *user-facing default is
- * OFF*: the switch appears only when the merged `modules.theme-toggle.enabled === true`. Migrated from the former `ui.showThemeToggle` flag.
+ * the module's start only. The *user-facing default is OFF*: the switch appears only when the
+ * merged `modules.theme-toggle.enabled` is `true`, because the menu function it declares carries
+ * that key with `defaultVisible: false` (`module.ts`). Migrated from the former `ui.showThemeToggle` flag.
  */
 
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.js";
@@ -28,8 +28,8 @@ export const THEME_TOGGLE_CAPABILITY: ICapabilityDeclaration = {
     description: "The light or dark switch of the interface, in its settings.",
     gate: {
         configPath: "modules.theme-toggle.enabled",
-        // Registration-only (profile-level): registers the module pre-merge. The switch
-        // defaults OFF — visibility is gated late on the merged config (opt-in).
+        // Lets the module start. The switch itself defaults OFF: its menu function reads the
+        // same key, opt-in (`module.ts`).
         enableWhenAbsent: true,
     },
     configSchema: {

@@ -338,8 +338,6 @@ const workspaces = {
             "ajv-formats",
             "flatbuffers",
             "flatgeobuf",
-            "geojson-vt",
-            "vt-pbf",
             "geotiff",
             "fflate",
             // `http-server` removed at the knip 6.56 bump: the exemption no longer matched anything.

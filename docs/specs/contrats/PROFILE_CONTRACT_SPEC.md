@@ -440,14 +440,14 @@ d'eux à un rendu de texte brut.
 
 #### La liste blanche des couples légaux
 
-| `primitive` | `widget` admis                                                                     |
-| ----------- | ---------------------------------------------------------------------------------- |
-| `string`    | `action` `date` `dropdown` `email` `image` `longtext` `phone` `radio` `text` `url` |
-| `number`    | `metric` `number` `rating`                                                         |
-| `boolean`   | `checkbox` (simple)                                                                |
-| `string[]`  | `checkbox` (`multiple`) `gallery` `list` `tags`                                    |
-| `object`    | `badge` `coordinates` `hours` `link` `price`                                       |
-| `object[]`  | `gallery` `reviews` `table`                                                        |
+| `primitive` | `widget` admis                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| `string`    | `action` `color` `date` `dropdown` `email` `image` `longtext` `phone` `radio` `text` `url` |
+| `number`    | `metric` `number` `rating`                                                                 |
+| `boolean`   | `checkbox` (simple)                                                                        |
+| `string[]`  | `checkbox` (`multiple`) `gallery` `list` `tags`                                            |
+| `object`    | `badge` `coordinates` `hours` `link` `price`                                               |
+| `object[]`  | `gallery` `reviews` `table`                                                                |
 
 > ⚠️ _Annoté le 30/12/2026_ : le schéma admet aussi `badge`, `link` et `price` pour `string`. La liste appliquée est celle de
 > `layer-config.schema.json`.

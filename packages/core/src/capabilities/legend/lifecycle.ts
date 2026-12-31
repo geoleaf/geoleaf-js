@@ -21,8 +21,9 @@
  * hardcoded bag) — and loads the legends of the layers active in the current theme
  * (atomic, `init` first).
  *
- * Invoked by `LegendModule` (registered by the capability's `install.ts`, gated on
- * `modules.legend.enabled`, opt-out). `LegendModule` depends on `geojson` only (NOT `ui`), so it is dequeued
+ * Invoked by `LegendModule` (whose `init()` is skipped when
+ * `modules.legend.enabled` is `false`). `LegendModule` depends on `geojson` only
+ * (NOT `ui`), so it is dequeued
  * BEFORE `ThemeEngineModule` — the dispatcher of `geoleaf:app:ready` on the themed
  * path.
  *

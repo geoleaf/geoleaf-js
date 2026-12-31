@@ -29,7 +29,13 @@ import {
     type PluginToolZone,
 } from "@geoleaf/host-runtime";
 import { getPluginConfig } from "./config.js";
-import { cancelComputation, computeIsochrone, isComputing, onStackChange } from "./controller.js";
+import {
+    cancelComputation,
+    computeIsochrone,
+    isComputing,
+    listLayers,
+    onStackChange,
+} from "./controller.js";
 import type { ComputeResult, TravelMode } from "./model.js";
 import { pickOriginOnMap, type PickMode } from "./pick-on-map.js";
 import { label, modeLabel, refusalMessage } from "./ui/messages.js";
@@ -238,13 +244,19 @@ function draw(): void {
     ]);
 }
 
+/** Redraws after a change of the zones. « Zones added » says nothing once they are all gone. */
+function followStack(): void {
+    if (listLayers().length === 0 && !isComputing()) status = "";
+    draw();
+}
+
 /** The tool, for the interface. */
 function createIsochroneTool(): PluginTool {
     return {
         id: TOOL,
         start(shown) {
             zone = shown;
-            unsubscribe = onStackChange(draw);
+            unsubscribe = onStackChange(followStack);
             if (isComputing()) say(label("isochrone.status.computing"));
             else pickWithClick();
         },

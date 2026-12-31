@@ -14,7 +14,7 @@ import {
     warnCapabilityMissing,
 } from "@geoleaf/host-runtime";
 import type { RouteResult, TravelProfile, Waypoint, RouteFailure } from "../model.js";
-import { makeButton } from "./make-button.js";
+import { makeButton, makeElement } from "./make-button.js";
 import { createModePicker, type ModePickerLabels } from "./mode-picker.js";
 import { createStepList, type StepList, type StepListLabels } from "./step-list.js";
 import {
@@ -46,7 +46,7 @@ export const PANE_ID = "routing";
 /**
  * Everything the panel can refuse to do, or be told about.
  *
- * ⚠️ The three `origin-*` reasons are NOT foldable into the engine's five. A denied permission is
+ * ⚠️ The three `origin-*` reasons are NOT foldable into the engine's own (`RouteFailure`). A denied permission is
  * not a routing failure — it is an answer the user gave, and telling them "no route between these
  * points" would be false about the map AND about what they did. Each of the eight has one right
  * sentence and one right next step; that is the whole reason the type is a union and not a flag.
@@ -191,8 +191,7 @@ function appendMyPositionButton(panel: HTMLElement, label: string, onClick: () =
 
 /** The region the step list scrolls in. */
 function listRegion(list: HTMLElement): HTMLElement {
-    const host = document.createElement("div");
-    host.className = "gl-routing-panel__list";
+    const host = makeElement("div", "gl-routing-panel__list");
     host.append(list);
     return host;
 }
@@ -235,8 +234,7 @@ function isPinned(waypoints: readonly Waypoint[], destination: Waypoint | null):
 
 /** The line of the panel that says what went wrong, or what the route is. */
 function createMessage(): HTMLElement {
-    const message = document.createElement("p");
-    message.className = "gl-routing-panel__message";
+    const message = makeElement("p", "gl-routing-panel__message");
     // Polite, not assertive: a refusal is worth hearing, not worth cutting off whatever
     // the user was being read at that moment.
     message.setAttribute("aria-live", "polite");
@@ -269,11 +267,13 @@ export function openItineraryPanel(
     let guideBtn: HTMLButtonElement | null = null;
     const steps = createSteps(labels, () => waypoints, set);
     let message: HTMLElement | null = null;
+    // The stylesheet shows it on a phone alone: there the sheet covers the foot of the map, where the
+    // credit is read everywhere else.
+    const credit = makeElement("p", "gl-routing-panel__credit");
     let computeBtn: HTMLButtonElement | null = null;
     let input: WaypointInput | null = null;
 
-    const root = document.createElement("div");
-    root.className = "gl-routing-panel";
+    const root = makeElement("div", "gl-routing-panel");
     parkElements(root);
 
     {
@@ -293,7 +293,7 @@ export function openItineraryPanel(
         panel.append(input.element);
 
         message = createMessage();
-        panel.append(message);
+        panel.append(message, credit);
 
         computeBtn = makeButton("gl-routing-panel__compute", labels.compute, () =>
             handlers.onCompute(waypoints)
@@ -346,9 +346,8 @@ export function openItineraryPanel(
         // what is missing rather than computing.
         if (guideBtn) guideBtn.hidden = route === null;
 
-        if (route && message) {
-            message.textContent = routeSummary(labels, route);
-        }
+        if (route && message) message.textContent = routeSummary(labels, route);
+        credit.textContent = route?.attribution ?? "";
     }
 
     const api: ItineraryPanel = {

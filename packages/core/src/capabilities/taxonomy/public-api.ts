@@ -16,8 +16,7 @@
  * icons, no marker discs, no pill badges, no legend icons, no filter categories.
  * It used to gate nothing at all — only a dead painter read it.
  *
- * The gate is opt-out (absent → on), because the key lives in a profile resource
- * that loads after the boot gate reads config.
+ * The gate is opt-out (absent → on).
  *
  * @example
  * // The GeoJSON symbol injector asks for a feature's map icon (tinted id)

@@ -312,7 +312,7 @@ export interface EngineSettings {
 /**
  * ## Pourquoi `paused` a disparu, et `waypoint-reached` est arrivé
  *
- * The five states written in S1 were invented against the contract, not read off the validated
+ * The first states written were invented against the contract, not read off the validated
  * technical CDC — and the two lists differed on two members. `paused` appeared in neither the
  * CDC's transition table nor any line of code: it was an unreachable state, and an unreachable
  * state in a machine is the kind of thing that rots quietly. `waypoint-reached` is the member

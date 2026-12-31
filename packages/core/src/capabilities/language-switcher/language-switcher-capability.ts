@@ -8,10 +8,10 @@
 /**
  * Capability declaration for the in-core `language-switcher` capability.
  *
- * Config gate: `modules.language-switcher.enabled`. `enableWhenAbsent: true` governs
- * *module registration only* (same shape as `theme-toggle` / `profile-switcher`); the
- * *user-facing default is OFF*, enforced late by `LanguageSwitcherLifecycle` on the
- * merged config.
+ * Config gate: `modules.language-switcher.enabled`. `enableWhenAbsent: true` lets the module
+ * start (same shape as `theme-toggle` / `profile-switcher`); the *user-facing default is OFF*:
+ * the menu function it declares carries `profileKey` with `defaultVisible: false`
+ * (`module.ts`), so the choice appears only when the merged value is `true`.
  */
 
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.js";

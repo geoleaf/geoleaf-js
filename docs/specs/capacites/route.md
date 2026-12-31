@@ -4,11 +4,13 @@ title: route — la décoration des extrémités d'un itinéraire
 capability_id: route
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f3be26f1f
-date: 29 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # route — la décoration des extrémités d'un itinéraire
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** La description de `layers` au schéma cite `via` et `showVia` ; commentaires accordés au code. Relu : §Configuration. Aucun comportement ne change.
 
 > ⚠️ **Ce que l'estampille du 29/12/2026 couvre (f3be26f1f).** `f3be26f1f` : au passage du filtre, les marqueurs sont remplacés dans leur sous-couche, qui reste en place (RT-19) ; retirée et reposée, elle relançait le filtre sans fin. Relu et inchangé : le reste.
 

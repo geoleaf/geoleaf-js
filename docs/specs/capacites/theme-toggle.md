@@ -4,11 +4,13 @@ title: theme-toggle — le bouton de bascule clair / sombre posé sur la carte
 capability_id: theme-toggle
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 294409235
-date: 28 décembre 2026
+verifie_contre: 2ad13a26e
+date: 31 décembre 2026
 ---
 
 # theme-toggle — le bouton de bascule clair / sombre posé sur la carte
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Commentaires et TSDoc accordés au code : le gate se lit dans `init()`, sur la configuration fusionnée. Aucun comportement ne change ; la fiche ne portait pas les phrases corrigées.
 
 > ⚠️ **Ce que l'estampille du 28/12/2026 couvre (core 4.0.0).** `c1c3213f0` et `294409235` (tests) : le contrôle est une fonction de réglage déclarée (`theme-toggle.switch`), dessinée par l'interface en interrupteur ; le bouton posé sur la carte, son cycle de vie et ses écouteurs disparaissent. `position` n'est plus une clé. Relu et inchangé : le reste.
 

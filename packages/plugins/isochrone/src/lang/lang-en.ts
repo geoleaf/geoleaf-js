@@ -48,6 +48,7 @@ const langTemplateEn: LangDict = {
     "isochrone.list.moved": "{row}: rank {rank} of {count}",
     "isochrone.error.httpCode": "The engine refused the request (status {status}, code {code})",
     "isochrone.error.malformed": "The engine's answer cannot be read",
+    "isochrone.error.unsupportedMode": "This service does not cover this travel mode",
     "isochrone.error.noMap": "No map is displayed",
     "isochrone.error.busy": "A computation is already running",
     "isochrone.error.tooLong": "Duration limited to {limit} minutes by this engine",

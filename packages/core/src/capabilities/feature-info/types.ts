@@ -11,12 +11,8 @@
  * The capability's own type surface: the legacy per-layer binding, the two kernel
  * event payloads, the side-panel layout override, and the public façade.
  *
- * ⚠️ This file used to declare TWO parallel type vocabularies of its own — a
- * `FieldType` union of 17 members against the 24 the engine renders, and a
- * `FieldStyle` union of 29 values of which 3 were branched. Both are gone since
- * the deletion pass: the descriptor now points at the contract, which is the
- * one list a schema and a gate can confront. Five parallel vocabularies were
- * measured at the pre-flight; this removes two of them.
+ * The widgets and the emphases are typed by the contract (`attributes.contract.ts`), the one
+ * list a schema and a gate can confront: nothing here declares a vocabulary of its own.
  */
 
 import type {

@@ -31,10 +31,8 @@
  *   - `moduleGate?` present  → the module gates on a sub-key (share, under permalink) ;
  *   - `sharedLifecycle?`     → app-global capability driven by the kernel `shared` module.
  *
- * There is deliberately no gate-overlay field. `taxonomy` used to need one (its
- * gate key lives in a profile resource, loaded after the boot gate reads config),
- * but the fix is to declare the gate OPT-OUT, not to bolt a preset-level default
- * on top of it. Every capability now gates correctly on its own.
+ * There is deliberately no gate-overlay field: each capability declares its own gate, read when
+ * its module's `init()` runs, on the merged config (`presets/apply-preset.ts`).
  */
 
 import type {

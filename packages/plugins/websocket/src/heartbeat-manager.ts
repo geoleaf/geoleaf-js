@@ -99,6 +99,11 @@ export class HeartbeatManager {
     private _running = false;
 
     /**
+     * @param _onPong - Told of the round trip of each answered ping, in milliseconds.
+     */
+    constructor(private readonly _onPong?: (ms: number) => void) {}
+
+    /**
      * Attach a config and transport. Does not start the timer — call start() after connecting.
      *
      * @param transport    - The live transport to ping.
@@ -150,6 +155,9 @@ export class HeartbeatManager {
         const transport = this._transport;
         const config = this._config;
 
+        // A transport that is not connected resolves at once: that is no round trip.
+        const wasConnected = transport.state === "connected";
+        const sentAt = performance.now();
         const pingRace = Promise.race([
             transport.ping().then(() => "ok" as const),
             new Promise<"timeout">((resolve) =>
@@ -168,6 +176,8 @@ export class HeartbeatManager {
             this.stop();
             return;
         }
+
+        if (wasConnected) this._onPong?.(Math.round(performance.now() - sentAt));
 
         // Ping succeeded — schedule next tick
         this._scheduleNext();

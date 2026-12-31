@@ -4,7 +4,7 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 631d1fad4
+verifie_contre: 937c6ea1d
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 2.0.2 : une bretelle d'accès ou de sortie dit son côté. Relu : les phrases de manœuvre. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (631d1fad4).** Navigation 2.0.1 : virage dit au bout d'une rue et dans une courbe, phrase d'un mode refusé. Relu : la composition de la phrase. Non relu : le reste.
 
@@ -464,7 +466,8 @@ vient bien du fournisseur, comme **donnée**, sur sa propre ligne.
 `end of road` au bout d'une rue et `continue left` quand la voie tourne en gardant son nom. Le bandeau
 disait « Poursuivez » au premier, « Continuez tout droit » au second. `maneuver-labels.ts` les dit comme
 `turn`, dit `turn straight` tout droit, `uturn` comme un demi-tour, et `fork slight left` comme
-`fork left`.
+`fork left`. Une bretelle (`on ramp`, `off ramp`) dit son côté de la même façon, et « tout droit » se dit
+« Continuez tout droit ».
 
 ⚠️ Le nom de voie dépend du moteur : BRouter n'en donne aucun, et la ligne reste vide.
 
@@ -583,7 +586,8 @@ analyse statique.
 classes de **même** spécificité (`--turn` ET `--left`) ; à spécificité égale, c'est la dernière
 déclarée **dans la feuille** qui gagne, jamais la dernière écrite dans l'attribut. Les
 modificateurs sont donc déclarés **d'abord** — ils portent la direction et servent de défaut aux
-manœuvres qui n'ont volontairement pas de masque (`turn`, `continue`, `new-name`, `end-of-road`) —
+manœuvres qui n'ont volontairement pas de masque (`turn`, `continue`, `new-name`, `end-of-road`, et les bretelles
+`on-ramp` et `off-ramp`, dont le masque propre dessinait une sortie à droite avec une flèche à gauche) —
 et les manœuvres qui se décrivent seules **ensuite**, pour qu'un `arrive` + `left` rende un point
 d'arrivée et non une flèche à gauche.
 

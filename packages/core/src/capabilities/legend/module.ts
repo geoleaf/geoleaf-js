@@ -16,11 +16,11 @@
  * registered before the engine dispatches `geoleaf:theme:applied` → `app:ready`. That rank
  * no longer carries the mount on its own: `LegendLifecycle` subscribes through
  * `whenAppReady()`, which mounts at once after the reveal.
- * The `app:ready` handler runs after `ui.init()` regardless (UI precedes every
- * geojson-gated module), so the panel DOM is present when the legend mounts.
+ * The reveal waits for the end of `registry.init()`, `ui.init()` included, so the panel DOM is
+ * present when the legend mounts.
  *
- * Registered by the capability's `install.ts`, gated on `modules.legend.enabled` (opt-out via
- * CapabilityRegistry, S10 F2). Declares the function « Legend » of the menu.
+ * Always registered; the preset loop skips `init()` when `modules.legend.enabled` is `false` in
+ * the merged config (opt-out). Declares the function « Legend » of the menu.
  */
 
 import type { ILifecycleModule, IModuleUISlot } from "../../contracts/core-module.contract.ts";

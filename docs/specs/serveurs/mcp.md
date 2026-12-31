@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c2315e569
+verifie_contre: 2ad13a26e
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Mcp 0.7.1 : schémas et descripteur embarqués régénérés. Le code du serveur ne change pas.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (36c8cb786, 8cca9e00a et c2315e569).** Mcp 0.7.0 : `set_itinerary` retiré, `set_circuits` sans « Y aller » et autonome pour le guidage, `opens` de `set_fields`. Relu : §Outils et ressources, sur ces trois points. Non relu : le reste.
 

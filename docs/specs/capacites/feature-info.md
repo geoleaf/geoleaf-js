@@ -4,7 +4,7 @@ title: feature-info — le rendu attributaire, et ses trois surfaces
 capability_id: feature-info
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b46fd97fa
+verifie_contre: 2ad13a26e
 date: 31 décembre 2026
 ---
 
@@ -14,6 +14,8 @@ date: 31 décembre 2026
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`. — ⚠️ cette ligne portait `6238592c` (02/08/2026)
 alors que le frontmatter était passé à `817af7a0` : la re-vérification avait mis à jour l'en-tête
 YAML seul. Un lecteur y lisait la fiche pour **plus périmée qu'elle n'est**.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Core 4.2.0 : l'avis sans auteur se dit dans la langue de l'interface, `widget: "color"` est admis et rendu en lecture. Relu : la lecture des champs. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (b46fd97fa, 0651e1fa7).** La photo d'une bulle est plafonnée (FE-40) ; deux boutons posés sur la même propriété ne se confondent plus, donc « Voir plus » revient (`surfaces/popup.ts`). Relu : la bulle, sur ces deux points. Non relu : le reste.
 

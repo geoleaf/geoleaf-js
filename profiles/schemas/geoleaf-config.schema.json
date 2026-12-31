@@ -66,6 +66,16 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Enable POI data normalization via mapping.json."
+                },
+                "useProfilePoiMapping": {
+                    "type": "boolean",
+                    "deprecated": true,
+                    "description": "Former name of `enableProfilePoiMapping`, read when that one is absent. Write `enableProfilePoiMapping`."
+                },
+                "useMapping": {
+                    "type": "boolean",
+                    "deprecated": true,
+                    "description": "Former name of `enableProfilePoiMapping`, read last. Write `enableProfilePoiMapping`."
                 }
             }
         },

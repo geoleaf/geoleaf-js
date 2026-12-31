@@ -12,7 +12,8 @@
  * Reclassified to `capabilities/scale/` (migrated from
  * `modules/built-in/map/scale-control.ts`).
  *
- * Registered conditionally in `boot.ts` when `modules.scale.enabled` is not `false`
+ * Always registered; the preset loop skips `init()` when `modules.scale.enabled` is
+ * `false`
  * (opt-out). `init()` captures the boot-created map adapter and wires the capability
  * lifecycle (which mounts the control on `geoleaf:app:ready`); `destroy()` tears it down.
  */

@@ -1,0 +1,69 @@
+{
+  "request": {
+    "resource": "bdtopo-valhalla",
+    "point": "-8,46.5",
+    "costType": "time",
+    "costValue": "10",
+    "timeUnit": "minute",
+    "profile": "car",
+    "direction": "departure",
+    "geometryFormat": "geojson",
+    "crs": "EPSG:4326"
+  },
+  "status": 200,
+  "body": {
+    "point": "-8,46.5",
+    "resource": "bdtopo-valhalla",
+    "resourceVersion": "2026-12-30",
+    "costType": "time",
+    "costValue": 10,
+    "timeUnit": "minute",
+    "profile": "car",
+    "direction": "departure",
+    "crs": "EPSG:4326",
+    "geometry": {
+      "coordinates": [
+        [
+          [
+            -7.999999,
+            46.500909
+          ],
+          [
+            -8.000818,
+            46.500818
+          ],
+          [
+            -8.000909,
+            46.5
+          ],
+          [
+            -8.000818,
+            46.499181
+          ],
+          [
+            -7.999999,
+            46.49909
+          ],
+          [
+            -7.999181,
+            46.499181
+          ],
+          [
+            -7.99909,
+            46.5
+          ],
+          [
+            -7.999181,
+            46.500818
+          ],
+          [
+            -7.999999,
+            46.500909
+          ]
+        ]
+      ],
+      "type": "Polygon"
+    },
+    "constraints": []
+  }
+}

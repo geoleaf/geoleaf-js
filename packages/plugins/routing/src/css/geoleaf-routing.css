@@ -34,7 +34,7 @@
 }
 .gl-routing-modes__radio {
     margin: 0;
-    accent-color: var(--gl-color-accent, #c2410c);
+    accent-color: var(--gl-color-accent);
 }
 @media (pointer: coarse) {
     .gl-routing-modes__option {
@@ -51,9 +51,10 @@
 
 /* `color` is the contrast token of the theme, never white: on the default accent, white measures
    2.6:1. */
-.gl-routing-panel :is(.gl-routing-panel__compute, .gl-routing-panel__guide),
 .gl-routing-panel
     :is(
+        .gl-routing-panel__compute,
+        .gl-routing-panel__guide,
         .gl-routing-panel__my-position,
         .gl-routing-panel__clear,
         .gl-routing-add__submit,
@@ -61,19 +62,13 @@
     ) {
     min-height: 40px;
     padding: 0 12px;
-    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 8px;
     background: var(--gl-color-bg-surface);
     color: var(--gl-color-text-main);
     font: inherit;
     font-weight: 500;
     cursor: pointer;
-}
-
-.gl-routing-panel :is(.gl-routing-panel__compute, .gl-routing-panel__guide) {
-    border-color: var(--gl-color-accent);
-    background: var(--gl-color-accent);
-    color: var(--gl-color-accent-contrast);
 }
 
 .gl-routing-panel
@@ -112,7 +107,7 @@
 
 /* Every button of the panel, and the travel modes: one added tomorrow has its ring too. */
 .gl-routing-panel :is(button, [type="radio"]):focus-visible {
-    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
+    outline: 2px solid var(--gl-color-focus-ring);
     outline-offset: 2px;
 }
 
@@ -145,7 +140,7 @@
     align-items: center;
     column-gap: 0.4rem;
     padding: 0.35rem 0;
-    border-top: 1px solid var(--gl-color-border-soft, #e2e8f0);
+    border-top: 1px solid var(--gl-color-border-soft);
 }
 
 .gl-routing-steps__item:first-child {
@@ -157,8 +152,6 @@
     grid-column: 1;
     grid-row: 1 / -1;
     align-self: center;
-    color: var(--gl-color-text-muted, #64748b);
-    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -167,11 +160,9 @@
     grid-column: 2;
     grid-row: 1;
     font-weight: 600;
-    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     line-height: 1.3;
-    color: var(--gl-color-text-muted, #64748b);
 }
 
 .gl-routing-steps__name {
@@ -187,15 +178,13 @@
 }
 
 .gl-routing-steps__item--missing .gl-routing-steps__name {
-    color: var(--gl-color-text-muted, #64748b);
+    color: var(--gl-color-text-muted);
     font-style: italic;
 }
 
 .gl-routing-steps__leg {
     grid-column: 2;
     grid-row: 3;
-    color: var(--gl-color-text-muted, #64748b);
-    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -212,12 +201,14 @@
 .gl-routing-steps__empty {
     margin: 0;
     padding: 0.5rem 0;
-    color: var(--gl-color-text-muted, #64748b);
-    font-size: var(--gl-font-size-sm, 0.78rem);
+    color: var(--gl-color-text-muted);
+    font-size: var(--gl-font-size-sm);
 }
 
 /* Square icon targets rather than text buttons — three of them side by side leave the stop's own name the width it
-   needs. Their names live in `aria-label`; see `step-list.ts`. */
+   needs. Their names live in `aria-label`; see `step-list.ts`.
+   ⚠️ Kept in the flow rather than hidden when disabled: a control that disappears at the ends of
+   the list changes the number of tab stops per row, and a keyboard user loses their place. */
 .gl-routing-steps__remove,
 .gl-routing-steps__move {
     display: flex;
@@ -228,9 +219,9 @@
     height: 32px;
     padding: 0;
     border: none;
-    border-radius: var(--gl-border-radius, 6px);
+    border-radius: var(--gl-border-radius);
     background: transparent;
-    color: var(--gl-color-text-muted, #64748b);
+    color: var(--gl-color-text-muted);
     font-size: 0.85rem;
     line-height: 1;
     font-family: inherit;
@@ -239,15 +230,8 @@
 
 .gl-routing-steps__remove:hover:not(:disabled),
 .gl-routing-steps__move:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--gl-color-accent, #c2410c) 15%, transparent);
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #c2410c));
-}
-
-/* ⚠️ Kept in the flow rather than hidden when disabled: a control that disappears at the ends of
-   the list changes the number of tab stops per row, and a keyboard user loses their place. */
-.gl-routing-steps__move[disabled] {
-    opacity: 0.35;
-    cursor: default;
+    background: color-mix(in srgb, var(--gl-color-accent) 15%, transparent);
+    color: var(--gl-color-accent-text);
 }
 
 /* The whole-route total, and the sentence for every refusal. ⚠️ `min-height` is kept: the area
@@ -256,7 +240,7 @@
 .gl-routing-panel__message {
     margin: 0.5rem 0 0.25rem;
     min-height: 1.25rem;
-    color: var(--gl-color-text-muted, #64748b);
+    color: var(--gl-color-text-muted);
     font-size: inherit;
 }
 
@@ -275,7 +259,7 @@
     min-height: 40px;
     box-sizing: border-box;
     padding: 0 12px;
-    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 8px;
 
     /* `inherit`, not a figure: a form control does NOT inherit the page's font, so leaving this
@@ -292,8 +276,8 @@
    browser's own white and black came back — over a dark panel in the dark theme. Only the reverted declarations move here, so
    the cascade of the other properties does not. */
 .gl-routing-add .gl-routing-add__field {
-    background: var(--gl-color-bg-surface, #fff);
-    color: var(--gl-color-text-main, #0f172a);
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
 }
 
 /* It wraps onto its own line at this width whatever we do — so it takes the FULL line, and
@@ -303,14 +287,14 @@
 }
 
 .gl-routing-add__field:focus {
-    border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #c2410c));
-    box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
+    border-color: var(--gl-color-focus-ring);
+    box-shadow: 0 0 0 3px var(--gl-color-accent-soft);
 }
 
-/* While the clicks on the map give stops, the button that ends it is the main verb: a name that
-   changes draws no eye by itself. */
-.gl-routing-panel .gl-routing-add--picking .gl-routing-add__pick,
-.gl-routing-panel .gl-routing-add--picking .gl-routing-add__pick:hover {
+/* The main verb. While the clicks on the map give stops, the button that ends it is one too: a name
+   that changes draws no eye by itself. */
+.gl-routing-panel :is(.gl-routing-panel__compute, .gl-routing-panel__guide),
+.gl-routing-panel .gl-routing-add--picking .gl-routing-add__pick:not(:disabled) {
     border-color: var(--gl-color-accent);
     background: var(--gl-color-accent);
     color: var(--gl-color-accent-contrast);
@@ -340,11 +324,7 @@
     flex: 1 0 100%;
     margin: 0;
     color: var(--gl-color-text-muted);
-    font-size: var(--gl-font-size-sm, 0.78rem);
-}
-
-.gl-routing-add__hint:empty {
-    display: none;
+    font-size: var(--gl-font-size-sm);
 }
 
 /* ==========================================================================
@@ -404,14 +384,10 @@
     max-height: 10rem;
     overflow-y: auto;
     /* A LIST, framed like the search bar's: bare text under the field did not read as choices. */
-    border: 1px solid var(--gl-color-border-soft, #e2e8f0);
+    border: 1px solid var(--gl-color-border-soft);
     border-radius: 8px;
-    background: var(--gl-color-bg-surface, #fff);
-    box-shadow: var(--gl-shadow-soft, 0 2px 8px rgba(0, 0, 0, 0.12));
-}
-
-.gl-routing-add__results:empty {
-    display: none;
+    background: var(--gl-color-bg-surface);
+    box-shadow: var(--gl-shadow-soft);
 }
 
 .gl-routing-add__result {
@@ -419,9 +395,9 @@
     width: 100%;
     padding: 0.45rem 0.6rem;
     border: 0;
-    border-bottom: 1px solid var(--gl-color-border-soft, #f1f5f9);
+    border-bottom: 1px solid var(--gl-color-border-soft);
     background: transparent;
-    color: var(--gl-color-text-main, #0f172a);
+    color: var(--gl-color-text-main);
     text-align: left;
     font-size: inherit;
     cursor: pointer;
@@ -431,22 +407,37 @@
 .gl-routing-add__result-detail {
     display: block;
     font-size: 0.85em;
-    color: var(--gl-color-text-muted, #64748b);
+    color: var(--gl-color-text-muted);
 }
 
 .gl-routing-add__result:hover,
 .gl-routing-add__result:focus-visible {
-    background: var(--gl-color-bg-surface-muted, #eee);
+    background: var(--gl-color-bg-surface-muted);
+}
+
+/* The credit is on the map; on a phone the sheet covers it, so the panel carries it too. */
+.gl-routing-panel__credit {
+    margin: 0;
 }
 
 .gl-routing-add__message {
     flex: 1 0 100%;
     margin: 0;
-    color: var(--gl-color-text-muted, #555);
+}
+
+/* The small print. */
+.gl-routing-steps__item::before,
+.gl-routing-steps__role,
+.gl-routing-steps__leg,
+.gl-routing-panel__credit,
+.gl-routing-add__message {
+    color: var(--gl-color-text-muted);
     font-size: 0.75rem;
 }
 
-/* Un message vide ne doit pas réserver une ligne : le panneau sauterait à chaque saisie. */
-.gl-routing-add__message:empty {
+/* An empty line keeps no room: the panel would jump at every entry. */
+.gl-routing-add :is(p, ul):empty,
+.gl-routing-panel__credit:empty,
+:is([data-gl-layout="wide"], [data-gl-layout="medium"]) .gl-routing-panel__credit {
     display: none;
 }

@@ -74,7 +74,7 @@ export interface FilterFieldDescriptor {
      * whatever this says.
      */
     bounds?: "min" | "both";
-    /** Proximity radius bounds/step/default, in the profile's distance unit (`proximity`). */
+    /** Proximity radius bounds/step/default, in kilometres (`proximity`). */
     radiusMin?: number;
     radiusMax?: number;
     radiusStep?: number;

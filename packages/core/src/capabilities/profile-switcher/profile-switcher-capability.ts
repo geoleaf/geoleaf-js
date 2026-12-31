@@ -8,16 +8,15 @@
 /**
  * Capability declaration for the in-core `profile-switcher` capability.
  *
- * Registered by the preset manifest before the optional module gate so that
+ * Registered by the preset loop, whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and
  * `getCapabilitySchema('profile-switcher')` work at runtime.
  *
  * Config gate: `modules.profile-switcher.enabled`. `enableWhenAbsent: true` governs
- * *module registration only* — the same shape as `theme-toggle`: the block may live in
- * a profile, so the pre-merge boot gate has to register the module to allow a late
- * opt-in. The *user-facing default is OFF*: the selector appears only when the merged
- * `modules.profile-switcher.enabled === true` (enforced by `ProfileSwitcherLifecycle`,
- * with `getProfileSwitcherConfig().enabled` defaulting to `false`).
+ * the module's start only — the same shape as `theme-toggle`. The *user-facing default is
+ * OFF*: the selector appears only when the merged `modules.profile-switcher.enabled` is `true`,
+ * because the menu function it declares carries that key with `defaultVisible: false`
+ * (`module.ts`).
  */
 
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.js";

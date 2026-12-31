@@ -118,7 +118,7 @@ export interface BootRun {
 
 /**
  * The `GeoLeaf._app` namespace as consumed by the boot initializers.
- * Members are wired in `app/app-namespace.ts`, `app/init.ts` and `app/boot.ts`.
+ * Members are wired in `app/app-namespace.ts` and `app/boot-install.ts`.
  */
 export interface AppNamespace {
     /** Production logger (`log`/`info`/`warn`/`error`). */
@@ -127,7 +127,7 @@ export interface AppNamespace {
     showNotification: (message: string) => boolean;
     /** Resolves the relative base path to the `profiles/` folder. */
     getProfilesBasePath: () => string;
-    /** Verifies that the plugins referenced by the config are loaded. */
+    /** Warns when the config carries `modules.storage` and the storage facade is absent. */
     checkPlugins: (cfg: GeoLeafConfig) => void;
     /**
      * Boot entry point — loads config then runs `ModuleRegistry.init()` (wired in
@@ -208,7 +208,7 @@ export interface FeatureInitContext {
 }
 
 /**
- * Context for `initGeoJSON`. The initializer reads the active profile via
+ * Context for `initGeoJSON` (`init-features.ts`). The initializer reads the active profile via
  * `GeoLeaf.Config` rather than `cfg`, so `cfg` is part of the bag (passed by the
  * call site for symmetry) but not consumed; the `_app` namespace drives the
  * layers-loaded notification.

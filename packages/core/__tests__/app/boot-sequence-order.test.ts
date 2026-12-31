@@ -2,7 +2,7 @@
  * Boot sequence order invariants
  *
  * Tests that:
- *  boot.ts registers the 7 expected core modules in the registry
+ *  boot.ts registers the 6 expected core modules in the registry
  *            before startApp() is called.
  *  GeoLeaf._registry and GeoLeaf.registry are exposed on the
  *            namespace after the boot module loads.

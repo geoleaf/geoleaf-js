@@ -8,14 +8,14 @@
 /**
  * Capability declaration for the in-core `geolocation` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('geolocation')`
  * work at runtime. Reclassified from `modules/built-in/ui/control-geolocation.ts` —
  * the GPS button (user marker + accuracy circle + recenter).
  *
  * Config gate: `modules.geolocation.enabled`. Opt-out (`enableWhenAbsent: true`):
- * profile-level, so the pre-merge boot gate registers the module and the late gate
- * (GeolocationLifecycle, merged config at registry.init) enforces the real value.
+ * read when the module's `init()` runs, on the merged config (`presets/apply-preset.ts`), and
+ * again by `GeolocationLifecycle`.
  * Migrated from the former `ui.showGeolocation` flag. The GPS state singleton is
  * exposed via `GeoLeaf.Geolocation.getState()` for external consumers.
  */

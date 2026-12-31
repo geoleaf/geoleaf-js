@@ -399,13 +399,34 @@ describe("Security - Safe Element Creation", () => {
             expect(el.innerHTML).toContain("&lt;script");
         });
 
-        it("should escape attributes", () => {
+        it("writes the attribute value as given", () => {
             const el = createSafeElement("div", {
                 attributes: {
                     title: 'Test"Title',
                 },
             });
-            expect(el.getAttribute("title")).toContain("&quot;");
+            expect(el.getAttribute("title")).toBe('Test"Title');
+            // Serialized, the quote is escaped by the browser: nothing leaves the attribute.
+            expect(el.outerHTML).toContain('title="Test&quot;Title"');
+        });
+
+        it("refuses event handlers and embedded documents, whatever their case", () => {
+            const el = createSafeElement("div", {
+                attributes: { onclick: "alert(1)", OnError: "alert(1)", srcdoc: "<b>x</b>" },
+            });
+            expect(el.attributes).toHaveLength(0);
+        });
+
+        it("refuses a script address, and keeps the ordinary ones as written", () => {
+            const href = (value: string) =>
+                createSafeElement("a", { attributes: { href: value } }).getAttribute("href");
+            expect(href("javascript:alert(1)")).toBeNull();
+            expect(href("java\tscript:alert(1)")).toBeNull();
+            expect(href("data:text/html,<script>1</script>")).toBeNull();
+            expect(href("/page?a=1&b=2")).toBe("/page?a=1&b=2");
+            expect(href("#anchor")).toBe("#anchor");
+            expect(href("mailto:a@b.test")).toBe("mailto:a@b.test");
+            expect(href("tel:+33100000000")).toBe("tel:+33100000000");
         });
 
         it("should append children", () => {

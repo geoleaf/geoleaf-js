@@ -13,8 +13,8 @@
  * `app/init-notifications`). The kernel keeps the lossy `notify()` primitive
  * (anchor B2); this module owns the renderer lifecycle.
  *
- * Registered conditionally in `boot.ts` when `modules.toast-renderer.enabled` is
- * set (opt-out). `init()` wires the capability lifecycle (container +
+ * Always registered; the preset loop skips `init()` when `modules.toast-renderer.enabled` is
+ * `false` in the merged config (opt-out). `init()` wires the capability lifecycle (container +
  * `registerRenderer()` + boot loading toast + profile/theme listeners);
  * `destroy()` tears it down.
  *

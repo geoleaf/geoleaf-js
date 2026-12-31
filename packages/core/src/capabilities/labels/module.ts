@@ -11,8 +11,8 @@
  * Represents: `GeoLeaf.Labels` (per-layer text labels on map features).
  * Reclassified to `capabilities/labels/` (S4, migrated from `modules/optional/labels`).
  *
- * Registered conditionally in `boot.ts` when `modules.labels.enabled` is set
- * (opt-out). `init()` wires the capability lifecycle (Labels init + the
+ * Always registered; the preset loop skips `init()` when `modules.labels.enabled` is `false` in
+ * the merged config (opt-out). `init()` wires the capability lifecycle (Labels init + the
  * `geoleaf:layer-item:controls` button seam); `destroy()` tears it down.
  */
 

@@ -4,7 +4,7 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 631d1fad4
+verifie_contre: 6f845dc56
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (2ad13a26e).** Version 3.1.0 : en-tête `X-Client-Id` vers le seul serveur public de Valhalla, crédit du tracé dans le panneau sur un téléphone, feuille de style resserrée. Relu : §Configuration et le panneau. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (631d1fad4).** Routing 3.0.0, moteurs IGN et BRouter. Relu : §Les fournisseurs, §Configuration, les refus et le chargement à la demande. Non relu : le reste.
 
@@ -273,19 +275,20 @@ est correct contre un fournisseur et blanc contre l'autre.
 
 Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 
-| Clé                   | Type                 | Défaut            | Rôle                                                                                                                                                             |
-| --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même         |
-| `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (à côté des onglets par défaut)                                                                                      |
-| `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre : `valhalla`, `osrm`, `ign`, `brouter`, ou un id enregistré                                                         |
-| `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = aucun moteur, rien ne se calcule                                                                                                     |
-| `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                          |
-| `maxWaypoints`        | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                             |
-| `profile`             | `string`             | `"car"`           | mode de déplacement — `car`, `foot`, `bike` ou `hike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                |
-| `modes`               | `string[]`           | `[]`              | modes proposés dans le volet, dans cet ordre ; sous deux, aucun sélecteur. Jeton inconnu et doublon écartés ; si `profile` n'y figure pas, le premier est choisi |
-| `maxHikingDifficulty` | `number`             | `3`               | sentier le plus difficile accepté en `hike`, entier de 0 à 6 (échelle SAC) ; hors plage, retombe sur 3                                                           |
-| `layerId`             | `string`             | `"routing-route"` | couche du profil où la géométrie est publiée                                                                                                                     |
-| `labelField`          | `string \| string[]` | `"name"`          | propriété(s) du POI portant son libellé — **aussi nommée(s) dans `payloadFields`** ; la première présente et non vide gagne                                      |
+| Clé                   | Type                 | Défaut            | Rôle                                                                                                                                                                                                                         |
+| --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même                                                                     |
+| `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (à côté des onglets par défaut)                                                                                                                                                  |
+| `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre : `valhalla`, `osrm`, `ign`, `brouter`, ou un id enregistré                                                                                                                     |
+| `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = aucun moteur, rien ne se calcule                                                                                                                                                                 |
+| `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                                                                                      |
+| `clientId`            | `string`             | `"geoleaf.dev"`   | Nom envoyé en `X-Client-Id` à `valhalla1.openstreetmap.de`, qui demande aux logiciels de s'identifier, et à aucun autre serveur. Y mettre celui de l'application. Un nom qu'un en-tête ne peut porter retombe sur le défaut. |
+| `maxWaypoints`        | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                                                                                         |
+| `profile`             | `string`             | `"car"`           | mode de déplacement — `car`, `foot`, `bike` ou `hike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                                                                            |
+| `modes`               | `string[]`           | `[]`              | modes proposés dans le volet, dans cet ordre ; sous deux, aucun sélecteur. Jeton inconnu et doublon écartés ; si `profile` n'y figure pas, le premier est choisi                                                             |
+| `maxHikingDifficulty` | `number`             | `3`               | sentier le plus difficile accepté en `hike`, entier de 0 à 6 (échelle SAC) ; hors plage, retombe sur 3                                                                                                                       |
+| `layerId`             | `string`             | `"routing-route"` | couche du profil où la géométrie est publiée                                                                                                                                                                                 |
+| `labelField`          | `string \| string[]` | `"name"`          | propriété(s) du POI portant son libellé — **aussi nommée(s) dans `payloadFields`** ; la première présente et non vide gagne                                                                                                  |
 
 **Le mode `hike` (1.2.0)** demande à Valhalla son mode piéton avec
 `costing_options.pedestrian.max_hiking_difficulty`. Le défaut du moteur vaut 1 et évite les sentiers
@@ -893,6 +896,11 @@ explicite, ce qui est une décision prise plutôt qu'un champ oublié.
 Le panneau se ferme ; le tracé reste. Créditer depuis le panneau mettrait la mention à l'écran
 pendant qu'on regarde les contrôles, et l'enlèverait pendant qu'on regarde ce qui doit être crédité.
 **ODbL n'a pas de période de grâce pour « le panneau était fermé ».**
+
+**Au téléphone, le panneau la porte aussi.** La feuille « Itinéraire » y couvre le bas de la carte, donc
+la mention : elle est répétée sous les chiffres du trajet (`.gl-routing-panel__credit`), dans les seules
+dispositions `narrow` et `landscape` de l'interface. Feuille fermée, la mention de la carte se lit.
+Gardé par `e2e/236-route-credits-on-a-phone.spec.ts`.
 
 ⚠️ **Le démontage retire la mention.** Après un `unmount()`, le crédit restait dans le conteneur de
 carte, pour un tracé que plus personne ne verrait. `destroyPanel()` l'enlève avec le reste.

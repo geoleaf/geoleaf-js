@@ -3,8 +3,7 @@
  * © 2026 Mattieu Pottier
  * Released under the MIT License
  *
- * Helpers shared by poi-filter and route-filter (distance + tag normalisation).
- * Extracted verbatim to remove duplication.
+ * Distance and tag normalisation, for the predicates of the filter engine.
  * https://geoleaf.dev
  */
 

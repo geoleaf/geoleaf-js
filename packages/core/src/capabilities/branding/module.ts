@@ -11,8 +11,8 @@
  * Represents: `GeoLeaf.Branding` (customisable branding text overlay).
  * Reclassified to `capabilities/branding/` (migrated from `modules/built-in/ui/branding.ts`).
  *
- * Registered conditionally in `boot.ts` when `modules.branding.enabled` is truthy
- * (opt-in, app-global). `init()` mounts the overlay via the capability lifecycle,
+ * Always registered; the preset loop lets `init()` run only when `modules.branding.enabled` is
+ * `true` in the merged config (opt-in). `init()` mounts the overlay via the capability lifecycle,
  * passing the boot-created map adapter; `destroy()` tears it down.
  */
 

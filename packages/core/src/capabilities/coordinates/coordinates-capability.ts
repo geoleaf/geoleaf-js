@@ -8,14 +8,14 @@
 /**
  * Capability declaration for the in-core `coordinates` capability.
  *
- * Registered in `boot.ts` before the optional module gate so that
+ * Registered by the preset loop (`presets/apply-preset.ts`), whatever the profile says, so that
  * `GeoLeaf.Introspection.getAllCapabilities()` and `getCapabilitySchema('coordinates')`
  * work at runtime. Reclassified from `modules/built-in/ui/coordinates-display.ts` —
  * a real-time cursor coordinates readout that docks onto the scale control.
  *
  * Config gate: `modules.coordinates.enabled`. Opt-out (`enableWhenAbsent: true`):
- * profile-level, so the pre-merge boot gate registers the module and the late gate
- * (CoordinatesLifecycle on `app:ready`, merged config) enforces the real value.
+ * read when the module's `init()` runs, on the merged config (`presets/apply-preset.ts`), and
+ * again by `CoordinatesLifecycle` on `app:ready`.
  * Migrated from the former `ui.showCoordinates` flag.
  */
 

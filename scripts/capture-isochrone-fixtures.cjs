@@ -14,7 +14,7 @@
  * which nobody can act on. This script is therefore deliberately absent from `ci-local.cjs`
  * and from `ci.yml`.
  *
- * ## Three captures, and each one holds something different
+ * ## The captures, and what each one holds
  *
  * - **nominal** — one origin on a dense road network, three durations. What the normaliser
  *   reads: one polygon per contour, served from the largest to the smallest, each carrying
@@ -24,9 +24,12 @@
  *   does not judge a geometry. This capture holds that decision — and RE-capturing it is the
  *   only gesture that would show an engine starting to refuse such a point.
  * - **refused-duration** — a duration beyond what this instance accepts. It is the only
- *   refusal body the corpus holds: a 400 whose JSON carries the engine's own numeric code.
+ *   Valhalla refusal the corpus holds: a 400 whose JSON carries the engine's own numeric code.
+ * - **ign**, **ign-off-network**, **ign-abroad** — IGN's service answers one duration per request.
+ *   It serves the sea like Valhalla does, and refuses a point outside its box, with a sentence and
+ *   no code: the adapter tells that refusal by the name of the parameter it carries.
  *
- * ⚠️ The last two are captured for the answer they are EXPECTED to get. If the instance
+ * ⚠️ All but the nominal ones are captured for the answer they are EXPECTED to get. If the instance
  * answers otherwise, nothing is written: the fixture would stop holding what its name says,
  * and the tests reading it would start asserting something nobody decided.
  *
@@ -34,7 +37,7 @@
  *
  * Each file is `{ request, status, body }`. `status` is kept because a refusal is defined by
  * it, and a body alone would not say whether it came back as a 200 or a 400. `request` is the
- * question as sent — the `json` parameter, decoded — so a re-capture is reproducible from the
+ * question as sent — for Valhalla, the `json` parameter, decoded — so a re-capture is reproducible from the
  * file alone.
  *
  * ## No credentials, and only the origin and the path are printed
@@ -71,9 +74,9 @@ const ROOT = registry.ROOT;
  */
 const OUT_DIR = path.join(registry.requireByDirName("isochrone").absDir, "fixtures");
 
-/** The public instance, and the action asked of it. */
-const ENDPOINT = "https://valhalla1.openstreetmap.de";
-const ACTION = "/isochrone";
+/** The public instances, action included. */
+const VALHALLA = "https://valhalla1.openstreetmap.de/isochrone";
+const IGN = "https://data.geopf.fr/navigation/isochrone";
 
 /** How long the instance is given, in milliseconds. A long isochrone is slow to compute. */
 const TIMEOUT_MS = 60_000;
@@ -90,7 +93,8 @@ const TIMEOUT_MS = 60_000;
  * @typedef {object} Capture
  * @property {string} id Short name, printed.
  * @property {string} file File name under the corpus directory.
- * @property {Question} question The question, as sent.
+ * @property {Question | Record<string, string>} question The question, as sent.
+ * @property {Record<string, string>} [params] The query, when it is not the question under `json`.
  * @property {(status: number, body: unknown) => string | null} reject Why the answer is not
  *   the expected one, or `null`.
  */
@@ -136,6 +140,45 @@ function rejectContours(body, minutes) {
 
 const NOMINAL_MINUTES = [5, 10, 15];
 
+/**
+ * Builds a question for IGN's service: ten minutes by car from one origin.
+ *
+ * @param {number} lat Latitude.
+ * @param {number} lon Longitude.
+ * @returns {{ question: Record<string, string>, params: Record<string, string> }} The question,
+ *   which is the query itself.
+ */
+function ignQuestion(lat, lon) {
+    const params = {
+        resource: "bdtopo-valhalla",
+        point: `${lon},${lat}`,
+        costType: "time",
+        costValue: "10",
+        timeUnit: "minute",
+        profile: "car",
+        direction: "departure",
+        geometryFormat: "geojson",
+        crs: "EPSG:4326",
+    };
+    return { question: params, params };
+}
+
+/**
+ * Checks that a body is one polygon for ten minutes.
+ *
+ * @param {number} status HTTP status.
+ * @param {unknown} body Parsed response.
+ * @returns {string | null} Why it is unusable, or `null`.
+ */
+function rejectIgnZone(status, body) {
+    if (status !== 200) return `HTTP ${status}`;
+    const zone = /** @type {{ costValue?: unknown, geometry?: { type?: unknown } }} */ (body ?? {});
+    if (zone.costValue !== 10) return `\`costValue\` = ${JSON.stringify(zone.costValue)}`;
+    return zone.geometry?.type === "Polygon"
+        ? null
+        : `géométrie en ${JSON.stringify(zone.geometry?.type)}`;
+}
+
 /** @type {Capture[]} */
 const CAPTURES = [
     {
@@ -180,6 +223,28 @@ const CAPTURES = [
             return null;
         },
     },
+    {
+        id: "ign",
+        file: "ign-isochrone.json",
+        ...ignQuestion(-20.8823, 55.4504),
+        reject: rejectIgnZone,
+    },
+    {
+        id: "ign-off-network",
+        file: "ign-isochrone-off-network.json",
+        // Open sea, inside the box the service accepts.
+        ...ignQuestion(46.5, -8),
+        reject: rejectIgnZone,
+    },
+    {
+        id: "ign-abroad",
+        file: "ign-isochrone-abroad.json",
+        // New York: outside that box.
+        ...ignQuestion(40.74, -73.98),
+        reject(status) {
+            return status === 400 ? null : `HTTP ${status} — un 400 était attendu`;
+        },
+    },
 ];
 
 const force = process.argv.includes("--force");
@@ -194,8 +259,9 @@ async function main() {
     for (const capture of CAPTURES) {
         const out = path.join(OUT_DIR, capture.file);
         const rel = path.relative(ROOT, out);
-        const url = new URL(ACTION, ENDPOINT);
-        url.searchParams.set("json", JSON.stringify(capture.question));
+        const url = new URL(capture.params ? IGN : VALHALLA);
+        const params = capture.params ?? { json: JSON.stringify(capture.question) };
+        for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
         // Origin and path only — never the query string.
         const shown = `GET ${url.origin}${url.pathname}`;
 

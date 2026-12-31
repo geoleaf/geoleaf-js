@@ -187,6 +187,17 @@ describe("a drawn route belongs to the itinerary it was computed for", () => {
         expect(panelRoot().querySelectorAll(".gl-routing-steps__leg")).toHaveLength(0);
     });
 
+    it("🛑 porte le crédit de la route, et le retire avec elle", () => {
+        // On a phone the sheet covers the map's own credit: this line is then the only one read.
+        const { panel } = open([wp("A"), wp("B")]);
+        const credit = q(".gl-routing-panel__credit");
+        panel.setRoute({ ...route(), attribution: "© <b>Somebody</b>" });
+        expect(credit.textContent).toBe("© <b>Somebody</b>");
+        expect(credit.previousElementSibling).toBe(q(".gl-routing-panel__message"));
+        panel.setWaypoints([wp("A"), wp("C")]);
+        expect(credit.textContent).toBe("");
+    });
+
     it("tells the host every time the itinerary changes", () => {
         const { panel, handlers } = open([wp("A")]);
         panel.setWaypoints([wp("A"), wp("B")]);

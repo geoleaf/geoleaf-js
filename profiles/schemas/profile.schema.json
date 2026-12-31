@@ -257,6 +257,26 @@
                 }
             }
         },
+        "geojsonLayers": {
+            "type": "array",
+            "deprecated": true,
+            "items": { "type": "object" },
+            "description": "Former place of the layers, read before the file named by `Files.layersFile`. Write that file."
+        },
+        "geojson": {
+            "type": "object",
+            "deprecated": true,
+            "additionalProperties": false,
+            "patternProperties": { "^_comment": {} },
+            "properties": {
+                "layers": {
+                    "type": "array",
+                    "items": { "type": "object" },
+                    "description": "Former place of the layers, read after `geojsonLayers`. Write the file named by `Files.layersFile`."
+                }
+            },
+            "description": "Holds the former `geojson.layers`."
+        },
         "performance": {
             "type": "object",
             "description": "Loading tuning. One key: the three once documented here (`maxConcurrentLayers`, `layerLoadDelay`, `fitBoundsOnThemeChange`) have no reader and are refused.",

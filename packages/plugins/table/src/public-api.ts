@@ -11,6 +11,7 @@
  * GeoLeaf.Table.exportSelection("csv");
  */
 
+import { TableLifecycle } from "./lifecycle.js";
 import { Table } from "./table-api.js";
 import type { ExportFormat, ExportOptions } from "./export.js";
 
@@ -19,12 +20,12 @@ import type { ExportFormat, ExportOptions } from "./export.js";
  */
 export function buildPublicApi() {
     return {
-        /** Shows the table panel. */
-        show: (): void => Table.show(),
+        /** Shows the table panel, building it on the first call. Does nothing before the map exists. */
+        show: (): void => TableLifecycle.show(),
         /** Hides the table panel and clears any highlight overlay. */
         hide: (): void => Table.hide(),
         /** Toggles the table panel visibility. */
-        toggle: (): void => Table.toggle(),
+        toggle: (): void => TableLifecycle.toggle(),
         /** Opens (toggles) the panel — invoked by the toolbar `"table"` action. */
         // ⚠️ `open()` TOGGLES, it does not open. On an already-open panel, it
         // closes. Intended for the toolbar action, its only internal caller —
@@ -35,7 +36,7 @@ export function buildPublicApi() {
         // ✅ Since 13/08/2026, `isOpen()` below makes the workaround POSSIBLE:
         // `if (!GeoLeaf.Table.isOpen()) GeoLeaf.Table.open()`. Before it, the
         // integrator could not test before calling, hence not work around at all.
-        open: (): void => Table.toggle(),
+        open: (): void => TableLifecycle.toggle(),
         /** Whether the table panel is currently shown — the test `open()` needs. */
         isOpen: (): boolean => Table.isOpen(),
         /** Switches the active layer (pass `null`/`""` to clear). */

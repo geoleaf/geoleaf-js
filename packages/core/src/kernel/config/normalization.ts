@@ -79,7 +79,8 @@ const NormalizationModule = {
      * @param rawPoi - Raw source record (e.g. a GBIF occurrence or an OurAirports row).
      * @param mappingDef - Flat map of `targetPath -> sourcePath`, both dotted.
      * @returns The normalized POI, or `null` when the mapping is unusable. Numeric ids are
-     * coerced to string, and a non-object `attributes` is reset to `{}`.
+     * coerced to string, a non-object `attributes` is reset to `{}`, and a source without coordinates
+     * leaves `location` empty.
      * @security Target paths come from a profile file — see the note on the write loop.
      */
     mapRawPoiToNormalized(
@@ -88,7 +89,7 @@ const NormalizationModule = {
     ): {
         id: string;
         title: string;
-        location: { lat: number; lng: number };
+        location: { lat?: number; lng?: number };
         attributes: Record<string, unknown>;
     } | null {
         if (!rawPoi || !mappingDef || typeof mappingDef !== "object") return null;
@@ -99,7 +100,8 @@ const NormalizationModule = {
         const normalized: Record<string, unknown> = {
             id: "",
             title: "",
-            location: { lat: 0, lng: 0 },
+            // No default position: a record that gives none would be drawn off the coast of Africa.
+            location: {},
             attributes: {},
         };
         // @security `targetPath` comes from the profile's mapping.json keys, i.e. from a
@@ -126,7 +128,7 @@ const NormalizationModule = {
         return normalized as {
             id: string;
             title: string;
-            location: { lat: number; lng: number };
+            location: { lat?: number; lng?: number };
             attributes: Record<string, unknown>;
         };
     },

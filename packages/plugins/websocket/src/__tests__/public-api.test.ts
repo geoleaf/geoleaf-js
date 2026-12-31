@@ -193,3 +193,55 @@ describe("buildPublicApi() — error handling", () => {
         }
     });
 });
+
+// ─── Metrics fed by the traffic ───────────────────────────────────────────────
+
+describe("buildPublicApi() — metrics of what comes in", () => {
+    it("counts each message received, before and after a re-subscription", async () => {
+        const handler = vi.fn();
+        api.subscribe("early", handler);
+        await api.init(baseConfig());
+        api.subscribe("late", handler);
+        mockTransport.simulateMessage("early", 1);
+        mockTransport.simulateMessage("late", 2);
+        expect(handler).toHaveBeenCalledTimes(2);
+        expect(api.getMetrics().messagesReceived).toBe(2);
+    });
+
+    it("counts a message whose handler throws", async () => {
+        await api.init(baseConfig());
+        api.subscribe("bad", () => {
+            throw new Error("handler");
+        });
+        try {
+            mockTransport.simulateMessage("bad", 1);
+        } catch {
+            // The transport lets the handler's own error through: not the subject here.
+        }
+        expect(api.getMetrics().messagesReceived).toBe(1);
+    });
+
+    it("measures the last ping round trip", async () => {
+        await api.init({
+            ...baseConfig(),
+            heartbeat: { enabled: true, intervalMs: 1000, timeoutMs: 500 },
+        });
+        expect(api.getMetrics().lastPingMs).toBeNull();
+        api.destroy();
+
+        vi.useFakeTimers();
+        try {
+            const started = api.init({
+                ...baseConfig(),
+                heartbeat: { enabled: true, intervalMs: 1000, timeoutMs: 500 },
+            });
+            await vi.advanceTimersByTimeAsync(0);
+            await started;
+            mockTransport.pingLatencyMs = 40;
+            await vi.advanceTimersByTimeAsync(1050);
+            expect(api.getMetrics().lastPingMs).toBe(40);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

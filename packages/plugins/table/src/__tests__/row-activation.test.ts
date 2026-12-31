@@ -4,7 +4,7 @@
  * Mounted through the production path (panel, model, renderer, virtual scroller, identity
  * resolver are the REAL modules — same reasons as `model-search-selection.test.ts`), because
  * what is measured here is a chain: a DOM gesture, a delegated listener, a model lookup, an
- * emission on two buses, and a selection that must come back to where it started.
+ * emission on `document`, and a selection that must come back to where it started.
  *
  * ⚠️ A real double-click is THREE events — `click` (detail 1), `click` (detail 2),
  * `dblclick`. Dispatching `dblclick` alone would prove the emission and nothing about the
@@ -95,11 +95,9 @@ function scrollTo(container: HTMLElement, scrollTop: number): void {
 describe("row activation — geoleaf:table:rowActivated", () => {
     let onActivated: ReturnType<typeof vi.fn>;
     let onSelection: ReturnType<typeof vi.fn>;
-    let mapFire: ReturnType<typeof vi.fn>;
 
     const activatedDetails = () =>
         onActivated.mock.calls.map((call) => (call[0] as CustomEvent).detail);
-    const activatedOnMap = () => mapFire.mock.calls.filter((call) => call[0] === ACTIVATED);
 
     beforeEach(() => {
         document.body.innerHTML = "";
@@ -112,8 +110,7 @@ describe("row activation — geoleaf:table:rowActivated", () => {
 
         onActivated = vi.fn();
         onSelection = vi.fn();
-        mapFire = vi.fn();
-        tableState._map = { fire: mapFire } as never;
+        tableState._map = {} as never;
         document.addEventListener(ACTIVATED, onActivated as EventListener);
         document.addEventListener(SELECTION, onSelection as EventListener);
     });
@@ -130,7 +127,7 @@ describe("row activation — geoleaf:table:rowActivated", () => {
 
     // ── Emission ─────────────────────────────────────────────────────────────
 
-    it("A1 — a double-click emits once, on document and on the map, with the row's payload", () => {
+    it("A1 — a double-click emits once, on document, with the row's payload", () => {
         const container = mountLayer(5);
         doubleClick(cellOf(rowOf(container, "f2")));
 
@@ -140,7 +137,6 @@ describe("row activation — geoleaf:table:rowActivated", () => {
             properties: { ref: "PT-2", hidden: "H-2" },
         };
         expect(activatedDetails()).toEqual([expected]);
-        expect(activatedOnMap()).toEqual([[ACTIVATED, expected]]);
     });
 
     it("A2 — the payload is cloneable, and its properties are a copy, not the layer's object", () => {

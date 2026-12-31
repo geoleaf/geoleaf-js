@@ -8,8 +8,6 @@
         },
         "secondaryThemes": {
             "enabled": true,
-            "placeholder": "Choisir une saison…",
-            "showNavigationButtons": true,
             "position": "top-layermanager"
         }
     },
