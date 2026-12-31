@@ -3,6 +3,7 @@
     "lot": "mcp-circuits",
     "scope": [
         "packages/mcp/src/profile/circuit-fields.ts",
+        "packages/mcp/src/profile/public-routing-engine.ts",
         "packages/mcp/src/profile/run-time-layer.ts",
         "packages/mcp/src/tools/set-circuits.ts",
         "packages/mcp/src/tools/set-itinerary.ts"
@@ -63,6 +64,20 @@
             "description": "Outil `set_itinerary` : le module d'itinéraire et la couche de son tracé",
             "confidence": "haute",
             "rationale": "Un outil par fichier, au nom de l'outil : règle le module d'itinéraire et la couche de son tracé."
+        },
+        "packages/mcp/src/profile/public-routing-engine.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les moteurs d'itinéraire publics : leurs conditions, leur crédit, posé avec leur adresse",
+            "confidence": "haute",
+            "rationale": "Les conditions d'un serveur tiers se disent et s'appliquent en un seul endroit, hors de l'outil qui écrit le module."
         }
     }
 }

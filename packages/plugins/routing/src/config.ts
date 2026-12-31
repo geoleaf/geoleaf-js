@@ -32,8 +32,8 @@ const DEFAULTS = {
     // instructions in `fixtures/valhalla-*.json` are the evidence, not a claim.
     provider: "valhalla",
 
-    // Empty means "use the default endpoint of the selected provider". A value that does not
-    // start with `https://` is REFUSED, never downgraded: a routing request carries where
+    // Empty means NO ENGINE: nothing is computed until the profile names one. A value that does
+    // not start with `https://` is REFUSED, never downgraded: a routing request carries where
     // someone is and where they are going. See `resolveEndpoint` in `provider.ts`.
     endpoint: "",
 
@@ -93,7 +93,7 @@ export interface PluginConfig {
     /** Routing engine id, matched against the adapters registered in `provider.ts`. */
     provider: string;
 
-    /** Base URL of the engine. Empty selects the provider's default; non-HTTPS is refused. */
+    /** Base URL of the engine. Empty: no engine, nothing is computed. Non-HTTPS is refused. */
     endpoint: string;
 
     /** Milliseconds an engine is given to answer before the request is ABORTED. */

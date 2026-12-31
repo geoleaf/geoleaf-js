@@ -139,7 +139,7 @@ const OPENERS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ["validate_profile", { profile: "kourou" }],
     ["export_profile", { profile: "kourou" }],
     ["set_view", { profile: "kourou", bounds: { west: -60, south: 0, east: -50, north: 10 } }],
-    ["set_itinerary", { profile: "kourou" }],
+    ["set_itinerary", { profile: "kourou", endpoint: "https://routing.example.org" }],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }],
     ["set_fields", { profile: "kourou", layer: "a", title: "name" }],
     ["set_timeline", { profile: "kourou", dated: [{ by: "period", layer: "a", from: "2010" }] }],

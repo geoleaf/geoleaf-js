@@ -69,36 +69,39 @@ describe("@geoleaf-plugins/isochrone — createProvider", () => {
 
     it("answers null for a name nobody registered, and substitutes nothing", () => {
         register("valhalla");
-        // ⚠️ With an address, on purpose: without one the lookup of a default address already
-        // answers null, and the case would stay green with a substituted engine.
+        // ⚠️ With an address, on purpose: without one the answer is null for that reason alone,
+        // and the case would stay green with a substituted engine.
         withProfileBranch({ provider: "unknown-engine", endpoint: "https://engine.example" });
         expect(createProvider()).toBeNull();
         expect(built).toEqual([]);
     });
 
-    it("builds the built-in name on its default address when the profile gives none", () => {
+    it("builds the built-in name on the address the profile gives", () => {
         register("valhalla");
+        withProfileBranch({ endpoint: "https://engine.example" });
         expect(createProvider()?.id).toBe("valhalla");
         expect(built).toEqual([
-            {
-                endpoint: "https://valhalla1.openstreetmap.de",
-                options: { query: {}, timeoutMs: 10000 },
-            },
+            { endpoint: "https://engine.example", options: { query: {}, timeoutMs: 10000 } },
         ]);
     });
 
     it("hands the factory the profile's timeout", () => {
         register("valhalla");
-        withProfileBranch({ timeoutMs: 2500 });
+        withProfileBranch({ timeoutMs: 2500, endpoint: "https://engine.example" });
         createProvider();
         expect(built[0]?.options.timeoutMs).toBe(2500);
     });
 
-    it("answers null for a provider with no default address and none declared", () => {
-        register("mine");
-        withProfileBranch({ provider: "mine" });
+    it.each(["valhalla", "mine"])("answers null for %s with no address declared", (provider) => {
+        // Public engines are someone's server, under terms: only the profile may choose one.
+        register(provider);
+        withProfileBranch({ provider });
+        warn.mockClear();
         expect(createProvider()).toBeNull();
         expect(built).toEqual([]);
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+            expect.stringContaining("modules.isochrone.endpoint")
+        );
     });
 
     it("replaces a provider registered twice under one name", () => {
@@ -110,12 +113,12 @@ describe("@geoleaf-plugins/isochrone — createProvider", () => {
 });
 
 describe("@geoleaf-plugins/isochrone — the address that applies", () => {
-    it("prefers the runtime address to the profile's, and the profile's to the default", () => {
+    it("prefers the runtime address to the profile's, and has no other", () => {
         const config = (branch: Record<string, unknown>) => {
             withProfileBranch(branch);
             return getPluginConfig();
         };
-        expect(resolveEndpoint(config({}))).toBe("https://valhalla1.openstreetmap.de");
+        expect(resolveEndpoint(config({}))).toBeNull();
         expect(resolveEndpoint(config({ endpoint: "https://profile.example" }))).toBe(
             "https://profile.example"
         );
@@ -126,7 +129,7 @@ describe("@geoleaf-plugins/isochrone — the address that applies", () => {
         expect(resolveEndpoint(config({}))).toBe("https://runtime.example");
     });
 
-    it("refuses an address in http, and does not fall back on the default one", () => {
+    it("refuses an address in http, and falls back on nothing", () => {
         register("valhalla");
         withProfileBranch({ endpoint: "http://plain.example" });
         expect(resolveEndpoint(getPluginConfig())).toBeNull();

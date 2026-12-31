@@ -39,7 +39,7 @@
         "prepublishOnly": "npm run build"
     },
     "dependencies": {
-        "@geoleaf-plugins/routing": "^2.0.0",
+        "@geoleaf-plugins/routing": "^2.0.0 || ^3.0.0",
         "@turf/bearing": "^7.5.1",
         "@turf/helpers": "^7.5.1",
         "@turf/nearest-point-on-line": "^7.5.1"

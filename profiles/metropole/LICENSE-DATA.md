@@ -238,7 +238,7 @@ régions : sondées le 27/12/2026, Nantes et Rennes y sont, Paris, Lyon, Marseil
 Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
 
 - **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS (`valhalla1.openstreetmap.de`,
-  adresse par défaut des greffons), données © OpenStreetMap contributors, ODbL.
+  déclarée par ce profil ; [conditions](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)), données © OpenStreetMap contributors, ODbL.
 - **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en repli,
   Mapterhorn — adresses par défaut du greffon.
 - **Recherche d'adresse** : Nominatim (OpenStreetMap), ODbL.

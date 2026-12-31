@@ -1,5 +1,7 @@
 {
     "showButton": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
     "profile": "car",
     "modes": ["car", "bike", "foot"],
     "labelField": ["nom", "commune"]

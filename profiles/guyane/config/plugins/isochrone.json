@@ -1,5 +1,7 @@
 {
     "enabled": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
     "mode": "car",
     "modes": ["car"],
     "durations": [15, 30, 60],

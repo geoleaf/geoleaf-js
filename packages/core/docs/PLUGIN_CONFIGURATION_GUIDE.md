@@ -733,7 +733,7 @@ Its configuration lives under `modules.print`, every key optional. The former ro
 ## Plugin Routing — `@geoleaf-plugins/routing`
 
 Route computation between two or more points, from an itinerary panel that the « Route to
-here » action of a feature sheet opens. It asks an external engine — Valhalla by default, OSRM
+here » action of a feature sheet opens. It asks the external engine the profile names in `endpoint` — Valhalla or OSRM,
 built in, others registered with `GeoLeaf.Routing.registerProvider()`. Its configuration lives
 under `modules.routing`; the menu function `routing.panel` is offered only when `showButton` is `true`. See
 [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/routing).
@@ -760,7 +760,7 @@ the profile turns it on**: `modules.position-share.enabled` defaults to `false`.
 
 ## Plugin Isochrone — `@geoleaf-plugins/isochrone`
 
-The zones reachable from a point within a given time, asked of a routing engine and stacked on
+The zones reachable from a point within a given time, asked of the routing engine the profile names in `endpoint` and stacked on
 the map from a panel beside it, or a sheet on a phone. Its configuration lives under `modules.isochrone` — modes,
 durations, rank of the zones, palette. 🛑 **No engine key is ever written in a profile**: a
 profile is a served file, and a key is given at runtime with `GeoLeaf.Isochrone.configure()`.

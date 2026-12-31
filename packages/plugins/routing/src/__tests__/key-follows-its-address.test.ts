@@ -72,11 +72,9 @@ describe.each(["valhalla", "osrm"])("a key given without an address — %s", (pr
         expect(asked.join(" ")).not.toContain(KEY);
     });
 
-    it("🛑 never reaches the public engine used by default", async () => {
+    it("🛑 leaves for nowhere when the profile names no engine", async () => {
         setEngineSettings({ query: { api_key: KEY } });
-        const asked = await routeThrough({ provider });
-        expect(asked).toHaveLength(1);
-        expect(asked.join(" ")).not.toContain(KEY);
+        expect(await routeThrough({ provider })).toEqual([]);
     });
 
     it("goes to the address given with it, whatever the profile names", async () => {

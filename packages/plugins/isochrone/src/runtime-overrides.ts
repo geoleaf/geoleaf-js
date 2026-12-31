@@ -87,7 +87,7 @@ function read(
  * 🛑 **A refusal names the FIELD, never its value.** The value is where the key is.
  *
  * 🛑 **A `query` that is not empty needs an `endpoint` in the same call.** Given alone it is
- * refused: it would be sent to the address the profile names, or to the public engine.
+ * refused: it would be sent to the address the profile names.
  *
  * @param input `{ endpoint?, query? }`, or `null` to clear the settings.
  * @returns `true` once applied, `false` when refused.

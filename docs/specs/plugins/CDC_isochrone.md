@@ -4,14 +4,16 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
-date: 30 décembre 2026
+verifie_contre: 7a319e8c8
+date: 31 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Isochrone 3.0.0 : plus d'adresse par défaut ; sans adresse, aucun calcul, et la console nomme la clé. Relu : §Le fournisseur et §Configuration, sur l'adresse du moteur. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
@@ -199,9 +201,10 @@ dans trois cas, et `getProvider()` avec lui :
 
 ### L'adresse qui s'applique
 
-Trois sources, dans cet ordre : celle de `configure()`, celle du profil (`endpoint`), celle du
-fournisseur. Seul le fournisseur livré a une adresse par défaut ; un fournisseur tiers reçoit la
-sienne du profil ou de l'exécution.
+Deux sources, dans cet ordre : celle de `configure()`, celle du profil (`endpoint`). **Aucune adresse
+par défaut (3.0.0)** : sans l'une ni l'autre, il n'y a pas de moteur, la console nomme
+`modules.isochrone.endpoint`, et rien ne se calcule. L'ancien défaut était le serveur public de
+FOSSGIS, dont les conditions s'imposent à qui publie la carte ; un profil peut toujours le nommer.
 
 Une adresse est **refusée** si elle ne commence pas par `https://`, si elle est illisible, ou si
 elle porte un identifiant (`https://utilisateur:secret@hôte`) — règle unique, dans
@@ -209,7 +212,7 @@ elle porte un identifiant (`https://utilisateur:secret@hôte`) — règle unique
 du chemin le lit.
 
 ⚠️ **Une adresse refusée n'est jamais remplacée par la source suivante.** Un profil qui déclare
-`http://…` n'obtient aucun moteur, pas celui par défaut : un repli silencieux cacherait le refus
+`http://…` n'obtient aucun moteur : un repli silencieux cacherait le refus
 derrière un calcul qui marche, contre un moteur que personne n'a choisi.
 
 ### Le crédit
@@ -231,7 +234,7 @@ l'a peut-être pas produite — une affirmation fausse, pire qu'une absence.
   une chaîne ; un paramètre nommé `json`, réservé à la question ; des paramètres non vides sans
   `endpoint` dans le même appel.
 - **Une clé va à l'adresse donnée avec elle, ou nulle part.** Des paramètres sans adresse
-  partaient vers celle que nomme le profil, ou vers le moteur public. `createProvider` ne les remet
+  partaient vers celle que nomme le profil, ou vers le moteur public, alors pris par défaut. `createProvider` ne les remet
   au fournisseur que si l'adresse résolue est celle que l'hôte a donnée (`src/provider.ts`).
 - **Un refus nomme le champ, jamais sa valeur.** La valeur est l'endroit où se trouve la clé.
 - **Il survit à un démontage de l'application**, pas à un rechargement : l'hôte qui a obtenu une
@@ -266,22 +269,21 @@ GET <endpoint>/isochrone?json={"locations":[{"lat":…,"lon":…}],"costing":"au
 - **Modes** : `car` → `auto`, `foot` → `pedestrian`, `bike` → `bicycle`.
 - 🛑 **L'inversion des coordonnées se fait ici, et nulle part ailleurs.** Le modèle du plugin porte
   `[lon, lat]` ; le moteur attend `{lat, lon}`.
-- **Adresse par défaut** : un serveur public partagé, sans garantie — un confort de
-  démonstration. Une application en service déclare la sienne.
+- **Adresse** : celle que le profil ou l'hôte donne. Une application en service déclare la sienne.
 - **Crédit** : « © OpenStreetMap contributors ». Il crédite la **donnée**, pas le moteur : un
   intégrateur dont l'instance route sur autre chose enregistre son propre fournisseur, avec son
   propre crédit.
 
-### Ses limites, et pourquoi elles ne sont pas celles du serveur par défaut
+### Ses limites, et pourquoi elles ne sont pas celles du serveur public
 
 Le fournisseur déclare un nombre de contours par requête et une durée maximale — les valeurs se
 lisent dans `src/providers/valhalla.ts` (`LIMITS`). Ce sont celles d'une instance auto-hébergée,
-**pas** celles du serveur public qu'il appelle par défaut, qui s'arrête plus tôt.
+**pas** celles du serveur public de FOSSGIS, qui s'arrête plus tôt.
 
 C'est décidé, et l'autre choix est écarté : déclarer le plafond du serveur de démonstration
 l'imposerait à toute instance qu'un intégrateur désigne par `endpoint`, et l'obligerait à
 enregistrer un fournisseur pour la seule raison de le dépasser. La conséquence est assumée : sur
-l'adresse par défaut, une durée entre les deux plafonds part et revient **refusée** — un refus
+ce serveur, une durée entre les deux plafonds part et revient **refusée** — un refus
 tardif, mais nommé, que `fixtures/valhalla-isochrone-refused-duration.json` tient.
 
 ---
@@ -632,7 +634,7 @@ plugin ne signalent une clé inconnue.
 | `enabled`     | booléen           | `true`                                                                                     | `false` : ni bouton (garde `gateOnModuleEnabled` de la déclaration paresseuse, `isAvailable()` de l'autre), ni outil par `open()` — `docs/specs/contrats/APP_SHELL.md`, table de `enabled` |
 | `showButton`  | booléen           | `true`                                                                                     | Lue par le registre du cœur, à travers la `profileKey` de la fonction                                                                                                                      |
 | `provider`    | chaîne            | `"valhalla"`                                                                               | Moteur à interroger. Un nom inconnu est **refusé**, jamais remplacé. Vide ou non textuelle : retombe sur le défaut                                                                         |
-| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : celle du fournisseur. Hors `https://` : **refusée**, sans repli                                                                                                  |
+| `endpoint`    | chaîne            | `""`                                                                                       | Adresse du moteur. Vide : aucun moteur. Hors `https://` : **refusée**, sans repli                                                                                                          |
 | `timeoutMs`   | nombre            | `10000`                                                                                    | Par requête. Une valeur nulle, négative ou non finie retombe sur le défaut                                                                                                                 |
 | `mode`        | chaîne            | `"car"`                                                                                    | Mode proposé d'abord, parmi `car`, `foot`, `bike`. Inconnu : `car` ; absent de `modes` : le premier proposé                                                                                |
 | `modes`       | liste             | `["car", "foot", "bike"]`                                                                  | Modes proposés. Un nom inconnu est écarté ; liste vide : les trois                                                                                                                         |

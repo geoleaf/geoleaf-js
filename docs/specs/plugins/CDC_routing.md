@@ -4,14 +4,16 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
-date: 30 décembre 2026
+verifie_contre: 7a319e8c8
+date: 31 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Routing 3.0.0 : plus de moteur par défaut ; sans adresse, aucun calcul, et la console nomme la clé. Relu : §API publique, §Configuration, sur l'adresse du moteur. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** README du paquet remis d'accord avec le code, version en patch ; aucun code ne change. Fiche relue contre le code le même jour.
 
@@ -138,7 +140,7 @@ paramètres en second argument de sa fabrique.
 
 🛑 **Une clé va à l'adresse donnée avec elle, ou nulle part (1.2.1).** `configure({ query })` sans
 `endpoint` était accepté, et les paramètres partaient alors vers l'adresse que nomme le profil, ou
-vers le moteur public par défaut. Une `query` non vide sans `endpoint` dans le même appel est
+vers le moteur public, alors pris par défaut. Une `query` non vide sans `endpoint` dans le même appel est
 désormais refusée — `false`, un avertissement qui nomme `query` et `endpoint`, le réglage précédent
 gardé (`engine-settings.ts`) —, et `createProvider` ne remet les paramètres de l'hôte au
 fournisseur que si l'adresse résolue est celle que l'hôte a donnée (`provider.ts`). Un hôte qui ne
@@ -266,8 +268,14 @@ moteur.
 ⚠️ **Une valeur nulle ou négative n'est PAS honorée**, elle retombe sur le défaut : `0` abandonnerait
 chaque requête avant qu'elle parte, ce qui est indiscernable d'un moteur qui ne répond jamais.
 
+🛑 **Aucun moteur par défaut (3.0.0).** Sans adresse, `createProvider` rend `null`, la console nomme
+`modules.routing.endpoint`, et rien ne se calcule. L'ancien défaut était le serveur public de FOSSGIS :
+ses conditions (volume pour toute l'application, crédit avec lien, pas d'usage commercial essentiel)
+s'imposent à qui publie la carte, et le greffon les acceptait à sa place. L'adresse reste utilisable,
+déclarée par le profil : les cartes de démonstration le font.
+
 🛑 **Un `endpoint` qui ne commence pas par `https://` est REFUSÉ, jamais rétrogradé, et jamais
-remplacé en silence par le défaut du fournisseur.** Le repli est la partie dangereuse, pas
+remplacé en silence.** Le repli est la partie dangereuse, pas
 l'acceptation : il rendrait un itinéraire qui marche, donc personne ne découvrirait que l'endpoint
 configuré a été ignoré. Une requête de routage porte où quelqu'un se trouve et où il va.
 

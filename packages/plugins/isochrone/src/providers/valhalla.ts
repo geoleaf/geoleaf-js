@@ -32,9 +32,9 @@ const COSTING: Readonly<Record<TravelMode, string>> = {
  * What one request may carry.
  *
  * ⚠️ These are the values read in the configuration of a self-hosted instance, and NOT those
- * of the public one this adapter calls by default, which stops at 60 minutes. Declaring 60
+ * of the public one run by FOSSGIS, which stops at 60 minutes. Declaring 60
  * would impose the demonstration server's cap on every instance an integrator points
- * `endpoint` at. So a duration between 61 and 120 minutes leaves for the default address and
+ * `endpoint` at. So a duration between 61 and 120 minutes leaves for that server and
  * comes back refused — late, but named: `http`, with the status and the engine's code.
  */
 const LIMITS: ProviderLimits = { maxContours: 4, maxMinutes: 120 };

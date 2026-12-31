@@ -17,6 +17,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [4.1.0] - 2026-12-31
 
+### Breaking, in two plugins
+
+- **`routing` and `isochrone` no longer have a default engine** (`routing` 3.0.0, `isochrone` 3.0.0). Without an
+  address they called a public server, whose terms bind whoever publishes the map; now nothing is computed until the
+  profile names an engine, and the console says which key to set. A profile that names one changes nothing. Otherwise,
+  add the address of your engine to `config/plugins/routing.json` and `config/plugins/isochrone.json`:
+  `"endpoint": "https://routing.example.org"`. To keep the server used so far, write
+  `"endpoint": "https://valhalla1.openstreetmap.de"`, after reading its
+  [terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/): 10 requests a minute for the
+  whole application, and a credit with a link. `navigation` 2.0.1 accepts both versions of `routing`.
+
 ### Added
 
 - **An assistant maps a trip in stages** (`@geoleaf/mcp` 0.7.0). `prepare_data` takes `rows` written in the call in
@@ -40,6 +51,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   list takes its credit with it, and the credits are listed under the photos, read only.
   The studio (2.0.2) accepts a profile whose gallery holds credited photos.
 
+### Changed
+
+- **`set_itinerary` asks for the address of an engine** (`@geoleaf/mcp` 0.7.0). It says who runs the public one, and its
+  limits; when the map names it, the credit it asks for is written with it, with the link to report an error.
+
 ### Fixed
 
 - **A photo in a popup leaves its credit in sight** (core 4.1.0). At its own height, an upright photo filled the popup, and
@@ -47,7 +63,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 - **On a phone, a title too long keeps the theme whole** (core 4.1.0). The title says the profile and the theme on two lines.
   Past them, it was cut in place of leaving the theme alone, because only its width was looked at.
 - **The README of twelve plugins describes version 4**: menu functions, panels and settings as they are now
-  (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 2.0.1, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 2.0.1).
+  (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 3.0.0, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 3.0.0).
 - **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.7.0).
 
 ---

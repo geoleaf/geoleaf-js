@@ -1,5 +1,7 @@
 {
     "showButton": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
     "profile": "hike",
     "modes": ["hike", "foot", "car"],
     "labelField": ["name", "toponyme"]

@@ -49,7 +49,13 @@ const providersDir = path.join(here, "..", "providers");
 
 /** A minimal configuration. */
 const cfg = (over: Record<string, unknown> = {}) =>
-    ({ enabled: true, showButton: false, provider: "valhalla", endpoint: "", ...over }) as never;
+    ({
+        enabled: true,
+        showButton: false,
+        provider: "valhalla",
+        endpoint: "https://routing.example.org",
+        ...over,
+    }) as never;
 
 /** A complete provider. */
 const good = (id: string) => (endpoint: string) => ({

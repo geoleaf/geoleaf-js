@@ -286,9 +286,12 @@ stays to check, and the export's README says it again. The PDF and the image the
 makes are pictures of the map, which no screen reader reads; the list of features and their cards
 carry the information. No tool claims a map conforms.
 
-`set_itinerary` uses the public demonstration server of the engine unless `endpoint` names
-another: it is meant for trials and light use, and the public OSRM server computes car routes only.
-Changing `provider` without an `endpoint` drops the address of the previous engine.
+`set_itinerary` asks for the address of a routing engine (`endpoint`) and picks none by itself. The
+public Valhalla engine of FOSSGIS is for trials and light use: 10 requests a minute for the whole map,
+all its visitors together, no busy site, and no commercial service of which it is an essential part
+([terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)). Named, it brings the
+credit it asks for onto the map, with the link to report an error. The public OSRM server computes car
+routes only. Changing `provider` needs the address of the new engine.
 `set_circuits` refuses vector tiles, FlatGeobuf and images, whose lines the map does not keep
 whole. The elevation tiles of `dem` are read only with a credit. `recommend_sources` lists
 worldwide ones under the `elevation` theme, with the `encoding` and `maxZoom` they need.

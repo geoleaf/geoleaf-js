@@ -259,7 +259,11 @@ describe("set_fields", () => {
         await addSites(PROPS);
         const ctx = contextOn(root);
         await setItineraryTool.run(
-            setItineraryTool.input.parse({ profile: "kourou", mode: "hike" }),
+            setItineraryTool.input.parse({
+                profile: "kourou",
+                mode: "hike",
+                endpoint: "https://routing.example.org",
+            }),
             ctx
         );
         const circuits = await setCircuitsTool.run(
@@ -420,7 +424,10 @@ describe("a layer whose features show nothing on a click", () => {
             source: { kind: "rasterTiles", url: "https://tiles.example.org/{z}/{x}/{y}.png" },
         });
         const itinerary = await setItineraryTool.run(
-            setItineraryTool.input.parse({ profile: "kourou" }),
+            setItineraryTool.input.parse({
+                profile: "kourou",
+                endpoint: "https://routing.example.org",
+            }),
             contextOn(root)
         );
         const route = (itinerary.ok ? itinerary.data : {}) as { routeLayer?: { id: string } };

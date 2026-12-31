@@ -6,10 +6,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const warn = vi.hoisted(() => vi.fn());
 vi.mock("@geoleaf/host-runtime", () => ({
     coreConfigGet: () => ({}),
     // `provider.ts` warns before refusing a provider without a legal notice.
-    Log: { warn: () => {}, error: () => {}, info: () => {} },
+    Log: { warn, error: () => {}, info: () => {} },
 }));
 
 const { createProvider, resolveEndpoint, registerProvider, registeredProviders } =
@@ -51,9 +52,9 @@ describe("resolveEndpoint — the HTTPS refusal", () => {
         );
     });
 
-    it("REFUSES http://, and does not quietly fall back to the default", () => {
-        // 🛑 The fallback is the dangerous part, not the acceptance. Answering the provider's
-        // default endpoint here would produce a route that works, so nobody would ever discover
+    it("REFUSES http://, and falls back to nothing", () => {
+        // 🛑 A fallback is the dangerous part, not the acceptance. Answering another
+        // endpoint here would produce a route that works, so nobody would ever discover
         // that the endpoint they configured was ignored — and a routing request carries where
         // someone is and where they are going.
         expect(resolveEndpoint(cfg({ endpoint: "http://routing.example.org" }))).toBeNull();
@@ -65,13 +66,9 @@ describe("resolveEndpoint — the HTTPS refusal", () => {
         }
     });
 
-    it("uses the provider's default endpoint when none is configured", () => {
-        expect(resolveEndpoint(cfg({ provider: "valhalla" }))).toMatch(/^https:\/\//);
-        expect(resolveEndpoint(cfg({ provider: "osrm" }))).toMatch(/^https:\/\//);
-    });
-
-    it("has no default for an unknown provider", () => {
-        expect(resolveEndpoint(cfg({ provider: "not-an-engine" }))).toBeNull();
+    it.each(["valhalla", "osrm", "not-an-engine"])("has no default endpoint for %s", (provider) => {
+        // Public engines are someone's server, under terms: only the profile may choose one.
+        expect(resolveEndpoint(cfg({ provider }))).toBeNull();
     });
 });
 
@@ -85,9 +82,17 @@ describe("createProvider", () => {
 
     it("answers the registered adapter, bound to the resolved endpoint", () => {
         registerProvider("valhalla", stub("valhalla"));
-        const p = createProvider(cfg()) as { id: string; endpoint: string } | null;
-        expect(p?.id).toBe("valhalla");
-        expect(p?.endpoint).toMatch(/^https:\/\//);
+        const p = createProvider(cfg({ endpoint: "https://routing.example.org" }));
+        expect(p).toMatchObject({ id: "valhalla", endpoint: "https://routing.example.org" });
+    });
+
+    it("answers null without an endpoint, and tells the integrator which key to set", () => {
+        registerProvider("valhalla", stub("valhalla"));
+        warn.mockClear();
+        expect(createProvider(cfg())).toBeNull();
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+            expect.stringContaining("modules.routing.endpoint")
+        );
     });
 
     it("answers null on a refused endpoint EVEN when the adapter exists", () => {
@@ -102,7 +107,9 @@ describe("createProvider", () => {
         // choose, because the one they chose was misconfigured, is a silent substitution on a
         // decision that belongs to them.
         registerProvider("valhalla", stub("valhalla"));
-        expect(createProvider(cfg({ provider: "not-an-engine" }))).toBeNull();
+        expect(
+            createProvider(cfg({ provider: "not-an-engine", endpoint: "https://x.example" }))
+        ).toBeNull();
     });
 
     it("lets a registration under an existing id replace it", () => {
@@ -113,7 +120,7 @@ describe("createProvider", () => {
             attribution: "© Test contributors",
             route: async () => ({ ok: false, reason: "no-route" }) as const,
         }));
-        const p = createProvider(cfg({ provider: "osrm" }));
+        const p = createProvider(cfg({ provider: "osrm", endpoint: "https://x.example" }));
         expect(p?.id).toBe("osrm-custom");
     });
 });

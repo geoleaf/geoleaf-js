@@ -237,7 +237,7 @@ lus dans le dossier de la couche `pays`. Un pays sans valeur pour une année res
 Aucune donnée n'en est embarquée ; chacun n'est appelé que sur un geste du visiteur.
 
 - **Itinéraire, guidage et isochrones** : moteur Valhalla public de FOSSGIS
-  (`valhalla1.openstreetmap.de`, adresse par défaut des greffons), données © OpenStreetMap
+  (`valhalla1.openstreetmap.de`, déclarée par ce profil ; [conditions](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)), données © OpenStreetMap
   contributors, ODbL.
 - **Profil altimétrique** : tuiles d'altitude du fond actif (Terrain Tiles, AWS Open Data) et, en
   repli, Mapterhorn — adresses par défaut du greffon.

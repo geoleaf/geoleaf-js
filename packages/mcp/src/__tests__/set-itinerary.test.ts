@@ -22,13 +22,17 @@ const setItinerary = (args: object) =>
 
 const json = async (path: string) =>
     JSON.parse(await readFile(join(root, "kourou", path), "utf8")) as Record<string, unknown>;
+/** An engine of one's own: the tool names none by itself. */
+const ENGINE = { profile: "kourou", endpoint: "https://routing.example.org" };
+const PUBLIC_OSRM = "https://router.project-osrm.org";
+const FOSSGIS = "https://valhalla1.openstreetmap.de";
 const ROUTING = "config/plugins/routing.json";
 const LAYER = "layers/routing-route/routing-route_config.json";
 
 describe("set_itinerary", () => {
     it("writes the module and the empty layer its route is drawn in", async () => {
         const out = await setItinerary({
-            profile: "kourou",
+            ...ENGINE,
             mode: "hike",
             modes: ["hike", "foot", "hike"],
             maxHikingDifficulty: 4,
@@ -52,15 +56,15 @@ describe("set_itinerary", () => {
     });
 
     it("switches the module back on when the profile had it off", async () => {
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         const path = join(root, "kourou", ROUTING);
         await writeFile(path, JSON.stringify({ ...(await json(ROUTING)), enabled: false }), "utf8");
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         expect((await json(ROUTING))["enabled"]).not.toBe(false);
     });
 
     it("called again, keeps the settings not given and the layer already there", async () => {
-        await setItinerary({ profile: "kourou", mode: "hike", label: "Itinéraire" });
+        await setItinerary({ ...ENGINE, mode: "hike", label: "Itinéraire" });
         const before = await json(LAYER);
         const out = await setItinerary({ profile: "kourou", maxHikingDifficulty: 2 });
         expect(out).toMatchObject({ ok: true, data: { routeLayer: { created: false } } });
@@ -70,12 +74,13 @@ describe("set_itinerary", () => {
 
     it.each([
         ["mode-not-offered", { mode: "hike", modes: ["car"] }],
-        ["car-only-engine", { mode: "hike", provider: "osrm" }],
-        ["car-only-engine", { modes: ["car", "bike"], provider: "osrm" }],
+        ["no-engine", { endpoint: undefined }],
+        ["car-only-engine", { mode: "hike", provider: "osrm", endpoint: PUBLIC_OSRM }],
+        ["car-only-engine", { modes: ["car", "bike"], provider: "osrm", endpoint: PUBLIC_OSRM }],
         ["address", { endpoint: "https://10.0.0.1/route" }],
     ] as const)("refuses %s, and writes nothing", async (code, args) => {
         const out = await setItinerary({
-            profile: "kourou",
+            ...ENGINE,
             ...args,
             ...("modes" in args ? { modes: [...args.modes] } : {}),
         });
@@ -84,9 +89,13 @@ describe("set_itinerary", () => {
     });
 
     it("judges the module as written: an engine changed later is held to the modes kept", async () => {
-        await setItinerary({ profile: "kourou", mode: "hike" });
+        await setItinerary({ ...ENGINE, mode: "hike" });
         const before = await json(ROUTING);
-        const out = await setItinerary({ profile: "kourou", provider: "osrm" });
+        const out = await setItinerary({
+            profile: "kourou",
+            provider: "osrm",
+            endpoint: PUBLIC_OSRM,
+        });
         expect(out).toMatchObject({ ok: false, code: "car-only-engine" });
         expect(await json(ROUTING)).toEqual(before);
     });
@@ -96,21 +105,19 @@ describe("set_itinerary", () => {
         await setItinerary({ profile: "kourou", ...own });
         await setItinerary({ profile: "kourou", ...own, endpoint: undefined, mode: "car" });
         expect(await json(ROUTING)).toMatchObject({ endpoint: own.endpoint });
-        const out = await setItinerary({ profile: "kourou", provider: "osrm" });
-        expect(out, JSON.stringify(out)).toMatchObject({ ok: true });
-        expect((await json(ROUTING))["endpoint"] ?? "").toBe("");
-        // Nor does it pass for an engine of one's own: the public OSRM server knows cars only.
-        await setItinerary({ profile: "kourou", ...own });
-        expect(
-            await setItinerary({ profile: "kourou", provider: "osrm", mode: "foot" })
-        ).toMatchObject({ ok: false, code: "car-only-engine" });
+        const before = await json(ROUTING);
+        expect(await setItinerary({ profile: "kourou", provider: "osrm" })).toMatchObject({
+            ok: false,
+            code: "no-engine",
+        });
+        expect(await json(ROUTING)).toEqual(before);
     });
 
     it("a label given later renames the layer and its legend, and keeps the style", async () => {
         const STYLE = "layers/routing-route/styles/default.json";
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         const before = await json(STYLE);
-        await setItinerary({ profile: "kourou", label: "Itinéraire" });
+        await setItinerary({ ...ENGINE, label: "Itinéraire" });
         expect((await json(LAYER))["label"]).toBe("Itinéraire");
         const after = await json(STYLE);
         expect(after).toEqual({
@@ -119,9 +126,28 @@ describe("set_itinerary", () => {
         });
     });
 
+    it("says who runs the public engine, and its terms, when none is given", async () => {
+        const out = await setItinerary({ profile: "kourou" });
+        const text = JSON.stringify(out);
+        expect(text).toContain(FOSSGIS);
+        expect(text).toContain("10 requests a minute");
+        expect(text).toContain("fossgis.de");
+    });
+
+    it("the public engine's credit, with the link its terms ask for, follows the address", async () => {
+        const credit = async () => JSON.stringify((await json(LAYER))["data"] ?? {});
+        await setItinerary({ profile: "kourou", endpoint: FOSSGIS });
+        expect(await credit()).toContain("https://www.openstreetmap.org/fixthemap");
+        expect(await credit()).toContain("https://www.openstreetmap.org/copyright");
+        await setItinerary({ ...ENGINE });
+        expect(await credit()).not.toContain("fixthemap");
+        await setItinerary({ profile: "kourou", endpoint: FOSSGIS });
+        expect(await credit()).toContain("fixthemap");
+    });
+
     it("accepts OSRM for other modes on an engine of one's own", async () => {
         const out = await setItinerary({
-            profile: "kourou",
+            ...ENGINE,
             mode: "foot",
             provider: "osrm",
             endpoint: "https://osrm.example.org/route/v1",
@@ -132,7 +158,7 @@ describe("set_itinerary", () => {
 
 describe("the layer a route is drawn in, judged by the other tools", () => {
     it("owes no credit while it is empty, and is exported", async () => {
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         const valid = await validateProfile(root, "kourou");
         expect(JSON.stringify(valid)).not.toContain("credit.missing");
         const out = await exportProfile(
@@ -150,7 +176,7 @@ describe("the layer a route is drawn in, judged by the other tools", () => {
     });
 
     it("owes one as soon as it holds a feature", async () => {
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         const path = join(root, "kourou", LAYER);
         const config = await json(LAYER);
         config["inlineData"] = {
@@ -174,7 +200,7 @@ describe("the layer a route is drawn in, judged by the other tools", () => {
     });
 
     it("is not exempted under another name", async () => {
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ ...ENGINE });
         const path = join(root, "kourou", ROUTING);
         const routing = await json(ROUTING);
         await writeFile(path, JSON.stringify({ ...routing, layerId: "other" }), "utf8");

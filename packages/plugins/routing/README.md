@@ -91,7 +91,7 @@ have produced it — a false statement rather than a missing one.
 | `enabled`             | `boolean`            | `true`            | Turns the plugin on.                                                                                                                                                     |
 | `showButton`          | `boolean`            | `false`           | Offers the function `routing.panel` to the menu.                                                                                                                         |
 | `provider`            | `string`             | `"valhalla"`      | Which engine to query. An id with no registered adapter yields `null` — **never a silent substitution**.                                                                 |
-| `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty selects the provider's own default. A value that does not start with `https://` is **refused**, never downgraded.                          |
+| `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty: no engine, nothing is computed. A value that does not start with `https://` is **refused**, never downgraded.                             |
 | `timeoutMs`           | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                                               |
 | `maxWaypoints`        | `number`             | `10`              | Cap on stops. Beyond it, adding is refused **with the limit named**.                                                                                                     |
 | `profile`             | `string`             | `"car"`           | Travel mode: `car`, `foot`, `bike` or `hike` (see _Hiking_ below). An unknown token **falls back** to `car` rather than reaching the engine.                             |
@@ -128,6 +128,25 @@ sides and renders a silent panel.
     }
 }
 ```
+
+### There is no default engine
+
+The plugin calls the engine you name, and none otherwise: without `endpoint`, nothing is computed and
+the console says which key to set. Any instance of the engines above works — yours, or a service you
+have an agreement with — and `registerProvider()` takes any other engine.
+
+A public engine is someone's server, under its own terms. FOSSGIS runs a Valhalla instance on
+donations at `https://valhalla1.openstreetmap.de`; its
+[terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)
+decide, and ask in particular for:
+
+- a visible credit of OpenStreetMap, with a link to <https://www.openstreetmap.org/fixthemap>: put it
+  in the attribution of a layer or of the basemap, which accepts links;
+- 10 requests a minute on average for the whole application, all its users together: a busy site is
+  not allowed;
+- no commercial service of which the routes are an essential part.
+
+It is meant for a demonstration. An application in service names an engine of its own.
 
 ### Hiking
 
@@ -207,7 +226,7 @@ GeoLeaf.Routing.configure({
 applies nothing on an address that is not `https://` or carries credentials, on a parameter that is
 not a string, and on `steps`, `overview` or `geometries`, which the OSRM adapter writes itself. It
 also refuses a `query` given without an `endpoint`: a key goes to the address given with it and to
-no other — never to the engine a profile names, nor to the public one. A
+no other — never to the engine a profile names. A
 refusal is logged with the name of the field, never its value. The settings survive an unmount of
 the application and do not survive a reload.
 

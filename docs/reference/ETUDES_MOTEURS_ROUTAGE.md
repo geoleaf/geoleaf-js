@@ -267,7 +267,8 @@ l'exige, il ne peut pas dépendre d'un chemin qui n'existe pas.
 
 ### 7.7 Le serveur public — deux réponses mesurées, deux décisions
 
-Mesuré le 10 octobre 2026 sur l'adresse par défaut du fournisseur livré, rejoué le 11.
+Mesuré le 10 octobre 2026 sur le serveur public de FOSSGIS, alors adresse par défaut du fournisseur
+livré (jusqu'à la 3.0.0), rejoué le 11.
 `scripts/capture-isochrone-fixtures.cjs`, lancé à la main, rejoue les trois questions et versionne
 les réponses dans le paquet — dont le point en mer et la durée refusée.
 
@@ -284,7 +285,7 @@ valeur lue dans la configuration d'une instance auto-hébergée. Au-delà, un 40
 cinquième contour, un 400 de code 152. **Décision : le fournisseur garde 120.** Il sert aussi toute
 instance qu'un intégrateur désigne par `endpoint`, et lui imposer le plafond du serveur de
 démonstration obligerait à enregistrer un fournisseur pour la seule raison de dépasser une heure.
-Conséquence assumée : sur l'adresse par défaut, une durée de 61 à 120 minutes part et revient
+Conséquence assumée : sur ce serveur, une durée de 61 à 120 minutes part et revient
 refusée — tard, mais nommée.
 
 ---

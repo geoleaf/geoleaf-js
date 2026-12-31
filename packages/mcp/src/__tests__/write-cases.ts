@@ -66,7 +66,11 @@ export const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]>
         },
         [["profile"]],
     ],
-    ["set_itinerary", { profile: "kourou" }, [["profile"]]],
+    [
+        "set_itinerary",
+        { profile: "kourou", endpoint: "https://routing.example.org" },
+        [["profile"]],
+    ],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }, [["profile"], ["layer"]]],
     [
         "set_timeline",

@@ -12,8 +12,12 @@
  * A map may offer an itinerary and no data of its own: the profile is created if it does not exist.
  *
  * Called again, it changes the settings given and keeps the others; a route layer already there is
- * left as it is, its style included, but for the name a label gives it. One setting does not
- * outlive a change: the address of an engine, once another engine is chosen.
+ * left as it is, its style included, but for the name a label gives it and the credit of a public
+ * engine. One setting does not outlive a change: the address of an engine, once another engine is
+ * chosen.
+ *
+ * It names no engine by itself: the plugin has none by default, and a public one has terms that
+ * whoever makes the map must know.
  */
 
 import { z } from "zod";
@@ -38,6 +42,12 @@ import { addressRefusal } from "../net/published-address.js";
 import { RootError, rootRefusal } from "../profile-root.js";
 import { shownTextSchema } from "../profile/attribute-fields.js";
 import { openOrCreate } from "../profile/open-profile.js";
+import {
+    PUBLIC_ENGINE_TERMS,
+    hasEngine,
+    isCarOnlyEngine,
+    withEngineCredit,
+} from "../profile/public-routing-engine.js";
 import { moduleConfig, routeLayerId } from "../profile/run-time-layer.js";
 import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
@@ -67,7 +77,7 @@ const inputSchema = z.object({
         .max(2048)
         .optional()
         .describe(
-            "The https address of an engine of one's own. Absent: the engine's public demonstration server, for trials and light use only. Give it again when provider changes: an engine's address does not serve another."
+            `The https address of the engine, required the first time and again when provider changes. One's own, or for trials: ${PUBLIC_ENGINE_TERMS} Tell the user when you choose it.`
         ),
     maxHikingDifficulty: z
         .number()
@@ -111,9 +121,14 @@ function contradiction(routing: JsonObject): Outcome | null {
     if (modes.length > 0 && !modes.includes(mode)) {
         return refuse("mode-not-offered", "the mode selected at first must be one of modes");
     }
-    const hasOwnEngine = typeof routing["endpoint"] === "string" && routing["endpoint"] !== "";
+    if (!hasEngine(routing)) {
+        return refuse(
+            "no-engine",
+            `no engine computes the route: give endpoint, the https address of one. ${PUBLIC_ENGINE_TERMS}`
+        );
+    }
     const isOnFootOrBike = [mode, ...modes].some((m) => m !== "car");
-    if (routing["provider"] === "osrm" && !hasOwnEngine && isOnFootOrBike) {
+    if (isCarOnlyEngine(routing) && isOnFootOrBike) {
         return refuse(
             "car-only-engine",
             "the public OSRM server only computes car routes: give the endpoint of an engine that serves the other modes, or use valhalla"
@@ -201,6 +216,7 @@ async function setItinerary(root: string, args: ItineraryArgs): Promise<Outcome>
         let next = draft;
         if (wasCreated) next = withRouteLayer(draft, layer, args.label ?? "Route");
         else if (args.label !== undefined) next = renamed(draft, layer, args.label);
+        next = withEngineCredit(next, layer, routing);
         const saved = await saveProfile(root, opened, next);
         if (saved.kind === "blocked") {
             return refuse(
@@ -226,7 +242,7 @@ export const setItineraryTool = defineTool({
     name: "set_itinerary",
     title: "Set the itinerary",
     description:
-        "Lets the user of the map compute a route from where they stand or between stops, by car, on foot, by bike or hiking on mountain paths. Writes the routing module and the empty layer the route is drawn in, and creates the profile if there is none. Where no path exists, the route is joined by a straight dashed line. Call it before set_circuits, whose buttons need it. Called again, it keeps the settings not given, except the endpoint when provider changes. Validated before anything is written.",
+        "Lets the user of the map compute a route from where they stand or between stops, by car, on foot, by bike or hiking on mountain paths. Writes the routing module and the empty layer the route is drawn in, and creates the profile if there is none. Where no path exists, the route is joined by a straight dashed line. Call it before set_circuits, whose buttons need it. It needs the address of a routing engine (endpoint); called again, it keeps the settings not given, except that address when provider changes. Validated before anything is written.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,

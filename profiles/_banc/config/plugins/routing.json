@@ -2,6 +2,8 @@
     "_comment": "labelField names, in order, the property each layer's `action` widget sends as the destination's name.",
     "enabled": true,
     "showButton": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
     "profile": "car",
     "modes": ["car", "foot", "bike", "hike"],
     "labelField": ["nom", "titre", "place"]

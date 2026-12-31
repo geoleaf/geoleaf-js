@@ -80,7 +80,11 @@ const actionsOf = async (): Promise<Array<string | undefined>> =>
 describe("set_circuits", () => {
     it("writes the three buttons and switches on what answers them", async () => {
         await addTrails();
-        await setItinerary({ profile: "kourou", mode: "hike" });
+        await setItinerary({
+            profile: "kourou",
+            endpoint: "https://routing.example.org",
+            mode: "hike",
+        });
         // A line that lets clicks through would never show its card.
         const muted = { ...(await json(CONFIG)), interactiveShape: false };
         await writeFile(join(root, "kourou", CONFIG), JSON.stringify(muted), "utf8");
@@ -132,7 +136,7 @@ describe("set_circuits", () => {
 
     it("the export names the plugins of the modules, not only those of the layers", async () => {
         await addTrails();
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ profile: "kourou", endpoint: "https://routing.example.org" });
         await run({});
         const out = await exportProfile(
             root,
@@ -148,7 +152,7 @@ describe("set_circuits", () => {
 
     it("called again, replaces the buttons and keeps the fields already there", async () => {
         await addTrails();
-        await setItinerary({ profile: "kourou" });
+        await setItinerary({ profile: "kourou", endpoint: "https://routing.example.org" });
         await run({ details: [{ field: "km", label: "Length" }] });
         await run({ actions: ["profile"], details: [{ field: "km", label: "Distance" }] });
         expect(await actionsOf()).toEqual(["elevation-profile.open"]);

@@ -34,14 +34,16 @@ describe("built-in providers", () => {
         expect(registeredProviders().sort()).toEqual(["osrm", "valhalla"]);
     });
 
-    it("builds each of them from the configuration alone", () => {
-        expect(createProvider(cfg({ provider: "valhalla" }))?.id).toBe("valhalla");
-        expect(createProvider(cfg({ provider: "osrm" }))?.id).toBe("osrm");
+    it.each(["valhalla", "osrm"])("builds %s from the configuration alone", (provider) => {
+        const endpoint = "https://routing.example.org";
+        expect(createProvider(cfg({ provider, endpoint }))?.id).toBe(provider);
     });
 
     it("still refuses an engine nobody registered", () => {
         // The door being open does not mean anything walks through it.
-        expect(createProvider(cfg({ provider: "tomtom" }))).toBeNull();
+        expect(
+            createProvider(cfg({ provider: "tomtom", endpoint: "https://routing.example.org" }))
+        ).toBeNull();
     });
 
     it("still refuses a non-HTTPS endpoint, registered engine or not", () => {

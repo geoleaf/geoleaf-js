@@ -24,11 +24,6 @@ import { parseEndpoint } from "./request-url.js";
  */
 const ADAPTERS = new Map<string, IsochroneProviderFactory>();
 
-/** The address used when a known provider is selected without one. */
-const DEFAULT_ENDPOINTS: Readonly<Record<string, string>> = {
-    valhalla: "https://valhalla1.openstreetmap.de",
-};
-
 /** What `getProvider()` answers: who computes, and what their data owes. */
 export interface ProviderIdentity {
     /** The provider's stable identifier. */
@@ -53,12 +48,15 @@ export function registerProvider(id: string, factory: IsochroneProviderFactory):
 /**
  * Resolves the address the next computation would call, or refuses it.
  *
- * Three sources, in this order: the one given at runtime through `configure()`, the one the
- * profile declares, the provider's own default.
+ * Two sources, in this order: the one given at runtime through `configure()`, the one the
+ * profile declares.
  *
- * 🛑 **An address that is refused is never replaced by the next source.** A profile declaring
- * `http://…` gets no engine at all, not the default one: a silent fallback would hide the
- * refusal behind a computation that works — against an engine nobody chose.
+ * 🛑 **An address that is refused is never replaced by the next source.** A silent fallback
+ * would hide the refusal behind a computation that works — against an engine nobody chose.
+ *
+ * 🛑 **There is no default address, and the console says so.** A public engine is someone's
+ * server, under terms the integrator has to accept — a volume, a credit, a use. Calling one
+ * because a profile names none would choose it in their place.
  *
  * @param config The merged plugin configuration.
  * @returns The address to use, or `null` when the one that applies is refused or absent.
@@ -67,14 +65,18 @@ export function resolveEndpoint(config: PluginConfig): string | null {
     const runtime = getOverrides()?.endpoint;
     const declared = runtime ?? (config.endpoint !== "" ? config.endpoint : undefined);
     if (declared !== undefined) return parseEndpoint(declared) === null ? null : declared;
-    return DEFAULT_ENDPOINTS[config.provider] ?? null;
+    Log.warn(
+        "[isochrone] no engine address: set `modules.isochrone.endpoint` in the profile, or call " +
+            "`GeoLeaf.Isochrone.configure()`. Nothing is computed until then."
+    );
+    return null;
 }
 
 /**
  * Creates the provider a configuration asks for.
  *
  * Answers `null` — rather than falling back to another engine — when the provider is unknown,
- * when its address is refused, or when it declares no credit.
+ * when its address is absent or refused, or when it declares no credit.
  *
  * @param config The merged plugin configuration. Defaults to the live one.
  * @returns The provider, or `null` with nothing substituted.

@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/isochrone",
-    "version": "2.0.1",
+    "version": "3.0.0",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf isochrone plugin — the zones reachable from a point within a given time, asked of a routing engine",

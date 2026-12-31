@@ -4,7 +4,7 @@
  * Importing `providers/builtins.js` is what registers it: no call the host must remember.
  * 🛑 Nothing here touches the network — `fetch` is replaced.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../providers/builtins.js";
 import { createProvider, getProvider } from "../provider.js";
@@ -47,6 +47,8 @@ async function calledUrl(): Promise<URL> {
     return new URL(urls[0] ?? "");
 }
 
+beforeEach(() => withProfileBranch({ endpoint: "https://profile.example" }));
+
 afterEach(() => {
     setOverrides(null);
     vi.unstubAllGlobals();
@@ -65,9 +67,9 @@ describe("@geoleaf-plugins/isochrone — the built-in engine", () => {
         expect(createProvider()?.limits).toEqual({ maxContours: 4, maxMinutes: 120 });
     });
 
-    it("calls its default address when neither the profile nor the host gives one", async () => {
-        const url = await calledUrl();
-        expect(`${url.origin}${url.pathname}`).toBe("https://valhalla1.openstreetmap.de/isochrone");
+    it("has no engine when neither the profile nor the host gives an address", () => {
+        withProfileBranch({});
+        expect(getProvider()).toBeNull();
     });
 
     it("calls the address of the profile, then the one given at runtime", async () => {

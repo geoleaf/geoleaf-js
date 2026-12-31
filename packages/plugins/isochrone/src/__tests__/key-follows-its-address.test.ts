@@ -81,11 +81,9 @@ describe("@geoleaf-plugins/isochrone — a key given without an address", () => 
         expect(asked.join(" ")).not.toContain(KEY);
     });
 
-    it("never reaches the public engine used by default", async () => {
+    it("leaves for nowhere when the profile names no engine", async () => {
         setOverrides({ query: { api_key: KEY } });
-        const asked = await askThrough({});
-        expect(asked).toHaveLength(1);
-        expect(asked.join(" ")).not.toContain(KEY);
+        expect(await askThrough({})).toEqual([]);
     });
 });
 

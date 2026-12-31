@@ -38,8 +38,8 @@ const DEFAULTS = {
     // built, never replaced by another engine — see `createProvider` in `provider.ts`.
     provider: "valhalla",
 
-    // Empty means "use the default address of the selected provider". A value that does not
-    // start with `https://` is refused, never corrected. ⚠️ A profile is a served file: no key
+    // Empty means NO ENGINE: nothing is computed until the profile names one. A value that does
+    // not start with `https://` is refused, never corrected. ⚠️ A profile is a served file: no key
     // is ever written here — it is given at runtime, through `configure()`.
     endpoint: "",
 
@@ -94,7 +94,7 @@ export interface PluginConfig {
     showButton: boolean;
     /** Routing engine id, matched against the registered providers. Unknown: refused. */
     provider: string;
-    /** Base URL of the engine. Empty selects the provider's default; non-HTTPS is refused. */
+    /** Base URL of the engine. Empty: no engine, nothing is computed. Non-HTTPS is refused. */
     endpoint: string;
     /** Milliseconds the engine is given per request. Zero or negative falls back. */
     timeoutMs: number;

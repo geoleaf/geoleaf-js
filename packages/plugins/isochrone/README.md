@@ -33,7 +33,7 @@ A key absent from the profile takes the default shown here.
 | `enabled`     | `boolean`  | `true`                                                                                     | `false`: `open()` answers `false` and builds nothing, and no button is shown.                                                                          |
 | `showButton`  | `boolean`  | `true`                                                                                     | Shows the button of the menu function `isochrone.tool`. A profile that has its own menu places it there.                                               |
 | `provider`    | `string`   | `"valhalla"`                                                                               | Routing engine to ask. An unknown name is refused, never replaced by another engine. Empty or not a string falls back on the default.                  |
-| `endpoint`    | `string`   | `""`                                                                                       | Base URL of the engine. Empty selects the provider's default address. Anything that is not `https://` is refused, and never replaced by the default.   |
+| `endpoint`    | `string`   | `""`                                                                                       | Base URL of the engine. Empty: no engine, nothing is computed. Anything that is not `https://` is refused, and never replaced by the default.          |
 | `timeoutMs`   | `number`   | `10000`                                                                                    | Time the engine is given per request, in milliseconds. Zero or negative falls back on the default.                                                     |
 | `mode`        | `string`   | `"car"`                                                                                    | Travel mode offered first — `car`, `foot` or `bike`. An unknown value falls back on `car`; a mode that is not among `modes`, on the first one that is. |
 | `modes`       | `string[]` | `["car", "foot", "bike"]`                                                                  | Travel modes offered. An unknown name is discarded; an empty list falls back on the three.                                                             |
@@ -133,10 +133,9 @@ place is announced. Dragging a row by its handle is a comfort for the mouse.
 
 ## The engine: its address, and its key
 
-Three addresses can apply, in this order: the one given at runtime through `configure()`, the
-`endpoint` of the profile, the provider's own default. **An address that is refused is never
-replaced by the next one** — a profile declaring `http://…` gets no engine at all, not the
-default one.
+Two addresses can apply, in this order: the one given at runtime through `configure()`, then the
+`endpoint` of the profile. **There is no default one**: without either, nothing is computed and the
+console says which key to set. **An address that is refused is never replaced by the next one.**
 
 An address is refused when it does not start with `https://`, cannot be read, or carries
 credentials (`https://user:secret@host`).
@@ -154,7 +153,7 @@ GeoLeaf.Isochrone.configure({
 `configure()` validates everything or applies nothing. It refuses a parameter that is not a
 string and a parameter named `json`, which carries the question. It also refuses a `query` given
 without an `endpoint`: a key goes to the address given with it and to no other — never to the
-engine a profile names, nor to the public one. A refusal is logged with the
+engine a profile names. A refusal is logged with the
 name of the field, never with its value. The settings survive an unmount of the application;
 they do not survive a reload.
 
@@ -164,20 +163,28 @@ they do not survive a reload.
 
 ### The built-in engine
 
-`provider: "valhalla"` asks a [Valhalla](https://github.com/valhalla/valhalla) instance. Without
-an `endpoint`, it calls a shared public server — a convenience for a demonstration, with no
-guarantee. An application in service declares its own.
+`provider: "valhalla"` asks a [Valhalla](https://github.com/valhalla/valhalla) instance, at the
+address `endpoint` gives. Any other engine goes through `registerProvider()`.
+
+A public engine is someone's server, under its own terms. FOSSGIS runs a Valhalla instance on
+donations at `https://valhalla1.openstreetmap.de`; its
+[terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)
+decide, and ask in particular for a visible credit of OpenStreetMap with a link to
+<https://www.openstreetmap.org/fixthemap> (the attribution of a layer or of the basemap accepts
+links), for 10 requests a minute on average for the whole application, all its users together, and
+for no commercial service of which it is an essential part. It is meant for a demonstration: an
+application in service names an engine of its own.
 
 It credits « © OpenStreetMap contributors »: the credit is owed by the **data** the engine
 routes on, not by the engine. An instance fed with other data needs its own provider, with its
 own credit.
 
-Two answers of the shared public server are worth knowing — measured on 10 and 11 October 2026,
+Two answers of that public server are worth knowing — measured on 10 and 11 October 2026,
 and the server may change them:
 
 - **It stops at 60 minutes.** The built-in provider declares 120, the limit of a self-hosted
-  instance, so that an instance of your own is not capped by the demonstration server. On the
-  default address, a duration from 61 to 120 minutes is therefore sent and comes back refused:
+  instance, so that an instance of your own is not capped by the demonstration server. On that
+  server, a duration from 61 to 120 minutes is therefore sent and comes back refused:
   `http`, status 400, code 151 — late, but named. A duration beyond 120 is refused before any
   request, as `too-long`. The default durations stay far below both.
 - **A point far from any road is not refused.** The server answers it with a success: one zone

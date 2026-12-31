@@ -2,6 +2,8 @@
     "_comment": "labelField lists the label property of every layer that offers the « Itinéraire » action: `nom` (capitales, aéroports, centrales), `place` (séismes). Each must also be in that layer's action `payloadFields`.",
     "enabled": true,
     "showButton": true,
+    "provider": "valhalla",
+    "endpoint": "https://valhalla1.openstreetmap.de",
     "profile": "car",
     "modes": ["car", "bike", "foot"],
     "labelField": ["nom", "place"]

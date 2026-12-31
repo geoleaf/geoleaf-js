@@ -30,12 +30,6 @@ export type { IRouteProvider, RouteProviderFactory } from "./model.js";
  */
 const ADAPTERS = new Map<string, RouteProviderFactory>();
 
-/** The endpoint used when a known provider is selected without one. */
-const DEFAULT_ENDPOINTS: Readonly<Record<string, string>> = {
-    valhalla: "https://valhalla1.openstreetmap.de",
-    osrm: "https://router.project-osrm.org",
-};
-
 /** What `getProvider()` answers: who computes, and what their data owes. */
 export interface ProviderIdentity {
     /** The adapter's stable identifier. */
@@ -68,8 +62,11 @@ export function registeredProviders(): string[] {
  *
  * 🛑 **An endpoint that does not start with `https://` is REFUSED, never downgraded.** The same
  * rule `geocoding` already applies. A routing request carries where someone is and where they
- * are going; over plain HTTP that is readable by every hop on the path, and a silent fallback
- * to a default endpoint would hide the refusal behind a route that still works.
+ * are going; over plain HTTP that is readable by every hop on the path.
+ *
+ * 🛑 **There is no default endpoint, and the console says so.** A public engine is someone's
+ * server, under terms the integrator has to accept — a volume, a credit, a use. Calling one
+ * because a profile names none would choose it in their place.
  *
  * The address given to `configure()` comes first: it is the one a host holding a key chose.
  * `configure()` refuses a key given without an address, and `createProvider` hands the host's
@@ -84,15 +81,18 @@ export function resolveEndpoint(config: PluginConfig): string | null {
     if (typeof explicit === "string" && explicit.length > 0) {
         return parseEndpoint(explicit) ? explicit : null;
     }
-    const provider = typeof config.provider === "string" ? config.provider : "";
-    return DEFAULT_ENDPOINTS[provider] ?? null;
+    Log.warn(
+        "[routing] no engine address: set `modules.routing.endpoint` in the profile, or call " +
+            "`GeoLeaf.Routing.configure()`. Nothing is computed until then."
+    );
+    return null;
 }
 
 /**
  * Creates the provider a configuration asks for.
  *
  * Answers `null` — rather than falling back to another engine — when the provider is unknown,
- * when no adapter is registered for it, or when the endpoint was refused. ⚠️ This is where the
+ * when no adapter is registered for it, or when the endpoint is absent or refused. ⚠️ This is where the
  * decalque from `geocoding` deliberately STOPS: that plugin falls back to its default provider
  * on an unusable value, which is right for a search box (a wrong result is visibly wrong, and
  * the user retypes). It is wrong here — routing someone through an engine they did not choose,

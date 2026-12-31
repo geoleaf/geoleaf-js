@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b46fd97fa
+verifie_contre: 7a319e8c8
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Mcp 0.7.0 : `set_itinerary` demande l'adresse d'un moteur (`no-engine`) et pose le crédit du serveur public quand la carte le nomme. Relu : §Outils et ressources, sur cet outil. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (b46fd97fa, mcp 0.7.0).** `validate_profile` décrit les couches, refus `no-layer` de `find_photos`. Relu : §Outils et ressources, sur les photos, et §Modèle de menace, étendu aux photos et aux étapes d'un voyage. Non relu : le reste.
 
@@ -90,10 +92,13 @@ sections.
 
 Deux outils règlent un module plutôt qu'une couche : `set_itinerary` et `set_circuits`
 (`packages/mcp/src/tools/set-itinerary.ts`, `set-circuits.ts`). La couche où le greffon `routing`
-dessine son calcul est déclarée **vide** et remplie par la carte : elle n'a ni source ni crédit, et
+dessine son calcul est déclarée **vide** et remplie par la carte : elle ne doit pas de crédit, et
 `packages/mcp/src/profile/run-time-layer.ts` le dit à la validation, à l'export et au diagnostic. Une
 couche qui porte ce nom et contient une entité redoit un crédit. Rappelés, les deux outils gardent ce
-qu'on ne redonne pas, à une exception : changer de moteur sans donner d'adresse retire celle de l'ancien. Les boutons d'un circuit viennent
+qu'on ne redonne pas, à une exception : l'adresse d'un moteur ne sert pas à un autre. **`set_itinerary` n'a pas de moteur par défaut** : sans
+`endpoint`, il refuse (`no-engine`) en disant qui tient le serveur public et ses limites. Quand la carte le nomme,
+l'outil pose sur la couche du tracé le crédit que FOSSGIS demande, lien compris, et le retire avec l'adresse
+(`packages/mcp/src/profile/public-routing-engine.ts`). Les boutons d'un circuit viennent
 d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un identifiant d'action mal
 écrit dessine un bouton qui ne fait rien. Chacun envoie le nom du circuit (`payloadFields`) : sans identifiant,
 c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la

@@ -78,7 +78,8 @@ than one made in thirty, in time and in energy.
    `set_menu` only when the user asks for other tabs, fewer buttons or other names, after
    `describe_params` with `file: "menu"`, which lists the functions.
 7. **For walks and hikes**, `set_itinerary` adds the route search (travel mode `hike` follows mountain
-   paths); then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
+   paths). It needs the address of an engine: ask the user for theirs, or name the public one with its limits and
+   tell the user; then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
    elevation profile. Call `set_itinerary` first: the circuits' "Go" and "Start" need it.
 8. **For a map that moves through time** ("since 1950", "year by year", "a slideshow"),
    `recommend_sources` takes `years`, and `inspect_source` tells which columns hold dates. Then
