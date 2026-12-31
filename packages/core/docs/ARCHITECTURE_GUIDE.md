@@ -437,7 +437,7 @@ After boot, `window.GeoLeaf` contains:
 | `GeoLeaf.registry`                     | Object | Public ModuleRegistry (third-party self-registration)   |
 | ~~`GeoLeaf._loadModule`~~              | —      | **No longer exists** — see the note below               |
 | ~~`GeoLeaf._loadAllSecondaryModules`~~ | —      | **No longer exists** — see the note below               |
-| `GeoLeaf._version`                     | string | Current version (for example `"4.0.2"`)                 |
+| `GeoLeaf._version`                     | string | Current version (for example `"4.1.0"`)                 |
 
 ::: info
 The struck-through members above no longer exist. `getModule("POI")` returns `null` — not

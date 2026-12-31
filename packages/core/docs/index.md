@@ -32,9 +32,19 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v4.0.2 <Badge type="tip" text="2026-12-30" />
+## Release v4.1.0 <Badge type="tip" text="2026-12-31" />
 
-A patch release of `@geoleaf/core`: the "See more" link is back in the popup when the panel
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` and
+`@geoleaf-plugins/isochrone` 3.0.0, `@geoleaf/mcp` 0.7.0, `@geoleaf/field-renderer` 1.7.0 and fixes in eleven other plugins.
+
+- **Breaking, in two plugins** — `routing` and `isochrone` call no engine until the profile names one: add its
+  address to `config/plugins/routing.json` and `config/plugins/isochrone.json`.
+- **Added** — two routing engines, IGN (France, overseas parts included) and BRouter (bikes and hikers).
+- **Added** — a gallery credits each of its photos, in the panel and in the viewer.
+- **Added** — an assistant maps a trip in stages, with a free photo for each, and takes up a map it did not make.
+- **Removed** — the route calculator the MCP server used to write (`set_itinerary`).
+
+Release v4.0.2 (2026-12-30) — a patch release of `@geoleaf/core`: the "See more" link is back in the popup when the panel
 holds another button, such as the one that follows a trail.
 
 Release v4.0.1 (2026-12-30) — a patch release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 2.0.1,
