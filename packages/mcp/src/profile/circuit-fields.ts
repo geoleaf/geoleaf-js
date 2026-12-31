@@ -5,20 +5,28 @@
  */
 
 /**
- * The card of a circuit — a line the user follows — shows its name, a few facts, and up to three
+ * The card of a circuit — a line the user follows — shows its name, a few facts, and up to two
  * buttons. A button is a field like another: its widget is `action`, and the plugin that answers
  * is found by the action's identifier, so a misspelled one draws a button that does nothing. They
  * are written here from a closed list, never from a name the client gives.
  *
- * Fields already on the layer are kept, in their order.
+ * Fields already on the layer are kept, in their order, and so is what a click opens.
  */
 
 import { type JsonObject, type JsonValue, isJsonObject } from "@geoleaf/profile-kit";
 
-import { POPUP_FACTS, actionOf, heldFields, pathOf, withTitle } from "./attribute-fields.js";
+import {
+    POPUP_FACTS,
+    actionOf,
+    heldFields,
+    openingOf,
+    pathOf,
+    withTitle,
+    withoutPopup,
+} from "./attribute-fields.js";
 
 /** What a circuit's card can offer. */
-export type CircuitAction = "go" | "profile" | "follow";
+export type CircuitAction = "profile" | "follow";
 
 /** One fact of the card. */
 interface CircuitDetail {
@@ -38,13 +46,6 @@ interface Button {
 
 /** The buttons, in the order the card shows them. Following starts from the side panel only. */
 const BUTTONS: Readonly<Record<CircuitAction, Button>> = {
-    go: {
-        actionId: "routing.destination",
-        plugin: "routing",
-        label: "Go",
-        labelKey: "routing.action.destination",
-        surfaces: ["popup", "sidepanel"],
-    },
     profile: {
         actionId: "elevation-profile.open",
         plugin: "elevation-profile",
@@ -61,7 +62,7 @@ const BUTTONS: Readonly<Record<CircuitAction, Button>> = {
     },
 };
 
-const ORDER: readonly CircuitAction[] = ["go", "profile", "follow"];
+const ORDER: readonly CircuitAction[] = ["profile", "follow"];
 
 /** What the buttons of the actions asked for read, in English. */
 export const buttonLabels = (actions: readonly CircuitAction[]): string[] =>
@@ -78,8 +79,8 @@ function buttonField(action: CircuitAction, title: string): JsonObject {
             actionId,
             labelKey,
             requiresPlugin: plugin,
-            // Names the stop of "Go", and tells apart two circuits sharing a path, for the buttons
-            // that look for the line again: public data seldom has identifiers.
+            // Tells apart two circuits sharing a path when the line is looked for again: public
+            // data seldom has identifiers.
             payloadFields: [title],
         },
         display: { surfaces: [...surfaces] },
@@ -139,5 +140,9 @@ export function circuitAttributes(
     });
     for (const action of ORDER)
         if (actions.includes(action)) fields.push(buttonField(action, title));
-    return { ...block, titleField: pathOf(title), fields };
+    return {
+        ...block,
+        titleField: pathOf(title),
+        fields: openingOf(held) === "sidepanel" ? withoutPopup(fields) : fields,
+    };
 }

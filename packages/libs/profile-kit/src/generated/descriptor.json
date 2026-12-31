@@ -891,7 +891,7 @@
       {"key":"timeoutMs","type":"number","widget":"number","help":"Délai avant abandon de la requête (`AbortController`).","status":"used","default":10000,"advanced":true},
       {"key":"profile","type":"string","widget":"text","help":"Mode de déplacement demandé au moteur.","status":"used","default":"car"},
       {"key":"modes","type":"array","widget":"json","help":"Modes proposés dans le volet, dans cet ordre.","status":"used","default":[]},
-      {"key":"maxHikingDifficulty","type":"number","widget":"number","help":"Sentier le plus difficile accepté en `hike` (échelle SAC), transmis à Valhalla seul.","status":"used","default":3},
+      {"key":"maxHikingDifficulty","type":"number","widget":"number","help":"Sentier le plus difficile accepté en `hike` (échelle SAC), transmis à Valhalla et à BRouter.","status":"used","default":3},
       {"key":"maxWaypoints","type":"number","widget":"number","help":"Plafond d'étapes.","status":"used","default":10},
       {"key":"layerId","type":"string","widget":"text","help":"Couche où la géométrie est publiée.","status":"used","default":"routing-route"},
       {"key":"labelField","type":"polymorphic","widget":"json","help":"Propriété(s) portant le libellé du POI, par ordre de préférence.","status":"used","default":"name"}

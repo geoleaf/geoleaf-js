@@ -4,7 +4,7 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a319e8c8
+verifie_contre: 631d1fad4
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (631d1fad4).** Routing 3.0.0, moteurs IGN et BRouter. Relu : §Les fournisseurs, §Configuration, les refus et le chargement à la demande. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Routing 3.0.0 : plus de moteur par défaut ; sans adresse, aucun calcul, et la console nomme la clé. Relu : §API publique, §Configuration, sur l'adresse du moteur. Non relu : le reste.
 
@@ -126,7 +128,7 @@ gardes est consignée et assumée : la modifier changerait la sémantique de `re
 | `publishRoute(route)` · `clearRoute()`                               | `(): PublishOutcome`                   | ✅ livré     |
 | `route()`                                                            | à figer avec l'adaptateur              | ⏳ non livré |
 
-✅ **`listProviders()` rend `["valhalla", "osrm"]` depuis le 21/08/2026.** Les deux moteurs se
+✅ **`listProviders()` rend `["valhalla", "osrm", "ign", "brouter"]` (3.0.0).** Les moteurs se
 déclarent eux-mêmes, par un import à effet de bord de l'entrée — **jamais par un appel que l'hôte
 devrait se rappeler de faire**. Un plugin dont les moteurs intégrés n'existent qu'une fois le
 README lu a une configuration qui ne fait silencieusement rien.
@@ -158,12 +160,14 @@ elle délègue, et `check-facade-purity` le vérifie.
 
 ## Le contrat de fournisseur
 
-Deux fournisseurs sont visés, et l'ordre entre eux est arbitré :
+Quatre fournisseurs sont intégrés :
 
-| Fournisseur  | Rang    | Motif                                                                        |
-| ------------ | ------- | ---------------------------------------------------------------------------- |
-| **Valhalla** | premier | seul MIT de la liste retenue, seul dont le narratif localisé français existe |
-| **OSRM**     | second  | standard de fait, et cible de normalisation (`format: "osrm"`)               |
+| Fournisseur  | Motif                                                                           |
+| ------------ | ------------------------------------------------------------------------------- |
+| **Valhalla** | moteur par défaut du réglage ; MIT, et son narratif localisé existe en français |
+| **OSRM**     | standard de fait, et cible de normalisation (`format: "osrm"`)                  |
+| **IGN**      | service public français, sans clé, DROM compris (3.0.0)                         |
+| **BRouter**  | vélo et randonnée, sentiers gradués, installable chez soi (3.0.0)               |
 
 ⚠️ **Le narratif de manœuvre se demande AU SERVEUR dans la langue de l'interface**, plutôt que
 d'être traduit côté client : c'est gratuit, déjà rédigé, et cela évite d'embarquer un corpus de
@@ -190,6 +194,39 @@ différences :
 | ②   | Valhalla encode sa polyline en **1e6**, OSRM en **1e5** | décodé au mauvais facteur, l'itinéraire lit **latitude −208** — pas un mauvais lieu, un lieu impossible |
 | ③   | L'instance publique d'OSRM n'émet **aucun narratif**    | un runtime de guidage **muet** sur un des deux moteurs, découvert dans un navigateur                    |
 
+### IGN et BRouter (3.0.0) — ce que chacun rend, et ce qui est reconstitué
+
+Leur code vient par `import()` au premier calcul (`providers/builtins.ts`) ; seuls leur identifiant et
+leur crédit sont dans l'entrée. Un fichier qui ne vient pas est une panne `network`. L'entrée est une
+façade (`preserveEntrySignatures: "strict"`) : sans cela, un morceau importerait l'entrée sous une
+seconde adresse, et le greffon s'exécuterait deux fois.
+
+| Ce qui est lu  | IGN (`providers/ign.ts`, `normalize-ign.ts`)                          | BRouter (`providers/brouter.ts`, `normalize-brouter.ts`)                                  |
+| -------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Unités         | mètres et secondes, demandées                                         | mètres et secondes, écrits en **textes**                                                  |
+| Tronçons       | un par `portions[]`                                                   | **aucun** : la ligne est coupée au sommet le plus proche de chaque étape, dans l'ordre    |
+| Durées         | données                                                               | `times[]`, une par sommet ; à défaut, au prorata de la distance                           |
+| Manœuvres      | vocabulaire d'OSRM ; lieu = premier point du pas                      | `voicehints[]`, traduits ; départ et arrivée ajoutés à chaque tronçon                     |
+| Nom de voie    | texte                                                                 | **aucun** : `name` reste vide                                                             |
+| Phrase         | aucune                                                                | aucune                                                                                    |
+| Modes          | `car` ; `foot` et `hike` → `pedestrian` ; `bike` → `unsupported-mode` | `car-vario`, `trekking`, `hiking-mountain` ; `foot` = randonnée limitée à la difficulté 1 |
+| Aucun chemin   | 404 « No path found »                                                 | « not mapped », « no track found », « island detected », en texte et en HTTP 400          |
+| Hors de portée | étape rattachée à plus de 20 km                                       | « datafile … not found »                                                                  |
+| Crédit         | source et date des données (`resourceVersion`)                        | OpenStreetMap, puis BRouter par courtoisie                                                |
+
+🛑 **L'IGN ne refuse pas un point hors de France.** Il le rattache à la route française la plus proche :
+Berlin → Potsdam rend une réussite de 0 m en Alsace (`fixtures/ign-abroad.json`). Sans la limite de 20 km,
+le greffon tracerait des centaines de kilomètres de trait droit.
+
+⚠️ **La ressource est fixée à `bdtopo-osrm`.** `bdtopo-valhalla` rend le nom de voie en objet.
+
+⚠️ **« not mapped » est un `no-route`**, comme le 171 de Valhalla et le `NoSegment` d'OSRM : aucune voie à
+moins de 250 m de l'étape. Un serveur BRouter surchargé répond aussi en 400 et en texte ; il reste `http`,
+sans quoi une surcharge serait tracée en trait droit.
+
+⚠️ **Les étapes de BRouter se placent ensemble**, pour la plus petite somme d'écarts dans l'ordre. Une à
+une, une étape visitée au retour prendrait le passage de l'aller.
+
 ### Ce qu'un fournisseur répond quand il ne répond pas — des raisons nommées, jamais une seule
 
 `IRouteProvider.route()` rend un **`RouteOutcome`**, pas un `RouteResult | null`.
@@ -198,15 +235,16 @@ différences :
 pas encore rencontré l'exigence qu'un échec soit _actionnable_ ; `null` rendait indiscernables des
 causes qui appellent des phrases différentes :
 
-| Raison         | Ce que c'est                                    | Ce que l'utilisateur peut faire                |
-| -------------- | ----------------------------------------------- | ---------------------------------------------- |
-| `timeout`      | le moteur a eu son temps et n'a pas répondu     | réessayer tel quel peut marcher                |
-| `network`      | la requête n'a pas atteint le moteur            | vérifier la connexion                          |
-| `http`         | le moteur a répondu et refusé (429 quota, 400…) | rien — mais le message ne doit pas le suggérer |
-| `malformed`    | réponse illisible, ou dont un tronçon manque    | rien — c'est un défaut d'un des deux côtés     |
-| `no-route`     | **réponse ordinaire** : il n'y a pas de route   | changer de points                              |
-| `out-of-reach` | trajet trop long, ou hors de la zone du moteur  | raccourcir, ou ajouter une étape               |
-| `refused`      | configuration refusée avant tout envoi          | rien — c'est la configuration à corriger       |
+| Raison             | Ce que c'est                                          | Ce que l'utilisateur peut faire                |
+| ------------------ | ----------------------------------------------------- | ---------------------------------------------- |
+| `timeout`          | le moteur a eu son temps et n'a pas répondu           | réessayer tel quel peut marcher                |
+| `network`          | la requête n'a pas atteint le moteur                  | vérifier la connexion                          |
+| `http`             | le moteur a répondu et refusé (429 quota, 400…)       | rien — mais le message ne doit pas le suggérer |
+| `malformed`        | réponse illisible, ou dont un tronçon manque          | rien — c'est un défaut d'un des deux côtés     |
+| `no-route`         | **réponse ordinaire** : il n'y a pas de route         | changer de points                              |
+| `out-of-reach`     | trajet trop long, ou hors de la zone du moteur        | raccourcir, ou ajouter une étape               |
+| `unsupported-mode` | le moteur n'a pas ce mode ; rien n'est envoyé (3.0.0) | choisir un autre mode                          |
+| `refused`          | configuration refusée avant tout envoi                | rien — c'est la configuration à corriger       |
 
 🛑 **`no-route` est le cas qui rend le regroupement inacceptable.** Deux points sur des îles
 différentes n'ont pas d'itinéraire, et le rendre par « une erreur est survenue » est un mensonge
@@ -221,7 +259,7 @@ ligne droite — est signalé comme hors de la zone couverte.
 d'un itinéraire de longueur nulle, et un consommateur lisant `res.route.distance` sur un échec
 afficherait « 0 m » comme une réponse.
 
-**Les conversions vivent toutes dans l'adaptateur** (`src/normalize-valhalla.ts`), jamais dans le
+**Les conversions vivent toutes dans l'adaptateur** (les modules `src/normalize-*.ts`), jamais dans le
 modèle ni chez un consommateur. Le modèle porte des **mètres**, des **secondes**, des coordonnées
 `[longitude, latitude]` et une polyline en **précision 5** — une seule voie de décodage pour tous
 les moteurs.
@@ -239,8 +277,8 @@ Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 | --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même         |
 | `showButton`          | `boolean`            | `false`           | propose la fonction `routing.panel` au menu (à côté des onglets par défaut)                                                                                      |
-| `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                                     |
-| `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                                |
+| `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre : `valhalla`, `osrm`, `ign`, `brouter`, ou un id enregistré                                                         |
+| `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = aucun moteur, rien ne se calcule                                                                                                     |
 | `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                          |
 | `maxWaypoints`        | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                             |
 | `profile`             | `string`             | `"car"`           | mode de déplacement — `car`, `foot`, `bike` ou `hike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                |
@@ -252,7 +290,8 @@ Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 **Le mode `hike` (1.2.0)** demande à Valhalla son mode piéton avec
 `costing_options.pedestrian.max_hiking_difficulty`. Le défaut du moteur vaut 1 et évite les sentiers
 de montagne : sur La Flégère → Lac Blanc (`fixtures/valhalla-hike-t*.json`), un long détour par les
-pistes au lieu du sentier. OSRM ne gradue pas ses chemins : `hike` y est son profil piéton. Les
+pistes au lieu du sentier. OSRM et l'IGN ne graduent pas leurs chemins : `hike` y est leur profil
+piéton. BRouter reçoit la difficulté par `profile:SAC_scale_limit`. Les
 requêtes des trois autres modes sont inchangées.
 
 **Le sélecteur de mode (1.2.0)** — `src/ui/mode-picker.ts`, des boutons radio natifs. Il n'existe que
@@ -518,7 +557,8 @@ liste vidée : le message parlait d'une composition qui n'existait plus.
 🛑 **Valhalla le dit par une erreur HTTP 400, pas par un `status` dans une réussite.** Mesuré sur une
 instance locale : code 171 pour un point trop loin de toute route, 154 au-delà de la distance
 que le moteur accepte. Lus comme un simple échec HTTP, ces cas arrivaient à l'utilisateur sous la phrase d'une
-clé refusée. `fetchRouteJson` accepte donc un `classify` qui lit le corps de l'erreur, et
+clé refusée. `fetchRouteJson` accepte donc un `classify` qui lit le corps de l'erreur — en JSON, ou en
+texte quand ce n'en est pas —, et
 `providers/valhalla.ts` y nomme ces réponses : `no-route` pour 170, 171 et 442.
 
 🛑 **Une demande d'itinéraire n'est gardée par aucun cache du navigateur (1.2.1).**

@@ -117,6 +117,9 @@ export function heldFields(block: JsonValue | undefined): JsonObject[] {
     return Array.isArray(fields) ? fields.filter(isJsonObject) : [];
 }
 
+/** Where a title shows. */
+const TITLE_SURFACES = ["tooltip", "popup", "sidepanel"] as const;
+
 function titleField(title: string): JsonObject {
     return {
         field: pathOf(title),
@@ -124,11 +127,14 @@ function titleField(title: string): JsonObject {
         primitive: "string",
         widget: "text",
         display: {
-            surfaces: ["tooltip", "popup", "sidepanel"],
+            surfaces: [...TITLE_SURFACES],
             presentation: { emphasis: "title" },
         },
     };
 }
+
+/** A title field shown wherever a title shows. */
+const titled = (field: JsonObject): JsonObject => onSurfaces(field, [...TITLE_SURFACES]);
 
 /** Whether a field is written as the card's title. */
 function isTitle(field: JsonObject): boolean {
@@ -213,6 +219,49 @@ export function knownFields(draft: ProfileDraft, layer: string): Map<string, str
     return known;
 }
 
+/** What a click on a feature opens: the popup, or the side panel at once. */
+type CardOpening = "popup" | "sidepanel";
+
+/** The surfaces a field shows on. */
+function surfacesOf(field: JsonObject): JsonValue[] {
+    const display = field["display"];
+    const surfaces = isJsonObject(display) ? display["surfaces"] : undefined;
+    return Array.isArray(surfaces) ? surfaces : [];
+}
+
+/**
+ * What a click opens with these fields: the map opens the side panel itself when no field, title
+ * included, shows in the popup.
+ *
+ * @param fields - The fields of a card.
+ * @returns `"sidepanel"` when fields show there and none in the popup, `"popup"` otherwise.
+ */
+export function openingOf(fields: readonly JsonObject[]): CardOpening {
+    const shown = fields.flatMap(surfacesOf);
+    return shown.includes("sidepanel") && !shown.includes("popup") ? "sidepanel" : "popup";
+}
+
+/**
+ * The fields with none left in the popup, so that a click opens the side panel at once. One that
+ * showed in the popup alone goes to the panel.
+ *
+ * @param fields - The fields of a card.
+ * @returns The fields, the others unchanged.
+ */
+export function withoutPopup(fields: readonly JsonObject[]): JsonObject[] {
+    return fields.map((field) => {
+        const held = surfacesOf(field);
+        if (!held.includes("popup")) return field;
+        const surfaces = held.filter((s) => s !== "popup" && s !== "sidepanel");
+        return onSurfaces(field, [...surfaces, "sidepanel"]);
+    });
+}
+
+function onSurfaces(field: JsonObject, surfaces: JsonValue[]): JsonObject {
+    const display = field["display"];
+    return { ...field, display: { ...(isJsonObject(display) ? display : {}), surfaces } };
+}
+
 /** What a fact shows its value as, and the type of the value it reads. */
 export const FACT_WIDGETS = {
     text: "string",
@@ -240,6 +289,16 @@ export interface Fact {
     readonly surfaces?: readonly ("tooltip" | "popup" | "sidepanel")[];
     readonly showLabel?: boolean;
     readonly emptyText?: string;
+}
+
+/** A card, as a tool asks for it. */
+export interface Card {
+    /** The property that names a feature. */
+    readonly title: string;
+    /** The facts, the title left out. */
+    readonly facts: readonly Fact[];
+    /** What a click opens, when asked for. */
+    readonly opens?: CardOpening;
 }
 
 /** How many facts a popup shows: with more, its buttons are under the fold, and nothing says so. */
@@ -286,16 +345,16 @@ function factField(fact: Fact, rank: number): JsonObject {
  * names an editable field changes its label and where it shows, never its widget: the form the user
  * edits it with depends on it.
  *
+ * What a click opens is kept unless it is asked for, or a fact is asked for in the popup.
+ *
  * @param before - The layer's `attributes` block, if any.
- * @param title - The property that names a feature.
- * @param facts - The facts, the title left out.
- * @returns The new block, or the editable fields it would drop — never dropped silently.
+ * @param card - The card asked for.
+ * @returns The new block and what a click opens, or the editable fields it would drop — never dropped silently.
  */
 export function factAttributes(
     before: JsonValue | undefined,
-    title: string,
-    facts: readonly Fact[]
-): { readonly block: JsonObject } | { readonly dropped: string[] } {
+    { title, facts, opens }: Card
+): { readonly block: JsonObject; readonly opens: CardOpening } | { readonly dropped: string[] } {
     const held = heldFields(before);
     const named = new Set(facts.map((f) => pathOf(f.name)));
     const editable = held.filter((f) => actionOf(f) === null && isJsonObject(f["edit"]));
@@ -319,16 +378,20 @@ export function factAttributes(
         });
     const heldTitle = held.filter((f) => f["field"] === pathOf(title) && actionOf(f) === null);
     const buttons = held.filter((f) => actionOf(f) !== null);
-    const fields = [...withTitle(heldTitle, title), ...written, ...unnameable, ...buttons];
+    const wasOpening = openingOf(held);
+    const isInPopup = facts.some((f) => f.surfaces?.includes("popup"));
+    const opening = opens ?? (isInPopup ? "popup" : wasOpening);
+    // A popup that comes back shows its title again: the held one had left it with the rest.
+    const heading = withTitle(opening === wasOpening ? heldTitle : heldTitle.map(titled), title);
+    const all = [...heading, ...written, ...unnameable, ...buttons];
+    const fields = opening === "sidepanel" ? withoutPopup(all) : all;
     const block = isJsonObject(before) ? before : {};
-    return { block: { ...block, titleField: pathOf(title), fields } };
+    return { block: { ...block, titleField: pathOf(title), fields }, opens: opening };
 }
 
 /** Whether a field shows on a surface: a button is not a fact, a field on none shows nowhere. */
 function shows(field: JsonObject): boolean {
-    const display = field["display"];
-    const surfaces = isJsonObject(display) ? display["surfaces"] : undefined;
-    return actionOf(field) === null && Array.isArray(surfaces) && surfaces.length > 0;
+    return actionOf(field) === null && surfacesOf(field).length > 0;
 }
 
 /**

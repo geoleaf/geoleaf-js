@@ -47,6 +47,22 @@ const FARTHEST_METRES = 25_000_000;
 const SEARCH_SHARE = 0.02;
 
 /**
+ * How far each vertex of a line is from its start.
+ *
+ * @param line The line.
+ * @returns One distance per vertex, in METRES.
+ */
+export function metresAlong(line: readonly Position[]): number[] {
+    let total = 0;
+    let previous = line[0];
+    return line.map((at) => {
+        total += previous ? metresBetween(previous, at) : 0;
+        previous = at;
+        return total;
+    });
+}
+
+/**
  * Finds the vertex where each stop is attached to the line.
  *
  * ⚠️ Looked for around the distance its legs give, never over the whole line: a loop passes the
@@ -62,12 +78,7 @@ function attachmentIndexes(
     legs: readonly RouteLeg[],
     stops: readonly Waypoint[]
 ): number[] {
-    const along = [0];
-    for (let i = 1; i < line.length; i++) {
-        along.push(
-            (along[i - 1] as number) + metresBetween(line[i - 1] as Position, line[i] as Position)
-        );
-    }
+    const along = metresAlong(line);
     const length = along[along.length - 1] as number;
     const declared = legs.reduce((sum, leg) => sum + leg.distance, 0);
     const scale = declared > 0 ? length / declared : 0;

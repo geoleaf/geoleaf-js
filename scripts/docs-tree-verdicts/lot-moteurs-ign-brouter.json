@@ -1,0 +1,63 @@
+{
+    "schemaVersion": 2,
+    "lot": "moteurs-ign-brouter",
+    "scope": ["packages/plugins/routing/src"],
+    "verdicts": {
+        "packages/plugins/routing/src/providers/ign.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Adaptateur de l'itinéraire IGN — question, refus du vélo, garde des 20 km",
+            "confidence": "haute",
+            "rationale": "Même place que ses voisins : un fichier par moteur. La garde de distance vit ici et non dans le normaliseur, qui ne connaît pas les étapes demandées ; sans elle, un point étranger rattaché à la France passe pour une réussite."
+        },
+        "packages/plugins/routing/src/providers/brouter.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Adaptateur BRouter — question en une requête, et lecture des refus écrits en texte",
+            "confidence": "haute",
+            "rationale": "Un fichier par moteur. Distingue une absence de chemin d'une surcharge du serveur, que BRouter rend toutes deux en HTTP 400."
+        },
+        "packages/plugins/routing/src/normalize-ign.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Projette une réponse de l'IGN sur RouteResult — pure, sans réseau ni global",
+            "confidence": "haute",
+            "rationale": "Séparé de l'adaptateur comme chez OSRM et Valhalla : éprouvé sur des réponses capturées, sans réseau."
+        },
+        "packages/plugins/routing/src/normalize-brouter.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Projette une trace BRouter sur RouteResult, tronçons et manœuvres reconstitués",
+            "confidence": "haute",
+            "rationale": "Le seul normaliseur qui reconstitue : le moteur ne rend qu'une ligne. Le découpage aux étapes et la mesure de la ligne ne servent qu'à lui."
+        }
+    }
+}

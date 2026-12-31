@@ -70,6 +70,8 @@ const langTemplateEn: LangDict = {
         "Off route — the routing service did not answer in time. Retrying automatically.",
     "navigation.reroute.no-route": "Off route — no route from your position.",
     "navigation.reroute.out-of-reach": "Off route — too far for the routing service.",
+    "navigation.reroute.unsupported-mode":
+        "Off route — the service does not cover this travel mode.",
     "navigation.reroute.refused": "Off route — recomputation refused by the service.",
     "navigation.reroute.http": "Off route — the routing service returned an error.",
     "navigation.reroute.malformed": "Off route — unreadable answer from the service.",

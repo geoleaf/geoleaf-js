@@ -1,6 +1,6 @@
 # GeoLeaf-Js — Ce qui a été examiné et écarté pour le routage, le guidage et les isochrones
 
-> **Version :** 1.1.0 | **Dernière mise à jour :** 15 octobre 2026
+> **Version :** 1.2.0 | **Dernière mise à jour :** 31 décembre 2026
 
 **Des arbitrages, avec leur mesure et leur condition de réouverture.** Ce document existe pour une
 raison précise : un silence n'est pas un arbitrage. Sans trace écrite, la recherche se refait — et
@@ -12,7 +12,7 @@ et n'avaient aucun autre domicile. Celles de `@geoleaf-plugins/isochrone` (§7),
 des charges, les ont rejointes le 15 octobre 2026.
 
 > ⚠️ **Chaque chiffre porte sa date et sa commande.** Ils ont été mesurés entre le 7 et le 20 août
-> 2026, et les 10 et 11 octobre pour le §7 ; ils **se relancent, ils ne se croient pas**. Un verdict dont on ne peut plus retrouver la
+> 2026, les 10 et 11 octobre pour le §7 et le 31 décembre pour le §8 ; ils **se relancent, ils ne se croient pas**. Un verdict dont on ne peut plus retrouver la
 > mesure ne se périme pas — il se fossilise.
 
 ---
@@ -287,6 +287,30 @@ instance qu'un intégrateur désigne par `endpoint`, et lui imposer le plafond d
 démonstration obligerait à enregistrer un fournisseur pour la seule raison de dépasser une heure.
 Conséquence assumée : sur ce serveur, une durée de 61 à 120 minutes part et revient
 refusée — tard, mais nommée.
+
+---
+
+## 8. Les services d'itinéraire en ligne — deux retenus, les autres et leur motif
+
+**Décision : l'IGN et BRouter ont leur adaptateur dans `@geoleaf-plugins/routing` ; openrouteservice et
+GraphHopper non.** Conditions lues chez chaque éditeur et services appelés le 31 décembre 2026.
+
+| Service                                 | Verdict          | Motif                                                                                                                                                                |
+| --------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IGN Géoplateforme**                   | ✅ intégré       | sans clé, usage commercial permis, 10 requêtes par seconde et par adresse, Licence Ouverte 2.0. France et outre-mer, voiture et marche seulement                     |
+| **BRouter**                             | ✅ intégré       | MIT, vélo et randonnée, installable chez soi. Le serveur `brouter.de` ne publie aucune condition d'usage et sature souvent : pas pour une carte publique sans accord |
+| **openrouteservice**                    | ⏸ écarté         | l'éditeur interdit de mettre une clé dans le client d'une application publique, et GeoLeaf appelle depuis le navigateur. Résultats en CC-BY-SA 4.0                   |
+| **GraphHopper**                         | ⏸ écarté         | palier gratuit non commercial et limité à 5 points, clé dans l'adresse ; payant ensuite                                                                              |
+| **Geoapify**                            | 🟡 à étudier     | clé restreignable par domaine, donc compatible avec un appel du navigateur : le plus utile à écrire ensuite                                                          |
+| **Stadia Maps**                         | 🟡 à vérifier    | sert Valhalla et s'authentifie par domaine : l'adaptateur `valhalla` suffit peut-être, au chemin de l'adresse près                                                   |
+| **MOTIS, Transitous**                   | 🟡 autre modèle  | transport en commun : horaires et correspondances n'entrent pas dans `RouteResult`                                                                                   |
+| **OSRM de FOSSGIS**                     | ✅ rien à écrire | instances voiture, vélo et marche, lues par l'adaptateur `osrm`, sous les conditions de FOSSGIS                                                                      |
+| **pgRouting, Itinero, Amazon Location** | ❌               | une extension de base de données, une bibliothèque .NET, un service à requêtes signées : aucun ne s'appelle d'un navigateur                                          |
+
+**Ce qui rouvre openrouteservice et GraphHopper** : un intégrateur qui héberge le sien, ou qui place la clé
+derrière un relais. openrouteservice d'abord : il rend des tronçons et des phrases en français.
+
+⚠️ **Non étudiés** : TomTom, Azure Maps, Esri, swisstopo, TrackAsia. Leur absence n'est pas un verdict.
 
 ---
 

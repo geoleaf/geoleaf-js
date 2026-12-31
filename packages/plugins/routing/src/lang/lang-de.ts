@@ -53,6 +53,7 @@ const langTemplateDe: LangDict = {
     "routing.error.noRoute": "Keine Route zwischen diesen Punkten.",
     "routing.error.outOfReach":
         "Strecke zu lang oder außerhalb des vom Dienst abgedeckten Gebiets.",
+    "routing.error.unsupportedMode": "Dieser Dienst berechnet diese Fortbewegungsart nicht.",
     "routing.error.capReached": "Höchstzahl an Wegpunkten erreicht.",
     "routing.error.noLayer":
         "Das Profil deklariert keine Ebene, auf der die Route gezeichnet werden kann.",

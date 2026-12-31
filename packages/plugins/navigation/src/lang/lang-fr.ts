@@ -71,6 +71,8 @@ const langTemplateFr = {
         "Hors trajet — le calcul n'a pas répondu à temps. Nouvel essai automatique.",
     "navigation.reroute.no-route": "Hors trajet — aucun itinéraire depuis votre position.",
     "navigation.reroute.out-of-reach": "Hors trajet — trop loin pour le service de calcul.",
+    "navigation.reroute.unsupported-mode":
+        "Hors trajet — le service ne calcule pas ce mode de déplacement.",
     "navigation.reroute.refused": "Hors trajet — recalcul refusé par le service.",
     "navigation.reroute.http": "Hors trajet — le service de calcul a renvoyé une erreur.",
     "navigation.reroute.malformed": "Hors trajet — réponse du service illisible.",

@@ -1,0 +1,59 @@
+{
+  "resource": "bdtopo-osrm",
+  "resourceVersion": "2026-12-31",
+  "start": "8.221643,48.976468",
+  "end": "8.221643,48.976468",
+  "profile": "car",
+  "optimization": "fastest",
+  "geometry": "}u|iHgxdq@??",
+  "crs": "EPSG:4326",
+  "distanceUnit": "meter",
+  "timeUnit": "second",
+  "bbox": [
+    8.221643,
+    48.976468,
+    8.221643,
+    48.976468
+  ],
+  "distance": 0,
+  "duration": 0,
+  "constraints": [],
+  "portions": [
+    {
+      "start": "8.221643,48.976468",
+      "end": "8.221643,48.976468",
+      "distance": 0,
+      "duration": 0,
+      "bbox": [
+        8.221643,
+        48.976468,
+        8.221643,
+        48.976468
+      ],
+      "steps": [
+        {
+          "geometry": "}u|iHgxdq@??",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 0,
+          "duration": 0,
+          "instruction": {
+            "type": "depart"
+          }
+        },
+        {
+          "geometry": "}u|iHgxdq@??",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 0,
+          "duration": 0,
+          "instruction": {
+            "type": "arrive"
+          }
+        }
+      ]
+    }
+  ]
+}

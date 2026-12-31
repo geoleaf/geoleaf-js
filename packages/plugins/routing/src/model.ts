@@ -206,9 +206,10 @@ export interface RouteResult {
      * not produce what the user is looking at. The credit belongs to the data, so it travels with
      * the data.
      *
-     * ⚠️ **This is a licence obligation, not a nicety.** Both built-in engines route on
-     * OpenStreetMap, whose ODbL requires attribution wherever the derived work is shown. The
-     * licence permits commercial use; it does not permit dropping the credit.
+     * ⚠️ **This is a licence obligation, not a nicety.** OpenStreetMap's ODbL requires attribution
+     * wherever the derived work is shown, and the open licence of IGN's data asks for the source
+     * AND the date of its last update — a date only the answer knows. Both permit commercial use;
+     * neither permits dropping the credit.
      */
     readonly attribution: string;
 }
@@ -237,6 +238,8 @@ export type RouteFailure =
      * It looked for no path, so this says nothing about whether one exists.
      */
     | "out-of-reach"
+    /** The engine has no such travel mode. Nothing was sent; another mode may work. */
+    | "unsupported-mode"
     /** The configuration was refused before anything was sent — see `resolveEndpoint`. */
     | "refused";
 
@@ -245,7 +248,7 @@ export type RouteFailure =
  *
  * ⚠️ This replaced `RouteResult | null` on 21/08/2026, and the change is deliberate rather than
  * cosmetic. The sprint that wrote the contract had not yet faced the requirement that a failure
- * be *actionable*; `null` made the five reasons above indistinguishable at the only place that
+ * be *actionable*; `null` made the reasons above indistinguishable at the only place that
  * could tell them apart.
  */
 export type RouteOutcome =

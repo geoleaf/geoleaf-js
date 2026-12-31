@@ -53,6 +53,7 @@ const langTemplateIt: LangDict = {
     "routing.error.malformed": "Il servizio ha risposto in modo illeggibile.",
     "routing.error.noRoute": "Nessun percorso tra questi punti.",
     "routing.error.outOfReach": "Tragitto troppo lungo o fuori dalla zona coperta dal servizio.",
+    "routing.error.unsupportedMode": "Questo servizio non calcola questa modalità di spostamento.",
     "routing.error.capReached": "Numero massimo di tappe raggiunto.",
     "routing.error.noLayer": "Il profilo non dichiara alcun livello su cui disegnare il percorso.",
     "routing.error.originDenied": "Posizione negata. Inserisci un punto di partenza.",

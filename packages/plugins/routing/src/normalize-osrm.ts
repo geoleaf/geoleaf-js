@@ -8,7 +8,7 @@
  */
 import { OSM_ATTRIBUTION } from "./providers/http.js";
 import type { RouteResult, RouteLeg, RouteStep, Waypoint } from "./model.js";
-import { objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
+import { num, objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
 
 /**
  * ## Why this one is nearly a copy, and why that is the point
@@ -137,14 +137,4 @@ function toWaypoint(wp: OsrmWaypoint): Waypoint {
  */
 function toCoords(loc: number[] | undefined): readonly [number, number] {
     return Array.isArray(loc) && loc.length >= 2 ? [num(loc[0]), num(loc[1])] : [0, 0];
-}
-
-/**
- * A finite number, or 0.
- *
- * @param v Candidate.
- * @returns The number.
- */
-function num(v: unknown): number {
-    return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }

@@ -96,6 +96,10 @@ for as long as the driver is off route, and guidance carries on along the route 
 position comes — location refused, no geolocation on the device, no fix in time — it says that too,
 until a fix comes back.
 
+The sentence of a manoeuvre is composed here, in the language of the interface, whatever the engine
+of `routing`. The street name under it comes from the engine: with BRouter, which gives none, the
+line stays empty.
+
 The driver's position is a 44 px blue chevron on a white disc, lying flat on the map when the
 camera tilts (`@geoleaf/core` ≥ 3.23.0; it faces the screen with an older core). Its colour is the
 plugin's own, not the theme's accent: a host sets `--gl-nav-position-color` to change it.

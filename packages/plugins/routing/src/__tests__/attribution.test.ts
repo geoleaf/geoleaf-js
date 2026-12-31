@@ -11,6 +11,7 @@
  * happens to one declaring nothing, and the fact the credit lives and dies
  * with the line.
  */
+import * as http from "../providers/http.js";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -147,9 +148,10 @@ describe("🛑 GATE DE SOURCE — tout adaptateur livré déclare sa mention", (
     for (const f of files) {
         it(`${f} déclare une \`attribution\` non vide`, () => {
             const src = fs.readFileSync(path.join(providersDir, f), "utf8");
-            // Either the shared constant, or a literal specific to this adapter.
+            // Either a constant of `http.ts`, read to be sure it holds one, or a literal.
+            const shared = /attribution:\s*([A-Z]+_ATTRIBUTION)\b/.exec(src)?.[1] ?? "";
             const declares =
-                /attribution:\s*OSM_ATTRIBUTION\b/.test(src) ||
+                /\w/.test(String((http as Record<string, unknown>)[shared] ?? "")) ||
                 /attribution:\s*"[^"]+"/.test(src) ||
                 /attribution:\s*`[^`]+`/.test(src);
             expect(declares).toBe(true);

@@ -24,6 +24,7 @@ describe("panelLabels — refusals", () => {
         malformed: langFr["routing.error.malformed"],
         "no-route": langFr["routing.error.noRoute"],
         "out-of-reach": langFr["routing.error.outOfReach"],
+        "unsupported-mode": langFr["routing.error.unsupportedMode"],
         refused: NO_SERVER,
     };
     const inputs: Record<InputRefusal, string> = {

@@ -120,6 +120,30 @@ describe("maneuverLabel", () => {
     });
 });
 
+describe("🛑 maneuverLabel — ce qu'un moteur nomme à part, le conducteur le fait comme un virage", () => {
+    beforeEach(() => tLabelMock.mockReset());
+
+    // Answers the key itself, but for one missing: what is asserted is WHICH sentence is asked.
+    it.each([
+        ["end of road", "left", "turn.left"],
+        ["end of road", "sharp right", "turn.sharp-right"],
+        ["continue", "left", "turn.left"],
+        ["continue", "slight right", "turn.slight-right"],
+        ["continue", "straight", "continue"],
+        ["continue", undefined, "continue"],
+        ["continue", "uturn", "uturn"],
+        ["turn", "straight", "continue"],
+        ["turn", "uturn", "uturn"],
+        ["fork", "slight left", "fork.left"],
+        ["fork", "sharp right", "fork.right"],
+        ["fork", "right", "fork.right"],
+        ["arrive", "left", "arrive"],
+    ])("%s + %s → %s", (maneuver, modifier, key) => {
+        tLabelMock.mockImplementation((k: string) => `« ${k} »`);
+        expect(maneuverLabel(maneuver, modifier)).toBe(`« navigation.maneuver.${key} »`);
+    });
+});
+
 describe("formatApproachDistance", () => {
     it("🛑 ne repasse jamais par « 1000 m » entre « 1 km » et « 950 m »", () => {
         expect(formatApproachDistance(990, "m", "km")).toBe(`${(1).toLocaleString()} km`);

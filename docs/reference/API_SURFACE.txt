@@ -1497,6 +1497,7 @@ CallSignature | @geoleaf-plugins/routing.config.getPluginConfig.getPluginConfig 
 CallSignature | @geoleaf-plugins/routing.config.hikingDifficulty.hikingDifficulty | doc:8eaf9be8dc9f
 CallSignature | @geoleaf-plugins/routing.config.offeredModes.offeredModes | doc:359d6af515d6
 CallSignature | @geoleaf-plugins/routing.config.travelProfile.travelProfile | doc:008555d6d31f
+CallSignature | @geoleaf-plugins/routing.engine-answer.num.num | doc:d42726acb5e0
 CallSignature | @geoleaf-plugins/routing.engine-answer.objectEntries.objectEntries | doc:bc92fe15b9f7
 CallSignature | @geoleaf-plugins/routing.engine-answer.objectOr.objectOr | doc:b183d993cc02
 CallSignature | @geoleaf-plugins/routing.engine-answer.textOr.textOr | doc:c6d77bf2851f
@@ -1538,6 +1539,8 @@ CallSignature | @geoleaf-plugins/routing.legs.legSummaries.legSummaries | doc:b1
 CallSignature | @geoleaf-plugins/routing.legs.stepNumber.stepNumber | doc:3b3a636e4e78
 CallSignature | @geoleaf-plugins/routing.model.IRouteProvider.route.route | doc:54a36b421a08
 CallSignature | @geoleaf-plugins/routing.model.RouteProviderFactory.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/routing.normalize-brouter.normalizeBrouter.normalizeBrouter | doc:7eadf695c971
+CallSignature | @geoleaf-plugins/routing.normalize-ign.normalizeIgn.normalizeIgn | doc:d829fee3a18a
 CallSignature | @geoleaf-plugins/routing.normalize-osrm.normalizeOsrm.normalizeOsrm | doc:6aed69663a2e
 CallSignature | @geoleaf-plugins/routing.normalize-valhalla.normalizeValhalla.normalizeValhalla | doc:e3b64cbf1e74
 CallSignature | @geoleaf-plugins/routing.offered.isRoutingOffered.isRoutingOffered | doc:465e074a146d
@@ -1557,8 +1560,10 @@ CallSignature | @geoleaf-plugins/routing.provider.getProvider.getProvider | doc:
 CallSignature | @geoleaf-plugins/routing.provider.registerProvider.registerProvider | doc:dd077dde22e1
 CallSignature | @geoleaf-plugins/routing.provider.registeredProviders.registeredProviders | doc:a8f02aefd609
 CallSignature | @geoleaf-plugins/routing.provider.resolveEndpoint.resolveEndpoint | doc:1ff67b10e017
-CallSignature | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson | doc:5b9ded943f8e
-CallSignature | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider | doc:65536111812f
+CallSignature | @geoleaf-plugins/routing.providers/http.askRoute.askRoute | doc:2a488e762d8a
+CallSignature | @geoleaf-plugins/routing.providers/http.lonLatTexts.lonLatTexts | doc:31aaec17cfe9
+CallSignature | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider | doc:4377488c522f
 CallSignature | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider | doc:693873cfe93e
 CallSignature | @geoleaf-plugins/routing.providers/valhalla.createValhallaProvider.createValhallaProvider | doc:26ef59867032
 CallSignature | @geoleaf-plugins/routing.public-api.RoutingPublicApi.actionId.actionId | doc:8089513a9b88
@@ -1588,6 +1593,7 @@ CallSignature | @geoleaf-plugins/routing.route-cache.rememberRoute.rememberRoute
 CallSignature | @geoleaf-plugins/routing.route-cache.routeCacheSize.routeCacheSize | doc:7cffb7c7fd00
 CallSignature | @geoleaf-plugins/routing.route-cache.routeKey.routeKey | doc:aaf258d10095
 CallSignature | @geoleaf-plugins/routing.stop-gap.closeGaps.closeGaps | doc:dca6619fb6a1
+CallSignature | @geoleaf-plugins/routing.stop-gap.metresAlong.metresAlong | doc:b247f9125b35
 CallSignature | @geoleaf-plugins/routing.stop-pins.arePinsShown.arePinsShown | doc:3d666b3c8946
 CallSignature | @geoleaf-plugins/routing.stop-pins.showStopPins.showStopPins | doc:69501c726574
 CallSignature | @geoleaf-plugins/routing.ui/attribution.RouteAttribution.remove.remove | doc:ad31f2c49a10
@@ -2645,13 +2651,15 @@ CallSignature | @geoleaf/mcp.profile/attribute-fields.cardFindings.cardFindings 
 CallSignature | @geoleaf/mcp.profile/attribute-fields.creditTextSchema.creditTextSchema | doc:84bd979711d7
 CallSignature | @geoleaf/mcp.profile/attribute-fields.dataFieldNames.dataFieldNames | doc:883e4fefe60e
 CallSignature | @geoleaf/mcp.profile/attribute-fields.embeddedSummary.embeddedSummary | doc:aff1db5dfe42
-CallSignature | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes | doc:1ec45884ba71
+CallSignature | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes | doc:d2f8f9366838
 CallSignature | @geoleaf/mcp.profile/attribute-fields.heldFields.heldFields | doc:cf74991001bb
 CallSignature | @geoleaf/mcp.profile/attribute-fields.knownFields.knownFields | doc:ccef97b5381c
+CallSignature | @geoleaf/mcp.profile/attribute-fields.openingOf.openingOf | doc:12f1a33f3abd
 CallSignature | @geoleaf/mcp.profile/attribute-fields.pathOf.pathOf | doc:c9349c6dfe85
 CallSignature | @geoleaf/mcp.profile/attribute-fields.shownTextSchema.shownTextSchema | doc:6594856cb1ab
 CallSignature | @geoleaf/mcp.profile/attribute-fields.unknownNames.unknownNames | doc:0d3b6b87772a
 CallSignature | @geoleaf/mcp.profile/attribute-fields.withTitle.withTitle | doc:cfed844a4aa9
+CallSignature | @geoleaf/mcp.profile/attribute-fields.withoutPopup.withoutPopup | doc:5fbf3fa88c8a
 CallSignature | @geoleaf/mcp.profile/circuit-fields.buttonLabels.buttonLabels | doc:83980f3d30e0
 CallSignature | @geoleaf/mcp.profile/circuit-fields.circuitAttributes.circuitAttributes | doc:5f7e4455dd6a
 CallSignature | @geoleaf/mcp.profile/compile.compileChecked.compileChecked | doc:e54ded49fe9a
@@ -2670,13 +2678,9 @@ CallSignature | @geoleaf/mcp.profile/open-profile.openOrCreate.openOrCreate | do
 CallSignature | @geoleaf/mcp.profile/open-profile.openProfile.openProfile | doc:fcb2f1a15d73
 CallSignature | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts | doc:9abd707651ee
 CallSignature | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf | doc:2045c643c604
-CallSignature | @geoleaf/mcp.profile/public-routing-engine.hasEngine.hasEngine | doc:75274daea8f8
-CallSignature | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine.isCarOnlyEngine | doc:17908f3cb674
-CallSignature | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit | doc:cb8c00c56783
 CallSignature | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored | doc:25d24e9465d8
 CallSignature | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime.isFilledAtRunTime | doc:436578674026
 CallSignature | @geoleaf/mcp.profile/run-time-layer.moduleConfig.moduleConfig | doc:4d3a88a9aaf8
-CallSignature | @geoleaf/mcp.profile/run-time-layer.routeLayerId.routeLayerId | doc:8284bb73c2ec
 CallSignature | @geoleaf/mcp.profile/save-profile.compiledFiles.compiledFiles | doc:97872fb03ae8
 CallSignature | @geoleaf/mcp.profile/save-profile.removedNote.removedNote | doc:2d957b8c78b5
 CallSignature | @geoleaf/mcp.profile/save-profile.saveProfile.saveProfile | doc:4fc973db3180
@@ -7054,6 +7058,7 @@ Function | @geoleaf-plugins/routing.config.getPluginConfig | doc:-
 Function | @geoleaf-plugins/routing.config.hikingDifficulty | doc:-
 Function | @geoleaf-plugins/routing.config.offeredModes | doc:-
 Function | @geoleaf-plugins/routing.config.travelProfile | doc:-
+Function | @geoleaf-plugins/routing.engine-answer.num | doc:-
 Function | @geoleaf-plugins/routing.engine-answer.objectEntries | doc:-
 Function | @geoleaf-plugins/routing.engine-answer.objectOr | doc:-
 Function | @geoleaf-plugins/routing.engine-answer.textOr | doc:-
@@ -7082,6 +7087,8 @@ Function | @geoleaf-plugins/routing.labels-seam.hideStepLabels | doc:-
 Function | @geoleaf-plugins/routing.labels-seam.showStepLabels | doc:-
 Function | @geoleaf-plugins/routing.legs.legSummaries | doc:-
 Function | @geoleaf-plugins/routing.legs.stepNumber | doc:-
+Function | @geoleaf-plugins/routing.normalize-brouter.normalizeBrouter | doc:-
+Function | @geoleaf-plugins/routing.normalize-ign.normalizeIgn | doc:-
 Function | @geoleaf-plugins/routing.normalize-osrm.normalizeOsrm | doc:-
 Function | @geoleaf-plugins/routing.normalize-valhalla.normalizeValhalla | doc:-
 Function | @geoleaf-plugins/routing.offered.isRoutingOffered | doc:-
@@ -7098,7 +7105,10 @@ Function | @geoleaf-plugins/routing.provider.getProvider | doc:-
 Function | @geoleaf-plugins/routing.provider.registerProvider | doc:-
 Function | @geoleaf-plugins/routing.provider.registeredProviders | doc:-
 Function | @geoleaf-plugins/routing.provider.resolveEndpoint | doc:-
-Function | @geoleaf-plugins/routing.providers/http.fetchRouteJson | doc:-
+Function | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider | doc:-
+Function | @geoleaf-plugins/routing.providers/http.askRoute | doc:-
+Function | @geoleaf-plugins/routing.providers/http.lonLatTexts | doc:-
+Function | @geoleaf-plugins/routing.providers/ign.createIgnProvider | doc:-
 Function | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider | doc:-
 Function | @geoleaf-plugins/routing.providers/valhalla.createValhallaProvider | doc:-
 Function | @geoleaf-plugins/routing.public-api.buildPublicApi | doc:-
@@ -7111,6 +7121,7 @@ Function | @geoleaf-plugins/routing.route-cache.rememberRoute | doc:-
 Function | @geoleaf-plugins/routing.route-cache.routeCacheSize | doc:-
 Function | @geoleaf-plugins/routing.route-cache.routeKey | doc:-
 Function | @geoleaf-plugins/routing.stop-gap.closeGaps | doc:-
+Function | @geoleaf-plugins/routing.stop-gap.metresAlong | doc:-
 Function | @geoleaf-plugins/routing.stop-pins.arePinsShown | doc:-
 Function | @geoleaf-plugins/routing.stop-pins.showStopPins | doc:-
 Function | @geoleaf-plugins/routing.ui/attribution.currentRouteAttribution | doc:-
@@ -7624,10 +7635,12 @@ Function | @geoleaf/mcp.profile/attribute-fields.embeddedSummary | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.factAttributes | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.heldFields | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.knownFields | doc:-
+Function | @geoleaf/mcp.profile/attribute-fields.openingOf | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.pathOf | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.shownTextSchema | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.unknownNames | doc:-
 Function | @geoleaf/mcp.profile/attribute-fields.withTitle | doc:-
+Function | @geoleaf/mcp.profile/attribute-fields.withoutPopup | doc:-
 Function | @geoleaf/mcp.profile/circuit-fields.buttonLabels | doc:-
 Function | @geoleaf/mcp.profile/circuit-fields.circuitAttributes | doc:-
 Function | @geoleaf/mcp.profile/compile.compileChecked | doc:-
@@ -7645,13 +7658,9 @@ Function | @geoleaf/mcp.profile/open-profile.openOrCreate | doc:-
 Function | @geoleaf/mcp.profile/open-profile.openProfile | doc:-
 Function | @geoleaf/mcp.profile/photo-fields.photoHosts | doc:-
 Function | @geoleaf/mcp.profile/photo-fields.photosOf | doc:-
-Function | @geoleaf/mcp.profile/public-routing-engine.hasEngine | doc:-
-Function | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine | doc:-
-Function | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit | doc:-
 Function | @geoleaf/mcp.profile/restored-note.saidRestored | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime | doc:-
 Function | @geoleaf/mcp.profile/run-time-layer.moduleConfig | doc:-
-Function | @geoleaf/mcp.profile/run-time-layer.routeLayerId | doc:-
 Function | @geoleaf/mcp.profile/save-profile.compiledFiles | doc:-
 Function | @geoleaf/mcp.profile/save-profile.removedNote | doc:-
 Function | @geoleaf/mcp.profile/save-profile.saveProfile | doc:-
@@ -9348,6 +9357,7 @@ Interface | @geoleaf/mcp.preview/preview-server.PreviewDeps | doc:fa1c1efdb224
 Interface | @geoleaf/mcp.preview/preview-server.RunningPreview | doc:7ef623cd5c6c
 Interface | @geoleaf/mcp.preview/preview-server.ShownProfile | doc:8b6967e1ccbe
 Interface | @geoleaf/mcp.preview/preview.ShowOutcome | doc:0a31f5d57c6c
+Interface | @geoleaf/mcp.profile/attribute-fields.Card | doc:55170c713c14
 Interface | @geoleaf/mcp.profile/attribute-fields.Fact | doc:4d698b6f4830
 Interface | @geoleaf/mcp.profile/open-profile.OpenedProfile | doc:075ab171c957
 Interface | @geoleaf/mcp.profile/photo-fields.LayerPhotos | doc:5d0fea52885c
@@ -12526,6 +12536,8 @@ Module | @geoleaf-plugins/routing.lang/lang-pt | doc:-
 Module | @geoleaf-plugins/routing.lang/shared-words | doc:-
 Module | @geoleaf-plugins/routing.legs | doc:-
 Module | @geoleaf-plugins/routing.model | doc:-
+Module | @geoleaf-plugins/routing.normalize-brouter | doc:-
+Module | @geoleaf-plugins/routing.normalize-ign | doc:-
 Module | @geoleaf-plugins/routing.normalize-osrm | doc:-
 Module | @geoleaf-plugins/routing.normalize-valhalla | doc:-
 Module | @geoleaf-plugins/routing.offered | doc:-
@@ -12535,8 +12547,10 @@ Module | @geoleaf-plugins/routing.parse-point | doc:-
 Module | @geoleaf-plugins/routing.pick-on-map | doc:-
 Module | @geoleaf-plugins/routing.polyline | doc:-
 Module | @geoleaf-plugins/routing.provider | doc:-
+Module | @geoleaf-plugins/routing.providers/brouter | doc:-
 Module | @geoleaf-plugins/routing.providers/builtins | doc:-
 Module | @geoleaf-plugins/routing.providers/http | doc:-
+Module | @geoleaf-plugins/routing.providers/ign | doc:-
 Module | @geoleaf-plugins/routing.providers/osrm | doc:-
 Module | @geoleaf-plugins/routing.providers/valhalla | doc:-
 Module | @geoleaf-plugins/routing.public-api | doc:-
@@ -12828,7 +12842,6 @@ Module | @geoleaf/mcp.profile/label-block | doc:-
 Module | @geoleaf/mcp.profile/layer-inventory | doc:-
 Module | @geoleaf/mcp.profile/open-profile | doc:-
 Module | @geoleaf/mcp.profile/photo-fields | doc:-
-Module | @geoleaf/mcp.profile/public-routing-engine | doc:-
 Module | @geoleaf/mcp.profile/restored-note | doc:-
 Module | @geoleaf/mcp.profile/run-time-layer | doc:-
 Module | @geoleaf/mcp.profile/save-profile | doc:-
@@ -12858,7 +12871,6 @@ Module | @geoleaf/mcp.tools/remove-layer | doc:-
 Module | @geoleaf/mcp.tools/set-basemap | doc:-
 Module | @geoleaf/mcp.tools/set-circuits | doc:-
 Module | @geoleaf/mcp.tools/set-fields | doc:-
-Module | @geoleaf/mcp.tools/set-itinerary | doc:-
 Module | @geoleaf/mcp.tools/set-map | doc:-
 Module | @geoleaf/mcp.tools/set-menu | doc:-
 Module | @geoleaf/mcp.tools/set-style | doc:-
@@ -15193,6 +15205,7 @@ Parameter | @geoleaf-plugins/routing.config.PluginConfig.__index.key | doc:-
 Parameter | @geoleaf-plugins/routing.config.hikingDifficulty.hikingDifficulty.config | doc:f86fc70d36d3
 Parameter | @geoleaf-plugins/routing.config.offeredModes.offeredModes.config | doc:f86fc70d36d3
 Parameter | @geoleaf-plugins/routing.config.travelProfile.travelProfile.config | doc:f86fc70d36d3
+Parameter | @geoleaf-plugins/routing.engine-answer.num.num.value | doc:f532559686a3
 Parameter | @geoleaf-plugins/routing.engine-answer.objectEntries.objectEntries.list | doc:83d6fabbec08
 Parameter | @geoleaf-plugins/routing.engine-answer.objectOr.objectOr.value | doc:cc271fd0ede5
 Parameter | @geoleaf-plugins/routing.engine-answer.textOr.textOr.value | doc:df01e25d0229
@@ -15221,6 +15234,9 @@ Parameter | @geoleaf-plugins/routing.legs.stepNumber.stepNumber.index | doc:4f3e
 Parameter | @geoleaf-plugins/routing.model.IRouteProvider.route.route.request | doc:-
 Parameter | @geoleaf-plugins/routing.model.RouteProviderFactory.__type.__type.endpoint | doc:-
 Parameter | @geoleaf-plugins/routing.model.RouteProviderFactory.__type.__type.options | doc:-
+Parameter | @geoleaf-plugins/routing.normalize-brouter.normalizeBrouter.normalizeBrouter.raw | doc:d2da4e7b64f8
+Parameter | @geoleaf-plugins/routing.normalize-brouter.normalizeBrouter.normalizeBrouter.stops | doc:c8c21c759e14
+Parameter | @geoleaf-plugins/routing.normalize-ign.normalizeIgn.normalizeIgn.raw | doc:d2da4e7b64f8
 Parameter | @geoleaf-plugins/routing.normalize-osrm.normalizeOsrm.normalizeOsrm.raw | doc:d2da4e7b64f8
 Parameter | @geoleaf-plugins/routing.normalize-valhalla.normalizeValhalla.normalizeValhalla.raw | doc:d2da4e7b64f8
 Parameter | @geoleaf-plugins/routing.origin.originFromUserPosition.originFromUserPosition.label | doc:9072f95d1951
@@ -15243,11 +15259,14 @@ Parameter | @geoleaf-plugins/routing.provider.getProvider.getProvider.config | d
 Parameter | @geoleaf-plugins/routing.provider.registerProvider.registerProvider.factory | doc:7424cf4b82f4
 Parameter | @geoleaf-plugins/routing.provider.registerProvider.registerProvider.id | doc:5096b6a1f195
 Parameter | @geoleaf-plugins/routing.provider.resolveEndpoint.resolveEndpoint.config | doc:9d5031684574
-Parameter | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify | doc:8588b93d4f91
-Parameter | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify.__type.__type.body | doc:-
-Parameter | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.init | doc:e11fd6899cc8
-Parameter | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.timeoutMs | doc:6410b6a5c77f
-Parameter | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.url | doc:6531ffd1aaa7
+Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider.endpoint | doc:e9b5b6f38919
+Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider.query | doc:40c29209733e
+Parameter | @geoleaf-plugins/routing.providers/brouter.createBrouterProvider.createBrouterProvider.timeoutMs | doc:1776d60a0d20
+Parameter | @geoleaf-plugins/routing.providers/http.askRoute.askRoute.question | doc:099243f47051
+Parameter | @geoleaf-plugins/routing.providers/http.lonLatTexts.lonLatTexts.stops | doc:eefe566f9c42
+Parameter | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider.endpoint | doc:5b4759b271a0
+Parameter | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider.query | doc:40c29209733e
+Parameter | @geoleaf-plugins/routing.providers/ign.createIgnProvider.createIgnProvider.timeoutMs | doc:1776d60a0d20
 Parameter | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider.endpoint | doc:27e9a27a8462
 Parameter | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider.query | doc:40c29209733e
 Parameter | @geoleaf-plugins/routing.providers/osrm.createOsrmProvider.createOsrmProvider.timeoutMs | doc:1776d60a0d20
@@ -15278,6 +15297,7 @@ Parameter | @geoleaf-plugins/routing.route-cache.rememberRoute.rememberRoute.rou
 Parameter | @geoleaf-plugins/routing.route-cache.routeKey.routeKey.request | doc:07ddefb84caf
 Parameter | @geoleaf-plugins/routing.stop-gap.closeGaps.closeGaps.route | doc:e80c7c1244aa
 Parameter | @geoleaf-plugins/routing.stop-gap.closeGaps.closeGaps.stops | doc:dfc0002687a2
+Parameter | @geoleaf-plugins/routing.stop-gap.metresAlong.metresAlong.line | doc:0a552f90b5b5
 Parameter | @geoleaf-plugins/routing.stop-pins.showStopPins.showStopPins.isOriginMissing | doc:c19b2b275e25
 Parameter | @geoleaf-plugins/routing.stop-pins.showStopPins.showStopPins.stops | doc:e9b761c8d273
 Parameter | @geoleaf-plugins/routing.ui/attribution.showRouteAttribution.showRouteAttribution.text | doc:f9181a92bd3c
@@ -16599,11 +16619,11 @@ Parameter | @geoleaf/mcp.profile/attribute-fields.dataFieldNames.dataFieldNames.
 Parameter | @geoleaf/mcp.profile/attribute-fields.embeddedSummary.embeddedSummary.draft | doc:-
 Parameter | @geoleaf/mcp.profile/attribute-fields.embeddedSummary.embeddedSummary.layer | doc:-
 Parameter | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes.before | doc:6cfe054f41e1
-Parameter | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes.facts | doc:2cf14de5da1e
-Parameter | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes.title | doc:0d84959839f4
+Parameter | @geoleaf/mcp.profile/attribute-fields.factAttributes.factAttributes.card | doc:48f9a0a321e3
 Parameter | @geoleaf/mcp.profile/attribute-fields.heldFields.heldFields.block | doc:-
 Parameter | @geoleaf/mcp.profile/attribute-fields.knownFields.knownFields.draft | doc:3bed3768b0c1
 Parameter | @geoleaf/mcp.profile/attribute-fields.knownFields.knownFields.layer | doc:534fcbd6b6a6
+Parameter | @geoleaf/mcp.profile/attribute-fields.openingOf.openingOf.fields | doc:86d92a04ed48
 Parameter | @geoleaf/mcp.profile/attribute-fields.pathOf.pathOf.property | doc:-
 Parameter | @geoleaf/mcp.profile/attribute-fields.shownTextSchema.shownTextSchema.max | doc:a978812e4923
 Parameter | @geoleaf/mcp.profile/attribute-fields.unknownNames.unknownNames.draft | doc:3bed3768b0c1
@@ -16611,6 +16631,7 @@ Parameter | @geoleaf/mcp.profile/attribute-fields.unknownNames.unknownNames.laye
 Parameter | @geoleaf/mcp.profile/attribute-fields.unknownNames.unknownNames.names | doc:41500c68d1f6
 Parameter | @geoleaf/mcp.profile/attribute-fields.withTitle.withTitle.fields | doc:ea487c9f0855
 Parameter | @geoleaf/mcp.profile/attribute-fields.withTitle.withTitle.title | doc:0d84959839f4
+Parameter | @geoleaf/mcp.profile/attribute-fields.withoutPopup.withoutPopup.fields | doc:86d92a04ed48
 Parameter | @geoleaf/mcp.profile/circuit-fields.buttonLabels.buttonLabels.actions | doc:-
 Parameter | @geoleaf/mcp.profile/circuit-fields.circuitAttributes.circuitAttributes.actions | doc:7d2875b75e87
 Parameter | @geoleaf/mcp.profile/circuit-fields.circuitAttributes.circuitAttributes.before | doc:6cfe054f41e1
@@ -16639,11 +16660,6 @@ Parameter | @geoleaf/mcp.profile/open-profile.openProfile.openProfile.root | doc
 Parameter | @geoleaf/mcp.profile/photo-fields.photoHosts.photoHosts.layers | doc:160e177618d7
 Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.bytes | doc:72800f1d9e0c
 Parameter | @geoleaf/mcp.profile/photo-fields.photosOf.photosOf.draft | doc:8320223b3789
-Parameter | @geoleaf/mcp.profile/public-routing-engine.hasEngine.hasEngine.routing | doc:-
-Parameter | @geoleaf/mcp.profile/public-routing-engine.isCarOnlyEngine.isCarOnlyEngine.routing | doc:-
-Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.draft | doc:3bed3768b0c1
-Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.layer | doc:0df6a1fe9a7c
-Parameter | @geoleaf/mcp.profile/public-routing-engine.withEngineCredit.withEngineCredit.routing | doc:75a3fde1710a
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.folder | doc:9c863a515ea4
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.others | doc:860d0a912ab2
 Parameter | @geoleaf/mcp.profile/restored-note.saidRestored.saidRestored.outcome | doc:e46227ec7a0a
@@ -16651,7 +16667,6 @@ Parameter | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime.isFilledAtRunT
 Parameter | @geoleaf/mcp.profile/run-time-layer.isFilledAtRunTime.isFilledAtRunTime.layer | doc:ee53877fd49d
 Parameter | @geoleaf/mcp.profile/run-time-layer.moduleConfig.moduleConfig.draft | doc:3bed3768b0c1
 Parameter | @geoleaf/mcp.profile/run-time-layer.moduleConfig.moduleConfig.id | doc:61521e3def47
-Parameter | @geoleaf/mcp.profile/run-time-layer.routeLayerId.routeLayerId.routing | doc:03e5d200a5ff
 Parameter | @geoleaf/mcp.profile/save-profile.compiledFiles.compiledFiles.added | doc:7262514eb65a
 Parameter | @geoleaf/mcp.profile/save-profile.compiledFiles.compiledFiles.kept | doc:5a404590e4c2
 Parameter | @geoleaf/mcp.profile/save-profile.compiledFiles.compiledFiles.profile | doc:d030daf6ffc4
@@ -22071,6 +22086,7 @@ Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.re
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.reroute.out-of-reach | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.reroute.refused | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.reroute.timeout | doc:-
+Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.reroute.unsupported-mode | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.session.arrived | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.session.finish | doc:-
 Property | @geoleaf-plugins/navigation.lang/lang-fr.default.__type.navigation.session.stop | doc:-
@@ -22844,6 +22860,7 @@ Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.error.or
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.error.originNoFix | doc:-
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.error.originUnavailable | doc:-
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.error.outOfReach | doc:-
+Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.error.unsupportedMode | doc:-
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.leg.straight | doc:-
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.mode.hike | doc:-
 Property | @geoleaf-plugins/routing.lang/lang-fr.default.__type.routing.origin.off | doc:-
@@ -22894,7 +22911,7 @@ Property | @geoleaf-plugins/routing.model.RouteRequest.language | doc:87d1cad4e8
 Property | @geoleaf-plugins/routing.model.RouteRequest.maxHikingDifficulty | doc:c0c62e656c67
 Property | @geoleaf-plugins/routing.model.RouteRequest.profile | doc:f7db7d552d0a
 Property | @geoleaf-plugins/routing.model.RouteRequest.waypoints | doc:95942d4afdbf
-Property | @geoleaf-plugins/routing.model.RouteResult.attribution | doc:2b423159c774
+Property | @geoleaf-plugins/routing.model.RouteResult.attribution | doc:df7725f15231
 Property | @geoleaf-plugins/routing.model.RouteResult.directSections | doc:65d2f18d211a
 Property | @geoleaf-plugins/routing.model.RouteResult.distance | doc:270b584e0031
 Property | @geoleaf-plugins/routing.model.RouteResult.duration | doc:271313bfddcd
@@ -24404,6 +24421,9 @@ Property | @geoleaf/mcp.profile-root.RootError.code | doc:4a9429dd05eb
 Property | @geoleaf/mcp.profile-root.RootError.name | doc:-
 Property | @geoleaf/mcp.profile-root.RootError.path | doc:ece5f75495d4
 Property | @geoleaf/mcp.profile-root.RootError.setAside | doc:fe3e2683478d
+Property | @geoleaf/mcp.profile/attribute-fields.Card.facts | doc:2cf14de5da1e
+Property | @geoleaf/mcp.profile/attribute-fields.Card.opens | doc:6ed334d8a971
+Property | @geoleaf/mcp.profile/attribute-fields.Card.title | doc:0d84959839f4
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.badge | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.date | doc:-
 Property | @geoleaf/mcp.profile/attribute-fields.FACT_WIDGETS.__type.gallery | doc:-
@@ -29434,7 +29454,7 @@ TypeAlias | @geoleaf-plugins/routing.fit-route.Bbox | doc:1509bd7cffd1
 TypeAlias | @geoleaf-plugins/routing.lang/lang-fr.LangDict | doc:980fe669536e
 TypeAlias | @geoleaf-plugins/routing.model.NavState | doc:7a6ba6b1c678
 TypeAlias | @geoleaf-plugins/routing.model.RouteFailure | doc:0e9862e3c974
-TypeAlias | @geoleaf-plugins/routing.model.RouteOutcome | doc:1853bf6ef671
+TypeAlias | @geoleaf-plugins/routing.model.RouteOutcome | doc:31cb1a797df0
 TypeAlias | @geoleaf-plugins/routing.model.RouteProviderFactory | doc:24f89189ffa9
 TypeAlias | @geoleaf-plugins/routing.model.TravelProfile | doc:91d9792f6de5
 TypeAlias | @geoleaf-plugins/routing.origin.OriginOutcome | doc:ac5b90b3c635
@@ -29442,7 +29462,6 @@ TypeAlias | @geoleaf-plugins/routing.origin.OriginRefusal | doc:a5fe4cca5ba5
 TypeAlias | @geoleaf-plugins/routing.parse-point.ParseRefusal | doc:7e40f5d80eaf
 TypeAlias | @geoleaf-plugins/routing.parse-point.ParsedPoint | doc:3c4787682844
 TypeAlias | @geoleaf-plugins/routing.polyline.PolylinePrecision | doc:935c9b4e60ff
-TypeAlias | @geoleaf-plugins/routing.providers/http.FetchOutcome | doc:96fb82a89c38
 TypeAlias | @geoleaf-plugins/routing.publish.PublishOutcome | doc:e79b422ebc3a
 TypeAlias | @geoleaf-plugins/routing.ui/itinerary-panel.PanelRefusal | doc:a53e70499d93
 TypeAlias | @geoleaf-plugins/routing.ui/waypoint-input.InputRefusal | doc:d3f7217c76d4
@@ -30032,7 +30051,6 @@ TypeLiteral | @geoleaf-plugins/routing.lang/lang-fr.default.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.model.RouteProviderFactory.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.pick-on-map.pickWaypointsOnMap.pickWaypointsOnMap.onEnd.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.pick-on-map.pickWaypointsOnMap.pickWaypointsOnMap.onPick.__type | doc:-
-TypeLiteral | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.ui/itinerary-panel.PanelHandlers.modes.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.ui/make-button.makeButton.makeButton.onClick.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.ui/mode-picker.createModePicker.createModePicker.onSelect.__type | doc:-
@@ -31783,8 +31801,10 @@ Variable | @geoleaf-plugins/routing.lang/lang-fr.default | doc:-
 Variable | @geoleaf-plugins/routing.lang/lang-it.default | doc:-
 Variable | @geoleaf-plugins/routing.lang/lang-pt.default | doc:-
 Variable | @geoleaf-plugins/routing.lang/shared-words.SHARED_WORDS | doc:a49f2718287a
+Variable | @geoleaf-plugins/routing.providers/http.BROUTER_ATTRIBUTION | doc:617db83665c3
 Variable | @geoleaf-plugins/routing.providers/http.DEFAULT_TIMEOUT_MS | doc:c563ff38c106
-Variable | @geoleaf-plugins/routing.providers/http.OSM_ATTRIBUTION | doc:87471b00aeac
+Variable | @geoleaf-plugins/routing.providers/http.IGN_ATTRIBUTION | doc:ce4a5cde33fb
+Variable | @geoleaf-plugins/routing.providers/http.OSM_ATTRIBUTION | doc:28fd70be30dc
 Variable | @geoleaf-plugins/routing.publish.DEFAULT_LAYER_ID | doc:da451e52a38f
 Variable | @geoleaf-plugins/routing.ui/itinerary-panel.PANE_ID | doc:8bd6500d121b
 Variable | @geoleaf-plugins/studio.adapters/preview.PREVIEW_PREFIX | doc:4e0815bf9dd6
@@ -31917,7 +31937,6 @@ Variable | @geoleaf/mcp.profile/findings.MAX_FINDINGS | doc:7c3197b4dc2a
 Variable | @geoleaf/mcp.profile/label-block.labelSchema | doc:d94d248ac8b4
 Variable | @geoleaf/mcp.profile/open-profile.EXPORT_MODULE | doc:27e46ea7b1da
 Variable | @geoleaf/mcp.profile/photo-fields.CREDIT_SUFFIX | doc:f1e93187ccfc
-Variable | @geoleaf/mcp.profile/public-routing-engine.PUBLIC_ENGINE_TERMS | doc:664bfeaae610
 Variable | @geoleaf/mcp.resources.DOCUMENTS | doc:8035edfe66dc
 Variable | @geoleaf/mcp.server.MAX_RESULT_BYTES | doc:7f5661b02bde
 Variable | @geoleaf/mcp.server.SERVER_INSTRUCTIONS | doc:7a6fc9139986
@@ -31938,7 +31957,6 @@ Variable | @geoleaf/mcp.tools/remove-layer.removeLayerTool | doc:a590a5eaaed7
 Variable | @geoleaf/mcp.tools/set-basemap.setBasemapTool | doc:724ad2087a0f
 Variable | @geoleaf/mcp.tools/set-circuits.setCircuitsTool | doc:55b98e9acd08
 Variable | @geoleaf/mcp.tools/set-fields.setFieldsTool | doc:bab538788f9a
-Variable | @geoleaf/mcp.tools/set-itinerary.setItineraryTool | doc:56490f321388
 Variable | @geoleaf/mcp.tools/set-map.setMapTool | doc:551a1a9e7591
 Variable | @geoleaf/mcp.tools/set-menu.setMenuTool | doc:47ff3234b386
 Variable | @geoleaf/mcp.tools/set-style.setStyleTool | doc:b5ef243f9f6f

@@ -36,6 +36,7 @@ import {
 import { boundedText } from "../net/sniff.js";
 import { RootError, rootRefusal } from "../profile-root.js";
 import {
+    type Card,
     FACT_WIDGETS,
     type Fact,
     POPUP_FACTS,
@@ -113,6 +114,12 @@ const inputSchema = z.object({
         .max(MAX_FACTS)
         .default([])
         .describe("The facts of the card, the most useful first. The title is not repeated here."),
+    opens: z
+        .enum(["popup", "sidepanel"])
+        .optional()
+        .describe(
+            "What a click opens: popup, a bubble on the map that leads to the side panel, or sidepanel, the panel at once with every fact, for a card made to be read. By default what the layer does already, popup for a new card."
+        ),
     columns: z
         .array(
             z.object({
@@ -148,6 +155,12 @@ function factsOf(args: FieldsArgs): Fact[] {
     }));
 }
 
+/** The card asked for; what a click opens is left out when nothing is said of it. */
+function cardOf(args: FieldsArgs): Card {
+    const card = { title: args.title, facts: factsOf(args) };
+    return args.opens === undefined ? card : { ...card, opens: args.opens };
+}
+
 /** Why the arguments cannot make a card, before the profile is read; or `null`. */
 function argsRefusal(args: FieldsArgs): Outcome | null {
     for (const list of ["fields", "columns"] as const) {
@@ -156,6 +169,17 @@ function argsRefusal(args: FieldsArgs): Outcome | null {
         if (twice !== undefined) {
             return refuse("field-twice", `a property is named twice in ${list}`, { field: twice });
         }
+    }
+    const popup =
+        args.opens === "sidepanel" && args.fields.find((f) => f.surfaces?.includes("popup"));
+    if (popup) {
+        return refuse(
+            "no-popup",
+            "with opens sidepanel no popup opens: leave popup out of surfaces",
+            {
+                field: popup.name,
+            }
+        );
     }
     const unit = args.fields.find(
         (f) => f.unit !== undefined && FACT_WIDGETS[f.widget] !== "number"
@@ -254,7 +278,7 @@ function typeWarnings(draft: ProfileDraft, args: FieldsArgs): ToolJson[] {
  *
  * @param ctx - The tool context: the root and the preview.
  * @param args - The arguments, as the schema checked them.
- * @returns The title and the facts written, which show in the popup, and the warnings; a refusal
+ * @returns The title, the facts written, what a click opens, and the warnings; a refusal
  *   naming its cause, and then nothing is written.
  */
 async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
@@ -267,8 +291,7 @@ async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
         const config = layerConfigPath(args.layer);
         const made = factAttributes(
             layerConfig(opened.draft, args.layer)["attributes"],
-            args.title,
-            factsOf(args)
+            cardOf(args)
         );
         if ("dropped" in made) {
             return refuse(
@@ -300,6 +323,7 @@ async function setFields(ctx: ToolContext, args: FieldsArgs): Promise<Outcome> {
             profile: args.profile,
             layer: args.layer,
             title: args.title,
+            opens: made.opens,
             facts: args.fields.filter((f) => f.name !== args.title).length,
             ...tableNotes(opened.draft, args),
             ...removedNote(saved),
@@ -329,7 +353,7 @@ export const setFieldsTool = defineTool({
     name: "set_fields",
     title: "Set what a click on a feature shows",
     description:
-        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel). Without it a click shows nothing. Names are checked against embedded data; those of linked data are not, and the answer says so. inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. With columns, it also declares those the data table lists the layer in. Validated before anything is written.",
+        "Declares the card a click on a layer's feature opens: its title (the property that names the feature, also its name in the list of features) and the facts shown, with their labels, units and where they show (tooltip, popup, side panel); opens chooses between a popup first and the side panel at once. Without it a click shows nothing. Names are checked against embedded data; those of linked data are not, and the answer says so. inspect_source or the answer of add_layer lists them. Called again, it replaces the facts; the buttons set_circuits wrote are kept. With columns, it also declares those the data table lists the layer in. Validated before anything is written.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,

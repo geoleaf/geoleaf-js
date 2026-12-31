@@ -72,3 +72,13 @@ export function objectOr<T extends object>(value: T | null | undefined): Partial
 export function textOr(value: unknown): string {
     return typeof value === "string" ? value : "";
 }
+
+/**
+ * A number an engine answered — 0 when the value is anything else.
+ *
+ * @param value The value found where the answer documents a number.
+ * @returns The number, finite.
+ */
+export function num(value: unknown): number {
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}

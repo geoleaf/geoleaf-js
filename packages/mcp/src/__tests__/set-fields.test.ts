@@ -7,10 +7,9 @@ import { factAttributes, fieldNameSchema } from "../profile/attribute-fields.js"
 import { addLayerTo } from "../tools/add-layer.js";
 import { setCircuitsTool } from "../tools/set-circuits.js";
 import { setFieldsTool } from "../tools/set-fields.js";
-import { setItineraryTool } from "../tools/set-itinerary.js";
 import { diagnoseBoot } from "../tools/diagnose-boot.js";
 import { validateProfile } from "../tools/validate-profile.js";
-import { contextOn, tempRoot } from "./helpers.js";
+import { ROUTE_LAYER, addRouteLayer, contextOn, tempRoot } from "./helpers.js";
 
 let root: string;
 let cleanup: () => Promise<void>;
@@ -258,25 +257,22 @@ describe("set_fields", () => {
     it("🔴 keeps the buttons set_circuits wrote, and set_circuits keeps its facts", async () => {
         await addSites(PROPS);
         const ctx = contextOn(root);
-        await setItineraryTool.run(
-            setItineraryTool.input.parse({
-                profile: "kourou",
-                mode: "hike",
-                endpoint: "https://routing.example.org",
-            }),
-            ctx
-        );
         const circuits = await setCircuitsTool.run(
-            setCircuitsTool.input.parse({ profile: "kourou", layer: "sites", title: "name" }),
+            setCircuitsTool.input.parse({
+                profile: "kourou",
+                layer: "sites",
+                title: "name",
+                actions: ["profile", "follow"],
+            }),
             ctx
         );
         expect(circuits.ok, JSON.stringify(circuits)).toBe(true);
         const buttons = async () =>
             (await attributesOf()).fields.filter((f) => f.widget === "action").length;
-        expect(await buttons()).toBe(3);
+        expect(await buttons()).toBe(2);
 
         await run({ fields: [{ name: "km", label: "Length", widget: "number", unit: "km" }] });
-        expect(await buttons()).toBe(3);
+        expect(await buttons()).toBe(2);
         const again = await setCircuitsTool.run(
             setCircuitsTool.input.parse({
                 profile: "kourou",
@@ -315,16 +311,18 @@ describe("the fields a user edits", () => {
     };
 
     it("🔴 are never dropped silently: a fact list that leaves one out is refused", () => {
-        const made = factAttributes({ fields: [editable] }, "name", [
-            { name: "km", label: "Length", widget: "number" },
-        ]);
+        const made = factAttributes(
+            { fields: [editable] },
+            { title: "name", facts: [{ name: "km", label: "Length", widget: "number" }] }
+        );
         expect(made).toEqual({ dropped: ["properties.state"] });
     });
 
     it("keep their widget and their edit when a fact names them, only label and display change", () => {
-        const made = factAttributes({ fields: [editable] }, "name", [
-            { name: "state", label: "Status", widget: "text" },
-        ]);
+        const made = factAttributes(
+            { fields: [editable] },
+            { title: "name", facts: [{ name: "state", label: "Status", widget: "text" }] }
+        );
         expect("block" in made && made.block["fields"]).toEqual([
             expect.objectContaining({ field: "properties.name" }),
             expect.objectContaining({
@@ -340,8 +338,7 @@ describe("the fields a user edits", () => {
     it("a title the user edits stays editable", () => {
         const made = factAttributes(
             { fields: [{ ...editable, field: "properties.name" }] },
-            "name",
-            []
+            { title: "name", facts: [] }
         );
         expect("block" in made && made.block["fields"]).toEqual([
             expect.objectContaining({ field: "properties.name", edit: { required: true } }),
@@ -423,19 +420,93 @@ describe("a layer whose features show nothing on a click", () => {
             ...CREDIT,
             source: { kind: "rasterTiles", url: "https://tiles.example.org/{z}/{x}/{y}.png" },
         });
-        const itinerary = await setItineraryTool.run(
-            setItineraryTool.input.parse({
-                profile: "kourou",
-                endpoint: "https://routing.example.org",
-            }),
-            contextOn(root)
-        );
-        const route = (itinerary.ok ? itinerary.data : {}) as { routeLayer?: { id: string } };
+        await addRouteLayer(root, "kourou");
         // Clickable, as a profile written by hand may leave it: still filled at run time.
-        const routeConfig = `layers/${route.routeLayer?.id}/${route.routeLayer?.id}_config.json`;
+        const routeConfig = `layers/${ROUTE_LAYER}/${ROUTE_LAYER}_config.json`;
         const { interactiveShape: _i, ...clickable } = await json(routeConfig);
         await writeFile(join(root, "kourou", routeConfig), JSON.stringify(clickable), "utf8");
         expect(await codes()).toEqual([]);
+    });
+});
+
+describe("set_fields, what a click opens", () => {
+    const FACTS = [
+        { name: "km", label: "Length", widget: "number", unit: "km" },
+        { name: "about", label: "About", widget: "longtext" },
+    ];
+    const surfaces = async () =>
+        (await attributesOf()).fields.map((f) => [f.field, f.display.surfaces] as const);
+    const inPopup = async () =>
+        (await surfaces()).filter(([, on]) => on.includes("popup")).map(([field]) => field);
+    const circuits = (args: object) =>
+        setCircuitsTool.run(
+            setCircuitsTool.input.parse({
+                profile: "kourou",
+                layer: "sites",
+                title: "name",
+                ...args,
+            }),
+            contextOn(root)
+        );
+
+    it("🔴 opens the side panel at once: nothing left in the popup, not even the title", async () => {
+        await addSites(PROPS);
+        const out = await run({ opens: "sidepanel", fields: FACTS });
+        expect(out, JSON.stringify(out)).toMatchObject({ ok: true, data: { opens: "sidepanel" } });
+        expect(await surfaces()).toEqual([
+            ["properties.name", ["tooltip", "sidepanel"]],
+            ["properties.km", ["sidepanel"]],
+            ["properties.about", ["sidepanel"]],
+        ]);
+        expect(await validateProfile(root, "kourou")).toMatchObject({ ok: true });
+    });
+
+    it("opens the popup first when nothing is said", async () => {
+        await addSites(PROPS);
+        expect(await run({ fields: FACTS })).toMatchObject({ data: { opens: "popup" } });
+        expect(await inPopup()).toEqual(["properties.name", "properties.km"]);
+    });
+
+    it("🔴 keeps the choice when called again without it, and takes the other when told", async () => {
+        await addSites(PROPS);
+        await run({ opens: "sidepanel", fields: FACTS });
+        expect(await run({ fields: FACTS })).toMatchObject({ data: { opens: "sidepanel" } });
+        expect(await inPopup()).toEqual([]);
+        await run({ opens: "popup", fields: FACTS });
+        expect(await inPopup()).toEqual(["properties.name", "properties.km"]);
+    });
+
+    it("🔴 a fact asked for in the popup brings the popup back, title included", async () => {
+        await addSites(PROPS);
+        await run({ opens: "sidepanel", fields: FACTS });
+        const fields = [{ name: "km", label: "Length", surfaces: ["popup"] }];
+        expect(await run({ fields })).toMatchObject({ data: { opens: "popup" } });
+        expect(await inPopup()).toEqual(["properties.name", "properties.km"]);
+    });
+
+    it("refuses a fact asked for in a popup that will not open, and writes nothing", async () => {
+        await addSites(PROPS);
+        const before = await raw(CONFIG);
+        const fields = [{ name: "km", label: "Length", surfaces: ["popup", "sidepanel"] }];
+        expect(await run({ opens: "sidepanel", fields })).toMatchObject({
+            ok: false,
+            code: "no-popup",
+            details: { field: "km" },
+        });
+        expect(await raw(CONFIG)).toBe(before);
+    });
+
+    it("🔴 the buttons of circuits follow it, written before or after", async () => {
+        await addSites(PROPS);
+        await circuits({});
+        await run({ opens: "sidepanel", fields: FACTS });
+        expect(await inPopup()).toEqual([]);
+        await circuits({ details: [{ field: "km", label: "Length" }] });
+        expect(await inPopup()).toEqual([]);
+        expect((await attributesOf()).fields.at(-1)).toMatchObject({
+            widget: "action",
+            display: { surfaces: ["sidepanel"] },
+        });
     });
 });
 
@@ -455,14 +526,15 @@ describe("set_fields, past the review", () => {
             edit: { widget: "text" },
             display: { surfaces: ["sidepanel"] },
         };
-        const made = factAttributes({ fields: [nested] }, "name", [
-            { name: "km", label: "Length", widget: "number" },
-        ]);
+        const made = factAttributes(
+            { fields: [nested] },
+            { title: "name", facts: [{ name: "km", label: "Length", widget: "number" }] }
+        );
         expect(made, JSON.stringify(made)).toHaveProperty("block");
         if ("block" in made) expect(made.block["fields"]).toContainEqual(nested);
         // One it can name is still refused when left out: never dropped in silence.
         const flat = { ...nested, field: "properties.note" };
-        expect(factAttributes({ fields: [flat] }, "name", [])).toEqual({
+        expect(factAttributes({ fields: [flat] }, { title: "name", facts: [] })).toEqual({
             dropped: ["properties.note"],
         });
     });

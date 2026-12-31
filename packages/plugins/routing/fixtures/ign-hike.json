@@ -1,0 +1,121 @@
+{
+  "resource": "bdtopo-osrm",
+  "resourceVersion": "2026-12-31",
+  "start": "6.887395,45.960576",
+  "end": "6.89155,45.981061",
+  "profile": "pedestrian",
+  "optimization": "fastest",
+  "geometry": "stowGge`i@[LOHIHIJQTGHCFAF?DWD]LWLOPUVQVMLMJGFE@E@CAILGDIBIBi@Rk@RMFO@I@G@KFQBY?QAM?KEMKC?C?k@MYNSXE?EAG@G?IGC?EAE?OAMGMEGCGCKOEMGQIKIAGCMEQ?QEOGIGOSGOIUIYWw@Ka@IIMGWBQFc@R]TOJKLKCOBG?E?ECCEAIEICCC@CFGNCHGBE?[M_@Q[KKCMCQCQEQGSGM@GFIBOBGBWDi@Iq@BMUKSSDWFCCEEUQW@KC?G?CAE?ECECGAECECCAAE?CAECKGEECIAAGAC?E?ISEIAACKAM?KAK@M?I?QAIAGAM@M@ODWBM?O?MAOAGCCCAE?M?E?CEECECEECEAECGGGCCEGCICEECGEMMSQIQMIGEECCC?C?EAECGECECMEIGWSSQIIOUEQEICEGGGOEOGMMOQWKQIIAG?E?K@O?GAGACEGCE?E?C?C?GECGCGCICMGIECAECGCCEICGEIGAECGACEAEACCCCECE?C?CAAECICAA?ABCDCHA@CAEEEICICKCGEKGMEECAE?A?K?CAEAG?G?K?IAGCG?GACACCKACACCA?EE?I?EAGCCCECACAAB?@@B?D?D@B?B?B?BA@AACICCAECGAGAAAD?D?B@H?F?@A@AAAEAEACEACCCCCACAC@?@?DAFA@I@C?E?C?EGEIEMAGIGOCOAMCKAGBEDCBEFGJEFE@I@GBG@EBEFEBGBCAE?A?ABCDEBG?GBE?EAC?EBC?GCIECAIEIGCEIIEEEAECCAG@G?E@C@MBK@C@CBAFCBA@A?AC@CAAA@AC?A@E?AA?C@CBCJILIHC@C@C?E@EDEDGBK@G?G@GFE@EBABC@CCGEGICAACK?CAE?C@CBAFAFEBABEBCBE@CCCAEEA?A@ABA@C?C@CAE?ECEAC?CB?B?D?DBF@H?DCBC@EACCGCCAG?G?GAEAEECEACEAC?EBI@E@AB@@?B@BBFB@@B@B@F?D@B@D@D?F?DAFADABAFADCBCBCBC?C?A?A?CCCACCCCCAAAA?CDILIJCDGBEBADCDEHC@EBGBG@IFEDEBC@CACACEA?E?CAEAE?E?E@G@G@KBE@EBEDC?IDGBI@GAGBEFEBA?CC?GAEEACAC?C@I?GCCEACCIE??D?HCFGPKTG\\EXAL?HC@CGAOASASAIACCAC@C?EAE?CAEEKAM?Q?I@YLMEOGOEGEEGEGCICCE?CA",
+  "crs": "EPSG:4326",
+  "distanceUnit": "meter",
+  "timeUnit": "second",
+  "bbox": [
+    6.885707,
+    45.960576,
+    6.893365,
+    45.981061
+  ],
+  "distance": 2978.6,
+  "duration": 2978.8,
+  "constraints": [],
+  "portions": [
+    {
+      "start": "6.887395,45.960576",
+      "end": "6.89155,45.981061",
+      "distance": 2978.6,
+      "duration": 2978.8,
+      "bbox": [
+        6.885707,
+        45.960576,
+        6.893365,
+        45.981061
+      ],
+      "steps": [
+        {
+          "geometry": "stowGge`i@[LOHIHIJQTGHCFAF?D",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 68.4,
+          "duration": 71.3,
+          "instruction": {
+            "type": "depart",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "swowGcb`i@WD]LWLOPUVQVMLMJGFE@E@CAILGDIBIBi@Rk@RMFO@I@G@KFQBY?QAM?KEMK",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 287.8,
+          "duration": 288.3,
+          "instruction": {
+            "type": "end of road",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "kfpwGq{_i@C?C?k@MYNSXE?EAG@G?IGC?EAE?OAMGMEGCGCKOEMGQIKIAGCMEQ?QEOGIGOSGOIUIYWw@Ka@IIMGWBQFc@R]TOJKL",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 390.6,
+          "duration": 390,
+          "instruction": {
+            "type": "turn",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "qxpwGeb`i@KCOBG?E?ECCEAIEICCC@CFGNCHGBE?[M_@Q[KKCMCQCQEQGSGM@GFIBOBGBWDi@Iq@BMUKSSDWFCCEEUQW@KC",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 363.4,
+          "duration": 364.9,
+          "instruction": {
+            "type": "turn",
+            "modifier": "slight right"
+          }
+        },
+        {
+          "geometry": "ekqwGqe`i@?G?CAE?ECECGAECECCAAE?CAECKGEECIAAGAC?E?",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 61.9,
+          "duration": 62,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "umqwGkh`i@ISEIAACKAM?KAK@M?I?QAIAGAM@M@ODWBM?O?MAOAGCCCAE?M?E?CEECECEECEAECGGGCCEGCICEECGEMMSQIQMIGEECCC?C?EAECGECECMEIGWSSQIIOUEQEICEGGGOEOGMMOQWKQIIAG?E?K@O?GAGACEGCE?E?C?C?GECGCGCICMGIECAECGCCEICGEIGAECGACEAEACCCCECE?C?CAAECICAA?ABCDCHA@CAEEEICICKCGEKGMEECAE?A?K?CAEAG?G?K?IAGCG?GACACCKACACCA?EE?I?EAGCCCECACAAB?@@B?D?D@B?B?B?BA@AACICCAECGAGAAAD?D?B@H?F?@A@AAAEAEACEACCCCCACAC@?@?DAFA@I@C?E?C?EGEIEMAGIGOCOAMCKAGBEDCBEFGJEFE@I@GBG@EBEFEBGBCAE?A?ABCDEBG?GBE?EAC?EBC?GCIECAIEIGCEIIEEEAECCAG@G?E@C@MBK@C@CBAFCBA@A?AC@CAAA@AC?A@E?AA?C@CBCJILIHC@C@C?E@EDEDGBK@G?G@GFE@EBABC@CCGEGICAACK?CAE?C@CBAFAFEBABEBCBE@CCCAEEA?A@ABA@C?C@CAE?ECEAC?CB?B?D?DBF@H?DCBC@EACCGCCAG?G?GAEAEECEACEAC?EBI@E@AB@@?B@BBFB@@B@B@F?D@B@D@D?F?DAFADABAFADCBCBCBC?C?A?A?CCCACCCCCAAAA?CDILIJCDGBEBADCDEHC@EBGBG@IFEDEBC@CACACEA?E?CAEAE?E?E@G@G@KBE@EBEDC?IDGBI@GAGBEFEBA?CC?GAEEACAC?C@I?GCCEACCIE??D?HCFGPKTG\\EXAL?HC@CGAOASASAIACCAC@C?EAE?CAEEKAM?Q?I@YLMEOGOEGEEGEGCICCE?CA",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 1806.5,
+          "duration": 1802.2999999999997,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "stswGe_ai@??",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 0,
+          "duration": 0,
+          "instruction": {
+            "type": "arrive",
+            "modifier": "right"
+          }
+        }
+      ]
+    }
+  ]
+}

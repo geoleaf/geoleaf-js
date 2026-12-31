@@ -49,6 +49,7 @@ const langTemplateFr = {
     "routing.error.malformed": "Le service a répondu quelque chose d'illisible.",
     "routing.error.noRoute": "Aucun itinéraire entre ces points.",
     "routing.error.outOfReach": "Trajet trop long ou hors de la zone couverte par le service.",
+    "routing.error.unsupportedMode": "Ce service ne calcule pas ce mode de déplacement.",
     "routing.error.capReached": "Nombre maximal d'étapes atteint.",
     "routing.error.noLayer": "Le profil ne déclare pas la couche où tracer l'itinéraire.",
     "routing.error.originDenied": "Position refusée. Saisissez un point de départ.",

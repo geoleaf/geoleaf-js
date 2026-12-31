@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import { normalizeOsrm } from "../normalize-osrm.js";
 import { normalizeValhalla } from "../normalize-valhalla.js";
+import { normalizeIgn } from "../normalize-ign.js";
 import { decodePolyline } from "../polyline.js";
 import type { RouteResult } from "../model.js";
 
@@ -38,11 +39,13 @@ function fixture(name: string): unknown {
 
 const osrm = normalizeOsrm(fixture("osrm-reunion-3-waypoints.json"));
 const valhalla = normalizeValhalla(fixture("valhalla-reunion-3-waypoints.json"));
+const ign = normalizeIgn(fixture("ign-reunion-3-waypoints.json"));
 
-/** The two normalised results, so every property below is asserted on BOTH. */
+/** The normalised results, so every property below is asserted on EACH. */
 const CASES: readonly (readonly [string, RouteResult | null])[] = [
     ["osrm", osrm],
     ["valhalla", valhalla],
+    ["ign", ign],
 ];
 
 describe("corpus", () => {
@@ -50,8 +53,8 @@ describe("corpus", () => {
         // Every assertion below iterates CASES. A corpus that failed to load would make the
         // whole file pass by iterating nothing, which is the failure mode this repo names most
         // often. Assert the count first.
-        expect(fs.readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))).toHaveLength(8);
-        expect(CASES).toHaveLength(2);
+        expect(fs.readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))).toHaveLength(15);
+        expect(CASES).toHaveLength(3);
     });
 });
 
@@ -124,13 +127,14 @@ describe.each(CASES)("normalisation — %s", (name, route) => {
     });
 });
 
-describe("the two providers describe the SAME journey", () => {
+describe("the providers describe the SAME journey", () => {
     it("agree on the total distance within 5 %", () => {
         // Not equality: two engines pick different roads. But an agreement this close is what
         // makes the shared model credible — two results that disagreed by an order of magnitude
         // would mean one of the normalisers is converting something the other is not.
         const spread = Math.abs(osrm!.distance - valhalla!.distance);
         expect(spread / osrm!.distance).toBeLessThan(0.05);
+        expect(Math.abs(osrm!.distance - ign!.distance) / osrm!.distance).toBeLessThan(0.05);
     });
 
     it("agree on the number of legs", () => {

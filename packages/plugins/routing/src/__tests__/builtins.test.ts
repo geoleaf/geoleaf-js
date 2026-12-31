@@ -1,8 +1,8 @@
 /**
- * @geoleaf-plugins/routing — the two engines register themselves
+ * @geoleaf-plugins/routing — the built-in engines register themselves
  *
- * The registry is a door for engines this package does not know. These assertions pin that the
- * two it DOES know come through it without the host being asked to do anything: a plugin whose
+ * The registry is a door for engines this package does not know. These assertions pin that
+ * those it DOES know come through it without the host being asked to do anything: a plugin whose
  * built-ins only work once someone reads the README has a configuration that silently does
  * nothing.
  */
@@ -30,14 +30,17 @@ function cfg(over: Record<string, unknown> = {}) {
 }
 
 describe("built-in providers", () => {
-    it("registers both engines, with no call from the host", () => {
-        expect(registeredProviders().sort()).toEqual(["osrm", "valhalla"]);
+    it("registers every engine, with no call from the host", () => {
+        expect(registeredProviders().sort()).toEqual(["brouter", "ign", "osrm", "valhalla"]);
     });
 
-    it.each(["valhalla", "osrm"])("builds %s from the configuration alone", (provider) => {
-        const endpoint = "https://routing.example.org";
-        expect(createProvider(cfg({ provider, endpoint }))?.id).toBe(provider);
-    });
+    it.each(["valhalla", "osrm", "ign", "brouter"])(
+        "builds %s from the configuration alone",
+        (provider) => {
+            const endpoint = "https://routing.example.org";
+            expect(createProvider(cfg({ provider, endpoint }))?.id).toBe(provider);
+        }
+    );
 
     it("still refuses an engine nobody registered", () => {
         // The door being open does not mean anything walks through it.

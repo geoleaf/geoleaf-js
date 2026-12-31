@@ -7,9 +7,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const warnMock = vi.fn();
+let profile: Record<string, unknown> | undefined;
 vi.mock("@geoleaf/host-runtime", () => ({
     Log: { warn: (...a: unknown[]) => warnMock(...a) },
-    coreConfigGet: () => undefined,
+    coreConfigGet: () => profile,
 }));
 
 const { setEngineSettings, getEngineSettings } = await import("../engine-settings.js");
@@ -27,6 +28,7 @@ const REQUEST = {
 
 beforeEach(() => {
     warnMock.mockClear();
+    profile = undefined;
     setEngineSettings(null);
 });
 
@@ -61,6 +63,20 @@ describe("setEngineSettings", () => {
         expect(getEngineSettings()).toEqual(before);
     });
 
+    it.each([
+        ["ign", "resource"],
+        ["ign", "profile"],
+        ["brouter", "lonlats"],
+        ["brouter", "profile:SAC_scale_limit"],
+    ])("🛑 refuse ce que l'adaptateur %s écrit lui-même : %s", (provider, name) => {
+        const settings = { endpoint: "https://moteur.example", query: { [name]: "x" } };
+        profile = { provider };
+        expect(setEngineSettings(settings)).toBe(false);
+        // Another engine does not use them: nothing to refuse.
+        profile = { provider: "valhalla" };
+        expect(setEngineSettings(settings)).toBe(true);
+    });
+
     it("🛑 un refus nomme le CHAMP, jamais sa valeur", () => {
         setEngineSettings({ endpoint: "http://moteur.example", query: { api_key: "secret" } });
         expect(warnMock).toHaveBeenCalledTimes(1);
@@ -92,7 +108,7 @@ describe("l'adresse et la clé arrivent au moteur", () => {
             "fetch",
             vi.fn(async (url: string) => {
                 urls.push(url);
-                return { ok: false, status: 500, json: async () => null } as unknown as Response;
+                return { ok: false, status: 500, text: async () => "null" } as unknown as Response;
             })
         );
         return urls;
@@ -121,7 +137,11 @@ describe("🛑 Valhalla dit « pas d'itinéraire » par une erreur HTTP", () => 
     function refusing(status: number, body: unknown): void {
         vi.stubGlobal(
             "fetch",
-            vi.fn(async () => ({ ok: false, status, json: async () => body })) as never
+            vi.fn(async () => ({
+                ok: false,
+                status,
+                text: async () => JSON.stringify(body),
+            })) as never
         );
     }
 
@@ -155,9 +175,7 @@ describe("🛑 Valhalla dit « pas d'itinéraire » par une erreur HTTP", () => 
             vi.fn(async () => ({
                 ok: false,
                 status: 400,
-                json: async () => {
-                    throw new SyntaxError("<html>");
-                },
+                text: async () => "<html>",
             })) as never
         );
         const res = await createValhallaProvider("https://moteur.example").route(REQUEST);

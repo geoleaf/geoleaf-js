@@ -47,6 +47,7 @@ const langTemplateEn: LangDict = {
     "routing.error.malformed": "The service answered something unreadable.",
     "routing.error.noRoute": "No route between these points.",
     "routing.error.outOfReach": "Trip too long, or outside the area the service covers.",
+    "routing.error.unsupportedMode": "This service does not cover this travel mode.",
     "routing.error.capReached": "Maximum number of stops reached.",
     "routing.error.noLayer": "The profile declares no layer to draw the route on.",
     "routing.error.originDenied": "Position denied. Enter a starting point.",

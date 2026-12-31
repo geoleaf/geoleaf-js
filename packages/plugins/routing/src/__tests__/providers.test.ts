@@ -1,5 +1,5 @@
 /**
- * @geoleaf-plugins/routing — the two engine adapters
+ * @geoleaf-plugins/routing — the Valhalla and OSRM adapters
  *
  * 🛑 **Nothing here touches the network.** `fetch` is replaced for the whole file, and the bodies
  * it answers come from the versioned corpus — the same files the normalisers are tested against.
@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 
 import { createValhallaProvider } from "../providers/valhalla.js";
 import { createOsrmProvider } from "../providers/osrm.js";
+import { createIgnProvider } from "../providers/ign.js";
+import { createBrouterProvider } from "../providers/brouter.js";
 import { normalizeValhalla } from "../normalize-valhalla.js";
 import { normalizeOsrm } from "../normalize-osrm.js";
 import type { RouteRequest } from "../model.js";
@@ -62,6 +64,7 @@ function answering(body: unknown, status = 200): void {
                 ok: status >= 200 && status < 300,
                 status,
                 json: async () => body,
+                text: async () => JSON.stringify(body),
             } as unknown as Response;
         })
     );
@@ -296,6 +299,18 @@ describe("the four failures are NAMED, and none of them yields a partial route",
         answering({ code: "Ok", routes: [] });
         const res = await createOsrmProvider("https://x.example").route(REQUEST);
         expect(res).toEqual({ ok: false, reason: "malformed" });
+    });
+
+    it.each([
+        ["valhalla", createValhallaProvider],
+        ["osrm", createOsrmProvider],
+        ["ign", createIgnProvider],
+        ["brouter", createBrouterProvider],
+    ])("%s — an address that is not HTTPS is `refused`, and nothing is sent", async (_id, make) => {
+        answering({});
+        const res = await make("http://x.example", 1000, {}).route(REQUEST);
+        expect(res).toEqual({ ok: false, reason: "refused" });
+        expect(calls).toEqual([]);
     });
 
     it("no failure ever carries a route — not even an empty one", async () => {

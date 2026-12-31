@@ -9,7 +9,7 @@
  */
 import type { IRouteProvider, RouteRequest, RouteOutcome } from "../model.js";
 import { normalizeValhalla } from "../normalize-valhalla.js";
-import { fetchRouteJson, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
+import { askRoute, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
 import { buildEngineUrl } from "../engine-url.js";
 
 /**
@@ -115,34 +115,31 @@ export function createValhallaProvider(
             };
 
             const url = buildEngineUrl(endpoint, "/route", query);
-            if (url === null) return { ok: false, reason: "refused" };
-
-            const res = await fetchRouteJson(
+            return askRoute({
                 url,
-                {
+                init: {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(body),
                 },
                 timeoutMs,
-                classifyRefusal
-            );
-            if (!res.ok) return res;
-
-            const route = normalizeValhalla(res.body);
-            // 🛑 `no-route` and not `malformed`: a non-zero `status` is an ORDINARY answer about
-            // the map. Reporting it as a malfunction would tell the user to retry something that
-            // will never work. The usual form of that answer is the HTTP error `classifyRefusal`
-            // reads; this branch covers the same answer inside a success.
-            if (route) return { ok: true, route };
-            // ⚠️ Only a NUMERIC non-zero status is that answer. A body without `trip`, without
-            // `status` or without usable legs is a malfunction of the engine — said « aucun
-            // itinéraire », it sent the user to move their points for a fault that was not theirs.
-            const status = (res.body as { trip?: { status?: unknown } } | null)?.trip?.status;
-            return {
-                ok: false,
-                reason: typeof status === "number" && status !== 0 ? "no-route" : "malformed",
-            };
+                classify: classifyRefusal,
+                read(answer) {
+                    const route = normalizeValhalla(answer);
+                    if (route) return route;
+                    // 🛑 `no-route` and not `malformed`: a non-zero `status` is an ORDINARY answer
+                    // about the map. Reporting it as a malfunction would tell the user to retry
+                    // something that will never work. The usual form of that answer is the HTTP
+                    // error `classifyRefusal` reads; this covers the same one inside a success.
+                    //
+                    // ⚠️ Only a NUMERIC non-zero status is that answer. A body without `trip`,
+                    // without `status` or without usable legs is a malfunction of the engine —
+                    // said « aucun itinéraire », it sent the user to move their points for a
+                    // fault that was not theirs.
+                    const status = (answer as { trip?: { status?: unknown } } | null)?.trip?.status;
+                    return typeof status === "number" && status !== 0 ? "no-route" : "malformed";
+                },
+            });
         },
     };
 }

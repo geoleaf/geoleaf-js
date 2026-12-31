@@ -130,7 +130,6 @@ const REFUSED: readonly Call[] = [
             "set_basemap",
             { profile: "p", label: "B", attribution: "©", source: { kind: "style", url } },
         ],
-        [url, "set_itinerary", { profile: "p", endpoint: url }],
     ]),
     // A map may name a public service on any port; the server itself reads two.
     ["https://example.com:22/", "inspect_source", { url: "https://example.com:22/" }],

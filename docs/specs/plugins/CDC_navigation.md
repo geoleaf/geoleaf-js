@@ -4,7 +4,7 @@ title: navigation — le guidage temps réel, et les quatre adaptateurs qui le r
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a319e8c8
+verifie_contre: 631d1fad4
 date: 31 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 31 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (631d1fad4).** Navigation 2.0.1 : virage dit au bout d'une rue et dans une courbe, phrase d'un mode refusé. Relu : la composition de la phrase. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Navigation 2.0.1 : la dépendance accepte `routing` 2 et 3 ; aucun code ne change. Relu : les dépendances. Non relu : le reste.
 
@@ -457,6 +459,14 @@ donne un, il est dans la langue qu'on lui a demandée, pas celle de l'interface 
 changer le bandeau de langue selon le moteur qui a répondu. La manœuvre et le modifier forment un
 vocabulaire clos ; composer depuis eux donne une seule voix sur tous les moteurs. Le nom de route
 vient bien du fournisseur, comme **donnée**, sur sa propre ligne.
+
+🛑 **Ce qu'un moteur nomme à part, le conducteur le fait comme un virage.** OSRM et l'IGN disent
+`end of road` au bout d'une rue et `continue left` quand la voie tourne en gardant son nom. Le bandeau
+disait « Poursuivez » au premier, « Continuez tout droit » au second. `maneuver-labels.ts` les dit comme
+`turn`, dit `turn straight` tout droit, `uturn` comme un demi-tour, et `fork slight left` comme
+`fork left`.
+
+⚠️ Le nom de voie dépend du moteur : BRouter n'en donne aucun, et la ligne reste vide.
 
 ### ⚠️ Les jetons sont normalisés avant d'indexer quoi que ce soit
 

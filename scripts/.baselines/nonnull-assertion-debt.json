@@ -192,7 +192,7 @@
         "packages/plugins/websocket/src/connection-manager.ts::_onConnected::!::this._transport",
         "packages/plugins/websocket/src/send-queue.ts::dropped::!::this._queue.shift()"
     ],
-    "indexedAsCount": 180,
+    "indexedAsCount": 177,
     "indexedAs": [
         "packages/core/src/adapters/maplibre/maplibre-adapter.ts::maxBoundsRaw::as-indexed::options[\"maxBounds\"] as GeoLeafBounds | undefined",
         "packages/core/src/capabilities/feature-info/convert.ts::capabilities::as-indexed::layerConfig?.[\"capabilities\"] as Record<string, unknown> | undefined",
@@ -309,10 +309,7 @@
         "packages/plugins/routing/src/compute-route.ts::leg::as-indexed::stops[i] as Waypoint",
         "packages/plugins/routing/src/stop-gap.ts::after::as-indexed::gaps[i + 1] as number",
         "packages/plugins/routing/src/stop-gap.ts::asked::as-indexed::stops[stop] as Waypoint",
-        "packages/plugins/routing/src/stop-gap.ts::attachmentIndexes::as-indexed::along[i - 1] as number",
         "packages/plugins/routing/src/stop-gap.ts::attachmentIndexes::as-indexed::legs[stop - 1] as RouteLeg",
-        "packages/plugins/routing/src/stop-gap.ts::attachmentIndexes::as-indexed::line[i - 1] as Position",
-        "packages/plugins/routing/src/stop-gap.ts::attachmentIndexes::as-indexed::line[i] as Position",
         "packages/plugins/routing/src/stop-gap.ts::before::as-indexed::gaps[i] as number",
         "packages/plugins/routing/src/stop-gap.ts::closeGaps::as-indexed::route.legs[i] as RouteLeg",
         "packages/plugins/routing/src/stop-gap.ts::closeGaps::as-indexed::stops[i] as Waypoint",

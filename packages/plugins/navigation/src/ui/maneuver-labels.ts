@@ -33,6 +33,32 @@ import { cssToken } from "./maneuver-banner.js";
 const DIRECTIONAL = new Set(["turn", "fork"]);
 
 /**
+ * The manoeuvres an engine names apart and a driver does as a turn: the road ends and goes on to
+ * one side, or keeps its name around a bend. Said « straight ahead », they send the driver the
+ * wrong way.
+ */
+const SAID_AS_A_TURN = new Set(["turn", "end-of-road", "continue"]);
+
+/**
+ * The key of one manoeuvre, without its prefix.
+ *
+ * @param maneuver The manoeuvre, as a token.
+ * @param direction The modifier, as a token.
+ * @returns The key, which may name no sentence.
+ */
+function maneuverKey(maneuver: string, direction: string): string {
+    if (SAID_AS_A_TURN.has(maneuver)) {
+        if (direction === "straight") return "continue";
+        if (direction === "uturn") return "uturn";
+        // `continue` alone has its own sentence, and `turn` alone has none.
+        return direction === "unknown" ? maneuver : `turn.${direction}`;
+    }
+    if (!DIRECTIONAL.has(maneuver) || direction === "unknown") return maneuver;
+    // A fork is left on one side or the other: how sharply changes nothing to the choice.
+    return `${maneuver}.${direction.replace(/^(slight|sharp)-/, "")}`;
+}
+
+/**
  * The sentence for one manoeuvre.
  *
  * @param maneuver The normalised manoeuvre, e.g. `"turn"`.
@@ -40,12 +66,7 @@ const DIRECTIONAL = new Set(["turn", "fork"]);
  * @returns The sentence, in the active interface language.
  */
 export function maneuverLabel(maneuver: string, modifier: string | undefined): string {
-    const m = cssToken(maneuver);
-    const d = cssToken(modifier);
-    const key =
-        DIRECTIONAL.has(m) && d !== "unknown"
-            ? `navigation.maneuver.${m}.${d}`
-            : `navigation.maneuver.${m}`;
+    const key = `navigation.maneuver.${maneuverKey(cssToken(maneuver), cssToken(modifier))}`;
 
     const label = tLabel(key, "");
     // ⚠️ Compared against the key itself as well as against empty: `tLabel` answers with the

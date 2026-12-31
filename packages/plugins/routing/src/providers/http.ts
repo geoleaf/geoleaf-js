@@ -7,7 +7,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import type { RouteFailure } from "../model.js";
+import type { RouteFailure, RouteOutcome, RouteResult, Waypoint } from "../model.js";
 
 /**
  * ## Why the failures are NAMED and not collapsed
@@ -26,6 +26,8 @@ import type { RouteFailure } from "../model.js";
  *   `classify`.
  * - **out-of-reach** — the trip exceeds what the engine takes on: too long, or outside its area.
  *   It looked for no path, so nothing may be drawn in its place. Read by `classify` too.
+ * - **unsupported-mode** — the engine has no such travel mode. Answered by the adapter itself,
+ *   which sends nothing.
  *
  * 🛑 **Collapsing them into `null` was the sprint-1 contract, and it was wrong** — not because it
  * loses information in the abstract, but because every one of the four ends up rendered as the
@@ -33,7 +35,7 @@ import type { RouteFailure } from "../model.js";
  */
 
 /** What a transport call answers. */
-export type FetchOutcome =
+type FetchOutcome =
     | { readonly ok: true; readonly body: unknown }
     | { readonly ok: false; readonly reason: RouteFailure; readonly status?: number };
 
@@ -55,11 +57,11 @@ export const DEFAULT_TIMEOUT_MS = 10_000;
  *                 there. Answers `null` to leave it an `http` failure.
  * @returns The parsed body, or a named reason.
  */
-export async function fetchRouteJson(
+async function fetchRouteJson(
     url: string,
     init: RequestInit,
-    timeoutMs: number = DEFAULT_TIMEOUT_MS,
-    classify?: (body: unknown) => RouteFailure | null
+    timeoutMs: number,
+    classify: (body: unknown) => RouteFailure | null
 ): Promise<FetchOutcome> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -69,7 +71,7 @@ export async function fetchRouteJson(
         // the answers it lets through unless the request says so.
         const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
         if (!res.ok) {
-            const named = classify ? classify(await readErrorBody(res)) : null;
+            const named = classify(await readErrorBody(res));
             return named
                 ? { ok: false, reason: named }
                 : { ok: false, reason: "http", status: res.status };
@@ -91,30 +93,88 @@ export async function fetchRouteJson(
     }
 }
 
+/** What an adapter gives to ask its engine. */
+interface EngineQuestion {
+    /** The request, or `null` when its address was refused — nothing is sent then. */
+    readonly url: string | null;
+    /** Request init, minus the signal. A GET when absent. */
+    readonly init?: RequestInit;
+    /** How long the engine is given, in milliseconds. */
+    readonly timeoutMs: number;
+    /**
+     * Reads the body of an HTTP error, for an engine that names an ordinary answer there.
+     * Answers `null` to leave it an `http` failure.
+     */
+    readonly classify: (body: unknown) => RouteFailure | null;
+    /** Reads the body of a success: the route, or why there is none. */
+    readonly read: (body: unknown) => RouteResult | RouteFailure;
+}
+
+/**
+ * Asks an engine for a route: the request, its failures, then the reading of its answer.
+ *
+ * @param question What the adapter prepared.
+ * @returns The route, or a named reason.
+ */
+export async function askRoute(question: EngineQuestion): Promise<RouteOutcome> {
+    const { url, init = { method: "GET" }, timeoutMs, classify, read } = question;
+    if (url === null) return { ok: false, reason: "refused" };
+    const res = await fetchRouteJson(url, init, timeoutMs, classify);
+    if (!res.ok) return res;
+    const route = read(res.body);
+    return typeof route === "string" ? { ok: false, reason: route } : { ok: true, route };
+}
+
+/**
+ * The stops as `lon,lat` texts — the model's own order, and the one of most engines.
+ *
+ * @param stops The stops.
+ * @returns One text per stop.
+ */
+export function lonLatTexts(stops: readonly Waypoint[]): string[] {
+    return stops.map((stop) => stop.coordinates.join(","));
+}
+
 /**
  * Reads the body of an HTTP error, which nothing obliges to be JSON.
  *
  * @param res The response.
- * @returns The parsed body, or `null` when it cannot be read.
+ * @returns The parsed body, its text when it is not JSON — an engine may write its reason as a
+ *          plain sentence — or `null` when it cannot be read.
  */
 async function readErrorBody(res: Response): Promise<unknown> {
+    let text: string;
     try {
-        return await res.json();
+        text = await res.text();
     } catch {
         return null;
+    }
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
     }
 }
 
 /**
- * The credit both built-in engines owe, because both route on the same data.
+ * The credit every built-in engine that routes on OpenStreetMap owes.
  *
  * 🛑 **Shared rather than written twice, and that is the point of putting it here.** Two copies of
  * a legal notice drift: one gets a typo fixed, the other keeps it, and the map that shows the
  * stale one is still the map that ships. The ODbL wording is not ours to paraphrase per adapter.
  *
- * ⚠️ It credits **OpenStreetMap**, not the engine. Valhalla and OSRM are MIT and BSD software;
+ * ⚠️ It credits **OpenStreetMap**, not the engine. Valhalla, OSRM and BRouter are free software;
  * what requires attribution is the DATA they route on. An integrator pointing `endpoint` at an
  * instance fed with something else must register their own provider with their own credit — which
  * is exactly why `attribution` is a required field of `IRouteProvider` and not a constant.
  */
 export const OSM_ATTRIBUTION = "© OpenStreetMap contributors";
+
+/** The credit IGN's data requires. A computed route adds the date of the data, which its answer gives. */
+export const IGN_ATTRIBUTION = "© IGN – BD TOPO®";
+
+/**
+ * The credit of a BRouter route: the data, whose licence requires it, then the volunteer project,
+ * which asks for nothing.
+ */
+export const BROUTER_ATTRIBUTION = `${OSM_ATTRIBUTION}, BRouter`;

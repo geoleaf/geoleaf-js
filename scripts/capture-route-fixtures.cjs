@@ -51,9 +51,20 @@
  * - **Réunion → Mauritius**, two islands no road joins. Both engines say it with an HTTP 400, so
  *   these two files keep the status beside the body: `{ status, body }`.
  *
+ * ## IGN and BRouter
+ *
+ * IGN answers the Réunion trip and the mountain path like the others. Two more captures hold what
+ * it alone does: `404` when no path exists, and a SUCCESS outside France — Berlin to Potsdam is
+ * attached to the nearest French road and comes back 0 m long.
+ *
+ * BRouter answers the mountain path with a stop at the lake and the way back down, because its
+ * answer has no legs: only a trip with a middle stop shows how they are found again. Its refusals
+ * are plain text, so `body` is a string there. It is a volunteer's server and often overloaded:
+ * two calls to one host are spaced, and `--only <id>` replays a single capture.
+ *
  * ## No credentials, and nothing to configure
  *
- * Both instances are public and unauthenticated. If a future provider needs a key, it does NOT
+ * These instances are public and unauthenticated. If a future provider needs a key, it does NOT
  * come here: a captured fixture is committed, and a key that reaches a committed file has left
  * the machine.
  *
@@ -64,7 +75,7 @@
  * its answer? », and a second formatter in the loop turns every such diff into noise the
  * first time the two disagree. Same class as the generated artefacts already listed there.
  *
- * Usage:  node scripts/capture-route-fixtures.cjs [--force]
+ * Usage:  node scripts/capture-route-fixtures.cjs [--force] [--only <id>]
  * Exit codes: 0 captured · 1 a provider refused or answered something unusable · 2 tooling error.
  */
 "use strict";
@@ -103,6 +114,95 @@ const ISLANDS = [
     { name: "Saint-Paul", lat: -21.0096, lon: 55.2708 },
     { name: "Port-Louis", lat: -20.1609, lon: 57.5012 },
 ];
+
+/** Two places outside France, which IGN attaches to one French road instead of refusing them. */
+const ABROAD = [
+    { name: "Berlin", lat: 52.5, lon: 13.4 },
+    { name: "Potsdam", lat: 52.4, lon: 13.0 },
+];
+
+/** An island and the mainland: no road joins them, and both are in France. */
+const OVERSEAS = [
+    { name: "Saint-Denis", lat: -20.8823, lon: 55.4504 },
+    { name: "Paris", lat: 48.85, lon: 2.35 },
+];
+
+/** The mountain path, to the lake and halfway back. */
+const HIKE_AND_BACK = [...HIKE, { name: "Sous le lac", lat: 45.9702, lon: 6.889 }];
+
+/** A short trip in town. */
+const TOWN = [
+    { name: "Porte de Brandebourg", lat: 52.5163, lon: 13.3777 },
+    { name: "Checkpoint Charlie", lat: 52.5076, lon: 13.3904 },
+];
+
+/** A start in the Bay of Biscay, further from any road than the engine looks. */
+const AT_SEA = [
+    { name: "Golfe de Gascogne", lat: 46.0, lon: -6.0 },
+    { name: "Nantes", lat: 47.21, lon: -1.55 },
+];
+
+/** How long two calls to one host are kept apart, in milliseconds. */
+const SPACING_MS = 8000;
+
+/**
+ * An IGN request.
+ *
+ * @param {{ lat: number, lon: number }[]} trip The stops.
+ * @param {string} profile Travel mode, in IGN's vocabulary.
+ * @returns {{ method: string, url: string, body: null }} The request.
+ */
+function ignRequest(trip, profile) {
+    const at = trip.map((w) => `${w.lon},${w.lat}`);
+    const url = new URL("https://data.geopf.fr/navigation/itineraire");
+    url.search = new URLSearchParams({
+        resource: "bdtopo-osrm",
+        profile,
+        optimization: "fastest",
+        start: at[0],
+        end: at[at.length - 1],
+        ...(at.length > 2 ? { intermediates: at.slice(1, -1).join("|") } : {}),
+        getSteps: "true",
+        geometryFormat: "polyline",
+        distanceUnit: "meter",
+        timeUnit: "second",
+        crs: "EPSG:4326",
+    }).toString();
+    return { method: "GET", url: url.toString(), body: null };
+}
+
+/**
+ * A BRouter request.
+ *
+ * @param {{ lat: number, lon: number }[]} trip The stops.
+ * @param {string} profile The engine's profile.
+ * @param {Record<string, string>} [extra] More query parameters.
+ * @returns {{ method: string, url: string, body: null }} The request.
+ */
+function brouterRequest(trip, profile, extra = {}) {
+    const url = new URL("https://brouter.de/brouter");
+    url.search = new URLSearchParams({
+        lonlats: trip.map((w) => `${w.lon},${w.lat}`).join("|"),
+        profile,
+        alternativeidx: "0",
+        format: "geojson",
+        timode: "2",
+        ...extra,
+    }).toString();
+    return { method: "GET", url: url.toString(), body: null };
+}
+
+/**
+ * Why a BRouter answer cannot serve as a fixture.
+ *
+ * @param {any} json Parsed response.
+ * @returns {string|null} The reason, or null.
+ */
+function rejectBrouter(json) {
+    const track = json?.features?.[0];
+    if (track?.geometry?.type !== "LineString") return "aucun tracé";
+    return Array.isArray(track.properties?.voicehints) ? null : "aucune manœuvre";
+}
 
 /**
  * An OSRM request.
@@ -172,7 +272,7 @@ function valhallaHike(difficulty) {
 /**
  * The captures.
  *
- * ⚠️ The coordinate ORDER differs between the two, and it is the classic way to capture a trip
+ * ⚠️ The coordinate ORDER differs between engines, and it is the classic way to capture a trip
  * that is not the one you meant: OSRM takes `lon,lat` in its path, Valhalla takes `{lat, lon}`
  * in its body. Both are derived from the same `WAYPOINTS` here so they cannot drift apart.
  */
@@ -257,9 +357,114 @@ const CAPTURES = [
          */
         reject: (json) => (json?.code === "NoRoute" ? null : `code = ${json?.code}`),
     },
+    {
+        id: "ign",
+        file: "ign-reunion-3-waypoints.json",
+        describe: () => ignRequest(WAYPOINTS, "car"),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) =>
+            json?.portions?.length === 2 &&
+            json.portions.every((/** @type {any} */ p) => p.steps?.length)
+                ? null
+                : "pas deux tronçons avec leurs manœuvres",
+    },
+    {
+        id: "ign-hike",
+        file: "ign-hike.json",
+        describe: () => ignRequest(HIKE, "pedestrian"),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) => (json?.portions?.length === 1 ? null : "pas de trajet d'un tronçon"),
+    },
+    {
+        id: "ign-abroad",
+        file: "ign-abroad.json",
+        describe: () => ignRequest(ABROAD, "car"),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) => (json?.distance === 0 ? null : `distance = ${json?.distance}`),
+    },
+    {
+        id: "ign-no-route",
+        file: "ign-no-route.json",
+        refusal: true,
+        describe: () => ignRequest(OVERSEAS, "car"),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) => (json?.error?.message ? null : "aucun `error.message`"),
+    },
+    {
+        id: "brouter-hike",
+        file: "brouter-hike-3-waypoints.json",
+        describe: () =>
+            brouterRequest(HIKE_AND_BACK, "hiking-mountain", { "profile:SAC_scale_limit": "3" }),
+        reject: rejectBrouter,
+    },
+    {
+        id: "brouter-car",
+        file: "brouter-car.json",
+        describe: () => brouterRequest(TOWN, "car-vario"),
+        reject: rejectBrouter,
+    },
+    {
+        id: "brouter-not-mapped",
+        file: "brouter-not-mapped.json",
+        refusal: true,
+        describe: () => brouterRequest(AT_SEA, "trekking"),
+        /**
+         * @param {any} body The text of the refusal.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (body) => (String(body).includes("not mapped") ? null : `réponse : ${body}`),
+    },
 ];
 
 const force = process.argv.includes("--force");
+const only = process.argv.includes("--only")
+    ? process.argv[process.argv.indexOf("--only") + 1]
+    : null;
+
+/** When each host was last called. */
+const lastCall = new Map();
+
+/**
+ * Waits until a host may be called again.
+ *
+ * @param {string} url The address about to be called.
+ * @returns {Promise<void>}
+ */
+async function spaceOut(url) {
+    const { host } = new URL(url);
+    const wait = (lastCall.get(host) ?? -Infinity) + SPACING_MS - Date.now();
+    if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+    lastCall.set(host, Date.now());
+}
+
+/**
+ * Reads a body that a refusal may write as plain text.
+ *
+ * @param {Response} res The response.
+ * @param {boolean} textAllowed Whether a body that is not JSON is kept as text.
+ * @returns {Promise<any>} The parsed body, or its text.
+ */
+async function readBody(res, textAllowed) {
+    const text = await res.text();
+    try {
+        return JSON.parse(text);
+    } catch (err) {
+        if (textAllowed) return text;
+        throw err;
+    }
+}
 
 /** @returns {Promise<void>} */
 async function main() {
@@ -269,6 +474,7 @@ async function main() {
     const problems = [];
 
     for (const capture of CAPTURES) {
+        if (only && capture.id !== only) continue;
         const req = capture.describe();
         const out = path.join(OUT_DIR, capture.file);
         const rel = path.relative(ROOT, out);
@@ -288,6 +494,7 @@ async function main() {
         let json;
         let status;
         try {
+            await spaceOut(req.url);
             const res = await fetch(req.url, {
                 method: req.method,
                 headers: req.body ? { "Content-Type": "application/json" } : undefined,
@@ -299,7 +506,7 @@ async function main() {
                 problems.push(`${capture.id} — HTTP ${res.status}`);
                 continue;
             }
-            json = await res.json();
+            json = await readBody(res, Boolean(capture.refusal));
         } catch (err) {
             problems.push(`${capture.id} — ${err instanceof Error ? err.message : String(err)}`);
             continue;

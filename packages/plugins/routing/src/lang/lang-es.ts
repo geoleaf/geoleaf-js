@@ -53,6 +53,7 @@ const langTemplateEs: LangDict = {
     "routing.error.noRoute": "No hay ruta entre estos puntos.",
     "routing.error.outOfReach":
         "Trayecto demasiado largo o fuera de la zona cubierta por el servicio.",
+    "routing.error.unsupportedMode": "Este servicio no calcula este modo de desplazamiento.",
     "routing.error.capReached": "Se alcanzó el número máximo de paradas.",
     "routing.error.noLayer": "El perfil no declara ninguna capa donde dibujar la ruta.",
     "routing.error.originDenied": "Posición denegada. Introduzca un punto de partida.",

@@ -62,6 +62,8 @@ const langTemplateDe: LangDict = {
         "Von der Route abgekommen – der Routing-Dienst hat nicht rechtzeitig geantwortet. Automatischer neuer Versuch.",
     "navigation.reroute.no-route": "Von der Route abgekommen – keine Route von Ihrem Standort aus.",
     "navigation.reroute.out-of-reach": "Von der Route abgekommen – zu weit für den Routing-Dienst.",
+    "navigation.reroute.unsupported-mode":
+        "Von der Route abgekommen – der Dienst berechnet diese Fortbewegungsart nicht.",
     "navigation.reroute.refused": "Von der Route abgekommen – Neuberechnung vom Dienst abgelehnt.",
     "navigation.reroute.http":
         "Von der Route abgekommen – der Routing-Dienst hat einen Fehler gemeldet.",

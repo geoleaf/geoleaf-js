@@ -92,7 +92,6 @@ const CALLS: Readonly<Record<string, (address: string) => object>> = {
         ...BASEMAP,
         source: { kind: "wmts", url, layer: "a", tileMatrixSet: "PM" },
     }),
-    "set_itinerary:endpoint": (endpoint) => ({ profile: "p", endpoint }),
     "set_circuits:dem.url": (url) => ({
         profile: "p",
         layer: "l",
@@ -165,7 +164,7 @@ describe("the table of the tools and the local addresses", () => {
         expect(rows.sort()).toEqual(Object.keys(CALLS).sort());
         // The tools that write an address are in it: a schema that stops marking its address
         // by its length would leave the table without a word.
-        for (const name of ["add_layer", "add_join", "set_basemap", "set_itinerary"])
+        for (const name of ["add_layer", "add_join", "set_basemap", "set_circuits"])
             expect(rows.some((row) => row.startsWith(`${name}:`))).toBe(true);
     });
 

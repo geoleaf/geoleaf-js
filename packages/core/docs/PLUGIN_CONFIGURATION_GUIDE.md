@@ -733,8 +733,8 @@ Its configuration lives under `modules.print`, every key optional. The former ro
 ## Plugin Routing — `@geoleaf-plugins/routing`
 
 Route computation between two or more points, from an itinerary panel that the « Route to
-here » action of a feature sheet opens. It asks the external engine the profile names in `endpoint` — Valhalla or OSRM,
-built in, others registered with `GeoLeaf.Routing.registerProvider()`. Its configuration lives
+here » action of a feature sheet opens. It asks the external engine the profile names in `endpoint` — Valhalla, OSRM,
+IGN (France) or BRouter, built in, others registered with `GeoLeaf.Routing.registerProvider()`. Its configuration lives
 under `modules.routing`; the menu function `routing.panel` is offered only when `showButton` is `true`. See
 [its README](https://github.com/geoleaf/geoleaf-js/tree/main/packages/plugins/routing).
 

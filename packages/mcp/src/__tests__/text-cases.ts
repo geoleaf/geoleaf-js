@@ -269,7 +269,6 @@ export const BASES: Readonly<Record<string, ReadonlyArray<Record<string, unknown
             attribution: "© Example",
         },
     ],
-    set_itinerary: [{ ...P, endpoint: "https://routing.example.org", label: "Route" }],
     set_circuits: [
         {
             ...L,

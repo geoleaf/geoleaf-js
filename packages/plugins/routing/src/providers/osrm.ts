@@ -8,7 +8,7 @@
  */
 import type { IRouteProvider, RouteFailure, RouteRequest, RouteOutcome } from "../model.js";
 import { normalizeOsrm } from "../normalize-osrm.js";
-import { fetchRouteJson, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
+import { askRoute, lonLatTexts, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
 import { buildEngineUrl } from "../engine-url.js";
 
 /**
@@ -72,9 +72,7 @@ export function createOsrmProvider(
         async route(request: RouteRequest): Promise<RouteOutcome> {
             // OSRM takes `lon,lat` in its path — the model's own order, so no swap here. The
             // ONE adapter that swaps is Valhalla's, and it says so where it does it.
-            const coords = request.waypoints
-                .map((w) => `${w.coordinates[0]},${w.coordinates[1]}`)
-                .join(";");
+            const coords = lonLatTexts(request.waypoints).join(";");
             const profile = PROFILE[request.profile] ?? PROFILE.car;
             // `geometries=polyline` is OSRM's default and the model's precision — asking for
             // GeoJSON would buy a second decoding path for the one engine that does not need it.
@@ -84,16 +82,14 @@ export function createOsrmProvider(
                 overview: "full",
                 geometries: "polyline",
             });
-            if (url === null) return { ok: false, reason: "refused" };
-
-            const res = await fetchRouteJson(url, { method: "GET" }, timeoutMs, classifyRefusal);
-            if (!res.ok) return res;
-
-            const route = normalizeOsrm(res.body);
-            if (route) return { ok: true, route };
             // ⚠️ Only the two codes above are an answer about the map. `code: "Ok"` without a
             // usable route, or a body without `code`, is a malfunction.
-            return { ok: false, reason: classifyRefusal(res.body) ?? "malformed" };
+            return askRoute({
+                url,
+                timeoutMs,
+                classify: classifyRefusal,
+                read: (body) => normalizeOsrm(body) ?? classifyRefusal(body) ?? "malformed",
+            });
         },
     };
 }

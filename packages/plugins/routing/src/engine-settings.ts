@@ -8,14 +8,33 @@
  * https://geoleaf.dev
  */
 import { Log } from "@geoleaf/host-runtime";
+import { getPluginConfig } from "./config.js";
 import type { EngineSettings } from "./model.js";
 import { parseEndpoint } from "./engine-url.js";
 
 /**
  * The query parameters the OSRM adapter writes itself. A host parameter of one of these names
  * would be overwritten without a word, so it is refused where the host can read why.
+ *
+ * Refused whatever the engine: hosts already rely on it.
  */
 const RESERVED_PARAMS = new Set(["steps", "overview", "geometries"]);
+
+/**
+ * The same, for the engines whose names are words a key could carry elsewhere: refused only when
+ * the profile names that engine. A `configure()` made before the profile is read is not told, and
+ * the adapter's own value wins.
+ */
+const RESERVED_BY_ENGINE: ReadonlyMap<unknown, readonly string[]> = new Map([
+    [
+        "ign",
+        (
+            "resource profile optimization start end intermediates getSteps geometryFormat " +
+            "distanceUnit timeUnit crs"
+        ).split(" "),
+    ],
+    ["brouter", "lonlats profile profile:SAC_scale_limit alternativeidx format timode".split(" ")],
+]);
 
 /**
  * The settings in force, or `null`.
@@ -33,7 +52,10 @@ let current: EngineSettings | null = null;
  * @returns Whether the pair is usable.
  */
 function isParam(entry: [string, unknown]): entry is [string, string] {
-    return !RESERVED_PARAMS.has(entry[0]) && typeof entry[1] === "string";
+    const [name, value] = entry;
+    if (RESERVED_PARAMS.has(name)) return false;
+    if (RESERVED_BY_ENGINE.get(getPluginConfig().provider)?.includes(name)) return false;
+    return typeof value === "string";
 }
 
 /**

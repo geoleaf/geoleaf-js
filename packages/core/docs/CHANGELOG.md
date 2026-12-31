@@ -17,7 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [4.1.0] - 2026-12-31
 
-### Breaking, in two plugins
+### Breaking, in two plugins and the MCP server
 
 - **`routing` and `isochrone` no longer have a default engine** (`routing` 3.0.0, `isochrone` 3.0.0). Without an
   address they called a public server, whose terms bind whoever publishes the map; now nothing is computed until the
@@ -27,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   `"endpoint": "https://valhalla1.openstreetmap.de"`, after reading its
   [terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/): 10 requests a minute for the
   whole application, and a credit with a link. `navigation` 2.0.1 accepts both versions of `routing`.
+- **The MCP server no longer writes a route calculator** (`@geoleaf/mcp` 0.7.0). The `set_itinerary` tool is gone, with
+  the “Go” button of `set_circuits`: a map made by an assistant shows the tracks computed while it was made, and
+  calls no engine. `set_circuits` writes the elevation profile alone by default, and `actions: ["follow"]` needs no
+  other call. A profile already written keeps its itinerary and its buttons, and `config/plugins/routing.json` still sets it.
 
 ### Added
 
@@ -44,17 +48,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   with the photo; a screen reader says it. A gallery of plain addresses shows as before.
 - **Several photos per stage** (`@geoleaf/mcp` 0.7.0). A row may carry a list of photos, each with its credit and its
   page, and `set_fields` shows it as a `gallery` in the side panel.
+- **A click opens the side panel at once** (`@geoleaf/mcp` 0.7.0). `set_fields` takes `opens`: a popup first, as before, or
+  the side panel with the whole card. The stages of a trip use the panel.
 - **An assistant takes up a map it did not make** (`@geoleaf/mcp` 0.7.0). `validate_profile` describes each layer: its
   identifier, its properties and the fields of its card, so that photos are added without losing what the cards showed.
   `find_photos` names the layers of the profile when the one asked does not exist.
 - **The gallery field of a form keeps and shows the credits** (field-renderer 1.7.0, editor 2.0.1). A photo moved in the
   list takes its credit with it, and the credits are listed under the photos, read only.
   The studio (2.0.2) accepts a profile whose gallery holds credited photos.
-
-### Changed
-
-- **`set_itinerary` asks for the address of an engine** (`@geoleaf/mcp` 0.7.0). It says who runs the public one, and its
-  limits; when the map names it, the credit it asks for is written with it, with the link to report an error.
+- **Two more routing engines** (`routing` 3.0.0): `"provider": "ign"`, the public service of the French mapping agency,
+  without a key and overseas parts included, by car and on foot; and `"provider": "brouter"`, for bikes and hikers, which
+  takes `maxHikingDifficulty`. Each states its credit, IGN's with the date of its data. Neither is a default: the
+  profile names it, with its address. BRouter gives no street name, so guidance shows the turns alone.
+- **A travel mode the engine does not have is said as such** (`routing` 3.0.0, `navigation` 2.0.1): a new failure,
+  `unsupported-mode`, with its sentence in six languages. Nothing is sent.
 
 ### Fixed
 
@@ -62,6 +69,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   its credit, the text and “See more” went under the fold. It now takes less than half of the popup; the panel shows it whole.
 - **On a phone, a title too long keeps the theme whole** (core 4.1.0). The title says the profile and the theme on two lines.
   Past them, it was cut in place of leaving the theme alone, because only its width was looked at.
+- **Guidance names the turn at the end of a road and in a bend** (`navigation` 2.0.1). OSRM calls them `end of road` and
+  `continue left`: the banner said “Carry on” and “Continue straight ahead”. It now says the turn, and a fork taken
+  slightly left or right, and a U-turn.
 - **The README of twelve plugins describes version 4**: menu functions, panels and settings as they are now
   (`connector` 2.0.1, `editor` 2.0.1, `websocket` 1.0.7, `measure` 2.0.1, `table` 2.0.1, `print` 2.0.1, `cog` 2.1.3, `file-import` 1.1.6, `isochrone` 3.0.0, `geocoding` 2.0.1, `navigation` 2.0.1, `routing` 3.0.0).
 - **The help texts of the settings say what the code does** in the profile studio and in the MCP server: default of `map.maxPitch`, names of the themes, `fallbackUrl` of a base map (`studio` 2.0.2, `@geoleaf/mcp` 0.7.0).

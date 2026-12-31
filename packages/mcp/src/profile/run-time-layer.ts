@@ -37,13 +37,8 @@ export function moduleConfig(draft: ProfileDraft, id: string): JsonObject | null
     return file === undefined ? null : materialize(file, () => undefined);
 }
 
-/**
- * The layer the routing plugin writes a computed route into.
- *
- * @param routing - The settings of the routing module.
- * @returns The identifier the profile names, or the plugin's own default.
- */
-export function routeLayerId(routing: JsonObject): string {
+/** The layer the routing plugin writes a computed route into: the one named, or its default. */
+function routeLayerId(routing: JsonObject): string {
     const named = routing["layerId"];
     return typeof named === "string" && named !== "" ? named : DEFAULT_ROUTE_LAYER;
 }

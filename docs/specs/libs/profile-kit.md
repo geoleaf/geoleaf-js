@@ -4,7 +4,7 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e2983f2a6
+verifie_contre: 631d1fad4
 date: 30 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 décembre 2026
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (631d1fad4).** Descripteur régénéré : moteurs `ign` et `brouter` dans la description de `provider`. Relu : rien d'autre ne change. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 30/12/2026 couvre (e2983f2a6).** Descripteur régénéré depuis l'inventaire corrigé : seuls des textes d'aide, un défaut et un état de clé changent. Fiche relue contre le code le même jour.
 

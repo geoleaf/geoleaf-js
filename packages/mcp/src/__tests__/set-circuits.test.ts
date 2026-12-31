@@ -6,8 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addLayerTo } from "../tools/add-layer.js";
 import { exportProfile } from "../tools/export-profile.js";
 import { setCircuitsTool } from "../tools/set-circuits.js";
-import { setItineraryTool } from "../tools/set-itinerary.js";
-import { contextOn, fakeFetcher, tempRoot } from "./helpers.js";
+import { addRouteLayer, contextOn, fakeFetcher, tempRoot } from "./helpers.js";
 
 let root: string;
 let cleanup: () => Promise<void>;
@@ -18,8 +17,6 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 /** Runs the tool as a client does: through its schema. */
-const setItinerary = (args: object) =>
-    setItineraryTool.run(setItineraryTool.input.parse(args), contextOn(root));
 
 const CREDIT = { licence: "ODbL-1.0", attribution: "© OpenStreetMap contributors" };
 const LINE = {
@@ -78,43 +75,36 @@ const actionsOf = async (): Promise<Array<string | undefined>> =>
     (await fieldsOf()).filter((f) => f.widget === "action").map((f) => f.options?.actionId);
 
 describe("set_circuits", () => {
-    it("writes the three buttons and switches on what answers them", async () => {
+    it("writes the buttons asked for and switches on what answers them, without an engine", async () => {
         await addTrails();
-        await setItinerary({
-            profile: "kourou",
-            endpoint: "https://routing.example.org",
-            mode: "hike",
-        });
         // A line that lets clicks through would never show its card.
         const muted = { ...(await json(CONFIG)), interactiveShape: false };
         await writeFile(join(root, "kourou", CONFIG), JSON.stringify(muted), "utf8");
         const out = await run({
+            actions: ["profile", "follow"],
             details: [{ field: "km", label: "Length", kind: "number", unit: "km" }],
         });
         expect(out, JSON.stringify(out)).toMatchObject({
             ok: true,
             data: {
-                actions: ["go", "profile", "follow"],
-                buttons: "Go, Profile, Start — shown in the language of the map",
+                actions: ["profile", "follow"],
+                buttons: "Profile, Start — shown in the language of the map",
                 warnings: [],
             },
         });
         expect(out).not.toHaveProperty("data.note");
-        expect(await actionsOf()).toEqual([
-            "routing.destination",
-            "elevation-profile.open",
-            "routing.circuit",
-        ]);
+        expect(await actionsOf()).toEqual(["elevation-profile.open", "routing.circuit"]);
         // The name goes with every press: it tells apart two circuits that share a path.
         const buttons = (await fieldsOf()).filter((f) => f.widget === "action");
-        expect(buttons.map((f) => f.options?.payloadFields)).toEqual(Array(3).fill(["name"]));
+        expect(buttons.map((f) => f.options?.payloadFields)).toEqual(Array(2).fill(["name"]));
         const config = await json(CONFIG);
         expect(config["interactiveShape"]).not.toBe(false);
         expect(config["attributes"]).toMatchObject({ titleField: "properties.name" });
         // At their defaults, hence written without a key: present is what loads the plugin.
         expect(await json("config/plugins/elevation-profile.json")).toEqual({});
         expect(await json("config/plugins/navigation.json")).toEqual({});
-        expect((await json("config/plugins/routing.json"))["labelField"]).toContain("name");
+        // No engine and no button for one: the guidance follows the line already drawn.
+        expect(await json("config/plugins/routing.json")).toEqual({});
     });
 
     it("keeps the buttons in sight: four facts in the popup, each with its name", async () => {
@@ -136,8 +126,7 @@ describe("set_circuits", () => {
 
     it("the export names the plugins of the modules, not only those of the layers", async () => {
         await addTrails();
-        await setItinerary({ profile: "kourou", endpoint: "https://routing.example.org" });
-        await run({});
+        await run({ actions: ["profile", "follow"] });
         const out = await exportProfile(
             root,
             { profile: "kourou", embed: "none" },
@@ -152,12 +141,41 @@ describe("set_circuits", () => {
 
     it("called again, replaces the buttons and keeps the fields already there", async () => {
         await addTrails();
-        await setItinerary({ profile: "kourou", endpoint: "https://routing.example.org" });
-        await run({ details: [{ field: "km", label: "Length" }] });
+        await run({ actions: ["profile", "follow"], details: [{ field: "km", label: "Length" }] });
         await run({ actions: ["profile"], details: [{ field: "km", label: "Distance" }] });
         expect(await actionsOf()).toEqual(["elevation-profile.open"]);
         const facts = (await fieldsOf()).filter((f) => f.field === "properties.km");
         expect(facts).toEqual([expect.objectContaining({ label: "Distance" })]);
+    });
+
+    it("🔴 leaves as they are the settings of a routing module already there, and its button", async () => {
+        await addTrails();
+        await addRouteLayer(root, "kourou");
+        const own = { endpoint: "https://routing.example.org", showButton: true };
+        await writeFile(
+            join(root, "kourou/config/plugins/routing.json"),
+            JSON.stringify(own),
+            "utf8"
+        );
+        const config = await json(CONFIG);
+        const go = {
+            field: "properties.name",
+            label: "Go",
+            primitive: "string",
+            widget: "action",
+            options: { actionId: "routing.destination", requiresPlugin: "routing" },
+            display: { surfaces: ["popup"] },
+        };
+        const attributes = { titleField: "properties.name", fields: [go] };
+        await writeFile(
+            join(root, "kourou", CONFIG),
+            JSON.stringify({ ...config, attributes }),
+            "utf8"
+        );
+        const out = await run({ actions: ["follow"] });
+        expect(out, JSON.stringify(out)).toMatchObject({ ok: true });
+        expect(await json("config/plugins/routing.json")).toEqual(own);
+        expect(await actionsOf()).toEqual(["routing.destination", "routing.circuit"]);
     });
 
     it("called again with another title, leaves one title on the card", async () => {
@@ -169,10 +187,13 @@ describe("set_circuits", () => {
         expect((await fieldsOf()).map((f) => f.field)).toContain("properties.name");
     });
 
-    it("the profile alone needs no itinerary, and takes elevation tiles", async () => {
+    it("offers the profile alone by default, and takes elevation tiles", async () => {
         await addTrails();
-        const out = await run({ actions: ["profile"], dem: DEM });
-        expect(out, JSON.stringify(out)).toMatchObject({ ok: true });
+        const out = await run({ dem: DEM });
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: { actions: ["profile"] },
+        });
         expect((await json("config/plugins/elevation-profile.json"))["dem"]).toEqual({
             ...DEM,
             encoding: "terrarium",
@@ -203,8 +224,7 @@ describe("set_circuits", () => {
             "no-property",
             { actions: ["profile"], details: [{ field: "length_km", label: "Length" }] },
         ],
-        ["no-itinerary", {}],
-        ["no-profile-button", { actions: ["go"], dem: DEM }],
+        ["no-profile-button", { actions: ["follow"], dem: DEM }],
         ["not-a-template", { dem: { ...DEM, url: "https://tiles.example.org/{z}/{x}.webp" } }],
         ["key-in-address", { dem: { ...DEM, url: `${DEM.url}?key={key}` } }],
         ["missing-credit", { dem: { ...DEM, attribution: "  " } }],

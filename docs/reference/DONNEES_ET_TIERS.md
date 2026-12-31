@@ -55,7 +55,9 @@ partent en `no-store` : le service worker ne les garde pas.
 **Les greffons `routing` et `isochrone` n'appellent aucun moteur par défaut** : sans `endpoint`, rien ne
 se calcule. Le moteur que votre profil nomme reçoit le départ, l'arrivée, les étapes et le mode de
 déplacement, ou le point et les durées d'une isochrone, et **la position de l'appareil** quand elle sert
-de départ ou qu'un guidage recalcule.
+de départ ou qu'un guidage recalcule. Deux services connus : celui de l'IGN (`data.geopf.fr`), et
+`brouter.de`, qui dit garder l'adresse du visiteur et les coordonnées deux semaines, puis dix jours en
+sauvegarde.
 
 ⚠️ **Rien dans l'interface ne dit à l'utilisateur que son texte ou sa position part chez un tiers.**
 C'est à votre page de le dire, si votre cadre l'exige.

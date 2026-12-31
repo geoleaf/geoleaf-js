@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7a319e8c8
+verifie_contre: c2315e569
 date: 31 décembre 2026
 ---
 
@@ -13,7 +13,7 @@ date: 31 décembre 2026
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
 
-> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (7a319e8c8).** Mcp 0.7.0 : `set_itinerary` demande l'adresse d'un moteur (`no-engine`) et pose le crédit du serveur public quand la carte le nomme. Relu : §Outils et ressources, sur cet outil. Non relu : le reste.
+> ⚠️ **Ce que l'estampille du 31/12/2026 couvre (36c8cb786, 8cca9e00a et c2315e569).** Mcp 0.7.0 : `set_itinerary` retiré, `set_circuits` sans « Y aller » et autonome pour le guidage, `opens` de `set_fields`. Relu : §Outils et ressources, sur ces trois points. Non relu : le reste.
 
 > ⚠️ **Ce que l'estampille du 31/12/2026 couvre (b46fd97fa, mcp 0.7.0).** `validate_profile` décrit les couches, refus `no-layer` de `find_photos`. Relu : §Outils et ressources, sur les photos, et §Modèle de menace, étendu aux photos et aux étapes d'un voyage. Non relu : le reste.
 
@@ -90,15 +90,15 @@ outil. Les ressources (`geoleaf://rules`, `guide`, `schema`, `sources`) sont dé
 GeoLeaf qui le construit, jamais lues sur le réseau, et un document trop long est servi en index de
 sections.
 
-Deux outils règlent un module plutôt qu'une couche : `set_itinerary` et `set_circuits`
-(`packages/mcp/src/tools/set-itinerary.ts`, `set-circuits.ts`). La couche où le greffon `routing`
-dessine son calcul est déclarée **vide** et remplie par la carte : elle ne doit pas de crédit, et
+**Aucun outil n'écrit de calculateur d'itinéraire.** Le trajet d'un voyage est calculé une fois, à la fabrication, et la carte en
+garde le tracé : elle n'appelle aucun moteur. Un profil écrit à la main peut en porter un ; la couche où le greffon
+`routing` dessine son calcul y est déclarée **vide** et remplie par la carte : elle ne doit pas de crédit, et
 `packages/mcp/src/profile/run-time-layer.ts` le dit à la validation, à l'export et au diagnostic. Une
-couche qui porte ce nom et contient une entité redoit un crédit. Rappelés, les deux outils gardent ce
-qu'on ne redonne pas, à une exception : l'adresse d'un moteur ne sert pas à un autre. **`set_itinerary` n'a pas de moteur par défaut** : sans
-`endpoint`, il refuse (`no-engine`) en disant qui tient le serveur public et ses limites. Quand la carte le nomme,
-l'outil pose sur la couche du tracé le crédit que FOSSGIS demande, lien compris, et le retire avec l'adresse
-(`packages/mcp/src/profile/public-routing-engine.ts`). Les boutons d'un circuit viennent
+couche qui porte ce nom et contient une entité redoit un crédit.
+
+`set_circuits` (`packages/mcp/src/tools/set-circuits.ts`) écrit la fiche d'une ligne à parcourir : le profil altimétrique par
+défaut, et le guidage le long du tracé sur demande (`follow`), qui allume `routing` et `navigation` sans moteur ni
+bouton d'itinéraire. Les boutons d'un circuit viennent
 d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un identifiant d'action mal
 écrit dessine un bouton qui ne fait rien. Chacun envoie le nom du circuit (`payloadFields`) : sans identifiant,
 c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la
@@ -126,7 +126,8 @@ titre et le bouton d'export), `set_basemap` (le fond). La fiche de `set_fields` 
 chacun garde ce que l'autre a posé, et un champ éditable n'est jamais retiré en silence. Un nom de
 propriété y est **nu** pour une étiquette (le moteur lit `["get", nom]`) et préfixé de `properties.`
 pour un champ de fiche ; les deux sont contrôlés contre la donnée embarquée par la même fonction, et
-la donnée liée est écrite sans contrôle, avec une note. Une couche dont un clic n'affiche rien, ou
+la donnée liée est écrite sans contrôle, avec une note. `opens` choisit ce que le clic ouvre : la bulle, ou le panneau latéral aussitôt. Le core ouvre le panneau quand aucun
+champ, titre compris, n'est déclaré pour la bulle : le choix se relit donc dans les champs, sans clé de plus, et `set_circuits` le suit. Une couche dont un clic n'affiche rien, ou
 dont les entités n'ont pas de nom, est rappelée par `add_layer`, `validate_profile` et
 `diagnose_boot` (`no-fields`, `no-title`) : c'est un rappel, jamais des champs par défaut.
 

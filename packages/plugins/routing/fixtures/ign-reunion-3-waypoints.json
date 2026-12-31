@@ -1,0 +1,819 @@
+{
+  "resource": "bdtopo-osrm",
+  "resourceVersion": "2026-12-31",
+  "start": "55.450302,-20.882002",
+  "end": "55.478167,-21.339317",
+  "profile": "car",
+  "optimization": "fastest",
+  "geometry": "nom~BkcmqI\\bB}A`@wA\\wD`AyD~@}@TiBd@AAAAAAAAAAC?A?A@C@A?AB?@AB?@?@?@_ARcB`@MB{A`@uA`@Lt@ZhBJn@J`@GFMLIJQb@a@t@MVGHGFGFQJWHkAJi@FQDYJGBJXRd@|@tB~ArDHRFNDNFPDRFTJh@FXBJ@P?RCHCNEDEFAHAH@H?DBD@BBB@F?JAJ?JDXNv@Bd@BXH`@Fd@Dl@@^@b@?X@\\Ad@A`@?XC\\Eh@Gn@Eb@Kj@I`@Mf@K^Md@Qf@Uh@Wf@[l@_@t@a@r@Wf@Yj@Wf@Uj@O^K^Oh@Mf@Ib@Kj@In@Ip@E|@EfACbCElBCtACp@E|@KnAK|@MdAQnAQpA_@dCKr@UzAStAMpAO`BKdBIdBEdBAxA?xA@hBBxAFzAFrAHpALvANzANhARxAN~@TjAHb@h@hCh@lC`AtEbAzEbA`Fh@lCz@lEl@zCl@bD^pBfA~Fp@~Dn@nDn@jDp@`El@nD`@`Cn@xDd@pCt@lEn@rDr@fE`@dCj@~CR`ARx@T~@Tv@Tv@\\bAZz@\\`AZr@Th@Vh@Xh@Xl@^n@d@|@f@v@r@dAz@jAv@bAr@z@dAnAbAlAjB|BtAbBtA`BfArAnAzAdArAx@lAf@v@d@v@b@t@h@fA`@x@\\t@d@dAd@jAj@xAd@hAj@rAf@nAd@jAr@|A^v@Zr@\\n@^r@h@x@l@`ApAlBt@dApAbB`AbAvAvAbAz@`BzArAjA|AvAhAfAn@n@Z^d@j@f@l@b@n@`@r@Zj@V`@b@`AZz@Z|@Tv@V|@Px@Nz@P~@NnAJ|@Lv@Jp@Np@Nn@Pr@Pn@J`@Zl@Vh@V^d@n@\\`@`@`@FFf@^j@^h@Z^P|@\\`@N^PTLTND@ZTVP\\Xn@b@d@Zf@\\JFJDBBx@d@x@j@|@t@n@l@d@h@~@bA`@`@f@d@h@f@~@v@|AlAbAz@jAhAv@v@x@~@x@bAjA~AzAtBh@v@hAdBr@lAt@vAp@pAdAvBjAhC\\x@j@|Av@fCDP@HBH@D`@jBTp@Tv@Z~@\\`ATh@Xv@^bAb@jAVv@Vv@Rp@Ld@DPDLFR@DTr@Rf@^l@RVZ\\h@b@n@^j@Vv@T|@Tt@Th@PVHj@Vd@Vr@b@l@`@r@b@f@Zp@Zp@Xn@Tx@VpA\\fAVv@Rh@Nl@Rh@R^Pj@^ZPn@d@n@j@l@n@f@l@j@p@j@r@\\d@d@h@f@h@`@^^Xf@\\l@d@l@d@d@`@LJLJZXRR^b@TVTZZb@\\d@PX^n@\\r@b@~@Z|@N\\Nh@Nd@XhAPx@F^DJBJH^^hBNx@l@vC`@lBXpALh@DPJZLZNZNZTb@?@PXP\\PZFLHPFLHVJZNp@VhATbAXlAPt@FXH\\Nn@Nt@Nj@Pp@L`@DLPd@Rh@Rb@JTNVLV`@h@\\d@t@n@JJd@^z@l@bAj@dAb@`AZHBb@J`ANvAN~BPtCVrCTvCRfCRfDT`F^vCRfDTtALr@D`@Dh@Ht@LlAXt@NdAZp@R\\Lh@R|@b@tAr@~@l@hAx@lAdAhAhAtAxAz@`AxAzAbBfBxA|ArAxAt@v@h@j@fBjBdBhBl@n@l@r@TTfBlBhBlBhBlBNPhAlAzAbBtBfCrCzDf@t@^j@|AzBX`@xDjGhDfGdBzCjApBhC~EZh@bBxCPZPZ\\`@\\b@\\b@\\^\\\\\\Z^X\\V^V^XD@ZT^V`@X`@V`@X`@V`@X^V`@X`@V`@X^V`@V`@X`@X`@V`@X`@X`@V`@X^Vd@Zd@\\b@^^`@^b@Xd@Xf@Tf@Rh@Nj@Nj@Jh@Jl@Hj@Jj@Hj@Jj@ZzBRfARx@Pp@Tr@Xt@Zn@\\n@^f@Zd@b@f@b@b@p@j@n@b@p@`@~@b@z@\\f@L`ATt@Lr@HdAFnBFlBFf@@d@?jDHxELZ@jBD|AFbADrANpARTDRDtBf@l@N`@J\\Jb@NZL`@P\\Lf@Tl@XlAj@xAv@x@`@f@Vh@Xf@Vj@VnAn@pAp@hAl@pAp@z@b@xAv@b@TTLHDh@XzBjAjDhBrCxAhB`AhB~@pAp@fB~@tAp@fAh@`A`@t@VnBr@tAf@XJXJJDVH@?fA^NFbCz@nBr@|Ah@FBfA^r@Td@PrAf@tEbBbAb@bA`@jAh@pAj@JDb@Pd@Rd@Td@Rd@Rd@Td@Rd@Rf@Rd@Tf@Rf@Td@Rf@Rd@Tf@Rd@Tf@Rd@Rf@Td@Rf@Rd@Tf@Rf@Tf@Tf@Td@Th@Th@Tf@Xf@Vf@Vd@Xf@Xd@Xd@Xb@Zd@Zd@Xb@Zd@Zb@Xd@Zd@Zb@Xb@Zd@Xb@Zb@Zd@Xb@Zd@Xb@Zd@Zb@Xd@ZZXRLNNPLNLPLNLPNNJNLNLNLNJNLPLPLTNTPRNTNRLRLPLPLLHHJDL@D?FCHABGJ`BdA^Vp@f@l@`@`@TVTHJFHHJFHFJHJFJFJLPJPPVd@r@^j@`@n@BDFHRZJNLRLPFFHLBFPTFLHJJPJLFHR\\TXV^V`@T\\\\f@R\\d@t@^l@Zd@PXRZT\\`@n@NTgBhAQLaC|AEG]a@uAx@e@VQJC@aAl@yAx@iAn@KHm@aAa@m@]g@S]w@gAbBqAv@m@~AuAHEbA{@d@_@bCmBfBsAHGLKLKMSU_@w@kAU]U]MSi@y@e@s@S[EEEEPUH?F?B?HBJHJHLLLNNNNNNNNPPNTVXVl@h@j@d@h@h@h@j@RTd@ZhAlAj@l@n@p@f@j@n@p@j@l@XZZ\\f@j@n@t@j@v@f@|@l@nAZ~@\\nAXrAPtAHvADvA?vA?vA?xABvAFvAJtAPvAVrAZrA^nAN^Vh@dDdGT`@z@tAb@t@`@x@^|@N^J`@Pn@FTT`AVdAXdA^fAd@dAj@fAn@dAv@`Az@z@~@v@dAp@dAj@b@Rd@Rd@Nb@NB?FBPDJBf@Lf@Hh@Hf@Fh@DrAHrAHtAFrAFpAFpAFpAHz@F|@HnAPlARnAXdAZhAb@`ClAtBjA|BvAxBfBZ\\j@l@`@f@bAtAr@~@r@~@v@`Az@|@~@|@~@v@bAv@`Av@`@Z^Z`@Xb@Zb@Vd@Vd@Tf@Rf@Pf@Ph@N^Hr@Lj@Hj@Fj@Dj@Bj@@l@?j@Aj@Cj@Cj@Gj@Ih@Kj@Kh@Of@Qh@Qr@YxAm@|@_@h@Qj@Oh@Ml@Kj@Ij@Il@El@CxAAn@@h@Br@Dl@Fl@J~@PhAZj@Rj@Rj@Rj@Rj@Rj@PVFNDD@l@Nl@Nn@Jn@Jn@Hn@Fp@Fn@Dp@Bn@@p@?n@Ap@An@Cn@El@Ef@ClC[j@IpAQt@Kl@Il@Ij@Il@I^Gv@Kj@Il@Ij@Il@Gl@Il@Gl@En@Gl@Cl@Cl@Cn@Al@?l@?T?N@H?l@@l@@n@Dl@Dj@Dl@Fl@Fj@Hj@Hj@Jj@Jh@Jh@Nh@Lh@Nh@Lf@Nf@Lh@Nf@Lf@Lh@Lf@Jf@Hh@Hf@Hf@Ff@Df@Df@Bf@Bf@@f@@f@@f@?f@Af@Ad@Af@Cd@Ed@Cd@Gf@Ed@Id@Gf@KlAUjA]`Bg@RGn@S|CcAlC}@|CcAxCcA`EsAxCaA|CcA~Ai@fBk@ZKxCaAxCeAlAa@jAg@jAi@jAm@b@WdAs@n@e@HGHG`Au@`Au@~@q@bAm@fAk@fAg@hAc@jA_@jAYlAWlAQlAO`AGtAGt@A~A?`C@lB?nAAnAElAGlAKlAMjAQnASlAWlA[jA]jAa@hAc@fAg@p@[zA{@bAm@`As@`Au@|@w@|@y@x@{@x@}@v@{@v@}@x@{@v@{@v@}@x@{@v@}@x@}@v@{@v@{@|AcBfAoAt@y@v@{@v@{@d@k@HGDGj@q@f@k@v@}@t@_Av@_Av@}@t@_Av@}@l@u@NQl@s@r@}@t@{@r@{@X]Z]X]X]X_@Z]Z]Z[\\]\\[^[^Y`@[p@c@r@g@bAo@`Aq@`Ao@`Ao@`Ao@`Ao@`Aq@dAq@`@YhAm@hAm@hAi@jAg@lAc@lAa@pA]nAYrA[tA[HAVGt@QtA[vA[tA[vA[dBa@jBa@tA[rA]pAa@nAe@lAi@hAk@hAk@fAk@dAi@dAk@bAg@`Ag@bAe@bAa@dA_@fA[fAWjBe@lCs@dAWvD_AbBe@jBi@hBq@`Ae@bAi@z@g@|@g@`@U`Ag@`Ac@dA_@`@MdA[TEJCd@KhASfAOhAMhAOhASdAYdA[dAc@`Ag@`Ak@~@m@n@e@l@a@`Ai@`@Qz@_@f@QdA[fAUhAQjAMjAGjAClA?H?N?p@AjA?jAAtBA`DA`DAlAAjAEjAIZCr@GjAQlASjAWjA[jA_@fAa@hAe@dAi@bAk@bAo@`Ao@bAo@bAo@`Ao@`Am@~@m@z@i@BCJGt@c@`Ag@bAg@fAc@dAc@n@Uz@YfA_@hBo@v@Wp@Wt@Yr@YbAe@bAk@bAm@~@o@z@u@z@w@n@q@|@aAv@{@`AeAl@m@x@u@|@q@~@k@`Ai@\\MLGXMfA]dAWb@KfAOhAOfAKjAOfAUfAWdA_@bAa@bAg@`Ai@`Ak@^QLGTKbAc@fA]nAYbASjBWpBUhAMfAOfBUpAOJAbBUjAMhAOjAKlAIlAClAAnA?pADbAFxBN~BNpAHrAHpAJpAHpAJnANpANlAPnAPl@JPBNBpAPhC^nBX`AN`BVrARfANJBtARrARrAPrALrAHrADpA@nA?pAEnAInAIr@GTCB?nAKjAKjAIbAIrAKhCSzAKlAGlAElAClA?lABlADlAHnAJlANnAPjARlAPlAP|@JNBD?hAHjAFjABhA?hAAdAChACb@AJ?ZAd@?f@?f@@lAHlALlARjAXhA^fAb@dAj@ZPPJVNbAn@dAn@bAn@lBlAnAt@|Az@hAh@lAb@jA`@hAZhAVtAVpCZL@H?v@DlAFlA@jAAlAElAGjAKd@GHAZElASjAUjAYhA[fA[hA]hA]hA]hA]hA_@hA_@lBo@hA_@fA_@fA_@fA_@hAa@hAa@fAa@hAa@JEJEn@UfAc@hAa@hAa@fAe@dAg@dAg@|@g@PKt@c@~@o@~@o@|@q@|@u@z@u@x@y@x@{@Z]v@}@v@}@v@}@FGHKd@i@v@_Av@}@x@y@z@y@z@y@z@s@~@s@~@q@^WvIiG`@WfAy@f@e@z@y@x@y@v@}@@CHK`AqAr@cAp@cAp@cAp@eAl@}@DEDGj@}@p@cAr@cAr@aAv@_Av@}@z@y@|@y@BANOj@c@`Au@bAo@fAo@dAi@hAi@`Aa@DCjAc@j@U\\MjAe@hAc@jAc@rAi@`Bm@v@[tAi@fAc@fAa@dAa@dAa@bAa@dA_@bAa@bAa@bAa@FCPGh@W`Ae@`Ag@`Ai@~@k@@CHEp@e@~@o@|@s@z@s@x@w@x@y@v@y@v@}@t@_Ar@_Ap@cAn@cAn@eAj@eATa@Ve@l@cAj@eAj@eAh@_An@gAn@aAr@cAb@m@j@q@Z_@lAsAdAeAx@u@|@u@~@u@~@q@~@q@^WROJG~@q@~@q@|@o@@A|@o@~@q@|@o@|@o@z@q@z@u@z@u@x@y@d@g@RSv@y@t@{@t@y@t@y@t@w@t@{@v@y@t@{@v@{@v@y@t@{@v@y@v@{@FEFGh@i@x@w@x@w@x@u@x@w@v@s@v@u@t@q@r@q@r@q@t@o@p@o@\\[TSp@o@dB_BnBiBx@s@~@u@d@]fAq@j@[x@a@p@[p@Y~@[j@Qx@U^Id@Kp@Mn@G~@M|@GhDQpCMvAIv@CdAGx@ElAE|@Ev@Gz@C|@Ez@EdAEtAIhAEzAIfAGn@Cn@Gh@Ej@I`@Gf@If@Ij@OXIn@Oh@Sn@Q~@_@v@]p@a@l@[l@_@l@a@j@e@l@c@p@m@h@k@b@g@^c@\\c@Za@@ANW`@m@\\m@`@u@Vk@Zu@Xu@Rg@J]H[Po@Ru@TiALu@Jq@Hs@Hm@Dm@Dk@Dq@@a@BsAA}@@WCoAGwCKcDEsBCeACy@E}@Eq@O}AUoBWuBWsB[qCYcCWuBa@_D]}CY}BWuBQwAKmAA_@Ek@?cA?k@@m@@K?KBa@@[Di@Hs@Jm@Jo@Li@@CJc@Pi@To@Rk@Te@^s@b@s@l@{@p@{@x@cAx@cAf@m@v@aAd@o@^i@Zc@Zi@\\o@Zq@Xs@Pe@Le@ZqAZ{Af@{B\\aB^iBPaAJs@Fk@Bo@Bm@@q@Ak@Cs@Gm@Im@Ik@Om@Qo@Sm@Sc@Sa@Sa@U]EICCQUQSIK[[][g@a@a@We@Yi@Yk@Y{Aq@A?AAIEIEc@Qi@Yq@a@e@Y_@[k@e@e@k@_@c@_@o@[o@[s@Uq@Oo@Mo@?CCKAG?CCSCQC[C_@C]Ai@?o@Bs@@U@O@IHo@Hg@?CHa@@ANo@Ng@FSNa@`@}@BGDMVk@Zm@j@oAj@mAb@aABGBG@A\\u@fA_CbA{B~AkDpBoExAaDbAsBp@aB\\w@\\{@l@eBr@iCFSVaAX{AX_BXkBNiA@KDQBSTsAVqABOX{AVaAPk@FUH[\\{@LYFMDKN[f@}@v@sALQn@}@p@u@r@u@`A{@z@o@p@c@HEFE^URKtBgAt@]\\On@]v@_@v@_@ZQf@Yj@]v@m@f@g@`@c@PWBCPWR[\\o@Xm@^gANo@PgAJw@F_A@k@@eAAg@?KIsB_@aKCgAKoCIsBWkI?Y@e@Bc@Dc@Fc@Hc@J_@FURk@N]R]R[RYVYVWVWXUXUXWXUXUZWXUZWXW\\WZWZYZW\\WZWXUXWXUVSXUVSVUXUXUVUXUXUXUXUXUVUXUVUVWTWVYTYR[T[P]P]P_@L_@Na@Jc@Ja@Jc@Hc@Fc@Jc@Hc@Hc@Hc@Jc@Ja@Lc@Ja@La@Lc@Nc@Na@Na@Nc@Pa@R_@Pa@T_@T]V]V]XYZ[f@g@^]xAyA`B_B|A_B~B}BjBcBHIRSbA}@n@k@dAcAdAgAd@e@JKhAkAzA}A|B_CpByBtAwAbAgAZ]^e@jA}AfAwABET[v@eAj@s@hA{A\\c@l@y@rAgB|B{CjBiC~BkDxBgDnCeEjCsD^g@dA_BZi@Xk@b@cA`@y@f@_AXi@bA{AJQFIDGZk@zA}B~@wA`AqAbAgA|@y@fAs@`Ag@hAc@~@Uv@Kb@E^Ex@C~@A|A@lB@N?dAAp@E`AK`AO`AW~@Y|@c@fAo@j@g@p@m@l@q@f@o@b@u@bAcBRa@x@yAbAqBR]BIFK^s@p@qA^o@\\q@f@{@Xc@`@k@`AsApAeBrAcBp@_A`@g@f@u@R[Xg@Vg@Tg@~@aCt@oBb@gA^cAj@}ADIFQDMN]Vo@x@wBZw@Vo@BEp@uBNi@Jg@Jk@De@B[Bw@Aq@Ak@Cc@Gi@E[Kc@YmAg@gBo@_CyAgF}@aDsCcKcCyIUqAIYGUQm@Ww@GMGSUw@EU?O@O@MDOBITg@`@aANYB?HCLKBGBG?E@GAKGIACCEGGMGICD[x@wDR}@p@{CDADE@EbBb@Hc@@ICKCM`BaBPQHGF?V@HBnAXjCl@ZuAFY^iBBQh@qCP}@BMz@qDF[D@r@Pf@Np@Nj@Ld@LXF~AZ|@Rv@RLBd@J~A^B@F@XFv@Pn@NdATpBb@^HLBhAZ^uBBQX{ASGo@OWGYG",
+  "crs": "EPSG:4326",
+  "distanceUnit": "meter",
+  "timeUnit": "second",
+  "bbox": [
+    55.247732,
+    -21.339912,
+    55.47858,
+    -20.873335
+  ],
+  "distance": 81311.9,
+  "duration": 4464.2,
+  "constraints": [],
+  "portions": [
+    {
+      "start": "55.450302,-20.882002",
+      "end": "55.271082,-21.009437",
+      "distance": 27171.1,
+      "duration": 1604.8,
+      "bbox": [
+        55.271082,
+        -21.011938,
+        55.450302,
+        -20.873335
+      ],
+      "steps": [
+        {
+          "geometry": "nom~BkcmqI\\bB",
+          "attributes": {
+            "name": "R SAINTE-ANNE"
+          },
+          "distance": 54.9,
+          "duration": 10,
+          "instruction": {
+            "type": "depart",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "lpm~Bg`mqI}A`@wA\\wD`AyD~@}@TiBd@AAAAAAAAAAC?A?A@C@A?AB?@AB?@?@?@",
+          "attributes": {
+            "name": "R DE PARIS"
+          },
+          "distance": 444.1,
+          "duration": 70.1,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "`yl~B_xlqI_ARcB`@MB{A`@uA`@",
+          "attributes": {
+            "name": "AV DE LA VICTOIRE"
+          },
+          "distance": 208.4,
+          "duration": 31.900000000000002,
+          "instruction": {
+            "type": "turn",
+            "modifier": "slight right"
+          }
+        },
+        {
+          "geometry": "|ml~BatlqILt@ZhBJn@J`@",
+          "attributes": {
+            "name": "R LABOURDONNAIS"
+          },
+          "distance": 131,
+          "duration": 20.8,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "~ol~BollqIGFMLIJQb@a@t@MVGHGFGFQJWHkAJi@FQDYJGB",
+          "attributes": {
+            "name": "R LUCIEN GASPARIN"
+          },
+          "distance": 237.7,
+          "duration": 29.4,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "pel~BaelqIJXRd@|@tB~ArDHRFNDNFPDRFTJh@FXBJ@P?RCHCNED",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 361.8,
+          "duration": 60.8,
+          "instruction": {
+            "type": "end of road",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "hml~BqqkqIEFAHAH@H?DBD@BBB",
+          "attributes": {
+            "name": "RTE DU LITTORAL"
+          },
+          "distance": 33.4,
+          "duration": 14.8,
+          "instruction": {
+            "type": "turn",
+            "modifier": "slight right"
+          }
+        },
+        {
+          "geometry": "jml~BwokqI@F?JAJ?JDXNv@Bd@BXH`@Fd@Dl@@^@b@?X@\\Ad@A`@?XC\\Eh@Gn@Eb@Kj@I`@Mf@K^Md@Qf@Uh@Wf@[l@_@t@a@r@Wf@Yj@Wf@Uj@O^K^Oh@Mf@Ib@Kj@In@Ip@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 912.4,
+          "duration": 85.5,
+          "instruction": {
+            "type": "turn",
+            "modifier": "slight right"
+          }
+        },
+        {
+          "geometry": "jal~Bo|iqIE|@EfACbCElBCtACp@E|@KnAK|@MdAQnAQpA_@dCKr@UzAStAMpAO`BKdBIdBEdBAxA?xA@hBBxAFzAFrAHpALvANzANhARxAN~@TjAHb@h@hCh@lC`AtEbAzEbA`Fh@lCz@lEl@zCl@bD^pBfA~Fp@~Dn@nDn@jDp@`El@nD`@`Cn@xDd@pCt@lEn@rDr@fE`@dCj@~CR`ARx@T~@Tv@Tv@\\bAZz@\\`AZr@Th@Vh@Xh@Xl@^n@d@|@f@v@r@dAz@jAv@bAr@z@dAnAbAlAjB|BtAbBtA`BfArAnAzAdArAx@lAf@v@d@v@b@t@h@fA`@x@\\t@d@dAd@jAj@xAd@hAj@rAf@nAd@jAr@|A^v@Zr@\\n@^r@h@x@l@`ApAlBt@dApAbB`AbAvAvAbAz@`BzArAjA|AvAhAfAn@n@Z^d@j@f@l@b@n@`@r@Zj@V`@b@`AZz@Z|@Tv@V|@Px@Nz@P~@NnAJ|@Lv@Jp@Np@Nn@Pr@Pn@J`@Zl@Vh@V^d@n@\\`@`@`@FFf@^j@^h@Z^P|@\\`@N^PTLTN",
+          "attributes": {
+            "name": "Nouvelle Route du Littoral"
+          },
+          "distance": 7711.9,
+          "duration": 264.6,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "f`q~B}c}pID@ZTVP\\Xn@b@d@Zf@\\JFJDBBx@d@x@j@|@t@n@l@d@h@~@bA`@`@f@d@h@f@~@v@|AlAbAz@jAhAv@v@x@~@x@bAjA~AzAtBh@v@hAdBr@lAt@vAp@pAdAvBjAhC\\x@j@|Av@fCDP@HBH@D`@jBTp@Tv@Z~@\\`ATh@Xv@^bAb@jAVv@Vv@Rp@Ld@DPDLFR@DTr@Rf@^l@RVZ\\h@b@n@^j@Vv@T|@Tt@Th@PVHj@Vd@Vr@b@l@`@r@b@f@Zp@Zp@Xn@Tx@VpA\\fAVv@Rh@Nl@Rh@R^Pj@^ZPn@d@n@j@l@n@f@l@j@p@j@r@\\d@d@h@f@h@`@^^Xf@\\l@d@l@d@d@`@LJLJZXRR^b@TVTZZb@\\d@PX^n@\\r@b@~@Z|@N\\Nh@Nd@XhAPx@F^DJBJH^^hBNx@l@vC`@lBXpALh@DPJZLZNZNZTb@?@",
+          "attributes": {
+            "name": "Route du Littoral"
+          },
+          "distance": 4365.7,
+          "duration": 189.00000000000003,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "r|u~B{ewpIPXP\\PZFLHPFLHVJZNp@VhATbAXlAPt@FX",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 303.7,
+          "duration": 22,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "jcv~BguvpIH\\Nn@Nt@Nj@Pp@L`@DLPd@Rh@Rb@JTNVLV`@h@\\d@t@n@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 356.7,
+          "duration": 23.6,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "dmv~B{bvpIJJd@^z@l@bAj@dAb@`AZHBb@J`ANvAN~BPtCVrCTvCRfCRfDT`F^vCRfDTtALr@D`@Dh@Ht@LlAXt@NdAZp@R\\Lh@R|@b@tAr@~@l@hAx@lAdAhAhAtAxAz@`A",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1870.9,
+          "duration": 90.6,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "rny~Bc`upIxAzAbBfBxA|ArAxAt@v@h@j@fBjBdBhBl@n@l@r@TTfBlBhBlBhBlBNP",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 863,
+          "duration": 42.3,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "jqz~Bw{spIhAlAzAbBtBfCrCzDf@t@^j@|AzBX`@xDjGhDfGdBzC",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 963.5,
+          "duration": 46.5,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "ds{~BqnrpIjApBhC~EZh@bBxCPZPZ\\`@\\b@\\b@\\^\\\\\\Z^X\\V^V^XD@ZT^V`@X`@V`@X`@V`@X^V`@X`@V`@X^V`@V`@X`@X`@V`@X`@X`@V`@X^Vd@Zd@\\b@^^`@^b@Xd@Xf@Tf@Rh@Nj@Nj@Jh@Jl@Hj@Jj@Hj@Jj@ZzBRfARx@Pp@Tr@Xt@Zn@\\n@^f@Zd@b@f@b@b@p@j@n@b@p@`@~@b@z@\\f@L`ATt@Lr@HdAFnBFlBFf@@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 2373.9,
+          "duration": 119.4,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "xm~~BqpopId@?jDHxELZ@jBD|AFbADrANpARTDRDtBf@l@N`@J\\Jb@NZL`@P\\Lf@Tl@XlAj@xAv@x@`@f@Vh@Xf@Vj@VnAn@pAp@hAl@pAp@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1236.3,
+          "duration": 55.7,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "~n`_CkznpIz@b@xAv@b@TTLHDh@XzBjAjDhBrCxAhB`AhB~@pAp@fB~@tAp@fAh@`A`@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 844.4,
+          "duration": 47.3,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "lxa_CianpIt@VnBr@tAf@XJXJJDVH@?fA^NFbCz@nBr@|Ah@FBfA^r@Td@PrAf@tEbBbAb@bA`@jAh@pAj@JDb@Pd@Rd@Td@Rd@Rd@Td@Rd@Rf@Rd@Tf@Rf@Td@Rf@Rd@Tf@Rd@Tf@Rd@Rf@Td@Rf@Rd@Tf@Rf@Tf@Tf@Td@Th@Th@Tf@Xf@Vf@Vd@Xf@Xd@Xd@Xb@Zd@Zd@Xb@Zd@Zb@Xd@Zd@Zb@Xb@Zd@Xb@Zb@Zd@Xb@Zd@Xb@Zd@Zb@Xd@Z",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 2334.6,
+          "duration": 122.5,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "zle_Ck`lpIZXRLNNPLNLPLNLPNNJNLNLNLNJNLPLPLTNTPRNTNRLRLPLPLLHHJDL@D?FCHABGJ",
+          "attributes": {
+            "name": "N900120"
+          },
+          "distance": 357.6,
+          "duration": 42,
+          "instruction": {
+            "type": "turn",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "h{e_CyrkpI`BdA^Vp@f@l@`@`@TVTHJFHHJFHFJHJFJFJLPJPPVd@r@^j@`@n@BDFHRZJNLRLPFFHLBFPTFLHJJPJLFHR\\TXV^V`@T\\\\f@R\\d@t@^l@Zd@PXRZT\\`@n@NT",
+          "attributes": {
+            "name": "CHAUSSEE ROYALE"
+          },
+          "distance": 868.7,
+          "duration": 132.7,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "r{f_CaljpIgBhAQLaC|A",
+          "attributes": {
+            "name": "R POIVRE"
+          },
+          "distance": 168.6,
+          "duration": 35.1,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "vsf_CkfjpIEG]a@",
+          "attributes": {
+            "name": "R DU COMMERCE"
+          },
+          "distance": 29,
+          "duration": 14.2,
+          "instruction": {
+            "type": "end of road",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "rrf_CugjpIuAx@e@VQJC@aAl@",
+          "attributes": {
+            "name": "R RHIN ET DANUBE"
+          },
+          "distance": 138.7,
+          "duration": 34,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "~kf_CgcjpI??",
+          "attributes": {
+            "name": "R RHIN ET DANUBE"
+          },
+          "distance": 0,
+          "duration": 0,
+          "instruction": {
+            "type": "arrive",
+            "modifier": "left"
+          }
+        }
+      ]
+    },
+    {
+      "start": "55.271082,-21.009437",
+      "end": "55.478167,-21.339317",
+      "distance": 54140.8,
+      "duration": 2859.4,
+      "bbox": [
+        55.247732,
+        -21.339912,
+        55.47858,
+        -21.007633
+      ],
+      "steps": [
+        {
+          "geometry": "~kf_CgcjpIyAx@iAn@KH",
+          "attributes": {
+            "name": "R RHIN ET DANUBE"
+          },
+          "distance": 114.4,
+          "duration": 20.6,
+          "instruction": {
+            "type": "depart",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "nff_Cs_jpIm@aAa@m@]g@S]w@gA",
+          "attributes": {
+            "name": "R EVARISTE DE PARNY (ST-PAUL)"
+          },
+          "distance": 166.8,
+          "duration": 31,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "t`f_CqgjpIbBqAv@m@~AuAHEbA{@d@_@bCmBfBsAHGLKLK",
+          "attributes": {
+            "name": "R SUFFREN"
+          },
+          "distance": 452.3,
+          "duration": 93.3,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "vtf_CkxjpIMSU_@w@kAU]U]MSi@y@e@s@S[EEEE",
+          "attributes": {
+            "name": "CHAUSSEE ROYALE"
+          },
+          "distance": 236.3,
+          "duration": 37.3,
+          "instruction": {
+            "type": "continue",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "plf_CqckpIPU",
+          "attributes": {
+            "name": "N900122"
+          },
+          "distance": 15.3,
+          "duration": 6.2,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "bmf_CgdkpIH?F?B?HBJHJHLLLNNNNNNNNPPNTVXVl@h@j@d@h@h@h@j@RTd@Z",
+          "attributes": {
+            "name": "N900122"
+          },
+          "distance": 327.4,
+          "duration": 39.9,
+          "instruction": {
+            "type": "continue",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "`{f_CwwjpIhAlAj@l@n@p@f@j@n@p@j@l@XZZ\\f@j@n@t@j@v@f@|@l@nAZ~@\\nAXrAPtAHvADvA?vA?vA?xABvAFvAJtAPvAVrAZrA^nAN^Vh@dDdGT`@z@tAb@t@`@x@^|@N^J`@Pn@FTT`AVdAXdA^fAd@dAj@fAn@dAv@`A",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 1997.3,
+          "duration": 110.00000000000001,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "lkh_CgogpIz@z@~@v@dAp@dAj@b@Rd@Rd@Nb@NB?FBPDJBf@Lf@Hh@Hf@Fh@DrAHrAHtAFrAFpAFpAFpAHz@F|@HnAPlARnAXdAZhAb@`ClAtBjA|BvAxBfBZ\\j@l@`@f@bAtAr@~@r@~@v@`Az@|@~@|@~@v@bAv@`Av@`@Z^Z`@Xb@Zb@Vd@Vd@Tf@Rf@Pf@Ph@N^Hr@Lj@Hj@Fj@D",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 2255.3,
+          "duration": 77.19999999999999,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "pyk_CitepIj@Bj@@l@?j@Aj@Cj@Cj@Gj@Ih@Kj@Kh@Of@Qh@Qr@YxAm@|@_@h@Qj@Oh@Ml@Kj@Ij@Il@El@CxAAn@@h@Br@Dl@Fl@J~@PhAZj@Rj@Rj@Rj@Rj@Rj@PVFNDD@l@Nl@Nn@Jn@Jn@Hn@Fp@Fn@Dp@Bn@@p@?n@Ap@An@Cn@El@Ef@ClC[j@IpAQt@Kl@Il@Ij@Il@I^Gv@Kj@Il@Ij@Il@Gl@Il@Gl@En@Gl@Cl@Cl@Cn@Al@?l@?T?N@H?l@@l@@n@Dl@Dj@Dl@Fl@Fj@Hj@Hj@Jj@Jh@Jh@Nh@Lh@Nh@Lf@Nf@Lh@Nf@Lf@Lh@Lf@J",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 2836.4,
+          "duration": 122.30000000000001,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "dup_CisepIf@Hh@Hf@Hf@Ff@Df@Df@Bf@Bf@@f@@f@@f@?f@Af@Ad@Af@Cd@Ed@Cd@Gf@Ed@Id@Gf@KlAUjA]`Bg@RGn@S|CcAlC}@|CcAxCcA`EsAxCaA|CcA~Ai@fBk@ZKxCaAxCeAlAa@jAg@jAi@jAm@b@WdAs@n@e@HGHG`Au@`Au@~@q@bAm@fAk@fAg@hAc@jA_@jAYlAWlAQlAO`AGtAGt@A~A?`C@",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 2771.5,
+          "duration": 95.60000000000001,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "|fu_C{dgpIlB?nAAnAElAGlAKlAMjAQnASlAWlA[jA]jAa@hAc@fAg@p@[zA{@bAm@`As@`Au@|@w@|@y@x@{@x@}@v@{@v@}@x@{@v@{@v@}@x@{@v@}@x@}@v@{@v@{@|AcBfAoAt@y@v@{@v@{@d@k@HGDGj@q@f@k@v@}@t@_Av@_Av@}@t@_Av@}@l@u@NQl@s@r@}@t@{@r@{@X]Z]X]X]X_@Z]Z]Z[\\]\\[^[^Y`@[p@c@r@g@bAo@`Aq@`Ao@`Ao@`Ao@`Ao@`Aq@dAq@`@YhAm@hAm@hAi@jAg@lAc@lAa@pA]nAYrA[tA[HAVGt@QtA[vA[tA[vA[dBa@jBa@tA[rA]pAa@nAe@lAi@hAk@hAk@fAk@dAi@dAk@bAg@`Ag@bAe@bAa@dA_@fA[fAWjBe@lCs@dAWvD_AbBe@jBi@hBq@`Ae@bAi@z@g@|@g@`@U`Ag@`Ac@dA_@`@MdA[TEJCd@KhASfAOhAMhAOhASdAYdA[dAc@`Ag@`Ak@~@m@n@e@l@a@`Ai@`@Qz@_@f@QdA[fAUhAQjAMjAGjAClA?H?N?p@AjA?",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 6630.1,
+          "duration": 237.60000000000002,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "lh_`C_|lpIjAAtBA`DA`DAlAAjAEjAIZCr@GjAQlASjAWjA[jA_@fAa@hAe@dAi@bAk@bAo@`Ao@bAo@bAo@`Ao@`Am@~@m@z@i@BCJGt@c@`Ag@bAg@fAc@dAc@n@Uz@YfA_@hBo@v@Wp@Wt@Yr@YbAe@bAk@bAm@~@o@z@u@z@w@n@q@|@aAv@{@`AeAl@m@x@u@|@q@~@k@`Ai@\\MLGXMfA]dAWb@KfAOhAOfAKjAOfAUfAWdA_@bAa@bAg@`Ai@`Ak@^QLGTKbAc@fA]nAYbASjBWpBUhAMfAOfBUpAOJAbBUjAMhAOjAKlAIlAClAAnA?pADbAFxBN~BNpAHrAHpAJpAHpAJnANpANlAPnAPl@JPBNBpAPhC^nBX`AN`BVrARfANJBtARrARrAPrALrAHrADpA@nA?pAEnAInAIr@GTCB?nAKjAKjAIbAIrAKhCSzAKlAGlAElAClA?lABlADlAHnAJlANnAPjARlAPlAP|@JNBD?hAHjAFjABhA?hAAdAChACb@AJ?ZAd@?f@?f@@lAHlALlARjAXhA^fAb@dAj@ZPPJVNbAn@dAn@bAn@lBlAnAt@|Az@hAh@lAb@jA`@hAZhAVtAVpCZL@H?v@DlAFlA@jAAlAElAGjAKd@GHAZElASjAUjAYhA[fA[hA]hA]hA]hA]hA_@hA_@lBo@hA_@fA_@fA_@fA_@hAa@hAa@",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 9023.8,
+          "duration": 478.4,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "vgn`CiznpIfAa@hAa@JEJEn@UfAc@hAa@hAa@fAe@dAg@dAg@|@g@PKt@c@~@o@~@o@|@q@|@u@z@u@x@y@x@{@Z]v@}@v@}@v@}@FGHKd@i@v@_Av@}@x@y@z@y@z@y@z@s@~@s@~@q@^WvIiG`@WfAy@f@e@z@y@x@y@v@}@@CHK`AqAr@cAp@cAp@cAp@eAl@}@DEDGj@}@p@cAr@cAr@aAv@_Av@}@z@y@|@y@BANOj@c@`Au@bAo@fAo@dAi@hAi@`Aa@DCjAc@j@U\\MjAe@hAc@jAc@rAi@`Bm@v@[tAi@fAc@fAa@dAa@dAa@bAa@dA_@bAa@bAa@bAa@FCPGh@W`Ae@`Ag@`Ai@~@k@@CHEp@e@~@o@|@s@z@s@x@w@x@y@v@y@v@}@t@_Ar@_Ap@cAn@cAn@eAj@eATa@Ve@l@cAj@eAj@eAh@_An@gAn@aAr@cAb@m@j@q@Z_@lAsAdAeAx@u@|@u@~@u@~@q@~@q@^WROJG~@q@~@q@|@o@@A|@o@~@q@|@o@|@o@z@q@z@u@z@u@x@y@d@g@RSv@y@t@{@t@y@t@y@t@w@t@{@v@y@t@{@v@{@v@y@t@{@v@y@v@{@FEFGh@i@x@w@x@w@x@u@x@w@v@s@v@u@t@q@r@q@r@q@t@o@p@o@\\[TSp@o@",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 6910.3,
+          "duration": 300.2,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "|qw`Ci~vpIdB_BnBiBx@s@~@u@d@]fAq@j@[x@a@p@[p@Y~@[j@Qx@U^Id@Kp@Mn@G~@M|@G",
+          "attributes": {
+            "name": "Route des Tamarins"
+          },
+          "distance": 711.3,
+          "duration": 24.7,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "ptx`CgrwpIhDQpCMvAIv@CdAGx@ElAE|@Ev@Gz@C|@Ez@EdAEtAIhAEzAIfAGn@Cn@Gh@Ej@I`@Gf@If@Ij@OXIn@Oh@Sn@Q~@_@v@]p@a@l@[l@_@l@a@j@e@l@c@p@m@h@k@b@g@^c@\\c@Za@@ANW`@m@\\m@`@u@Vk@Zu@Xu@Rg@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1701.2,
+          "duration": 57.2,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "vh{`CwuxpIJ]H[Po@Ru@TiALu@Jq@Hs@Hm@Dm@Dk@Dq@@a@BsAA}@@WCoAGwCKcDEsBCeACy@E}@Eq@O}AUoBWuBWsB[qCYcCWuBa@_D]}CY}BWuBQwAKmAA_@Ek@?cA?k@@m@@K?KBa@@[Di@Hs@Jm@Jo@Li@@CJc@Pi@To@Rk@Te@^s@b@s@l@{@p@{@x@cAx@cAf@m@v@aAd@o@^i@Zc@Zi@\\o@Zq@Xs@Pe@Le@ZqAZ{Af@{B\\aB^iBPaAJs@Fk@Bo@Bm@@q@Ak@Cs@Gm@Im@Ik@Om@Qo@Sm@Sc@Sa@Sa@U]EICCQUQSIK[[][g@a@a@We@Yi@Yk@Y",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 3558.7,
+          "duration": 141.79999999999998,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "vq{`Cqz~pI{Aq@A?AAIEIEc@Qi@Yq@a@e@Y_@[k@e@e@k@_@c@_@o@[o@[s@Uq@Oo@Mo@?CCKAG?CCSCQC[C_@C]Ai@?o@Bs@@U@O@IHo@Hg@?CHa@@ANo@Ng@FSNa@`@}@BGDMVk@Zm@j@oAj@mAb@aABGBG@A\\u@fA_CbA{B~AkDpBoExAaDbAsBp@aB\\w@\\{@l@eBr@iCFS",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1898.4,
+          "duration": 81.19999999999999,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "|`|`CwzaqIVaAX{AX_BXkBNiA@KDQBSTsAVqABOX{AVaAPk@FUH[\\{@LYFMDKN[f@}@v@sALQn@}@p@u@r@u@`A{@z@o@p@c@HEFE^URKtBgAt@]\\On@]v@_@v@_@ZQf@Yj@]v@m@f@g@`@c@PWBCPWR[\\o@Xm@^gANo@PgAJw@F_A@k@@eAAg@?K",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1742.2,
+          "duration": 115.8,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "rt}`CkmdqIIsB_@aKCgAKoCIsBWkI?Y@e@Bc@Dc@Fc@Hc@J_@FURk@N]R]R[RYVYVWVWXUXUXWXUXUZWXUZWXW\\WZWZYZW\\WZWXUXWXUVSXUVSVUXUXUVUXUXUXUXUXUVUXUVUVWTW",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1552.7,
+          "duration": 76.8,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "`u~`CazfqIVYTYR[T[P]P]P_@L_@Na@Jc@Ja@Jc@Hc@Fc@Jc@Hc@Hc@Hc@Jc@Ja@Lc@Ja@La@Lc@Nc@Na@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 501.2,
+          "duration": 18.200000000000003,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "z`_aCeugqINa@Nc@Pa@R_@Pa@T_@T]V]V]XYZ[f@g@^]xAyA`B_B|A_B~B}BjBcB",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 666.4,
+          "duration": 28.799999999999997,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "rz_aCarhqIHIRSbA}@n@k@dAcAdAgAd@e@JKhAkAzA}A|B_CpByBtAwAbAgAZ]^e@jA}AfAwABET[v@eAj@s@hA{A\\c@l@y@rAgB|B{CjBiC~BkDxBgDnCeEjCsD^g@dA_BZi@Xk@b@cA`@y@f@_AXi@bA{AJQFIDGZk@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 2236.1,
+          "duration": 83.80000000000001,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "hmbaCiwkqIzA}B~@wA`AqAbAgA|@y@fAs@`Ag@hAc@~@Uv@Kb@E",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 519.2,
+          "duration": 24.2,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "xccaC{ilqI^Ex@C~@A|A@lB@N?dAAp@E`AK`AO`AW~@Y|@c@fAo@j@g@p@m@l@q@f@o@b@u@bAcBRa@x@yAbAqBR]BIFK^s@p@qA^o@\\q@f@{@Xc@`@k@`AsApAeBrAcBp@_A`@g@f@u@R[Xg@Vg@Tg@",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 1559.2,
+          "duration": 79.5,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "tceaCeanqI~@aCt@oBb@gA^cAj@}ADIFQDM",
+          "attributes": {
+            "name": "N1"
+          },
+          "distance": 301.7,
+          "duration": 21.2,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "nkeaCkqnqIN]Vo@x@wBZw@Vo@BE",
+          "attributes": {
+            "name": "N3"
+          },
+          "distance": 181.7,
+          "duration": 22,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "hpeaC_{nqIp@uBNi@Jg@Jk@De@B[Bw@Aq@Ak@Cc@Gi@E[Kc@YmAg@gBo@_CyAgF}@aDsCcKcCyI",
+          "attributes": {
+            "name": "N3"
+          },
+          "distance": 1129.5,
+          "duration": 62.7,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight left"
+          }
+        },
+        {
+          "geometry": "laeaCwzpqIUqAIYGUQm@Ww@GMGSUw@EU?O@O@MDOBITg@`@aANYB?HCLKBGBG",
+          "attributes": {
+            "name": "N900370"
+          },
+          "distance": 336.4,
+          "duration": 40.9,
+          "instruction": {
+            "type": "fork",
+            "modifier": "slight right"
+          }
+        },
+        {
+          "geometry": "haeaC{lqqI?E@GAKGIACCEGGMGIC",
+          "attributes": {
+            "name": ""
+          },
+          "distance": 47.9,
+          "duration": 17,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "z_eaC}nqqID[x@wDR}@p@{CDADE@E",
+          "attributes": {
+            "name": "BD BANK"
+          },
+          "distance": 245.7,
+          "duration": 30.6,
+          "instruction": {
+            "type": "turn",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "ndeaCy|qqIbBb@",
+          "attributes": {
+            "name": "R BORY SAINT VINCENT"
+          },
+          "distance": 58.9,
+          "duration": 13.5,
+          "instruction": {
+            "type": "end of road",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "rgeaCu{qqIHc@@ICKCM",
+          "attributes": {
+            "name": "R VICTOR SCHOELCHER"
+          },
+          "distance": 38.2,
+          "duration": 8.8,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "vgeaC}}qqI`BaBPQHGF?V@HBnAXjCl@",
+          "attributes": {
+            "name": "R VICTOR SCHOELCHER"
+          },
+          "distance": 246.4,
+          "duration": 37.2,
+          "instruction": {
+            "type": "continue",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "zseaCk_rqIZuAFY^iBBQh@qCP}@BMz@qDF[",
+          "attributes": {
+            "name": "R DE LA CHARITE"
+          },
+          "distance": 362.2,
+          "duration": 69.60000000000001,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "fzeaCctrqID@r@Pf@Np@Nj@Ld@LXF~AZ|@Rv@RLBd@J~A^B@F@XFv@Pn@NdAT",
+          "attributes": {
+            "name": "R RODIER"
+          },
+          "distance": 480.3,
+          "duration": 88.3,
+          "instruction": {
+            "type": "end of road",
+            "modifier": "right"
+          }
+        },
+        {
+          "geometry": "dtfaCskrqIpBb@^HLBhAZ",
+          "attributes": {
+            "name": "R DESIRE BARQUISSEAU"
+          },
+          "distance": 135.5,
+          "duration": 17.2,
+          "instruction": {
+            "type": "new name",
+            "modifier": "straight"
+          }
+        },
+        {
+          "geometry": "n{faCeirqI^uBBQX{A",
+          "attributes": {
+            "name": "RLE LISLET GEOFFROY"
+          },
+          "distance": 123.4,
+          "duration": 26.9,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "l}faCiprqISGo@OWGYG",
+          "attributes": {
+            "name": "R AUGUSTIN ARCHAMBAUD"
+          },
+          "distance": 68.9,
+          "duration": 21.9,
+          "instruction": {
+            "type": "turn",
+            "modifier": "left"
+          }
+        },
+        {
+          "geometry": "vyfaCqqrqI??",
+          "attributes": {
+            "name": "R AUGUSTIN ARCHAMBAUD"
+          },
+          "distance": 0,
+          "duration": 0,
+          "instruction": {
+            "type": "arrive",
+            "modifier": "left"
+          }
+        }
+      ]
+    }
+  ]
+}

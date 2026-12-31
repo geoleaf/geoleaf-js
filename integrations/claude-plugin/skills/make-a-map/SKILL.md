@@ -25,7 +25,7 @@ than one made in thirty, in time and in energy.
 - **Group the calls that do not depend on each other in one turn**: several `inspect_source`, or
   `set_style`, `set_fields` and `set_view` once the layers are added. The server applies the writes
   to one profile one after the other. A call that needs another's answer waits for the next turn:
-  `add_layer` before styling it, `set_itinerary` before `set_circuits`.
+  `add_layer` before styling it.
 - **If the tools are loaded on demand, load all the `geoleaf` tools the map needs in one search.**
 - **Do not check what was just checked.** Each writing tool validates the whole profile before
   writing, and refuses a change that would break it. `validate_profile` is for a profile written
@@ -77,10 +77,8 @@ than one made in thirty, in time and in energy.
    `recommend_sources` lists, with its credit. The menu of the map is right by default: call
    `set_menu` only when the user asks for other tabs, fewer buttons or other names, after
    `describe_params` with `file: "menu"`, which lists the functions.
-7. **For walks and hikes**, `set_itinerary` adds the route search (travel mode `hike` follows mountain
-   paths). It needs the address of an engine: ask the user for theirs, or name the public one with its limits and
-   tell the user; then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
-   elevation profile. Call `set_itinerary` first: the circuits' "Go" and "Start" need it.
+7. **For walks and hikes**, `set_circuits` turns the lines of a layer into circuits, whose card opens an
+   elevation profile. Add the `follow` action only when the user wants to be guided on the ground.
 8. **For a map that moves through time** ("since 1950", "year by year", "a slideshow"),
    `recommend_sources` takes `years`, and `inspect_source` tells which columns hold dates. Then
    `set_timeline` dates every layer in one call: the map gets a bar with play, pause and a speed.
@@ -127,10 +125,12 @@ of days: the tracks, and the stages.
 6. **Add both layers.** Credit the tracks as the engine asks. The stages have no producer: write "Stages
    proposed by an AI assistant, to be checked" as their `attribution`, in the map's language, and
    "Unspecified" as their `licence`.
-7. **Give each a card** with `set_fields`: the title of the day, the photo (`widget: "image"`) and its credit right
+7. **Give each a card** with `set_fields` and `opens: "sidepanel"`: a click on a stage opens the panel at once, with
+   everything about the day, unless the user prefers the popup first. In it: the title of the day, the photo (`widget: "image"`) and its credit right
    under it (`photo_credit`, labelled "Photo"), then the link to
-   its page (`photo_page`, `widget: "link"`, `showLabel: false`: its label is already the text of the link), wherever the photo shows. With `photos`, show those three in the popup only (`surfaces`) and `photos` in the side
-   panel (`widget: "gallery"`), where each photo has its credit and opens in a viewer. Then its program, its tips, `km` and
+   its page (`photo_page`, `widget: "link"`, `showLabel: false`: its label is already the text of the link). With `photos`, show the gallery instead of those three
+   (`widget: "gallery"`): each photo has its credit there and opens in a viewer. If the popup opens first, keep the three
+   in the popup only (`surfaces`). Then its program, its tips, `km` and
    `minutes` (`widget: "number"`, with their unit). An engine that counts in metres and seconds needs two
    `derive` steps (`ratio`, by columns `per_km: 1000` and `per_min: 60` of your rows) with `decimals: 1` and
    `0`, then a `keep` that leaves both out.

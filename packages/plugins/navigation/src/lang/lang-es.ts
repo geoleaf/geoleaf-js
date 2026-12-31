@@ -61,6 +61,8 @@ const langTemplateEs: LangDict = {
         "Fuera de ruta: el servicio de rutas no respondió a tiempo. Nuevo intento automático.",
     "navigation.reroute.no-route": "Fuera de ruta: no hay ruta desde su posición.",
     "navigation.reroute.out-of-reach": "Fuera de ruta: demasiado lejos para el servicio de rutas.",
+    "navigation.reroute.unsupported-mode":
+        "Fuera de ruta: el servicio no calcula este modo de desplazamiento.",
     "navigation.reroute.refused": "Fuera de ruta: el servicio rechazó el nuevo cálculo.",
     "navigation.reroute.http": "Fuera de ruta: el servicio de rutas devolvió un error.",
     "navigation.reroute.malformed": "Fuera de ruta: respuesta ilegible del servicio.",

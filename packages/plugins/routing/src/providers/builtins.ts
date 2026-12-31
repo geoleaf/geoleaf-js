@@ -1,7 +1,7 @@
 /*!
  * @geoleaf-plugins/routing — Built-in provider registration
  *
- * Registers the two engines this package ships with. Imported for its side effect by `entry.ts`.
+ * Registers the engines this package ships with. Imported for its side effect by `entry.ts`.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -10,12 +10,13 @@ import { registerProvider } from "../provider.js";
 import { getPluginConfig } from "../config.js";
 import { createValhallaProvider } from "./valhalla.js";
 import { createOsrmProvider } from "./osrm.js";
-import { DEFAULT_TIMEOUT_MS } from "./http.js";
+import { DEFAULT_TIMEOUT_MS, IGN_ATTRIBUTION, BROUTER_ATTRIBUTION } from "./http.js";
+import type { IRouteProvider, RouteProviderFactory } from "../model.js";
 
 /**
  * ## Why registration is a side effect and not a call the host must remember
  *
- * The registry exists so an integrator can plug an engine this package does not know. The two it
+ * The registry exists so an integrator can plug an engine this package does not know. Those it
  * DOES know must not need that door: a plugin whose built-ins only work if the host calls a setup
  * function has a configuration that silently does nothing until someone reads the README.
  *
@@ -44,3 +45,59 @@ registerProvider("valhalla", (endpoint, { query }) =>
     createValhallaProvider(endpoint, timeoutMs(), query)
 );
 registerProvider("osrm", (endpoint, { query }) => createOsrmProvider(endpoint, timeoutMs(), query));
+
+/** What builds an adapter once its code is here. */
+type Create = (
+    endpoint: string,
+    timeoutMs: number,
+    query: Readonly<Record<string, string>>
+) => IRouteProvider;
+
+/**
+ * An engine whose code is fetched at its first computation: a page that does not use it pays
+ * nothing for it.
+ *
+ * Its credit is known at once, because `getProvider()` answers without computing anything.
+ *
+ * @param id Provider identifier.
+ * @param attribution The credit its data requires.
+ * @param load Fetches what builds the adapter.
+ * @returns The factory to register.
+ */
+function onDemand(
+    id: string,
+    attribution: string,
+    load: () => Promise<Create>
+): RouteProviderFactory {
+    return (endpoint, { query }) => {
+        const timeout = timeoutMs();
+        return {
+            id,
+            attribution,
+            async route(request) {
+                let create: Create;
+                try {
+                    create = await load();
+                } catch {
+                    // The file did not come: the user's situation is the one of an engine that
+                    // cannot be reached. The next computation asks for it again.
+                    return { ok: false, reason: "network" };
+                }
+                return create(endpoint, timeout, query).route(request);
+            },
+        };
+    };
+}
+
+registerProvider(
+    "ign",
+    onDemand("ign", IGN_ATTRIBUTION, async () => (await import("./ign.js")).createIgnProvider)
+);
+registerProvider(
+    "brouter",
+    onDemand(
+        "brouter",
+        BROUTER_ATTRIBUTION,
+        async () => (await import("./brouter.js")).createBrouterProvider
+    )
+);

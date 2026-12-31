@@ -1,0 +1,8 @@
+{
+  "status": 404,
+  "body": {
+    "error": {
+      "message": " No path found "
+    }
+  }
+}

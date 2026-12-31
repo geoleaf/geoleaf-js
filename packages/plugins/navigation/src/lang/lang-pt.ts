@@ -61,6 +61,8 @@ const langTemplatePt: LangDict = {
         "Fora da rota: o serviço de rotas não respondeu a tempo. Nova tentativa automática.",
     "navigation.reroute.no-route": "Fora da rota: não há rota a partir da sua posição.",
     "navigation.reroute.out-of-reach": "Fora da rota: demasiado longe para o serviço de rotas.",
+    "navigation.reroute.unsupported-mode":
+        "Fora da rota: o serviço não calcula este modo de deslocação.",
     "navigation.reroute.refused": "Fora da rota: novo cálculo recusado pelo serviço.",
     "navigation.reroute.http": "Fora da rota: o serviço de rotas devolveu um erro.",
     "navigation.reroute.malformed": "Fora da rota: resposta ilegível do serviço.",

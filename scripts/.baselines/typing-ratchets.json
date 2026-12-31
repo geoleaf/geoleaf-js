@@ -113,7 +113,7 @@
         "@geoleaf/core": 247,
         "@geoleaf/field-renderer": 4,
         "@geoleaf/host-runtime": 5,
-        "@geoleaf/mcp": 37,
+        "@geoleaf/mcp": 35,
         "@geoleaf/profile-bundle": 2,
         "@geoleaf/profile-kit": 17
     },

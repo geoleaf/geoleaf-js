@@ -61,6 +61,8 @@ const langTemplateIt: LangDict = {
         "Fuori percorso: il servizio di calcolo percorsi non ha risposto in tempo. Nuovo tentativo automatico.",
     "navigation.reroute.no-route": "Fuori percorso: nessun percorso dalla tua posizione.",
     "navigation.reroute.out-of-reach": "Fuori percorso: troppo lontano per il servizio di calcolo.",
+    "navigation.reroute.unsupported-mode":
+        "Fuori percorso: il servizio non calcola questa modalità di spostamento.",
     "navigation.reroute.refused": "Fuori percorso: ricalcolo rifiutato dal servizio.",
     "navigation.reroute.http":
         "Fuori percorso: il servizio di calcolo percorsi ha restituito un errore.",

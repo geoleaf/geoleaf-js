@@ -9,7 +9,7 @@
 import { OSM_ATTRIBUTION } from "./providers/http.js";
 import type { RouteResult, RouteLeg, RouteStep, Waypoint } from "./model.js";
 import { decodePolyline, encodePolyline } from "./polyline.js";
-import { objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
+import { num, objectEntries, objectOr, textOr, wholeList } from "./engine-answer.js";
 
 /**
  * ## Everything that differs between the two engines is converted HERE
@@ -190,14 +190,4 @@ function toStep(m: ValhallaManeuver, toMetres: number): RouteStep {
 function toWaypoint(loc: { lat?: number; lon?: number }): Waypoint {
     // ⚠️ Order swap: Valhalla answers `{lat, lon}`, the model carries `[lon, lat]`.
     return { coordinates: [num(loc.lon), num(loc.lat)] };
-}
-
-/**
- * A finite number, or 0.
- *
- * @param v Candidate.
- * @returns The number.
- */
-function num(v: unknown): number {
-    return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }

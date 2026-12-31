@@ -9,7 +9,17 @@ import { isIP } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { createEmptyDraft, sourceText, writeOut } from "@geoleaf/profile-kit";
+import {
+    addLayer,
+    addModule,
+    createEmptyDraft,
+    declareSource,
+    layerConfigPath,
+    setValue,
+    sourceText,
+    themeIds,
+    writeOut,
+} from "@geoleaf/profile-kit";
 
 import {
     guardedFetcher,
@@ -18,6 +28,8 @@ import {
     type Fetcher,
 } from "../net/guarded-fetch.js";
 import { Preview } from "../preview/preview.js";
+import { openOrCreate } from "../profile/open-profile.js";
+import { saveProfile } from "../profile/save-profile.js";
 import type { ToolContext } from "../tool.js";
 
 /** A fresh, resolved temporary root, removed by the returned function. */
@@ -38,6 +50,22 @@ export async function writeEmptyProfile(root: string, id: string): Promise<Map<s
         texts.set(path, text);
     }
     return texts;
+}
+
+/** The layer the routing plugin draws a computed route in, when the profile names none. */
+export const ROUTE_LAYER = "routing-route";
+
+/** Declares the routing module and its empty layer, as a profile written by hand does. */
+export async function addRouteLayer(root: string, id: string): Promise<void> {
+    const opened = await openOrCreate(root, id);
+    const draft = [
+        addModule("routing"),
+        addLayer(ROUTE_LAYER, { label: "Route", themes: themeIds(opened.draft) }),
+        declareSource(ROUTE_LAYER, { kind: "inline" }),
+        setValue(layerConfigPath(ROUTE_LAYER), "/geometryType", "polyline"),
+    ].reduce((d, command) => command.apply(d), opened.draft);
+    const saved = await saveProfile(root, opened, draft);
+    if (saved.kind === "blocked") throw new Error(JSON.stringify(saved.validation));
 }
 
 /** A canned answer of the fake network. */

@@ -5,9 +5,9 @@
  */
 
 /**
- * Makes the lines of a layer circuits — hiking trails, tours, rides: their card gets a button to
- * go to the start, one for the elevation profile, one to be guided along the line. The modules
- * that answer are switched on with them.
+ * Makes the lines of a layer circuits — hiking trails, tours, rides: their card gets a button for
+ * the elevation profile and, if asked, one to be guided along the line. The modules that answer
+ * are switched on with them: the guidance follows the line already drawn, without an engine.
  *
  * Only a layer whose features the map keeps can do it: the profile and the guidance read the
  * line's own coordinates, which vector tiles cut up, an image does not have, and the FlatGeobuf
@@ -17,7 +17,6 @@
 import { z } from "zod";
 
 import {
-    type JsonObject,
     type ProfileDraft,
     addModule,
     layerConfigPath,
@@ -36,7 +35,6 @@ import {
 } from "../profile/attribute-fields.js";
 import { type CircuitAction, buttonLabels, circuitAttributes } from "../profile/circuit-fields.js";
 import { layerConfig, openProfile } from "../profile/open-profile.js";
-import { moduleConfig } from "../profile/run-time-layer.js";
 import { removedNote, saveProfile } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { defineTool, jsonObjectOf, ok, refuse, type Outcome } from "../tool.js";
@@ -66,12 +64,12 @@ const inputSchema = z.object({
             "The facts shown on the card: length, difficulty, description… The first four are in the popup, all of them in the side panel: the most useful first."
         ),
     actions: z
-        .array(z.enum(["go", "profile", "follow"]))
+        .array(z.enum(["profile", "follow"]))
         .min(1)
-        .max(3)
-        .default(["go", "profile", "follow"])
+        .max(2)
+        .default(["profile"])
         .describe(
-            "The buttons: go computes the way to the circuit's start, profile opens its elevation profile, follow guides along it. All three by default."
+            "The buttons: profile opens the elevation profile, follow guides the user along the line, on the ground. Only profile by default: add follow when the user wants to be guided."
         ),
     dem: z
         .object({
@@ -136,13 +134,6 @@ function demRefusal(dem: NonNullable<CircuitsArgs["dem"]>): Outcome | null {
         : null;
 }
 
-/** The properties a destination takes its name from, with the circuits' added. */
-function namesWith(routing: JsonObject | null, title: string): string[] {
-    const held = routing?.["labelField"] ?? "name";
-    const names = (Array.isArray(held) ? held : [held]).filter((n) => typeof n === "string");
-    return names.includes(title) ? names : [...names, title];
-}
-
 /** The draft with the card written and the modules behind its buttons switched on. */
 function withCircuits(draft: ProfileDraft, args: CircuitsArgs): ProfileDraft {
     const { layer, title, actions, dem } = args;
@@ -154,7 +145,8 @@ function withCircuits(draft: ProfileDraft, args: CircuitsArgs): ProfileDraft {
     const before = layerConfig(draft, layer)["attributes"];
     const modules = [
         ...(has("profile") ? ["elevation-profile"] : []),
-        ...(has("follow") ? ["navigation"] : []),
+        // The guidance starts from `routing`, which it refuses to load without.
+        ...(has("follow") ? ["routing", "navigation"] : []),
     ];
     return [
         setValue(config, "/attributes", circuitAttributes(before, title, details, actions)),
@@ -162,15 +154,6 @@ function withCircuits(draft: ProfileDraft, args: CircuitsArgs): ProfileDraft {
         ...modules.flatMap((id) => [addModule(id), setValue(moduleFilePath(id), "/enabled", true)]),
         ...(dem !== undefined
             ? [setValue(moduleFilePath("elevation-profile"), "/dem", jsonObjectOf(dem))]
-            : []),
-        ...(has("go") || has("follow")
-            ? [
-                  setValue(
-                      moduleFilePath("routing"),
-                      "/labelField",
-                      namesWith(moduleConfig(draft, "routing"), title)
-                  ),
-              ]
             : []),
     ].reduce((d, command) => command.apply(d), draft);
 }
@@ -193,13 +176,6 @@ async function setCircuits(root: string, args: CircuitsArgs): Promise<Outcome> {
         if (refused !== null) return refused;
         if (args.dem !== undefined && !args.actions.includes("profile")) {
             return refuse("no-profile-button", "elevation tiles serve the profile action only");
-        }
-        const needsRoute = args.actions.some((action) => action !== "profile");
-        if (needsRoute && moduleConfig(opened.draft, "routing") === null) {
-            return refuse(
-                "no-itinerary",
-                "go and follow need the itinerary: call set_itinerary first, or keep the profile action alone"
-            );
         }
         const wasChecked = embeddedSummary(opened.draft, args.layer) !== null;
         const saved = await saveProfile(root, opened, withCircuits(opened.draft, args));
@@ -235,7 +211,7 @@ export const setCircuitsTool = defineTool({
     name: "set_circuits",
     title: "Make a layer's lines circuits",
     description:
-        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, and buttons to go to its start, to open its elevation profile, and to be guided along it. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON, and set_itinerary for go and follow. Called again, it replaces the buttons, and the dem when one is given; the other fields are kept. Validated before anything is written.",
+        "Makes the lines of a layer circuits the user can walk or ride: hiking trails, tours, loops. Each line's card shows its name, the details given, a button that opens its elevation profile and, if asked, one to be guided along it. The profile needs no altitude in the data. Call add_layer first with the lines as GeoJSON. Called again, it replaces the buttons, and the dem when one is given; the other fields are kept. Validated before anything is written.",
     quotesData: true,
     input: inputSchema,
     readOnly: false,
